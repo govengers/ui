@@ -1,7 +1,8 @@
 // The channels of a workspace as somebody looks for them: which there are, who is in them, what was said
 // last, and in which of them a word was said. What is private and not yours is not there at all.
 import type { Channel, Id, Message, State } from '../types'
-import { holds, spoken } from './search'
+import { spoken } from './search'
+import { holds } from './text'
 import { byTime, isChannel, isMine, memberCount } from './places'
 
 export interface Room {

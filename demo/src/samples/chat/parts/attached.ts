@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { useAct } from '../act'
 import { uploadFile } from '../commands/files'
 import { fileIcons } from '../marks'
-import { keepPicture, pictureOf } from '../pictures'
+import { keepFile, pictureOf } from '../pictures'
 import { state } from '../state'
 import type { Id } from '../types'
 
@@ -27,7 +27,7 @@ export function useAttached(place: () => Id) {
       try {
         const taken = await ask(() => uploadFile({ name: file.name, bytes: file.size }))
         const item = state.files[taken.id]!
-        if (item.kind === 'image') keepPicture(item.id, URL.createObjectURL(file))
+        keepFile(item.id, file)
         put(id, { id: item.id, icon: fileIcons[item.kind], preview: pictureOf(item.id), progress: undefined })
       } catch (refused) {
         put(id, { progress: undefined, error: errorText(refused, t) })

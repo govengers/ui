@@ -31,6 +31,8 @@ export function useWords() {
     const near = { '-1': 'tomorrowAt', 0: 'todayAt', 1: 'yesterdayAt' }[days]
     return t(`chat.day.${near ?? 'dayAt'}`, { time: clock(moment), day: day(moment) })
   }
+  /** The same where nothing stands before it: "Today at 16:00". */
+  const begin = (text: string): string => text.charAt(0).toLocaleUpperCase(locale.value) + text.slice(1)
   /** A deadline or a time close by: "10:00", "tomorrow at 07:30", "Fri 22 Jan 12:00". */
   function by(moment: Moment): string {
     const days = daysBefore(moment, now())
@@ -41,6 +43,9 @@ export function useWords() {
 
   /** "2.4 MB" */
   const size = (file: FileItem): string => `${formatNumber(file.tenths / 10, locale.value, { minimumFractionDigits: 1 })}\u00A0MB`
+
+  /** "Matteo Brisk, yesterday at 14:05": who sent a file and when. */
+  const fromWhen = (file: FileItem): string => [who(file.from), at(file.at)].join(', ')
 
   const where = (conversation: Id): string => labelOf(state, conversation)
   const who = (id: Id): string => (id === state.me ? t('chat.person.you') : personOf(state, id).name)
@@ -71,7 +76,7 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, when, at, by, money, size, where, who, short, titleOf, readers, why, aboutOf }
+  return { now, clock, day, when, at, begin, by, money, size, fromWhen, where, who, short, titleOf, readers, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
 

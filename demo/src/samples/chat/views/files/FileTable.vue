@@ -1,0 +1,80 @@
+<script setup lang="ts">
+// The files as rows, the newest first; the marked one stands beside the table. A version that was replaced stands inside the valid one, so that
+// nobody picks an old plan by its name.
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Table, { type TableColumn, type TableSort } from '../../../../../../ui/Table/Table.vue'
+import { splitName } from '../../../../../../ui/FileTile/file'
+import { postedIn, replacedBy, revisionOf, type Versions } from '../../derive/files'
+import { byTime } from '../../derive/places'
+import FilePicture from '../../parts/FilePicture.vue'
+import { state } from '../../state'
+import type { FileItem, Id } from '../../types'
+import { useWords } from '../../words'
+
+const props = defineProps<{ versions: readonly Versions[]; loading: boolean }>()
+const emit = defineEmits<{ large: [file: Id] }>()
+const current = defineModel<Id | undefined>()
+const { t, locale } = useI18n()
+const words = useWords()
+
+interface Row { id: Id; file: FileItem; name: string; from: string; where: string; at: string; tenths: number; older: Row[] }
+const placesOf = (file: FileItem): string => {
+  const [first, ...rest] = [...new Set(postedIn(state, file.id).map((message) => message.in))]
+  if (first === undefined) return ''
+  // "Seun Adeyi, in Seun Adeyi" says nothing.
+  if (first === file.from && rest.length === 0) return t('chat.files.direct')
+  return rest.length === 0 ? words.where(first) : t('chat.files.whereMore', { place: words.where(first), n: rest.length }, rest.length)
+}
+const rowOf = (file: FileItem, older: readonly FileItem[] = []): Row => ({ id: file.id, file, name: file.name, from: words.who(file.from), where: placesOf(file), at: file.at, tenths: file.tenths, older: older.map((each) => rowOf(each)) })
+
+const sort = ref<TableSort | null>({ key: 'at', direction: 'desc' })
+const rows = computed<Row[]>(() => {
+  const all = props.versions.map(({ file, older }) => rowOf(file, older))
+  const { key, direction } = sort.value ?? { key: 'at', direction: 'desc' }
+  const by = key as 'name' | 'from' | 'at' | 'tenths'
+  return all.sort((one, other) => (direction === 'asc' ? 1 : -1) * (by === 'tenths' ? one.tenths - other.tenths : by === 'at' ? byTime(one, other) : one[by].localeCompare(other[by], locale.value)))
+})
+const columns = computed<TableColumn[]>(() => [
+  { key: 'name', label: t('chat.files.name'), sortable: true, phone: 'title' },
+  { key: 'from', label: t('chat.file.from'), sortable: true, width: '9.5rem' },
+  { key: 'where', label: t('chat.files.where'), width: '11.5rem', from: 50 },
+  { key: 'at', label: t('chat.file.at'), sortable: 'desc', align: 'end', width: '6.5rem', phone: 'figure' },
+  { key: 'tenths', label: t('chat.file.size'), sortable: 'desc', align: 'end', width: '5rem', from: 42, hideOnPhone: true },
+])
+/** A version inside another one is only seen while that one is open. */
+const opened = ref<(string | number)[]>([])
+watch(current, (id) => {
+  const around = props.versions.find(({ older }) => older.some((file) => file.id === id))?.file.id
+  if (around !== undefined && !opened.value.includes(around)) opened.value = [...opened.value, around]
+}, { immediate: true })
+defineExpose({ /** The files as they stand, for the way from one to the next. */ ids: (): Id[] => rows.value.flatMap(({ id, older }) => [id, ...older.map((row) => row.id)]) })
+const newer = (file: FileItem): FileItem | undefined => replacedBy(state, file.id)
+</script>
+
+<template>
+  <Table
+    :current="current ?? null" v-model:sort="sort" v-model:opened="opened" :columns="columns" :rows="loading ? [] : rows" row-key="id" frameless one-stop :caption="t('chat.nav.files')" :children="(row: Row) => (row.older.length > 0 ? row.older : undefined)"
+    :loading="loading" :loading-rows="8" @row-click="emit('large', ($event as Row).id)" @update:current="current = $event == null ? undefined : String($event)"
+  >
+    <template #cell-name="{ row }">
+      <span class="name" :title="row.name">
+        <span class="thumb" :data-lightbox="row.id"><FilePicture :file="row.file" fills /></span>
+        <span class="words" :data-old="newer(row.file) ? '' : undefined"><span class="start">{{ splitName(row.name)[0] }}</span><span class="end">{{ splitName(row.name)[1] }}</span></span>
+        <span v-if="newer(row.file)" class="note">{{ t('chat.search.replaced', { revision: revisionOf(newer(row.file)!) ?? '' }) }}</span>
+      </span>
+    </template>
+    <template #cell-at="{ row }"><time :datetime="row.at">{{ words.when(row.at) }}</time></template>
+    <template #cell-tenths="{ row }">{{ words.size(row.file) }}</template>
+  </Table>
+</template>
+
+<style scoped>
+.name { display: flex; align-items: center; gap: var(--ui-space-3); min-width: 0; }
+.thumb { flex: none; display: block; width: 2.25rem; height: 1.75rem; overflow: hidden; border-radius: var(--ui-radius-sm); background: var(--ui-sunk); }
+.words { display: flex; min-width: 0; white-space: pre; }
+.words[data-old] { color: var(--ui-muted); }
+.start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.end { flex: none; }
+.note { flex: none; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+</style>

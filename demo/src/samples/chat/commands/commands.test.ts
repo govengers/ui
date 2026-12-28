@@ -76,7 +76,7 @@ const steps: Record<string, () => Inverse | Promise<Inverse>> = {
   setPresence: () => setPresence({ presence: 'busy', status: 'In a meeting' }),
   uploadFile: () => uploadFile({ name: 'ramp-2.webp', bytes: 1_500_000 }),
   addVersion: () => addVersion({ file: 'f1', place: { conversation: 'drawings' } }),
-  shareFile: () => shareFile({ file: 'f1', place: { conversation: 'press' }, text: 'The valid plan' }),
+  shareFile: () => shareFile({ files: ['f1'], place: { conversation: 'press' }, text: 'The valid plan' }),
   removeFile: () => removeFile({ file: 'f11' }),
   startHuddle: () => startHuddle({ conversation: 'workshop' }),
   muteHuddle: () => muteHuddle({ muted: true }),

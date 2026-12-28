@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // The files of a message: photographs side by side, everything else as a row with its type and size.
-// What can be shown opens large (FilesLarge.vue).
+// What can be shown opens large (FilesLarge.vue), the rest is saved.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FileTile from '../../../../../ui/FileTile/FileTile.vue'
-import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import { replacedBy, revisionOf } from '../derive/files'
-import { drawings, landscape, pictureOf } from '../pictures'
+import { canShow, hrefOf, pictureOf } from '../pictures'
 import { state } from '../state'
 import type { FileItem, Id } from '../types'
 import { useWords } from '../words'
+import FilePicture from './FilePicture.vue'
 
 const props = defineProps<{ files: readonly Id[] }>()
 const emit = defineEmits<{ open: [file: Id] }>()
@@ -30,8 +30,8 @@ function facts(file: FileItem): string {
   </ul>
   <ul v-if="others.length > 0" class="others">
     <li v-for="file in others" :key="file.id">
-      <FileTile v-if="drawings[file.id]" :name="file.name" :detail="facts(file)" :data-lightbox="file.id" @open="emit('open', file.id)"><template #picture><PagePaper thumb :page="landscape"><component :is="drawings[file.id]!.component" v-bind="drawings[file.id]!.props" /></PagePaper></template></FileTile>
-      <FileTile v-else :name="file.name" :detail="facts(file)" />
+      <FileTile v-if="canShow(file.id)" :name="file.name" :detail="facts(file)" :data-lightbox="file.id" @open="emit('open', file.id)"><template #picture><FilePicture :file="file" fills /></template></FileTile>
+      <FileTile v-else :name="file.name" :detail="facts(file)" :href="hrefOf(file)" download />
     </li>
   </ul>
 </template>

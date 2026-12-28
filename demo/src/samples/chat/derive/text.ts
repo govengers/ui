@@ -36,3 +36,14 @@ export function hasWord(text: string, word: string): boolean {
   const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return escaped !== '' && new RegExp(`(?<![\\p{L}\\d])${escaped}(?![\\p{L}\\d])`, 'iu').test(text)
 }
+
+const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+/** Every word of the query stands somewhere in the text; `-` and `_` part words in file names. */
+export function holds(query: string, ...texts: readonly (string | undefined)[]): boolean {
+  const text = fold(texts.filter(Boolean).join(' ')).replace(/[-_]/g, ' ')
+  const words = fold(query).replace(/[-_#@]/g, ' ').split(/\s+/).filter(Boolean)
+  return words.length > 0 && words.every((word) => text.includes(word))
+}
+/** One of the `wanted` ones, if any are, and none of the `unwanted`. */
+export const allows = (values: readonly string[], wanted: readonly string[] = [], unwanted: readonly string[] = []): boolean =>
+  (wanted.length === 0 || values.some((value) => wanted.includes(value))) && !values.some((value) => unwanted.includes(value))

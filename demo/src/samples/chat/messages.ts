@@ -2,7 +2,7 @@
 import { channels } from './messages/channels'
 
 const en = {
-  nav: { catchUp: 'Catch up', chats: 'Chats', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
+  nav: { catchUp: 'Catch up', chats: 'Chats', files: 'Files', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
   workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waits | {n} waits | {n} wait' },
   account: { notes: 'Notifications on', paused: 'Paused until {time}', pause: 'Pause until {time}', resume: 'Notifications on again', online: 'Show me as online', busy: 'Show me as busy', keys: 'Keyboard shortcuts', light: 'Light theme', dark: 'Dark theme' },
   search: { open: 'Search', placeholder: 'Search people, channels, files, messages', conversations: 'Conversations', people: 'People', files: 'Files', messages: 'Messages', valid: 'valid', replaced: 'replaced by rev {revision}' },
@@ -53,7 +53,22 @@ const en = {
     offline: 'No connection. Messages wait here and go out when it is back.', loadFailed: 'The messages could not be loaded.', empty: 'Nobody has written here yet',
     answer: 'Reply in a thread', answered: 'Have answered', closeThread: 'Close the thread', unknown: 'There is no such conversation', unknownText: 'It may have been removed, or the link is not complete.', more: 'More', edit: 'Edit', changed: 'Message changed', remove: 'Delete', removed: 'Message deleted', follow: 'Follow this thread', followIt: 'Follow', following: 'Following', unfollow: 'Stop following', followed: 'You follow this thread', unfollowed: 'You no longer follow this thread',
   },
-  file: { all: 'Pictures and drawings in {name}', from: 'From', at: 'Sent', size: 'Size', version: 'Version', valid: 'The valid one', replaced: 'Replaced by rev {revision}' },
+  file: {
+    all: 'Files in {name}', from: 'From', at: 'Sent', size: 'Size', pages: 'Pages', replaced: 'Replaced by rev {revision}', rows: 'The first {shown} of {all} rows', open: 'Show {name} large', showValid: 'Show rev {revision}',
+    posted: 'Posted in', versions: 'Versions', revision: 'Rev {revision}', more: 'More for {name}', goTo: 'Go to message', remove: 'Remove', removed: '{name} removed',
+  },
+  files: {
+    kinds: { all: 'All', image: 'Images', drawing: 'Drawings', document: 'Documents' }, show: 'Kinds of files', search: 'Search files', name: 'Name', where: 'Posted in', whereMore: '{place} and {n} more', direct: 'Direct message', details: 'Details', look: 'Show it large',
+    failed: 'The files could not be loaded.', none: 'No files yet', noneText: 'What anybody attaches to a message in your conversations stands here.', clear: 'Show all files', drop: 'Let go to upload',
+  },
+  narrow: { from: 'From', in: 'In', at: 'Time' },
+  share: {
+    title: 'Share a file', act: 'Share', to: 'To', where: 'Post in', toHint: 'A person or a channel', text: 'Message', done: 'Shared with {name}',
+    readers: '{n} person will see it | {n} people will see it', readersGuest: '{n} person will see it, {name} as a guest | {n} people will see it, {name} as a guest', guest: '{name} is a guest: {role}',
+    old: 'Newer version from {name}, {when}.', useValid: 'Share rev {revision}', leaves: 'So far only the {n} people of {place} have it.',
+  },
+  upload: { open: 'Upload', title: 'Upload files', files: 'Files', missing: 'Choose at least one file.', act: 'Post | Post {n} file | Post {n} files', done: '{n} file posted to {name} | {n} files posted to {name}' },
+  version: { menu: 'New version', title: 'New version, rev {revision}', text: 'Rev {revision} will be marked as replaced in {places}.', file: 'File', missing: 'Choose the file.', changed: 'What changed', act: 'Post new version', done: '{name} is the valid one now' },
   closed: { archived: 'This channel is archived. It can be read, not written to.', postOnly: '{name} posts here. You can react and reply in a thread.', notMember: 'Join this channel to write in it.' },
   channels: channels.en,
   decision: { amount: 'Amount', left: 'Contingency left', approve: 'Approve', approveAmount: 'Approve {amount}', decline: 'Decline' },
@@ -84,7 +99,7 @@ const en = {
 }
 
 const de: typeof en = {
-  nav: { catchUp: 'Aufholen', chats: 'Chats', channels: 'Kanäle', conversations: 'Unterhaltungen', directs: 'Direktnachrichten' },
+  nav: { catchUp: 'Aufholen', chats: 'Chats', files: 'Dateien', channels: 'Kanäle', conversations: 'Unterhaltungen', directs: 'Direktnachrichten' },
   workspace: { switch: 'Arbeitsbereich: {name}. Wechseln', waits: 'nichts wartet | {n} wartet | {n} warten' },
   account: { notes: 'Benachrichtigungen an', paused: 'Pause bis {time}', pause: 'Pause bis {time}', resume: 'Benachrichtigungen wieder an', online: 'Als online zeigen', busy: 'Als beschäftigt zeigen', keys: 'Tastenkürzel', light: 'Helles Design', dark: 'Dunkles Design' },
   search: { open: 'Suchen', placeholder: 'Personen, Kanäle, Dateien, Nachrichten suchen', conversations: 'Unterhaltungen', people: 'Personen', files: 'Dateien', messages: 'Nachrichten', valid: 'gültig', replaced: 'ersetzt durch Rev {revision}' },
@@ -135,7 +150,22 @@ const de: typeof en = {
     offline: 'Keine Verbindung. Nachrichten warten hier und gehen hinaus, sobald sie wieder da ist.', loadFailed: 'Die Nachrichten ließen sich nicht laden.', empty: 'Hier hat noch niemand geschrieben',
     answer: 'In einem Thread antworten', answered: 'Haben geantwortet', closeThread: 'Thread schließen', unknown: 'Diese Unterhaltung gibt es nicht', unknownText: 'Vielleicht wurde sie entfernt, oder der Link ist nicht vollständig.', more: 'Mehr', edit: 'Bearbeiten', changed: 'Nachricht geändert', remove: 'Löschen', removed: 'Nachricht gelöscht', follow: 'Diesem Thread folgen', followIt: 'Folgen', following: 'Folge ich', unfollow: 'Nicht mehr folgen', followed: 'Du folgst diesem Thread', unfollowed: 'Du folgst diesem Thread nicht mehr',
   },
-  file: { all: 'Bilder und Zeichnungen in {name}', from: 'Von', at: 'Gesendet', size: 'Größe', version: 'Version', valid: 'Die gültige', replaced: 'Ersetzt durch Rev {revision}' },
+  file: {
+    all: 'Dateien in {name}', from: 'Von', at: 'Gesendet', size: 'Größe', pages: 'Seiten', replaced: 'Ersetzt durch Rev {revision}', rows: 'Die ersten {shown} von {all} Zeilen', open: '{name} groß zeigen', showValid: 'Rev {revision} zeigen',
+    posted: 'Steht in', versions: 'Versionen', revision: 'Rev {revision}', more: 'Mehr zu {name}', goTo: 'Zur Nachricht', remove: 'Entfernen', removed: '{name} entfernt',
+  },
+  files: {
+    kinds: { all: 'Alle', image: 'Bilder', drawing: 'Zeichnungen', document: 'Dokumente' }, show: 'Arten von Dateien', search: 'Dateien suchen', name: 'Name', where: 'Steht in', whereMore: '{place} und {n} weitere', direct: 'Direktnachricht', details: 'Details', look: 'Groß zeigen',
+    failed: 'Die Dateien ließen sich nicht laden.', none: 'Noch keine Dateien', noneText: 'Was jemand in deinen Unterhaltungen an eine Nachricht hängt, steht hier.', clear: 'Alle Dateien zeigen', drop: 'Loslassen zum Hochladen',
+  },
+  narrow: { from: 'Von', in: 'In', at: 'Zeit' },
+  share: {
+    title: 'Datei teilen', act: 'Teilen', to: 'An', where: 'Posten in', toHint: 'Eine Person oder ein Kanal', text: 'Nachricht', done: 'Mit {name} geteilt',
+    readers: '{n} Person sieht es | {n} Personen sehen es', readersGuest: '{n} Person sieht es, {name} als Gast | {n} Personen sehen es, {name} als Gast', guest: '{name} ist Gast: {role}',
+    old: 'Neuere Version von {name}, {when}.', useValid: 'Rev {revision} teilen', leaves: 'Bisher haben es nur die {n} Personen in {place}.',
+  },
+  upload: { open: 'Hochladen', title: 'Dateien hochladen', files: 'Dateien', missing: 'Wähle mindestens eine Datei.', act: 'Posten | {n} Datei posten | {n} Dateien posten', done: '{n} Datei an {name} gepostet | {n} Dateien an {name} gepostet' },
+  version: { menu: 'Neue Version', title: 'Neue Version, Rev {revision}', text: 'Rev {revision} wird in {places} als ersetzt markiert.', file: 'Datei', missing: 'Wähle die Datei.', changed: 'Was sich geändert hat', act: 'Neue Version posten', done: '{name} gilt ab jetzt' },
   closed: { archived: 'Dieser Kanal ist archiviert. Er lässt sich lesen, nicht beschreiben.', postOnly: 'Hier schreibt {name}. Du kannst reagieren und in einem Thread antworten.', notMember: 'Tritt dem Kanal bei, um darin zu schreiben.' },
   channels: channels.de,
   decision: { amount: 'Betrag', left: 'Reserve danach', approve: 'Freigeben', approveAmount: '{amount} freigeben', decline: 'Ablehnen' },

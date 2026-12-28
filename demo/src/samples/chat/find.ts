@@ -1,8 +1,9 @@
 // The groups of the search over everything (Ctrl K), read from the state: no server is asked.
 import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
 import { postedIn, replacedBy, revisionOf } from './derive/files'
-import { holds, labelOf, passageOf, searchFiles, searchMessages, searchPeople } from './derive/search'
+import { labelOf, passageOf, searchFiles, searchMessages, searchPeople } from './derive/search'
 import { mine } from './derive/places'
+import { holds } from './derive/text'
 import { state } from './state'
 import type { Place } from './types'
 import type { Words } from './words'

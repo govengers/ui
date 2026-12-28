@@ -27,8 +27,8 @@ export function useAct() {
       throw failure
     }
   }
-  /** Runs a command that can be undone. True when it went through. */
-  const act = (text: string, command: () => Inverse | Promise<Inverse>): Promise<boolean> => change({ text, do: (): Promise<Inverse> => ask(command), undo: (inverse: Inverse) => inverse() })
+  /** Runs a command that can be undone. True when it went through. With `throw` a refusal goes on to the form it came from. */
+  const act = (text: string, command: () => Inverse | Promise<Inverse>, onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> => change({ text, do: (): Promise<Inverse> => ask(command), undo: (inverse: Inverse) => inverse(), onFailure })
 
   /** For what is taken back by pressing it again: nothing is said unless it was refused. */
   const quietly = (command: () => unknown): Promise<void> => ask(command).then(() => undefined, (failure: unknown) => void toast({ message: errorText(failure, t), variant: 'danger' }))

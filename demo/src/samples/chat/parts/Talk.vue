@@ -190,7 +190,7 @@ defineExpose({
         <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
       </Composer>
     </div>
-    <FilesLarge v-model="large" :messages="talk.messages.value" :label="t('chat.file.all', { name: words.titleOf(place) })" />
+    <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files }) => files ?? [])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
   </section>
 </template>
 

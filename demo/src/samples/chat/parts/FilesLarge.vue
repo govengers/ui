@@ -1,55 +1,47 @@
 <script setup lang="ts">
-// The photographs and drawings of a conversation, large over the page, one after the other, with who
-// sent each and whether a drawing is still the valid one.
+// Files large over the page, one after the other: a photograph, a document with its pages, the first
+// rows of a table. Beside it who sent it, whether it is still the valid one, and what can be done.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
 import Lightbox, { type LightboxItem } from '../../../../../ui/blocks/Lightbox/Lightbox.vue'
+import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import PageViewer from '../../../../../ui/blocks/PageViewer/PageViewer.vue'
-import { bytesOf, replacedBy, revisionOf } from '../derive/files'
-import { drawings, landscape, pictureOf } from '../pictures'
+import { bytesOf } from '../derive/files'
+import { drawnOf, hrefOf, pictureOf, rowsOf } from '../pictures'
 import { state } from '../state'
-import type { Id, Message } from '../types'
-import { useWords } from '../words'
+import type { Id } from '../types'
+import FileDetails from './FileDetails.vue'
+import FileDialogs from './FileDialogs.vue'
+import FileRows from './FileRows.vue'
+import { useFileWork } from './fileWork'
 
-const props = defineProps<{ messages: readonly Message[]; /** What they are together: "Files in #drawings". */ label: string }>()
+const props = defineProps<{ files: readonly Id[]; /** What they are together: "Files in #drawings". */ label: string }>()
 const shown = defineModel<Id | undefined>()
-const { t } = useI18n()
-const words = useWords()
+const work = useFileWork()
 
-const items = computed<LightboxItem[]>(() => [...new Set(props.messages.flatMap(({ files }) => files ?? []))].flatMap((id) => {
+const items = computed<LightboxItem[]>(() => [...new Set([...props.files, ...(shown.value === undefined ? [] : [shown.value])])].flatMap((id) => {
   const file = state.files[id]
+  if (file === undefined) return []
   const src = pictureOf(id)
-  if (file === undefined || (src === undefined && drawings[id] === undefined)) return []
-  return [{ id, name: file.name, size: bytesOf(file), ...(src === undefined ? {} : { src, alt: file.shows ?? file.name, width: 1200, height: 900, href: src }) }]
+  const href = hrefOf(file)
+  return [{ id, name: file.name, size: bytesOf(file), ...(href === undefined ? {} : { href }), ...(src === undefined ? {} : { src, alt: file.shows ?? file.name, width: 1200, height: 900 }) }]
 }))
-function factsOf(id: Id): Description[] {
-  const file = state.files[id]!
-  const newer = replacedBy(state, id)
-  const drawn = drawings[id] !== undefined
-  return [
-    { key: 'from', label: t('chat.file.from'), value: words.who(file.from) },
-    { key: 'at', label: t('chat.file.at'), value: words.at(file.at) },
-    { key: 'size', label: t('chat.file.size'), value: words.size(file) },
-    ...(drawn ? [{ key: 'version', label: t('chat.file.version'), value: newer === undefined ? t('chat.file.valid') : t('chat.file.replaced', { revision: revisionOf(newer) ?? '' }) }] : []),
-  ]
-}
+const pagesOf = (id: Id) => Array.from({ length: drawnOf(id)?.pages ?? 0 }, () => drawnOf(id)!.paper)
 </script>
 
 <template>
   <Lightbox v-model="shown" :items="items" :label="label">
     <template #item="{ item }">
-      <PageViewer v-if="drawings[item.id]" :title="item.name" :doc="item.id" :pages="Array.from({ length: state.files[item.id]?.pages ?? 1 }, () => landscape)" zoom="whole" main>
-        <template #page="{ number }"><component :is="drawings[item.id]!.component" v-bind="{ ...drawings[item.id]!.props, page: number }" /></template>
+      <PageViewer v-if="drawnOf(item.id)" :title="item.name" :doc="item.id" :pages="pagesOf(item.id)" zoom="whole" main>
+        <template #page="{ number }"><component :is="drawnOf(item.id)!.component" v-bind="{ ...drawnOf(item.id)!.props, page: number }" /></template>
       </PageViewer>
+      <div v-else-if="rowsOf(item.id)" class="rows"><FileRows :rows="rowsOf(item.id)!" /></div>
     </template>
-    <template #aside="{ item }">
-      <p v-if="state.files[item.id]?.shows" class="shows">{{ state.files[item.id]!.shows }}</p>
-      <DescriptionList :items="factsOf(item.id)" :columns="1" />
-    </template>
+    <template #thumb="{ item }"><PagePaper v-if="drawnOf(item.id)" thumb :page="drawnOf(item.id)!.paper"><component :is="drawnOf(item.id)!.component" v-bind="drawnOf(item.id)!.props" /></PagePaper></template>
+    <template #aside="{ item }"><FileDetails v-if="state.files[item.id]" bare :file="state.files[item.id]!" :work="work" @show="shown = $event" /></template>
   </Lightbox>
+  <FileDialogs :work="work" @added="shown = $event" />
 </template>
 
 <style scoped>
-.shows { margin: 0 0 var(--ui-space-4); }
+.rows { width: min(100%, 40rem); margin: auto; }
 </style>

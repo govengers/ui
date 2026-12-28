@@ -2,7 +2,7 @@
 import type { Channel, FileItem, Id, Message, Moment, Person, State } from '../types'
 import { filesOf, replacedBy } from './files'
 import { byTime, isChannel, isMine, nameOf } from './places'
-import { sentencesOf } from './text'
+import { holds, sentencesOf } from './text'
 
 export interface Filters {
   /** Conversations. */
@@ -16,13 +16,6 @@ export interface Filters {
 export type FilterName = 'in' | 'from' | 'has' | 'time'
 export interface Results { messages: Message[]; files: FileItem[]; people: Person[]; channels: Channel[] }
 
-const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-/** Every word of the query stands somewhere in the text; `-` and `_` part words in file names. */
-export function holds(query: string, ...texts: readonly (string | undefined)[]): boolean {
-  const text = fold(texts.filter(Boolean).join(' ')).replace(/[-_]/g, ' ')
-  const words = fold(query).replace(/[-_#@]/g, ' ').split(/\s+/).filter(Boolean)
-  return words.length > 0 && words.every((word) => text.includes(word))
-}
 /** Everything a message says: its text, a question with its values, the notes of a talk. */
 export const spoken = ({ text, decision, call }: Message): string => [text, decision && [decision.title, ...decision.values.map(({ value }) => value)].join(' '), call?.notes].filter(Boolean).join(' ')
 
