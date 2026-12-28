@@ -78,16 +78,18 @@ async function leave(): Promise<void> {
     </PageHeader>
     <Banner v-if="broken && list.data.value" variant="danger">{{ t('erp.shortages.failed', { time: planned }) }}<template #action><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></template></Banner>
 
-    <EmptyState v-if="broken && !list.data.value" icon="triangle-exclamation-point" :title="t('erp.shortages.failedFirst')" :description="t('erp.shortages.failedText')">
+    <EmptyState v-if="broken && !list.data.value" kind="failed" :title="t('erp.shortages.failedFirst')" :description="t('erp.shortages.failedText')">
       <template #action><Button @click="again">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
-    <EmptyState v-else-if="empty" icon="circle-check" :title="t('erp.shortages.emptyTitle')"
+    <EmptyState v-else-if="empty" kind="first-use" icon="circle-check" :title="t('erp.shortages.emptyTitle')"
       :description="overview.data.value ? t('erp.shortages.emptyText', { day: words.day(overview.data.value.nextPlan), time: words.time(overview.data.value.nextPlan) }) : undefined" />
     <div v-else class="panes">
       <PartList ref="parts" class="list" :rows="rows" :current="part" :loading="list.data.value === undefined" @enter="open?.focus()" />
-      <EmptyState v-if="unknown" class="part" :title="t('erp.shortages.gone', { part })" :description="t('erp.shortages.goneText')">
-        <template #action><Button :to="{ query: {} }" @click="last = rows[0]?.item">{{ t('erp.shortages.back') }}</Button></template>
-      </EmptyState>
+      <div v-if="unknown" class="part gone">
+        <EmptyState kind="not-found" :title="t('erp.shortages.gone', { part })" :description="t('erp.shortages.goneText')">
+          <template #action><Button :to="{ query: {} }" @click="last = rows[0]?.item">{{ t('erp.shortages.back') }}</Button></template>
+        </EmptyState>
+      </div>
       <PartSkeleton v-else-if="loading || !detail" class="part" />
       <PartDetail v-else ref="open" v-model:picks="picks" class="part" :detail="detail" :next="next" :locked="broken" @leave="leave" />
     </div>
@@ -99,6 +101,7 @@ async function leave(): Promise<void> {
 .panes { display: grid; grid-template-columns: clamp(20.5rem, 30cqi, 23rem) minmax(0, 1fr); min-height: 0; margin: 0 calc(-1 * var(--ui-page-p)) calc(-1 * var(--ui-page-p)); border-block-start: var(--ui-border-width) solid var(--ui-border); background: var(--ui-surface); }
 /* A look whose header is a band ends it at the panes. */
 .head + .panes { margin-block-start: calc(-1 * var(--ui-header-lift)); }
+.gone { padding: var(--ui-page-p); }
 .list { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
 
 /* One pane at a time: the list, or the part as a page of its own. */

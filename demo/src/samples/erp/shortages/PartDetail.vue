@@ -94,7 +94,7 @@ defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden
 
 <template>
   <article ref="root" class="detail" tabindex="-1" :aria-label="detail.name">
-    <div class="scroll">
+    <div class="scroll ui-fade-end">
       <Button class="back" variant="ghost" size="sm" :to="{ query: {} }"><template #icon><Icon name="arrow-left" /></template>{{ t('erp.shortages.back') }}</Button>
       <header>
         <div class="name"><h2 class="ui-display">{{ detail.name }}</h2><code>{{ detail.item }}</code></div>
@@ -119,13 +119,13 @@ defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden
       </section>
     </div>
 
-    <ActionBar v-if="detail.shortage" class="bar" :sticky="false" align="between">
-      <template #lead><FixBar :detail="detail" /></template>
-      <div class="buttons">
+    <footer v-if="detail.shortage">
+      <ActionBar :sticky="false">
+        <template #lead><FixBar :detail="detail" /></template>
         <Button v-if="other" :disabled="locked || busy" @click="other.run">{{ other.label }}</Button>
         <Button v-if="main" variant="primary" :data-action="main.action" :disabled="locked" :loading="busy" @click="main.run">{{ main.label }}</Button>
-      </div>
-    </ActionBar>
+      </ActionBar>
+    </footer>
     <PromiseDates v-model="promising" :orders="detail.orders" />
   </article>
 </template>
@@ -134,7 +134,8 @@ defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden
 .detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--ui-surface); container: part / inline-size; }
 .detail:focus { outline: 0; }
 .detail:focus-visible h2 { outline: 2px solid var(--ui-focus); }
-.scroll { display: grid; align-content: start; gap: var(--ui-space-5); flex: 1; min-height: 0; padding: var(--ui-page-p); overflow: auto; overscroll-behavior: contain; }
+/* What is hidden from the eye stands in it, not in the page: else the page would scroll, too. */
+.scroll { position: relative; display: grid; align-content: start; gap: var(--ui-space-5); flex: 1; min-height: 0; padding: var(--ui-page-p); overflow: auto; overscroll-behavior: contain; }
 .scroll > * { min-width: 0; }
 /* The way back is there where the list is not. */
 .back { display: none; justify-self: start; margin-block: calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-4)); margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
@@ -152,17 +153,11 @@ dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabu
 .why strong { color: var(--ui-danger); }
 .covered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
 .covered p { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; color: var(--ui-success-ink); font-weight: var(--ui-weight-medium); }
-.bar { padding-inline: var(--ui-page-p); background: var(--ui-surface); }
-/* The sentence wraps before the buttons do. */
-.buttons { display: flex; gap: var(--ui-space-2); }
+footer { padding-inline: var(--ui-page-p); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 
-/* The sentence over its buttons, which share the row. */
 @container part (max-width: 40rem) {
   header { grid-template-columns: minmax(0, 1fr); }
   dl { grid-row: 3; margin-block-start: var(--ui-space-2); }
-  .bar { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); }
-  .buttons { flex: 1; }
-  .buttons > * { flex: 1; }
 }
 @container shortages (max-width: 42rem) { .back { display: inline-flex; } }
 </style>

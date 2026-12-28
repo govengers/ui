@@ -16,7 +16,7 @@ import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { toast } from '../../../../../ui/Toast/toast'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import FacetFilter from '../../../../../ui/blocks/FacetFilter/FacetFilter.vue'
-import { toFilterDocument, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
+import { chipText, toFilterDocument, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
 import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { itemOf, products } from '../data/catalogue'
@@ -28,7 +28,7 @@ import OrderLook from './OrderLook.vue'
 import PromiseDates from './PromiseDates.vue'
 import { useOrders } from './useOrders'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const words = useWords()
@@ -133,16 +133,16 @@ useShortcuts(() => t('erp.order.title'), () => [
       <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
       <template #bulk="{ selected: ids }"><Button size="sm" variant="primary" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
       <template #empty>
-        <EmptyState v-if="narrowed" :title="t('erp.order.none')" :description="t('erp.order.noneText')">
+        <EmptyState v-if="narrowed" :query="search" :filters="clauses.map((clause) => chipText(facets.find((facet) => facet.key === clause.key)!, clause, t, locale))">
           <template #action><Button :to="{ query: tab === 'open' ? {} : { tab } }" @click="search = ''">{{ t('ui.clearFilters') }}</Button></template>
         </EmptyState>
-        <EmptyState v-else :icon="tab === 'late' ? 'circle-check' : 'receipt-text'" :title="t(`erp.order.empty.${tab}`)" />
+        <EmptyState v-else kind="first-use" :icon="tab === 'late' ? 'circle-check' : undefined" :title="t(`erp.order.empty.${tab}`)" />
       </template>
     </SearchTable>
 
     <DetailDrawer v-model="open" :ids="shown.map((order) => order.id)" :target="live['sales.item']" :title="title">
       <template #default="{ item, error }">
-        <EmptyState v-if="error" :title="t('erp.order.gone', { order: open })" :description="t('erp.order.goneText')" />
+        <EmptyState v-if="error" kind="not-found" :title="t('erp.order.gone', { order: open })" :description="t('erp.order.goneText')" />
         <OrderLook v-else-if="item" :order="item" />
         <Skeleton v-else :lines="6" />
       </template>

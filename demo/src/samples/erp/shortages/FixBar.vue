@@ -33,7 +33,7 @@ const over = computed(() => props.detail.draft?.overload[0])
 </script>
 
 <template>
-  <p class="sum" role="status">
+  <p class="sum">
     <strong>{{ sentence }}</strong> {{ cost }}
     <span v-if="over" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
   </p>

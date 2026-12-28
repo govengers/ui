@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import RecordHistory from '../RecordHistory.vue'
 import RecordLink from '../RecordLink.vue'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -49,12 +50,18 @@ const answer = computed(() => {
       <div><dt>{{ t('erp.order.takenBy') }}</dt><dd>{{ order.by }}</dd></div>
     </dl>
     <Skeleton v-else :lines="4" />
+
+    <section>
+      <h3>{{ t('erp.history.title') }}</h3>
+      <RecordHistory :id="order.id" />
+    </section>
   </div>
 </template>
 
 <style scoped>
 .look { display: grid; gap: var(--ui-space-6); }
 p { margin: 0; }
+h3 { margin-block-end: var(--ui-space-2); font-size: var(--ui-text-md); }
 .answer strong { display: block; font-size: var(--ui-text-lg); }
 .answer[data-late] strong { color: var(--ui-danger); }
 .lines { display: grid; margin: 0; padding: 0; list-style: none; }

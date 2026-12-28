@@ -49,7 +49,7 @@ defineExpose({ focus, isHidden: () => root.value !== null && getComputedStyle(ro
 </script>
 
 <template>
-  <nav ref="root" class="parts" :aria-label="t('erp.shortages.list')" :aria-busy="loading || undefined">
+  <nav ref="root" class="parts ui-fade-end" :aria-label="t('erp.shortages.list')" :aria-busy="loading || undefined">
     <div v-if="loading" class="waiting"><span v-for="row in 7" :key="row"><Skeleton width="60%" /><Skeleton width="85%" /></span></div>
     <TransitionGroup v-else name="row" @leave="(_, done) => done()">
       <template v-for="{ group, rows: parts } in groups" :key="group">

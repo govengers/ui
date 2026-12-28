@@ -13,7 +13,7 @@ const text = (root: ParentNode, selector: string): string => read(root.querySele
 const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
 const line = (root: ParentNode): string => text(root, '.ui-page-header__subtitle')
 const count = (root: ParentNode): string => text(root, '.ui-app-shell__nav .ui-nav-entry__count')
-const main = (root: ParentNode): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.buttons .ui-button:last-child')!
+const main = (root: ParentNode): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.ui-action-bar .ui-button:last-child')!
 const button = (name: string): HTMLElement => [...document.querySelectorAll('button')].find((each) => read(each) === name)!
 /** Vue drops an event of the millisecond its listener was attached in. */
 async function press(element: HTMLElement | null | undefined): Promise<void> {

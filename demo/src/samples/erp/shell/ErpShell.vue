@@ -21,7 +21,11 @@ import { calls, live } from '../world'
 import { useSearchGroups } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
-const { t, locale } = useI18n()
+const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
+// The works are in Germany: in English, too, the day comes before the month and the clock has 24 hours,
+// in every piece on the page.
+setLocaleMessage('en-GB', getLocaleMessage('en'))
+if (locale.value === 'en') locale.value = 'en-GB'
 const router = useRouter()
 const { look, theme, shortcutsOpen, startOver } = useSample()
 const { undo, undoable } = useUndo()
@@ -49,11 +53,11 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
-const other = computed(() => (locale.value === 'de' ? 'en' : 'de'))
+const other = computed(() => (locale.value === 'de' ? 'en-GB' : 'de'))
 const account = computed<Account>(() => ({
   name: me.data.value?.name ?? 'Marit Oldenkamp', detail: t(`erp.role.${me.data.value?.role ?? 'operations'}`), menu: [
     { label: t(dark.value ? 'erp.account.light' : 'erp.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
-    { label: { en: 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
+    { label: { 'en-GB': 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
     { label: t('erp.account.keys'), icon: 'command', run: () => { shortcutsOpen.value = true } },
     { label: '-' },
     { label: t('erp.account.reset'), icon: 'rotate-ccw-clock', run: startOver },

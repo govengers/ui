@@ -18,6 +18,7 @@ export const messages = {
       bin: { free: 'Free', inspection: 'In inspection' },
       daysLate: '1 day late | {n} days late',
       asPromised: 'as promised',
+      historyOf: 'History of {id}', historyFailed: 'The history could not be read.',
 
       order: {
         title: 'Sales orders',
@@ -26,7 +27,6 @@ export const messages = {
         search: 'Order, customer or item', keySearch: 'Search in the list', export: 'Export as CSV', exportFailed: 'The file could not be written. Try again in a moment.', file: 'sales-orders',
         number: 'Order', customer: 'Customer', item: 'Item', contents: 'Contents', promised: 'Promised', wanted: 'Wanted by', ships: 'Ships', total: 'Total',
         ship: 'Ship order', promise: 'Promise a new date', cancel: 'Cancel order', discard: 'Discard draft',
-        none: 'No order matches', noneText: 'Try the number, the customer or the item, or take a filter away.',
         empty: { open: 'No open orders', late: 'Every open order ships as promised', ready: 'Nothing is packed and waiting', drafts: 'No drafts', shipped: 'Nothing has been shipped yet', cancelled: 'No order was cancelled' },
         gone: 'There is no order {order}', goneText: 'It may have been a draft that was discarded.',
         shipsLate: 'Ships on {day}, 1 day late. | Ships on {day}, {n} days late.', shipsOnTime: 'Ships on {day}, as promised.', isReady: 'Packed and ready to ship.', isDraft: 'Not confirmed yet.', isShipped: 'Shipped.', isCancelled: 'Cancelled.',
@@ -99,6 +99,7 @@ export const messages = {
 
       /** What happened, in the past: the toast after it and the line in a history. */
       history: {
+        title: 'History',
         drafted: 'Draft written', confirmed: 'Confirmed for {day}', changed: 'Changed', planned: '{order} planned, {quantity} {itemName}', shipped: 'Shipped', cancelled: 'Cancelled', forStock: 'Made for stock now',
         dateMoved: 'Ships on {day}', promised: 'Promised for {day} instead of {from}', released: 'Released', started: '{op} started', paused: '{op} paused', reported: '{op}: {good} good, {scrap} scrap', finished: '{quantity} {itemName} finished',
         moved: '{op} moved from {from} to {day}', ordered: 'Ordered from {supplierName}', asked: 'Approval asked', approved: 'Approved, {amount}', returned: 'Sent back: {reason}', askedEarlier: '{supplierName} asked for an earlier date', supplierMoved: '{supplierName} moved it from {from} to {day}',
@@ -147,6 +148,7 @@ export const messages = {
       bin: { free: 'Frei', inspection: 'In Prüfung' },
       daysLate: '1 Tag zu spät | {n} Tage zu spät',
       asPromised: 'wie zugesagt',
+      historyOf: 'Verlauf von {id}', historyFailed: 'Der Verlauf ließ sich nicht laden.',
 
       order: {
         title: 'Kundenaufträge',
@@ -155,7 +157,6 @@ export const messages = {
         search: 'Auftrag, Kunde oder Artikel', keySearch: 'In der Liste suchen', export: 'Als CSV exportieren', exportFailed: 'Die Datei ließ sich nicht schreiben. Versuch es gleich noch einmal.', file: 'kundenauftraege',
         number: 'Auftrag', customer: 'Kunde', item: 'Artikel', contents: 'Inhalt', promised: 'Zugesagt', wanted: 'Gewünscht bis', ships: 'Versand', total: 'Summe',
         ship: 'Versenden', promise: 'Neuen Termin zusagen', cancel: 'Auftrag stornieren', discard: 'Entwurf verwerfen',
-        none: 'Kein Auftrag passt', noneText: 'Versuch es mit der Nummer, dem Kunden oder dem Artikel, oder nimm einen Filter weg.',
         empty: { open: 'Keine offenen Aufträge', late: 'Jeder offene Auftrag geht wie zugesagt raus', ready: 'Nichts steht gepackt bereit', drafts: 'Keine Entwürfe', shipped: 'Noch nichts versendet', cancelled: 'Kein Auftrag wurde storniert' },
         gone: 'Einen Auftrag {order} gibt es nicht', goneText: 'Vielleicht war es ein Entwurf, der verworfen wurde.',
         shipsLate: 'Geht am {day} raus, 1 Tag zu spät. | Geht am {day} raus, {n} Tage zu spät.', shipsOnTime: 'Geht am {day} raus, wie zugesagt.', isReady: 'Gepackt und versandbereit.', isDraft: 'Noch nicht bestätigt.', isShipped: 'Versendet.', isCancelled: 'Storniert.',
@@ -227,6 +228,7 @@ export const messages = {
       act: { bookIn: '{quantity} einbuchen', openDelivery: 'Lieferung öffnen', approve: '{order} genehmigen, {amount}', openApproval: 'Genehmigung öffnen' },
 
       history: {
+        title: 'Verlauf',
         drafted: 'Entwurf angelegt', confirmed: 'Bestätigt für {day}', changed: 'Geändert', planned: '{order} geplant, {quantity} {itemName}', shipped: 'Versendet', cancelled: 'Storniert', forStock: 'Jetzt für das Lager',
         dateMoved: 'Versand am {day}', promised: 'Zugesagt für {day} statt {from}', released: 'Freigegeben', started: '{op} begonnen', paused: '{op} pausiert', reported: '{op}: {good} gut, {scrap} Ausschuss', finished: '{quantity} {itemName} fertig',
         moved: '{op} vom {from} auf {day} verschoben', ordered: 'Bei {supplierName} bestellt', asked: 'Genehmigung erbeten', approved: 'Genehmigt, {amount}', returned: 'Zurückgegeben: {reason}', askedEarlier: '{supplierName} um einen früheren Termin gebeten', supplierMoved: '{supplierName} hat vom {from} auf {day} verschoben',

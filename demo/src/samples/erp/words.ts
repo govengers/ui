@@ -31,17 +31,15 @@ const countKeys = new Set(['quantity', 'rest', 'least', 'before'])
 export function useWords(): ComputedRef<Words> {
   const { t, locale } = useI18n()
   return computed(() => {
-    // The works are in Germany: in English, too, the day comes before the month.
-    const dates = locale.value === 'en' ? 'en-GB' : locale.value
     // A day and its month stay in one line.
-    const format = (options: Intl.DateTimeFormatOptions) => (date: string) => new Intl.DateTimeFormat(dates, options).format(new Date(date)).replaceAll(' ', '\u00a0')
+    const format = (options: Intl.DateTimeFormatOptions) => (date: string) => new Intl.DateTimeFormat(locale.value, options).format(new Date(date)).replaceAll(' ', '\u00a0')
     const words: Words = {
       day: format({ day: 'numeric', month: 'short' }),
       weekday: format({ weekday: 'short', day: 'numeric', month: 'short' }),
-      time: (moment) => formatTime(moment, dates),
+      time: (moment) => formatTime(moment, locale.value),
       money: (amount) => formatCurrency(amount, locale.value, 'EUR'),
       quantity: (amount, unit) => t(`erp.unit.${unit as Unit}`, { n: formatNumber(amount, locale.value) }),
-      list: (all) => new Intl.ListFormat(dates, { type: 'conjunction' }).format(all),
+      list: (all) => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(all),
       fact(name, value, unit) {
         if (value === undefined) return ''
         if (name === 'since') return words.time(String(value))
