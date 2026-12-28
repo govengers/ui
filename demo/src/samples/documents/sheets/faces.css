@@ -1,0 +1,18 @@
+/*
+ * The faces of the letterheads: one printer does not set the letters of ten companies. The files are
+ * those the looks bring along (ui/fonts/, all OFL-1.1, sources named there), under names of their own,
+ * because the looks load only theirs. A browser fetches a face when a page is drawn in it.
+ */
+@font-face { font-family: "Sheet Dinish"; font-weight: 400 700; font-display: swap; src: url("../../../../../ui/fonts/dinish/dinish-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Condensed"; font-weight: 700; font-display: swap; src: url("../../../../../ui/fonts/dinish-condensed/dinish-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Asap"; font-weight: 100 900; font-display: swap; src: url("../../../../../ui/fonts/asap/asap-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Figtree"; font-weight: 300 900; font-display: swap; src: url("../../../../../ui/fonts/figtree/figtree-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Typewriter"; font-weight: 100 700; font-display: swap; src: url("../../../../../ui/fonts/drafting-mono/drafting-mono-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Suse"; font-weight: 100 800; font-display: swap; src: url("../../../../../ui/fonts/suse/suse-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Ancizar"; font-weight: 300 900; font-display: swap; src: url("../../../../../ui/fonts/ancizar-serif/ancizar-serif-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Rounded"; font-weight: 700; font-display: swap; src: url("../../../../../ui/fonts/m-plus-rounded-1c/m-plus-rounded-1c-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Ysabeau"; font-weight: 100 900; font-display: swap; src: url("../../../../../ui/fonts/ysabeau-office/ysabeau-office-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Epunda"; font-weight: 300 900; font-display: swap; src: url("../../../../../ui/fonts/epunda-sans/epunda-sans-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Hanken"; font-weight: 100 900; font-display: swap; src: url("../../../../../ui/fonts/hanken-grotesk/hanken-grotesk-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Mono"; font-weight: 300 700; font-display: swap; src: url("../../../../../ui/fonts/red-hat-mono/red-hat-mono-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sheet Tasa"; font-weight: 400 800; font-display: swap; src: url("../../../../../ui/fonts/tasa-explorer/tasa-explorer-latin-wght-normal.woff2") format("woff2"); }

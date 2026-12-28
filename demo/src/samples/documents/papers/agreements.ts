@@ -38,17 +38,20 @@ export function storage(key: string): Sheet[] {
   const terms = storageTerms[key]!
   const customer = partnerOf(terms.customer)
   const clauses = [
-    clause(1, 'What we store', `Velbrink stores ${terms.goods} for the customer at ${terms.site}. The goods stay the property of the customer.`),
+    clause(1, 'What we store', `Velbrink stores ${terms.goods} for the customer at ${terms.site}. The goods stay the property of the customer.`, 'The customer says in writing before the first delivery how the goods have to be treated, and which of them may not stand side by side.'),
     clause(2, 'Places', `The customer has ${printNumber(terms.places)} pallet places. If more are needed, Velbrink offers what is free at the price of this agreement.`, 'A place is one euro pallet of up to 1,000 kilograms and 1.80 metres.'),
     clause(3, 'Temperature', `The room is kept at ${terms.celsius} \u00b0C with a tolerance of 2 degrees. Velbrink records it every 15 minutes and keeps the record for three years.`, 'If the tolerance is left for more than 60 minutes, Velbrink tells the customer at once, by telephone at any hour.'),
     clause(4, 'Goods in and goods out', 'Lorries are loaded on working days between 05:00 and 20:00, with a time slot booked by 14:00 of the day before.', 'The core temperature is measured on arrival. Goods above the limit are taken in only after the customer has agreed.'),
     clause(5, 'Price', `A place costs ${printMoney(terms.price)} EUR a week plus value added tax. Each movement in or out costs 3.85 EUR a pallet.`, 'Prices follow the price of electricity once a year, on 1 January, by a third of its change.'),
-    clause(6, 'Liability', 'Velbrink is liable for damage from a failure of the plant and from handling, up to 25 EUR for each kilogram. The goods are insured against fire and water at their purchase price.'),
+    clause(6, 'Liability', 'Velbrink is liable for damage from a failure of the plant and from handling, up to 25 EUR for each kilogram. The goods are insured against fire and water at their purchase price.', 'Damage has to be reported in writing: what can be seen, on the day of delivery; everything else within seven days.'),
     clause(7, 'Term and notice', `The agreement runs from ${printDay(terms.from)} until ${printDay(terms.until)}.`, `The notice period is ${terms.notice} months. Without notice the agreement goes on for one year at a time.`),
-    clause(8, 'Audits', 'The customer and its auditors may see the rooms and the records on working days, after one day of notice.'),
-    clause(9, 'Final provisions', 'Changes must be made in writing. German law applies. The court of Nordhafen has jurisdiction.'),
+    clause(8, 'Stock and pallets', 'Velbrink sends the stock list on the first working day of each month. Differences are cleared within ten days; after that the list counts as agreed.', 'Euro pallets are exchanged one for one. The balance is drawn up on 30 June and on 31 December.'),
+    clause(9, 'Invoices', 'Velbrink sends one invoice a month, payable within 14 days. Until an invoice that is due has been paid, Velbrink may hold back goods up to twice its amount.'),
+    clause(10, 'Audits', 'The customer and its auditors may see the rooms and the records on working days, after one day of notice. In an emergency they may come at any time, together with the site manager.'),
+    clause(11, 'When the plant fails', 'Velbrink keeps a plan for each site and tries it out once a year. If a room cannot be brought back within four hours, the goods are moved to another site or to a partner, at Velbrink\u2019s cost.', 'The customer names a person who can be reached day and night and may decide on the goods.'),
+    clause(12, 'Final provisions', 'There are no side agreements. Changes must be made in writing, this clause included. German law applies. The court of Nordhafen has jurisdiction.'),
   ]
-  const pages = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
+  const pages = [['1', '2', '3', '4'], ['5', '6', '7', '8', '9'], ['10', '11', '12']]
   return pages.map((numbers, index): ContractSheet => ({
     kind: 'contract', from: 'velbrink', title: { id: 'title', text: 'Storage agreement' }, subtitle: customer.name, version: `Signed on ${printDay(terms.signed)}`, page: index + 1, pages: pages.length,
     clauses: clauses.filter(({ number }) => numbers.includes(number)),

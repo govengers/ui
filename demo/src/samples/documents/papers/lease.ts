@@ -39,13 +39,16 @@ function clauses({ rent, from, until, notice, option, solar }: Terms): Clause[] 
     clause('6', 'Maintenance and repair', 'The landlord maintains roof, outer walls, foundations and the yard. The tenant maintains the refrigeration plant, the insulated panels, the doors and the docks.', 'The tenant has the refrigeration plant serviced by a certified company every month and shows the records on request.'),
     clause('7', 'Roof', 'The roof is not part of the premises. The tenant may enter it to service the condensers.', ...(solar ? ['The landlord may install solar modules on the roof. Work above the cold rooms needs the tenant\u2019s written consent.'] : [])),
     clause('8', 'Operating costs', 'Property tax, building insurance, street cleaning and the care of the yard are shared out by floor area. The landlord sends the statement of charges by the end of June of the following year.', 'The tenant has its own contracts for electricity, water and waste.'),
-    clause('9', 'Return of the premises', 'At the end of the lease the tenant returns the hall swept, defrosted and free of refrigerant. Fixtures the tenant has paid for may stay; the landlord pays their value on that day.', 'A joint record is made of the condition of the floor under the cold rooms.'),
-    clause('10', 'Final provisions', 'There are no side agreements. Changes must be made in writing. If one clause is not valid, the others stay in force. The court of Ostertor has jurisdiction.'),
+    clause('9', 'Insurance', 'The landlord insures the building against fire, storm, water and hail. The tenant insures the plant, the goods and its liability, and shows the policies once a year.'),
+    clause('10', 'Access and signs', 'The landlord may enter the premises on working days after two days of notice, and at once if there is danger. The cold rooms are entered only together with staff of the tenant.', 'The tenant may put its name on the front of the hall and at the gate, up to 12 square metres in all.'),
+    clause('11', 'Subletting', 'Customers of the tenant who store goods in the hall are not subtenants. Letting a part of the hall to others needs the written consent of the landlord, who may refuse it only for good cause.'),
+    clause('12', 'Return of the premises', 'At the end of the lease the tenant returns the hall swept, defrosted and free of refrigerant. Fixtures the tenant has paid for may stay; the landlord pays their value on that day.', 'A joint record is made of the condition of the floor under the cold rooms.'),
+    clause('13', 'Final provisions', 'There are no side agreements. Changes must be made in writing. If one clause is not valid, the others stay in force. The court of Ostertor has jurisdiction.', 'This agreement is made in two copies, one for each side.'),
   ]
 }
 
 /** Which clauses stand on which page. */
-const pages = [['1', '2', '3', '4'], ['5', '6', '7', '8'], ['9', '10']]
+const pages = [['1', '2', '3', '4'], ['5', '6', '7', '8', '9'], ['10', '11', '12', '13']]
 
 export function lease(version: number): Sheet[] {
   const terms = leaseTerms[version]!

@@ -103,6 +103,8 @@ export interface CertificateSheet extends Page {
   findings: Para[]
   result: Para
   next: Fact
+  /** The end of `next` the scanner hardly caught. */
+  faint?: string
   inspected: Day
 }
 export interface LogSheet extends Page {

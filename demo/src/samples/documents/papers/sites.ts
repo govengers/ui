@@ -77,7 +77,7 @@ export function inspection(key: string): Sheet[] {
   ]
   return [{
     kind: 'certificate', from: 'eckwardt', number: `P-${String(year).slice(2)}-${serial.slice(-3)}`, title: 'Inspection of a pressure receiver', facts, inspected,
-    ...(id === 'B2' && year === 2027 ? { wear: 'scan' as const } : {}),
+    ...(id === 'B2' && year === 2027 ? { wear: 'scan' as const, faint: String(year + 2) } : {}),
     tests: [
       { id: 'test-1', what: 'Papers of the last inspection', required: 'complete', found: 'complete' },
       { id: 'test-2', what: 'Outside: corrosion, supports, insulation', required: 'no damage', found: 'no damage' },
