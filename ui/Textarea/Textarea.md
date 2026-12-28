@@ -3,7 +3,7 @@ name: Textarea
 tier: primitive
 group: Input
 line: Multi-line text field that grows with its content
-intent: [comment box, notes, textarea, multi-line text, description input, autosize textarea]
+intent: [comment box, notes, textarea, multi-line text, description input, autosize textarea, character limit]
 uses: [Field]
 livewire: false
 status: ready
@@ -13,8 +13,8 @@ laws: []
 # Textarea
 
 Multi-line text that grows with its content through CSS `field-sizing: content`, from `rows`
-lines up to a max height, then scrolls. No JavaScript sizing. Put it inside a `Field` for label,
-hint and error; it looks like `Input`.
+lines up to `maxRows`, then scrolls; whoever wants to see more pulls the corner. No JavaScript sizing.
+Put it inside a `Field` for label, hint, error and count; it looks like `Input`.
 
 ## When to use it
 
@@ -46,14 +46,13 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `string` | `''` | |
+| `modelValue` | `string \| null` | `''` | |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
-| `rows` | `number` | `3` | the minimum height in lines |
-| `placeholder`, `disabled`, `readonly`, `maxlength` | native | | passed through |
-
-## Slots
-
-None.
+| `rows` | `number` | `3` | the height it starts with, in lines. With 1 it is as high as the Button beside it |
+| `maxRows` | `number` | `12` | the height it grows to on its own |
+| `size` | `sm \| md \| lg` | `md` | the text size of the Input of the same size |
+| `limit` | `number` | none | most characters. The Field counts, nothing is cut off, and a longer text is refused with how much is too much |
+| `placeholder`, `disabled`, `readonly` | native | | passed through, like every attribute |
 
 ## Events
 
@@ -63,7 +62,11 @@ None.
 
 ## Exposes
 
-`focus()`.
+`focus()`, `select()`.
+
+## Motion
+
+None: the box grows in the frame in which the line is typed.
 
 ## Agent
 
@@ -72,11 +75,9 @@ control itself. The driver fills it like any text field.
 
 ## Gotchas
 
-- Autosize needs `field-sizing: content` (Chromium today). Browsers without it (Firefox, Safari
-  versions without support) show a fixed `rows` height with a vertical resize handle; content
-  beyond that scrolls. Do not add a JavaScript autosizer to close the gap.
-- The max height is `--ui-control-h` times 8, so it follows density. A preset that needs another
-  value needs a token, not an override.
-- `maxlength` is the native limit; no counter is shown.
+- `field-sizing: content` is in Chrome since 123, Safari since 26.2 and Firefox since 152. Older ones
+  show a fixed `rows` height and the corner to pull. Do not add a JavaScript autosizer to close the gap.
+- `limit` is not `maxlength`: that one throws away what was pasted without a word.
+- The count needs a Field. Without one the limit still refuses the form.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the
   density: phone browsers zoom the page when a focused field's text is smaller.

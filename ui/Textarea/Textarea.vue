@@ -1,73 +1,76 @@
 <script setup lang="ts">
 // Textarea: multi-line text that grows with its content through CSS `field-sizing` (no JS), from
-// `rows` lines up to a max height, then scrolls. Takes id, describedby, invalid and required from
-// a surrounding Field.
+// `rows` lines up to `maxRows`, then scrolls; whoever wants to see more pulls it larger. Takes id,
+// describedby, invalid and required from a surrounding Field. The root is the native element.
 import { ref } from 'vue'
-import { useField } from '../Field/field'
+import { useControl, useLimit } from '../Field/field'
 
-withDefaults(defineProps<{
-  modelValue?: string | undefined
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(defineProps<{
+  modelValue?: string | null | undefined
   name?: string | undefined
+  /** The height it starts with, in lines. */
   rows?: number | undefined
+  /** The height it grows to on its own, in lines. */
+  maxRows?: number | undefined
   placeholder?: string | undefined
   disabled?: boolean | undefined
   readonly?: boolean | undefined
-  maxlength?: number | undefined
-}>(), { modelValue: '', rows: 3 })
+  size?: 'sm' | 'md' | 'lg' | undefined
+  /** Most characters: counted in the Field, nothing is cut off. */
+  limit?: number | undefined
+}>(), { modelValue: '', rows: 3, maxRows: 12, size: 'md' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-const field = useField()
 const textarea = ref<HTMLTextAreaElement | null>(null)
+const { native, box } = useControl()
+const checkLimit = useLimit(textarea, () => props.limit)
 
-function onInput(event: Event) {
-  emit('update:modelValue', (event.target as HTMLTextAreaElement).value)
+function onInput(): void {
+  checkLimit()
+  emit('update:modelValue', textarea.value!.value)
 }
 
-defineExpose({ focus: () => textarea.value?.focus() })
+defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.value?.select() })
 </script>
 
 <template>
   <textarea
     ref="textarea"
-    class="ui-textarea"
-    :style="{ '--ui-textarea-rows': rows }"
-    :id="field?.id"
+    v-bind="{ ...native, ...box }"
+    class="ui-textarea ui-control"
+    :style="{ '--ui-textarea-rows': rows, '--ui-textarea-max': Math.max(rows, maxRows) }"
+    :data-size="size"
     :name="name"
     :rows="rows"
-    :value="modelValue"
+    :value="modelValue ?? ''"
     :placeholder="placeholder"
     :disabled="disabled"
     :readonly="readonly"
-    :maxlength="maxlength"
-    :required="field?.required.value || undefined"
-    :aria-invalid="field?.invalid.value || undefined"
-    :aria-describedby="field?.describedBy.value"
     @input="onInput"
   />
 </template>
 
 <style scoped>
 .ui-textarea {
+  /* One line is as high as an Input: what the line leaves of the height, half above and half below. */
+  --_pad: max(var(--ui-space-1), calc((var(--_h) - 1lh) / 2 - var(--ui-border-width)));
+  --_h: var(--ui-control-h);
+  --_box: calc(2 * var(--_pad) + 2 * var(--ui-border-width));
   display: block;
   width: 100%;
   /* `rows` lines plus padding and border: field-sizing ignores the rows attribute. */
-  min-height: calc(var(--ui-textarea-rows) * 1lh + 2 * var(--ui-space-2) + 2 * var(--ui-border-width));
-  max-height: calc(var(--ui-control-h) * 8);
-  padding: var(--ui-space-2) var(--ui-control-px);
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-control);
-  color: var(--ui-ink);
-  /* At least 1rem on touch screens, or the phone zooms the page on focus (D84). */
-  font-size: max(var(--ui-field-text-min), 1em);
+  min-height: calc(var(--ui-textarea-rows) * 1lh + var(--_box));
+  max-height: calc(var(--ui-textarea-max) * 1lh + var(--_box));
+  padding: var(--_pad) var(--ui-control-px);
+  field-sizing: content;
   resize: vertical;
-  transition: border-color var(--ui-duration-fast) var(--ui-ease);
 }
-@supports (field-sizing: content) {
-  .ui-textarea { field-sizing: content; resize: none; }
-}
-.ui-textarea:focus-visible { border-color: var(--ui-focus); outline-offset: var(--ui-border-width); }
-.ui-textarea[aria-invalid="true"], .ui-textarea:user-invalid { border-color: var(--ui-danger); }
-.ui-textarea:disabled { background: var(--ui-sunk); color: var(--ui-disabled-ink); cursor: not-allowed; }
+.ui-textarea[data-size="sm"] { --_h: var(--ui-control-h-sm); }
+.ui-textarea[data-size="lg"] { --_h: var(--ui-control-h-lg); }
+/* Pulled larger or smaller by hand: the browser writes the height into the style, and it holds. */
+.ui-textarea[style*="height:"] { max-height: none; }
+.ui-textarea:disabled, .ui-textarea[rows="1"] { resize: none; }
 </style>
