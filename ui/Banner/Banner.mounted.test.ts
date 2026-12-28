@@ -72,9 +72,10 @@ for (const byIf of [false, true]) {
   })
 }
 
-test('focus elsewhere stays, and a touch screen opens no keyboard', async () => {
+test('focus elsewhere stays; on a touch screen it passes over the field that would open the keyboard', async () => {
   const open = ref(true)
   const root = page(() => open.value, false)
+  root.querySelector('p')!.prepend(document.createElement('input'))
   button(root, 'Before').focus()
   open.value = false
   await settle()
@@ -86,6 +87,6 @@ test('focus elsewhere stays, and a touch screen opens no keyboard', async () => 
   button(root, 'Close').focus()
   open.value = false
   await settle()
-  expect(document.activeElement!.textContent!.trim()).not.toBe('After')
+  expect(document.activeElement!.textContent!.trim()).toBe('After')
   coarse.mockRestore()
 })

@@ -215,6 +215,38 @@ describe('a part that takes itself away', () => {
     go()
     expect(active()).toBe('write')
   })
+  test('rows without a control take it themselves, not a button of something else', () => {
+    at('#main').insertAdjacentHTML('beforeend', '<button id="other">Withdraw</button>')
+    at('#open2').focus()
+    const go = handFocusOn(at('#list'))!
+    at('#list').outerHTML = '<table id="rows"><tbody><tr><td>2026-0417</td></tr></tbody></table>'
+    go()
+    expect([active(), at('#rows').tabIndex]).toEqual(['rows', -1])
+  })
+  test('a placeholder in its place has nothing to take it: the box around it does, not what follows', () => {
+    at('#list').insertAdjacentHTML('afterend', '<button id="other">Delete account</button>')
+    at('#open2').focus()
+    const go = handFocusOn(at('#list'))!
+    at('#list').outerHTML = '<div id="wait" aria-hidden="true"><span></span></div>'
+    go()
+    expect(active()).toBe('main')
+  })
+  test('a part that is only folded away with nothing after it hands it to what stands before', () => {
+    at('#main').insertAdjacentHTML('beforeend', '<div id="last"><button id="shut">Close</button></div>')
+    at('#shut').focus()
+    const go = handFocusOn(at('#last'))!
+    at('#shut').setAttribute('inert', '')
+    at('#shut').blur()
+    go()
+    expect(active()).toBe('open1')
+  })
+  test('a part that is only folded away hands it to what follows', () => {
+    at('#open2').focus()
+    const go = handFocusOn(at('#row2'))!
+    at('#row2').setAttribute('inert', '')
+    go()
+    expect(active()).toBe('open3')
+  })
 })
 
 describe('goOnAt', () => {

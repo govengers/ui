@@ -8,6 +8,9 @@ const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hi
 /** Those that open the keyboard of a touch screen. */
 const texts = 'textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"])'
 
+/** What is read out by itself: no place to go on at. */
+const said = '[role="status"], [role="alert"], [aria-live]'
+
 /** On the page, drawn, and not in a part that is inert or on its way out. */
 function usable(element: Element): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected || element.matches(':disabled')) return false
@@ -19,6 +22,9 @@ function usable(element: Element): element is HTMLElement {
 export function controlsIn(element: Element): HTMLElement[] {
   return [...(element.matches(controls) ? [element] : []), ...element.querySelectorAll(controls)].filter(usable)
 }
+
+/** Those that may be handed the focus: nobody asked for the keyboard of a touch screen, so there a text field is passed over. */
+const stops = (element: Element, touch: boolean): HTMLElement[] => controlsIn(element).filter((control) => !touch || !control.matches(texts))
 
 /**
  * What gets the focus first in something that opens, a dialog or a panel: the first control that is
@@ -68,20 +74,19 @@ const follows = 5000
  */
 export function rememberFocus(from: Element | null = document.activeElement): () => void {
   if (!(from instanceof HTMLElement) || from === document.body) return () => undefined
+  const touch = matchMedia('(pointer: coarse)').matches
   // The way up, with the neighbours on every level as they stand now.
   const levels: { parent: Element; neighbours: Element[]; nth: number }[] = []
   for (let node: Element = from; node.parentElement && node !== document.body; node = node.parentElement) {
     const siblings = [...node.parentElement.children]
     const at = siblings.indexOf(node)
-    levels.push({ parent: node.parentElement, neighbours: [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()], nth: Math.max(0, controlsIn(node).indexOf(from)) })
+    levels.push({ parent: node.parentElement, neighbours: [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()], nth: Math.max(0, stops(node, touch).indexOf(from)) })
   }
 
-  /** Nobody asked for the keyboard of a touch screen: there a text field is passed over. */
-  const touch = matchMedia('(pointer: coarse)').matches
   function next(): HTMLElement | null {
     for (const { parent, neighbours, nth } of levels) {
       for (const near of parent.isConnected ? [...neighbours.filter((neighbour) => neighbour.parentElement === parent), parent] : []) {
-        const found = controlsIn(near).filter((control) => !touch || !control.matches(texts))
+        const found = stops(near, touch)
         if (found.length > 0) return found[near === parent ? 0 : Math.min(nth, found.length - 1)]!
       }
       // No further than the main part, also when that is gone: then the page is another one, and its first link is "Skip to content".
@@ -98,7 +103,8 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
 
   function move(): void {
     const target = settled() ? null : next()
-    if (target) hold(target)
+    // Under a finger the page stays where it is.
+    if (target) hold(target, touch)
   }
 
   return () => {
@@ -106,7 +112,9 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
     if (settled() || from.closest('dialog[data-closing]')) return
     if (!usable(from)) return move()
     from.focus({ preventScroll: true })
+    // A box takes no focus: that had something in it which is gone.
     if (document.activeElement === from) follow(from, move)
+    else move()
   }
 }
 
@@ -127,17 +135,28 @@ export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () =
 
 /**
  * For a part that takes itself off the page: call it with the part before it goes. When the focus is in
- * it, the answer hands it to what stands in its place now (the rows that are back), else to what follows;
- * otherwise there is nothing to do. Nor on a touch screen, where a field that gets the focus would open
- * the keyboard over the page.
+ * it, the answer hands it to what stands in its place now (the rows that are back), else to what follows: to the
+ * first control there, and where there is none, to the rows themselves, or to the box around a placeholder that has
+ * no words yet. Never further on to a control of something else, where the next Enter would do what nobody meant. On
+ * a touch screen it passes over text fields, whose keyboard would open over the page, and the page stays where it is.
  */
 export function handFocusOn(part: Element | null | undefined): (() => void) | undefined {
-  if (!part?.contains(document.activeElement) || matchMedia('(pointer: coarse)').matches) return undefined
-  const { parentElement: parent, previousElementSibling: before } = part
+  if (!part?.contains(document.activeElement)) return undefined
+  const touch = matchMedia('(pointer: coarse)').matches
+  const { parentElement: parent, previousElementSibling: before, nextElementSibling: after } = part
   const back = rememberFocus(part)
   return () => {
-    const instead = before?.isConnected ? before.nextElementSibling : parent?.firstElementChild
-    if (document.activeElement === document.body && instead) controlsIn(instead)[0]?.focus()
+    const held = document.activeElement
+    if (held !== document.body && !part.contains(held)) return back()
+    // Until what followed it comes, it is what stands in its place.
+    let instead = true
+    for (let next = before?.isConnected ? before.nextElementSibling : parent?.firstElementChild; next; next = next.nextElementSibling) {
+      instead &&= next !== after
+      if (next === part || !usable(next)) continue
+      const target = stops(next, touch)[0] ?? (next.matches(said) || !next.textContent?.trim() ? undefined : next)
+      if (target) return hold(target, touch)
+      if (instead && !next.matches(said) && parent) return hold(parent, true)
+    }
     back()
   }
 }
