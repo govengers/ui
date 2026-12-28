@@ -71,8 +71,11 @@ None of its own. A form somebody works in is saved with `Ctrl S` or `Cmd S`:
 which shows it. [DetailForm](../blocks/DetailForm/DetailForm.md) has it already.
 
 ```vue
-useShortcuts('Customer', () => [{ keys: 'mod+s', label: t('ui.save'), run: () => void submit(), inFields: true }], { scope: form })
+useShortcuts('Customer', () => [{ keys: 'mod+s', label: t('ui.save'), run: () => form.value?.requestSubmit(), inFields: true }], { scope: form })
 ```
+
+`requestSubmit()` and not the `submit()` of [`useSubmit`](../submit.md): it goes the way of the Button, with what the
+browser checks in the fields. The bar stays after "Saved" while the keyboard is on one of its Buttons.
 
 ## Motion
 
@@ -105,7 +108,7 @@ with the focus goes (Discard, once there is nothing left to discard), the last B
 - While a sticky bar is on the page, the page's `scroll-padding-bottom` is the bar's height plus
   what it stands on, so a field focused by the browser (a refused `required`), by script
   (`DetailForm` after a refused save, `Stepper` after `blocked`) or by Tab scrolls clear of it
-  (WCAG 2.2 SC 2.4.11). A bar in the body of a `Dialog` or a `Sheet` pads that body instead, and a
-  bar in a popover pads nothing. A bar in another scroll box of the page's own pads the page, not
-  its box: that box sets `scroll-padding-bottom` itself.
+  (WCAG 2.2 SC 2.4.11). The height is measured, also when its words take two lines. A bar in another box that
+  scrolls (the body of a `Dialog`, a pane) pads that box instead.
+- In a narrow place the actions share a row, and one in `danger` stands apart from them at its start.
 - The submit `Button` carries `type="submit"` and `data-action`; `ui-lint` checks the latter.

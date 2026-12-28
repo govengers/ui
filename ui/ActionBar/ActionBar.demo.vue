@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from './ActionBar.vue'
 import Button from '../Button/Button.vue'
@@ -22,7 +22,7 @@ const stored = ref({ name: 'Lindqvist Boats', street: 'Am Kai 4', city: '28217 B
 /** Somebody has begun: the terms are not what is kept. */
 const draft = ref({ ...stored.value, days: 45 as number | null })
 const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(stored.value))
-const { form, busy, submit, errors, clear } = useSubmit(async () => {
+const { form, busy, errors, clear } = useSubmit(async () => {
   if (!changed.value) return
   await wait(900)
   if ((draft.value.days ?? 0) > 60) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { days: 'At most 60 days, more only with an approval.' } })
@@ -33,15 +33,25 @@ function discard(): void {
   draft.value = { ...stored.value }
   clear()
 }
-const element = ref<HTMLElement | null>(null)
-useShortcuts('Customer', () => [{ keys: 'mod+s', label: t('ui.save'), run: () => void submit(), inFields: true }], { scope: element })
+const element = ref<HTMLFormElement | null>(null)
+// As a press on Save does it, with what the browser checks.
+useShortcuts('Customer', () => [{ keys: 'mod+s', label: t('ui.save'), run: () => element.value?.requestSubmit(), inFields: true }], { scope: element })
 
-const invoice = computed(() => [
-  { key: 'supplier', label: 'Supplier', value: 'Nordkai Shipping' },
-  { key: 'job', label: 'For', value: 'Three pallets, Szczecin to Bremen' },
-  { key: 'due', label: 'Due', value: formatDate('2027-01-14', locale.value) },
-  { key: 'amount', label: 'Amount', value: formatCurrency(1148.35, locale.value, 'EUR') },
+// What waits for a decision, one after the other.
+const invoices = [
+  { number: '8841', supplier: 'Nordkai Shipping', job: 'Three pallets, Szczecin to Bremen', due: '2027-01-14', amount: 1148.35 },
+  { number: '8843', supplier: 'Brandt Fittings', job: 'Shackles and cleats for hall 3', due: '2027-01-18', amount: 2306.9 },
+  { number: '8846', supplier: 'Vermeer Paints', job: 'Varnish, twelve cans', due: '2027-01-21', amount: 418.6 },
+]
+const decided = ref<string[]>([])
+const invoice = computed(() => invoices[decided.value.length % invoices.length]!)
+const about = computed(() => [
+  { key: 'supplier', label: 'Supplier', value: invoice.value.supplier },
+  { key: 'job', label: 'For', value: invoice.value.job },
+  { key: 'due', label: 'Due', value: formatDate(invoice.value.due, locale.value) },
+  { key: 'amount', label: 'Amount', value: formatCurrency(invoice.value.amount, locale.value, 'EUR') },
 ])
+const decide = (what: string): void => { decided.value = [...decided.value, `${invoice.value.number} ${what}`] }
 
 const panel = ref(false)
 const place = ref({ street: 'Hafenstraße 12', city: '24103 Kiel', gate: 'Gate 2, ring twice', hours: '7:00 to 15:30', contact: 'Lotte Vermeer', phone: '+49 431 555 0112' })
@@ -52,7 +62,14 @@ function keep(): void {
   before.value = { ...place.value }
   panel.value = false
 }
-const states = ['dirty', 'saving', 'error', 'clean'] as const
+const states = reactive<{ state: 'dirty' | 'saving' | 'error' | 'clean' }[]>([{ state: 'dirty' }, { state: 'saving' }, { state: 'error' }, { state: 'clean' }])
+async function save(row: (typeof states)[number]): Promise<void> {
+  row.state = row.state === 'clean' ? 'dirty' : 'saving'
+  if (row.state !== 'saving') return
+  await wait(900)
+  row.state = 'clean'
+}
+const counted = ref(3)
 </script>
 
 <template>
@@ -88,12 +105,13 @@ const states = ['dirty', 'saving', 'error', 'clean'] as const
 
   <section>
     <h2>An invoice to decide, Reject far from Approve</h2>
-    <Card title="Invoice 8841">
-      <DescriptionList :items="invoice" />
+    <Card :title="`Invoice ${invoice.number}`">
+      <DescriptionList :items="about" />
       <ActionBar :sticky="false">
-        <template #danger><Button variant="danger-quiet" data-action="rejectInvoice">Reject</Button></template>
-        <Button data-action="returnInvoice">Ask back</Button>
-        <Button variant="primary" data-action="approveInvoice">Approve</Button>
+        <template #danger><Button variant="danger-quiet" data-action="rejectInvoice" @click="decide('rejected')">Reject</Button></template>
+        <template #lead>{{ decided.at(-1) }}</template>
+        <Button data-action="returnInvoice" @click="decide('sent back with a question')">Ask back</Button>
+        <Button variant="primary" data-action="approveInvoice" @click="decide('approved')">Approve</Button>
       </ActionBar>
     </Card>
   </section>
@@ -101,9 +119,9 @@ const states = ['dirty', 'saving', 'error', 'clean'] as const
   <section>
     <h2>What it says: changed, on its way, refused, nothing to save</h2>
     <div class="states">
-      <ActionBar v-for="each in states" :key="each" :sticky="false" :state="each">
-        <Button v-if="each !== 'clean'" :disabled="each === 'saving'">Discard</Button>
-        <Button :variant="each === 'clean' ? 'secondary' : 'primary'" data-action="updateCustomer" :loading="each === 'saving'">Save</Button>
+      <ActionBar v-for="(row, at) in states" :key="at" :sticky="false" :state="row.state">
+        <Button v-if="row.state !== 'clean'" :disabled="row.state === 'saving'" @click="row.state = 'clean'">Discard</Button>
+        <Button :variant="row.state === 'clean' ? 'secondary' : 'primary'" data-action="updateCustomer" :loading="row.state === 'saving'" @click="save(row)">Save</Button>
       </ActionBar>
     </div>
   </section>
@@ -122,8 +140,8 @@ const states = ['dirty', 'saving', 'error', 'clean'] as const
   <section>
     <h2>Words of the page's own</h2>
     <ActionBar :sticky="false">
-      <template #lead>3 of 12 places counted</template>
-      <Button variant="primary" data-action="continueCount">Next place</Button>
+      <template #lead>{{ counted }} of 12 places counted</template>
+      <Button variant="primary" data-action="continueCount" @click="counted = counted % 12 + 1">{{ counted < 12 ? 'Next place' : 'Count again' }}</Button>
     </ActionBar>
   </section>
 </template>

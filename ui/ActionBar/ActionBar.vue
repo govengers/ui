@@ -3,9 +3,9 @@
 // something to save. `state` says where the form stands: the bar comes when something has changed and
 // goes when it is saved. It must come AFTER the content in DOM order: position sticky only engages
 // with preceding scrollable content.
-import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useBeyond } from '../beyond'
+import { scroller, useBeyond } from '../beyond'
 import { controlsIn } from '../focus'
 import Icon from '../Icon/Icon.vue'
 
@@ -39,13 +39,20 @@ const words = computed(() => ({ dirty: t('ui.unsavedChanges'), saving: t('ui.bar
 /** The Button that saves turns by itself. */
 const sign = computed(() => shown.value === 'saved' ? 'check' : shown.value === 'error' ? 'circle-exclamation-point' : undefined)
 
-const stays = computed(() => props.sticky && shown.value !== 'clean')
+/** Nothing is left to save, but the keyboard is on one of its Buttons: it stays until the person goes on, or they would stand on something out of sight. */
+const held = ref(false)
+const stays = computed(() => props.sticky && (shown.value !== 'clean' || held.value))
 // Over the page while the end of the form is still below: only then it has a ground of its own.
 const bar = ref<HTMLElement | null>(null)
 const stuck = useBeyond(bar, 'bottom', () => 1 + (stays.value && bar.value ? parseFloat(getComputedStyle(bar.value).bottom) || 0 : 0), true)
 const over = computed(() => (stays.value || leaves.value) && stuck.value)
 /** Nothing left to save: it goes down over the edge before it takes its place at the end of the form. */
 const leaves = ref(false)
+watch(shown, (now) => { held.value = now === 'clean' && stuck.value && !!bar.value?.querySelector(':focus-visible') }, { flush: 'sync' })
+function onFocusout(): void {
+  // A Button that goes with what it did has its successor a tick later (onBeforeUpdate).
+  void nextTick(() => { if (!bar.value?.contains(document.activeElement)) held.value = false })
+}
 watch(stays, async (now) => {
   leaves.value = !now && stuck.value
   if (!leaves.value) return
@@ -54,20 +61,41 @@ watch(stays, async (now) => {
   leaves.value = false
 })
 
-// Discard goes with what it discarded: the focus stays in the bar, on the Button that is left. The page
-// follows it to the end of the form only for somebody at the keyboard, who has to see where it is.
+// Discard goes with what it discarded: the focus stays in the bar, on the Button that is left.
 onBeforeUpdate(() => {
-  const held = document.activeElement
-  if (!held || !bar.value?.contains(held)) return
-  const preventScroll = !held.matches(':focus-visible')
+  const button = document.activeElement
+  if (!button || !bar.value?.contains(button)) return
   void nextTick(() => {
-    if (!held.isConnected && document.activeElement === document.body && bar.value) controlsIn(bar.value).at(-1)?.focus({ preventScroll })
+    if (!button.isConnected && document.activeElement === document.body && bar.value) controlsIn(bar.value).at(-1)?.focus({ preventScroll: true })
   })
+})
+
+// A field that the browser (native validation), a script or Tab focuses scrolls clear of the bar and of what it
+// stands on, with a little room for the field's error line (WCAG 2.2 SC 2.4.11): the box it sticks in, which is
+// the page or the body of a dialog, is told how high it is, with two lines of words as well.
+let size: ResizeObserver | undefined
+let padded: HTMLElement | undefined
+function pad(): void {
+  const box = stays.value && bar.value ? (scroller(bar.value) ?? document.documentElement) as HTMLElement : undefined
+  if (padded && padded !== box) padded.style.scrollPaddingBottom = ''
+  padded = box
+  if (box) box.style.scrollPaddingBottom = `calc(max(0px, var(--ui-sticky-bottom, 0px)) + ${Math.ceil(bar.value!.offsetHeight)}px + var(--ui-space-3))`
+}
+onMounted(() => {
+  pad()
+  if (typeof ResizeObserver === 'undefined') return
+  size = new ResizeObserver(pad)
+  size.observe(bar.value!)
+})
+watch(stays, pad, { flush: 'post' })
+onBeforeUnmount(() => {
+  size?.disconnect()
+  if (padded) padded.style.scrollPaddingBottom = ''
 })
 </script>
 
 <template>
-  <div ref="bar" class="ui-action-bar" :data-sticky="stays || leaves || undefined" :data-sticks="over || undefined" :data-over="over || undefined" :data-leaves="leaves || undefined" :data-state="shown">
+  <div ref="bar" class="ui-action-bar" :data-sticky="stays || leaves || undefined" :data-sticks="over || undefined" :data-over="over || undefined" :data-leaves="leaves || undefined" :data-state="shown" @focusout="onFocusout">
     <div class="ui-action-bar__row">
       <div v-if="slots.danger" class="ui-action-bar__danger"><slot name="danger" /></div>
       <div class="ui-action-bar__lead" role="status"><slot name="lead"><span v-if="words" :key="words" class="ui-action-bar__words"><Icon v-if="sign" :name="sign" size="sm" />{{ words }}</span></slot></div>
@@ -116,28 +144,20 @@ onBeforeUpdate(() => {
 @keyframes ui-action-bar-words { from { opacity: 0; translate: 0 var(--ui-travel-sm); } }
 .ui-action-bar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
 
-/* A field the browser (native validation), a script or Tab focuses scrolls clear of the bar and of
-   what it stands on, with a little room for the field's error line (WCAG 2.2 SC 2.4.11): the scroll
-   padding of the box the bar sticks in. The page's, unless the bar sits in a dialog or a popover,
-   whose bodies scroll themselves; a body that sets --ui-sticky-bottom below 0 (flush) pads 0. */
-:global(:root:has(.ui-action-bar[data-sticky]:not(dialog *, [popover] *))),
-:global(:is(.ui-dialog__body, .ui-sheet__body):has(.ui-action-bar[data-sticky])) {
-  scroll-padding-bottom: calc(max(0px, var(--ui-sticky-bottom, 0px)) + var(--ui-control-h) + 5 * var(--ui-space-3) + var(--ui-border-width));
-}
-
 /* It closes the edge of the screen, so that no half line of the form shows under it: on a narrow page from side to side. */
 @media (max-width: 48rem) { .ui-action-bar::before { border-width: var(--ui-border-width) 0 0; border-radius: 0; } }
 /* In a dialog or a panel it closes the edge at every width, over the padding of the body. */
 :global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar) { --_pad: var(--ui-card-p); }
 :global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar::before) { border-width: var(--ui-border-width) 0 0; border-radius: 0; }
 
-/* Narrow: the words over the Buttons, and the last Button, the submit, takes the room that is left. */
+/* Narrow: the words over the Buttons, and the last Button, the submit, takes the room that is left. The dangerous one keeps
+   its distance; where that is not there it has a line of its own, before a word on a Button is cut. */
 @container (max-width: 30rem) {
-  .ui-action-bar__row { flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-3); }
+  .ui-action-bar__row { flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-6); }
   .ui-action-bar__lead { order: -1; flex-basis: 100%; }
   .ui-action-bar__lead:empty { display: none; }
-  .ui-action-bar__actions { flex: 1; }
-  .ui-action-bar__actions > :deep(:last-child) { flex: 1; }
+  .ui-action-bar__actions { flex: 1 1 auto; max-width: 100%; }
+  .ui-action-bar__actions > :deep(:last-child) { flex: 1 0 auto; max-width: 100%; }
 }
 /* In a panel on a wide screen it is the foot of the panel, whose Buttons are as wide as their words. */
 @media (min-width: 48.0625rem) {
