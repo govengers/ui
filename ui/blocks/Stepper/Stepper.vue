@@ -232,9 +232,9 @@ onBeforeUnmount(() => sizes?.disconnect())
 .ui-stepper, .ui-stepper__body { display: grid; align-content: start; gap: var(--ui-space-6); min-width: 0; }
 .ui-stepper { max-width: var(--ui-content-max); scroll-margin-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); }
 .ui-stepper > *, .ui-stepper__body > * { min-width: 0; }
-/* The names have no room over the fields, and there is room beside them: they stay in sight there. */
+/* The names have no room over the fields, and there is room beside them: they stay in sight there, the first on the line of the first words. */
 .ui-stepper[data-aside] { grid-template-columns: 14rem minmax(0, var(--ui-content-max)); column-gap: var(--ui-space-10); max-width: none; }
-.ui-stepper[data-aside] > .ui-stepper__steps { position: sticky; inset-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); align-self: start; }
+.ui-stepper[data-aside] > .ui-stepper__steps { position: sticky; inset-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); align-self: start; margin-block-start: calc(-1 * var(--ui-space-2)); }
 /* The way of a step that comes in is clipped here, so that a phone page does not widen; what a field draws around itself has room. */
 .ui-stepper__way { overflow-x: clip; overflow-clip-margin: var(--ui-space-2); }
 .ui-stepper__panel { display: grid; gap: var(--ui-space-5); min-width: 0; margin: 0; padding: 0; border: 0; }
