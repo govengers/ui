@@ -35,7 +35,7 @@ const words = useWords()
 const { firstNameOf, projectOf } = useDirectory()
 const { explain, movePhase, moveGate, linkPhases } = useCommands()
 const plan = providePlan()
-const { read, error, retry, phases, gates, margin, drawn, inHand, nameOf } = plan
+const { read, error, retry, phases, gates, margin, drawn, hand, nameOf } = plan
 
 const projects = computed(() => read.value?.projects ?? [])
 const nothing = computed(() => read.value !== undefined && phases.value.length === 0 && gates.value.length === 0)
@@ -90,7 +90,6 @@ function open(id: string, kind = kindOf(id)): void {
   pane.value = 'side'
 }
 function close(): void {
-  inHand.value = []
   void router.replace({ query: {} })
 }
 const lanes = useTemplateRef<HTMLElement>('lanes')
@@ -113,11 +112,11 @@ watch([() => opened.value?.id, () => read.value !== undefined], async ([id, here
 
 // ---- Moving ----
 
-const preview = (move: LaneMove | undefined): void => { inHand.value = (move?.shifts ?? []).map(({ id, start, end }): Dates => ({ id, start: String(start), end: String(end) })) }
-async function move({ id, shifts: [shift], alone }: LaneMove): Promise<unknown> {
+const preview = (move: LaneMove | undefined): void => hand.hold(move?.shifts.map(({ id, start, end }): Dates => ({ id, start: String(start), end: String(end) })))
+function move({ id, shifts: [shift], alone }: LaneMove): Promise<unknown> {
   const gate = gates.value.find((each) => each.id === id)
   const strict = { onFailure: 'throw' } as const
-  return gate ? moveGate(gate, String(shift.end), strict) : movePhase({ id, name: nameOf(id) }, { start: String(shift.start), end: String(shift.end), ...(alone ? { alone } : {}) }, strict)
+  return hand.save(() => (gate ? moveGate(gate, String(shift.end), strict) : movePhase({ id, name: nameOf(id) }, { start: String(shift.start), end: String(shift.end), ...(alone ? { alone } : {}) }, strict)))
 }
 const link = ({ id, after, cut }: LaneLink): unknown => linkPhases({ id, name: nameOf(id) }, { id: after, name: nameOf(after) }, cut)
 
@@ -142,7 +141,7 @@ const allLinks = ref(false)
 /** Seen from afar a phase moves by weeks, from near by days. */
 const zoom = ref(1)
 const actions = computed<PageAction[]>(() => {
-  const late = booked.value !== undefined && (margin.value?.days ?? 0) < 0 && inHand.value.length === 0 ? booked.value : undefined
+  const late = booked.value !== undefined && (margin.value?.days ?? 0) < 0 && !hand.inHand.value ? booked.value : undefined
   return [
     ...(late && healthOf(late.project) !== 'offTrack' ? [{ label: t('projects.project.offTrack', { project: projectOf(late.project) }), run: () => warn(late.project) }] : []),
     ...(late?.fixed?.next ? [{ label: t('projects.phase.rebook', { phase: late.name, day: plan.long(late.fixed.next) }), action: 'movePhase', run: () => { open(late.id); rebooking.value = true } }] : []),

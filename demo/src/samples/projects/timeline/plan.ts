@@ -5,6 +5,7 @@ import { computed, inject, provide, ref, type ComputedRef, type InjectionKey, ty
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import { dateOf, type Day } from '../days'
+import { useHand, type Hand } from '../hand'
 import type { Phase } from '../model'
 import { marginOf, planOf, push, withDates, type Dates, type Margin, type Step } from '../rules/push'
 import type { PlannedGate, PlanRead } from '../server/reads'
@@ -22,7 +23,7 @@ export interface Plan {
   /** The plan with these dates: what the rows are made of. */
   drawn: ComputedRef<PlanRead | undefined>
   /** A bar in the hand and all that gives way to it; Lanes moves these by itself. */
-  inHand: Ref<readonly Dates[]>
+  hand: Hand<readonly Dates[]>
   /** Whether it stands elsewhere than what is saved, tried or in the hand. */
   isMoved: (id: string) => boolean
   margin: ComputedRef<Margin | null>
@@ -46,8 +47,8 @@ export function providePlan(): Plan {
   const gates = computed(() => read.value?.projects.flatMap((project) => project.gates) ?? [])
   const steps = computed(() => planOf({ phases: phases.value, gates: gates.value }))
   const tried = ref<readonly Dates[]>([])
-  const inHand = ref<readonly Dates[]>([])
-  const now = computed(() => withDates(withDates(steps.value, tried.value), inHand.value))
+  const hand = useHand<readonly Dates[]>(() => read.value)
+  const now = computed(() => withDates(withDates(steps.value, tried.value), hand.inHand.value ?? []))
   const drawn = computed(() => read.value && { ...read.value, projects: read.value.projects.map((project) => ({
     ...project, phases: withDates(project.phases, tried.value),
     gates: project.gates.map((gate) => ({ ...gate, date: tried.value.find(({ id }) => id === gate.id)?.end ?? gate.date })),
@@ -74,9 +75,9 @@ export function providePlan(): Plan {
     }
   }
   const plan: Plan = {
-    read, error, retry, phases, gates, steps, tried, drawn, inHand, nameOf, long, list, sayMargin, follow,
+    read, error, retry, phases, gates, steps, tried, drawn, hand, nameOf, long, list, sayMargin, follow,
     margin: computed(() => marginOf(now.value)),
-    isMoved: (id) => [...tried.value, ...inHand.value].some((each) => each.id === id),
+    isMoved: (id) => [...tried.value, ...hand.inHand.value ?? []].some((each) => each.id === id),
     endOf: (id) => now.value.find((step) => step.id === id)?.end,
   }
   provide(key, plan)
