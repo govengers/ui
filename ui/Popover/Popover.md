@@ -78,7 +78,7 @@ Do not load:
 |------|-------|---------|
 | `trigger` | `{ open, toggle, close, expanded }` | one element, the anchor: `<Button v-bind="expanded" @click="toggle">` |
 | default | `{ close }` | the content; without `title` and `actions` it brings its own padding |
-| `actions` | `{ close }` | Buttons at the foot, the main one last. They stay in sight while the content scrolls |
+| `actions` | `{ close }` | Buttons at the foot, the main one last. They stay in sight while the content scrolls, under a line as long as there is more of it |
 
 `expanded` is the attribute set for the trigger: `aria-expanded`, `aria-haspopup` (the role) and
 `aria-controls` (the panel id). Spread it with `v-bind`; do not bind it to `aria-expanded`.

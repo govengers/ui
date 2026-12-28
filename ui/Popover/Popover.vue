@@ -223,5 +223,13 @@ defineExpose({ open: show, close: hide, toggle, panel })
 .ui-popover__title { padding: var(--ui-space-4) var(--ui-space-4) 0; font-size: var(--ui-text-md); }
 .ui-popover__body[data-padded] { max-width: 24rem; padding: var(--ui-space-4); }
 .ui-popover__title + .ui-popover__middle > .ui-popover__body[data-padded] { padding-block-start: var(--ui-space-1); }
-.ui-popover__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); padding: 0 var(--ui-space-4) var(--ui-space-4); }
+.ui-popover__middle:not(:last-child) > .ui-popover__body { padding-block-end: var(--ui-space-1); }
+.ui-popover__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); border-block-start: var(--ui-border-width) solid transparent; }
+/* A line over the actions while there is more under them: an edge that falls between two rows has no text to fade. */
+@supports (timeline-scope: --any) {
+  .ui-popover__panel { timeline-scope: --ui-popover-more; }
+  .ui-popover__body { scroll-timeline: --ui-popover-more block; }
+  .ui-popover__actions { animation: ui-popover-more 1ms linear both; animation-timeline: --ui-popover-more; animation-range: calc(100% - 1rem) 100%; }
+}
+@keyframes ui-popover-more { from { border-block-start-color: var(--ui-raised-line); } }
 </style>
