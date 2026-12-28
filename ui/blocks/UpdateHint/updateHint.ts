@@ -34,6 +34,9 @@ const timeout: Schedule = (run, ms) => {
   return () => clearTimeout(id)
 }
 
+/** A server that has not said it by then does not say it: the next occasion asks again. In ms. */
+const patience = 30_000
+
 /** A failed check answers undefined; the next trigger tries again once the gap has passed. */
 export function createVersionCheck(check: () => Promise<string | null | undefined>, gap: number, now: () => number = Date.now, schedule: Schedule = timeout): VersionCheck {
   let last: number | undefined
@@ -43,10 +46,13 @@ export function createVersionCheck(check: () => Promise<string | null | undefine
   const due = (): boolean => last === undefined || now() - last >= gap
   const start = (): Promise<string | undefined> => {
     last = now()
-    inFlight = Promise.resolve()
-      .then(check)
+    let given = (): void => undefined
+    inFlight = Promise.race([Promise.resolve().then(check), new Promise<undefined>((resolve) => { given = timeout(() => resolve(undefined), patience) })])
       .then((version) => version ?? undefined, () => undefined)
-      .finally(() => { inFlight = undefined })
+      .finally(() => {
+        given()
+        inFlight = undefined
+      })
     return inFlight
   }
   return {

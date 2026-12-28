@@ -31,14 +31,19 @@ async function press(element: HTMLElement | null): Promise<void> {
   element!.click()
   await settle()
 }
-function write(html: string, text: string): HTMLTextAreaElement {
+function type(field: HTMLTextAreaElement, text: string): void {
+  field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+  field.value = text
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+}
+function write(html: string, text: string, before = ''): HTMLTextAreaElement {
   const box = document.createElement('div')
   box.innerHTML = html
   document.body.append(box)
   page.push(() => box.remove())
   const field = box.querySelector<HTMLTextAreaElement>('textarea, input')!
-  field.value = text
-  field.dispatchEvent(new Event('input', { bubbles: true }))
+  field.value = before
+  type(field, text)
   return field
 }
 
@@ -103,6 +108,51 @@ describe('UpdateHint', () => {
     expect(document.activeElement?.id).toBe('search')
   })
 
+  test('a field outside a form counts, one that was emptied counts, and the last one typed in is named with the number of the others', async () => {
+    const { root } = hint({ latest: '2.5.0' })
+    await settle()
+    const customer = write('<label for="customer">Customer</label><input id="customer">', 'Lindgrün')
+    write('<label for="note">Delivery note</label><textarea id="note"></textarea>', '', 'Ring twice')
+    await press(opener(root))
+    expect(panel(root)!.textContent).toContain('What you typed in “Delivery note” and in one more field is lost')
+    await press(goTo(root)!)
+    type(customer, 'Lindgrün, Leipzig')
+    await press(opener(root))
+    expect(panel(root)!.textContent).toContain('What you typed in “Customer” and in one more field is lost')
+  })
+
+  test('two builds of one number are told apart without it', async () => {
+    const { root } = hint({ version: '2.5.0+a1', latest: '2.5.0+b2' })
+    await settle()
+    expect(panel(root)!.textContent).toContain('A new version is ready')
+    expect(panel(root)!.textContent).not.toContain('2.5.0')
+  })
+
+  test('the answer to a slow question does not take back what was pushed meanwhile', async () => {
+    let answer!: (version: string) => void
+    const latest = ref<string>()
+    const { root } = mount(defineComponent(() => () => h(UpdateHint, { version: '2.4.1', latest: latest.value, check: () => new Promise<string>((done) => { answer = done }) })))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    latest.value = '2.6.0'
+    await settle()
+    answer('2.5.0')
+    await settle()
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Version 2.6.0 is ready')
+  })
+
+  test('a reload that fails leaves the Button as it was, and the page guarded', async () => {
+    const guard = (event: Event): void => event.preventDefault()
+    const { root } = hint({ latest: '2.5.0', reload: () => Promise.reject(new Error('offline')) })
+    await settle()
+    await press(opener(root))
+    await press(reload(root))
+    expect(reload(root).getAttribute('aria-busy')).toBeNull()
+    window.addEventListener('beforeunload', guard)
+    page.push(() => window.removeEventListener('beforeunload', guard))
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+  })
+
   test('a search, an emptied field and one that is gone lose nothing', async () => {
     const { root } = hint({ latest: '2.5.0' })
     await settle()
@@ -122,9 +172,26 @@ describe('UpdateHint', () => {
     await press(opener(root))
     expect(panel(root)!.textContent).toContain('Something on this page is not saved.')
     expect(goTo(root)).toBeUndefined()
-    // After "Reload anyway" the browser does not ask the same again.
+    // No field to go to: the focus is still on what loses nothing.
+    expect(document.activeElement?.textContent?.trim()).toBe('Keep working')
+    // After "Reload anyway" the browser does not ask the same again; what leaves the page later is asked.
     await press(reload(root))
     expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+  })
+
+  test('something else than what was said is said first, too', async () => {
+    const dirty = ref(false)
+    const { root, loads } = hint({ latest: '2.5.0', unsaved: () => dirty.value })
+    await settle()
+    write('<label for="note">Delivery note</label><textarea id="note"></textarea>', 'Ring twice')
+    await press(opener(root))
+    dirty.value = true
+    await press(reload(root))
+    expect(loads).toEqual([])
+    expect(panel(root)!.textContent).toContain('Something on this page is not saved.')
+    await press(reload(root))
+    expect(loads).toHaveLength(1)
   })
 
   test('what came to be unsaved while it stood open is said first', async () => {

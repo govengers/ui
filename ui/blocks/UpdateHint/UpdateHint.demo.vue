@@ -2,8 +2,6 @@
 import { ref } from 'vue'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
-import Icon from '../../Icon/Icon.vue'
-import Input from '../../Input/Input.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import UpdateHint from './UpdateHint.vue'
 
@@ -11,6 +9,12 @@ import UpdateHint from './UpdateHint.vue'
 const running = ref('2.4.1')
 const server = ref('2.5.0')
 const note = ref('')
+const notes = ref(['Ring at the side door'])
+/** Sent, it is no longer in the field: a reload loses nothing any more. */
+function save(): void {
+  if (note.value.trim() !== '') notes.value.push(note.value.trim())
+  note.value = ''
+}
 const back = ref('2.5.0')
 const later = (take: () => void): (() => void) => () => void setTimeout(take, 900)
 </script>
@@ -22,12 +26,12 @@ const later = (take: () => void): (() => void) => () => void setTimeout(take, 90
       <div class="bar">
         <strong>Ostermoor Coffee</strong>
         <UpdateHint :version="running" :latest="server" :reload="later(() => (running = server))" />
-        <Button variant="ghost" label="Search"><template #icon><Icon name="search" /></template></Button>
-        <Button variant="ghost" label="Notifications"><template #icon><Icon name="bell" /></template></Button>
       </div>
-      <form class="card" @submit.prevent>
-        <Field label="Customer"><Input model-value="Café Lindgrün" name="customer" /></Field>
+      <form class="card" @submit.prevent="save">
+        <h3>Café Lindgrün</h3>
+        <ul><li v-for="(each, nth) in notes" :key="nth">{{ each }}</li></ul>
         <Field label="Delivery note"><Textarea v-model="note" name="note" placeholder="Where the driver finds the door" /></Field>
+        <div><Button type="submit">Add the note</Button></div>
         <div v-if="running === server"><Button @click="server = server === '2.5.0' ? '2.6.0' : '2.5.0'">Put a new version on the server</Button></div>
       </form>
     </div>
@@ -46,6 +50,8 @@ const later = (take: () => void): (() => void) => () => void setTimeout(take, 90
 .scene, .bar { width: min(45rem, 90vw); }
 .bar { display: flex; align-items: center; gap: var(--ui-space-1); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
 .bar > strong { margin-inline-end: auto; }
+.card h3 { font-size: var(--ui-text-lg); }
+.card ul { display: grid; gap: var(--ui-space-1); margin: 0; padding-inline-start: var(--ui-space-5); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .card { display: flex; flex-direction: column; gap: var(--ui-space-4); max-width: 24rem; margin-block-start: var(--ui-space-6); }
 @media (min-width: 48rem) {
   .scene { min-height: 22rem; }

@@ -52,7 +52,7 @@ Do not load:
 | `interval` | `number` | `900000` | how often `check` runs while the tab is visible, in ms. It also runs when the tab is seen again and when the socket reconnects, at most once a minute |
 | `unsaved` | `() => boolean` | none | what only this application knows to be unsaved, a drawing for one |
 | `withNextPage` | `boolean` | `false` | loads the new version by itself with the next page the person opens, if nothing would be lost |
-| `reload` | `(href?: string) => void` | loads the page, or that address, anew | |
+| `reload` | `(href?: string) => unknown` | loads the page, or that address, anew | when it throws or rejects, the page is still there and the Button works again |
 | `connection` | `MaybeRefOrGetter<LiveConnection>` | the provided pair's | whose reconnects trigger `check` |
 
 ## What a reload would lose
@@ -60,8 +60,10 @@ Do not load:
 It asks the page the way the browser does, with `beforeunload`: a form with a leave guard ([LiveForm](../LiveForm/LiveForm.md))
 and a running upload ([FileUpload](../FileUpload/FileUpload.md)) answer that by themselves. Text that nobody guards, a
 half-written comment, is known from the typing and named by its label: "What you typed in “Delivery note” is lost if it is
-not saved yet." Beside it stands "Go to the field", which closes the panel and puts the focus back there. The Button reads
-"Reload anyway" then, and the browser does not ask a second time.
+not saved yet." A field outside a form counts as well, and one whose text was deleted; a search does not. The one typed in last is named,
+the others are counted. Beside it stands "Go to the field", which closes the panel and puts the focus back there, or "Keep working"
+where no field is known. The Button reads "Reload anyway" then, and the browser does not ask a second time. When something else came
+to be unsaved while the panel stood open, that is said first.
 
 ## With livewire
 
@@ -82,7 +84,7 @@ const check = async () => (await fetch('/version', { cache: 'no-store' }).then((
 
 ## Keys
 
-Tab reaches the Button; Enter opens the panel with the focus on its first Button, "Go to the field" where something would be
+Tab reaches the Button; Enter opens the panel with the focus on its first Button, "Go to the field" or "Keep working" where something would be
 lost and Reload where nothing would; Escape goes back. When the hint goes by itself, the focus goes on to its neighbour.
 
 ## Motion
@@ -98,6 +100,7 @@ leaves it alone.
 
 - Serve `index.html` with `Cache-Control: no-cache` and only the hashed files as immutable, or the reload brings the old
   build back and the Button returns. `with-next-page` tries each version once per tab for that reason.
+- Empty a field once its text is saved, as a comment that was sent: what still stands there as it was typed counts as not saved.
 - `with-next-page` drops what the page holds in memory only: a selection, the steps that "Undo" knows, a message on the screen.
 - A part of the old build may be gone after a deploy: reload on Vite's `vite:preloadError` in `main.ts`, too.
 - A `beforeunload` listener of your own is called when the panel opens. Let it only answer, not act.

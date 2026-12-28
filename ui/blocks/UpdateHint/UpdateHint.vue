@@ -14,7 +14,7 @@ import Popover from '../../Popover/Popover.vue'
 import { compareVersions, plainVersion } from '../../changelog'
 import { handFocusOn } from '../../focus'
 import { createVersionCheck, outdated } from './updateHint'
-import { load, useUnsaved, type Loss } from './unsaved'
+import { load, sameLoss, useUnsaved, type Loss } from './unsaved'
 
 const props = withDefaults(defineProps<{
   /** The bundle's version, import.meta.env.VITE_APP_VERSION. */
@@ -29,8 +29,8 @@ const props = withDefaults(defineProps<{
   unsaved?: (() => boolean) | undefined
   /** Loads the new version by itself with the next page the person opens, if nothing would be lost. */
   withNextPage?: boolean | undefined
-  /** Loads the page anew; with an address, that one. */
-  reload?: ((href?: string) => void) | undefined
+  /** Loads the page anew; with an address, that one. When it throws or rejects, the page is still here and the Button works again. */
+  reload?: ((href?: string) => unknown) | undefined
   /** The connection whose reconnects trigger a check; the provided pair's by default. */
   connection?: MaybeRefOrGetter<LiveConnection> | undefined
 }>(), { interval: 15 * 60_000 })
@@ -42,8 +42,10 @@ watch(() => props.latest, (value) => { if (value) server.value = value }, { imme
 
 const versions = props.check ? createVersionCheck(props.check, Math.min(60_000, props.interval / 2)) : undefined
 async function run(): Promise<void> {
+  const before = server.value
   const version = await versions?.run()
-  if (version) server.value = version
+  // One that was pushed meanwhile is the newer word.
+  if (version && server.value === before) server.value = version
 }
 
 // A socket that opens again after it had been open: the server may have been redeployed.
@@ -72,13 +74,20 @@ onBeforeUnmount(() => {
 /** Numbers only where both sides have them: a commit says nothing to a person. */
 const numbers = computed(() => {
   const [mine, theirs] = [plainVersion(props.version), plainVersion(server.value)]
-  return mine && theirs ? { mine, theirs, back: compareVersions(theirs, mine) < 0 } : undefined
+  // Two builds of one number: the number says nothing either.
+  return mine && theirs && mine !== theirs ? { mine, theirs, back: compareVersions(theirs, mine) < 0 } : undefined
 })
 const title = computed(() => (numbers.value ? t(numbers.value.back ? 'ui.updateBack' : 'ui.updateVersion', { version: numbers.value.theirs }) : t('ui.updateReady')))
 
 const { loss: lossOf, allow } = useUnsaved(() => props.unsaved?.() ?? false)
 const loss = shallowRef<Loss>()
-const warning = computed(() => (loss.value && (loss.value.typed === undefined ? t('ui.updateUnsaved') : loss.value.typed === true ? t('ui.updateTyped') : t('ui.updateTypedIn', { field: loss.value.typed }))))
+const warning = computed(() => {
+  if (!loss.value) return undefined
+  const { typed: field, others = 0 } = loss.value
+  if (field === undefined) return t('ui.updateUnsaved')
+  if (field === true) return t('ui.updateTyped')
+  return others > 0 ? t('ui.updateTypedMore', { field, n: others }, others) : t('ui.updateTypedIn', { field })
+})
 
 const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
 /** The page is asked first: the panel opens with the focus on its first Button, and that has to be the way back by then. */
@@ -114,14 +123,18 @@ watch(shown, async (is) => {
   on?.()
 })
 onBeforeUnmount(stay)
-function reload(): void {
+async function reload(): Promise<void> {
   const now = lossOf()
-  // Something came to be unsaved while this stood open: it is said before it is done.
-  if (now && !loss.value) return void (loss.value = now)
+  // Something else came to be unsaved while this stood open: it is said before it is done.
+  if (now && !sameLoss(now, loss.value)) return void (loss.value = now)
   loading.value = true
   allow(true)
   given = setTimeout(stay, 10_000)
-  ;(props.reload ?? load)()
+  try {
+    await (props.reload ?? load)()
+  } catch {
+    stay()
+  }
 }
 
 // The next page is loaded from the server instead of from the old build, while there is one. Once per version: a server
@@ -153,7 +166,8 @@ onBeforeUnmount(() => stop?.())
         <p v-if="warning" class="ui-update-hint__loss"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ warning }}</span></p>
       </div>
       <template #actions>
-        <Button v-if="way" variant="ghost" @click="goThere">{{ t('ui.updateGoTo') }}</Button>
+        <!-- The first one gets the focus: what a second Enter does must lose nothing. -->
+        <Button v-if="loss" variant="ghost" @click="goThere">{{ t(way ? 'ui.updateGoTo' : 'ui.updateStay') }}</Button>
         <Button :variant="loss ? 'danger-quiet' : 'primary'" data-action="reload" :loading="loading" @click="reload">{{ t(loss ? 'ui.updateAnyway' : 'ui.reload') }}</Button>
       </template>
     </Popover>
@@ -173,6 +187,9 @@ onBeforeUnmount(() => stop?.())
 /* A phone's bar has room for the sign only; its name stays. */
 @media (max-width: 48rem) {
   .ui-update-hint__button { padding: 0; }
+  /* Two arrows alone say "once more"; the dot says that there is something. */
+  .ui-update-hint__button::after { content: ""; position: absolute; inset-block-start: calc(50% - var(--ui-icon-md) / 2 - 0.3125rem); inset-inline-start: calc(50% + var(--ui-icon-md) / 2 - 0.125rem); width: 0.5rem; height: 0.5rem; border-radius: var(--ui-radius-pill); background: var(--ui-accent); }
   .ui-update-hint__button :deep(.ui-button__label) { display: none; }
 }
+@media (max-width: 48rem) and (forced-colors: active) { .ui-update-hint__button::after { forced-color-adjust: none; background: Highlight; } }
 </style>

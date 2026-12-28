@@ -973,6 +973,7 @@ export const messages = {
       whatsNewAlso: 'Since you were last here also: {what}.',
       whatsNewAll: 'One change | All {n} changes',
       whatsNewEarlier: 'Earlier versions',
+      whatsNewNone: 'There are no notes about version {version}.',
       // LoginForm (the older ones stand with session)
       loginForgot: 'Forgot password?',
       loginLast: 'Last used',
@@ -992,7 +993,9 @@ export const messages = {
       updateUnsaved: 'Something on this page is not saved. A reload loses it.',
       updateTyped: 'What you typed here is lost if it is not saved yet.',
       updateTypedIn: 'What you typed in “{field}” is lost if it is not saved yet.',
+      updateTypedMore: 'What you typed in “{field}” and in one more field is lost if it is not saved yet. | What you typed in “{field}” and in {n} more fields is lost if it is not saved yet.',
       updateGoTo: 'Go to the field',
+      updateStay: 'Keep working',
       updateAnyway: 'Reload anyway',
       // ItemList
       itemsNew: '{n} new | {n} new | {n} new',
@@ -2212,6 +2215,7 @@ export const messages = {
       whatsNewAlso: 'Seit deinem letzten Besuch außerdem: {what}.',
       whatsNewAll: 'Eine Änderung | Alle {n} Änderungen',
       whatsNewEarlier: 'Frühere Versionen',
+      whatsNewNone: 'Zu Version {version} gibt es keine Notizen.',
       // LoginForm (the older ones stand with session)
       loginForgot: 'Passwort vergessen?',
       loginLast: 'Zuletzt genutzt',
@@ -2231,7 +2235,9 @@ export const messages = {
       updateUnsaved: 'Auf dieser Seite ist etwas nicht gespeichert. Neu laden verwirft es.',
       updateTyped: 'Was du hier geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist.',
       updateTypedIn: 'Was du unter „{field}“ geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist.',
+      updateTypedMore: 'Was du unter „{field}“ und in einem weiteren Feld geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist. | Was du unter „{field}“ und in {n} weiteren Feldern geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist.',
       updateGoTo: 'Zum Feld',
+      updateStay: 'Weiterarbeiten',
       updateAnyway: 'Trotzdem neu laden',
       // ItemList
       itemsNew: '{n} neue | {n} neuer | {n} neue',

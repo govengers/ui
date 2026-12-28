@@ -8,10 +8,15 @@ export interface Loss {
   typed?: string | true
   /** The field itself, for the way back to it. */
   field?: HTMLElement
+  /** So many other fields were changed, too. */
+  others?: number
 }
 
-/** Text a person writes. A search and a filter are quickly typed again. */
-const fields = 'textarea, [contenteditable]:not([contenteditable="false"]), form input:not([type="search"], [type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [role="combobox"])'
+/** The same as was said before: nothing came to it. */
+export const sameLoss = (now: Loss, said: Loss | undefined): boolean => said !== undefined && now.typed === said.typed && now.field === said.field && now.others === said.others
+
+/** Text a person writes. A search is quickly typed again. */
+const fields = 'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="search"], [type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [role="combobox"], [role="searchbox"])'
 
 /** True when something on the page would hold the browser back. */
 export function guarded(): boolean {
@@ -28,37 +33,52 @@ function labelOf(field: HTMLElement): string | undefined {
 export interface Unsaved {
   /** What a reload would lose now. */
   loss: () => Loss | undefined
-  /** The person said yes: until it is taken back, the browser does not ask a second time. */
+  /** The person said yes: the next time, and only then, the browser does not ask once more. */
   allow: (yes: boolean) => void
 }
 
 /** Follows the page while the component lives. `more` is what only the application knows. */
 export function useUnsaved(more: () => boolean): Unsaved {
-  const typed = new Set<HTMLElement>()
+  /** What stood in a field before somebody typed in it, the last one typed in at the end. */
+  const typed = new Map<HTMLElement, string>()
+  /** What stood in the one that has the focus when it came there. */
+  let entered: { field: HTMLElement; text: string } | undefined
   let allowed = false
+  const fieldOf = (event: Event): HTMLElement | null | undefined => (event.target as Element).closest?.<HTMLElement>(fields)
+  function onFocus(event: Event): void {
+    const field = fieldOf(event)
+    entered = field ? { field, text: textOf(field) } : undefined
+  }
   function onInput(event: Event): void {
-    const field = (event.target as Element).closest?.<HTMLElement>(fields)
-    if (field && !field.closest('[role="search"]')) typed.add(field)
+    const field = fieldOf(event)
+    if (!field || field.closest('[role="search"]')) return
+    const before = typed.get(field) ?? (entered?.field === field ? entered.text : '')
+    typed.delete(field)
+    typed.set(field, before)
   }
   function onUnload(event: Event): void {
-    if (allowed) event.stopImmediatePropagation()
+    if (!allowed) return
+    allowed = false
+    event.stopImmediatePropagation()
   }
   onMounted(() => {
+    document.addEventListener('focusin', onFocus, true)
     document.addEventListener('input', onInput, true)
     // Now, not when it is needed: for this event a browser calls the listeners in the order they came,
     // so the guard of a form that is opened later has to stand behind this one.
     window.addEventListener('beforeunload', onUnload, true)
   })
   onBeforeUnmount(() => {
+    document.removeEventListener('focusin', onFocus, true)
     document.removeEventListener('input', onInput, true)
     window.removeEventListener('beforeunload', onUnload, true)
   })
   function loss(): Loss | undefined {
     if (more() || guarded()) return {}
-    for (const field of typed) if (!field.isConnected) typed.delete(field)
-    // The one typed in last is the one a person remembers.
-    const field = [...typed].reverse().find((each) => textOf(each) !== '')
-    return field && { typed: labelOf(field) ?? true, field }
+    for (const field of typed.keys()) if (!field.isConnected) typed.delete(field)
+    // Emptied is changed, too. The one typed in last is the one a person remembers.
+    const [field, ...others] = [...typed].filter(([each, before]) => textOf(each) !== before).map(([each]) => each).reverse()
+    return field && { typed: labelOf(field) ?? true, field, others: others.length }
   }
   return { loss, allow: (yes) => { allowed = yes } }
 }
