@@ -141,3 +141,4 @@ layout `top` from 78rem on, while there is neither a `navList` nor a `dock` (`da
   where the thing would stand if it did not stick, each time the focus goes in.
 - An `actions` slot with words in it leaves the title little room on phones: icon-only Buttons there.
 - An area that shows when it should not: give the route a path under the area, or the entry a `match`.
+- On paper only the page is left: sidebar, bars, tabs and dock are not printed.

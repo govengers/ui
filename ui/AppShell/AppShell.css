@@ -348,3 +348,9 @@
 .ui-app-shell-tabs-enter-active, .ui-app-shell-tabs-leave-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-app-shell-tabs-leave-active { position: fixed; inset: auto 0 0; }
 .ui-app-shell-tabs-enter-from, .ui-app-shell-tabs-leave-to { translate: 0 calc(var(--ui-moves) * 100%); opacity: var(--ui-moves); }
+
+/* ---- on paper stands the page, without the frame around it ---- */
+@media print {
+  .ui-app-shell { display: block; min-height: 0; }
+  .ui-app-shell > :is(.ui-app-shell__skip, .ui-app-shell__frame, .ui-app-shell__tabs, .ui-app-shell__dock) { display: none; }
+}
