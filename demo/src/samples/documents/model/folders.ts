@@ -39,8 +39,8 @@ export function pathOf(all: readonly Folder[], id: Id | null): Folder[] {
   }
   return path
 }
-/** "Sites / Nordhafen" */
-export const pathText = (all: readonly Folder[], id: Id | null): string => pathOf(all, id).map(({ name }) => name).join(' / ')
+/** "Sites / Nordhafen": a line never begins with the slash. */
+export const pathText = (all: readonly Folder[], id: Id | null): string => pathOf(all, id).map(({ name }) => name).join('\u00a0/ ')
 
 /** The folder and everything below it. */
 export function below(all: readonly Folder[], id: Id): Set<Id> {

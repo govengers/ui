@@ -53,11 +53,11 @@ describe('deciding', () => {
 describe('the post', () => {
   test('filing puts the inspection into Sites / Nordhafen, which then holds 41', async () => {
     const archive = openArchive()
-    expect(await archive.send('fileDocument', 'DOC-1192', filing)).toMatchObject({ path: 'Sites / Nordhafen' })
+    expect(await archive.send('fileDocument', 'DOC-1192', filing)).toMatchObject({ path: 'Sites\u00a0/ Nordhafen' })
     expect(count(archive, 'nordhafen')).toBe(41)
     // Filing confirms what the field says: nothing is unsure any more.
     expect(archive.document('DOC-1192').fields.every(({ unsure }) => unsure === undefined)).toBe(true)
-    expect((await archive.send('fileDocument', 'DOC-1192', filing)).refused).toMatchObject({ reason: 'alreadyFiled', folder: 'Sites / Nordhafen' })
+    expect((await archive.send('fileDocument', 'DOC-1192', filing)).refused).toMatchObject({ reason: 'alreadyFiled', folder: 'Sites\u00a0/ Nordhafen' })
   })
   test('an invoice starts its route with accounting, and a saved search counts one more', async () => {
     const archive = openArchive()

@@ -85,7 +85,7 @@ describe('the post', () => {
     await settle(2)
     expect(marked(root, '[data-lit]')).toEqual(['object'])
     await submit('#desk-file')
-    expect(engine.context.shown('documents', 'DOC-1192')).toMatchObject({ state: 'filed', path: 'Sites / Nordhafen' })
+    expect(engine.context.shown('documents', 'DOC-1192')).toMatchObject({ state: 'filed', path: 'Sites\u00a0/ Nordhafen' })
     expect(text(document.querySelector('.ui-toast'))).toContain('Filed in Sites / Nordhafen')
     expect(rows(root)).toHaveLength(8)
   })

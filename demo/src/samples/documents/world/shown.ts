@@ -105,7 +105,7 @@ export function showDocument({ tables, clock }: Context): (row: DocumentRow) => 
     return {
       ...row,
       from: partner?.short ?? (row.state === 'incoming' ? '' : owner), fromFull: partner?.name ?? (row.state === 'incoming' ? '' : owner), ownerName: owner,
-      path: path.map(({ name }) => name).join(' / '), within: path.map(({ id }) => id), number: valueOf(row.fields, 'number') ?? '', nextInspection: valueOf(row.fields, 'nextInspection') ?? null, gross: row.amount === null ? null : row.amount / 100,
+      path: path.map(({ name }) => name).join('\u00a0/ '), within: path.map(({ id }) => id), number: valueOf(row.fields, 'number') ?? '', nextInspection: valueOf(row.fields, 'nextInspection') ?? null, gross: row.amount === null ? null : row.amount / 100,
       paper: version?.paper ?? null, file: version?.file ?? null, pages: version?.paper ? sheetsOf(version.paper).length : 1, size: version?.size ?? 0,
       keepUntil: keepUntil(row, now), retention: classOf(row.type)?.id ?? null, due: isDue(row, now), kept: whyKept(row, now),
       waitingFor: route === undefined ? null : waitingFor(route).map((id) => personOf(id).name).join(', '),

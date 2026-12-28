@@ -37,7 +37,7 @@ defineProps<{ sheet: InstructionSheet }>()
 .poster { flex: 1; margin: calc(9 * var(--mm)); border: calc(5 * var(--mm)) solid #e07b00; display: flex; flex-direction: column; font-size: calc(10 * var(--pt)); }
 header { padding: calc(5 * var(--mm)) calc(8 * var(--mm)) calc(4 * var(--mm)); border-block-end: calc(1.2 * var(--pt)) solid currentColor; }
 .meta { display: flex; justify-content: space-between; font-size: calc(8.4 * var(--pt)); }
-h2 { font-size: calc(25 * var(--pt)); line-height: 1.15; }
+h2 { margin-block: calc(1.5 * var(--mm)); font-size: calc(25 * var(--pt)); line-height: 1.15; }
 section { display: grid; grid-template-columns: calc(14 * var(--mm)) minmax(0, 1fr); gap: calc(5 * var(--mm)); padding: calc(3.2 * var(--mm)) calc(8 * var(--mm)); border-block-end: calc(.5 * var(--pt)) solid var(--ui-paper-line); }
 section svg { inline-size: calc(12 * var(--mm)); block-size: calc(12 * var(--mm)); }
 h3 { font-size: calc(11 * var(--pt)); }
