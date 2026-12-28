@@ -47,6 +47,13 @@ function show(send: (signal: AbortSignal) => Promise<unknown>, fields: () => VNo
 const refusal = (fields?: Record<string, string>, message = 'the request is not valid') => new ApiError(400, { code: 'invalid_request', message, ...(fields ? { fields } : {}) })
 
 describe('the call', () => {
+  test('a field may be named like something every object has', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => [h('input', { name: 'constructor', required: true })])
+    await form.send()
+    expect([calls.length, form.job.errors['constructor']]).toEqual([0, 'Fill this in.'])
+  })
+
   test('runs once however often it is pressed, and once more after it was answered', async () => {
     const { calls, send } = call()
     const form = show(send)

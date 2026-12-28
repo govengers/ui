@@ -38,7 +38,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   const busy = ref(false)
   const done = ref(false)
   const error = ref('')
-  const errors = reactive<Record<string, string>>({})
+  // Without a prototype: a field may be called "constructor".
+  const errors = reactive(Object.create(null) as Record<string, string>)
   /** What each refused field held when it was refused: its error is about that. */
   const refused = new Map<string, string>()
   /** Those that the browser refused, not the server. */
