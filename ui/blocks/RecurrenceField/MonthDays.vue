@@ -56,15 +56,17 @@ function remove(index: number): void {
       <Select v-if="month !== undefined && index === 0" :aria-label="t('ui.ruleInMonth')" name="month" :model-value="month" :options="months" :disabled="disabled" @update:model-value="emit('update:month', Number($event))" />
       <Button v-if="rows.length > 1" variant="ghost" :label="t('ui.ruleRemove', { what: [nths(row.kind).find(({ value }) => value === row.nth)?.label, kinds[row.kind]?.label].join(' ') })" :disabled="disabled" @click="remove(index)"><template #icon><Icon name="x" /></template></Button>
     </div>
-    <Button v-if="month === undefined && rows.length < most" variant="ghost" :disabled="disabled" @click="add"><template #icon><Icon name="plus" /></template>{{ t('ui.ruleAnotherDay') }}</Button>
+    <Button v-if="month === undefined && rows.length < most" variant="ghost" class="ui-month-days__add" :disabled="disabled" @click="add"><template #icon><Icon name="plus" /></template>{{ t('ui.ruleAnotherDay') }}</Button>
   </div>
 </template>
 
 <style scoped>
-.ui-month-days { display: grid; justify-items: start; gap: var(--ui-space-2); }
-.ui-month-days__row { display: flex; gap: var(--ui-space-2); width: 100%; }
-.ui-month-days__row > :deep(.ui-select) { flex: 1 1 8rem; min-width: 0; }
+.ui-month-days { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-6); }
+.ui-month-days__row { display: flex; gap: var(--ui-space-2); max-width: 100%; }
+.ui-month-days__row > :deep(.ui-select) { flex: 0 1 auto; width: 8.5rem; min-width: 0; }
 .ui-month-days__row > :deep(.ui-select:first-child) { flex: none; width: 7.5rem; }
 /* Three lists: where they do not fit, the month has a line of its own. */
 .ui-month-days__row[data-month] { flex-wrap: wrap; }
+/* The plus is what is seen of the button: on a line of its own it begins where the lists begin. */
+.ui-month-days__add { margin-inline-start: calc(-0.4 * var(--ui-control-h)); }
 </style>

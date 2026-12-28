@@ -12,8 +12,8 @@ laws: [teslers-law, doherty-threshold]
 
 # RecurrenceField
 
-A few fields that read as a sentence, "every 2 weeks, on Tuesday and Friday, at 06:30", then the sentence they make and the next
-dates. A rule is easily set and means something else; the dates show it before it is saved.
+A few fields that read as a sentence down their labels, "every 2 weeks, on Tuesday and Friday, at 06:30", then the sentence they
+make and the next dates. A rule is easily set and means something else; the dates show it before it is saved.
 
 ## When to use it
 
@@ -107,5 +107,8 @@ The fields are named `interval`, `every`, `days` (checkboxes with 1 to 7), `day-
 - An interval of 2 or more, and a number of times, need a first day to count from: the field sets `from` to today when there is none.
 - Times are what the clock on the wall shows. The server decides in which time zone, and what happens at 02:30 in the night in which
   that time does not exist; store the zone beside the rule.
+- An `until` before the first day is said at the field, also when `from` was changed after it. The same time twice is one time; the
+  second field says so.
+- The labels stand beside the fields, in a column of 4.5rem (`--ui-field-label`), and above them on a phone. It takes up to 32rem.
 - `count` counts every time, not every day: 12 times at two times a day are six days.
 - Single dates that were moved or left out are the application's: take them out of what `nextDates` answers.

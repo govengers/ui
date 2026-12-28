@@ -45,18 +45,20 @@ function remove(index: number): void {
 <template>
   <div ref="root" class="ui-rule-times">
     <!-- A Field for each: what is wrong with one time stands under that one. -->
-    <Field v-for="(row, index) in rows" :key="row.id" :label="t('ui.ruleTime', { n: index + 1 })" hide-label>
+    <Field v-for="(row, index) in rows" :key="row.id" :label="t('ui.ruleTime', { n: index + 1 })" hide-label :warning="row.time !== null && rows.findIndex(({ time }) => time === row.time) < index ? t('ui.ruleSameTime') : undefined">
       <div class="ui-rule-times__row">
         <TimeField class="ui-rule-times__field" :model-value="row.time" :name="`time-${index + 1}`" :required="none" :disabled="disabled" @update:model-value="put(row.id, $event)" />
         <Button v-if="rows.length > 1" variant="ghost" :label="t('ui.ruleRemove', { what: row.time ? formatClock(row.time, locale) : t('ui.ruleTime', { n: index + 1 }) })" :disabled="disabled" @click="remove(index)"><template #icon><Icon name="x" /></template></Button>
       </div>
     </Field>
-    <Button v-if="rows.length < most" variant="ghost" :disabled="disabled" @click="add"><template #icon><Icon name="plus" /></template>{{ t('ui.ruleAnotherTime') }}</Button>
+    <Button v-if="rows.length < most" variant="ghost" class="ui-rule-times__add" :disabled="disabled" @click="add"><template #icon><Icon name="plus" /></template>{{ t('ui.ruleAnotherTime') }}</Button>
   </div>
 </template>
 
 <style scoped>
-.ui-rule-times { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-2); }
+.ui-rule-times { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-2) var(--ui-space-6); }
 .ui-rule-times__row { display: flex; gap: var(--ui-space-1); }
 .ui-rule-times__field { width: 7rem; }
+/* The plus is what is seen of the button: on a line of its own it begins where the fields begin. */
+.ui-rule-times__add { margin-inline-start: calc(-0.4 * var(--ui-control-h)); }
 </style>

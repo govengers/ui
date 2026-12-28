@@ -71,7 +71,7 @@ test('every second week counts from a day, and the field says which', async () =
   expect(root.querySelector('[name="from"]')).toBeNull()
   await set('interval', '2')
   expect(rule.value).toEqual({ every: 'week', days: [1], times: [], interval: 2, from: '2026-12-28' })
-  expect(root.textContent).toContain('Counted from')
+  expect([...root.querySelectorAll('.ui-field__label')].map((label) => label.textContent!.trim())).toEqual(['Every', 'On', 'From*'])
   await set('interval', '1')
   expect(rule.value).toEqual({ every: 'week', days: [1], times: [] })
 })
@@ -102,9 +102,19 @@ test('another time is part of the rule once it is typed, and they go in their or
   expect(root.querySelector('form')!.checkValidity()).toBe(false)
 })
 
+test('the same time twice is one date, and the field says so', async () => {
+  const { rule, press, set, root } = await field(weekdays)
+  await press('Another time')
+  await set('time-2', '930')
+  expect(rule.value.times).toEqual(['09:30'])
+  expect(root.querySelector('.ui-rule-times')!.textContent).toContain('This time is there already.')
+  await set('time-2', '1030')
+  expect(root.querySelector('.ui-rule-times')!.textContent).not.toContain('This time is there already.')
+})
+
 test('the last Friday, the 30th with what happens in February, and a second day', async () => {
   const { rule, choose, press, sentence, root } = await field(ruleFor('month', '2026-12-30', []), { times: false })
-  expect(root.querySelector('.ui-field__hint')!.textContent).toBe('A shorter month takes its last day.')
+  expect(root.querySelector('.ui-recurrence__hint')!.textContent).toBe('A shorter month takes its last day.')
   await choose('weekday-1', 'Friday')
   expect(rule.value.days).toEqual([{ nth: 1, weekday: 5 }])
   await choose('day-1', 'last')
@@ -128,6 +138,17 @@ test('it ends on a day or after so many times', async () => {
   expect(rule.value).toEqual({ every: 'month', days: [1], times: [], from: '2027-01-01', until: '2028-01-01' })
   await choose('ends', 'Never')
   expect(rule.value).toEqual({ every: 'month', days: [1], times: [], from: '2027-01-01' })
+})
+
+test('an end that the first day overtakes is said at once, and is quiet when it fits again', async () => {
+  const { root, set } = await field({ every: 'month', days: [1], times: [], from: '2027-01-01', until: '2027-06-30' }, { times: false, span: true })
+  const said = (): string => [...root.querySelectorAll('.ui-field [role="alert"], .ui-field__error')].map((each) => each.textContent!.trim()).join()
+  expect(said()).toBe('')
+  await set('from', '09/01/2027')
+  expect(said()).not.toBe('')
+  expect(root.querySelector('form')!.checkValidity()).toBe(false)
+  await set('from', '02/01/2027')
+  expect(said()).toBe('')
 })
 
 test('switched off it says so, and keeps its dates', async () => {
