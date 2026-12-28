@@ -22,9 +22,6 @@ a button that clears it. Put it inside a `Field` for label, hint, error and coun
 
 ## Use something else when
 
-- A quantity, hours, a percentage: NumberField. An amount of money:
-  MoneyInput. Input has no `type="number"`: the wheel changes such a
-  field unseen, and it cannot show 1.234,50.
 - More than one line: [Textarea](../Textarea/Textarea.md), or
   [Markdown](../blocks/Markdown/Markdown.md) with formatting.
 - One of a fixed set: [RadioGroup](../RadioGroup/RadioGroup.md), [Select](../Select/Select.md), or

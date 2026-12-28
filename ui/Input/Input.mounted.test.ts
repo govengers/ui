@@ -31,7 +31,7 @@ describe('clearing', () => {
     const { input, button, value } = show({ type: 'search', modelValue: 'holz' })
     expect(button()!.getAttribute('aria-label')).toBe('Clear search')
     button()!.click()
-    await new Promise((done) => setTimeout(done, 60)) // It fades out.
+    for (let round = 0; round < 50 && button(); round++) await new Promise((done) => setTimeout(done, 20)) // It fades out.
     expect([value.value, document.activeElement === input, button() === null]).toEqual(['', true, true])
   })
   test('any other says what it clears, and has none when it cannot be changed', () => {

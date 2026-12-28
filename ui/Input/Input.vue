@@ -10,8 +10,8 @@ import { fieldId, useControl, useLimit } from '../Field/field'
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
-  modelValue?: string | null | undefined
-  type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | 'date' | 'time' | 'datetime-local' | undefined
+  modelValue?: string | number | null | undefined
+  type?: 'number' | 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | 'date' | 'time' | 'datetime-local' | undefined
   name?: string | undefined
   placeholder?: string | undefined
   disabled?: boolean | undefined
@@ -31,7 +31,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean | undefined
 }>(), { type: 'text', size: 'md', modelValue: '' })
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string | number | null] }>()
 const slots = defineSlots<{ prefix?(): unknown; suffix?(): unknown }>()
 
 const { t } = useI18n()
@@ -48,7 +48,8 @@ const clears = computed(() => (props.clearable || props.type === 'search') && Bo
 
 function onInput(): void {
   checkLimit()
-  emit('update:modelValue', input.value!.value)
+  const { value, valueAsNumber } = input.value!
+  emit('update:modelValue', props.type === 'number' ? (value === '' ? null : valueAsNumber) : value)
 }
 function clear(): void {
   emit('update:modelValue', '')
@@ -96,6 +97,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
       :max="max"
       :step="step"
       @input="onInput"
+      @wheel.passive="type === 'number' && input?.blur()"
     >
     <Transition name="ui-input-part">
       <span v-if="loading" class="ui-input__affix ui-input__busy"><Icon name="loader-circle" busy :label="t('ui.loading')" /></span>
