@@ -2,7 +2,7 @@
 
 The design knowledge base of govengers/ui: one note per law from Laws of UX, written in our own
 words and mapped to the pieces, tokens and rules of this collection that embody it, plus the
-questions a reviewer asks of a page. It is the design floor of D54: the `design-direction`,
+questions a reviewer asks of a page. It is the design floor: the `design-direction`,
 `build-page` and `review-ui` workbooks load the laws a recipe card names in its `laws` front
 matter. `start-project` copies this directory into the target project's `docs/ui/` (D55).
 
@@ -66,7 +66,7 @@ observations about perception, memory, decisions and motivation used as rules of
 | [Law of Uniform Connectedness](law-of-uniform-connectedness.md) | gestalt | Connected elements read as related | WorkflowStatus track, Stepper list, Tabs underline, anchored Popover (D51) |
 | [Mental Model](mental-model.md) | heuristic | Users act on their own picture of the system | `data-page` and `data-action` equal the API (D23, D24, D48), URL state, Switch against Checkbox |
 | [Miller's Law](millers-law.md) | heuristic | Working memory is small; structure, do not cap | five phone nav items, five default columns, four Dashboard tiles, Card per concern |
-| [Occam's Razor](occams-razor.md) | principle | Fewer parts win when both designs work | one way per job (P2), native first (P5), dependencies of D3, recipe or written exception |
+| [Occam's Razor](occams-razor.md) | principle | Fewer parts win when both designs work | one way per job (P2), native first (P5), no dependency without a reason, recipe or written exception |
 | [Paradox of the Active User](paradox-of-the-active-user.md) | heuristic | Users skip manuals and start working | no tours (D28), guide mode on demand (AgentDock, Spotlight), inline hints and limits, EmptyState |
 | [Pareto Principle](pareto-principle.md) | principle | A few causes produce most effects | five recipes (D8), ListPage full kit (D32), one config file per entity |
 | [Parkinson's Law](parkinsons-law.md) | principle | Work fills the time it is given | LoginForm `autocomplete`, quick ranges, remembered columns and URL state, `ui-start --quick` (D19) |

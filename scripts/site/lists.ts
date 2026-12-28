@@ -94,6 +94,7 @@ export function agentsMarkdown({ commit }: Collection): string {
       '| `patterns/<name>.md` | one task: a list page, a form, live data, a change that shows |',
       '| `looks/<look>.md`, `.json` | one look: what goes with it, its colours in both themes, the measured contrast |',
       '| `apps/<name>.md` | one sample application: views, pieces, data, source |',
+      '| [checklist.md](checklist.md) | what a page is judged by, from the picture to the code, for who builds and who reviews |',
       '| `r/<Name>.json` | the files of one piece in shadcn\'s registry format, with copy order, tokens and texts |',
       '| [copy.mjs](copy.mjs) | one file without dependencies that copies pieces and sets a project up |',
     ].join('\n'),

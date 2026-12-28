@@ -61,7 +61,7 @@ const halted = Symbol('halted')
 type Halted = typeof halted
 
 /**
- * D27, D52, D108: a click on an action pauses on its button unless the page bound the action and
+ * A click on an action pauses on its button unless the page bound the action and
  * declared it not mutating, or DESIGN.md lets it run unattended. An unbound action counts as
  * mutating: what the cursor cannot know about, it does not submit. A submit without an action
  * has no name anybody could have declared, so it always pauses.

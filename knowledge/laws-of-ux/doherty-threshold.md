@@ -23,8 +23,8 @@ feedback, a layout that does not jump, and visible progress for long work.
 - Button `loading` shows a spinner, sets `aria-busy` and blocks clicks while a call runs; the
   push renders the result, the page never polls (`patterns/showing-live-data.md`).
 - CopyButton says Copied or Copy failed on the button itself, as soon as the browser answers.
-- Anything longer than a request is a job with a JobProgress bar (D29,
-  `patterns/file-uploads-and-jobs.md`); FileUpload shows progress per file.
+- Anything longer than a request is a job with a JobProgress bar
+  (`patterns/file-uploads-and-jobs.md`); FileUpload shows progress per file.
 - A dropped socket keeps the data under a muted stale line, and ConnectionBanner says what
   happens next.
 - Which loader fits which wait, and when a change may show before the server answers:

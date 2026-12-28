@@ -15,7 +15,7 @@ laws: [chunking, postels-law]
 The formatting helpers every page uses (D20, D34): `formatDateTime`, `formatDate`, `formatTime`,
 `formatAge` (relative, "3 minutes ago"), `formatSpan` (durations), `formatBytes`, `formatNumber`,
 `formatCurrency`, `formatPercent`. `Intl` for display with the app locale, `date-fns` for
-parsing and arithmetic. A single file, `ui/format.ts`; `ui-copy` copies the file.
+parsing and arithmetic. A single file, `ui/format.ts`.
 
 ## When to use it
 

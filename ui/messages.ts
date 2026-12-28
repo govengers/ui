@@ -180,7 +180,7 @@ export const messages = {
       searchFailed: 'Search failed',
       moreResults: 'The first {n} of {total}. Type to narrow the list.',
       resultCount: 'No results | 1 result | {n} results',
-      // session, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager (D56-D60)
+      // session, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager
       identifier: 'User name or email',
       signInWith: 'Continue with {provider}',
       usePassword: 'Sign in with a password',
@@ -523,7 +523,7 @@ export const messages = {
       searchFailed: 'Suche fehlgeschlagen',
       moreResults: 'Die ersten {n} von {total}. Tippe, um die Liste einzugrenzen.',
       resultCount: 'Keine Ergebnisse | 1 Ergebnis | {n} Ergebnisse',
-      // session, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager (D56-D60)
+      // session, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager
       identifier: 'Benutzername oder E-Mail',
       signInWith: 'Weiter mit {provider}',
       usePassword: 'Mit Passwort anmelden',

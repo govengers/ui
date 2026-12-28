@@ -1,6 +1,5 @@
-// The fake engine's list queries, as livewire's query package answers them (D12, D14, D38 of
-// livewire): a filter document (and, or, not, conditions per field type, search, relative
-// times) turned into a predicate, the sort with `id` as the last tie-breaker, limit and offset
+// The fake engine's list queries, as livewire's query package answers them (livewire D12, D14,
+// D38): a filter document (and, or, not, conditions per field type, search, relative times) turned into a predicate, the sort with `id` as the last tie-breaker, limit and offset
 // clamped to the maximum, and opaque cursors for keyset pages. Refusals carry livewire's codes,
 // messages and field paths ("where.and[1].op"). engine.ts calls these for every list read.
 

@@ -14,7 +14,7 @@ laws: [mental-model]
 
 The agent surface of an application (D23, D24, D48): `types.ts` (AgentAction, AgentPage,
 AppMap, DriveTarget, DriveStep, DrivePlan, `selectorOf`) and `registry.ts` (`useAgentAction`,
-`boundActions`, `findAction`). A module, not a component: `ui-copy` copies the directory as is.
+`boundActions`, `findAction`). A module, not a component: it is copied as a directory.
 
 ## When to use it
 

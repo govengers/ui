@@ -9,7 +9,7 @@ import { foundation, type Contract, type Message } from '../contract'
 import type { Look } from '../../demo/src/looks'
 import { stillMissing } from '../not-here'
 import { lookData } from './looks'
-import { isPiece, read, type Collection, type Files } from './collection'
+import { isPiece, read, withoutNumbers, type Collection, type Files } from './collection'
 
 export interface ItemFile { path: string; type: 'registry:file'; target: string; content: string }
 /** A file that is no text: fetched from its address. */
@@ -132,9 +132,9 @@ export function stamped(content: string, path: string, from: string): string {
   return path.endsWith('.css') ? `/* govengers/ui ${from} */\n${content}` : content
 }
 
-/** The line a recipe brings for a project takes the place of the demonstrator's import under it. */
+/** A file as a project gets it: the line a recipe brings for a project takes the place of the demonstrator's import under it. */
 export function inProject(content: string): string {
-  return content.replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, '$1\n')
+  return withoutNumbers(content).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, '$1\n')
 }
 
 const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Object.fromEntries(messages.map(({ key, en, de }) => [key, { en, de }]))

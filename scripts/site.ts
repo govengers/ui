@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { addressOf, home } from '../demo/src/site/files/prompts'
 import { applicationMarkdown, readApplication, stubComponents, type Application } from './site/applications'
-import { readCollection, type Collection, type Files } from './site/collection'
+import { published, read, readCollection, type Collection, type Files } from './site/collection'
 import { copyCommand } from './site/command'
 import { problems } from './site/check'
 import { agentsMarkdown, applicationsMarkdown, llms, looksMarkdown, notHereMarkdown, patternsMarkdown } from './site/lists'
@@ -40,6 +40,7 @@ export async function siteFiles(collection: Collection, { shell, base, url = hom
     ['patterns.md', patternsMarkdown(collection)],
     ['apps.md', applicationsMarkdown(collection)],
     ['agents.md', agentsMarkdown(collection)],
+    ['checklist.md', published(collection, read(collection, 'workbooks/review-ui/checklist.md'), 'workbooks/review-ui/checklist.md', 'checklist.md')],
     ['copy.mjs', copyCommand(collection)],
     ...collection.cards.map(card => [`${addressOf(card)}.md`, pieceMarkdown(collection, card)] as const),
     ...collection.looks.flatMap(look => [[`looks/${look.preset}.md`, lookMarkdown(collection, look)], [`looks/${look.preset}.json`, `${JSON.stringify(lookData(collection, look))}\n`]] as const),

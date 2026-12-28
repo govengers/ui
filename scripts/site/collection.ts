@@ -45,15 +45,11 @@ export const read = (collection: Collection, path: string): string => readFileSy
 
 /**
  * A Markdown text of the repository as it reads on the site: links lead to the published page, or to
- * the source where there is none, and the numbers of design decisions, which say nothing out here, are gone.
+ * the source where there is none, and the numbers of design decisions are gone.
  */
 export function published(collection: Collection, text: string, path: string, address: string): string {
   const pages = new Map(collection.cards.map(card => [card.path, `${addressOf(card)}.md`]))
-  return text
-    .replace(/\s*\((?:livewire |auth )?D\d+(?:(?:,| and| to) (?:livewire )?D\d+)*\)/g, '')
-    .replace(/[,;] (?:livewire |auth )?D\d+(?=[),;:])/g, '')
-    .replace(/\((?:livewire |auth )?D\d+[,;:] /g, '(')
-    .replace(/\b(livewire|auth) D\d+/g, '$1')
+  return withoutNumbers(text)
     .replace(/\]\(([^)\s]+)\)/g, (link, to: string) => {
       if (/^(https?:|#|mailto:)/.test(to)) return link
       const [file = '', hash] = to.split('#')
@@ -62,6 +58,13 @@ export function published(collection: Collection, text: string, path: string, ad
       return `](${page === undefined ? sourceOf(collection, target) : relative(address, page)}${hash === undefined ? '' : `#${hash}`})`
     })
 }
+
+/** Without the numbers of the design decisions of this repository, "(D41, D42)": nobody out here can look them up. */
+export const withoutNumbers = (text: string): string => text
+  .replace(/ *\((?:livewire |auth )?D\d+(?:(?:,| and| to) (?:livewire )?D\d+)*\)/g, '')
+  .replace(/[,;] (?:livewire |auth )?D\d+(?:, D\d+)*(?=[),;:. ]|$)/gm, '')
+  .replace(/\((?:livewire |auth )?D\d+[,;:] /g, '(')
+  .replace(/\b(livewire|auth) D\d+/g, '$1')
 
 /** A file of the repository as plain text, or a folder, at the commit the site was built from. */
 export function sourceOf(collection: Collection, path: string): string {

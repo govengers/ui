@@ -13,7 +13,7 @@ export interface Fact {
 
 <script setup lang="ts">
 // PageHeader: the head of a page (D32): the way up, the title with its status, what to know at a
-// glance, and the actions, of which as many stand there as have room (D107 for `loading`). On a page
+// glance, and the actions, of which as many stand there as have room. On a page
 // below another one the title stays: once it has scrolled away, a bar holds it with the way up and
 // the actions.
 import { computed, onMounted, ref, watch } from 'vue'

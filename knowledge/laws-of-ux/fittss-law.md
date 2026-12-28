@@ -18,8 +18,7 @@ the neighbour of Save is sometimes Delete.
 
 - 44 px targets on touch screens through the tokens, not per component (WCAG 2.2 SC 2.5.5):
   under `@media (pointer: coarse)` `ui/tokens.css` lifts `--ui-control-h`, `-sm` and `-lg` to at
-  least `--ui-touch-min` in both densities, so `sm` and compact controls reach 44 px too (D9,
-  D49, D84).
+  least `--ui-touch-min` in both densities, so `sm` and compact controls reach 44 px too.
 - Checkbox makes the whole row the click target, a control's height, 44 px on coarse pointers;
   FileUpload's dropzone is a `<label>` around the file input, so the whole area takes a click or
   a drop.
