@@ -7,11 +7,15 @@
 //
 // All looks are measured in one typeface: letters of another width move every text and would make any
 // two looks differ, whatever their structure. The run fails when a pair stays under `--least` (34 %).
+// Places alone deceive: two start pages with the same blocks in the same order are one page to the eye,
+// also when every box is some pixels elsewhere. So for the start page it also says how much of it is read
+// in the same order (`reading`), without the navigation. That fails nothing, because it does not see a
+// photograph or a second pane: it names the pairs to lay side by side and look at.
 import type { Browser } from '@playwright/test'
 import { knownLooks } from './look'
 import { launchBrowser, withDemoServer } from './screenshots'
 
-export interface Box { kind: 'text' | 'box' | 'rule'; x: number; y: number; width: number; height: number }
+export interface Box { kind: 'text' | 'box' | 'rule'; x: number; y: number; width: number; height: number; /** What a text says, unless it is one of the navigation. */ says?: string | undefined }
 
 const screens = { start: '', list: 'customers', record: 'customers/cus-002', orders: 'orders', settings: 'settings', 'sign-in': 'login' } as const
 type Screen = keyof typeof screens
@@ -19,9 +23,9 @@ type Screen = keyof typeof screens
 /** Runs in the page: what is drawn on the screen, by kind. */
 function drawn(): Box[] {
   const out: Box[] = []
-  const add = (kind: Box['kind'], rect: DOMRect): void => {
+  const add = (kind: Box['kind'], rect: DOMRect, says?: string): void => {
     if (rect.width < 1 || rect.height < 1 || rect.bottom <= 0 || rect.right <= 0 || rect.top >= innerHeight || rect.left >= innerWidth) return
-    out.push({ kind, x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) })
+    out.push({ kind, x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height), says })
   }
   const clear = (colour: string): boolean => colour === 'transparent' || /[,/]\s*0\)$/.test(colour)
   for (const element of document.body.querySelectorAll('*')) {
@@ -32,7 +36,7 @@ function drawn(): Box[] {
       if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim()) continue
       const range = document.createRange()
       range.selectNodeContents(node)
-      add('text', range.getBoundingClientRect())
+      add('text', range.getBoundingClientRect(), element.closest('main') ? node.textContent!.trim() : undefined)
     }
     const sides = (['Top', 'Right', 'Bottom', 'Left'] as const).filter(side => Number.parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== 'none' && !clear(style[`border${side}Color`])).length
     if (/^(svg|img|input|select|textarea|canvas)$/.test(element.localName) || !clear(style.backgroundColor) || style.backgroundImage !== 'none' || style.boxShadow !== 'none' || sides === 4) add('box', rect)
@@ -55,6 +59,21 @@ export function distance(a: readonly Box[], b: readonly Box[], tolerance = 4): n
     }
   }
   return 1 - (2 * matched) / (a.length + b.length)
+}
+
+/** The share of what two pages say that is not said in the same order: 0 for the same blocks one after the other, wherever they stand. */
+export function reading(a: readonly Box[], b: readonly Box[]): number {
+  const words = (boxes: readonly Box[]): string[] => boxes.flatMap(({ says }) => (says === undefined ? [] : [says]))
+  const [one, other] = [words(a), words(b)]
+  if (one.length + other.length === 0) return 0
+  // The longest run of texts both have in the same order.
+  let row = new Array<number>(other.length + 1).fill(0)
+  for (const text of one) {
+    const next = [0]
+    for (const [at, against] of other.entries()) next.push(text === against ? row[at]! + 1 : Math.max(row[at + 1]!, next[at]!))
+    row = next
+  }
+  return 1 - (2 * row.at(-1)!) / (one.length + other.length)
 }
 
 /** Where the starter application lives: one address with the look as a parameter (`bare`: without the site's bar and its frame), before that one address per look. */
@@ -99,10 +118,12 @@ async function run(base: string, looks: readonly string[], least: number): Promi
   await browser.close()
   const pairs = looks.flatMap((a, index) => looks.slice(index + 1).map(b => {
     const parts = (Object.keys(screens) as Screen[]).map(screen => ({ screen, share: distance(measured.get(a)!.get(screen)!, measured.get(b)!.get(screen)!) }))
-    return { a, b, parts, share: parts.reduce((sum, { share }) => sum + share, 0) / parts.length }
+    return { a, b, parts, order: reading(measured.get(a)!.get('start')!, measured.get(b)!.get('start')!), share: parts.reduce((sum, { share }) => sum + share, 0) / parts.length }
   })).sort((one, other) => one.share - other.share)
   console.log(`share of what is drawn on the first screen (1280 by 900) that is not at the same place in the same size, in one typeface; at least ${percent(least)}`)
   for (const { a, b, parts, share } of pairs) console.log(`${percent(share).padStart(5)}  ${`${a} ${b}`.padEnd(18)} ${parts.map(({ screen, share }) => `${screen} ${Math.round(share * 100)}`).join(', ')}${share < least ? '  TOO ALIKE' : ''}`)
+  console.log(`\nthe start page: share of what it says that is not said in the same order; lay those under ${percent(least)} side by side and look`)
+  for (const { a, b, order } of [...pairs].sort((one, other) => one.order - other.order)) console.log(`${percent(order).padStart(5)}  ${a} ${b}${order < least ? '  LOOK' : ''}`)
   return pairs.every(({ share }) => share >= least)
 }
 
