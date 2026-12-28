@@ -131,7 +131,14 @@ watch(() => props.doc, async (_, before) => {
   await nextTick()
   box.value?.scrollTo?.({ top: 0, left: 0, behavior: 'instant' })
 })
-onMounted(() => { if (page.value > 1) void nextTick(() => go(page.value)) })
+/** The page one comes to: there may be none yet. */
+const first = page.value
+const arrive = watch(state, async (now) => {
+  if (now === 'loading') return
+  void nextTick(() => arrive())
+  await nextTick()
+  if (first > 1) go(first)
+}, { immediate: true, flush: 'post' })
 onBeforeUnmount(() => { clearTimeout(heading); watcher?.disconnect() })
 
 /** Pages in sight or a screen away: these are drawn, for a slot that asks. Once drawn, always drawn. */

@@ -6,6 +6,7 @@ import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import PageViewer from './PageViewer.vue'
 import { useMarkLink, type MarkLink, type PageMark } from './pages'
 
+const { getClientRects } = Range.prototype
 let view: Mounted | undefined
 afterEach(() => { view?.unmount(); view = undefined })
 
@@ -117,7 +118,7 @@ test('words are counted, and the search ends empty', async () => {
   await settle()
   expect(document.activeElement).toBe(find('[data-find]'))
   expect(view.root.querySelectorAll('.ui-marks__hit')).toHaveLength(0)
-  delete (Range.prototype as Partial<Range>).getClientRects
+  Range.prototype.getClientRects = getClientRects
 })
 
 test('words that led here stand out without being looked for, and make room for a search', async () => {
@@ -146,7 +147,19 @@ test('words that led here stand out without being looked for, and make room for 
   key(field, 'Escape')
   await settle()
   expect(hits()).toHaveLength(4)
-  delete (Range.prototype as Partial<Range>).getClientRects
+  Range.prototype.getClientRects = getClientRects
+})
+
+test('a link to a page waits until the pages are there', async () => {
+  const props = ref<Record<string, unknown>>({ loading: true, pages: 1 })
+  const page = ref(3)
+  view = mount(PageViewer as Component, () => ({ 'title': 'Lease', 'page': page.value, 'onUpdate:page': (to: number) => (page.value = to), ...props.value }), { page: drawn as never })
+  await settle()
+  expect(page.value).toBe(3)
+  props.value = { pages: 3, doc: 'one' }
+  await settle()
+  expect(page.value).toBe(3)
+  expect(find('.ui-pages-bar__page, .ui-page-bar').textContent).toContain('3 / 3')
 })
 
 test('loading, failed and nothing to show each say so', async () => {

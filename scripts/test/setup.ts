@@ -43,13 +43,15 @@ Object.defineProperty(dom.window.Node.prototype, Symbol.for('nodejs.util.inspect
     return `<${this.localName}${marks}> "${(this.textContent ?? '').trim().slice(0, 60)}"`
   },
 })
-// What jsdom lacks and the pieces call: CSS.escape, the popover API, element scrolling, hit testing,
+// What jsdom lacks and the pieces call: CSS.escape, the popover API, element scrolling, hit testing, the boxes of a Range,
 // media queries (matchMedia answers "no match" to every query).
 globals['CSS'] = { escape: (value: string) => value.replace(/["\\]/g, '\\$&'), supports: () => false }
 const proto = dom.window.HTMLElement.prototype as unknown as Record<string, unknown>
 for (const name of ['showPopover', 'hidePopover', 'togglePopover', 'scrollIntoView']) proto[name] ??= () => undefined
 const elementProto = dom.window.Element.prototype as unknown as Record<string, unknown>
 elementProto['scrollTo'] ??= () => undefined
+const rangeProto = dom.window.Range.prototype as unknown as Record<string, unknown>
+rangeProto['getClientRects'] ??= () => []
 view['matchMedia'] ??= (media: string) => ({ media, matches: false, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined })
 globals['matchMedia'] = view['matchMedia']
 dom.window.document.execCommand = () => false

@@ -29,8 +29,9 @@ test('a page has the size of A4, of its picture, or the shape of A4 at its own w
 })
 
 // jsdom lays nothing out: a range answers with one box as wide as its text is long.
+const { getClientRects } = Range.prototype
 beforeAll(() => { Range.prototype.getClientRects = function () { return [rect(0, 0, this.toString().length, 1)] as unknown as DOMRectList } })
-afterAll(() => { delete (Range.prototype as Partial<Range>).getClientRects })
+afterAll(() => { Range.prototype.getClientRects = getClientRects })
 
 function pageOf(html: string): HTMLElement {
   const element = document.createElement('div')
