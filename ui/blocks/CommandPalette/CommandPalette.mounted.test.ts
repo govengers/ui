@@ -154,6 +154,47 @@ describe('Enter', () => {
     expect(picks.map((pick) => pick.id)).toEqual(['f1'])
   })
 
+  test('pressed when the quick ones had nothing it waits for the slow ones as well', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [remote('people', 'People', async () => []), remote('files', 'Files', () => later(2000, [{ id: 'f1', label: 'File' }]))] })
+    await type(root, 'fi', 600)
+    await press(root, 'Enter')
+    expect(picks).toEqual([])
+    await pass(2000)
+    expect(picks.map((pick) => pick.id)).toEqual(['f1'])
+  })
+
+  test('a row of the text before is not opened by an arrow and Enter that came before the answer', async () => {
+    jest.useFakeTimers()
+    const people = remote('people', 'People', async (text) => (text === 'a' ? ['1', '2'] : ['2', '3']).map((id) => ({ id, label: `Person ${id}` })))
+    const { root } = show({ groups: [people] })
+    await type(root, 'a')
+    await type(root, 'ab', 30)
+    await press(root, 'ArrowDown')
+    await press(root, 'Enter')
+    await pass(200)
+    // It is there still: that one was chosen.
+    expect(picks.map(({ id }) => id)).toEqual(['2'])
+    await type(root, 'a')
+    await type(root, 'ab', 30)
+    await press(root, 'Enter')
+    await press(root, 'ArrowUp')
+    await press(root, 'ArrowUp')
+    expect(marked(root)).toBe('Person 1')
+    await press(root, 'Enter')
+    await pass(200)
+    // Gone: then nothing is opened, not another one in its place.
+    expect(picks).toHaveLength(1)
+    expect(marked(root)).toBe('Person 2')
+  })
+
+  test('the whole name of a record is marked before a customer that only happens to match', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [remote('people', 'People', async () => [{ id: 'p', label: 'Order SO-1 and sons' }]), remote('orders', 'Orders', async () => [{ id: 'o1', label: 'SO-10' }, { id: 'o2', label: 'SO-1' }])] })
+    await type(root, 'so-1')
+    expect([listed(root)[0], marked(root)]).toEqual(['Order SO-1 and sons', 'SO-1'])
+  })
+
   test('closed before the answer, it opens nothing any more', async () => {
     jest.useFakeTimers()
     const open = ref(true)
@@ -229,7 +270,11 @@ describe('Enter', () => {
     // Escape takes back the question, not the list.
     expect((await press(root, 'Escape')).defaultPrevented).toBe(true)
     expect([marked(root), said(root)]).toEqual(['Delete draft', ''])
+    // A question nobody answered is asked again.
     await press(root, 'Enter')
+    await pass(10_100)
+    await press(root, 'Enter')
+    expect(ran).toBe(0)
     await pass(600)
     await press(root, 'Enter')
     expect(ran).toBe(1)
@@ -268,8 +313,12 @@ describe('one level down', () => {
     await press(root, 'Enter')
     expect([field(root).value, listed(root), marked(root)]).toEqual(['', ['light', 'dark'], 'dark'])
     expect((await press(root, 'Escape')).defaultPrevented).toBe(true)
-    expect([listed(root), marked(root)]).toEqual([['New order', 'Theme'], 'Theme'])
+    // What was typed there is there again.
+    expect([field(root).value, listed(root), marked(root)]).toEqual(['them', ['Theme'], 'Theme'])
     await press(root, 'Enter')
+    // Held down to empty the field it does not go on into the one above.
+    await press(root, 'Backspace', { repeat: true })
+    expect(listed(root)).toEqual(['light', 'dark'])
     await press(root, 'Backspace')
     expect(marked(root)).toBe('Theme')
     await press(root, 'Enter')

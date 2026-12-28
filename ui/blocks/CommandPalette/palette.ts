@@ -161,7 +161,8 @@ const wordsOf = (text: string): string[] => fold(text).split(/[^\p{L}\p{N}]+/u).
 /** How well a typed text finds a command: 3 the label begins with it, 2 each word begins one of the label's, 1 one of its other words, 0 not at all. */
 export function fit(command: PaletteCommand, text: string): 0 | 1 | 2 | 3 {
   const typed = wordsOf(text)
-  if (typed.length === 0) return 1
+  // Signs alone name nothing.
+  if (typed.length === 0) return text.trim() === '' ? 1 : 0
   const label = wordsOf(command.label)
   if (label.join(' ').startsWith(typed.join(' '))) return 3
   const begins = (among: readonly string[]): boolean => typed.every((word) => among.some((other) => other.startsWith(word)))

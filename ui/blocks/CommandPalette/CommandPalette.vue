@@ -3,7 +3,7 @@
 // commands; a typed text finds records (search.ts) and commands (palette.ts), in the order of rows.ts.
 // It stands there in its first frame and never moves: it is opened many times a day. One handler on the
 // dialog runs the keyboard, opening and closing is ui/modal.ts.
-import { computed, nextTick, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLiveConnection, useLiveStatus } from '@/api/vue'
@@ -68,6 +68,8 @@ const typed = computed(() => text.value.trim())
 /** The way down to the choices that are shown; empty on top. */
 const path = shallowRef<readonly PaletteCommand[]>([])
 const level = computed(() => path.value.at(-1))
+/** What stood in the field on every level above. */
+let above: string[] = []
 const connection = useLiveConnection()
 const { recent, remember } = useRecent(() => props.storageKey ?? '')
 const search = usePaletteSearch(() => typed.value, () => (level.value ? [] : props.groups), connection)
@@ -99,13 +101,13 @@ const began = ref(false)
 watch(typed, (now) => { if (now !== '') began.value = true }, { flush: 'sync' })
 const bare = computed(() => !began.value && rows.value.length === 0)
 const named = (keys: readonly string[]): string => props.groups.filter(({ key }) => keys.includes(key)).map(({ label }) => label).join(', ')
-const late = computed(() => named(search.open.value))
+const late = computed(() => named(slow.value ? props.groups.map(({ key }) => key) : search.open.value))
 const failed = computed(() => named(search.failed.value))
 /** Said outside the listbox, which may own options and groups only. */
 const spoken = computed(() => {
   // What the second Enter would do, and to what: the row itself was read before.
   if (asking.value !== undefined && marked.value) return `${marked.value.label}. ${t('ui.paletteAgain')}`
-  if (slow.value) return t('ui.paletteLate', { what: named(props.groups.map(({ key }) => key)) })
+  if (slow.value) return t('ui.paletteLate', { what: late.value })
   if (waiting.value || answered.value === '') return ''
   if (failed.value) return t('ui.paletteFailed', { what: failed.value })
   return nothing.value ? t('ui.emptyQuery', { query: answered.value }) : t('ui.resultCount', { n: rows.value.length }, rows.value.length)
@@ -116,7 +118,10 @@ const spoken = computed(() => {
 const chosen = ref<string>()
 const active = computed(() => {
   const at = rows.value.findIndex(({ id }) => id === chosen.value)
-  return at >= 0 ? at : rows.value.indexOf((instead.value.find(isSafe) ?? offer.value.first)!)
+  if (at >= 0) return at
+  const first = instead.value.find(isSafe) ?? offer.value.first
+  // What changes data is meant only where nothing else can come any more.
+  return first && (isSafe(first) || settled.value) ? rows.value.indexOf(first) : -1
 })
 const marked = computed(() => rows.value[active.value])
 /** The row that asked for a second Enter. */
@@ -124,13 +129,16 @@ const asking = ref<string>()
 /** So long a press is still the rest of the one that asked: the second tap of two, a bouncing key. In ms. */
 const settles = 500
 let justAsked: ReturnType<typeof setTimeout> | undefined
+/** Nobody has answered by then: whoever comes back to the screen is asked anew. In ms. */
+const patience = 10_000
+let forgotten: ReturnType<typeof setTimeout> | undefined
 watch(text, () => { chosen.value = asking.value = undefined; pressed = false }, { flush: 'sync' })
 watch(marked, (row) => { if (row?.id !== asking.value) asking.value = undefined })
-// The first answers may be empty: then it waits for the slow ones.
+// The first answers may be empty: then it waits for the slow ones. A row chosen by hand is opened when it is still there, and no other.
 watch([waiting, rows, search.open], () => {
   if (waiting.value || !pressed) return
   const row = marked.value
-  const found = row !== undefined && isSafe(row)
+  const found = row !== undefined && isSafe(row) && (chosen.value === undefined || chosen.value === row.id)
   if (found || search.open.value.length === 0) pressed = false
   if (found) run(row)
 })
@@ -148,6 +156,8 @@ function run(row: PaletteRow): void {
     chosen.value = asking.value = row.id
     clearTimeout(justAsked)
     justAsked = setTimeout(() => { justAsked = undefined }, settles)
+    clearTimeout(forgotten)
+    forgotten = setTimeout(() => { asking.value = undefined }, patience)
     return
   }
   if (command?.danger && justAsked !== undefined) return
@@ -160,6 +170,7 @@ function run(row: PaletteRow): void {
 
 function down(command: PaletteCommand): void {
   path.value = [...path.value, command]
+  above.push(text.value)
   text.value = ''
   search.reset()
   const now = command.items?.find(({ checked }) => checked)
@@ -169,13 +180,14 @@ function down(command: PaletteCommand): void {
 function up(): void {
   const from = level.value
   path.value = path.value.slice(0, -1)
-  text.value = ''
   search.reset()
+  text.value = above.pop() ?? ''
   chosen.value = from && `command:${from.id}`
   input.value?.focus()
 }
 function begin(): void {
   path.value = []
+  above = []
   text.value = ''
   search.reset()
   chosen.value = asking.value = undefined
@@ -198,6 +210,7 @@ watch(open, (now) => { if (now) start() })
 // After the modal: the field is focused in it, and what it began with is replaced by the next letter.
 watch(open, (now) => { if (now && !props.inline) { input.value?.focus(); input.value?.select() } }, { flush: 'post' })
 onMounted(() => { if (props.inline || open.value) start() })
+onBeforeUnmount(() => { clearTimeout(justAsked); clearTimeout(forgotten) })
 
 const optionId = (index: number): string => `${uid}-option-${index}`
 const indexOf = (row: PaletteRow): number => rows.value.indexOf(row)
@@ -224,12 +237,12 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.target !== input.value && ['Enter', 'Backspace'].includes(event.key)) return
   if (event.key === 'Enter') {
     if (!event.repeat) {
-      const byHand = chosen.value !== undefined && marked.value?.id === chosen.value
-      if (waiting.value && !byHand && isAhead(marked.value, typed.value)) pressed = true
+      // The rows of the text before, or none yet while somebody still searches: it waits for the answer.
+      if (waiting.value ? isAhead(marked.value, typed.value) : !marked.value && search.open.value.length > 0) pressed = true
       else if (marked.value) run(marked.value)
     }
   } else if (event.key === 'Escape' && asking.value !== undefined) asking.value = undefined
-  else if (level.value && (event.key === 'Escape' || (event.key === 'Backspace' && text.value === ''))) up()
+  else if (level.value && (event.key === 'Escape' || (event.key === 'Backspace' && text.value === '' && !event.repeat))) up()
   else {
     if ((event.key === 'Home' || event.key === 'End') && text.value !== '') return
     const next = moveActive(active.value, rows.value.length, event.key)
@@ -241,9 +254,9 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
   event.stopPropagation()
 }
-/** A finger that begins to scroll marks nothing. */
+/** A finger that begins to scroll marks nothing, nor does a mouse that rests over rows that are about to go. */
 function onPointermove(event: PointerEvent, row: PaletteRow): void {
-  if (event.pointerType !== 'touch') chosen.value = row.id
+  if (event.pointerType !== 'touch' && !waiting.value) chosen.value = row.id
 }
 </script>
 

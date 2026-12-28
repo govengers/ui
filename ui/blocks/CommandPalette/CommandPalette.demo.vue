@@ -60,12 +60,13 @@ writeRecent(localStorage, recentKey('demo.palette', useLivePair().value.identity
 ])
 
 // ---- Three orders of one customer: which one had the grinder? ----
+const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
 const bought = [
-  { number: 'SO-10688', customer: 'Gasthof Zur Linde', day: '2026-12-14', lines: [[12, 'Espresso Nero, 1 kg', 19.4], [8, 'Filter Sidama, 500 g', 11.2]] },
-  { number: 'SO-10652', customer: 'Gasthof Zur Linde', day: '2026-11-26', lines: [[1, 'Grinder, yearly service', 148.5], [2, 'Set of burrs, 64 mm', 62.9], [1, 'Way there and back', 38]] },
-  { number: 'SO-10611', customer: 'Gasthof Zur Linde', day: '2026-11-09', lines: [[12, 'Espresso Nero, 1 kg', 19.4], [4, 'Decaf, 1 kg', 21.6]] },
-  { number: 'SO-10690', customer: 'Café Lindgrün', day: '2026-12-15', lines: [[10, 'Espresso Bruno, 1 kg', 21.3], [3, 'Cups, set of six', 27.45]] },
-  { number: 'SO-10647', customer: 'Bürgerhaus Lindental', day: '2026-11-24', lines: [[6, 'Filter Sidama, 500 g', 11.2], [2, 'Paper filters, 1,000', 15.45]] },
+  { number: 'SO-10688', customer: 'Gasthof Zur Linde', day: daysAgo(3), lines: [[12, 'Espresso Nero, 1 kg', 19.4], [8, 'Filter Sidama, 500 g', 11.2]] },
+  { number: 'SO-10652', customer: 'Gasthof Zur Linde', day: daysAgo(21), lines: [[1, 'Grinder, yearly service', 148.5], [2, 'Set of burrs, 64 mm', 62.9], [1, 'Way there and back', 38]] },
+  { number: 'SO-10611', customer: 'Gasthof Zur Linde', day: daysAgo(38), lines: [[12, 'Espresso Nero, 1 kg', 19.4], [4, 'Decaf, 1 kg', 21.6]] },
+  { number: 'SO-10690', customer: 'Café Lindgrün', day: daysAgo(2), lines: [[10, 'Espresso Bruno, 1 kg', 21.3], [3, 'Cups, set of six', 27.45]] },
+  { number: 'SO-10647', customer: 'Bürgerhaus Lindental', day: daysAgo(23), lines: [[6, 'Filter Sidama, 500 g', 11.2], [2, 'Paper filters, 1,000', 15.45]] },
 ] as const
 const totalOf = ({ lines }: (typeof bought)[number]): number => lines.reduce((sum, [quantity, , price]) => sum + quantity * price, 0)
 const past: PaletteGroup[] = [{
@@ -79,9 +80,9 @@ const looking = ref(false)
 const after = <T>(ms: number, answer: () => T): Promise<T> => new Promise((resolve, reject) => setTimeout(() => { try { resolve(answer()) } catch (error) { reject(error as Error) } }, ms))
 let tries = 0
 const slowly: PaletteGroup[] = [
-  { key: 'files', label: 'Files', icon: 'file-text', search: () => after(4000, () => [{ id: 'f1', label: 'Price list 2027.pdf', hint: '3 pages' }]) },
-  { key: 'articles', label: 'Articles', icon: 'package', search: () => after(60, () => [{ id: 'a1', label: 'Espresso Nero, 1 kg', hint: 'ES-1000', detail: money(19.4) }, { id: 'a2', label: 'Espresso Bruno, 1 kg', hint: 'EB-1000', detail: money(21.3) }]) },
-  { key: 'letters', label: 'Letters', icon: 'mail', search: () => after(90, () => { if (tries++ === 0) throw new Error('unavailable'); return [{ id: 'l1', label: 'Espresso for the summer party', hint: 'Kantine Nordlicht' }] }) },
+  { key: 'files', label: 'Files', icon: 'file-text', search: (_, text) => after(4000, () => matchOptions([{ id: 'f1', label: 'Price list, espresso and filter.pdf', hint: '3 pages' }], text)) },
+  { key: 'articles', label: 'Articles', icon: 'package', search: (_, text) => after(60, () => matchOptions([{ id: 'a1', label: 'Espresso Nero, 1 kg', hint: 'ES-1000', detail: money(19.4) }, { id: 'a2', label: 'Espresso Bruno, 1 kg', hint: 'EB-1000', detail: money(21.3) }], text)) },
+  { key: 'letters', label: 'Letters', icon: 'mail', search: (_, text) => after(90, () => { if (tries++ === 0) throw new Error('unavailable'); return matchOptions([{ id: 'l1', label: 'Espresso for the summer party', hint: 'Kantine Nordlicht' }], text) }) },
 ]
 </script>
 

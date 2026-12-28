@@ -83,11 +83,13 @@ const commands: PaletteCommand[] = [
   then its beginning, then the beginning of a word. The server's own order decides between equals.
 - A command has `to`, `run` or `items` (one level down). `mutating`: a stray Enter does not start it. `danger`: it asks for a second
   Enter in its row. `action` is the livewire call behind it and takes the place of the page's agent action of that name.
-- `keys` are shown, not bound. The shell binds them from the same lists, with [shortcuts](../../shortcuts.md):
+- The palette is closed before `run` is called: what came of it, a failure too, the command says itself, with a toast or [undo](../../undo.md).
+- `keys` are shown, not bound. The shell binds them from the same lists, with [shortcuts](../../shortcuts.md). Only ways: a key that
+  runs a `danger` or `mutating` command would pass over the question the palette asks.
 
 ```ts
-useShortcuts('Go to', () => [...nav, ...commands].flatMap(({ keys, label, to, run }) =>
-  (keys ? [{ keys, label, run: () => void (to ? router.push(to) : run?.()) }] : [])))
+const ways = computed(() => [...nav.flatMap((entry) => ('items' in entry ? entry.items : [entry])), ...commands.value])
+useShortcuts('Go to', () => ways.value.flatMap(({ keys, label, to }) => (keys && to ? [{ keys, label, run: () => void router.push(to) }] : [])))
 ```
 
 - A group of your own has `search(connection, text, signal)`. It answers an array when everything is in memory, and the list follows
@@ -113,8 +115,8 @@ useShortcuts('Go to', () => [...nav, ...commands].flatMap(({ keys, label, to, ru
 | `Cmd` or `Ctrl` `K` | opens it, also while somebody types; closes it. Not over an open dialog |
 | `Up`, `Down` | the row before, the next one, round at the ends |
 | `Home`, `End` | first and last row, while the field is empty |
-| `Enter` | opens the marked row. Pressed before the answer is there, it opens what the answer brings, also when that is a slow group; another letter, an arrow or closing takes it back |
-| `Escape` | closes it; one level down it goes back up; a row that asks for the second Enter it lets go |
+| `Enter` | opens the marked row. Pressed before the answer is there, it opens what the answer brings, also when that is a slow group; another letter, an arrow or closing takes it back. After an arrow only the row it chose, if the answer still has it |
+| `Escape` | closes it; one level down it goes back up, to what was typed there; a row that asks for the second Enter it lets go |
 | `Backspace` | in an empty field one level down: back up |
 | `Tab` | round inside, never out of it: what is typed always has a field |
 
@@ -140,12 +142,12 @@ The list is a `listbox`, and the field `aria-expanded`, only while there is an o
 ## Gotchas
 
 - Nothing is marked while the field is empty: Enter does nothing until an arrow key. A typed text marks the first row Enter may
-  open: a record, a place, a form. A command with `mutating` or `danger` only when its own name was typed and nothing else is there, no second one that begins alike either.
+  open: a record, a place, a form; before it the one whose whole name was typed, in whatever group. A command with `mutating` or `danger` only when its own name was typed and nothing else is there, no second one that begins alike either.
 - A command that is named by its label ("ord" for Orders) stands above the records and follows every letter; one that is only
   described by the text stands below them.
 - Give every command a verb or a group: "Orders" alone, among orders, says nothing. While something is typed its group stands before
   it: "Go to: Orders".
-- The second press for a `danger` command counts from half a second after the first: a double tap is none.
+- The second press for a `danger` command counts from half a second after the first, a double tap is none, and for ten seconds.
 - A name and what stands behind it take two lines each before they are cut.
 - With nothing to offer, no recent pick, no `nav`, no command, it is its field alone until the first letter. Hand it at least `nav`.
 - Mount it once, in the shell: two would both answer the keys.

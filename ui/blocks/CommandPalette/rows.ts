@@ -4,7 +4,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { IconName } from '../../Icon/icons'
 import type { Keys } from '../../shortcuts'
 import { fold } from '../../listbox'
-import { fit, matchCommands, type PaletteCommand, type PaletteGroup, type PaletteResult, type RecentPick } from './palette'
+import { closeness, fit, matchCommands, type PaletteCommand, type PaletteGroup, type PaletteResult, type RecentPick } from './palette'
 import type { FoundGroup } from './search'
 
 export interface PaletteRow {
@@ -72,7 +72,8 @@ export function listOf(offer: Offer): PaletteList {
   const { typed, answered, groups, found, recent, commands, level, words } = offer
   const list = (sections: PaletteSection[], text: string): PaletteList => {
     const filled = sections.filter(({ rows }) => rows.length > 0)
-    return { sections: filled, first: text === '' && !level ? undefined : firstRow(filled, text) }
+    const late = found.filter((each) => each.late).map(({ key }) => key)
+    return { sections: filled, first: text === '' && !level ? undefined : firstRow(filled, text, late) }
   }
   if (level) return list([{ key: 'level', rows: matchCommands(level.items ?? [], typed).map(rowOf) }], typed)
 
@@ -116,10 +117,14 @@ function recentRow(pick: RecentPick, groups: readonly PaletteGroup[]): PaletteRo
   return { id: `recent:${pick.group}:${pick.id}`, label: pick.label, icon: pick.icon ?? group?.icon, hint: pick.hint, detail: group?.label, pick }
 }
 
-/** The first row that is safe. One that changes data only when nothing else is left and its own name was typed. */
-function firstRow(sections: readonly PaletteSection[], text: string): PaletteRow | undefined {
+/**
+ * The first row that is safe, before it the one whose whole name was typed, in whatever group; not in one that came late, or
+ * the mark would jump. One that changes data only when nothing else is left and its own name was typed.
+ */
+function firstRow(sections: readonly PaletteSection[], text: string, late: readonly string[]): PaletteRow | undefined {
   const rows = sections.flatMap((section) => section.rows)
-  const safe = rows.find(isSafe)
+  const named = sections.filter(({ key }) => !late.includes(key)).flatMap((section) => section.rows).find((row) => isSafe(row) && closeness(row.label, text) === 5)
+  const safe = named ?? rows.find(isSafe)
   if (safe) return safe
   const [only, second] = rows
   return only?.command && !second && text.length >= 3 && fit(only.command, text) === 3 ? only : undefined

@@ -74,7 +74,8 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
 .ui-palette-option__label { grid-column: -4 / -2; }
 .ui-palette-option:has(> .ui-palette-option__hint) > .ui-palette-option__label { grid-column: -4; min-width: 11rem; }
 .ui-palette-option__hint { grid-column: -3; min-width: 0; color: var(--ui-muted); }
-.ui-palette-option__end { grid-column: -2; display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); color: var(--ui-muted); }
+/* A long one breaks: the name keeps its room. */
+.ui-palette-option__end { grid-column: -2; min-width: 0; overflow-wrap: anywhere; text-align: end; display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); color: var(--ui-muted); }
 .ui-palette-option__before, .ui-palette-option[data-all]:not([aria-selected="true"]) { color: var(--ui-muted); }
 .ui-palette-option[aria-selected="true"] > *, .ui-palette-option[aria-selected="true"] .ui-palette-option__before { color: inherit; }
 .ui-palette-option[data-asking] > .ui-palette-option__end { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
@@ -82,8 +83,8 @@ mark { background: none; color: inherit; font-weight: var(--ui-weight-semibold);
 
 /* On a phone and beside a preview a row is narrow: what tells it apart stands under its name. */
 @container palette-list (max-width: 32rem) {
-  .ui-palette-option { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-2); }
-  [data-icons] .ui-palette-option { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ui-palette-option { grid-template-columns: minmax(0, 1fr) fit-content(40%); column-gap: var(--ui-space-2); }
+  [data-icons] .ui-palette-option { grid-template-columns: auto minmax(0, 1fr) fit-content(40%); }
   .ui-palette-option > * { grid-row: 1 / span 2; }
   .ui-palette-option__label { grid-column: -3; }
   .ui-palette-option:has(> .ui-palette-option__hint) > .ui-palette-option__label { grid-column: -3; grid-row: 1; min-width: 0; align-self: end; }
