@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chipText, documentWithout, facetValues, fromQuery, toFilterDocument, toggleValue, toQuery, withQuery, type FacetClause, type FacetDefinition, type Translate } from './facets'
+import { chipText, documentWithout, facetValues, fromQuery, toFilterDocument, patchOf, toggleValue, toQuery, withClause, withQuery, type FacetClause, type FacetDefinition, type Translate } from './facets'
 
 const status: FacetDefinition = { key: 'status', label: 'Status', short: true, values: [{ value: 'active', label: 'active' }, { value: 'onHold', label: 'on hold' }, { value: 'churned', label: 'churned' }] }
 const tags: FacetDefinition = { key: 'tags', label: 'Tags', array: true }
@@ -93,5 +93,45 @@ describe('URL query', () => {
 
   test('withQuery replaces the facet keys and keeps the rest', () => {
     expect(withQuery({ tab: 'all', status: 'churned', 'tags.not': 'a' }, [{ key: 'owner', values: ['usr-1'] }], facets)).toEqual({ tab: 'all', owner: 'usr-1' })
+  })
+})
+
+describe('a time and an amount', () => {
+  const created: FacetDefinition = { key: 'createdAt', label: 'Created', type: 'date' }
+  const revenue: FacetDefinition = { key: 'revenue', label: 'Revenue', type: 'number', format: (value) => `€${value}` }
+  const words: Translate = (key, named) => ({ 'ui.thisMonth': 'This month', 'ui.atLeast': `at least ${String(named['n'])}`, 'ui.atMost': `at most ${String(named['n'])}`, 'ui.timeToTime': `${String(named['from'])} to ${String(named['to'])}` })[key] ?? key
+  const days: FacetClause = { key: 'createdAt', values: [], days: { from: '2026-12-01', to: '2026-12-31', calendar: 'thisMonth' } }
+
+  test('an amount holds both of its ends, a day is taken whole', () => {
+    expect(toFilterDocument([{ key: 'revenue', values: [], numbers: { from: 1000, to: 5000 } }])).toEqual({ where: { and: [{ field: 'revenue', op: 'gte', value: 1000 }, { field: 'revenue', op: 'lte', value: 5000 }] } })
+    expect(toFilterDocument([days])).toEqual({ where: { and: [
+      { field: 'createdAt', op: 'gte', value: new Date(2026, 11, 1).toISOString() },
+      { field: 'createdAt', op: 'lt', value: new Date(2027, 0, 1).toISOString() },
+    ] } })
+  })
+
+  test('one without an end asks for nothing, and 0 is an end', () => {
+    expect(toFilterDocument([{ key: 'revenue', values: [], numbers: {} }, { key: 'createdAt', values: [], days: { from: '', to: '' } }])).toEqual({})
+    expect(withClause([days], { ...days, days: undefined })).toEqual([])
+    expect(toFilterDocument([{ key: 'revenue', values: [], numbers: { from: 0 } }]).where).toEqual({ and: [{ field: 'revenue', op: 'gte', value: 0 }] })
+  })
+
+  test('the chip says it without "is"', () => {
+    expect(chipText(created, days, words, 'en')).toBe('Created This month')
+    expect(chipText(revenue, { key: 'revenue', values: [], numbers: { from: 1000 } }, words, 'en')).toBe('Revenue at least €1000')
+    expect(chipText(revenue, { key: 'revenue', values: [], numbers: { to: 0 } }, words, 'en')).toBe('Revenue at most €0')
+  })
+
+  test('the address keeps the name of a time and the ends of an amount, and drops what is neither', () => {
+    const clauses: FacetClause[] = [{ key: 'revenue', values: [], numbers: { from: -20, to: 5000.5 } }, days]
+    expect(toQuery(clauses)).toEqual({ revenue: '-20..5000.5', createdAt: 'thisMonth' })
+    expect(fromQuery({ revenue: '-20..5000.5' }, [revenue])).toEqual([clauses[0]!])
+    expect(fromQuery({ createdAt: 'thisMonth' }, [created])[0]?.days?.calendar).toBe('thisMonth')
+    expect(fromQuery({ revenue: '..5000' }, [revenue])).toEqual([{ key: 'revenue', values: [], numbers: { to: 5000 } }])
+    for (const broken of ['..', '12', 'a..b', '1..2..3', '']) expect(fromQuery({ revenue: broken, createdAt: broken }, [revenue, created])).toEqual([])
+  })
+
+  test('the patch for the address takes out what is not set, "is not" and all', () => {
+    expect(patchOf([{ key: 'status', values: ['active'], negate: true }], [status, revenue])).toEqual({ 'status': undefined, 'status.not': 'active', 'revenue': undefined, 'revenue.not': undefined })
   })
 })

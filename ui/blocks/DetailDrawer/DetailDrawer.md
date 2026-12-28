@@ -2,7 +2,7 @@
 name: DetailDrawer
 tier: block
 group: Records
-line: Side panel with one record, with previous and next through the list
+line: One record beside its list, with previous and next
 intent: [quick view, row detail, detail drawer, record drawer, detail panel, side panel for a row, previous next record]
 uses: [Sheet, Button, Icon, Table]
 livewire: true

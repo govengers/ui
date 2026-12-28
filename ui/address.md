@@ -2,7 +2,7 @@
 name: address
 tier: primitive
 group: Modules
-line: What several pieces keep in the query of the address, written as one change
+line: What several pieces share in the query of the address
 intent: [url state, query string, sync url, deep link, shareable link, back button, query params, router query, state in the url]
 uses: []
 livewire: false

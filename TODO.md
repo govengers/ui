@@ -8,7 +8,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 16.11.2026 Textarea: exposes only focus(); MarkdownEditor reaches the element through `$el`. Expose the element.
 - 16.11.2026 Board: auto-scroll only while the pointer moves near an edge; columns taller than the screen do not scroll during a drag.
 - 16.11.2026 demo runtime: vendored from livewire main e8a0e0b (D73, D83); re-copy from the next livewire tag.
-- 18.11.2026 FacetFilter: chip parts are under 44 px wide on touch: the is / is not toggle 18.5 px, the remove button 30 px, a short value 32.4 px (touch probe `known`).
 - 18.11.2026 Changelog: the version permalink in a release heading is 40.6 by 20 px on touch (touch probe `known`).
 - 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
 - 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
@@ -29,7 +28,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 starter `main.ts`: a hash on the first load is never reached (the app mounts after the first navigation); a hash target in rows that arrive after an in-app navigation is not reached either.
 - 18.11.2026 starter `router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
 - 18.11.2026 Board: a refused move is said only in the visually hidden live region (`ui.moveFailed`); a sighted user sees the card jump back without a word, and neither the card nor the demo shows `move-error`.
-- 18.11.2026 FacetFilter: the chip's full text is a native `title`, which a browser shows on mouse hover only.
 - 18.11.2026 contrast: neutral dark `--ui-danger` text on the hover ground `--ui-surface-2` measures 3.96:1 and `--ui-accent` 4.05:1 (a danger Menu item, a link in a hovered row); colour and ground are set in different rules, so the declared-pair scan cannot see it.
 - 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 1.9 to 2.6:1, outside SC 1.4.3 and still hard to read; `Card.demo.vue` paints `--ui-muted` on `--ui-sunk` at 4.2:1 in paper light (demo only).
 - 18.11.2026 demo: `demo/src/App.vue` (the demonstrator's own chrome) has a bare `:hover` and `100vh`; the lint does not run there.

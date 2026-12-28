@@ -1,0 +1,64 @@
+<script setup lang="ts">
+// FacetTicks: the values of one facet to tick, each with how many rows it would bring; a search
+// over them when there are more than seven.
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
+import { highlight } from '../../listbox'
+import OptionList from '../../OptionList/OptionList.vue'
+import { fewOptions, useOptions } from '../../OptionList/options'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { toggleValue, type FacetClause, type FacetDefinition } from './facets'
+import type { FacetValues } from './useFacetValues'
+
+const props = defineProps<{ facet: FacetDefinition; clause: FacetClause; values: FacetValues }>()
+const emit = defineEmits<{ change: [clause: FacetClause] }>()
+const { t, locale } = useI18n()
+
+props.values.read(props.facet.key)
+const options = computed(() => props.values.of(props.facet.key))
+const counts = computed(() => new Map(options.value.map(({ value, count }) => [value, count])))
+const ticked = computed(() => props.clause.values)
+const list = useOptions(reactive({ options: computed(() => options.value.map(({ value, label, icon, tone, avatar }) => ({ value, label, icon, tone, avatar }))) }), {
+  values: () => ticked.value,
+  take: ({ value }) => emit('change', toggleValue([props.clause], props.facet.key, String(value))[0] ?? { ...props.clause, values: [] }),
+  several: true,
+})
+onMounted(() => list.show())
+const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
+
+const rows = ref<InstanceType<typeof OptionList> | null>(null)
+defineExpose({ focus: () => rows.value?.focus() })
+</script>
+
+<template>
+  <div class="ui-facet-ticks">
+    <div v-if="values.loading(facet.key)" class="ui-facet-ticks__waiting" role="status" :aria-label="t('ui.loading')">
+      <Skeleton v-for="width in ['58%', '74%', '46%', '66%']" :key="width" :width="width" />
+    </div>
+    <OptionList v-else-if="options.length > 0 || !values.error(facet.key)" ref="rows" :list="list" :label="facet.label" several :keys="options.length > fewOptions ? 'search' : 'list'">
+      <template #option="{ option }">
+        <span class="ui-facet-ticks__label" :data-none="counts.get(String(option.value)) === 0 || undefined"><template v-for="(run, nth) in highlight(option.label, list.asked.value)" :key="nth"><mark v-if="run.match" class="ui-facet-ticks__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
+        <span v-if="counts.get(String(option.value)) !== undefined" class="ui-facet-ticks__count">{{ number(counts.get(String(option.value))!) }}</span>
+      </template>
+    </OptionList>
+    <div v-if="values.error(facet.key)" class="ui-facet-ticks__failed" role="alert">
+      <Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.countsFailed') }}</span>
+      <Button size="sm" @click="values.retry(facet.key)">{{ t('ui.retry') }}</Button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ui-facet-ticks { display: flex; flex: 1; flex-direction: column; min-height: 0; --ui-option-h: var(--ui-control-h-sm); font-size: var(--ui-text-sm); }
+.ui-facet-ticks__waiting { display: grid; align-content: start; gap: var(--ui-space-4); padding: var(--ui-space-4); }
+.ui-facet-ticks__label { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+/* A value that brings nothing stays in its place and steps back. */
+.ui-facet-ticks__label[data-none] { color: var(--ui-muted); }
+.ui-facet-ticks__match { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
+.ui-facet-ticks__count { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.ui-facet-ticks__failed { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); line-height: var(--ui-leading-tight); }
+.ui-facet-ticks__failed > :first-child { color: var(--ui-danger); }
+.ui-facet-ticks__failed > span { flex: 1; }
+</style>

@@ -51,14 +51,15 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/Stepper: A form in several steps: errors in their step, nothing lost going back, a review (wizard)
 
 ## Lists
+- ui/FilterBar: The row over a list: search, filters and tools (toolbar)
 - ui/ItemList: Rows of two lines to work through by key, one of them open beside the list (item list)
 - ui/Pagination: What a list shows of how many, and the pages of it by number, or previous and next without a total (load more)
 - ui/SwipeRow: A row pulled aside to finish it or keep it for later, also by Button (swipe left)
 - ui/Table: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone (data grid)
 - ui/blocks/Board*: Kanban board whose cards move by mouse, finger, keys or menu (task board)
-- ui/blocks/ColumnsPicker: Choice of the visible table columns, remembered in the browser
-- ui/blocks/FacetFilter*: List filter with a live count per value and one chip per property (url filter)
-- ui/blocks/SearchTable*: Live list with search, sorting, groups with sums, selection, row menu and pager (data table)
+- ui/blocks/ColumnsPicker: Which columns of a table are shown, and their order
+- ui/blocks/FacetFilter*: Narrows a list by values with live counts, times and amounts (url filter)
+- ui/blocks/SearchTable*: Live list with search, order, ticked rows and pages (data table)
 
 ## Figures
 - ui/BarList: The largest first: names, bars, amounts and each one's share of the whole (top list)
@@ -111,7 +112,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/ApprovalRoute: Who has to agree, in which order, whose turn it is and since when (sign-off)
 - ui/blocks/Checklist: What has to be so before one can go on, or the plan of somebody at work (checks)
 - ui/blocks/DecisionCard: A question one person answers: values, until when, what follows, the answer (approve)
-- ui/blocks/DetailDrawer*: Side panel with one record, with previous and next through the list (quick view)
+- ui/blocks/DetailDrawer*: One record beside its list, with previous and next (quick view)
 - ui/blocks/Diff: Compares two versions: text, code or fields (redline)
 - ui/blocks/WorkflowStatus*: Where a record stands on its way, and the transitions that may follow (lifecycle)
 
@@ -143,7 +144,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/session.ts*: Who is signed in, with login, logout, impersonation and the live pair (who am i)
 
 ## Modules
-- ui/address.ts: What several pieces keep in the query of the address, written as one change (url state)
+- ui/address.ts: What several pieces share in the query of the address (url state)
 - ui/amount.ts: Numbers read the way people write them, "1.234,5", "1234.5" or "45+44,25", as exact whole units (cents)
 - ui/beyond.ts: Whether an element has left the screen at the top or is still below it (stuck)
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (difference)

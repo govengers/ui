@@ -36,12 +36,6 @@ export const exempt: Exempt[] = [
 // The sizes hold for the system font of the machine that measured them; on another operating system
 // or font they are measured again, never lowered to make a run pass.
 export const known: Known[] = [
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__op[aria-pressed="false"]', size: [18.5, 44], why: 'the is / is not toggle of a chip is as wide as its word' },
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__op[aria-pressed="true"]', size: [44.2, 36], why: 'the pressed toggle of a chip is shorter than the chip' },
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__remove', size: [30, 44], why: 'the remove button of a chip is an icon button 30 px wide' },
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__values', size: [32.4, 44], why: 'the values button of a chip is as wide as a short value' },
-  { route: '/pages/ListPage', selector: '.ui-facet-filter__op', size: [18.5, 44], why: 'FacetFilter, as above' },
-  { route: '/pages/ListPage', selector: '.ui-facet-filter__remove', size: [30, 44], why: 'FacetFilter, as above' },
   { route: '/pages/Changelog', selector: '.changelog__version a', size: [40.6, 20], compact: [38.3, 18.8], why: 'the version permalink in a release heading is a text link' },
 ]
 

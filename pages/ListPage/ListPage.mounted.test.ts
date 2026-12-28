@@ -86,7 +86,7 @@ function expectCleared(root: HTMLElement, router: Router, landed: LocationQuery[
   expect(landed.flatMap(blockKeys)).toEqual([])
   const query = router.currentRoute.value.query
   expect([blockKeys(query), query['search'], query['page']]).toEqual([[], undefined, undefined])
-  expect(root.querySelectorAll('.ui-facet-filter__chip').length).toBe(0)
+  expect(root.querySelectorAll('.ui-filter-chip').length).toBe(0)
   expect(root.querySelector<HTMLInputElement>('input[name="search"]')!.value).toBe('')
   expect(rangeLabel(root)).toBe('Time range: Any time')
   expect(root.querySelectorAll('.ui-table__row').length).toBeGreaterThan(0)
@@ -141,13 +141,13 @@ test('Clear filters refused by a guard changes nothing; pressed twice in one tas
   const { root, router } = await open('/customers?search=nobody-is-called-like-this&country=DE&t=-30d&sort=name', 4)
   expect([titleOf(root), buttonNamed(emptyState(root)!, 'Clear filters') !== undefined]).toEqual(['No customers match', true])
   expect(root.querySelector('input[name="search"]')!.getAttribute('aria-label')).toBe('Search customers')
-  expect([root.querySelectorAll('.ui-facet-filter__chip').length, rangeLabel(root)]).toEqual([1, 'Time range: Last 30 days'])
+  expect([root.querySelectorAll('.ui-filter-chip').length, rangeLabel(root)]).toEqual([1, 'Time range: Last 30 days'])
   // A guard that refuses the navigation: the URL keeps its keys, so search, facet and range stay.
   const refuse = router.beforeEach(() => false)
   buttonNamed(emptyState(root)!, 'Clear filters')!.click()
   await settle()
   refuse()
-  expect([router.currentRoute.value.query['country'], root.querySelectorAll('.ui-facet-filter__chip').length, rangeLabel(root)]).toEqual(['DE', 1, 'Time range: Last 30 days'])
+  expect([router.currentRoute.value.query['country'], root.querySelectorAll('.ui-filter-chip').length, rangeLabel(root)]).toEqual(['DE', 1, 'Time range: Last 30 days'])
   expect([root.querySelector<HTMLInputElement>('input[name="search"]')!.value, titleOf(root)]).toEqual(['nobody-is-called-like-this', 'No customers match'])
   // Rows and total stay the query before's until its first page: "No customers yet" would be a lie.
   const cleared = frames(root)
@@ -206,7 +206,7 @@ test('Clear filters ends after a search of blanks with a facet, after a facet on
   for (const [url, chips, ranged] of [['/customers?country=XX', 1, false], ['/customers?t=2000-01-01T00:00..2000-01-02T00:00', 0, true]] as const) {
     await router.replace(url)
     await settle()
-    expect([titleOf(root), root.querySelectorAll('.ui-facet-filter__chip').length, rangeLabel(root) !== 'Time range: Any time']).toEqual(['No customers match', chips, ranged])
+    expect([titleOf(root), root.querySelectorAll('.ui-filter-chip').length, rangeLabel(root) !== 'Time range: Any time']).toEqual(['No customers match', chips, ranged])
     expectCleared(root, router, await clearFilters(root, router))
   }
 

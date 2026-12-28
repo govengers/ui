@@ -1,73 +1,99 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useLiveList } from '@/api/vue'
-import { live, type CustomersFilter } from '@/fake/api'
-import { engine } from '@/fake/live'
+import { live, type Customer, type CustomersFilter } from '@/fake/api'
+import { formatCountry, formatCurrency, formatDate, formatNumber } from '../../format'
+import Table, { type TableColumn } from '../../Table/Table.vue'
+import { calendarRange } from '../RangePicker/range'
 import FacetFilter from './FacetFilter.vue'
 import FacetPanel from './FacetPanel.vue'
 import { toFilterDocument, type FacetClause, type FacetDefinition } from './facets'
 
-// Owners are user ids: the users read turns them into names.
-const users = useLiveList(live.users)
-const regions = new Intl.DisplayNames(['en'], { type: 'region' })
-const seeded = engine.store.tables.customers
-const tagValues = [...new Set(seeded.flatMap(customer => customer.tags))].sort().map(tag => ({ value: tag, label: tag }))
-const countryValues = [...new Set(seeded.map(customer => customer.country))].map(code => ({ value: code, label: regions.of(code) ?? code })).sort((left, right) => left.label.localeCompare(right.label))
+const { locale } = useI18n()
+const money = (amount: number): string => formatCurrency(amount, locale.value, 'EUR', { maximumFractionDigits: 0 })
 
-const facets: FacetDefinition[] = [
-  { key: 'status', label: 'Status', short: true, values: [{ value: 'active', label: 'active' }, { value: 'onHold', label: 'on hold' }, { value: 'churned', label: 'churned' }] },
-  { key: 'country', label: 'Country', short: true, values: countryValues },
-  // No values: they come from the counts read, a value appears once a count names it.
-  { key: 'owner', label: 'Owner', labelOf: id => users.items.value.find(user => user.id === id)?.name ?? id },
-  // A list field: livewire's distinct read refuses it, so its values are given and counted only by a facets read.
-  { key: 'tags', label: 'Tags', array: true, values: tagValues },
+// Owners are ids in the records: the read of the users turns them into names.
+const users = useLiveList(live.users, { limit: 100 })
+const facets = computed<FacetDefinition[]>(() => [
+  { key: 'status', label: 'Status', short: true, values: [{ value: 'active', label: 'Active' }, { value: 'onHold', label: 'On hold' }, { value: 'churned', label: 'Left' }] },
+  { key: 'country', label: 'Country', short: true, labelOf: (code) => formatCountry(code, locale.value) },
+  { key: 'owner', label: 'Looked after by', labelOf: (id) => ({ label: users.items.value.find((user) => user.id === id)?.name ?? id, avatar: true }) },
+  { key: 'revenue', label: 'Revenue', type: 'number', unit: 'EUR', format: money, ranges: [{ to: 1000 }, { from: 1000, to: 5000 }, { from: 5000, to: 20000 }, { from: 20000 }] },
+  { key: 'createdAt', label: 'Customer since', type: 'date', presets: ['last30Days', 'thisQuarter', 'thisYear', 'lastYear'] },
+])
+const columns: TableColumn[] = [
+  { key: 'name', label: 'Customer' },
+  { key: 'city', label: 'City' },
+  { key: 'createdAt', label: 'Since', phone: 'detail' },
+  { key: 'revenue', label: 'Revenue', align: 'end' },
 ]
 
-// Distinct reads: one per facet, each under the document without that facet's clauses.
-const clauses = ref<FacetClause[]>([
-  { key: 'status', values: ['active', 'onHold'] },
-  { key: 'owner', values: ['usr-1', 'usr-2', 'usr-3', 'usr-4'] },
-  { key: 'tags', values: ['trial'], negate: true },
-])
-const document = computed(() => toFilterDocument(clauses.value, { facets }))
-const customers = useLiveList(live.customers, { limit: 1 })
-watchEffect(() => { customers.filter.value = document.value as CustomersFilter })
-
-// One facets read: the server strips each facet's clauses itself. Opened on load.
-const second = ref<FacetClause[]>([{ key: 'country', values: ['DE', 'AT', 'CH'] }])
-const preview = ref<InstanceType<typeof FacetFilter> | null>(null)
-onMounted(() => setTimeout(() => preview.value?.open('owner'), 300))
-
-// The panel: short facets as checkbox lists.
-const third = ref<FacetClause[]>([{ key: 'status', values: ['churned'] }])
-const panelCustomers = useLiveList(live.customers, { limit: 1 })
-watchEffect(() => { panelCustomers.filter.value = toFilterDocument(third.value, { facets }) as CustomersFilter })
+/** What the first five of a filter are, and how many there are. */
+function listOf(clauses: () => FacetClause[]) {
+  const list = useLiveList(live.customers, { limit: 5, sort: ['-revenue'] })
+  watchEffect(() => { list.filter.value = toFilterDocument(clauses(), { facets: facets.value }) as CustomersFilter })
+  return computed(() => ({ rows: list.items.value as Customer[], count: list.total.value === undefined ? '' : `${formatNumber(list.total.value ?? 0, locale.value)} customers` }))
+}
+const first = ref<FacetClause[]>([{ key: 'country', values: ['DE', 'AT'] }, { key: 'revenue', values: [], numbers: { from: 5000 } }])
+const firstList = listOf(() => first.value)
+const linked = ref<FacetClause[]>([])
+const linkedList = listOf(() => linked.value)
+const narrow = ref<FacetClause[]>([{ key: 'status', values: ['active'] }, { key: 'createdAt', values: [], days: calendarRange('thisYear') }, { key: 'owner', values: ['usr-2'], negate: true }])
+const narrowList = listOf(() => narrow.value)
+const beside = ref<FacetClause[]>([{ key: 'status', values: ['onHold'] }])
+const besideList = listOf(() => beside.value)
+const single = ref<FacetClause[]>([])
 </script>
 
 <template>
-  <section class="preview">
-    <h2>One facets read, open on load</h2>
-    <FacetFilter ref="preview" v-model="second" :facets="facets" :facets-read="live.customerFacets" />
-  </section>
   <section>
-    <h2>Distinct reads, one per facet, synced to the URL</h2>
-    <FacetFilter v-model="clauses" :facets="facets" :distinct="live['customers.distinct']" sync-query />
-    <p class="muted"><strong>{{ customers.total.value ?? '…' }}</strong> matching customers</p>
-    <pre class="json">{{ JSON.stringify(document) }}</pre>
-  </section>
-  <section>
-    <h2>FacetPanel</h2>
-    <div class="panel">
-      <FacetPanel v-model="third" :facets="facets" :distinct="live['customers.distinct']" />
-      <p class="muted"><strong>{{ panelCustomers.total.value ?? '…' }}</strong> matching customers</p>
+    <h2>Which customers bring the most</h2>
+    <div class="list">
+      <FacetFilter v-model="first" :facets="facets" :distinct="live['customers.distinct']" />
+      <Table :columns="columns" :rows="firstList.rows" row-key="id" caption="Customers">
+        <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
+        <template #cell-revenue="{ row }">{{ money(row.revenue) }}</template>
+      </Table>
+      <p class="count">{{ firstList.count }}</p>
     </div>
+  </section>
+  <section>
+    <h2>In the address: a link or the way back brings the filters along</h2>
+    <FacetFilter v-model="linked" :facets="facets" :distinct="live['customers.distinct']" sync-query />
+    <p class="count">{{ linkedList.count }}</p>
+  </section>
+  <section>
+    <h2>In a narrow panel, one button and a sheet</h2>
+    <div class="narrow">
+      <FacetFilter v-model="narrow" :facets="facets" :distinct="live['customers.distinct']" />
+      <p class="count">{{ narrowList.count }}</p>
+    </div>
+  </section>
+  <section>
+    <h2>Two filters always open beside the list</h2>
+    <div class="beside">
+      <FacetPanel v-model="beside" :facets="facets" :distinct="live['customers.distinct']" />
+      <div class="list">
+        <Table :columns="columns" :rows="besideList.rows" row-key="id" caption="Customers">
+          <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
+          <template #cell-revenue="{ row }">{{ money(row.revenue) }}</template>
+        </Table>
+        <p class="count">{{ besideList.count }}</p>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>One question only</h2>
+    <FacetFilter v-model="single" :facets="facets.slice(0, 1)" :distinct="live['customers.distinct']" />
   </section>
 </template>
 
 <style scoped>
-.muted { margin-top: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.muted strong { color: var(--ui-ink); }
-.json { max-width: 40rem; white-space: pre-wrap; word-break: break-word; margin-top: var(--ui-space-3); padding: var(--ui-space-3); background: var(--ui-sunk); border-radius: var(--ui-radius-control); font-size: var(--ui-text-xs); }
-.preview { min-height: 28rem; }
-.panel { display: flex; gap: var(--ui-space-8); align-items: flex-start; }
+.list { display: grid; gap: var(--ui-space-3); min-width: 0; }
+.count { margin-block-start: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.list > .count { margin: 0; }
+.narrow { max-width: 22rem; }
+.beside { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-8); align-items: start; }
+@media (max-width: 48rem) { .beside { grid-template-columns: minmax(0, 1fr); } }
 </style>

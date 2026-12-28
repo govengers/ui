@@ -2,7 +2,7 @@
 name: ColumnsPicker
 tier: block
 group: Lists
-line: Choice of the visible table columns, remembered in the browser
+line: Which columns of a table are shown, and their order
 intent: [column chooser, hide columns, columns, column picker, show columns, visible columns, table columns, customize table]
 uses: [Popover, Button, Icon, Checkbox]
 livewire: false

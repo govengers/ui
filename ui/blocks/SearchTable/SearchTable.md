@@ -2,7 +2,7 @@
 name: SearchTable
 tier: block
 group: Lists
-line: Live list with search, sorting, groups with sums, selection, row menu and pager
+line: Live list with search, order, ticked rows and pages
 intent: [data table, live table, list toolbar, search table, live list, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu]
 uses: [Table, Pagination, Input, Button, Icon, Menu, EmptyState]
 livewire: true

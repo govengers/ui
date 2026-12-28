@@ -84,7 +84,6 @@ test('the pickers offer the values and the columns of the world', async () => {
   const { root } = mount(FacetFilter, () => ({ facets: [{ key: 'state', label: 'State' }], facetsRead: live['books.facets'], modelValue: [] }))
   await settle(6)
   await press(root.querySelector('button'))
-  await press([...document.querySelectorAll('[role="option"], [role="menuitem"], button')].find((option) => option.textContent?.trim().startsWith('State') && option !== root.querySelector('button')))
   expect(document.body.textContent).toContain('lent')
 })
 
