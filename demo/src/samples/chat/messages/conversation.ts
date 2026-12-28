@@ -26,7 +26,7 @@ const en = {
 }
 const de: typeof en = {
   about: {
-    title: 'Über diesen Kanal', short: 'Über', standing: 'Stand der Dinge', pinned: 'Angeheftet', files: 'Dateien', people: 'Personen', settings: 'Einstellungen',
+    title: 'Über diesen Kanal', short: 'Info', standing: 'Stand der Dinge', pinned: 'Angeheftet', files: 'Dateien', people: 'Personen', settings: 'Einstellungen',
     all: 'Alle zeigen', fewer: 'Weniger zeigen', morePeople: '{n} weitere', others: 'Und {n} weitere Person | Und {n} weitere Personen', addPeople: 'Personen hinzufügen',
     yours: 'du bis {time}', theirs: '{name} bis {time}',
     purpose: 'Zweck', noPurpose: 'Wofür ist dieser Kanal?', purposeChanged: 'Zweck geändert',

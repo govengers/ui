@@ -15,7 +15,7 @@ const words = useWords()
   <div v-if="loading" class="tiles" aria-busy="true"><Skeleton v-for="n in 4" :key="n" shape="rect" height="11rem" /></div>
   <ul v-else class="tiles" :aria-label="label">
     <li v-for="file in files" :key="file.id">
-      <FileTile shape="tile" :name="file.name" :detail="`${words.short(file.from)}, ${words.when(file.at)}`" :data-lightbox="file.id" @open="emit('large', file.id)"><template #picture><FilePicture :file="file" fills /></template></FileTile>
+      <FileTile shape="tile" :name="file.name" :detail="`${words.short(file.from)}, ${words.after(file.at)}`" :data-lightbox="file.id" @open="emit('large', file.id)"><template #picture><FilePicture :file="file" fills /></template></FileTile>
     </li>
   </ul>
 </template>

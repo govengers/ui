@@ -26,9 +26,9 @@ export function findGroups(t: (key: string, named?: Record<string, unknown>) => 
     group('files', (text) => searchFiles(state, text).map((file) => {
       const newer = replacedBy(state, file.id)
       const valid = newer === undefined ? (file.replaces === undefined ? undefined : t('chat.search.valid')) : t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })
-      return { id: file.id, label: file.name, hint: [words.who(file.from), words.when(file.at), valid].filter(Boolean).join(', ') }
+      return { id: file.id, label: file.name, hint: [words.who(file.from), words.after(file.at), valid].filter(Boolean).join(', ') }
     })),
-    group('messages', (text) => searchMessages(state, text).map((message) => ({ id: message.id, label: passageOf(message, text), hint: `${words.short(message.from)}, ${words.where(message.in)}, ${words.when(message.at)}` }))),
+    group('messages', (text) => searchMessages(state, text).map((message) => ({ id: message.id, label: passageOf(message, text), hint: `${words.short(message.from)}, ${words.where(message.in)}, ${words.after(message.at)}` }))),
     // Always the last entries: the same words in the view that has filters and what was said around, first in the conversation one reads.
     {
       key: 'all', label: t('chat.results.title'),

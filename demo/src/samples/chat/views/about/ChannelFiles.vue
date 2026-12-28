@@ -13,7 +13,7 @@ defineProps<{ files: readonly Posted[] }>()
 const emit = defineEmits<{ open: [file: Id] }>()
 const { t } = useI18n()
 const words = useWords()
-const facts = ({ message }: Posted): string => t('chat.outcome.by', { name: words.who(message.from), time: words.when(message.at) })
+const facts = ({ message }: Posted): string => t('chat.outcome.by', { name: words.who(message.from), time: words.after(message.at) })
 </script>
 
 <template>

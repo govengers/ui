@@ -16,7 +16,7 @@ const { t } = useI18n()
 const words = useWords()
 function detail(file: FileItem): string {
   const newer = replacedBy(state, file.id)
-  return [words.who(file.from), words.when(file.at), newer && t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })].filter(Boolean).join(', ')
+  return [words.who(file.from), words.after(file.at), newer && t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })].filter(Boolean).join(', ')
 }
 </script>
 

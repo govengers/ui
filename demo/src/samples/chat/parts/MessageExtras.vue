@@ -64,7 +64,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
   </p>
   <p v-if="outcome" class="outcome">
     <Icon name="flag" size="sm" />
-    <span><span class="label">{{ t('chat.outcome.label') }}</span> <strong>{{ said }}</strong> <span class="by">{{ t('chat.outcome.by', { name: words.who(outcome.by), time: words.when(outcome.at) }) }}</span></span>
+    <span><span class="label">{{ t('chat.outcome.label') }}</span> <strong>{{ said }}</strong> <span class="by">{{ t('chat.outcome.by', { name: words.who(outcome.by), time: words.after(outcome.at) }) }}</span></span>
   </p>
   <p v-if="answers > 0 && !beforeNew" class="answers">{{ t('chat.talk.replies', answers) }}</p>
 </template>

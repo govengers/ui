@@ -23,7 +23,7 @@ const shown = computed(() => (all.value ? props.rows : props.rows.slice(0, few))
 const icons: Record<Standing['status'], IconName> = { open: 'clock', approved: 'circle-check', declined: 'ban', told: 'flag' }
 function under({ status, by, at, amount }: Standing): string {
   if (status === 'open') return [amount === undefined ? undefined : words.money(amount), t(by === state.me ? 'chat.about.yours' : 'chat.about.theirs', { name: words.who(by), time: words.by(at) })].filter(Boolean).join(', ')
-  return t('chat.outcome.by', { name: words.who(by), time: words.when(at) })
+  return t('chat.outcome.by', { name: words.who(by), time: words.after(at) })
 }
 const textOf = ({ status, text }: Standing): string => (status === 'approved' || status === 'declined' ? t(`chat.outcome.${status}`, { text }) : text)
 </script>

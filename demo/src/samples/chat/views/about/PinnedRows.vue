@@ -26,7 +26,7 @@ const letGo = ({ id }: Message): void => void act(t('chat.talk.unpinned'), () =>
     <li v-for="message in messages" :key="message.id">
       <RouterLink :to="addressOf(placeOf(message), message.id)">
         <Icon name="pin" size="sm" />
-        <span class="lines"><span class="text">{{ wordsOf(message) }}</span><span class="under">{{ t('chat.outcome.by', { name: words.who(message.from), time: words.when(message.at) }) }}</span></span>
+        <span class="lines"><span class="text">{{ wordsOf(message) }}</span><span class="under">{{ t('chat.outcome.by', { name: words.who(message.from), time: words.after(message.at) }) }}</span></span>
       </RouterLink>
       <Button size="sm" variant="ghost" class="off" :label="t('chat.talk.unpin')" data-action="pinMessage" @click="letGo(message)"><template #icon><Icon name="x" size="sm" /></template></Button>
     </li>

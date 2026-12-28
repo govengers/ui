@@ -29,6 +29,8 @@ export function useWords() {
     if (days === 1) return t('chat.day.yesterday')
     return format(moment, days > 0 && days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' })
   }
+  /** The same behind a name: "You, yesterday". */
+  const after = (moment: Moment): string => (daysBefore(moment, now()) === 1 ? when(moment).toLocaleLowerCase(locale.value) : when(moment))
   /** In a sentence: "today at 16:00", "Mon 25 Jan at 08:00". */
   function at(moment: Moment): string {
     const days = daysBefore(moment, now())
@@ -90,7 +92,7 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, date, when, at, begin, by, money, size, fromWhen, where, named, heading, who, short, titleOf, readers, line, why, aboutOf }
+  return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, where, named, heading, who, short, titleOf, readers, line, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
 
