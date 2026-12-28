@@ -38,10 +38,10 @@ describe('three real cards', () => {
   test('Combobox: events with payloads, keys in both states, texts in two languages', () => {
     const combobox = contract('Combobox')
     expect(combobox.events.map(({ name }) => name)).toEqual(['update:modelValue', 'select'])
-    expect(combobox.events[1]!.payload).toBe('ComboboxOption')
+    expect(combobox.events[1]!.payload).toBe('ListOption')
     expect(combobox.keys.find(({ keys }) => keys === 'Enter')!.does).toStartWith('List closed: submits the form. List open: chooses the active option')
     expect(combobox.props.find(({ name }) => name === 'modelValue')).toMatchObject({ type: 'string | number | null', kind: 'other', default: 'null' })
-    expect(combobox.messages.find(({ key }) => key === 'ui.retry')).toEqual({ key: 'ui.retry', en: 'Retry', de: 'Erneut versuchen' })
+    expect(combobox.messages.find(({ key }) => key === 'ui.clear')).toEqual({ key: 'ui.clear', en: 'Clear', de: 'Leeren' })
     expect(combobox.when.length).toBeGreaterThan(0)
     expect(combobox.gotchas.length).toBeGreaterThan(3)
   })

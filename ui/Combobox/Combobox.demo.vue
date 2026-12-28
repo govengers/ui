@@ -1,80 +1,131 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import Combobox from './Combobox.vue'
-import type { ComboboxOption, ComboboxResult } from './combobox'
 import Button from '../Button/Button.vue'
 import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
+import type { ListOption } from '../listbox'
+import type { OptionResult } from '../OptionList/options'
+import Combobox from './Combobox.vue'
 
-const countries = [
-  ['at', 'Austria'], ['be', 'Belgium'], ['ch', 'Switzerland'], ['cz', 'Czechia'], ['de', 'Germany'], ['dk', 'Denmark'], ['ee', 'Estonia'], ['es', 'Spain'], ['fi', 'Finland'],
-  ['fr', 'France'], ['gb', 'United Kingdom'], ['ie', 'Ireland'], ['it', 'Italy'], ['li', 'Liechtenstein'], ['nl', 'Netherlands'], ['no', 'Norway'], ['pl', 'Poland'], ['pt', 'Portugal'], ['se', 'Sweden'],
-].map(([value, label]) => ({ value: value!, label: label!, disabled: value === 'li' }))
+// The order desk of a roastery: who the order is for, what is in it, who takes care of it.
+const customers: ListOption[] = [
+  { value: 10418, label: 'Kontorhaus Bakery', hint: 'Hamburg', group: 'Ordered this week' },
+  { value: 10233, label: 'Hotel Lindenhof', hint: 'Freiburg', group: 'Ordered this week' },
+  { value: 10507, label: 'Çınar Coffee House', hint: 'Köln', group: 'Ordered this week' },
+  ...([
+    [10102, 'Aumann & Töchter', 'Leipzig'], [10640, 'Bo Li', 'Mannheim'], [10311, 'Café Zur Alten Weberei', 'Augsburg'],
+    [10288, 'Deckert Office Supply', 'Kassel'], [10575, 'Ferry Kiosk Travemünde', 'Lübeck'], [10119, 'Gasthof Drei Mohren', 'Regensburg'],
+    [10462, 'Hafenküche', 'Kiel'], [10390, 'Konditorei Fassbender', 'Siegburg'], [10204, 'Marlowe & Finch Consulting', 'Frankfurt am Main'],
+    [10633, 'Mühlenladen Obere Isar', 'Bad Tölz'], [10156, 'Nordend Lichtspiele', 'Berlin'], [10481, 'Pension Seeblick', 'Konstanz'],
+    [10529, 'Praxis Dr. Wiśniewska-Kowalczyk', 'Görlitz'], [10347, 'Rösler Druck', 'Bremen'], [10598, 'Studio Okonkwo', 'Dortmund'],
+    [10270, 'Weingut Straßer', 'Würzburg'],
+  ] as const).map(([value, label, hint]) => ({ value, label, hint, group: 'All customers' })),
+]
+const customer = ref<number | null>(10418)
+const nobody = ref<number | null>(null)
 
-const first = ['Anna', 'Björn', 'Çelik', 'Dora', 'Émile', 'Fritz', 'Greta', 'Hugo', 'Ida', 'Jonas']
-const last = ['Müller', 'Schmidt', 'Weiß', 'Nowak', 'Rossi', 'Dubois', 'Jensen', 'Novák', 'Larsson', 'Okafor', 'Sato', 'Lindt']
-const cities = ['Berlin', 'Köln', 'Hamburg', 'Kraków']
-const customers: ComboboxOption[] = last.flatMap((name, row) => first.map((given, column) => ({ value: row * 10 + column + 1, label: `${given} ${name}`, hint: cities[(row + column) % 4] })))
+const goods: ListOption[] = [
+  ['ESP-110', 'Espresso Molo, whole bean 1 kg', '18.90 €'], ['ESP-111', 'Espresso Molo, whole bean 250 g', '5.60 €'], ['ESP-140', 'Espresso Notte, decaffeinated 1 kg', '21.40 €'],
+  ['FIL-203', 'Filter Yirgacheffe, whole bean 1 kg', '27.80 €'], ['FIL-207', 'Filter Huila, ground 500 g', '13.20 €'], ['FIL-221', 'Filter House Blend, ground 500 g', '9.90 €'],
+  ['PAP-004', 'Filter papers no. 4, 100 pieces', '3.45 €'], ['CUP-018', 'Paper cup 200 ml, 50 pieces', '4.75 €'], ['CLN-002', 'Machine cleaner, 10 sachets', '11.30 €'],
+].map(([value, label, hint]) => ({ value: value!, label: `${value} ${label}`, hint }))
+const wait = (time: number) => new Promise((done) => setTimeout(done, time))
 
-/** Stands in for the server: 300 ms, the first 20 of the matches. */
-async function searchCustomers(text: string, signal: AbortSignal): Promise<ComboboxResult> {
-  await new Promise((resolve) => setTimeout(resolve, 300))
+/** Stands in for the server: 600 ms, the first five of the matches. */
+async function searchGoods(text: string, signal: AbortSignal): Promise<OptionResult> {
+  await wait(600)
   signal.throwIfAborted()
-  const found = customers.filter((customer) => customer.label.toLowerCase().includes(text.toLowerCase()))
-  return { options: found.slice(0, 20), total: found.length }
+  const found = goods.filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
+  return { options: found.slice(0, 5), total: found.length }
 }
-const offline = () => Promise.reject(new Error('offline'))
+const article = ref<string | null>(null)
 
-const country = ref<string | number | null>('de')
-const customer = ref<string | number | null>(11)
-const nothing = ref<string | number | null>(null)
-const owner = ref<string | number | null>(2)
-const assign = ref(false)
-// Open on load, so the screenshot has the panels in it. By key: a click would focus one and close the other.
-const previews = ref<HTMLElement | null>(null)
-onMounted(() => previews.value?.querySelectorAll('input').forEach((input) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))))
+const people: ListOption[] = ['Aleksandra Wiśniewska', 'Emre Yıldız', 'Hanna Brückner', 'Jonas Okafor', 'Mira Castellanos', 'Tomasz Zieliński'].map((label, at) => ({ value: `u${at}`, label, avatar: true, hint: ['Sales', 'Roasting', 'Dispatch', 'Dispatch', 'Sales', 'Accounts'][at]! }))
+const owner = ref<string | null>('u2')
+
+const reasons = ref<ListOption[]>([{ value: 'late', label: 'Delivered late' }, { value: 'damaged', label: 'Bag torn in transit' }, { value: 'wrong', label: 'Wrong grind' }])
+const reason = ref<string | null>(null)
+async function addReason(text: string): Promise<ListOption> {
+  await wait(700)
+  if (text.length > 40) throw Object.assign(new Error('Keep a reason under 40 characters.'), { status: 422 })
+  const made = { value: text.toLowerCase(), label: text }
+  reasons.value.push(made)
+  return made
+}
+
+const stops: ListOption[] = [
+  { value: 'n', label: 'North, Tuesday' }, { value: 'e', label: 'East, Wednesday' }, { value: 's', label: 'South, Friday', disabled: true, note: 'Full until 15 January.' }, { value: 'w', label: 'West, Thursday' },
+]
+const tour = ref<string | null>('old-07')
+let tries = 0
+async function searchTours(): Promise<OptionResult> {
+  await wait(300)
+  if (tries++ === 0) throw new TypeError('Failed to fetch')
+  return { options: stops }
+}
+const assigning = ref(false)
+
+// Open from the start, so the page shows the list. By key: a press would take the focus.
+const first = ref<HTMLElement | null>(null)
+onMounted(() => {
+  if (matchMedia('(min-width: 48.01rem)').matches) first.value?.querySelector('input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+})
 </script>
 
 <template>
-  <section class="preview">
-    <h2>Open on load: more than 50 rows, a failed search</h2>
-    <div ref="previews" class="row">
-      <Field label="Owner"><Combobox v-model="owner" name="owner" :options="customers" /></Field>
-      <Field label="Project"><Combobox v-model="nothing" name="project" :search="offline" placeholder="Search projects" /></Field>
-    </div>
+  <section ref="first" class="first">
+    <h2>An order for a customer</h2>
+    <Field label="Customer" hint="The delivery address comes from the customer."><Combobox v-model="customer" name="customerId" :options="customers" placeholder="Name or town" /></Field>
   </section>
-  <section class="stack">
-    <h2>A list the page has, and a search on the server</h2>
-    <Field label="Country" hint="Liechtenstein cannot be chosen.">
-      <Combobox v-model="country" name="country" :options="countries" placeholder="Choose a country" />
-    </Field>
-    <Field label="Customer" required>
-      <Combobox v-model="customer" name="customer" :search="searchCustomers" :selected="customers[10]" placeholder="Search customers" />
-    </Field>
-    <p class="muted">country: {{ country }} · customer: {{ customer }}</p>
+  <section class="narrow">
+    <h2>Looked up on the server</h2>
+    <Field label="Article"><Combobox v-model="article" name="article" :search="searchGoods" placeholder="Number or name" /></Field>
+  </section>
+  <section class="narrow">
+    <h2>A person</h2>
+    <Field label="Taken care of by"><Combobox v-model="owner" name="ownerId" :options="people" placeholder="Nobody yet" /></Field>
+  </section>
+  <section class="narrow">
+    <h2>What is not in the list yet is made here</h2>
+    <Field label="Reason for the return"><Combobox v-model="reason" name="reason" :options="reasons" :create="addReason" placeholder="Choose or type a new one" /></Field>
+  </section>
+  <section class="narrow">
+    <h2>The list does not come the first time</h2>
+    <Field label="Delivery tour"><Combobox v-model="nobody" name="tour" :search="searchTours" placeholder="Choose a tour" /></Field>
+  </section>
+  <section class="narrow">
+    <h2>A value the list does not hold is shown as it is</h2>
+    <Field label="Delivery tour"><Combobox v-model="tour" name="oldTour" :options="stops" /></Field>
   </section>
   <section>
-    <h2>Error, disabled, sizes</h2>
+    <h2>Missing, not available, to read only</h2>
     <div class="row">
-      <Field label="Customer" error="Choose a customer to continue."><Combobox v-model="nothing" name="billing" :options="customers" placeholder="Choose a customer" /></Field>
-      <Field label="Country"><Combobox model-value="fr" name="fixed" :options="countries" disabled /></Field>
-      <Combobox v-model="country" size="sm" name="small" aria-label="Country, small" :options="countries" />
-      <Combobox v-model="country" size="lg" name="large" aria-label="Country, large" :options="countries" />
+      <Field label="Customer" error="Choose who the order is for." required><Combobox v-model="nobody" name="billTo" :options="customers" placeholder="Name or town" /></Field>
+      <Field label="Customer"><Combobox :model-value="10233" name="locked" :options="customers" disabled /></Field>
+      <Field label="Customer"><Combobox :model-value="10233" name="posted" :options="customers" readonly /></Field>
     </div>
   </section>
   <section>
-    <h2>In a dialog: the first Escape closes the list, the next one the dialog</h2>
-    <Button @click="assign = true">Assign customer</Button>
-    <Dialog v-model="assign" size="sm" title="Assign customer">
-      <Field label="Customer"><Combobox v-model="nothing" name="assignee" :search="searchCustomers" placeholder="Search customers" /></Field>
-      <template #actions><Button variant="primary" @click="assign = false">Done</Button></template>
+    <h2>Three sizes</h2>
+    <div class="row">
+      <Combobox v-model="owner" size="sm" name="small" aria-label="Owner, small" :options="people" />
+      <Combobox v-model="owner" name="middle" aria-label="Owner" :options="people" />
+      <Combobox v-model="owner" size="lg" name="large" aria-label="Owner, large" :options="people" />
+    </div>
+  </section>
+  <section>
+    <h2>In a dialog the first Escape closes the list, the next one the dialog</h2>
+    <Button @click="assigning = true">Move the order to another customer</Button>
+    <Dialog v-model="assigning" size="sm" title="Move order 2612-0148">
+      <Field label="New customer"><Combobox v-model="nobody" name="moveTo" :options="customers" placeholder="Name or town" /></Field>
+      <template #actions><Button @click="assigning = false">Cancel</Button><Button variant="primary" data-action="moveOrder" @click="assigning = false">Move order</Button></template>
     </Dialog>
   </section>
 </template>
 
 <style scoped>
-.stack { display: flex; flex-direction: column; gap: var(--ui-space-3); max-width: 28rem; }
-.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); align-items: start; gap: var(--ui-space-4); max-width: 40rem; }
-.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.preview { min-height: 29rem; }
+.first { max-width: 26rem; min-height: 28rem; }
+.narrow { max-width: 26rem; }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); align-items: start; gap: var(--ui-space-4); max-width: 56rem; }
+@media (max-width: 48rem) { .first { min-height: 0; } }
 </style>

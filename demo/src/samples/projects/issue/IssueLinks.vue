@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useLiveConnection } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Combobox from '../../../../../ui/Combobox/Combobox.vue'
-import type { ComboboxSearch } from '../../../../../ui/Combobox/combobox'
+import type { OptionSearch } from '../../../../../ui/OptionList/options'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useCommands } from '../commands'
 import type { IssueRecord } from '../server/reads'
@@ -19,14 +19,14 @@ const connection = useLiveConnection()
 const { updateIssue } = useCommands()
 
 const adding = ref(false)
-const field = useTemplateRef<InstanceType<typeof Combobox>>('field')
+const field = useTemplateRef<{ focus: () => void }>('field')
 async function begin(): Promise<void> {
   adding.value = true
   await nextTick()
   field.value?.focus()
 }
 /** Open issues, without itself and what it waits for already. */
-const search: ComboboxSearch = async (text, signal) => {
+const search: OptionSearch = async (text, signal) => {
   const page = await connection.value.query(live.issues, { filter: { where: { field: 'status', op: 'notIn', value: ['done', 'cancelled'] }, ...(text === '' ? {} : { search: text }) }, limit: 12 }, { signal })
   const has = new Set([props.record.issue.id, ...props.record.issue.blockedBy])
   return { options: page.items.filter(({ id }) => !has.has(id)).map(({ id, title }) => ({ value: id, label: `${id} ${title}` })) }

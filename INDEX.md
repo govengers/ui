@@ -26,7 +26,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 ## Input
 - ui/Calendar: One or two months to choose a day or a range from, with marks, closed days and week numbers (date picker)
 - ui/Checkbox: A box to tick, with its label and an optional line under it; one yes or no, or any number of a few (tick box, opt in)
-- ui/Combobox: One value out of a long list, found by typing, also on the server (autocomplete)
+- ui/Combobox: One value out of a long list, found by typing, also on the server or made on the spot (autocomplete)
 - ui/DateField: A date typed the way people write it, or chosen in a calendar (date field, due date)
 - ui/Field: Label, hint, error and count around one form control, and the place where every form says what is wrong (form field, required)
 - ui/Input: One line of text, an email, a password, a date or a search, as high as the Button beside it (text field)
@@ -127,6 +127,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/listbox.ts: What an option is, and what every list to choose from needs: keys, typed text, marked words, groups (active option)
 - ui/modal.ts: How a modal dialog opens, stays and leaves, with focus, scrolling, busy and double clicks settled (modal behaviour)
 - ui/now.ts: The app's clock, so that relative and running times stay true, change together and rest when nobody looks (current time, timer)
+- ui/OptionList: The open list behind Combobox, TokenField and ValuePicker, to build another picker on (custom picker)
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (anchored panel, flip)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (keyboard shortcut)
 - ui/steady.ts: A second press never runs the action that took the first one's place (double click)

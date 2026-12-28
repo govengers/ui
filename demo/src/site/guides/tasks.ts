@@ -3,7 +3,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { pieces } from 'virtual:catalog'
 import { pages } from 'virtual:previews'
-import type { ComboboxOption } from '../../../../ui/Combobox/combobox'
+import type { ListOption } from '../../../../ui/listbox'
 import { formatBytes } from '../../../../ui/format'
 import { looks } from '../../looks'
 import { samples } from '../../samples'
@@ -23,8 +23,8 @@ export const kinds: readonly { value: Kind; label: string; of?: string }[] = [
 ]
 
 const titleOf = (preset: string): string => preset.charAt(0).toUpperCase() + preset.slice(1)
-const entries = (folder: string): ComboboxOption[] => pieces.filter(({ to }) => to.startsWith(folder) && pages[to.slice(1)]).map(({ to, name, line }) => ({ value: to.slice(1), label: name, hint: line }))
-export const choices: Record<Kind, ComboboxOption[]> = {
+const entries = (folder: string): ListOption[] => pieces.filter(({ to }) => to.startsWith(folder) && pages[to.slice(1)]).map(({ to, name, line }) => ({ value: to.slice(1), label: name, hint: line }))
+export const choices: Record<Kind, ListOption[]> = {
   collection: [],
   look: looks.map(({ preset, suits }) => ({ value: preset, label: titleOf(preset), hint: suits })),
   page: entries('/pages/'),

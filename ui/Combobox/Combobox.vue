@@ -1,349 +1,203 @@
-<script setup lang="ts">
-// Combobox: one value out of many, found by typing, from a static list or the page's search (D114).
-// The APG combobox with a list popup: focus stays in the input, which points at the active option.
-// The panel is a manual popover placed by ui/place.ts; the rows are combobox.ts.
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
+<script setup lang="ts" generic="Value extends string | number | null | undefined">
+// Combobox: one value out of many, found by typing, from a given list or the page's search (D114).
+// The APG combobox with a list popup: the focus stays in the field, which points at the active row.
+// What happens in the list is OptionList's options.ts; this file is the field and what leaving it means.
+import { computed, ref, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '../Button/Button.vue'
-import { useField } from '../Field/field'
+import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
-import { fold, moveActive } from '../listbox'
-import { place } from '../place'
-import { searchDelay, useRows, type ComboboxOption, type ComboboxSearch } from './combobox'
+import { fold, type ListOption } from '../listbox'
+import { fewOptions, useOptions, type OptionCreate, type OptionSearch } from '../OptionList/options'
+import OptionFace from '../OptionList/OptionFace.vue'
+import OptionList from '../OptionList/OptionList.vue'
+import OptionPanel from '../OptionList/OptionPanel.vue'
+import { usePhone } from '../OptionList/phone'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
-  modelValue?: string | number | null | undefined
+  modelValue?: Value | undefined
   /** The whole list; filtered here. Or `search`. */
-  options?: ComboboxOption[] | undefined
+  options?: readonly ListOption[] | undefined
   /** Asks the server; wins over `options`. */
-  search?: ComboboxSearch | undefined
+  search?: OptionSearch | undefined
   /** The option of `modelValue` while `options` does not hold it: with `search`, always pass it. */
-  selected?: ComboboxOption | null | undefined
+  selected?: ListOption | null | undefined
+  /** Offers what was typed and is not in the list as a new one, and answers it. */
+  create?: OptionCreate | undefined
   placeholder?: string | undefined
   name?: string | undefined
   disabled?: boolean | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
-}>(), { modelValue: null, size: 'md' })
+}>(), { size: 'md' })
 
-const emit = defineEmits<{ 'update:modelValue': [value: string | number | null]; select: [option: ComboboxOption] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: Value | null]; select: [option: ListOption] }>()
+defineSlots<{ option?: (scope: { option: ListOption; active: boolean; chosen: boolean }) => unknown; footer?: () => unknown }>()
 
 const { t } = useI18n()
 const attrs = useAttrs()
-const field = useField()
-const uid = useId()
-const input = ref<HTMLInputElement | null>(null)
-const panel = ref<HTMLElement | null>(null)
-const open = ref(false)
-/** What the user typed; null while nothing is, then the input shows the value's label. */
-const text = ref<string | null>(null)
-/** The active option by value, so rows that arrive above it do not move it. */
-const activeValue = ref<string | number | null>(null)
-const chosen = ref<ComboboxOption | null>(null)
-const { rows, total, state, complete, look, stop } = useRows(props)
-
-const passed = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
-/** A boolean attribute, which arrives as '' when it is written bare. */
-const flag = (key: string): boolean => attrs[key] !== undefined && attrs[key] !== false
-const required = computed(() => Boolean(field?.required.value) || flag('required'))
-const clearable = computed(() => props.modelValue !== null && !required.value && !props.disabled && !flag('readonly'))
-const label = computed(() => {
-  const value = props.modelValue
-  if (value === null) return ''
-  const known = [...(props.options ?? []), props.selected, chosen.value].find((option) => option?.value === value)
-  return known?.label ?? String(value)
-})
-const active = computed(() => rows.value.findIndex((option) => option.value === activeValue.value))
-const listed = computed(() => open.value && rows.value.length > 0)
-/** By value, not by place: `aria-activedescendant` must change when another option becomes the first one. */
-const optionId = (index: number): string => `${uid}-option-${encodeURIComponent(rows.value[index]?.value ?? '')}`
-const enabled = (index: number): boolean => rows.value[index]?.disabled !== true
-const more = computed(() => (total.value > rows.value.length ? t('ui.moreResults', { n: rows.value.length, total: total.value }) : ''))
-/** For assistive technology, outside the listbox (D113). */
-const status = computed(() => {
-  if (!open.value || state.value === 'loading') return ''
-  if (state.value === 'failed') return t('ui.searchFailed')
-  return more.value || t('ui.resultCount', { n: rows.value.length }, rows.value.length)
-})
-
-function activate(index: number): void {
-  activeValue.value = rows.value[index]?.value ?? null
-  void nextTick(() => document.getElementById(optionId(index))?.scrollIntoView({ block: 'nearest' }))
-}
-
-/** `edge`: the arrow that opened the list, which starts at that end when no value is chosen. */
-function start(delay: number, edge?: string): void {
-  activeValue.value = null
-  look(text.value ?? '', delay, () => {
-    if (text.value?.trim()) edge = 'ArrowDown'
-    else {
-      const current = rows.value.findIndex((option) => option.value === props.modelValue)
-      if (text.value === null && current >= 0 && enabled(current)) return activate(current)
-    }
-    if (edge) activate(moveActive(-1, rows.value.length, edge, enabled) ?? -1)
-  })
-}
-
-function show(edge?: string): void {
-  const element = input.value
-  // Asked of the element: a disabled fieldset around it counts too.
-  if (open.value || !element || element.matches(':disabled') || element.readOnly) return
-  open.value = true
-  if (!edge) {
-    // A click by a script or on the chevron does not focus, and only leaving the field closes the list.
-    element.focus()
-    // The next key replaces the label, as after Tab; a dragged selection stays.
-    if (element.selectionStart === element.selectionEnd) element.select()
+const { native, box, name: called } = useControl()
+/** The sheet of a phone takes the focus and gives it back: for the page the field was not left. */
+const passed = computed(() => {
+  const own = { ...native.value }
+  for (const left of ['onBlur', 'onFocusout'] as const) {
+    const told = own[left]
+    if (typeof told === 'function') own[left] = (event: FocusEvent) => { if (!(open.value && sheet.value)) told(event) }
   }
-  start(0, edge)
-}
+  return own
+})
+const root = ref<HTMLElement | null>(null)
+const input = ref<HTMLInputElement | null>(null)
+const view = ref<InstanceType<typeof OptionList> | null>(null)
+const phone = usePhone()
 
-function close(): void {
-  open.value = false
-  text.value = null
-  stop()
-}
-
-function toggle(): void {
-  if (open.value) close()
-  else show()
-}
-
-function choose(option: ComboboxOption | null): void {
-  if (option?.disabled) return
-  chosen.value = option
-  close()
-  const value = option?.value ?? null
-  if (value === props.modelValue) return
-  emit('update:modelValue', value)
+const value = computed(() => (props.modelValue === '' ? null : props.modelValue ?? null))
+const list = useOptions(props, {
+  values: () => (value.value === null ? [] : [value.value]),
+  take: (option) => {
+    list.close()
+    if (option.value !== value.value) set(option)
+  },
+})
+const { open, text, activeId } = list
+function set(option: ListOption | null): void {
+  emit('update:modelValue', (option?.value ?? null) as Value | null)
   if (option) emit('select', option)
 }
 
+const title = computed(() => called.value || props.placeholder || t('ui.results'))
+const chosen = computed(() => (value.value === null ? null : list.find(value.value)))
+const readonly = computed(() => attrs['readonly'] !== undefined && attrs['readonly'] !== false)
+const clears = computed(() => value.value !== null && !native.value['required'] && !props.disabled && !readonly.value)
+const listed = computed(() => open.value && !sheet.value && (list.rows.value.length > 0 || list.offered.value !== null))
+/** On a phone a long list would cover the field it belongs to. */
+const sheet = computed(() => phone.value && (props.search !== undefined || (props.options?.length ?? 0) > fewOptions))
+
+function show(): void {
+  const element = input.value
+  // Asked of the element: a disabled fieldset around it counts too.
+  if (open.value || !element || element.matches(':disabled') || element.readOnly) return
+  // A click by a script or on the chevron does not focus, and only leaving the field closes the list.
+  element.focus()
+  // The next key replaces the label, as after Tab; a dragged selection stays.
+  if (element.selectionStart === element.selectionEnd) element.select()
+  list.show()
+}
 function clear(): void {
-  choose(null)
+  list.close()
+  set(null)
   input.value?.focus()
 }
 
-function onInput(event: Event): void {
-  text.value = (event.target as HTMLInputElement).value
-  open.value = true
-  start(searchDelay)
-}
-
 function onKeydown(event: KeyboardEvent): void {
-  // 229: Safari ends a composition before it sends the Enter that confirmed it.
   if (event.isComposing || event.keyCode === 229) return
-  const ready = open.value && state.value === 'ready'
-  const option = ready ? rows.value[active.value] : undefined
-  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-    if (event.shiftKey || event.ctrlKey || event.metaKey) return // the caret's
-    event.preventDefault()
-    if (!open.value) show(event.key)
-    else if (ready) activate(moveActive(active.value, rows.value.length, event.key, enabled) ?? -1)
-  } else if (event.key === 'Enter' && open.value) {
-    event.preventDefault()
-    if (state.value === 'failed') start(0)
-    else if (option) choose(option)
-  } else if (event.key === 'Tab' && option && text.value?.trim()) {
-    choose(option)
-  } else if (event.key === 'Escape' && open.value) {
-    // Cancelled, so a dialog around it stays for the next Escape.
-    event.preventDefault()
-    event.stopPropagation()
-    close()
-  }
+  if (event.key === 'Tab' && open.value && list.state.value === 'ready' && list.active.value >= 0 && text.value?.trim()) list.take(list.active.value)
+  else if (!open.value && (input.value!.readOnly || props.disabled)) return
+  else list.keydown(event)
 }
 
 /** Leaving takes a text that names one option, drops the value for an emptied field and restores the label for the rest. */
-function onBlur(): void {
-  if (document.activeElement === input.value) return // the window lost the focus, not the field
+function leave(): void {
+  if (list.creating.value) return
   const typed = text.value === null ? null : fold(text.value.trim())
-  const named = typed ? complete.value.filter((option) => fold(option.label) === typed) : []
-  if (typed === '') choose(null)
-  else if (named.length === 1) choose(named[0]!)
-  close()
-}
-
-// Placed every frame while open, like Popover. The side is chosen by the tallest the panel has been:
-// filtering to one row must not make it jump over the field.
-let frame = 0
-let tallest = 0
-function follow(): void {
-  const anchor = input.value?.parentElement
-  if (anchor && panel.value) place(anchor, panel.value, { matchWidth: true, height: tallest })
-  frame = requestAnimationFrame(follow)
-}
-watch([open, rows, state], ([now], [before]) => {
-  cancelAnimationFrame(frame)
-  const element = panel.value
-  if (!now || !element) return
-  if (!before) {
-    tallest = 0
-    element.showPopover()
+  const named = typed ? list.complete.value.filter((option) => fold(option.label) === typed && !option.disabled) : []
+  list.close()
+  if (typed === '' && value.value !== null) set(null)
+  else if (named.length === 1 && named[0]!.value !== value.value) {
+    list.remember(named[0]!)
+    set(named[0]!)
   }
-  element.style.maxHeight = ''
-  element.style.minWidth = `${element.parentElement!.offsetWidth}px` // the final width first: narrower rows wrap and count too high
-  tallest = Math.max(tallest, element.getBoundingClientRect().height)
-  follow()
-}, { flush: 'post' })
-watch(() => props.disabled, (off) => off && close())
-onBeforeUnmount(() => {
-  cancelAnimationFrame(frame)
-  stop()
-})
+}
+function onBlur(): void {
+  // The window lost the focus, not the field; or the sheet took it.
+  if (document.activeElement !== input.value && !(open.value && sheet.value)) leave()
+}
+watch(() => props.disabled, (off) => off && list.close())
 
 defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div class="ui-combobox" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-size="size" :data-invalid="field?.invalid.value || undefined">
+  <div ref="root" class="ui-combobox ui-control" v-bind="box" :data-size="size" :data-open="open || undefined">
+    <OptionFace v-if="chosen && (text === null || sheet)" :option="chosen" class="ui-combobox__face" @mousedown.prevent @click="show" />
     <input
       ref="input"
       autocomplete="off"
       spellcheck="false"
       v-bind="passed"
-      :id="field?.id ?? (attrs['id'] as string | undefined)"
-      class="ui-combobox__control"
+      class="ui-control__native"
       type="text"
       role="combobox"
+      :inputmode="sheet ? 'none' : undefined"
       :name="name"
-      :value="text ?? label"
+      :value="(sheet ? null : text) ?? chosen?.label ?? ''"
       :placeholder="placeholder"
       :disabled="disabled"
-      :required="required || undefined"
-      :aria-invalid="field?.invalid.value || undefined"
-      :aria-describedby="field?.describedBy.value ?? (attrs['aria-describedby'] as string | undefined)"
       aria-autocomplete="list"
-      :aria-expanded="listed"
-      :aria-controls="listed ? `${uid}-list` : undefined"
-      :aria-activedescendant="listed && active >= 0 ? optionId(active) : undefined"
-      @input="onInput"
-      @click="show()"
+      :aria-haspopup="sheet ? 'dialog' : undefined"
+      :aria-expanded="sheet ? open : listed"
+      :aria-controls="listed ? `${list.id}-list` : undefined"
+      :aria-activedescendant="listed ? activeId : undefined"
+      @input="list.type(($event.target as HTMLInputElement).value)"
+      @click="show"
       @keydown="onKeydown"
       @blur="onBlur"
     >
-    <Button v-if="clearable" variant="ghost" :size="size" :label="t('ui.clear')" tabindex="-1" @mousedown.prevent @click="clear">
-      <template #icon><Icon name="x" /></template>
-    </Button>
-    <span class="ui-combobox__chevron" @mousedown.prevent @click="toggle"><Icon :name="state === 'loading' ? 'loader-circle' : 'chevron-down'" :class="{ 'ui-combobox__spinner': state === 'loading' }" /></span>
-    <div v-if="open" ref="panel" popover="manual" class="ui-combobox__panel" @mousedown.prevent>
-      <!-- tabindex: browsers make a scrolling list a tab stop, and Tab would leave the focus in the closed panel. -->
-      <ul v-if="listed" :id="`${uid}-list`" role="listbox" tabindex="-1" class="ui-combobox__list" :aria-label="t('ui.results')">
-        <li
-          v-for="(option, index) in rows"
-          :id="optionId(index)"
-          :key="option.value"
-          role="option"
-          class="ui-combobox__option"
-          :data-value="option.value"
-          :data-active="index === active || undefined"
-          :aria-selected="option.value === modelValue"
-          :aria-disabled="option.disabled || undefined"
-          @pointermove="state === 'ready' && !option.disabled && (activeValue = option.value)"
-          @click="choose(option)"
-        >
-          <span class="ui-combobox__text">
-            <span>{{ option.label }}</span>
-            <span v-if="option.hint" class="ui-combobox__hint">{{ option.hint }}</span>
-          </span>
-          <Icon v-if="option.value === modelValue" name="check" size="sm" class="ui-combobox__check" />
-        </li>
-      </ul>
-      <div v-if="state === 'failed'" class="ui-combobox__footer ui-combobox__failed">
-        {{ t('ui.searchFailed') }}
-        <Button size="sm" tabindex="-1" @click="start(0)">{{ t('ui.retry') }}</Button>
-      </div>
-      <p v-else-if="rows.length === 0" class="ui-combobox__footer">{{ state === 'loading' ? t('ui.loading') : t('ui.noResults') }}</p>
-      <p v-else-if="more" class="ui-combobox__footer">{{ more }}</p>
-    </div>
-    <span class="ui-visually-hidden" role="status">{{ status }}</span>
+    <Transition name="ui-combobox-part">
+      <button v-if="clears" type="button" class="ui-combobox__button" tabindex="-1" :aria-label="called ? t('ui.clearOf', { field: called }) : t('ui.clear')" @mousedown.prevent @click="clear">
+        <Icon name="x" size="sm" />
+      </button>
+    </Transition>
+    <!-- For the pointer only: the field itself opens with the arrow keys. -->
+    <button v-if="!readonly" type="button" class="ui-combobox__button ui-combobox__chevron" tabindex="-1" aria-hidden="true" :disabled="disabled" @mousedown.prevent @click="open ? list.close() : show()">
+      <Icon name="chevron-down" />
+      <span v-if="open && !sheet && list.state.value === 'loading'" class="ui-combobox__wait"><Icon name="loader-circle" busy /></span>
+    </button>
+    <OptionPanel :open="open" :anchor="() => root" :title="title" :sheet="sheet" match-width @opened="sheet && view?.focus()" @close="(reason) => reason === 'sheet' ? list.close() : leave()" @gone="list.gone">
+      <OptionList ref="view" :list="list" :label="title" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder">
+        <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
+        <template v-if="$slots.footer" #footer><slot name="footer" /></template>
+      </OptionList>
+    </OptionPanel>
+    <span class="ui-visually-hidden" role="status">{{ open && !sheet ? view?.status : '' }}</span>
   </div>
 </template>
 
 <style scoped>
-/* The field: Input's rules. */
-.ui-combobox {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: var(--ui-control-h);
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-control);
-  color: var(--ui-ink);
-  transition: border-color var(--ui-duration-fast) var(--ui-ease);
-}
-.ui-combobox[data-size="sm"] { min-height: var(--ui-control-h-sm); font-size: var(--ui-text-sm); }
-.ui-combobox[data-size="lg"] { min-height: var(--ui-control-h-lg); font-size: var(--ui-text-lg); }
-.ui-combobox:focus-within { border-color: var(--ui-focus); outline: 2px solid var(--ui-focus); outline-offset: 1px; }
-.ui-combobox[data-invalid], .ui-combobox:has(.ui-combobox__control:user-invalid) { border-color: var(--ui-danger); }
-.ui-combobox:has(.ui-combobox__control:disabled) { background: var(--ui-sunk); color: var(--ui-disabled-ink); cursor: not-allowed; }
-.ui-combobox__control {
-  flex: 1;
-  min-width: 0;
-  min-height: inherit;
+.ui-combobox { display: flex; align-items: center; }
+.ui-combobox[data-size="sm"] { --ui-icon-md: var(--ui-icon-sm); }
+.ui-combobox__face { margin-inline: var(--ui-control-px) calc(-1 * var(--ui-space-1)); cursor: text; }
+.ui-control__native:has(~ .ui-combobox__button) { padding-inline-end: var(--ui-space-1); }
+
+/* As high as the box with its border, and at least as wide: a full target on touch screens. */
+.ui-combobox__button {
+  display: inline-grid;
+  flex: none;
+  align-self: stretch;
+  place-items: center;
+  min-width: var(--ui-control-h);
+  margin: calc(-1 * var(--ui-border-width));
+  margin-inline-start: 0;
   padding: 0;
-  padding-inline-start: var(--ui-control-px);
   background: none;
   border: 0;
-  outline: 0;
-  text-overflow: ellipsis;
-  /* At least 1rem on touch screens, or the phone zooms the page on focus (D84). */
-  font-size: max(var(--ui-field-text-min), 1em);
+  color: var(--ui-muted);
 }
-.ui-combobox__control:disabled { cursor: not-allowed; }
-.ui-combobox__chevron { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: var(--ui-control-h); color: var(--ui-muted); }
-.ui-combobox__control:disabled ~ .ui-combobox__chevron { color: var(--ui-disabled-ink); }
+.ui-combobox__button > * { grid-area: 1 / 1; }
+.ui-combobox[data-size="sm"] .ui-combobox__button { min-width: var(--ui-control-h-sm); }
+/* Two marks side by side need less than two full squares between their signs. */
+.ui-combobox__button + .ui-combobox__chevron { margin-inline-start: calc(-1 * var(--ui-space-2)); }
+.ui-combobox__button:disabled { color: var(--ui-disabled-ink); cursor: not-allowed; }
+@media (hover: hover) {
+  .ui-combobox__button:hover:not(:disabled) { color: var(--ui-ink); }
+}
+.ui-combobox__chevron > svg { transition: rotate var(--ui-duration-fast) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease); }
+.ui-combobox[data-open] .ui-combobox__chevron > svg { rotate: calc(var(--ui-moves) * 180deg); }
+/* A fast answer shows no spinner. */
+.ui-combobox__chevron:has(> .ui-combobox__wait) > svg { opacity: 0; transition-delay: var(--ui-loading-delay); }
+.ui-combobox__wait { display: inline-flex; animation: ui-combobox-wait 0s var(--ui-loading-delay) backwards; }
+@keyframes ui-combobox-wait { from { visibility: hidden; } }
 
-/* Popover's panel. place.ts sets top, left, max-height and the field's width as the least width;
-   the fixed width keeps the panel still while the rows change. */
-.ui-combobox__panel {
-  inset: auto;
-  z-index: var(--ui-z-overlay);
-  width: 14rem;
-  max-width: calc(100vw - 2 * var(--ui-space-2));
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: var(--ui-raised);
-  color: var(--ui-ink);
-  border: var(--ui-border-width) solid var(--ui-raised-line);
-  border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-md);
-}
-.ui-combobox__panel:popover-open { display: flex; flex-direction: column; }
-.ui-combobox__list {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 18rem;
-  margin: 0;
-  padding: var(--ui-space-1);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-}
-.ui-combobox__option {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  min-height: var(--ui-control-h);
-  padding: var(--ui-space-1) var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
-  cursor: pointer;
-}
-/* The outline shows in forced colours only, which drop the ground. */
-.ui-combobox__option[data-active] { background: var(--ui-selected); color: var(--ui-on-selected); outline: 2px solid transparent; outline-offset: -2px; }
-.ui-combobox__option[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
-.ui-combobox__text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-3); min-width: 0; overflow-wrap: anywhere; }
-.ui-combobox__hint { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-combobox__option:is([data-active], [aria-disabled]) .ui-combobox__hint { color: inherit; }
-.ui-combobox__check { flex: none; }
-.ui-combobox__footer { flex: none; padding: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-combobox__list + .ui-combobox__footer { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.ui-combobox__failed { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); color: var(--ui-danger); }
-@media (prefers-reduced-motion: no-preference) {
-  .ui-combobox__spinner { animation: ui-combobox-spin 1s linear infinite; }
-}
-@keyframes ui-combobox-spin { to { transform: rotate(360deg); } }
+.ui-combobox-part-enter-active, .ui-combobox-part-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-combobox-part-enter-from, .ui-combobox-part-leave-to { opacity: 0; }
 </style>

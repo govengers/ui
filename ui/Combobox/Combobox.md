@@ -2,9 +2,9 @@
 name: Combobox
 tier: primitive
 group: Input
-line: One value out of a long list, found by typing, also on the server
-intent: [autocomplete, typeahead, searchable select, customer picker, combobox, choose a record, project picker, user picker, long list, search on the server]
-uses: [Button, Field, Icon, place, listbox]
+line: One value out of a long list, found by typing, also on the server or made on the spot
+intent: [autocomplete, typeahead, searchable select, customer picker, combobox, choose a record, project picker, user picker, long list, search on the server, create an option, person picker]
+uses: [Field, Icon, listbox, OptionList]
 livewire: false
 status: ready
 laws: [hicks-law, jakobs-law, postels-law, doherty-threshold]
@@ -13,13 +13,15 @@ laws: [hicks-law, jakobs-law, postels-law, doherty-threshold]
 # Combobox
 
 One value out of many, found by typing: the list is given (`options`) or asked from the server
-(`search`). It holds listed values only, one at a time: no free text, no multiple choice, no
-"create". The list opens on a click, on typing and on the up and down arrows, never on focus.
+(`search`). Rows can have a group, a person's picture or an icon, a hint and a second line. It holds
+one listed value; with `create` what is typed and not there is offered as a new one. The list opens on
+a click, on typing and on the up and down arrows, never on focus. On a phone a long list is a sheet
+from the bottom with its own search field.
 
 ## When to use it
 
 - More than about 15 options, or records from the server: a customer, a project, a person.
-- The value must be one that is listed; the field takes one value and no free text.
+- The value must be one that is listed, or one that can be made here from its name alone.
 
 ```vue
 <Field :label="t('orders.customer')" :error="errors.customerId">
@@ -29,7 +31,7 @@ One value out of many, found by typing: the list is given (`options`) or asked f
 
 ```ts
 const customer = computed(() => order.value && { value: order.value.customer.id, label: order.value.customer.name })
-const searchCustomers: ComboboxSearch = async (text, signal) => {
+const searchCustomers: OptionSearch = async (text, signal) => {
   const page = await connection.value.query(live.customers, { ...(text ? { filter: { search: text } } : {}), limit: 20 }, { signal })
   return { options: page.items.map((item) => ({ value: item.id, label: item.name, hint: item.city })), total: page.total }
 }
@@ -48,9 +50,9 @@ const searchCustomers: ComboboxSearch = async (text, signal) => {
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Combobox.vue`, `combobox.ts` | to use it: skim; to change it: read | the field and its panel; the rows and the search |
-| the cards of `Field`, `listbox` | when their props show up here | the label, hint and error; the keys and the match |
-| `ui/place.ts` | only when changing where the panel goes | copy it too, the panel is placed by it |
+| `Combobox.vue` | to use it: skim; to change it: read | the field and what leaving it means |
+| the card of `listbox` | always | `ListOption`, what a row can hold |
+| the card of `OptionList` | to change the open list | the rows, the search and the panel |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -65,28 +67,32 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `string \| number \| null` | `null` | the chosen option's `value` |
-| `options` | `ComboboxOption[]` | none | the whole list: `{ value, label, hint?, disabled? }`; every typed word must occur in label or hint, accents and case aside |
+| `options` | `ListOption[]` | none | the whole list; every typed word must occur in label or hint, accents and case aside |
 | `search` | `(text, signal) => Promise<{ options, total? }>` | none | asks the server; wins over `options`; `''` asks for the first records |
-| `selected` | `ComboboxOption \| null` | none | the option of a `modelValue` that `options` does not hold; without it the field shows the bare value |
+| `selected` | `ListOption \| null` | none | the option of a `modelValue` that `options` does not hold; without it the field shows the bare value |
+| `create` | `(text) => ListOption`, or a promise | none | a last row "Add “Stool”" makes what is typed and not there; what it answers is chosen, what it throws is said under the row |
 | `placeholder` | `string` | none | |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
 | `disabled` | `boolean` | `false` | |
 | `size` | `sm \| md \| lg` | `md` | |
 
-The types are in `combobox.ts`. Other attributes (`aria-label`, `required`, `data-*`) land on the
+`OptionSearch` and `OptionCreate` are types of `OptionList/options.ts`. Other attributes (`aria-label`, `required`, `data-*`) land on the
 `<input>`, `class` and `style` on the wrapper. With `readonly`, and in a disabled `<fieldset>`, the
 list does not open.
 
 ## Slots
 
-None.
+| Slot | Content |
+|------|---------|
+| `option` | instead of the words of a row; scope `option`, `active`, `chosen` |
+| `footer` | under the rows, what is no row: a link to where they are kept |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
 | `update:modelValue` | `string \| number \| null` | another option was chosen, in its original type; `null` when the field was cleared |
-| `select` | `ComboboxOption` | another option was chosen, after `update:modelValue` |
+| `select` | `ListOption` | another option was chosen, after `update:modelValue` |
 
 ## Exposes
 
@@ -107,6 +113,14 @@ and does not add to it; the next click sets the caret. Leaving the field (a clic
 an emptied field emits `null`, a text that equals exactly one label chooses it, any other text,
 or one the search has not answered yet, goes back to the label of the value.
 
+On a phone, where a list of more than 7 options or a search is a sheet, the focus is in the sheet: the
+same keys work in its search field, and closing it gives the focus back.
+
+## Motion
+
+The panel grows out of the field, above it when there is no room below, and is gone faster than it
+came. The rows change at once. The sheet slides up.
+
 ## Agent
 
 A plan fills the field, then clicks the option by its value; the driver waits up to two seconds
@@ -119,6 +133,8 @@ for a target, so an answer from the server may take that long:
 
 ## Gotchas
 
+- The type of `update:modelValue` follows `modelValue`. The component is generic, so a template ref to
+  it is `useTemplateRef<{ focus: () => void }>('field')`, not `InstanceType<typeof Combobox>`.
 - With `search`, always pass `selected`, and update it with the value: the piece knows the label
   of what was chosen in it, not of a value that came from a record or a push.
 - The input holds the label, so a native form post would send the label under `name`; read
@@ -133,10 +149,9 @@ for a target, so an answer from the server may take that long:
   emits `null`, and the browser refuses the submit.
 - X and Retry are not tab stops: emptying the field and Enter do the same from the keyboard.
 - The list is a manual popover inside the piece, so it lies over a `Dialog` it stands in and is
-  not cut by a scrolling parent. The panel is as wide as the field, at least 14rem.
+  not cut by a scrolling parent. The panel is as wide as the field, at least 16rem.
 - `options` that arrive while the list is open show up, but none is active until an arrow or the
   next key: render the field once the page has its options.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the `size`.
-- The panel takes the room above an on-screen keyboard (`visualViewport`, `ui/Popover/Popover.md`).
-  That is derived from the specification and tested with a stub, not measured on an iPhone or an
-  Android phone.
+- Panel and sheet take the room above an on-screen keyboard (`visualViewport`). That is derived from
+  the specification and tested with a stub, not measured on an iPhone or an Android phone.

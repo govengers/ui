@@ -6,9 +6,10 @@ import { key, mount, unmountAll } from '../../scripts/test/mount'
 import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
 import Combobox from './Combobox.vue'
-import { rowLimit, searchDelay, type ComboboxOption, type ComboboxResult } from './combobox'
+import type { ListOption } from '../listbox'
+import { rowLimit, searchDelay, type OptionResult } from '../OptionList/options'
 
-const cities: ComboboxOption[] = [
+const cities: ListOption[] = [
   { value: 1, label: 'Bern', disabled: true },
   { value: 2, label: 'Köln', hint: 'North' },
   { value: 3, label: 'Berlin', hint: 'East' },
@@ -32,7 +33,7 @@ function setup(initial: Record<string, unknown> = {}, wrap?: (field: ReturnType<
         emitted.push(value)
         props['modelValue'] = value
       },
-      onSelect: (option: ComboboxOption) => selected.push(option.label),
+      onSelect: (option: ListOption) => selected.push(option.label),
     })
     return wrap ? wrap(field) : field
   })
@@ -62,7 +63,7 @@ function setup(initial: Record<string, unknown> = {}, wrap?: (field: ReturnType<
       await flush()
     },
     rows: () => [...root.querySelectorAll('[role="option"]')],
-    labels: () => [...root.querySelectorAll('[role="option"] .ui-combobox__text > :first-child')].map((label) => label.textContent),
+    labels: () => [...root.querySelectorAll('[role="option"] .ui-option-list__label')].map((label) => label.textContent),
     active: () => (input.getAttribute('aria-activedescendant') ? document.getElementById(input.getAttribute('aria-activedescendant')!)?.getAttribute('data-value') : null),
     expanded: () => input.getAttribute('aria-expanded') === 'true',
     status: () => root.querySelector('[role="status"]')?.textContent,
@@ -71,8 +72,8 @@ function setup(initial: Record<string, unknown> = {}, wrap?: (field: ReturnType<
 
 /** A search whose answers the test gives, in any order. */
 function server() {
-  const asked: { text: string; signal: AbortSignal; answer: (result: ComboboxResult) => void; fail: () => void }[] = []
-  const search = (text: string, signal: AbortSignal) => new Promise<ComboboxResult>((resolve, reject) => asked.push({ text, signal, answer: resolve, fail: () => reject(new Error('offline')) }))
+  const asked: { text: string; signal: AbortSignal; answer: (result: OptionResult) => void; fail: () => void }[] = []
+  const search = (text: string, signal: AbortSignal) => new Promise<OptionResult>((resolve, reject) => asked.push({ text, signal, answer: resolve, fail: () => reject(new Error('offline')) }))
   return { asked, search }
 }
 
@@ -108,7 +109,8 @@ describe('Combobox with a list', () => {
     const { root, input, press, active, status } = setup({ modelValue: 3 })
     await press('ArrowDown')
     const list = document.getElementById(input.getAttribute('aria-controls')!)!
-    expect([...list.children].every((child) => child.getAttribute('role') === 'option')).toBe(true)
+    // Rows, and boxes around them that say nothing.
+    expect([...list.querySelectorAll('[role]')].map((child) => child.getAttribute('role')).filter((role) => role !== 'option' && role !== 'none')).toEqual([])
     expect(list.querySelectorAll('[aria-selected="true"]')).toHaveLength(1)
     expect(active()).toBe('3')
     expect(list.contains(root.querySelector('[role="status"]'))).toBe(false)
@@ -298,15 +300,18 @@ describe('Combobox with a list', () => {
     const { root, press } = setup()
     const field = root.querySelector('.ui-combobox') as HTMLElement
     Object.defineProperty(field, 'offsetWidth', { value: 576 })
-    const original = Element.prototype.getBoundingClientRect
-    Element.prototype.getBoundingClientRect = function (this: Element) {
-      if (this.classList.contains('ui-combobox__panel')) widths.push((this as HTMLElement).style.minWidth)
-      return original.call(this)
-    }
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.classList.contains('ui-option-panel')) widths.push(this.style.minWidth)
+        return 0
+      },
+    })
     try {
       await press('ArrowDown')
     } finally {
-      Element.prototype.getBoundingClientRect = original
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', original)
     }
     expect(widths[0]).toBe('576px')
   })
@@ -315,7 +320,7 @@ describe('Combobox with a list', () => {
     const { press, rows, root, status } = setup({ options: Array.from({ length: 120 }, (_, index) => ({ value: index, label: `Row ${index}` })) })
     await press('ArrowDown')
     expect(rows()).toHaveLength(rowLimit)
-    expect(root.querySelector('.ui-combobox__footer')?.textContent).toBe('The first 50 of 120. Type to narrow the list.')
+    expect(root.querySelector('.ui-option-list__line')?.textContent).toBe('The first 50 of 120. Type to narrow the list.')
     expect(status()).toBe('The first 50 of 120. Type to narrow the list.')
   })
 
@@ -324,6 +329,7 @@ describe('Combobox with a list', () => {
     const x = (): Element | null => root.querySelector('button[aria-label="Clear"]')
     // Booleans: a failed comparison of elements prints the whole DOM and never ends.
     await click(x()!)
+    await new Promise((resolve) => setTimeout(resolve, 50)) // it fades
     expect([emitted, document.activeElement === input, x() === null]).toEqual([[null], true, true])
     Object.assign(props, { modelValue: 2, required: '' })
     await flush()
@@ -346,6 +352,97 @@ describe('Combobox with a list', () => {
     expect([reached, expanded(), input.value]).toEqual([[], false, 'Köln'])
     expect((await press('Escape')).defaultPrevented).toBe(false)
     expect(reached).toEqual(['Escape'])
+  })
+})
+
+describe('Combobox: what a value and an option can be', () => {
+  test('a value the options do not hold stands on top of the open list, chosen, and leaving keeps it', async () => {
+    const { input, rows, press, active, leave, emitted } = setup({ modelValue: 99 })
+    expect(input.value).toBe('99')
+    await press('ArrowDown')
+    expect([rows()[0]!.getAttribute('data-value'), rows()[0]!.getAttribute('aria-selected'), active(), rows().length]).toEqual(['99', 'true', '99', 5])
+    await leave()
+    expect([input.value, emitted]).toEqual(['99', []])
+  })
+
+  test('an empty text is no value', () => {
+    const { input, root } = setup({ modelValue: '', placeholder: 'Choose a city' })
+    expect([input.value, root.querySelector('button[aria-label="Clear"]') === null]).toEqual(['', true])
+  })
+
+  test('groups have a heading and a name, the arrows go on from one to the next', async () => {
+    const { root, press, active, labels } = setup({ options: [{ value: 'a', label: 'Ada', group: 'Team' }, { value: 'b', label: 'Bo', group: 'Others' }, { value: 'c', label: 'Cem', group: 'Team' }] })
+    await press('ArrowDown')
+    expect(labels()).toEqual(['Ada', 'Cem', 'Bo'])
+    expect([...root.querySelectorAll('[role="group"]')].map((group) => document.getElementById(group.getAttribute('aria-labelledby')!)?.textContent)).toEqual(['Team', 'Others'])
+    await press('ArrowDown')
+    await press('ArrowDown')
+    expect(active()).toBe('b')
+  })
+
+  test('what was typed is marked in label and hint, also where it is written with accents', async () => {
+    const { root, type } = setup()
+    await type('koln')
+    expect([...root.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Köln'])
+    await type('eas')
+    expect([...root.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Eas'])
+  })
+
+  test('a disabled option says why and cannot be taken', async () => {
+    const { root, rows, press, click, emitted } = setup({ options: [{ value: 's', label: 'South', disabled: true, note: 'Full until 15 January.' }, { value: 'n', label: 'North' }] })
+    await press('ArrowDown')
+    expect(root.querySelector('.ui-option-list__note')?.textContent).toBe('Full until 15 January.')
+    await click(rows()[0]!)
+    expect(emitted).toEqual([])
+  })
+})
+
+describe('Combobox that creates', () => {
+  const offered = (root: HTMLElement): Element | null => root.querySelector('[data-create]')
+
+  test('a text that is not in the list is offered as the last row, one that is there is not', async () => {
+    const { root, type, press, emitted, selected, input } = setup({ create: (text: string) => ({ value: text.toLowerCase(), label: text }) })
+    await type('Berlin')
+    expect(offered(root) === null).toBe(true)
+    await type('Ber')
+    expect(offered(root)?.textContent?.trim()).toBe('Add “Ber”')
+    await press('ArrowUp') // from the first row around the end
+    expect(input.getAttribute('aria-activedescendant')).toBe(offered(root)!.id)
+    await press('Enter')
+    expect([emitted, selected, input.value]).toEqual([['ber'], ['Ber'], 'Ber'])
+  })
+
+  test('nothing else there: Enter creates; a refusal says why, keeps the text and lets try again', async () => {
+    let refuse = true
+    const create = async (text: string): Promise<ListOption> => {
+      if (refuse) throw Object.assign(new Error('Keep it under ten characters.'), { status: 422 })
+      return { value: 7, label: text }
+    }
+    const { root, type, press, leave, emitted, expanded, input } = setup({ create })
+    await type('Zittau an der Neiße')
+    await press('Enter')
+    await flush()
+    expect([root.querySelector('.ui-option-list__failed')?.textContent?.trim(), input.value, expanded()]).toEqual(['Keep it under ten characters.', 'Zittau an der Neiße', true])
+    refuse = false
+    await press('Enter')
+    await flush()
+    expect([emitted, expanded()]).toEqual([[7], false])
+    await leave()
+    expect(emitted).toEqual([7])
+  })
+
+  test('it is created once, also when Enter is pressed again, and leaving waits for it', async () => {
+    let asked = 0
+    let answer: (option: ListOption) => void = () => undefined
+    const { type, press, leave, emitted, expanded } = setup({ create: () => new Promise<ListOption>((resolve) => { asked++; answer = resolve }) })
+    await type('Zittau')
+    await press('Enter')
+    await press('Enter')
+    await leave()
+    expect([asked, expanded()]).toEqual([1, true])
+    answer({ value: 7, label: 'Zittau' })
+    await flush()
+    expect([emitted, expanded()]).toEqual([[7], false])
   })
 })
 
@@ -418,7 +515,7 @@ describe('Combobox with a search', () => {
     expect(labels()).toEqual(['Abel'])
     await press('Escape')
     await press('ArrowDown')
-    expect([labels(), root.querySelector('.ui-combobox__footer')?.textContent]).toEqual([[], 'Loading'])
+    expect([labels(), root.querySelectorAll('.ui-option-list__waiting .ui-skeleton').length]).toEqual([[], 3])
     expect(asked[1]!.signal.aborted).toBe(false)
     unmountAll()
     expect(asked[1]!.signal.aborted).toBe(true)
@@ -443,14 +540,14 @@ describe('Combobox with a search', () => {
     const { asked, search } = server()
     const { root, press, click, labels, status, expanded } = setup({ options: undefined, search })
     await press('ArrowDown')
-    expect(root.querySelector('.ui-combobox__footer')?.textContent).toBe('Loading')
+    expect(root.querySelector('.ui-option-list__waiting') === null).toBe(false)
     asked[0]!.fail()
     await flush()
-    expect([status(), expanded()]).toEqual(['Search failed', false])
+    expect([status(), expanded()]).toEqual(['Something went wrong. Try again in a moment.', false])
     await press('Enter')
     asked[1]!.fail()
     await flush()
-    await click(root.querySelector('.ui-combobox__failed button')!)
+    await click(root.querySelector('.ui-option-list__failed button')!)
     asked[2]!.answer({ options: [{ value: 8, label: 'Abel' }] })
     await flush()
     expect(labels()).toEqual(['Abel'])
@@ -464,7 +561,7 @@ describe('Combobox with a search', () => {
     jest.advanceTimersByTime(searchDelay)
     asked[0]!.answer({ options: [], total: 0 })
     await flush()
-    expect([status(), root.querySelector('.ui-combobox__footer')?.textContent]).toEqual(['No results', 'No results'])
+    expect([status(), root.querySelector('.ui-option-list__nothing')?.textContent]).toEqual(['Nothing matches “x”.', 'Nothing matches “x”.'])
     await type('Abel')
     jest.advanceTimersByTime(searchDelay)
     asked[1]!.answer({ options: [{ value: 8, label: 'Abel' }], total: 2 })
