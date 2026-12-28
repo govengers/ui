@@ -67,6 +67,9 @@
   --ui-nav-weight: 700;
   /* How many there are stands beside the name like in a table of contents, on no ground. */
   --ui-nav-count: transparent;
+  /* A person is two letters in ink on the ground of what is chosen: a colour from the name would be a third one. */
+  --ui-avatar-ground: var(--ui-surface-2);
+  --ui-avatar-tint: 0%;
 
   /* In progress is ink blue, apart from the teal of actions; moss and ochre for good and due. */
   --ui-danger: light-dark(#a92f35, #f5a3a3);
