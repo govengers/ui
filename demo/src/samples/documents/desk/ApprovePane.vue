@@ -3,8 +3,9 @@
 // says, who else decides. The answer itself is in DecisionPane.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ApprovalRoute from '../../../../../ui/blocks/ApprovalRoute/ApprovalRoute.vue'
 import type { Id } from '../model/types'
-import RoutePeople from '../parts/RoutePeople.vue'
+import { routeSteps } from '../parts/route'
 import { useWords } from '../words'
 import type { DeskItem } from '../world'
 import ChangeList from './ChangeList.vue'
@@ -32,13 +33,13 @@ const facts = computed(() => {
     <CheckList v-if="item.checks.length > 0" :checks="item.checks" :names="item.names" @open="(id, marked) => $emit('open', id, marked)" @shown="$emit('shown')" />
     <ChangeList v-if="item.changes && item.changes.list.length > 0" :changes="item.changes" @shown="$emit('shown')" />
     <FactList v-if="facts.length > 0" :fields="facts" :names="item.names" @shown="$emit('shown')" />
-    <section :aria-label="t('documents.desk.people')"><RoutePeople :route="route" /></section>
+    <section :aria-label="t('documents.desk.people')"><ApprovalRoute :steps="routeSteps(route)" :asked-at="route.at" /></section>
   </div>
 </template>
 
 <style scoped>
 .asked { display: grid; }
-.asked > * { padding-block: var(--ui-space-4); }
+.asked > * { padding-block: var(--ui-space-3); }
 .asked > * + * { border-block-start: 1px solid var(--ui-divider); }
 .asked > :first-child { padding-block-start: 0; }
 .asked > :last-child { padding-block-end: 0; }

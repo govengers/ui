@@ -128,7 +128,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 .panes[data-room="medium"] { grid-template-columns: minmax(0, 1fr) 20rem; }
 .panes[data-room="narrow"]:has(> .decision) { grid-template-rows: minmax(0, 1fr) auto; }
 .panes > .nothing { grid-column: 1 / -1; place-self: center; }
-.pile { overflow: auto; padding: var(--ui-space-4) var(--ui-space-2); background: var(--ui-surface); }
+.pile { position: relative; overflow: auto; padding: var(--ui-space-4) var(--ui-space-2); background: var(--ui-surface); }
 .middle { border-inline: 1px solid var(--ui-border); }
 [data-room="medium"] .middle { border-inline-start: 0; }
 [data-room="narrow"] .middle { border: 0; }

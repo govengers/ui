@@ -40,7 +40,8 @@ export function useFiling(document: ShownDocument, given: { customers: () => rea
   const usual = computed(() => {
     const untouched = answers.type === document.type && answers.partner === document.partner && answers.date === document.date
     const folder = untouched ? document.suggestedFolder : usualFolder(answers.type, answers.partner, answers.date, given.customers())
-    return folder !== null && given.exists(folder) ? folder : null
+    // The first paper of a year comes before the year has a folder.
+    return [folder, folder?.replace(/-\d{4}$/, '')].find((id) => id != null && given.exists(id)) ?? null
   })
   const amount = computed(() => centsOf(values['amount'] ?? ''))
   return {

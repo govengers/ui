@@ -114,7 +114,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 
 <style scoped>
 .decision { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; background: var(--ui-surface); }
-.body { flex: 1; font-size: var(--ui-text-sm); min-block-size: 0; overflow: auto; padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-5); }
+.body { position: relative; flex: 1; font-size: var(--ui-text-sm); min-block-size: 0; overflow: auto; padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-5); }
 .title { margin: 0 0 var(--ui-space-3); font-size: var(--ui-text-lg); }
 .reading { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); }
 .foot { display: grid; padding: 0 var(--ui-space-5); border-block-start: 1px solid var(--ui-divider); }

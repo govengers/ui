@@ -28,6 +28,7 @@ const sheets = computed(() => (props.document.paper === null ? [] : sheetsOf(pro
 const picture = computed(() => (props.document.file?.type.startsWith('image/') ? props.document.file.url : undefined))
 /** Of a photo nobody could read there is no text either. */
 const readable = computed(() => props.document.paper !== null && props.document.type !== null)
+const pdf = computed(() => (props.document.file?.type === 'application/pdf' && navigator.pdfViewerEnabled ? props.document.file.url : undefined))
 const count = computed(() => Math.max(1, sheets.value.length))
 const wantsText = ref(false)
 const asText = computed(() => wantsText.value && readable.value)
@@ -107,6 +108,7 @@ useShortcuts(() => t('documents.parts.keys'), () => [
           <div v-for="(sheet, index) in sheets" :key="index" class="page" :style="{ inlineSize: `${width}px` }"><Sheet :sheet="sheet" :marked="marked" :pointed="pointed" /></div>
         </template>
         <img v-else-if="picture" class="page" :src="picture" :alt="document.title" :style="{ inlineSize: `${width}px` }">
+        <iframe v-else-if="pdf" class="viewer" :src="pdf" :title="document.title" />
         <EmptyState v-else-if="document.file" icon="file-text" :title="t('documents.parts.noPreview')" :description="t('documents.parts.noPreviewHint', { name: document.file.name, size: formatBytes(document.size, locale) })">
           <template #action><Button :href="document.file.url" :download="document.file.name"><template #icon><Icon name="download" /></template>{{ t('documents.parts.download') }}</Button></template>
         </EmptyState>
@@ -123,11 +125,13 @@ useShortcuts(() => t('documents.parts.keys'), () => [
 .count, .percent { font-variant-numeric: tabular-nums; }
 .count { padding-inline: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: nowrap; }
 .percent { min-inline-size: 3.5rem; }
-/* The pages scroll, the tools stay. */
-.mat { flex: 1; min-block-size: 0; overflow: auto; padding: var(--ui-space-1) var(--ui-space-5) var(--ui-space-6); scrollbar-gutter: stable; }
+/* The pages scroll, the tools stay. Positioned, so that hidden words for screen readers scroll along
+   and do not make the page behind it longer. */
+.mat { position: relative; flex: 1; min-block-size: 0; overflow: auto; padding: var(--ui-space-1) var(--ui-space-5) var(--ui-space-6); scrollbar-gutter: stable; }
 .mat:focus-visible { outline-offset: -2px; }
 .pile { display: grid; justify-content: safe center; gap: var(--ui-space-4); min-block-size: 100%; align-content: start; }
 .page { box-shadow: 0 0 0 1px var(--ui-paper-line), var(--ui-shadow-md); }
+.viewer { inline-size: 100%; min-block-size: 70vh; border: 0; }
 .pile[data-comes] { animation: comes var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes comes { from { opacity: 0; translate: 0 var(--ui-travel-lg); } }
 </style>

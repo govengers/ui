@@ -35,12 +35,12 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | Part | What |
 |------|------|
 | `words.ts`, `useWords()` | money, days, "yesterday, 15:42", "Due Friday", people ("You"), the value of a field. No view formats by itself |
-| `marks.ts` | one icon, tone and word for each state, step and type |
+| `marks.ts` | one icon, tone and word for each state and type |
 | `parts/PagePane.vue` | the pages of a document with zoom, page keys and text; shows what `place.ts` points at |
 | `parts/place.ts` | `providePlace()` in the view, `usePlace()` in what stands beside the page: `point(block)`, `show(block)` |
 | `parts/PageThumb.vue` | the first page in small, for rows and previews |
 | `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side |
-| `parts/RoutePeople.vue` | who has decided, whose turn it is, who comes next |
+| `parts/route.ts` | `routeSteps(route)`: a route as the block ApprovalRoute draws it |
 | `parts/panes.ts`, `useRoom(box)` | `wide`, `medium` or `narrow`, by the width of the box and never of the window |
 | `parts/useUpload.ts` | choosing and dropping files |
 | `shell/covered.ts` | true while something fills a phone: the areas at the bottom make room |

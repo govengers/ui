@@ -45,7 +45,7 @@ test('nine wait, the most urgent one lies open with what was found out about it'
   expect(text(root.querySelector('.checks'))).toContain('€288.00 more than the offer, net')
   expect(text(root.querySelector('.checks'))).toContain('Labour: 22 h billed, 19 h offered.')
   expect([...root.querySelectorAll('.pile .sheet [data-marked]')].map((block) => block.getAttribute('data-block'))).toEqual(['line-4'])
-  expect(text(root.querySelector('.route [aria-current]'))).toBe('You now')
+  expect(text(root.querySelector('.decision [aria-current="step"]'))).toContain('Ines Kollmar')
 })
 
 describe('a decision', () => {
@@ -118,6 +118,17 @@ describe('the post', () => {
     expect(text(root.querySelector('#desk-file'))).toContain('After filing it goes to Jonas Behrends, you, and Marta Wieczorek for approval.')
     await write('amount', '935.34')
     expect(text(root.querySelector('#desk-file'))).toContain('After filing it goes to Jonas Behrends and you for approval.')
+  })
+
+  test('the first letter of a year goes to Letters, as the year has no folder yet', async () => {
+    const { root } = await open('/desk?doc=DOC-1191')
+    expect(text(root.querySelector('#desk-file'))).toContain('The photo could not be read.')
+    await write('type', 'letter')
+    await write('date', '1/11/2027')
+    document.querySelector('[name="date"]')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    document.querySelector('[name="date"]')!.dispatchEvent(new FocusEvent('blur'))
+    await settle(4)
+    expect(document.querySelector<HTMLInputElement>('[name="folder"]')!.value).toBe('Letters')
   })
 
   test('the second scan of a paper is thrown away with one press', async () => {

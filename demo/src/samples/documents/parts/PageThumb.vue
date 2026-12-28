@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The first page in small, for a row: the same page as in the pane, so a sender is known by the look
+// A page in small, the first one for a row: the same page as in the pane, so a sender is known by the look
 // of the paper. A file without a page shows its kind.
 import { computed } from 'vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -8,14 +8,14 @@ import { sheetsOf } from '../papers'
 import Sheet from '../sheets/Sheet.vue'
 import type { ShownDocument } from '../world'
 
-const props = defineProps<{ document: Pick<ShownDocument, 'paper' | 'file' | 'state'> }>()
-const sheet = computed(() => (props.document.paper === null ? undefined : sheetsOf(props.document.paper)[0]))
+const props = defineProps<{ document: Pick<ShownDocument, 'paper' | 'file' | 'state'>; /** From 1. */ page?: number; marked?: readonly string[] }>()
+const sheet = computed(() => (props.document.paper === null ? undefined : sheetsOf(props.document.paper)[(props.page ?? 1) - 1]))
 const picture = computed(() => (props.document.file?.type.startsWith('image/') ? props.document.file.url : undefined))
 </script>
 
 <template>
   <span class="thumb" aria-hidden="true" inert>
-    <Sheet v-if="sheet" :sheet="sheet" />
+    <Sheet v-if="sheet" :sheet="sheet" :marked="marked" />
     <Skeleton v-else-if="document.state === 'reading'" shape="rect" height="100%" />
     <img v-else-if="picture" :src="picture" alt="">
     <span v-else class="kind"><Icon name="file-text" /></span>

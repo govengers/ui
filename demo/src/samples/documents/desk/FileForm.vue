@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What the application read, as a form to agree with: every field shows its place on the page, the one
 // it could not read well says so. Filing confirms what the fields say.
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
@@ -38,9 +38,16 @@ const { answers, values, asked, folder, amount, checked, filing } = useFiling(do
 const types = computed(() => documentTypes.filter((type) => type !== 'record').map((value) => ({ value, label: t(`documents.words.type.${value}`) })))
 const senders = partners.map(({ id, name, what }) => ({ value: id, label: name, hint: what }))
 const known = document.type !== null
-const said = known ? (document.fields.some(({ unsure }) => unsure) ? 'doubtful' : 'recognised') : document.source === 'scan' ? 'unknown' : 'byName'
+const said = document.source === 'upload' ? 'byName' : known ? (document.fields.some(({ unsure }) => unsure) ? 'doubtful' : 'recognised') : 'unknown'
 /** The field in use, whose place is shown in the form where the page is out of sight. */
 const inUse = ref<FieldKey>()
+async function use(key: FieldKey, anchor: string | null, { currentTarget }: FocusEvent): Promise<void> {
+  show(anchor)
+  inUse.value = key
+  await nextTick()
+  // The field with its strip of the page, not only its line, above the button.
+  if (props.clips) (currentTarget as HTMLElement | null)?.scrollIntoView?.({ block: 'nearest' })
+}
 const deciders = computed(() => stepsOfInvoice(amount.value ?? 0).flatMap(({ people }) => people.map(personOf)))
 const money = String.raw`\s*(\d{1,3}([.,]\d{3})*|\d+)([.,]\d{1,2})?\s*€?\s*`
 
@@ -68,7 +75,7 @@ const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ?
     <div @focusin="show(place('from'))"><Field :label="t('documents.desk.sender')" :error="errors['partner']"><Combobox v-model="answers.partner" name="partner" :options="senders" :placeholder="t('documents.desk.noSender')" /></Field></div>
     <Field :label="t('documents.desk.folder')" :error="errors['folder']" required><Combobox v-model="folder" name="folder" :options="open" :placeholder="t('documents.desk.noFolder')" /></Field>
     <div v-if="asked.length > 0" class="two">
-      <div v-for="{ key, kind, anchor, unsure } in asked" :key="key" :class="{ unsure, wide: unsure || kind === 'text' && key !== 'places' }" @focusin="show(anchor); inUse = key">
+      <div v-for="{ key, kind, anchor, unsure } in asked" :key="key" :class="{ unsure, wide: unsure || kind === 'text' && key !== 'places' }" @focusin="use(key, anchor, $event)">
         <Field :label="label(key)" :error="errors[key]" :hint="hintOf(key, unsure !== undefined)" :required="key === 'amount'">
           <Input v-if="kind === 'money'" v-model="values[key]!" :name="key" inputmode="decimal" :pattern="money" :title="t('documents.desk.amountWrong', { example: words.moneyInField(124950) })" />
           <DateField v-else-if="kind === 'day'" :model-value="values[key] || null" :name="key" @update:model-value="(day) => { values[key] = day ?? ''; checked(key) }" />
@@ -84,7 +91,7 @@ const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ?
 <style scoped>
 .form { display: grid; gap: var(--ui-space-4); }
 .lead { margin: 0; color: var(--ui-ink-2); text-wrap: pretty; }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); }
+.two { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--ui-space-4) var(--ui-space-3); }
 .wide { grid-column: 1 / -1; }
 /* The one field to look at: its hint and its line take the colour of attention. */
 .unsure { --ui-muted: var(--ui-warning); --ui-border-strong: var(--ui-warning); }

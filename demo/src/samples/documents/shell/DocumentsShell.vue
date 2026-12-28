@@ -17,11 +17,11 @@ import SampleShell from '../../SampleShell.vue'
 import { me, personOf } from '../model/people'
 import type { Id } from '../model/types'
 import OtherDocument from '../parts/OtherDocument.vue'
-import PageThumb from '../parts/PageThumb.vue'
 import { useWords } from '../words'
 import { calls, live } from '../world'
 import BrandMark from './BrandMark.vue'
 import { covered } from './covered'
+import FoundPage from './FoundPage.vue'
 import { documentGroup, hitOf, onDesk } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
@@ -65,7 +65,7 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
     <slot />
   </SampleShell>
   <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('documents.shell.search')" @select="go">
-    <template #preview="{ pick }"><PageThumb v-if="hitOf(pick?.id)" class="preview" :document="hitOf(pick!.id)!.document" /></template>
+    <template #preview="{ pick }"><FoundPage v-if="hitOf(pick?.id)" class="preview" :hit="hitOf(pick!.id)!" /></template>
   </CommandPalette>
   <OtherDocument v-if="chosen" v-model="reading" :id="chosen.id" :key="chosen.id" :title="chosen.title" :marked="chosen.marked" />
 </template>

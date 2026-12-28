@@ -7,7 +7,7 @@ import type { ShownDocument } from '../world'
 import PagePane from './PagePane.vue'
 import { providePlace } from './place'
 
-const props = defineProps<{ document: ShownDocument; marked?: readonly string[] | undefined }>()
+const props = defineProps<{ document: ShownDocument; marked?: readonly string[] | undefined; /** Its title, where no heading says it. */ named?: boolean }>()
 const { t } = useI18n()
 const words = useWords()
 const place = providePlace()
@@ -16,7 +16,7 @@ onMounted(() => { if (props.marked?.[0]) place.wanted.value = { block: props.mar
 </script>
 
 <template>
-  <PagePane class="other" :document="document"><template #lead><h3>{{ document.title }}</h3><p>{{ t(`documents.words.source.${document.source}`) }}, {{ words.since(document.arrivedAt) }}</p></template></PagePane>
+  <PagePane class="other" :document="document"><template #lead><h3 v-if="named">{{ document.title }}</h3><p>{{ t(`documents.words.source.${document.source}`) }}, {{ words.since(document.arrivedAt) }}</p></template></PagePane>
 </template>
 
 <style scoped>

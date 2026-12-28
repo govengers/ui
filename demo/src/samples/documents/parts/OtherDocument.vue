@@ -20,18 +20,20 @@ const document = computed(() => read.data.value?.document)
 </script>
 
 <template>
-  <Sheet v-model="open" :title="against ? t('documents.parts.sideBySide') : document?.title ?? title" :width="against ? '90rem' : '46rem'">
+  <Sheet v-model="open" :title="against ? t('documents.parts.sideBySide') : document?.title ?? title" :size="against ? 'xl' : 'lg'" :class="{ both: against }">
     <Banner v-if="read.error.value" variant="danger">{{ errorText(read.error.value, t) }}</Banner>
     <div v-else class="pages" :data-two="against !== undefined || undefined">
-      <OtherPages v-if="against" class="against" :document="against" :marked="marked" />
-      <OtherPages v-if="document" :document="document" :marked="marked" />
+      <OtherPages v-if="against" class="against" :document="against" :marked="marked" named />
+      <OtherPages v-if="document" :document="document" :marked="marked" :named="against !== undefined" />
       <Skeleton v-else shape="rect" height="60vh" />
     </div>
   </Sheet>
 </template>
 
 <style scoped>
-.pages { container-type: inline-size; display: grid; block-size: 100%; gap: var(--ui-space-4); }
+/* Two pages in a size that can be read need nearly the whole screen. */
+@media (min-width: 64.0625rem) { .both.both { width: min(90rem, 94vw); } }
+.pages { display: grid; block-size: 100%; gap: var(--ui-space-4); }
 .pages[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* No room for two: the one that is not on the screen already. */
 @media (max-width: 64rem) { .pages[data-two] { grid-template-columns: minmax(0, 1fr); } .against { display: none; } }

@@ -2,7 +2,6 @@
 // Colour never stands alone, and the normal case (approved, filed, a passed step) stays quiet.
 import type { IconName } from '../../../../ui/Icon/icons'
 import type { DocumentState, DocumentType } from './model/types'
-import type { ShownStep } from './world'
 
 export interface Mark {
   icon: IconName
@@ -20,12 +19,6 @@ export const stateMarks: Record<DocumentState, Mark> = {
   approved: mark('check', 'neutral', 'state.approved'),
   sentBack: mark('reply', 'warning', 'state.sentBack'),
   filed: mark('folder', 'neutral', 'state.filed'),
-}
-export const stepMarks: Record<ShownStep['state'], Mark> = {
-  done: mark('check', 'success', 'step.done'),
-  now: mark('circle-dot', 'accent', 'step.now'),
-  next: mark('circle', 'neutral', 'step.next'),
-  sentBack: mark('reply', 'warning', 'step.sentBack'),
 }
 export const typeMarks: Record<DocumentType, Mark> = {
   invoice: mark('receipt-text', 'neutral', 'type.invoice'),
