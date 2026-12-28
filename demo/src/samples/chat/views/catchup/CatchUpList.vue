@@ -8,7 +8,6 @@ import Icon from '../../../../../../ui/Icon/Icon.vue'
 import ItemList from '../../../../../../ui/ItemList/ItemList.vue'
 import type { ItemGroup } from '../../../../../../ui/ItemList/items'
 import Tabs, { type TabItem } from '../../../../../../ui/Tabs/Tabs.vue'
-import { alone } from '../../room'
 import type { Loading } from '../../server'
 import { state } from '../../state'
 import type { Id } from '../../types'
@@ -18,7 +17,7 @@ import { useLines, type Row } from './lines'
 import PhoneRows from './PhoneRows.vue'
 import type { Tab, Triage } from './triage'
 
-const props = defineProps<{ triage: Triage; loading: Loading }>()
+const props = defineProps<{ triage: Triage; loading: Loading; /** The list has the screen for itself: a phone. */ alone: boolean }>()
 const emit = defineEmits<{ write: [] }>()
 const { t } = useI18n()
 const words = useWords()

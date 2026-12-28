@@ -13,9 +13,9 @@ import { state } from '../state'
 import type { Person, Place } from '../types'
 import { useWords } from '../words'
 
-const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number }>()
+const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined }>()
 const emit = defineEmits<{ news: [] }>()
-defineSlots<{ lead?: () => unknown; default?: () => unknown }>()
+defineSlots<{ default?: () => unknown }>()
 const { t } = useI18n()
 const words = useWords()
 const minute = useNow('minute')
@@ -37,8 +37,7 @@ const purpose = computed(() => (props.talk.conversation.value?.kind === 'channel
 </script>
 
 <template>
-  <PaneHead class="head" :title="title">
-    <template v-if="$slots.lead" #lead><slot name="lead" /></template>
+  <PaneHead class="head" :title="title" :level="level">
     <template #subtitle>
       <span class="under">
         <span class="line"><i18n-t v-if="place.thread !== undefined" keypath="chat.talk.thread" :plural="talk.count.value" scope="global">

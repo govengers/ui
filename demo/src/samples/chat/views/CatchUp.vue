@@ -18,7 +18,7 @@ import { threadOf } from '../derive/places'
 import LaterMenu from '../parts/LaterMenu.vue'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
-import { sizes, tight, useCover, useRoom, useWidth } from '../room'
+import { sizes, tight, useAlone, useWidth } from '../room'
 import { useLoading, type Loading } from '../server'
 import { state } from '../state'
 import { lines } from '../store'
@@ -32,7 +32,7 @@ const router = useRouter()
 const words = useWords()
 const { act } = useAct()
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
-const alone = useRoom(() => panes.value?.$el as Element | undefined)
+const alone = useAlone(() => panes.value?.$el as Element | undefined)
 const loading = useLoading()
 /** When the list could not be read, the one that stands there still opens. */
 const reading: Loading = { state: ref('ready'), retry: loading.retry }
@@ -72,10 +72,9 @@ const pane = computed<PaneName>({
     else triage.choose(undefined)
   },
 })
-const covers = useCover(() => pane.value === 'main')
 /** What the pane shows: a conversation that slides out on a phone is still in it. */
 const shown = shallowRef(place.value)
-watch([place, covers], ([now, slides]) => { if (now !== undefined || !slides) shown.value = now })
+watch([place, alone], ([now, single]) => { if (now !== undefined || !single) shown.value = now })
 
 const talkWidth = useWidth(() => (panes.value?.$el as Element | undefined)?.querySelector('[data-pane="main"]'))
 /** Icons in place of words at the head of the conversation. */
@@ -110,15 +109,14 @@ useShortcuts(() => t('chat.keys.list'), () => [
 <template>
   <Page width="fill" data-page="chat.catch-up">
     <Panes
-      ref="panes" v-model="pane" class="panes" :data-covers="covers || undefined" remember="chat.catchUp"
+      ref="panes" v-model="pane" covers="opened" remember="chat.catchUp"
       :list="{ label: t('chat.nav.catchUp'), size: sizes.list, min: 18, max: 30, bare: true }" :main="{ label: place ? words.titleOf(place) : t('chat.nav.conversations'), min: sizes.talk, bare: true }"
     >
-      <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" @write="talk?.write()" /></template>
+      <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :alone="alone" @write="talk?.write()" /></template>
       <template #main>
-        <h1 v-if="alone && place" class="ui-visually-hidden">{{ words.titleOf(place) }}</h1>
         <div v-if="loading.state.value === 'loading'" class="coming"><Skeleton shape="row" :count="4" /></div>
         <Talk
-          v-else-if="shown" ref="talk" :place="shown" :loading="reading" :new-from="newFrom"
+          v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :place="shown" :loading="reading" :new-from="newFrom"
           :send-options="waits ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
           @read="newFrom = undefined" @unread="unread"
         >
@@ -138,7 +136,6 @@ useShortcuts(() => t('chat.keys.list'), () => [
   </Page>
 </template>
 
-<style scoped src="./panes.css"></style>
 <style scoped>
 .coming { padding: calc(var(--ui-pane-head-h) + var(--ui-space-4)) var(--ui-page-p); }
 .none { flex: 1; display: grid; place-items: center; margin: 0; padding: var(--ui-page-p); color: var(--ui-muted); }

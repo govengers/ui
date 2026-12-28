@@ -21,8 +21,8 @@ one file your change is about.
 | Addresses | `places.ts`: `addressOf(place, message)` |
 | Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue`, `find.ts` |
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
-| A phone or not, and how much room a conversation has | `room.ts`: `alone`, `useCover`, `useWidth`; `views/panes.css` |
-| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it), `Chats.vue` (phone) |
+| A phone or not, and how much room a conversation has | `room.ts`: `usePhone`, `useAlone`, `useWidth`; an open conversation covers the frame of a phone by `covers="opened"` of Panes |
+| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes |
 
 ## The shared parts
 

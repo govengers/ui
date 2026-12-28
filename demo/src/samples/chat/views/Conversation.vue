@@ -1,24 +1,25 @@
 <script setup lang="ts">
 // A channel or a direct conversation, and beside it the thread that is open. Where there is no room for
-// both the thread lies over it, and on a phone it is a screen of its own.
-import { computed, useTemplateRef } from 'vue'
+// both the thread lies over it; on a phone the list, the conversation and the thread are a screen each.
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
-import Icon from '../../../../../ui/Icon/Icon.vue'
 import Page from '../../../../../ui/Page/Page.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import type { PaneName } from '../../../../../ui/Panes/panes'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
 import { markUnread } from '../commands/triage'
+import ConversationList from '../ConversationList.vue'
 import { threadOf } from '../derive/places'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
 import { useReading } from '../reading'
-import { useRoom } from '../room'
+import { usePhone } from '../room'
 import { useLoading } from '../server'
 import { state } from '../state'
 import type { Id, Place } from '../types'
@@ -30,20 +31,41 @@ const router = useRouter()
 const words = useWords()
 const { act } = useAct()
 const loading = useLoading()
+const phone = usePhone()
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
-const alone = useRoom(() => panes.value?.$el as Element | undefined)
+const single = computed(() => panes.value?.room === 'narrow')
 
-const known = computed(() => { const id = String(route.params['id']); return state.conversations[id] === undefined ? undefined : id })
+// ---- what the address says ----
+const asked = computed(() => String(route.params['id'] ?? ''))
+const known = computed(() => (state.conversations[asked.value] === undefined ? undefined : asked.value))
 const main = computed<Place | undefined>(() => (known.value === undefined ? undefined : { conversation: known.value }))
 const side = computed<Place | undefined>(() => {
   const thread = route.params['thread']
   return known.value === undefined || typeof thread !== 'string' || state.messages[thread]?.in !== known.value ? undefined : { conversation: known.value, thread }
 })
-const kind = computed(() => (state.conversations[known.value ?? '']?.kind === 'direct' ? 'direct' : 'channel'))
 /** The message a search or a link led to. */
 const meant = computed(() => (typeof route.query['m'] === 'string' ? route.query['m'] : undefined))
+const page = computed(() => (asked.value === '' ? 'chats' : side.value ? 'thread' : state.conversations[asked.value]?.kind === 'direct' ? 'direct' : 'channel'))
+/** On a phone a conversation that slides out is still in its pane. */
+const shown = ref(main.value)
+watch([main, phone], ([now, list]) => { if (now !== undefined || !list) shown.value = now })
 
-const inMain = useReading(() => (alone.value && side.value !== undefined ? undefined : main.value))
+/** Where the person is. What is closed leads back to where one came from, without a step more in the history. */
+const pane = computed<PaneName>({
+  get: () => (side.value !== undefined ? 'side' : asked.value === '' && phone.value ? 'list' : 'main'),
+  set(name) {
+    if (name === 'list' && asked.value !== '') back('/chats')
+    else if (name === 'main' && side.value !== undefined) back(addressOf({ conversation: side.value.conversation }))
+  },
+})
+function back(to: RouteLocationRaw): void {
+  const before: unknown = history.state?.back
+  if (typeof before === 'string' && router.resolve(before).path === router.resolve(to).path) router.back()
+  else void router.push(to)
+}
+
+// ---- reading ----
+const inMain = useReading(() => (single.value && side.value !== undefined ? undefined : main.value))
 const inSide = useReading(() => side.value)
 function unread(place: Place, from: Id, reading: typeof inMain): void {
   reading.leaveUnread(from)
@@ -53,11 +75,6 @@ function unread(place: Place, from: Id, reading: typeof inMain): void {
 const follows = computed(() => side.value !== undefined && threadOf(state, side.value.thread!).followers.includes(state.me))
 const follow = (): void => { const thread = side.value!.thread!, next = !follows.value; void act(t(next ? 'chat.talk.followed' : 'chat.talk.unfollowed'), () => followThread({ thread, follow: next })) }
 
-/** Where the person is; out of the thread it goes back to its first message in the channel. */
-const pane = computed<PaneName>({
-  get: () => (side.value === undefined ? 'main' : 'side'),
-  set: (name) => { if (name === 'main' && side.value !== undefined) void router.push(addressOf({ conversation: side.value.conversation }, side.value.thread)) },
-})
 const talks = { main: useTemplateRef<InstanceType<typeof Talk>>('mainTalk'), side: useTemplateRef<InstanceType<typeof Talk>>('sideTalk') }
 useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), () => [
   { keys: 'r', label: t('chat.keys.reply'), run: () => (talks.side.value ?? talks.main.value)?.write(), when: main.value !== undefined },
@@ -66,16 +83,16 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
 </script>
 
 <template>
-  <Page width="fill" :data-page="side ? 'chat.thread' : `chat.${kind}`">
+  <Page width="fill" :data-page="`chat.${page}`">
+    <EmptyState v-if="asked !== '' && known === undefined" kind="not-found" page :title="t('chat.talk.unknown')" :description="t('chat.talk.unknownText')"><template #action><Button :to="{ name: 'catchUp' }">{{ t('chat.nav.catchUp') }}</Button></template></EmptyState>
     <Panes
-      v-if="main" ref="panes" v-model="pane" class="panes" :data-covers="alone || undefined" remember="chat.conversation"
-      :main="{ label: words.where(main.conversation), bare: true }" :side="{ label: side ? words.titleOf(side) : '', size: 24, min: 20, bare: true, closes: true }"
+      v-else ref="panes" v-model="pane" covers="opened" remember="chat.conversation" :list="phone ? { label: t('chat.nav.chats'), size: 16 } : undefined"
+      :main="{ label: shown ? words.where(shown.conversation) : t('chat.nav.conversations'), bare: true }" :side="{ label: side ? words.titleOf(side) : '', size: 24, min: 20, bare: true, closes: true }"
     >
+      <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1" /><ConversationList class="chats" /></template>
       <template #main>
-        <h1 class="ui-visually-hidden">{{ words.where(main.conversation) }}</h1>
-        <Talk ref="mainTalk" :place="main" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(main, $event, inMain)">
-          <template v-if="alone" #lead><Button variant="ghost" class="back" :label="t('chat.talk.back')" :to="{ name: 'chats' }"><template #icon><Icon name="arrow-left" /></template></Button></template>
-        </Talk>
+        <Talk v-if="shown" ref="mainTalk" :level="1" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)" />
+        <p v-else class="none">{{ t('chat.catchUp.choose') }}</p>
       </template>
       <template v-if="side" #side>
         <Talk ref="sideTalk" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
@@ -83,12 +100,10 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
         </Talk>
       </template>
     </Panes>
-    <EmptyState v-else kind="not-found" page :title="t('chat.talk.unknown')" :description="t('chat.talk.unknownText')"><template #action><Button :to="{ name: 'catchUp' }">{{ t('chat.nav.catchUp') }}</Button></template></EmptyState>
   </Page>
 </template>
 
-<style scoped src="./panes.css"></style>
 <style scoped>
-/* The sign stands on the edge of the text below, not its box. */
-.back { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
+.chats { padding: 0 var(--ui-space-2) var(--ui-space-6); }
+.none { display: grid; place-items: center; height: 100%; margin: 0; color: var(--ui-muted); }
 </style>

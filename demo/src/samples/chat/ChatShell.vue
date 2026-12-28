@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The frame of Loftbell: the workspace, the areas, your conversations and yourself around every view;
 // the search over everything; the banner when the line is cut. It starts the day (begin.ts).
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import AppShell, { type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
@@ -18,7 +18,7 @@ import { openDirect } from './commands/channels'
 import ConversationList from './ConversationList.vue'
 import { findGroups, placeFound, type Found } from './find'
 import { addressOf } from './places'
-import { alone } from './room'
+import { usePhone } from './room'
 import { state } from './state'
 import { useWaiting } from './store'
 import { useAccount } from './account'
@@ -31,23 +31,17 @@ writeAsTheOffice()
 
 const { t } = useI18n()
 const { look, show } = useSample()
-const route = useRoute()
 const router = useRouter()
 const words = useWords()
 const waiting = useWaiting()
 const account = useAccount()
 
-// A phone shows one region at a time: the list of conversations is an area there, an open one hides the tabs.
-const narrow = matchMedia('(max-width: 48rem)')
-const phone = ref(narrow.matches)
-const follow = (): void => { phone.value = narrow.matches }
-narrow.addEventListener('change', follow)
-onBeforeUnmount(() => narrow.removeEventListener('change', follow))
-const pushed = computed(() => alone.value && (route.meta['pushed'] === true || route.query['open'] !== undefined))
+// A phone shows one region at a time: the list of conversations is an area there. An open one covers the frame (Panes).
+const phone = usePhone()
 
 const areas = computed<NavEntry[]>(() => [
   ...props.nav.map(({ name, label, icon, to }) => ({ label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value } : {}) })),
-  ...(phone.value ? [{ label: t('chat.nav.chats'), icon: 'message-square' as const, to: { name: 'chats' }, match: ['/c', '/d'] }] : []),
+  ...(phone.value ? [{ label: t('chat.nav.chats'), icon: 'message-square' as const, to: '/chats', match: ['/c', '/d'] }] : []),
 ])
 
 const searching = ref(false)
@@ -60,7 +54,7 @@ function go({ group, id }: { group: string; id: string }): void {
 </script>
 
 <template>
-  <AppShell :title="title" :nav="areas" :layout="look.shell" :account="account" :tabs="!pushed" remember="chat.sections">
+  <AppShell :title="title" :nav="areas" :layout="look.shell" :account="account" remember="chat.sections">
     <template #brand><WorkspaceMenu /></template>
     <template #actions>
       <Button v-if="phone" variant="ghost" :label="t('chat.search.open')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>

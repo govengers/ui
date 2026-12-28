@@ -12,9 +12,9 @@ const sample: Sample = {
   routes: [
     { path: '/', redirect: '/catch-up' },
     { path: '/catch-up', name: 'catchUp', component: () => import('./views/CatchUp.vue'), meta: { title: 'chat.nav.catchUp' } },
-    { path: '/chats', name: 'chats', component: () => import('./views/Chats.vue'), meta: { title: 'chat.nav.chats' } },
-    // A channel or a direct conversation, and a thread in it.
-    ...['/c/:id', '/c/:id/t/:thread', '/d/:id', '/d/:id/t/:thread'].map((path) => ({ path, component: () => import('./views/Conversation.vue'), meta: { pushed: true } })),
+    // The list of conversations (a screen of its own on a phone), one of them, and the thread that is open in it. One
+    // address, so that the channel keeps its place while a thread comes and goes.
+    { path: '/:kind(chats|c|d)/:id?/:beside(t)?/:thread?', component: () => import('./views/Conversation.vue') },
   ],
   messages,
   world: session,
