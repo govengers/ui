@@ -454,10 +454,10 @@ test('it stands above the buttons that rest at the end of a form, not above a ba
   bar.parentElement!.classList.remove('ui-detail-beside')
 })
 
-test('it stands above the field somebody writes a message in', async () => {
+test.each([['the field somebody writes a message in', 'ui-composer'], ['what can be done with the ticked rows', 'ui-selection-bar']])('it stands above %s', async (_, name) => {
   const at = (element: Element, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect)
   const field = document.createElement('div')
-  field.className = 'ui-composer'
+  field.className = name
   view.root.append(field)
   at(field, 774, 828)
   at(host(), 764, 828)
