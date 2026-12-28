@@ -2,7 +2,7 @@
 // WatchDashboard recipe: what is late, has stopped or waits for one of us, the longest first, with whose
 // it is and the step that settles it, and under it the last 24 hours. For people who keep something
 // running: they come to act, not to read a figure.
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 // In a project: import { live, type DayEvent, type Need, type NeedGroup, type Needs } from '@/api/api'
@@ -69,9 +69,8 @@ function whyOf({ act, note, since }: Need): string {
 }
 
 // A mark in the strip whose record has no page leads to its row.
-const table = useTemplateRef<HTMLElement>('table')
 function find({ id }: DayEvent): void {
-  const row = table.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(id.replace('stopped:', 'job:'))}"]`)
+  const row = document.querySelector<HTMLElement>(`.watch [data-key="${CSS.escape(id.replace('stopped:', 'job:'))}"]`)
   row?.scrollIntoView({ block: 'center' })
   row?.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true })
 }
@@ -85,29 +84,27 @@ function find({ id }: DayEvent): void {
       </template>
     </PageHeader>
 
-    <div ref="table" class="watch__needs">
-      <Table
-        :columns="columns" :rows="failed ? [] : rows" row-key="id" :row-to="(need) => need.route ?? undefined" group-by="group" :groups="groups" one-stop :caption="t('home.watch.title')"
-        :loading="reading" :loading-rows="10" :error="failed ? t('home.watch.failed') : undefined" :stale="needs.stale.value && !needs.loading.value ? t('ui.stale') : undefined" @retry="needs.retry()"
-      >
-        <template #group="{ group }"><span class="watch__group" :data-group="group.key"><Icon :name="icons[group.key as NeedGroup]" size="sm" />{{ group.label }}</span></template>
-        <template #group-actions="{ group, rows: here }">
-          <Button v-if="(group.count ?? 0) > here.length && lists[group.key as NeedGroup]" size="sm" variant="ghost" :to="lists[group.key as NeedGroup]">{{ t('home.watch.all') }}</Button>
-        </template>
-        <template #cell-number="{ row }"><span class="watch__number">{{ row.number }}</span></template>
-        <template #cell-owner="{ row }">
-          <span v-if="row.owner" class="watch__owner" :data-you="row.owner.id === me.data.value?.id || undefined"><Avatar :name="row.owner.name" size="xs" aria-hidden="true" />{{ row.owner.id === me.data.value?.id ? t('home.watch.you') : row.owner.name }}</span>
-          <span v-else class="watch__nobody">{{ t('home.watch.nobody') }}</span>
-        </template>
-        <template #cell-since="{ row }"><time :datetime="row.since" :title="formatDateTime(row.since, locale)" :data-late="row.group === 'late' || undefined">{{ waited(row.since, locale, now) }}</time></template>
-        <template #cell-amount="{ row }">{{ row.amount === null ? '' : formatCurrency(row.amount, locale, 'EUR') }}</template>
-        <template #actions="{ row }">
-          <Button v-if="row.act === 'answer'" size="sm" variant="ghost" :to="row.route ?? undefined">{{ t('home.watch.answer') }}</Button>
-          <Button v-else size="sm" variant="ghost" :data-action="{ pay: 'payOrders', ship: 'shipOrders', confirm: 'confirmOrder', retry: 'retryJob' }[row.act]" :loading="running.has(row.id)" @click="take(row, row.name)">{{ t(`home.watch.${row.act}`) }}</Button>
-        </template>
-        <template #empty><EmptyState kind="all-clear" :title="t(whose === 'mine' ? 'home.watch.clearMine' : 'home.watch.clear')" :description="t(whose === 'mine' ? 'home.watch.clearMineHint' : 'home.watch.clearHint')" /></template>
-      </Table>
-    </div>
+    <Table
+      :columns="columns" :rows="failed ? [] : rows" row-key="id" :row-to="(need) => need.route ?? undefined" group-by="group" :groups="groups" one-stop :caption="t('home.watch.title')"
+      :loading="reading" :loading-rows="10" :error="failed ? t('home.watch.failed') : undefined" :stale="needs.stale.value && !needs.loading.value ? t('ui.stale') : undefined" @retry="needs.retry()"
+    >
+      <template #group="{ group }"><span class="watch__group" :data-group="group.key"><Icon :name="icons[group.key as NeedGroup]" size="sm" />{{ group.label }}</span></template>
+      <template #group-actions="{ group, rows: here }">
+        <Button v-if="(group.count ?? 0) > here.length && lists[group.key as NeedGroup]" size="sm" variant="ghost" :to="lists[group.key as NeedGroup]">{{ t('home.watch.all') }}</Button>
+      </template>
+      <template #cell-number="{ row }"><span class="watch__number">{{ row.number }}</span></template>
+      <template #cell-owner="{ row }">
+        <span v-if="row.owner" class="watch__owner" :data-you="row.owner.id === me.data.value?.id || undefined"><Avatar :name="row.owner.name" size="xs" aria-hidden="true" />{{ row.owner.id === me.data.value?.id ? t('home.watch.you') : row.owner.name }}</span>
+        <span v-else class="watch__nobody">{{ t('home.watch.nobody') }}</span>
+      </template>
+      <template #cell-since="{ row }"><time :datetime="row.since" :title="formatDateTime(row.since, locale)" :data-late="row.group === 'late' || undefined">{{ waited(row.since, locale, now) }}</time></template>
+      <template #cell-amount="{ row }">{{ row.amount === null ? '' : formatCurrency(row.amount, locale, 'EUR') }}</template>
+      <template #actions="{ row }">
+        <Button v-if="row.act === 'answer'" size="sm" variant="ghost" :to="row.route ?? undefined">{{ t('home.watch.answer') }}</Button>
+        <Button v-else size="sm" variant="ghost" :data-action="{ pay: 'payOrders', ship: 'shipOrders', confirm: 'confirmOrder', retry: 'retryJob' }[row.act]" :loading="running.has(row.id)" @click="take(row, row.name)">{{ t(`home.watch.${row.act}`) }}</Button>
+      </template>
+      <template #empty><EmptyState kind="all-clear" :title="t(whose === 'mine' ? 'home.watch.clearMine' : 'home.watch.clear')" :description="t(whose === 'mine' ? 'home.watch.clearMineHint' : 'home.watch.clearHint')" /></template>
+    </Table>
 
     <DayStrip :events="lastDay.data.value ?? []" :loading="lastDay.loading.value && !lastDay.error.value" :failed="lastDay.error.value !== undefined" @retry="lastDay.retry()" @find="find" />
   </Page>
