@@ -163,14 +163,14 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-card-ground`, `--ui-card-line`, `--ui-card-shadow`, `--ui-card-p` | a card |
-| `--ui-card-box`, `--ui-card-rule` | 1 is a box; 0 is a section of the page under a rule in this colour, its words on the page's edge. A card one can press stays a box |
+| `--ui-card-box`, `--ui-card-rule` | 1 is a box, 0 a section of the page under a rule in this colour. A card one can press stays a box |
 | `--ui-field-box` | 1 is a box; 0 leaves the line under a field, which then shows its state |
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: its ground, every second row, the box around it, a strong line above and below it instead, its corner, the line between rows |
 | `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking` | its head, and the head of the sorted column |
-| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, how far the rows' ground reaches past their text in a Card, the ground of a group's head, the lines over and under the sums (`3px double`) |
+| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, how far the rows' ground reaches past their text in a Card, the ground of a group's head, the lines over and under the sums |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row; its Button is no higher |
-| `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), and their size to the text (a serif's are small) |
+| `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide, where it stays while the page scrolls |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: from edge to edge with a rule between them, or plates with corners at a distance from the edges |
@@ -181,7 +181,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. With `0px` and `--ui-bg` as its ground the area opens to the page |
 | `--ui-nav-count`, `--ui-on-nav-count` | the number at an entry |
 | `--ui-nav-signal`, `--ui-on-nav-signal` | the number at the bell on that ground, 3:1 |
-| `--ui-nav-corner` | corners of the page under the top bar (`top`, phones) and over a phone's tabs: a sheet on the ground of the nav |
+| `--ui-nav-corner` | corners of the page under a top bar and over a phone's tabs: a sheet on the ground of the nav |
 
 ## Set by the shell, read by the pieces
 

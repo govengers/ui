@@ -101,9 +101,6 @@
   /* The line between the navigation and the page. */
   --ui-nav-edge: var(--ui-border-width);
   --ui-nav-weight: var(--ui-weight-medium);
-  /* How far the mark of the current area goes past its entry toward the page, in the top bar and in the
-     tabs of a phone. Up to the edge of the bar it is a tab cut out of it, open to the page. */
-  --ui-nav-drop: 0px;
   --ui-nav-count: var(--ui-surface-2);
   --ui-on-nav-count: var(--ui-muted);
   /* The corners of the page where it meets the bar over it and the tabs of a phone under it: with a
