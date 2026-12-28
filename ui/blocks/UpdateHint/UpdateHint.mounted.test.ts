@@ -77,6 +77,8 @@ describe('UpdateHint', () => {
     await press(opener(root))
     expect(panel(root)!.textContent).toContain('What you typed in “Delivery note” is lost')
     expect(reload(root).textContent).toContain('Reload anyway')
+    // A second Enter must not lose it: the focus is on the way back.
+    expect(document.activeElement).toBe(goTo(root)!)
     // The way back to it, instead of a search for what was meant.
     await press(goTo(root)!)
     expect(isShown(panel(root)!)).toBe(false)

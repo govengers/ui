@@ -81,6 +81,12 @@ const loss = shallowRef<Loss>()
 const warning = computed(() => (loss.value && (loss.value.typed === undefined ? t('ui.updateUnsaved') : loss.value.typed === true ? t('ui.updateTyped') : t('ui.updateTypedIn', { field: loss.value.typed }))))
 
 const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
+/** The page is asked first: the panel opens with the focus on its first Button, and that has to be the way back by then. */
+async function open(toggle: () => void): Promise<void> {
+  loss.value = lossOf()
+  await nextTick()
+  toggle()
+}
 /** Back to what is not saved, where the person can save it. Not to one that is out of sight, behind another tab. */
 const way = computed(() => (loss.value?.field?.checkVisibility?.() ?? true ? loss.value?.field : undefined))
 async function goThere(): Promise<void> {
@@ -138,9 +144,9 @@ onBeforeUnmount(() => stop?.())
 
 <template>
   <div ref="root" class="ui-update-hint">
-    <Popover v-if="shown" ref="popover" align="end" :title="title" @open="loss = lossOf()">
+    <Popover v-if="shown" ref="popover" align="end" :title="title">
       <template #trigger="{ toggle, expanded }">
-        <Button variant="ghost" class="ui-update-hint__button" :aria-label="t('ui.update')" v-bind="expanded" @click="toggle"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.update') }}</Button>
+        <Button variant="ghost" class="ui-update-hint__button" :aria-label="t('ui.update')" v-bind="expanded" @click="open(toggle)"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.update') }}</Button>
       </template>
       <div class="ui-update-hint__words">
         <p>{{ numbers ? t('ui.updateFrom', { version: numbers.mine }) : t('ui.updateHow') }}</p>
