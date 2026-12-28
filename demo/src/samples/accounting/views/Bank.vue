@@ -105,7 +105,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
       <Equation class="proof" :open="toPlace.length + waiting.length" :waiting="waiting.length" :loading="false" />
       <EmptyState v-if="Object.keys(books.lines).length === 0" kind="first-use" :title="t('accounting.bank.noLines.title')" :description="t('accounting.bank.noLines.text')" />
       <NextWork v-else-if="tab === 'toPlace'" ref="next" />
-      <EmptyState v-else :icon="tab === 'waiting' ? 'message-square' : 'inbox'" :title="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
+      <EmptyState v-else :kind="tab === 'waiting' ? 'all-clear' : 'first-use'" :title="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
     </div>
     <Panes v-else ref="panes" v-model="pane" covers="opened" remember="strazze.bank" :list="{ label: t('accounting.bank.tabs.label'), size: 52, min: 26, max: 60 }" :main="{ label: current?.party ?? t('accounting.bank.tabs.label'), of: current?.id, min: 30 }">
       <template #list="{ room }">

@@ -112,9 +112,9 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const 
 <template>
   <main class="stage" :data-page="entry?.tier === 'page' ? '' : undefined" :data-wide="entry?.wide && !entry.behind ? '' : undefined" :data-behind="entry?.behind && state.example === 0 ? '' : undefined">
     <div ref="box" class="box" :data-roomy="roomy || undefined">
-      <EmptyState v-if="failed" icon="circle-alert" title="This example does not start" :description="failed" />
+      <EmptyState v-if="failed" kind="failed" title="This example does not start" :description="failed" />
       <component :is="view" v-else-if="view" :key="`${state.piece} ${state.example} ${state.run}`" />
-      <EmptyState v-else icon="inbox" title="Nothing to show" :description="entry ? `${entry.name} has no picture: it is code that pieces share.` : `There is no piece at ${state.piece}.`" />
+      <EmptyState v-else kind="not-found" title="Nothing to show" :description="entry ? `${entry.name} has no picture: it is code that pieces share.` : `There is no piece at ${state.piece}.`" />
     </div>
     <Toast />
   </main>

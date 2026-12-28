@@ -369,7 +369,7 @@ const olderRead = useRead(() => { older.value = undefined })
         <template #cell-state="{ row }"><span :class="{ warn: row.state.endsWith('late') }">{{ row.state }}</span></template>
         <template #actions="{ row }"><Menu :label="`Actions for ${row.customer}, ${row.id}`" :items="[{ label: 'Cancel order', icon: 'ban', danger: true, action: 'cancelOrders', run: () => cancelOrders([row.id]) }]" /></template>
         <template #bulk="{ selected }"><Button size="sm" data-action="cancelOrders" @click="cancelOrders(selected)">{{ selected.length === 1 ? 'Cancel order' : `Cancel ${selected.length} orders` }}</Button></template>
-        <template #empty><EmptyState title="No orders" description="An order stands here until it is delivered or cancelled." /></template>
+        <template #empty><EmptyState kind="all-clear" title="No orders" description="An order stands here until it is delivered or cancelled." /></template>
       </Table>
     </div>
   </section>

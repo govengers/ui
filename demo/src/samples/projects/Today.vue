@@ -120,7 +120,7 @@ const headline = computed(() => {
     <h1 v-else class="ui-visually-hidden">{{ t('projects.nav.today') }}</h1>
 
     <Banner v-if="error" variant="danger">{{ explain(error) }}<template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
-    <EmptyState v-else-if="today && !current" icon="inbox" :title="t('projects.today.emptyTitle')" :description="t('projects.today.emptyText')">
+    <EmptyState v-else-if="today && !current" kind="all-clear" :title="t('projects.today.emptyTitle')" :description="t('projects.today.emptyText')">
       <template #action><Button data-action="createIssue" @click="create()"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button></template>
     </EmptyState>
 

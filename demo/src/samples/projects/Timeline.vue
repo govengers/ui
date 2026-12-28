@@ -173,7 +173,7 @@ useAgentAction({ name: 'movePhase', page: 'timeline', description: 'Gives a phas
               <span class="until" :data-moved="isMoved(row) || undefined">{{ lastOf(row) ? words.span(lastOf(row)!, lastOf(row)!) : '' }}</span>
             </template>
             <template #empty>
-              <EmptyState icon="chart-no-axes-gantt" :title="t('projects.timeline.empty')" :description="t('projects.timeline.emptyText')">
+              <EmptyState kind="first-use" :title="t('projects.timeline.empty')" :description="t('projects.timeline.emptyText')">
                 <template #action><Button variant="primary" data-action="createPhase" @click="adding = true"><template #icon><Icon name="plus" /></template>{{ t('projects.timeline.newPhase') }}</Button></template>
               </EmptyState>
             </template>

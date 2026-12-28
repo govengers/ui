@@ -159,7 +159,7 @@ const nextDue = computed(() => {
             </template>
             <template #empty>
               <EmptyState v-if="at.q !== ''" :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
-              <EmptyState v-else :title="t(`accounting.invoices.none.${tab}.title`)" :description="tab === 'overdue' ? nextDue : t(`accounting.invoices.none.${tab}.text`)" />
+              <EmptyState v-else :kind="tab === 'all' || tab === 'paid' ? 'first-use' : 'all-clear'" :title="t(`accounting.invoices.none.${tab}.title`)" :description="tab === 'overdue' ? nextDue : t(`accounting.invoices.none.${tab}.text`)" />
             </template>
           </Table>
         </template>
