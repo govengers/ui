@@ -19,6 +19,10 @@
   --ui-sunk: light-dark(#dfdfe2, #0e0e10);
   --ui-chrome: light-dark(#17171a, #3b3b41);
   --ui-on-chrome: light-dark(#ffffff, #f6f6f7);
+  --ui-bare: var(--ui-bg);
+  --ui-on-bare: var(--ui-ink);
+  /* The start page from far away: big and small tiles, close together, one of them lit. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><g opacity='.16'><rect x='6' y='6' width='148' height='148' rx='22'/><rect x='326' y='86' width='148' height='148' rx='22'/><rect x='246' y='246' width='148' height='68' rx='22'/><rect x='6' y='406' width='148' height='68' rx='22'/><rect x='406' y='406' width='68' height='68' rx='34'/></g><g opacity='.1'><rect x='166' y='6' width='68' height='68' rx='22'/><rect x='406' y='6' width='68' height='68' rx='34'/><rect x='246' y='86' width='68' height='148' rx='22'/><rect x='86' y='166' width='148' height='68' rx='22'/><rect x='6' y='246' width='68' height='148' rx='22'/><rect x='406' y='246' width='68' height='68' rx='22'/><rect x='246' y='326' width='68' height='68' rx='34'/><rect x='246' y='406' width='148' height='68' rx='22'/></g><g opacity='.22'><rect x='246' y='6' width='148' height='68' rx='22'/><rect x='6' y='166' width='68' height='68' rx='22'/><rect x='166' y='406' width='68' height='68' rx='22'/></g><g opacity='.95'><rect x='166' y='86' width='68' height='68' rx='34'/></g><g opacity='.26'><rect x='86' y='246' width='148' height='148' rx='22'/></g><g opacity='.24'><rect x='326' y='326' width='148' height='68' rx='22'/></g></svg>") -34px 100%;
 
   --ui-ink: light-dark(#17171a, #f3f3f5);
   --ui-ink-2: light-dark(#3a3a40, #d4d4d9);
@@ -27,13 +31,14 @@
 
   --ui-border: light-dark(#dcdce0, #38383d);
   --ui-border-strong: light-dark(#818189, #7f7f88);
-  --ui-divider: light-dark(#e6e6e9, #37373c);
+  /* Seen on the grey page as on a white card. */
+  --ui-divider: light-dark(#d6d6da, #37373c);
 
   --ui-accent: light-dark(#17171a, #f3f3f5);
   --ui-accent-hover: light-dark(#3a3a40, #ffffff);
   --ui-accent-active: light-dark(#000000, #d4d4d9);
   --ui-on-accent: light-dark(#ffffff, #141416);
-  --ui-accent-soft: light-dark(#e4e4e7, #3b3b41);
+  --ui-accent-soft: light-dark(#d4d4d8, #3b3b41);
   --ui-on-accent-soft: light-dark(#17171a, #f3f3f5);
   --ui-focus: light-dark(#17171a, #f3f3f5);
   --ui-selected: light-dark(#e3e3e7, #35353a);
@@ -97,7 +102,7 @@
 
   --ui-text-lg: 1.25rem;
   --ui-text-xl: 1.5rem;
-  --ui-text-2xl: 2.25rem;
+  --ui-text-2xl: 1.875rem;
   --ui-text-3xl: 3.25rem;
   --ui-tracking-display: -0.01em;
 
@@ -112,6 +117,8 @@
   --ui-radius-button: var(--ui-radius-pill);
   --ui-radius-card: 28px;
   --ui-radius-badge: var(--ui-radius-pill);
+  /* Room for the round end. */
+  --ui-control-px: var(--ui-space-4);
 
   --ui-card-line: transparent;
   --ui-card-shadow: none;
