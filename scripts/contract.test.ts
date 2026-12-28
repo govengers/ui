@@ -93,6 +93,11 @@ watch([other, due], () => {})
 `
   const [first, second] = readExamples(demo, 'ui/Button/Button.demo.vue')
 
+  test('what an application does once comes along, or no example of a page starts', () => {
+    const page = contract('MosaicDashboard')
+    expect(page.examples.length).toBeGreaterThan(2)
+    for (const { script } of page.examples) for (const part of ["import { provideUndo } from '@/ui/undo'", '\nprovideUndo()']) expect(script).toContain(part)
+  })
   test('each section comes with the script and the style it needs, and no more', () => {
     expect(source(first!)).toBe(`<script setup lang="ts">
 import { ref } from 'vue'

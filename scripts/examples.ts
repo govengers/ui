@@ -132,6 +132,8 @@ interface Statement {
   uses: string[]
   /** `const { form, busy } = …`: the names of the pattern one by one, so an example takes only those it uses. */
   pattern?: { from: number; to: number; object: boolean; parts: { names: string[]; text: string }[] }
+  /** `provideUndo()`: what an application does once, in its root. */
+  once?: boolean
   /** An import: its specifiers by local name, and where they come from. */
   imported?: { from: string; type: boolean; parts: { local: string; text: string; kind: 'default' | 'named' | 'all' }[] }
 }
@@ -152,10 +154,11 @@ function readStatements(script: string, file: string): Statement[] {
       return { text, declares: parts.map(({ local }) => local), uses: [], imported: { from: inProject(node.source.value, file), type: node.importKind === 'type', parts } }
     }
     const declares = 'id' in node && node.id && 'name' in node.id ? [String(node.id.name)] : declared(node)
+    const once = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.arguments.length === 0
     const uses = taken(node).filter(name => !declares.includes(name))
     const id = node.type === 'VariableDeclaration' && node.declarations.length === 1 ? node.declarations[0]!.id : undefined
     const parts = id?.type === 'ObjectPattern' ? id.properties : id?.type === 'ArrayPattern' ? id.elements : []
-    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses }
+    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses, once }
     const begins = script.indexOf(text, from)
     return { text, declares, uses, pattern: { from: id.start! - begins, to: id.end! - begins, object: id.type === 'ObjectPattern', parts: parts.map(part => ({ names: declared(part), text: part ? script.slice(part.start!, part.end!) : '' })) } }
   })
@@ -172,7 +175,8 @@ function needed(statements: readonly Statement[], names: ReadonlySet<string>, re
       if (kept.has(statement) || statement.imported) continue
       // A statement that declares nothing (a watcher, a timer) comes along once all it works on is there.
       const worksOn = statement.uses.filter(name => own.has(name))
-      const effect = statement.declares.length === 0 && worksOn.length > 0 && worksOn.every(name => wanted.has(name) || refs.has(name))
+      // One that works on nothing of the demo is for all of it: without `provideUndo()` no example of a page starts.
+      const effect = statement.declares.length === 0 && (worksOn.length > 0 || statement.once) && worksOn.every(name => wanted.has(name) || refs.has(name))
       if (!effect && !statement.declares.some(name => wanted.has(name))) continue
       kept.add(statement)
       for (const name of statement.uses) wanted.add(name)
