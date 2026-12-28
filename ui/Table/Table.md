@@ -29,7 +29,7 @@ figure right, the rest muted under them; a matrix keeps its columns.
 >
   <template #cell-total="{ row }">{{ money(row.total) }}</template>
   <template #total-total="{ rows }">{{ money(sum(rows)) }}</template>
-  <template #bulk="{ selected }"><Button variant="primary" @click="remind(selected)">Send reminder</Button></template>
+  <template #bulk="{ selected }"><Button variant="primary" data-action="remindCustomers" @click="remind(selected)">Send reminder</Button></template>
 </Table>
 ```
 
@@ -70,7 +70,7 @@ A model works unbound too: the table then keeps it.
 | `rowKey` | `keyof Row \| (row) => string \| number` | required | the identity of a row, never its index |
 | `sort` | `TableSort \| null` | `null` | model: `{ key, direction: 'asc' \| 'desc' }` |
 | `selected` | `(string \| number)[]` | `[]` | model: row keys; keys of rows that are not here are kept |
-| `allMatching` | `boolean` | `false` | model: "all 1,240 matching" was chosen. It holds from page to page, whose rows are ticked as they come; false again as soon as a box is cleared. Set it to false when what matches changes |
+| `allMatching` | `boolean` | `false` | model: "all 1,240 matching" was chosen. It holds from page to page, whose rows are ticked as they come; false again as soon as a box is cleared. `selected` then holds only the keys of the pages that were here, so its length is no count: `matching` is. Set it to false when what matches changes |
 | `folded` | `(string \| number)[]` | `[]` | model: the keys of folded groups |
 | `opened` | `(string \| number)[]` | `[]` | model: the keys of open rows |
 | `current` | `string \| number \| null` | none | model: the row in the pane beside the list; bound, `null` for none yet, a press or an arrow key makes a row current |
@@ -88,7 +88,7 @@ A model works unbound too: the table then keeps it.
 | `groupTotalsOnly` | `boolean` | `false` | sums in the heads of groups and none at the foot: several currencies |
 | `children` | `(row) => Row[] \| undefined` | none | the rows inside a row; `[]` only while they are on their way, `undefined` where none came |
 | `hasDetail` | `(row) => boolean` | all | which rows open, with a `detail` slot |
-| `rowTo` | `(row) => RouteLocationRaw \| undefined` | none | the first cell becomes the link, a press anywhere on the row follows it; undefined for a row without a page |
+| `rowTo` | `(row) => RouteLocationRaw \| undefined` | none | the first cell becomes the link, a press anywhere on the row follows it; undefined for a row without a page. Not together with `@row-click`, which would run as well |
 | `rowName` | `(row) => string` | the first column | what names a row in its box and its opener, where two read the same: "Hotel Nordlicht, 2026-0917" |
 | `rowAttrs` | `(row) => object` | none | attributes and listeners of a row: a class, what `useDrag` binds, `--ui-table-rule` for its line |
 | `oneStop` | `boolean` | `false` | all rows are one tab stop; always so with `current`. For lists of more than a screen whose rows open, are pressed or ticked |
@@ -143,7 +143,7 @@ A model works unbound too: the table then keeps it.
 | `update:selected` | `(string \| number)[]` | a box, a range, all, Clear |
 | `absent` | `string[]` | the columns it has no room for now (`from`, `hideOnPhone`); at mount, too. A ColumnsPicker in the `toolbar` knows them anyway |
 
-Rows look and act pressable only with `@row-click`, `rowTo` or `current`; else a press opens and closes one with something
+The other models say `update:<name>` as well. Rows look and act pressable only with `@row-click`, `rowTo` or `current`; else a press opens and closes one with something
 inside. A press on a control in the row, or one that marks text, is not one on the row.
 
 ## Keys
