@@ -110,5 +110,7 @@ const delivery = ref('Gate 3 is closed until Friday, please use the yard entranc
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: var(--ui-space-5); align-items: start; max-width: 48rem; }
 .said { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+/* It is there before it has a word, so that it is read out; until then it takes no room. */
+.said:empty { margin-block-start: calc(-1 * var(--ui-space-4)); }
 .link { padding: 0; background: none; border: 0; color: var(--ui-link); font: inherit; text-decoration: underline 1px; text-underline-offset: 0.15em; }
 </style>
