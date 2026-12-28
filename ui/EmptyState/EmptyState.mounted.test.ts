@@ -22,9 +22,9 @@ test('a search is named, with the filters that narrow it as well', () => {
   expect(show({ filters: ['Overdue', 'Denmark', 'Over €500'] })).toMatchObject({ title: 'Nothing matches these filters', text: 'Set: Overdue, Denmark, and Over €500.' })
 })
 
-test('a long search is cut at a word, one without spaces after 58 characters', () => {
-  expect(show({ query: 'the invoice for the crane that was repaired in the second week of november' }).title).toBe('Nothing matches “the invoice for the crane that was repaired in the second…”')
-  expect(show({ query: 'x'.repeat(200) }).title).toBe(`Nothing matches “${'x'.repeat(58)}…”`)
+test('a long search is cut in the middle: its end is what tells it from the one before', () => {
+  expect(show({ query: 'the invoice for the crane that was repaired in the second week of november' }).title).toBe('Nothing matches “the invoice for the crane that was rep…ond week of november”')
+  expect(show({ query: 'x'.repeat(200) }).title).toBe(`Nothing matches “${'x'.repeat(38)}…${'x'.repeat(20)}”`)
 })
 
 test('beside a title of the application the general words stay away, its filters do not', () => {
@@ -34,6 +34,8 @@ test('beside a title of the application the general words stay away, its filters
 
 test('only a failure is an alert, and only a whole page has a heading', () => {
   expect(show({ kind: 'failed' }).root.querySelector('[role="alert"]')).not.toBeNull()
+  // Its Button turns while it is tried again: that is nothing to read out.
+  expect(show({ kind: 'failed' }, { action: () => h('button', 'Try again') }).part('action')!.getAttribute('aria-live')).toBe('off')
   expect(show({ kind: 'no-access' }).root.querySelector('[role]')).toBeNull()
   expect(show({ kind: 'not-found' }).root.querySelector('h1')).toBeNull()
   expect(show({ kind: 'not-found', page: true }).root.querySelector('h1')!.textContent).toBe('Not found')

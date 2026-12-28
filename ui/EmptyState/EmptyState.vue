@@ -36,10 +36,10 @@ defineSlots<{
 }>()
 
 const { t, locale } = useI18n()
-/** A pasted page of text is no name for what was searched. */
+/** A pasted page of text is no name for what was searched. Cut in the middle: two searches often differ in their last word only. */
 const searched = computed(() => {
   const words = [...props.query?.trim() ?? '']
-  return words.length > 60 ? `${words.slice(0, 58).join('').replace(/\s+\S{0,20}$/, '')}…` : words.join('')
+  return words.length > 60 ? `${words.slice(0, 38).join('').trimEnd()}…${words.slice(-20).join('').trimStart()}` : words.join('')
 })
 const set = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(props.filters ?? []))
 
@@ -77,7 +77,8 @@ onBeforeUnmount(() => {
       <Icon v-if="sign" :name="sign" class="ui-empty-state__icon" />
       <component :is="page ? 'h1' : 'p'" class="ui-empty-state__title">{{ title ?? words.title }}</component>
       <div v-if="$slots.default || text" class="ui-empty-state__description"><slot>{{ text }}</slot></div>
-      <div v-if="$slots.action" class="ui-empty-state__action"><slot name="action" /></div>
+      <!-- Off: while it is tried again the Button turns, and the failure would be read out once more. -->
+      <div v-if="$slots.action" class="ui-empty-state__action" :aria-live="kind === 'failed' ? 'off' : undefined"><slot name="action" /></div>
     </div>
     <div v-if="$slots.preview" class="ui-empty-state__preview" aria-hidden="true" inert><slot name="preview" /></div>
   </div>
@@ -99,9 +100,8 @@ onBeforeUnmount(() => {
 .ui-empty-state[data-kind="first-use"] .ui-empty-state__title { font-family: var(--ui-font-display); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); }
 .ui-empty-state[data-kind="first-use"] .ui-empty-state__description { color: var(--ui-ink-2); font-size: var(--ui-text-md); }
 .ui-empty-state[data-kind="first-use"] .ui-empty-state__words { gap: var(--ui-space-2) var(--ui-space-3); }
-/* An example that goes on below: only its last row ends in nothing, those before are there to be read. Nothing
-   in it takes a press. */
-.ui-empty-state__preview { flex: 1 1 18rem; min-width: 0; mask-image: linear-gradient(black calc(100% - 3rem), transparent); user-select: none; }
+/* An example is there to be read down to its last row, and is quieter than what is really there. Nothing in it takes a press. */
+.ui-empty-state__preview { flex: 1 1 18rem; min-width: 0; color: var(--ui-muted); user-select: none; }
 
 .ui-empty-state[data-page] { padding-block: var(--ui-space-8); }
 .ui-empty-state[data-page] .ui-empty-state__title { font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); }

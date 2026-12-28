@@ -44,13 +44,22 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
+<script setup lang="ts">
+// What the rows, or their absence, belong to. While the next answer is on its way the words stay those of the last one:
+// "No orders yet" after a search was cleared would offer the first order to somebody who has a thousand.
+const asked = shallowRef({ search: '', filters: [] as string[] })
+watch([search, filters, orders.stale], () => {
+  if (!orders.stale.value) asked.value = { search: search.value.trim(), filters: filters.value.map((filter) => filter.label) }
+}, { flush: 'post', immediate: true })
+const narrowed = computed(() => asked.value.search !== '' || asked.value.filters.length > 0)
+</script>
+<template>
 <!-- "None yet" may only be said once the answer is there: until then the Skeleton stands in its place. -->
 <Skeleton :loading="orders.loading.value && !rows.length" shape="row" :count="6">
   <EmptyState v-if="orders.error.value && !rows.length" kind="failed" title="The orders did not load" :description="errorText(orders.error.value, t)">
     <template #action><Button @click="orders.retry()">Try again</Button></template>
   </EmptyState>
-  <!-- `filters`: the words of those that are set now, an empty list when none is. -->
-  <EmptyState v-else-if="!rows.length && narrowed" :query="search" :filters="filters.map((filter) => filter.label)">
+  <EmptyState v-else-if="!rows.length && narrowed" :query="asked.search" :filters="asked.filters">
     <template #action><Button @click="clear">Show all orders</Button></template>
   </EmptyState>
   <EmptyState v-else-if="!rows.length" kind="first-use" title="No orders yet" description="An order appears here as soon as a customer places one.">
@@ -60,6 +69,7 @@ Do not load:
 </Skeleton>
 <!-- Empty until the answer to this search is there: "0 orders" would be said too early. -->
 <p class="ui-visually-hidden" role="status">{{ narrowed && !orders.stale.value && !orders.error.value ? `${rows.length} orders match` : '' }}</p>
+</template>
 ```
 
 ## Props
@@ -69,7 +79,7 @@ Do not load:
 | `kind` | `first-use \| all-clear \| filtered \| no-access \| failed \| not-found` | `filtered` | why there is nothing. The table below says what each brings |
 | `title` | `string` | by kind | in the words of the application: "No recurring invoices yet", "Only payroll sees salaries" |
 | `description` | `string` | by kind | one or two sentences: why, and what to do. With a `title` of your own there is no general one |
-| `query` | `string` | none | `filtered`: what was searched for. The title names it, cut after about 58 characters |
+| `query` | `string` | none | `filtered`: what was searched for. The title names it; a very long one is cut in the middle |
 | `filters` | `readonly string[]` | none | `filtered`: the filters that are set, in words. The description lists them |
 | `icon` | `IconName` | by kind | only where it says something the title does not |
 | `page` | `boolean` | `false` | it stands for the whole page: the title is an `h1` in the size of a page title |
@@ -78,7 +88,7 @@ Do not load:
 |------|-----------------|--------------|
 | `first-use` | the title large, no sign; an example beside it with `preview` | the primary Button that makes the first one |
 | `all-clear` | small, no sign: a queue is worked off, nothing is late. That is good news, say what it means | none |
-| `filtered` | small, no sign: the person is in the middle of something | Clear search, Clear filters |
+| `filtered` | small, no sign: the person is in the middle of something | one that brings rows back in one press: "Show all orders". "Clear search" alone only where rows are left without it |
 | `no-access` | a lock | ask whoever can give it, by name if known; no step if nobody can |
 | `failed` | the sign for a failure in `--ui-danger`, read out at once | Try again |
 | `not-found` | no sign | back to the list it would be in |
@@ -89,7 +99,7 @@ Do not load:
 |------|---------|
 | default | in place of `description`, for a sentence with a link |
 | `action` | the one Button |
-| `preview` | `first-use`: an example of what will stand here, three or four rows. The last one fades out, it is hidden from assistive technology and cannot be pressed. Say "An example" in it |
+| `preview` | `first-use`: an example of what will stand here, three rows, in muted ink. It is hidden from assistive technology and cannot be pressed. Say "An example" in it |
 
 ## Motion
 

@@ -12,7 +12,6 @@ import EmptyState from './EmptyState.vue'
 const examples = [
   { what: 'Rent, workshop Kiel', when: 'on the 1st', amount: '€1,840.00' },
   { what: 'Maintenance, 3 lifts', when: 'every quarter', amount: '€612.50' },
-  { what: 'Licence, plan reader', when: 'every year in March', amount: '€228.00' },
   { what: 'Cleaning, hall 2', when: 'every second Friday', amount: '€145.00' },
 ]
 /** The ones there are: none, until the first is made. */
@@ -34,6 +33,11 @@ const open = [
 const search = ref('hansen')
 const filters = ref(['Overdue', 'Denmark'])
 const found = computed(() => open.filter(({ number, customer, is }) => `${number} ${customer}`.toLowerCase().includes(search.value.trim().toLowerCase()) && filters.value.every(filter => is.includes(filter))))
+/** One press, and there are rows again: without the search alone the filters would still leave none. */
+function showAll(): void {
+  search.value = ''
+  filters.value = []
+}
 const said = computed(() => (found.value.length === 1 ? '1 invoice' : `${found.value.length} invoices`))
 
 const asked = ref(false)
@@ -98,8 +102,7 @@ const long = ref('Donaudampfschifffahrtsgesellschaftskapitänswitwenrente 2026 N
         <span class="ui-visually-hidden" role="status">{{ said }}</span>
         <EmptyState v-if="found.length === 0" :query="search" :filters="filters">
           <template #action>
-            <Button v-if="search" @click="search = ''">Clear search</Button>
-            <Button v-else @click="filters = []">Clear filters</Button>
+            <Button @click="showAll">Show all {{ open.length }} invoices</Button>
           </template>
         </EmptyState>
         <table v-else class="rows">
@@ -113,7 +116,7 @@ const long = ref('Donaudampfschifffahrtsgesellschaftskapitänswitwenrente 2026 N
     <div class="two">
       <Card title="Salaries">
         <EmptyState kind="no-access" title="Only payroll sees salaries" :description="asked ? 'You asked Jana Behrens. It opens here as soon as she says yes.' : 'Jana Behrens manages who belongs to it.'">
-          <template #action><Button v-if="!asked" data-action="requestAccess" @click="asked = true">Ask Jana for access</Button><Button v-else @click="asked = false">Withdraw the request</Button></template>
+          <template v-if="!asked" #action><Button data-action="requestAccess" @click="asked = true">Ask Jana for access</Button></template>
         </EmptyState>
         <span class="ui-visually-hidden" role="status">{{ asked ? 'Your request went to Jana Behrens.' : '' }}</span>
       </Card>
