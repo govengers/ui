@@ -119,7 +119,8 @@ found by role and name. Buttons inside that change data carry their own `data-ac
   `display: contents`, so a full-width trigger stays full width; a `display: contents` element in
   the slot (a `Tooltip` around the trigger) is looked through to its first element.
 - The first focus goes to the element with `autofocus`, else to the first control. On a touch screen a text
-  field does not get it, or its keyboard would cover what just opened; the panel itself has it then. Content that is
+  field does not get it, or its keyboard would cover what just opened; the panel itself has it then, or its middle where that
+  scrolls, so that the arrow keys go through a long text. Content that is
   built only while it is open (`v-if="open"`) gets it a moment later, unless it has gone elsewhere by then.
 - A submit button in `actions` stands outside the form: give it `form="<id of the form>"`.
 - Content higher than the room scrolls between title and actions and fades where it goes on, at its head only under

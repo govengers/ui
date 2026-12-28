@@ -77,9 +77,11 @@ function show(): void {
   if (!props.autofocus) return
   const first = (): HTMLElement | undefined => element.querySelector<HTMLElement>('[autofocus]') ?? firstStop(element)
   const there = first()
-  ;(there ?? element).focus({ preventScroll: true })
+  // Nothing in it to press, but more than fits: what scrolls gets the focus, for the arrow keys.
+  const body = element.querySelector<HTMLElement>('.ui-popover__body')
+  ;(there ?? (body && body.scrollHeight > body.clientHeight ? body : element)).focus({ preventScroll: true })
   // A panel that is built only while it is open (`v-if="open"`) has its controls a moment later.
-  if (!there) void nextTick(() => { if (document.activeElement === element) first()?.focus({ preventScroll: true }) })
+  if (!there) void nextTick(() => { if (document.activeElement === element || document.activeElement === body) first()?.focus({ preventScroll: true }) })
 }
 
 /** Closes it and gives the focus back; if what opened it goes away with the action, its neighbour gets it. */
@@ -167,7 +169,7 @@ defineExpose({ open: show, close: hide, toggle, panel })
     <!-- tabindex: a press on a label or on text keeps the focus in the panel, or it would leave and close it. -->
     <div :id="id" ref="panel" :popover="at ? 'manual' : 'auto'" tabindex="-1" class="ui-popover__panel ui-panel" :role="role" :aria-label="title ? undefined : label" :aria-labelledby="title ? `${id}-title` : undefined" @toggle="onToggle">
       <h2 v-if="title" :id="`${id}-title`" class="ui-popover__title">{{ title }}</h2>
-      <div class="ui-popover__middle"><div class="ui-popover__body" :class="title || role === 'menu' ? 'ui-fade-y' : 'ui-fade-end'" :data-padded="title || $slots.actions ? '' : undefined"><slot :close="hide" /></div></div>
+      <div class="ui-popover__middle"><div class="ui-popover__body" tabindex="-1" :class="title || role === 'menu' ? 'ui-fade-y' : 'ui-fade-end'" :data-padded="title || $slots.actions ? '' : undefined"><slot :close="hide" /></div></div>
       <div v-if="$slots.actions" class="ui-popover__actions"><slot name="actions" :close="hide" /></div>
     </div>
   </div>
@@ -200,7 +202,7 @@ defineExpose({ open: show, close: hide, toggle, panel })
 /* Only while it is open: a display on the closed one would overrule the browser's display: none. */
 .ui-popover__panel:popover-open { display: flex; }
 /* The panel itself has the focus when nothing in it wants it; it has just come, that says enough. */
-.ui-popover__panel:focus-visible { outline: none; }
+.ui-popover__panel:focus-visible, .ui-popover__body:focus-visible { outline: none; }
 
 /* What is too long scrolls between the heading and the actions, and fades where it goes on; at its head
    only under a title of ours, for a head of its own that sticks there would fade with it. A

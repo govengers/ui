@@ -134,3 +134,15 @@ test('what is built only while it is open gets the focus, too, unless somebody t
   await settle()
   expect(document.activeElement).toBe(late())
 })
+
+test('with nothing to press in it and more than fits, what scrolls has the focus, for the arrow keys', async () => {
+  show({}, () => [h('p', 'A long list')])
+  const body = panel().querySelector<HTMLElement>('.ui-popover__body')!
+  press(button())
+  expect(document.activeElement === panel()).toBe(true)
+  press(button())
+  await settle()
+  Object.defineProperties(body, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } })
+  press(button())
+  expect(document.activeElement === body).toBe(true)
+})
