@@ -25,13 +25,15 @@ const id = useId()
 const link = computed(() => props.item.to !== undefined && !props.item.disabled && !props.item.items)
 const toggles = computed(() => props.item.checked !== undefined && !props.item.items)
 const role = computed(() => toggles.value ? props.single ? 'menuitemradio' : 'menuitemcheckbox' : 'menuitem')
+// The router calls every link to this path the current page, also those that differ in their query only: where one of them is chosen, `aria-checked` says which.
+const attributes = computed(() => !link.value ? { type: 'button' } : toggles.value ? { 'to': props.item.to!, 'aria-current': null } : { to: props.item.to! })
 const detail = computed(() => typeof props.item.detail === 'number' ? formatNumber(props.item.detail, locale.value) : props.item.detail)
 </script>
 
 <template>
   <component
     :is="link ? RouterLink : 'button'"
-    v-bind="link ? { to: item.to! } : { type: 'button' }"
+    v-bind="attributes"
     :role="role"
     tabindex="-1"
     class="ui-menu__item"

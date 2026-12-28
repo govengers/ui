@@ -85,9 +85,9 @@ takes one element, the thing itself, and says while the menu is open, so that th
 | `label` | the text; `'-'` draws a line |
 | `icon` | an `IconName`. As soon as one item has one, all texts stand behind that column |
 | `hint` | a second line: what it does, or on a disabled item why it cannot be done now |
-| `keys` | its shortcut in the notation of `shortcuts`, drawn at the end; register it with `useShortcuts` |
+| `keys` | its shortcut in the notation of `shortcuts`, drawn at the end; register it with `useShortcuts`. One that is a single letter also works in the open menu, before the search by letters |
 | `detail` | at the end of the row: a count, or what is set now ("State, Waiting") |
-| `danger` | it destroys something: red, and a line sets it apart |
+| `danger` | it destroys something: red, and a line sets it apart, also in a group; not among the values of a `single` one |
 | `disabled` | can be reached and read, does nothing |
 | `action` | the livewire call name, rendered as `data-action` |
 | `to`, `run` | where it leads, what it does. The menu closes first |
@@ -148,7 +148,7 @@ page while the menu is closed, those behind an item too (on touch screens only o
 - On touch screens and below 48rem the menu behind an item takes the place of the list, by a press, with a way back.
 - `items` may change while the menu is open: the mark stays with its item, and where that is gone nothing has it. Labels
   tell the items apart, so no two in a menu are the same.
-- Longer than 24rem it scrolls and fades where it goes on; `--ui-popover-h` changes that. More than about 15 values want
+- Longer than 24rem it scrolls, ends within a row and fades where it goes on; `--ui-popover-h` changes that. More than about 15 values want
   a search: `Combobox`.
 - `ContextMenu` is a shorter way, never the only one: nobody sees that it is there. In a field, and with Shift,
   the browser's own menu opens. On touch it takes the resting finger, so not on something that is lifted that

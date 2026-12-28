@@ -45,20 +45,25 @@ export interface MenuSection {
   items: MenuItem[]
 }
 
-/** The parts between the lines: a group is one, `-` ends one, and what destroys something never stands with the rest. */
+/** The parts between the lines: a group is one, `-` ends one, and what destroys something never stands with the rest, only among the values of one choice. */
 export function sectionsOf(entries: readonly MenuEntry[]): MenuSection[] {
   const sections: MenuSection[] = []
   let current: MenuSection | undefined
+  const add = (item: MenuItem, heading?: string): void => {
+    if (current && (item.danger === true) !== (current.items.at(-1)!.danger === true)) current = undefined
+    if (!current) sections.push(current = { heading, single: false, items: [] })
+    current.items.push(item)
+  }
   for (const entry of entries) {
-    if (!('label' in entry)) {
-      sections.push({ heading: entry.heading, single: entry.single === true, items: [...entry.items] })
-      current = undefined
-    } else if (entry.label === '-') current = undefined
-    else {
-      if (entry.danger && !current?.items.at(-1)?.danger) current = undefined
-      if (!current) sections.push(current = { heading: undefined, single: false, items: [] })
-      current.items.push(entry)
+    if ('label' in entry) {
+      if (entry.label === '-') current = undefined
+      else add(entry)
+      continue
     }
+    current = undefined
+    if (entry.single) sections.push({ heading: entry.heading, single: true, items: [...entry.items] })
+    else entry.items.forEach((item, nth) => add(item, nth === 0 ? entry.heading : undefined))
+    current = undefined
   }
   return sections.filter(({ items }) => items.length > 0)
 }

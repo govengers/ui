@@ -6,8 +6,11 @@ const labels = (entries: MenuEntry[]) => sectionsOf(entries).map(({ heading, ite
 test('lines, headings and what destroys something part a menu; no line stands alone', () => {
   expect(labels([{ label: 'Open' }, { label: '-' }, { label: '-' }, { label: 'Edit' }, { label: '-' }])).toEqual(['Open', 'Edit'])
   expect(labels([{ label: 'Open' }, { heading: 'Sort by', items: [{ label: 'Name' }, { label: 'Date' }] }, { label: 'Print' }])).toEqual(['Open', 'Sort by: Name Date', 'Print'])
-  expect(labels([{ label: 'Open' }, { label: 'Void', danger: true }, { label: 'Delete', danger: true }, { label: 'Print' }])).toEqual(['Open', 'Void Delete Print'])
+  expect(labels([{ label: 'Open' }, { label: 'Void', danger: true }, { label: 'Delete', danger: true }, { label: 'Print' }])).toEqual(['Open', 'Void Delete', 'Print'])
   expect(labels([{ label: 'Delete', danger: true }])).toEqual(['Delete'])
+  // In a group, too, under one heading; but the values of one choice stay together.
+  expect(labels([{ heading: 'File', items: [{ label: 'Download' }, { label: 'Delete', danger: true }] }, { label: 'Print' }])).toEqual(['File: Download', 'Delete', 'Print'])
+  expect(labels([{ heading: 'State', single: true, items: [{ label: 'Open' }, { label: 'Lost', danger: true }] }])).toEqual(['State: Open Lost'])
   expect(labels([{ heading: 'Nothing', items: [] }])).toEqual([])
 })
 

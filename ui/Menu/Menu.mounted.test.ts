@@ -186,6 +186,56 @@ test('a key that is held opens it and presses nothing in it', () => {
   expect(press('Enter').defaultPrevented).toBe(false)
 })
 
+test('a key that is held on State opens what is behind it and chooses nothing there', async () => {
+  show()
+  openBy('ArrowDown')
+  press('ArrowUp')
+  press('ArrowUp')
+  expect(marked()).toBe('State')
+  press('ArrowRight')
+  await flush()
+  const held = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })
+  document.activeElement!.dispatchEvent(held)
+  expect([marked(), held.defaultPrevented]).toEqual(['Waiting', true])
+})
+
+test('what is behind an entry goes when that can no longer be used', async () => {
+  const shut = ref(false)
+  view = mount(Menu, () => ({ items: [{ label: 'State', disabled: shut.value, items: [{ label: 'Waiting' }] }], label: 'Actions' }))
+  jest.advanceTimersByTime(1)
+  openBy('ArrowDown')
+  press('ArrowRight')
+  await flush()
+  expect(isShown(beside())).toBe(true)
+  shut.value = true
+  await flush()
+  expect(isShown(beside())).toBe(false)
+})
+
+test('a letter that stands at an entry does what it says, before the search by letters', () => {
+  const compact = ref(false)
+  view = mount(Menu, () => ({ items: [{ label: 'Customer', checked: true }, { label: 'Compact rows', keys: 'c', checked: compact.value, run: () => { compact.value = !compact.value } }], label: 'Display' }))
+  jest.advanceTimersByTime(1)
+  openBy('ArrowDown')
+  press('c')
+  expect([compact.value, isShown(panel()), marked()]).toEqual([true, true, 'Customer'])
+})
+
+test('a window that was narrow and is wide now: what is behind State stands beside it', async () => {
+  let narrow = true
+  window.matchMedia = globalThis.matchMedia = ((query: string) => ({ ...media(query), matches: narrow && query.includes('max-width') })) as typeof matchMedia
+  show()
+  openBy('ArrowDown')
+  row('State').click()
+  await flush()
+  press('Escape')
+  await flush()
+  narrow = false
+  row('State').click()
+  await flush()
+  expect([document.querySelector('.ui-menu__back'), isShown(beside())]).toEqual([null, true])
+})
+
 test('in a narrow window a pointer that rests on State does not take the list away, a press does', async () => {
   window.matchMedia = globalThis.matchMedia = ((query: string) => ({ ...media(query), matches: query.includes('max-width') })) as typeof matchMedia
   show()

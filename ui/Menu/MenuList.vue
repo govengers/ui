@@ -67,9 +67,10 @@ async function openBehind(label: string, mark: boolean): Promise<void> {
     inPlace.value = takesPlace()
     width.value = root.value?.offsetWidth
     opened.value = label
-    // The list that comes in is there after the render.
-    if (inPlace.value) await nextTick()
-    else beside(label)
+    // The list that comes in is there after the render; so is a panel beside, where the window was narrow until now.
+    if (inPlace.value || !panels.has(label)) await nextTick()
+    if (opened.value !== label) return
+    if (!inPlace.value) beside(label)
   }
   if (mark) levels.get(label)?.enter('first')
   else if (inPlace.value) levels.get(label)?.enter()
@@ -99,13 +100,14 @@ function closeBehind(): void {
 }
 
 watch(flat, (items) => {
-  if (!items.some((item) => item.label === opened.value && item.items)) closeBehind()
+  if (!items.some((item) => item.label === opened.value && item.items && !item.disabled)) closeBehind()
 })
 
 async function goBack(): Promise<void> {
   const from = opened.value
   closeBehind()
   if (inPlace.value) await nextTick()
+  endInRow()
   if (from) rowOf(from)?.focus({ preventScroll: true })
 }
 
@@ -166,6 +168,8 @@ let typing: ReturnType<typeof setTimeout> | undefined
 
 function key(event: KeyboardEvent): void {
   pointed = false
+  // A key that is held presses once: the list it opened would take the next press.
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return event.preventDefault()
   const behind = opened.value === undefined ? undefined : levels.get(opened.value)
   const rtl = root.value !== null && getComputedStyle(root.value).direction === 'rtl'
   if (behind && (inPlace.value || behind.holds())) {
@@ -196,6 +200,9 @@ function key(event: KeyboardEvent): void {
     document.activeElement.click()
   } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault()
+    // A key that stands at an entry does what it says. A chord is the page's, here as elsewhere.
+    const meant = typed === '' ? flat.value.find(({ keys, items, disabled }) => keys === event.key.toLowerCase() && !items && !disabled) : undefined
+    if (meant) return rowOf(meant.label)?.click()
     clearTimeout(typing)
     typing = setTimeout(() => (typed = ''), 500)
     typed += event.key
@@ -207,6 +214,7 @@ function key(event: KeyboardEvent): void {
 
 function enter(where?: 'first' | 'last'): void {
   pointed = false
+  endInRow()
   const all = rows()
   // A list to choose one from starts at the one that is chosen.
   const [only, more] = sections.value
@@ -214,8 +222,27 @@ function enter(where?: 'first' | 'last'): void {
   const chosen = nth < 0 ? undefined : all[nth + (props.back ? 1 : 0)]
   if (where === undefined) root.value?.focus({ preventScroll: true })
   const target = where === 'last' ? all.at(-1) : chosen ?? all[props.back ? 1 : 0]
-  if (where !== undefined) target?.focus()
-  else chosen?.scrollIntoView({ block: 'nearest' })
+  if (chosen) show(chosen)
+  if (where !== undefined) target?.focus({ preventScroll: target === chosen })
+}
+const scroller = (): HTMLElement | null | undefined => root.value?.closest<HTMLElement>('.ui-fade-y')
+/** Where a row begins in the box that scrolls. Not by its rect: the panel is scaled while it opens. */
+const topOf = (row: HTMLElement, box: HTMLElement): number => row.offsetTop - (row.offsetParent === box ? 0 : box.offsetTop)
+/** A long list ends in a row, two thirds down, where its text is seen in the fade: at the end of one it would look complete. */
+function endInRow(): void {
+  const box = scroller()
+  if (!box) return
+  box.style.maxHeight = ''
+  if (box.scrollHeight <= box.clientHeight) return
+  const ends = rows().map((row) => topOf(row, box) + row.offsetHeight * 0.65).filter((end) => end <= box.clientHeight)
+  if (ends.length > 0) box.style.maxHeight = `${ends.at(-1)}px`
+}
+/** The chosen one of a long list with what stands before and after it; the head stays where it is seen from there, too. Above it ends in a row, too. */
+function show(row: HTMLElement): void {
+  const box = scroller()
+  if (!box) return
+  const [top, height, room] = [topOf(row, box), row.offsetHeight, box.clientHeight]
+  box.scrollTop = top + height <= room - height / 2 ? 0 : top - height * (Math.floor((room / height - 2) / 2) + 0.5)
 }
 /** Before it opens: its first level, whatever it showed last. A promise when there is something to wait for. */
 function reset(): Promise<void> | undefined {
@@ -261,7 +288,7 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
         @choose="(chosen, stays) => emit('choose', chosen, stays)"
         @back="goBack"
       />
-      <div v-if="!inPlace" :ref="(panel) => { if (panel) panels.set(item.label, panel as HTMLElement) }" popover="manual" role="menu" :aria-label="item.label" class="ui-menu__beside ui-panel">
+      <div v-if="!inPlace" :ref="(panel) => { if (panel) panels.set(item.label, panel as HTMLElement); else panels.delete(item.label) }" popover="manual" role="menu" :aria-label="item.label" class="ui-menu__beside ui-panel">
         <div class="ui-menu__scroll ui-fade-y">
           <MenuList
             :ref="(level) => { if (level) levels.set(item.label, level as unknown as Level) }"
