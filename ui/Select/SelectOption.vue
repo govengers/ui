@@ -1,0 +1,62 @@
+<script setup lang="ts">
+// SelectOption: one <option> of a Select. Its text is the label alone, because that is what the system's
+// list and the closed field show; the hint and the note are drawn by the style sheet, where the list is.
+import Icon from '../Icon/Icon.vue'
+import type { ListOption } from '../listbox'
+
+defineProps<{ option: ListOption; chosen: boolean; /** Others in the list have an icon: the words stand below theirs. */ indent: boolean }>()
+
+/** In the drawn list the row under the pointer is the one the keys go on from. */
+function hover(event: PointerEvent): void {
+  const row = event.currentTarget as HTMLOptionElement
+  if (!row.disabled && document.activeElement !== row) row.focus({ preventScroll: true })
+}
+</script>
+
+<template>
+  <option class="ui-select-option" :value="option.value" :disabled="option.disabled" :data-note="option.note" :data-hint="option.hint" :data-indent="(indent && !option.icon) || undefined" @pointermove="hover">
+    <Icon v-if="option.icon" :name="option.icon" class="ui-select-option__icon" :data-tone="option.tone" />{{ option.label }}<Icon v-if="chosen" name="check" size="sm" class="ui-select-option__check" />
+  </option>
+</template>
+
+<style scoped>
+/* The system's list takes none of this. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    .ui-select-option {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      align-content: center;
+      align-items: center;
+      gap: 0 var(--ui-space-2);
+      min-height: var(--ui-control-h);
+      padding: var(--ui-space-1) var(--ui-space-2);
+      border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-card) - var(--ui-space-1) - var(--ui-border-width)));
+      color: var(--ui-ink);
+      font-weight: var(--ui-weight-normal);
+      line-height: var(--ui-leading-tight);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    .ui-select-option[hidden] { display: none; }
+    .ui-select-option::checkmark { display: none; }
+    .ui-select-option[data-indent] { padding-inline-start: calc(var(--ui-icon-md) + 2 * var(--ui-space-2)); }
+    .ui-select-option__icon { color: var(--ui-muted); }
+    .ui-select-option__icon[data-tone="info"] { color: var(--ui-info); }
+    .ui-select-option__icon[data-tone="success"] { color: var(--ui-success); }
+    .ui-select-option__icon[data-tone="warning"] { color: var(--ui-warning); }
+    .ui-select-option__icon[data-tone="danger"] { color: var(--ui-danger); }
+    .ui-select-option__check { grid-column: 4; grid-row: 1; color: var(--ui-accent); }
+    .ui-select-option::before { grid-column: 3; grid-row: 1; content: attr(data-hint); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+    .ui-select-option:not([data-hint])::before { content: none; }
+    .ui-select-option[data-note]::after { grid-column: 2 / -1; grid-row: 2; content: attr(data-note); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+    .ui-select-option:checked { background: var(--ui-selected); color: var(--ui-on-selected); }
+    /* The outline shows in forced colours only, which drop the ground. */
+    .ui-select-option:is(:focus, :focus-visible) { background: var(--ui-surface-2); outline: 2px solid transparent; outline-offset: -2px; }
+    .ui-select-option:checked:is(:focus, :focus-visible) { background: color-mix(in srgb, var(--ui-selected) 96%, var(--ui-ink)); }
+    .ui-select-option:disabled { color: var(--ui-muted); cursor: not-allowed; }
+  }
+}
+</style>

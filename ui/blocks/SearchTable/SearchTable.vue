@@ -189,7 +189,7 @@ function flip() {
           :label="t('ui.selectAll')" class="ui-search-table__all" @update:model-value="table?.toggleAll()" />
         <template v-if="sortOptions.length > 0">
           <Select :model-value="sortValue" :options="sortOptions" name="sort" :placeholder="t('ui.sortBy')" :aria-label="t('ui.sortBy')"
-            @update:model-value="sortKey" />
+            @update:model-value="(key) => key !== null && sortKey(key)" />
           <Button :label="sort?.direction === 'desc' ? t('ui.sortDescending') : t('ui.sortAscending')" :disabled="!sort" @click="flip">
             <template #icon><Icon :name="sort?.direction === 'desc' ? 'arrow-down' : 'arrow-up'" /></template>
           </Button>
