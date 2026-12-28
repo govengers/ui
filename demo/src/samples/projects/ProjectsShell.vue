@@ -21,6 +21,7 @@ import { provideDirectory } from './directory'
 import { marks } from './marks'
 import { provideNewIssue } from './newIssue'
 import NewIssue from './NewIssue.vue'
+import { provideChoices } from './parts/choices'
 import type { Shown, Tables } from './model'
 import { finishAntenna } from './server/colleagues'
 import { calls, live } from './world'
@@ -31,7 +32,9 @@ const route = useRoute()
 const router = useRouter()
 const { look, theme, shortcutsOpen, engine } = useSample<Tables, Shown>()
 
-const { me, projects } = provideDirectory()
+const directory = provideDirectory()
+const { me, projects } = directory
+provideChoices(directory)
 const today = useLive(live.today)
 const counts = useLive(live.issueCounts)
 const cycle = computed(() => counts.data.value?.cycles.current ?? undefined)

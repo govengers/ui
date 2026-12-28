@@ -1,0 +1,65 @@
+// The letters of an issue, the same on a card and on a row: S, A, P, E and Y change the one that has
+// the focus, or all that are ticked; J and K go on to the next one while none is open.
+import { inject, watch, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { controlsIn } from '../../../../../ui/focus'
+import { useShortcuts, type Shortcut } from '../../../../../ui/shortcuts'
+import type { Issue } from '../model'
+import { letters, type LetterField, type PlanField } from '../parts/choices'
+import { quickPick } from './QuickPick.vue'
+import { useIssuesView } from './view'
+
+/** The words of each field, by the key of their message. */
+export const fieldWords: Record<PlanField, string> = { status: 'status', assignee: 'person', reviewer: 'reviewer', priority: 'priority', estimate: 'days', due: 'due', cycle: 'cycle', project: 'project', labels: 'labels' }
+
+export interface IssueKeys {
+  find: (id: string) => Issue | undefined
+  /** The ticked ones: a letter means all of them. */
+  ticked?: (() => readonly string[]) | undefined
+  /** Keys only one of the two has; `focused` is the issue they are about. */
+  more?: ((focused: () => string | undefined) => Shortcut[]) | undefined
+}
+
+export function useIssueKeys(root: Readonly<Ref<HTMLElement | null>>, { find, ticked, more }: IssueKeys) {
+  const { t } = useI18n()
+  const view = useIssuesView()
+  const pick = inject(quickPick, undefined)
+
+  const elementOf = (id: string): HTMLElement | null => root.value?.querySelector<HTMLElement>(`[data-board-card="${CSS.escape(id)}"], [data-key="${CSS.escape(id)}"]`) ?? null
+  /** The issue whose card or row has the focus; else the one that is open. */
+  function focused(): string | undefined {
+    const at = document.activeElement?.closest<HTMLElement>('[data-board-card], [data-key]')
+    return (at && root.value?.contains(at) ? at.dataset['boardCard'] ?? at.dataset['key'] : undefined) ?? view.open ?? undefined
+  }
+  function ask(field: PlanField, id = focused()): void {
+    const many = ticked?.() ?? []
+    const issues = (id !== undefined && !many.includes(id) ? [id] : many).flatMap((each) => find(each) ?? [])
+    const element = id === undefined ? root.value : elementOf(id)
+    if (issues.length > 0 && element) pick?.(field, issues, element)
+  }
+  function step(by: 1 | -1): void {
+    const id = focused()
+    const at = id === undefined ? -1 : view.ids.indexOf(id)
+    const next = view.ids[at < 0 ? 0 : Math.max(0, Math.min(at + by, view.ids.length - 1))]
+    if (next !== undefined) goTo(next)
+  }
+  function goTo(id: string): void {
+    const element = elementOf(id)
+    const target = element?.querySelector<HTMLElement>('[data-board-open], [data-stop]') ?? (element && controlsIn(element)[0])
+    target?.focus()
+    element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  // Whoever went on with J in the open issue goes on from there when it closes, not from the one they came from.
+  watch(() => view.open, (now, before) => {
+    const at = document.activeElement
+    if (now === null && before !== null && (at === document.body || root.value?.contains(at))) goTo(before)
+  }, { flush: 'post' })
+
+  useShortcuts(() => t('projects.nav.issues'), () => [
+    ...(Object.keys(letters) as LetterField[]).map((field): Shortcut => ({ keys: letters[field], label: t(`projects.fields.${fieldWords[field]}`), run: () => ask(field) })),
+    { keys: 'j', label: t('projects.board.next'), run: () => step(1), when: view.open === null, repeat: true },
+    { keys: 'k', label: t('projects.board.previous'), run: () => step(-1), when: view.open === null, repeat: true },
+    ...(more?.(focused) ?? []),
+  ])
+  return { ask }
+}

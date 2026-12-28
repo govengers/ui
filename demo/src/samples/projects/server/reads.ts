@@ -1,7 +1,6 @@
 // What the server works out, so that no view adds up by itself. Each read runs again after every
 // change, on every screen that shows it.
-import { parseFilter, Refusal } from '../../../fake/query'
-import { fieldsOf, worldOf } from '../../../fake/world'
+import { worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
 import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
 import { reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
@@ -11,7 +10,6 @@ import { reportFlow, type FlowReport } from '../rules/pace'
 import { teamLed } from '../rules/people'
 import { conflictsIn, type Conflict } from '../rules/push'
 import { requestsFor, type Request } from '../rules/today'
-import { issueFields } from './tables'
 import { today, type Context } from './change'
 import { consequences, type ProposalRead } from './dates'
 import { isMet } from './plan'
@@ -56,7 +54,23 @@ export interface CyclePage {
 }
 export type IssueTab = 'current' | 'next' | 'backlog' | 'triage' | 'open'
 export interface IssueCounts { current: number; next: number; backlog: number; triage: number; open: number; /** The numbers of the running cycle and the one after. */ cycles: { current: number | null; next: number | null } }
-export interface IssueGroup { key: string | null; count: number; days: number }
+/** What leads the page of issues: the one that most others wait for, and what each tab is opened to find out. */
+export interface IssueLead {
+  /** Of the running cycle; null when nothing waits. */
+  stuck: { id: string; holds: number } | null
+  /** Days that still fit into the next cycle, negative when it has too many; null without one. */
+  room: number | null
+  /** Days of work that is in no cycle. */
+  backlog: number
+  /** Days of all open work. */
+  open: number
+}
+/** What stands beside a cycle and a person where one is chosen: how much is planned, and how much fits. */
+export interface RoomRead {
+  cycles: { number: number; state: Cycle['state']; end: Day; days: number; capacity: number }[]
+  /** By person and week: the days they have left, negative when they have too many; null while they are away. */
+  people: Record<string, Record<Day, number | null>>
+}
 export interface PlanRead { projects: (ShownProject & { phases: Phase[]; gates: (Omit<Gate, 'needs'> & { needs: (Gate['needs'][number] & { met: boolean })[]; ready: boolean })[] })[]; conflicts: Conflict[] }
 
 /** Begun first, then what may be started, by priority; what waits for others or for a review comes last. */
@@ -100,19 +114,29 @@ export const reads = {
       backlog: count((issue) => issue.status === 'backlog'), triage: count((issue) => issue.status === 'triage'), open: count(isOpen), cycles: { current, next },
     }
   }),
-  /** Count and days per value of a field, under a filter of `live.issues` written as JSON. */
-  issueGroups: read((context, { by, filter }: { by: string; filter?: string }): IssueGroup[] => {
-    if (!['status', 'assignee', 'project', 'cycle', 'priority', 'team'].includes(by)) throw new Refusal('invalid_request', { by: 'is not a field to group by' })
-    const fits = parseFilter(fieldsOf(issueFields), filter === undefined ? undefined : JSON.parse(filter), context.clock.now())
-    const groups = new Map<string | null, Issue[]>()
-    for (const issue of context.rows('issues').filter(fits)) {
-      const value = issue[by as 'status']
-      const key = value === null ? null : String(value)
-      groups.set(key, [...(groups.get(key) ?? []), issue])
+  issueLead: read((context): IssueLead => {
+    const { cycles } = context.tables
+    const current = cycles.find((cycle) => cycle.state === 'current')
+    const next = cycles.find((cycle) => cycle.state === 'next')
+    const open = context.rows('issues').filter(isOpen)
+    const [most] = open.filter((issue) => issue.cycle !== null && issue.cycle === current?.number && issue.holdsUp.length > 0).sort((left, right) => right.holdsUp.length - left.holdsUp.length)
+    const planned = next === undefined ? undefined : report(context, next)
+    return {
+      stuck: most === undefined ? null : { id: most.id, holds: most.holdsUp.length },
+      room: planned === undefined ? null : planned.capacity - planned.scope,
+      backlog: daysOf(open.filter((issue) => issue.status === 'backlog')), open: daysOf(open),
     }
-    return [...groups].map(([key, issues]) => ({ key, count: issues.length, days: daysOf(issues) }))
   }),
-
+  room: read((context): RoomRead => {
+    const load = workload({ issues: context.rows('issues'), people: context.tables.people, weeks: weeksAhead(context) })
+    return {
+      cycles: context.tables.cycles.filter((cycle) => cycle.state !== 'done').map((cycle) => {
+        const { number, state, end, scope, capacity } = report(context, cycle)
+        return { number, state, end, days: scope, capacity }
+      }),
+      people: Object.fromEntries(load.rows.map(({ person, cells }) => [person.id, Object.fromEntries(cells.map(({ week, days, free }) => [week, free === 0 ? null : free - days]))])),
+    }
+  }),
   /** One cycle, the running one without a number; `team` for the figures of one team. */
   cycle: read((context, { number, team }: { number?: string | undefined; team?: string | undefined }): CycleReport => report(context, cycleOf(context, number), teamOf(team))),
   cyclePage: read((context, { number, team: given }: { number?: string | undefined; team?: string | undefined }): CyclePage => {

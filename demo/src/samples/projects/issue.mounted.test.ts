@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
-import type { Issue, Shown, Tables } from './model'
+import type { Shown, Tables } from './model'
 
 type Open = OpenSample<Tables, Shown>
 const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
@@ -17,54 +17,57 @@ async function press(element: HTMLElement | null | undefined): Promise<void> {
   element!.click()
   await settle(10)
 }
-async function choose(root: ParentNode, name: keyof Issue, value: string, event = 'change'): Promise<void> {
-  const field = root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
-  field.value = value
-  field.dispatchEvent(new Event(event, { bubbles: true }))
+const field = (root: ParentNode, name: string): HTMLElement => root.querySelector<HTMLElement>(`.side [name="${name}"]`)!
+const valueOf = (root: ParentNode, name: string): string => field(root, name).getAttribute('aria-label')!.split(': ')[1]!
+/** Opens the list of a field and takes the row with these words. */
+async function choose(root: ParentNode, name: string, words: string): Promise<void> {
+  await press(field(root, name))
+  await press([...document.querySelectorAll<HTMLElement>('[role="option"]')].find((row) => said(row).includes(words)))
+}
+async function type(element: HTMLInputElement | HTMLTextAreaElement, text: string): Promise<void> {
+  element.value = text
+  element.dispatchEvent(new Event('input', { bubbles: true }))
   await settle(10)
 }
-const valueOf = (root: ParentNode, name: string): string => root.querySelector<HTMLSelectElement>(`[name="${name}"]`)!.value
 
 describe('the page of an issue', () => {
-  test('says what it is, what was said, what it waits for and that it takes long', async () => {
+  test('says what it is, where it stands, what was said and what it waits for', async () => {
     const { root } = await open('/issues/FW-214')
     expect(said(root.querySelector('main h1'))).toBe('Radio drops off the mesh after a brown-out')
-    expect([valueOf(root, 'status'), valueOf(root, 'assignee'), valueOf(root, 'estimate'), valueOf(root, 'due')]).toEqual(['doing', 'tomasz', '3', '02/11/2027'])
+    expect(said(root.querySelector('main header'))).toContain('In progress for 10 days, waits for HW-88')
+    expect(['status', 'assignee', 'estimate', 'due', 'cycle', 'labels'].map((name) => valueOf(root, name))).toEqual(['In progress', 'Tomasz Wieczorek', '3 days', 'Tomorrow', 'Cycle 29', 'radio, bug'])
     expect([...root.querySelectorAll('.links li p')].map(said)).toEqual(['HW-88 Rework the antenna match on board rev CMatteo, due today', 'FW-221 Freeze the radio parameter tableTomasz, due Friday'])
-    expect(said(root.querySelector('.late'))).toBe('In progress for 10 days. 85 of 100 issues are done within 5 days.')
+    expect(said(root.querySelector('.late'))).toStartWith('10 days already, while 85 of 100 issues are done within 5 days.')
     expect(said(root.querySelector('.history'))).toContain('Reproduced on 3 of 5 boards')
   })
 
   test('changes a value where it stands, and takes it back', async () => {
     const app = await open('/issues/FW-217')
-    await choose(app.root, 'assignee', 'jonas')
+    await choose(app.root, 'assignee', 'Jonas')
     expect(stored(app, 'FW-217').assignee).toBe('jonas')
-    app.root.querySelector<HTMLInputElement>('[name="estimate"]')!.focus()
-    await choose(app.root, 'estimate', '2.5', 'input')
-    app.root.querySelector<HTMLInputElement>('[name="estimate"]')!.blur()
-    await settle(10)
-    expect(stored(app, 'FW-217').estimate).toBe(2.5)
+    await choose(app.root, 'estimate', '2 days')
+    expect([stored(app, 'FW-217').estimate, valueOf(app.root, 'estimate')]).toEqual([2, '2 days'])
     // The toast before it is on its way out.
     await press([...document.querySelectorAll('button')].filter((each) => said(each) === 'Undo').at(-1))
-    expect([stored(app, 'FW-217').estimate, valueOf(app.root, 'estimate')]).toEqual([1, '1'])
+    expect([stored(app, 'FW-217').estimate, valueOf(app.root, 'estimate')]).toEqual([1, '1 day'])
   })
 
   test('puts the old value back when the server refuses, and says why', async () => {
     const app = await open('/issues/FW-214')
-    await choose(app.root, 'status', 'done')
+    await choose(app.root, 'status', 'Done')
     expect(stored(app, 'FW-214').status).toBe('doing')
-    expect(valueOf(app.root, 'status')).toBe('doing')
+    expect(valueOf(app.root, 'status')).toBe('In progress')
     expect(said(document.body)).toContain('FW-214 waits for HW-88. Finish that first or remove the link.')
   })
 
-  test('sends only the field that was edited', async () => {
+  test('sends only the field that was edited, and a press on the title opens it', async () => {
     const app = await open('/issues/FW-217')
-    await press(button('Edit', app.root))
+    await press(app.root.querySelector<HTMLElement>('main h1 button'))
     // A colleague changes the title meanwhile.
     app.engine.context.update('issues', 'FW-217', { title: 'Frost protection without a schedule' })
     await settle(10)
     expect(app.root.querySelector<HTMLInputElement>('.edit [name="title"]')!.value).toBe('Frost protection without a schedule')
-    await choose(app.root, 'text', 'Shorter.', 'input')
+    await type(app.root.querySelector<HTMLTextAreaElement>('.edit [name="text"]')!, 'Shorter.')
     app.root.querySelector<HTMLFormElement>('form.edit')!.requestSubmit()
     await settle(10)
     expect(stored(app, 'FW-217')).toMatchObject({ title: 'Frost protection without a schedule', text: 'Shorter.' })
@@ -74,24 +77,35 @@ describe('the page of an issue', () => {
   test('approves for the reviewer, and asks for the word when something is missing', async () => {
     const app = await open('/issues/FW-209')
     await press(button('Ask for changes', app.root))
-    expect(said(app.root.querySelector('.comment'))).toContain('Say what is missing, Leyla gets it with the issue.')
-    expect(document.activeElement).toBe(app.root.querySelector('.comment textarea'))
+    expect(said(app.root.querySelector('.missing'))).toBe('Say what is missing, Leyla gets it with the issue.')
+    expect(document.activeElement).toBe(app.root.querySelector('textarea[name="text"]'))
     await press(button('Approve', app.root))
     expect(stored(app, 'FW-209').status).toBe('done')
-    expect(valueOf(app.root, 'status')).toBe('done')
+    expect(valueOf(app.root, 'status')).toBe('Done')
     expect(button('Reopen', app.root)).toBeTruthy()
+  })
+
+  test('takes a report in, and declines one with a word', async () => {
+    const app = await open('/issues/FW-228')
+    await press(button('Decline', app.root))
+    expect(stored(app, 'FW-228').status).toBe('triage')
+    await type(app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!, 'The dimmer is broken, not the display.')
+    await press(button('Decline', app.root))
+    expect(stored(app, 'FW-228').status).toBe('cancelled')
+    expect(said([...app.root.querySelectorAll('.history [data-entry]')].at(-1))).toBeTruthy()
+    await press(button('Undo'))
+    await press(button('Take it in', app.root))
+    expect(stored(app, 'FW-228').status).toBe('backlog')
   })
 
   test('a comment answers the question and takes it off Today', async () => {
     const app = await open('/issues/FW-214')
-    const field = app.root.querySelector<HTMLTextAreaElement>('.comment textarea')!
-    expect(field.placeholder).toBe('Answer Tomasz')
-    field.value = 'Yes, for the pilot.'
-    field.dispatchEvent(new Event('input', { bubbles: true }))
-    await settle()
-    await press(button('Send', app.root))
+    const word = app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
+    expect(word.placeholder).toBe('Answer Tomasz')
+    await type(word, 'Yes, for the pilot.')
+    await press(app.root.querySelector<HTMLElement>('[data-action="addComment"]'))
     expect(said([...app.root.querySelectorAll('.history [data-entry]')].at(-1))).toContain('Yes, for the pilot.')
-    expect([field.value, field.placeholder]).toEqual(['', 'Write a comment'])
+    expect([word.value, word.placeholder]).toEqual(['', 'Write a comment'])
     expect(said(app.root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))).toBe('3')
   })
 
@@ -99,13 +113,13 @@ describe('the page of an issue', () => {
     const app = await open('/issues/FW-214')
     const link = async (words: string): Promise<void> => {
       await press(button('Add an issue it waits for', app.root))
-      const field = app.root.querySelector<HTMLInputElement>('[name="blockedBy"]')!
-      expect(document.activeElement).toBe(field)
-      field.value = words
-      field.dispatchEvent(new Event('input', { bubbles: true }))
+      const box = app.root.querySelector<HTMLInputElement>('[name="blockedBy"]')!
+      expect(document.activeElement).toBe(box)
+      box.value = words
+      box.dispatchEvent(new Event('input', { bubbles: true }))
       await new Promise((resolve) => setTimeout(resolve, 200)) // the search waits for the last letter
       await settle(10)
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
       await settle(10)
     }
     await link('Freeze the radio')
@@ -127,14 +141,13 @@ describe('the page of an issue', () => {
     expect(button('Undo')).toBeUndefined()
   })
 
-  test('deletes after a question, goes back and can be undone', async () => {
+  test('deletes at once, goes back and can be undone', async () => {
     const app = await open('/issues/FW-217')
     const before = structuredClone(app.engine.store.tables.issues)
     await press(button('Actions', app.root))
     await press(button('Delete issue'))
-    await press([...document.querySelectorAll<HTMLElement>('dialog[open] button')].find((each) => said(each) === 'Delete issue'))
     expect(stored(app, 'FW-217')).toBeUndefined()
-    expect(app.router.currentRoute.value.path).toBe('/')
+    expect(app.router.currentRoute.value.path).toBe('/issues')
     await press(button('Undo'))
     expect(app.engine.store.tables.issues).toEqual(before)
   })

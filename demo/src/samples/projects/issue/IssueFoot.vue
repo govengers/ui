@@ -1,0 +1,29 @@
+<script setup lang="ts">
+// The foot of the pane: the next step of the issue, a second answer where there is one, and what is
+// rarely done in a menu. The page of the issue has the same in its head.
+import { computed } from 'vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import Menu from '../../../../../ui/Menu/Menu.vue'
+import type { PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
+import type { Issue } from '../model'
+import { useIssueActions } from './actions'
+import { useTalk } from './talk'
+
+const props = defineProps<{ issue: Issue }>()
+const emit = defineEmits<{ deleted: [] }>()
+const { actions } = useIssueActions(() => props.issue, useTalk(), () => emit('deleted'))
+
+const isRare = ({ action, danger }: PageAction): boolean => action === undefined || danger === true
+const rare = computed(() => actions.value.filter(isRare).map(({ label, icon, danger, action, run }) => ({ label, icon, danger, action, run })))
+/** The next step stands first, so that it keeps its place whatever comes beside it. */
+const answers = computed(() => actions.value.filter((action) => !isRare(action)).sort((left, right) => Number(right.primary ?? false) - Number(left.primary ?? false)))
+</script>
+
+<template>
+  <Button v-for="{ label, action, primary, run } in answers" :key="label" :variant="primary ? 'primary' : 'secondary'" :data-action="action" @click="run?.()">{{ label }}</Button>
+  <Menu v-if="rare.length > 0" class="rare" :items="rare" />
+</template>
+
+<style scoped>
+.rare { margin-inline-start: auto; }
+</style>

@@ -99,8 +99,19 @@ describe('cycle 29', () => {
 
 test('the tabs of Issues count 41, 17, 6, 3 and 45', () => {
   expect(read('issueCounts')).toEqual({ current: 41, next: 17, backlog: 6, triage: 3, open: 45, cycles: { current: 29, next: 30 } })
-  const groups = read('issueGroups', { by: 'status', filter: JSON.stringify({ where: { field: 'cycle', op: 'eq', value: 29 } }) })
-  expect(groups.find(({ key }) => key === 'review')).toEqual({ key: 'review', count: 4, days: 7 })
+})
+
+test('what leads each tab of Issues: the one others wait for, 33 days of room, 16 days in no cycle', () => {
+  expect(read('issueLead')).toMatchObject({ stuck: { id: 'HW-88', holds: 2 }, room: 33, backlog: 16, open: 82 })
+})
+test('an issue stands out when it waits, is waited for, is due or takes longer than 85 of 100 did', () => {
+  const signs = Object.fromEntries(engine.context.rows('issues').filter((issue) => issue.signs.length > 0 && issue.cycle === 29).map((issue) => [issue.id, issue.signs]))
+  expect(signs).toEqual({ 'FW-214': ['waits', 'holds', 'long'], 'FW-221': ['waits'], 'HW-88': ['holds', 'long', 'due'], 'HW-91': ['waits', 'holds'], 'APP-131': ['long'] })
+})
+test('whoever is chosen for an issue is shown with the days they have left that week', () => {
+  const { cycles, people } = read('room')
+  expect(cycles.map(({ number, days, capacity }) => [number, days, capacity])).toEqual([[29, 70, expect.any(Number)], [30, 34, 67]])
+  expect([people['tomasz']!['2027-02-08'], people['jonas']!['2027-02-08'], people['leyla']![issues.find(({ id }) => id === 'FW-223')!.week!]]).toEqual([-2, 2, null])
 })
 
 describe('today', () => {

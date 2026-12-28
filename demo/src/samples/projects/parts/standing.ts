@@ -1,0 +1,55 @@
+// What somebody has to know about an issue before they open it: what it waits for, who waits for it,
+// who looks at it, that it takes longer than usual. Most say nothing, and that is why the others are
+// seen. The card, the row and the page of an issue say it in the same words.
+import { useI18n } from 'vue-i18n'
+import type { IconName } from '../../../../../ui/Icon/icons'
+import { useDirectory } from '../directory'
+import type { Issue } from '../model'
+import { useWords } from '../words'
+
+export interface Standing { icon: IconName; text: string; /** Something holds it up; without it it is only said. */ tone?: 'warning' }
+
+export function useStanding() {
+  const { t, locale } = useI18n()
+  const { me, firstNameOf } = useDirectory()
+  const words = useWords()
+  /** A number and its unit stay on one line, also as a headline. */
+  const span = (count: number | null): string => words.days(count ?? 0).replace(' ', '\u00a0')
+  const and = (ids: readonly string[]): string => new Intl.ListFormat(locale.value).format(ids)
+  const say = (key: string, named: Record<string, unknown> = {}, count = 1): string => t(`projects.standing.${key}`, named, count)
+  const mine = ({ status, reviewer }: Issue): boolean => status === 'review' && reviewer !== null && reviewer === me.value?.id
+  const reviewed = (issue: Issue): string => (mine(issue) ? say('yours') : say('reviews', { name: firstNameOf(issue.reviewer) }))
+
+  /** One sentence for a card. */
+  function of(issue: Issue): Standing | undefined {
+    const { status, age, signs, waitsFor, holdsUp } = issue
+    const long = signs.includes('long')
+    const running = long && status === 'doing'
+    const days = span(age)
+    if (waitsFor.length > 0) return { icon: 'ban', tone: 'warning', text: say(running ? 'waitsLong' : 'waits', { days, others: and(waitsFor) }) }
+    if (holdsUp.length > 0) return { icon: running ? 'clock' : 'link', tone: 'warning', text: say(running ? 'holdsLong' : 'holds', { days, others: and(holdsUp) }, holdsUp.length) }
+    if (status === 'review') return long ? { icon: 'clock', tone: 'warning', text: say('reviewLong', { review: reviewed(issue), days }) } : { icon: 'eye', text: reviewed(issue) }
+    return long ? { icon: 'clock', tone: 'warning', text: say('long', { days }) } : undefined
+  }
+  return {
+    of,
+    /** The one thing that weighs most, for a row. */
+    shortOf(issue: Issue): Standing | undefined {
+      const { age, signs, waitsFor, holdsUp } = issue
+      if (waitsFor.length > 0) return { icon: 'ban', tone: 'warning', text: say('waits', { others: and(waitsFor) }) }
+      if (holdsUp.length > 0) return { icon: 'link', tone: 'warning', text: say('holdsShort', { n: holdsUp.length }, holdsUp.length) }
+      if (mine(issue)) return { icon: 'eye', text: say('yours') }
+      return signs.includes('long') ? { icon: 'clock', tone: 'warning', text: say('already', { days: span(age) }) } : undefined
+    },
+    /** Where it stands, for the page of the issue: always something. */
+    sentenceOf(issue: Issue): string {
+      const told = of(issue)
+      if (told !== undefined) return told.text
+      switch (issue.status) {
+        case 'doing': return issue.started === words.today.value ? say('begunToday') : say('long', { days: span(issue.age) })
+        case 'done': return say('done', { day: words.day(issue.finished!), days: span(issue.age) })
+        default: return say(issue.status)
+      }
+    },
+  }
+}

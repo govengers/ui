@@ -1,0 +1,43 @@
+<script setup lang="ts">
+// The headline of Issues: what each tab is opened to find out. In the running cycle that is the one
+// issue the others wait for, a press away; in the next one, how much still fits.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import type { IssueLead } from '../server/reads'
+import { useWords } from '../words'
+import { useIssuesView } from './view'
+
+const props = defineProps<{ lead: IssueLead; /** The number of the next cycle. */ next: number | null }>()
+const { t } = useI18n()
+const words = useWords()
+const view = useIssuesView()
+
+const says = computed(() => {
+  const { room, backlog, open } = props.lead
+  const reports = view.counts?.triage ?? 0
+  switch (view.tab) {
+    case 'current': return t('projects.board.clear')
+    case 'next': return room === null ? t('projects.nav.issues') : room === 0 ? t('projects.board.roomNone', { number: props.next }) : t(room > 0 ? 'projects.board.room' : 'projects.board.roomOver', { days: words.days(Math.abs(room)), number: props.next })
+    case 'backlog': return backlog === 0 ? t('projects.board.backlogNone') : t('projects.board.backlog', { days: words.days(backlog) })
+    case 'triage': return reports === 0 ? t('projects.board.reportedNone') : t('projects.board.reported', { number: inWords(reports) }, reports)
+    case 'open': return open === 0 ? t('projects.board.openNone') : t('projects.board.open', { days: words.days(open) })
+  }
+  return ''
+})
+/** "Three" at the start of a sentence, a figure from ten on. */
+const inWords = (count: number): string => (count < 10 ? t(`projects.numbers.${count}`) : String(count))
+const holds = computed(() => (view.tab === 'current' ? props.lead.stuck : null))
+</script>
+
+<template>
+  <i18n-t v-if="holds" keypath="projects.board.stuck" :plural="holds.holds" scope="global">
+    <template #number>{{ inWords(holds.holds) }}</template>
+    <template #id><RouterLink class="id" :to="view.to(holds.id)">{{ holds.id }}</RouterLink></template>
+  </i18n-t>
+  <template v-else>{{ says }}</template>
+</template>
+
+<style scoped>
+.id { color: inherit; white-space: nowrap; }
+</style>

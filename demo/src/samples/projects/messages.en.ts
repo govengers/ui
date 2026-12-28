@@ -35,7 +35,34 @@ export const en = {
 
   fields: {
     title: 'Title', team: 'Team', project: 'Project', person: 'Person', days: 'Days', cycle: 'Cycle', priority: 'Priority', status: 'Status', due: 'Due', text: 'Description', reviewer: 'Reviewer',
-    noProject: 'No project', nobody: 'Nobody', noCycle: 'Backlog',
+    noProject: 'No project', nobody: 'Nobody', noCycle: 'Backlog', noDue: 'No due date', noDays: 'No estimate', noLabels: 'No labels', labels: 'Labels', issue: 'Issue', id: 'Number', age: 'Begun',
+  },
+  // Beside the options where one field of an issue is chosen.
+  choose: {
+    of: '{field} of {id}', free: '{days} free', full: 'nothing free', over: '{days} too many', away: 'away', onlyTeam: 'Takes only issues of {team}',
+    planned: 'Planned in {cycle}', fill: '{days} of {all}', fillWith: '{days} of {all}, {then} with this', otherDay: 'Another day', daysWrong: 'Half days up to 20, like 1.5.',
+    dueOn: 'Due {day}', reviewBy: 'Review by {name}',
+  },
+  // Where an issue stands, on its card, in its row and on its page.
+  standing: {
+    waits: 'Waits for {others}', waitsLong: 'In progress for {days}, waits for {others}', holds: '{others} waits for it | {others} waits for it | {others} wait for it',
+    holdsShort: '{n} wait for it | {n} waits for it | {n} wait for it',
+    holdsLong: 'In progress for {days}, {others} waits for it | In progress for {days}, {others} waits for it | In progress for {days}, {others} wait for it',
+    long: 'In progress for {days}', already: '{days} already', yours: 'Waits for your review', reviews: '{name} reviews it', reviewLong: '{review}, begun {days} ago',
+    triage: 'Nobody has taken it in yet', backlog: 'In no cycle yet', todo: 'Ready to begin', begunToday: 'Begun today', done: 'Done {day}, after {days}', cancelled: 'Declined',
+  },
+  // The page of issues, as a board and as a list.
+  board: {
+    stuck: 'One issue waits for {id} | One issue waits for {id} | {number} issues wait for {id}', clear: 'Nothing is stuck', room: '{days} still fit into cycle {number}', roomOver: 'Cycle {number} has {days} too many', roomNone: 'Cycle {number} is full',
+    backlog: '{days} of work are in no cycle', backlogNone: 'All work is in a cycle', reported: '{number} reports wait to be taken in | {number} report waits to be taken in | {number} reports wait to be taken in', reportedNone: 'Every report is answered', open: '{days} of work are open', openNone: 'Nothing is open',
+    tabs: 'Which issues', cycle: 'Cycle {number}', backlogTab: 'Backlog', triage: 'Triage', all: 'All open', layout: 'View', board: 'Board', list: 'List', label: 'Issues by status',
+    search: 'Search issues', noun: 'issues | issue | issues', attention: 'Stands out', waits: 'Waits for others', holds: 'Others wait for it', long: 'Takes longer than usual', due: 'Due today or before',
+    dueFact: 'Due {day}', none: { todo: 'Nothing left to start.', doing: 'Nobody works on anything.', review: 'Nothing in review.', done: 'Nothing is done yet.' },
+    empty: { cycle: 'Cycle {number} has no issues yet', backlog: 'The backlog is empty', triage: 'No report waits', open: 'Nothing is open' },
+    emptyText: { cycle: 'Move some over from the backlog, or write a new one.', backlog: 'New reports arrive in Triage.', triage: 'What customers report stands here until somebody takes it in.', open: 'Write the first issue to begin.' },
+    toBacklog: 'Open the backlog', groupBy: 'Group by', byNone: 'Nothing', groupedBy: 'By {field}', ungrouped: 'Not grouped', selected: '{words}, {days}', more: 'More actions',
+    set: { cycle: 'Move to a cycle', status: 'Status', assignee: 'Person', priority: 'Priority' }, deleteMany: 'Delete {n} issues | Delete {n} issue | Delete {n} issues',
+    newIn: 'New issue in {group}', newTitle: 'Title of the new issue', openPage: 'Open the page of the issue', next: 'Next issue', previous: 'Previous issue', toList: 'Show as a list', toBoard: 'Show as a board', tick: 'Tick the issue',
   },
   newIssue: {
     title: 'New issue', create: 'Create issue', another: 'Create another', textHint: 'What is wrong or wanted, and how you know that it is done.', plan: 'Without a cycle it goes to the backlog.',
@@ -43,7 +70,7 @@ export const en = {
 
   // What the toast says after a command.
   did: {
-    created: '"{title}" is created', deleted: '{id} is deleted', changed: '{id} is changed', commented: 'Your comment is on {id}',
+    created: '"{title}" is created', deleted: '{id} is deleted', deletedMany: '{n} issues are deleted | {n} issue is deleted | {n} issues are deleted', changed: '{id} is changed', commented: 'Your comment is on {id}',
     status: '{id} is now "{to}"', inReview: '{id} is in review', done: '{id} is done', assigned: '{id} goes to {name}', unassigned: '{id} has nobody now',
     toCycle: '{id} moved to cycle {number}', toBacklog: '{id} moved to the backlog', estimated: '{id}: {days}', priority: '{id}: priority {to}', due: '{id} is due {day}', noDue: '{id} has no due date now',
     project: '{id} belongs to {name}', noProject: '{id} belongs to no project now', taskDone: 'Ticked: {text}', taskOpen: 'Open again: {text}',
@@ -98,13 +125,12 @@ export const en = {
     conflict: '"{phase}" would begin {days} too early.', moves: '{names} moves along. | {names} moves along. | {names} move along.', otherwise: 'Nothing else moves.',
   },
   issue: {
-    open: 'Open full page', done: '{done} of {all} done', noText: 'No description yet.', write: 'Write one', edit: 'Edit', save: 'Save', cancel: 'Cancel', plan: 'Plan',
-    textHint: 'Markdown. A line that begins with "- [ ]" becomes a box to tick.',
-    history: 'History', comment: 'Write a comment', commentSend: 'Send', commentMissing: 'Write something first.',
+    open: 'Open full page', done: '{done} of {all} done', rolled: 'moved from cycle {number}', noText: 'No description yet.', write: 'Write one', edit: 'Edit', save: 'Save', cancel: 'Cancel', plan: 'Plan',
+    history: 'History', comment: 'Write a comment',
     waitsFor: 'Waits for', waitsForNone: 'Nothing. It can go on.', holdsUp: 'Holds up', addLink: 'Add an issue it waits for', findIssue: 'Find an issue', removeLink: 'It no longer waits for {id}',
-    start: 'Start', review: 'Ask for review', approve: 'Approve', reopen: 'Reopen',
-    copyLink: 'Copy link', linkCopied: 'The link to {id} is copied', linkFailed: 'The browser did not let us copy the link', delete: 'Delete issue', deleteAsk: 'Delete {id}?', deleteText: '"{title}" goes with its history. You can take it back right afterwards.',
-    age: 'In progress for {days}. 85 of 100 issues are done within {most}.', gone: '{id} does not exist', goneText: 'It may have been deleted, or the link was cut off when it was copied.',
+    takeIn: 'Take it in', start: 'Start', review: 'Ask for review', approve: 'Approve', reopen: 'Reopen',
+    copyId: 'Copy the number', copyLink: 'Copy link', linkCopied: 'The link to {id} is copied', linkFailed: 'The browser did not let us copy the link', delete: 'Delete issue',
+    age: '{days} already, while 85 of 100 issues are done within {most}.', gone: '{id} does not exist', goneText: 'It may have been deleted, or the link was cut off when it was copied.',
   },
   cycle: {
     // The first line of the page, by where the cycle stands (rules/cycle.ts).

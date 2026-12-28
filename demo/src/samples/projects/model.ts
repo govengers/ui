@@ -89,6 +89,10 @@ export interface IssueRow {
   text: string | null
 }
 
+/** What somebody should look at: it waits for others, others wait for it, it takes longer than 85 of 100 did, it is due today or was before. */
+export const signs = ['waits', 'holds', 'long', 'due'] as const
+export type Sign = (typeof signs)[number]
+
 /** An issue as the reads show it. */
 export interface Issue extends IssueRow {
   assigneeName: string | null
@@ -100,6 +104,12 @@ export interface Issue extends IssueRow {
   blocked: boolean
   /** Working days since it was started, today or its last day included; null before. */
   age: number | null
+  /** Its place in the order of priorities, 0 for urgent: what a list sorts by. */
+  weight: number
+  /** Whether its cycle runs, comes next or is over; null in the backlog and in triage. */
+  cycleState: Cycle['state'] | null
+  /** Why it stands out; none for most, and none once it is done. */
+  signs: Sign[]
 }
 
 /** What an event says; the words are in messages.ts, so that it reads in every language. */

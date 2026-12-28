@@ -1,0 +1,174 @@
+<script setup lang="ts">
+// The same issues as a list, in groups with their days: for planning, where many are changed a little.
+// Every value is changed in its cell, by its letter, for all that are ticked, or by dragging rows into
+// another group. All of it goes through the same commands.
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLiveList } from '@/api/vue'
+import ColumnsPicker from '../../../../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
+import { useColumns, type ColumnOption } from '../../../../../ui/blocks/ColumnsPicker/columns'
+import { sortTerms } from '../../../../../ui/blocks/SearchTable/searchTable'
+import Button from '../../../../../ui/Button/Button.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Menu from '../../../../../ui/Menu/Menu.vue'
+import Table, { type TableColumn, type TableGroup, type TableKey } from '../../../../../ui/Table/Table.vue'
+import { useDrag } from '../../../../../ui/drag'
+import { useCommands, type IssuePatch } from '../commands'
+import type { Issue } from '../model'
+import IssuePicker from '../parts/IssuePicker.vue'
+import { useWords } from '../words'
+import { live } from '../world'
+import GroupBy from './GroupBy.vue'
+import { useGroups } from './groups'
+import IssuesBar from './IssuesBar.vue'
+import IssueSigns from './IssueSigns.vue'
+import { useIssueKeys } from './keys'
+import NewRow from './NewRow.vue'
+import { useIssuesView } from './view'
+
+const { t } = useI18n()
+const view = useIssuesView()
+const words = useWords()
+const { explain, updateIssue, bulkUpdateIssues, deleteIssues } = useCommands()
+
+/** What a head of the table is called at the server, where that is not the same. */
+const sorts: Partial<Record<string, string>> = { priority: 'weight', assignee: 'assigneeName', project: 'projectName' }
+const order = computed(() => [...(sortTerms(view.sort)?.map((term) => term.replace(/\w+/, (key) => sorts[key] ?? key)) ?? []), 'position'] as ('position')[])
+const list = useLiveList(live.issues, { filter: view.filter, sort: order.value, limit: 500 })
+watch(() => view.filter, (filter) => { list.filter.value = filter })
+watch(order, (sort) => { list.sort.value = sort })
+const issues = computed(() => list.items.value)
+const find = (id: string): Issue | undefined => issues.value.find((issue) => issue.id === id)
+const daysOf = (some: readonly Issue[]): string => words.days(some.reduce((sum, { estimate }) => sum + (estimate ?? 0), 0))
+
+const { groupOf, groups, patchOf } = useGroups(issues)
+const folded = ref<TableKey[]>([])
+// What is done is looked at seldom, so it begins folded.
+watch(() => view.by, (by) => { folded.value = by === 'status' ? ['done'] : [] }, { immediate: true })
+
+const columns = computed((): (TableColumn & ColumnOption)[] => [
+  { key: 'id', label: t('projects.fields.id'), figures: true, width: '6rem', phone: 'detail' },
+  { key: 'title', label: t('projects.fields.issue'), sortable: true, required: true, phone: 'title' },
+  { key: 'status', label: t('projects.fields.status'), width: '8.5rem', from: 60 },
+  { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '7rem', from: 48 },
+  { key: 'project', label: t('projects.fields.project'), sortable: true, width: '11rem', from: 68, hideOnPhone: true },
+  { key: 'assignee', label: t('projects.fields.person'), sortable: true, width: '11rem', phone: 'detail' },
+  { key: 'estimate', label: t('projects.fields.days'), sortable: 'desc', align: 'end', width: '5.5rem', phone: 'figure' },
+  { key: 'due', label: t('projects.fields.due'), sortable: true, figures: true, width: '7rem', from: view.asPage ? undefined : 54, phone: 'detail' },
+  { key: 'cycle', label: t('projects.fields.cycle'), sortable: true, width: '7rem', from: 74, hideOnPhone: true },
+  { key: 'labels', label: t('projects.fields.labels'), width: '9rem', optional: true, hideOnPhone: true },
+  { key: 'started', label: t('projects.fields.age'), sortable: true, figures: true, width: '7rem', optional: true, hideOnPhone: true },
+])
+/** What the groups or the tab say already is no column. */
+const choice = useColumns(() => columns.value.filter(({ key }) => key !== view.by && !(key === 'cycle' && view.tab !== 'open') && !(key === 'status' && !view.hasBoard && view.tab !== 'open')), { storageKey: 'lathwork.columns' })
+
+// ---- Ticked rows ----
+const selected = ref<TableKey[]>([])
+const ticked = computed(() => issues.value.filter(({ id }) => selected.value.includes(id)))
+// Whoever moves ten issues to the next cycle is done with them here.
+watch(issues, (now) => {
+  const here = new Set<TableKey>(now.map(({ id }) => id))
+  if (selected.value.some((id) => !here.has(id))) selected.value = selected.value.filter((id) => here.has(id))
+})
+const change = (some: readonly Issue[], patch: IssuePatch): Promise<unknown> => (some.length === 1 ? updateIssue(some[0]!, patch) : bulkUpdateIssues(some.map(({ id }) => id), patch))
+
+// ---- A new one in its group ----
+/** A row without an id holds the field for it. */
+const draft = ref<TableKey>()
+const rows = computed(() => (draft.value === undefined ? issues.value : [{ id: '', title: '' } as Issue, ...issues.value]))
+const groupFor = (issue: Issue): TableKey => (issue.id === '' ? draft.value! : groupOf(issue))
+function begin(group: TableGroup): void {
+  folded.value = folded.value.filter((key) => key !== group.key)
+  draft.value = group.key
+}
+
+// ---- Rows into another group ----
+const drag = useDrag<TableKey>({
+  ghost: 'label',
+  from: (id) => { const issue = view.by === 'none' ? undefined : find(id); return issue && groupOf(issue) },
+  at(x, y) {
+    const line = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-group], [data-key]')
+    if (!line || !root.value?.contains(line)) return undefined
+    const issue = find(line.dataset['key'] ?? '')
+    return issue ? groupOf(issue) : groups.value?.find(({ key }) => String(key) === line.dataset['group'])?.key
+  },
+  step: () => undefined,
+  drop: async ({ ids, spot }) => await change(ids.flatMap((id) => find(id) ?? []), patchOf(spot)) !== undefined,
+  along: (id) => (selected.value.includes(id) ? selected.value.map(String) : []),
+  name: ([id, ...others]) => (others.length === 0 ? id! : t('projects.issues', { n: others.length + 1 }, others.length + 1)),
+  where: (spot) => groups.value?.find(({ key }) => key === spot)?.label ?? '',
+})
+const over = computed(() => (drag.lift.value?.moved ? drag.lift.value.spot : undefined))
+const attrsOf = (issue: Issue): Record<string, unknown> => (issue.id === '' ? { class: 'draft' } : { ...drag.item(issue.id), class: over.value !== undefined && over.value === groupOf(issue) ? 'over' : undefined })
+
+const root = useTemplateRef<HTMLElement>('root')
+useIssueKeys(root, {
+  find, ticked: () => selected.value.map(String),
+  more: (focused) => [{ keys: 'x', label: t('projects.board.tick'), run: () => { const id = focused(); if (id !== undefined) selected.value = selected.value.includes(id) ? selected.value.filter((other) => other !== id) : [...selected.value, id] } }],
+})
+const shown = computed(() => (groups.value ?? [undefined]).flatMap((group) => (group === undefined ? issues.value : folded.value.includes(group.key) ? [] : issues.value.filter((issue) => groupOf(issue) === group.key))))
+watch(shown, (now) => { view.ids = now.map(({ id }) => id) }, { immediate: true })
+
+/** A press opens it beside the list; the arrow keys go from row to row, and take the open one along. */
+function go(id: TableKey | null | undefined): void {
+  if (id && (view.open !== null || !(window.event instanceof KeyboardEvent))) view.open = String(id)
+}
+async function removeTicked(): Promise<void> {
+  if (await deleteIssues(ticked.value) !== undefined) selected.value = []
+}
+const failed = computed(() => (list.error.value ? explain(list.error.value) : undefined))
+</script>
+
+<template>
+  <div ref="root" class="issues-list">
+    <Table v-model:sort="view.sort" v-model:selected="selected" v-model:folded="folded" class="table" density="compact" :caption="t('projects.nav.issues')" selectable :phone-bar="false" :height="view.asPage ? undefined : '100%'"
+      :columns="choice.shown.value" :rows="rows" row-key="id" :group-by="view.by === 'none' ? undefined : groupFor" :groups="groups" :loading="list.loading.value" :loading-rows="12" :error="failed" @retry="list.retry"
+      :row-to="(issue) => (issue.id === '' ? undefined : view.to(issue.id))" :row-attrs="attrsOf" :current="view.asPage ? undefined : view.open" @update:current="go">
+      <template #toolbar>
+        <IssuesBar :total="list.total.value" :order-by="choice.shown.value.map((column) => ({ ...column, sortable: Boolean(column.sortable) }))"><GroupBy /><ColumnsPicker :choice="choice" /></IssuesBar>
+      </template>
+      <template #selection="{ words: count }">{{ t('projects.board.selected', { words: count, days: daysOf(ticked) }) }}</template>
+      <template #bulk>
+        <IssuePicker v-for="field in (['cycle', 'status', 'assignee', 'priority'] as const)" :key="field" :field="field" :issues="ticked" :verb="t(`projects.board.set.${field}`)" />
+        <Menu :label="t('projects.board.more')" :items="[{ label: t('projects.board.deleteMany', { n: ticked.length }, ticked.length), icon: 'trash', danger: true, action: 'bulkDeleteIssues', run: () => void removeTicked() }]" />
+      </template>
+
+      <template #group="{ group }"><span class="group" :data-over="over === group.key || undefined">{{ group.label }}</span></template>
+      <template #total-estimate="{ rows: some }">{{ daysOf(some) }}</template>
+      <template #group-actions="{ group }">
+        <Button v-if="patchOf(group.key).status !== 'done'" size="sm" variant="ghost" :label="t('projects.board.newIn', { group: group.label })" @click="begin(group)"><template #icon><Icon name="plus" /></template></Button>
+      </template>
+
+      <template #cell-title="{ row }">
+        <NewRow v-if="row.id === ''" :given="view.by === 'none' ? {} : patchOf(draft!)" :first="issues.filter((issue) => groupOf(issue) === draft)[0]" @close="draft = undefined" />
+        <span v-else class="issue"><span class="title">{{ row.title }}</span><IssueSigns :issue="row" /></span>
+      </template>
+      <template v-for="field in (['status', 'priority', 'project', 'assignee', 'estimate', 'due', 'cycle', 'labels'] as const)" :key="field" #[`cell-${field}`]="{ row }">
+        <IssuePicker v-if="row.id !== '' && !(view.asPage && field === 'due' && row.due === null)" :field="field" :issues="[row]" named :alone="view.asPage" :quiet="field !== 'assignee'" :align="field === 'estimate' ? 'end' : 'start'" />
+      </template>
+      <template #cell-started="{ row }">{{ row.started ? words.day(row.started) : '' }}</template>
+
+      <template #empty>
+        <EmptyState v-if="view.narrowed" :query="view.search"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
+        <EmptyState v-else kind="first-use" :title="view.cycle === null ? t(`projects.board.empty.${view.tab}`) : t('projects.board.empty.cycle', { number: view.cycle })" :description="t(`projects.board.emptyText.${view.cycle === null ? view.tab : 'cycle'}`)">
+          <template v-if="view.cycle !== null" #action><Button variant="primary" @click="view.tab = 'backlog'">{{ t('projects.board.toBacklog') }}</Button></template>
+        </EmptyState>
+      </template>
+    </Table>
+    <drag.Words />
+  </div>
+</template>
+
+<style scoped>
+.issues-list { min-width: 0; min-height: 0; height: 100%; }
+.issue { display: flex; align-items: baseline; gap: var(--ui-space-3); }
+/* One line that gives way, as the Table's own texts do. */
+.title { display: -webkit-box; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+/* The group that would take the rows in the hand. */
+.issues-list :deep(:is(tr:has([data-over]), tr.over) > *) { background: var(--ui-selected); }
+@container (max-width: 34rem) {
+  .issue { display: grid; }
+  .title { display: block; min-width: 0; word-break: normal; text-wrap: pretty; }
+}
+</style>

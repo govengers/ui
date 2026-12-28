@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDate, formatDateTime, formatNumber, formatTime } from '../../../../ui/format'
 import { useNow } from '../../../../ui/now'
 import { countWorkdays, dateOf, dayOf, mondayOf, type Day } from './days'
-import { useDirectory } from './directory'
+import { useDirectory, type Directory } from './directory'
 import type { Change } from './model'
 
 export interface Words {
@@ -19,6 +19,8 @@ export interface Words {
   day(day: Day): string
   /** The same, where it begins a line. */
   Day(day: Day): string
+  /** Always the date: "Feb 12". */
+  date(day: Day): string
   /** "Mar 1 – 5". */
   span(start: Day, end: Day): string
   /** "08:05", "yesterday, 16:48", "Tuesday, 10:14", then "Feb 2, 15:41". */
@@ -43,10 +45,10 @@ export interface Words {
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
-export function useWords(): Words {
+/** `directory` is for the shell, which provides it and so finds none above itself. */
+export function useWords(directory: Directory = useDirectory()): Words {
   const { t, locale } = useI18n()
   const minute = useNow()
-  const directory = useDirectory()
   const today = computed(() => dayOf(minute.value))
   const intl = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => new Intl.DateTimeFormat(locale.value, options)
   const relative = (offset: number): string => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(offset, 'day')
@@ -61,7 +63,7 @@ export function useWords(): Words {
   }
   const status = (value: string): string => t(`projects.marks.${value}`)
   const cycle = (number: number | null): string => (number === null ? t('projects.change.noCycle') : t('projects.cycleNumber', { number }))
-  // The form is chosen by a whole number: half a day is "0.5 days".
+  /** The form is chosen by a whole number: half a day is "0.5 days". */
   const form = (count: number): number => (count === 1 ? 1 : 2)
   const days = (count: number): string => t('projects.days', { n: formatNumber(count, locale.value) }, form(count))
 
@@ -87,7 +89,7 @@ export function useWords(): Words {
   }
 
   return {
-    today, day, change, days,
+    today, day, change, days, date: short,
     ofDays: (count) => t('projects.ofDays', { n: formatNumber(count, locale.value) }, form(count)),
     unit: (count, of = false) => t(of ? 'projects.ofDaysAfter' : 'projects.daysAfter', form(count)),
     Day: (given) => capital(day(given)),

@@ -30,6 +30,8 @@ const ticked = (tasks: readonly { done: boolean }[]): number => tasks.filter(({ 
 <style scoped>
 .text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .text :deep(.ui-markdown) { max-width: var(--ui-measure); }
+/* All headings as high as that over the boxes: they are parts of one page. */
+.text :deep([data-rank]) { font-size: var(--ui-text-md); }
 /* A column is as wide as its longest word; the table scrolls. */
 .text :deep(:is(th, td)) { overflow-wrap: normal; }
 .tasks { display: grid; justify-items: start; gap: var(--ui-space-1); }

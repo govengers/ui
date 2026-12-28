@@ -1,7 +1,7 @@
 // How long issues take, and what is open for longer than that right now: the figures of Flow.
 import type { Day } from '../days'
-import type { Cycle, Issue, Team } from '../model'
-import { isRunning } from './issues'
+import type { Cycle, Issue, IssueRow, Team } from '../model'
+import { ageOf, isRunning } from './issues'
 
 export interface FlowReport {
   /** Finished issues it looks back on. */
@@ -25,6 +25,10 @@ export interface FlowReport {
 export const enough = 10
 
 const within = (ages: readonly number[], share: number): number | null => (ages.length < enough ? null : ages[Math.ceil(share * ages.length) - 1] ?? null)
+
+/** Within how many working days 85 of 100 finished issues were done; null while there are too few to say so. */
+export const usualDays = (issues: readonly IssueRow[], today: Day): number | null =>
+  within(issues.filter((issue) => issue.status === 'done' && issue.started !== null).map((issue) => ageOf(issue, today)!).sort((left, right) => left - right), 0.85)
 
 export function reportFlow(issues: readonly Issue[], cycles: readonly Pick<Cycle, 'state' | 'number' | 'start'>[], sums: (cycle: number) => { issues: number; scope: number; done: number }, team: Team | null = null): FlowReport {
   const mine = issues.filter((issue) => team === null || issue.team === team)

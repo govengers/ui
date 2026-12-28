@@ -1,47 +1,41 @@
 <script setup lang="ts">
-// Where the next word on an issue is written. An answer that needs one (`missing`) says so here.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+// Where the next word on an issue is written: `@` names a colleague, who finds the question on Today.
+// An answer that needs a word (talk.ts) says so here. What was begun stays with its issue.
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '../../../../../ui/Button/Button.vue'
-import Field from '../../../../../ui/Field/Field.vue'
-import Textarea from '../../../../../ui/Textarea/Textarea.vue'
+import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
+import type { ComposerTrigger } from '../../../../../ui/blocks/Composer/composer'
 import { useShortcuts } from '../../../../../ui/shortcuts'
-import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
-import type { Issue } from '../model'
+import { useDirectory } from '../directory'
+import { openQuestion } from '../rules/today'
+import type { IssueRecord } from '../server/reads'
+import { useTalk } from './talk'
 
-const props = defineProps<{ issue: Issue; /** "Answer Tomasz", when a question to the person is open. */ label: string }>()
-const word = defineModel<string>({ default: '' })
+const props = defineProps<{ record: IssueRecord }>()
 const { t } = useI18n()
+const talk = useTalk()
 const { addComment } = useCommands()
+const { people, me, firstNameOf } = useDirectory()
 
-const root = useTemplateRef<HTMLElement>('root')
-const field = useTemplateRef<InstanceType<typeof Textarea>>('field')
-const missing = ref('')
-watch(word, () => { missing.value = '' })
-const { submit, busy, error } = useSubmit(async () => {
-  await addComment(props.issue, word.value.trim(), { onFailure: 'throw' })
-  word.value = ''
-})
-const empty = computed(() => word.value.trim() === '')
-const send = (): void => { empty.value ? ask(t('projects.issue.commentMissing')) : void submit() }
-/** Puts the caret here and says what is missing. */
-function ask(what = ''): void {
-  field.value?.focus()
-  missing.value = what
-}
-defineExpose({ ask })
-useShortcuts(() => t('projects.nav.issue'), () => [{ keys: 'mod+enter', label: t('projects.issue.commentSend'), run: send, inFields: true }], { scope: root })
+const issue = computed(() => props.record.issue)
+const question = computed(() => (me.value ? openQuestion(props.record.entries, me.value) : undefined))
+const label = computed(() => (question.value ? t('projects.request.answer', { name: firstNameOf(question.value.by) }) : t('projects.issue.comment')))
+const triggers = computed((): ComposerTrigger[] => [{ sign: '@', label: t('projects.frame.people'), icon: 'at-sign', options: people.value.filter(({ id }) => id !== me.value?.id).map(({ id, name, role }) => ({ value: id, label: name, hint: role, insert: `@${firstNameOf(id)}` })) }])
+
+const field = useTemplateRef<InstanceType<typeof Composer>>('field')
+onMounted(() => { talk.field = field.value ?? undefined })
+onBeforeUnmount(() => { talk.field = undefined })
+watch(() => [talk.word, issue.value.id], () => { talk.missing = '' })
+useShortcuts(() => t('projects.nav.issue'), () => [{ keys: 'r', label: label.value, run: () => talk.ask() }])
 </script>
 
 <template>
-  <div ref="root" class="comment">
-    <Field :label="label" hide-label :error="missing || error || undefined"><Textarea ref="field" v-model="word" name="text" :rows="2" :placeholder="label" /></Field>
-    <Button data-action="addComment" :loading="busy" @click="send">{{ t('projects.issue.commentSend') }}</Button>
-  </div>
+  <Composer ref="field" v-model="talk.word" name="text" :label="label" action="addComment" :draft-key="`lathwork.${issue.id}`" :triggers="triggers" :send="({ text }) => addComment(issue, text, { onFailure: 'throw' })">
+    <template v-if="talk.missing" #above><p class="missing" role="alert">{{ talk.missing }}</p></template>
+  </Composer>
 </template>
 
 <style scoped>
-.comment { display: grid; justify-items: start; gap: var(--ui-space-3); }
-.comment > :first-child { width: 100%; }
+.missing { margin-block-end: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>

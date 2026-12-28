@@ -153,8 +153,8 @@ test('every call can be taken back, and all of them together lead to the first m
     ['approveReview', 'FW-209', {}], ['decideProposal', 'p1', { accept: true }], ['acceptIssue', 'FW-228', { assignee: 'jonas', estimate: 1, cycle: 30, priority: 'high' }], ['addComment', 'FW-214', { text: 'Yes.' }],
     ['requestChanges', 'FW-206', { text: 'Not yet.' }], ['declineIssue', 'HW-97', { reason: 'Known.' }], ['createIssue', undefined, { title: 'New', team: 'FW', cycle: 29 }], ['updateIssue', 'FW-229', { title: 'Newer', labels: ['bug'], due: '2027-02-12' }],
     ['moveIssue', 'FW-214', { status: 'review', position: 12.5 }], ['toggleTask', 'FW-214', { index: 0 }], ['bulkUpdateIssues', undefined, { ids: ['FW-219', 'APP-138'], cycle: 30 }], ['planIssue', 'FW-223', { person: 'jonas', week: '2027-02-15' }],
-    ['applyPlan', undefined, { moves: [{ issue: 'APP-139', person: 'priya', week: '2027-02-15' }] }], ['deleteIssue', 'HW-88'], ['movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' }], ['linkPhases', 'ap-store', { after: 'pi-build' }],
-    ['postUpdate', 'cert', { health: 'offTrack', text: 'The pre-scan runs into the lab.' }], ['updateIssue', 'FW-217', { status: 'done' }], ['closeCycle', '29', { backlog: ['HW-90'] }], ['markNotificationRead', 'n1'], ['markAllNotificationsRead', undefined],
+    ['applyPlan', undefined, { moves: [{ issue: 'APP-139', person: 'priya', week: '2027-02-15' }] }], ['deleteIssue', 'HW-88'], ['bulkDeleteIssues', undefined, { ids: ['FW-219', 'HW-90'] }], ['movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' }], ['linkPhases', 'ap-store', { after: 'pi-build' }],
+    ['postUpdate', 'cert', { health: 'offTrack', text: 'The pre-scan runs into the lab.' }], ['updateIssue', 'FW-217', { status: 'done' }], ['closeCycle', '29', { backlog: ['HW-91'] }], ['markNotificationRead', 'n1'], ['markAllNotificationsRead', undefined],
   ]
   const tokens: string[] = []
   for (const [name, id, body] of steps) {

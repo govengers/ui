@@ -17,7 +17,8 @@ import { calls } from './world'
 
 type Named = Pick<Issue, 'id' | 'title'>
 export type IssuePatch = Partial<Pick<IssueRow, 'title' | 'text' | 'project' | 'status' | 'assignee' | 'estimate' | 'priority' | 'cycle' | 'week' | 'labels' | 'blockedBy' | 'due' | 'reviewer'>>
-export type NewIssue = Pick<IssueRow, 'title' | 'team'> & IssuePatch
+/** `position`: its place in a column of the board; without it, below all others. */
+export type NewIssue = Pick<IssueRow, 'title' | 'team'> & Partial<Pick<IssueRow, 'position'>> & IssuePatch
 export interface Options { onFailure?: 'toast' | 'throw' | undefined }
 
 /** The refusal of a rule (server/refuse.ts) as a sentence; `fields` are left out, for they are no fields of a form. */
@@ -48,11 +49,11 @@ export function useCommands() {
     return reason !== undefined && te(`projects.refused.${reason}`, 'en') ? new Refused(t(`projects.refused.${reason}`, { ...(failure as ApiError).fields }), (failure as ApiError).status, (failure as ApiError).code) : failure
   }
   /** Sends it with its way back; the answer, or undefined when it was refused and the toast has said why. */
-  async function run<Parameters extends object, Given, Answer extends Undo>(text: string, target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, { onFailure }: Options = {}): Promise<Answer | undefined> {
+  async function run<Parameters extends object, Given, Answer extends Undo>(text: string, target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, { onFailure }: Options = {}, atOnce?: Omit<Answer, 'undo'>): Promise<Answer | undefined> {
     let answer: Answer | undefined
     await change({
       text, onFailure,
-      do: async () => (answer = await send(target, parameters, body)),
+      do: async () => (answer = await send(target, parameters, body, atOnce === undefined ? {} : { optimistic: atOnce as Answer })),
       undo: async ({ undo }: Undo) => (undo === undefined ? undefined : send(calls.undo, {}, { undo })),
     })
     return answer
@@ -69,6 +70,11 @@ export function useCommands() {
     if (patch.project !== undefined) return patch.project === null ? say('noProject', { id }) : say('project', { id, name: projectOf(patch.project) })
     return say('changed', { id })
   }
+  /** An issue as the lists show it while the server is asked: what was chosen stands there at once. */
+  const planned = (issue: Named | Issue, patch: IssuePatch): Issue | undefined => ('signs' in issue ? {
+    ...issue, ...patch,
+    ...(patch.assignee === undefined ? {} : { assigneeName: nameOf(patch.assignee) || null }), ...(patch.project === undefined ? {} : { projectName: projectOf(patch.project) || null }),
+  } : undefined)
   const manyChanged = (count: number, patch: IssuePatch): string => changed(t('projects.issues', { n: count }, count), patch)
 
   return {
@@ -76,10 +82,11 @@ export function useCommands() {
     explain: (failure: unknown): string => errorText(reasoned(failure), t),
 
     createIssue: (issue: NewIssue, options?: Options) => run(say('created', { title: issue.title }), calls.createIssue, {}, issue, options),
-    updateIssue: ({ id }: Named, patch: IssuePatch, options?: Options) => run(changed(id, patch), calls.updateIssue, { id }, patch, options),
+    updateIssue: (issue: Named | Issue, patch: IssuePatch, options?: Options) => run(changed(issue.id, patch), calls.updateIssue, { id: issue.id }, patch, options, planned(issue, patch)),
     bulkUpdateIssues: (ids: readonly string[], patch: IssuePatch, options?: Options) => run(ids.length === 1 ? changed(ids[0]!, patch) : manyChanged(ids.length, patch), calls.bulkUpdateIssues, {}, { ids: [...ids], ...patch }, options),
     moveIssue: ({ id }: Named, status: Status, position: number) => run(changed(id, { status }), calls.moveIssue, { id }, { status, position }),
     deleteIssue: ({ id }: Named, options?: Options) => run(say('deleted', { id }), calls.deleteIssue, { id }, undefined, options),
+    deleteIssues: (issues: readonly Named[], options?: Options) => run(issues.length === 1 ? say('deleted', { id: issues[0]!.id }) : t('projects.did.deletedMany', { n: issues.length }, issues.length), calls.bulkDeleteIssues, {}, { ids: issues.map(({ id }) => id) }, options),
     toggleTask: ({ id }: Named, index: number, task: { text: string; done: boolean }) => run(say(task.done ? 'taskOpen' : 'taskDone', { text: task.text }), calls.toggleTask, { id }, { index }),
     addComment: ({ id }: Named, text: string, options?: Options) => run(say('commented', { id }), calls.addComment, { id }, { text }, options),
 

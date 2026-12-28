@@ -23,10 +23,18 @@ function nextId(context: Context, team: IssueRow['team']): string {
 }
 const below = (context: Context): number => Math.max(0, ...context.tables.issues.map(({ position }) => position)) + 1024
 
+/** With its history; nothing waits for it any more. */
+function remove(context: Context, id: string): void {
+  context.get('issues', id)
+  for (const other of context.tables.issues.filter((issue) => issue.blockedBy.includes(id))) context.update('issues', other.id, { blockedBy: other.blockedBy.filter((each) => each !== id) })
+  for (const entry of context.tables.entries.filter((each) => each.issue === id)) context.remove('entries', entry.id)
+  context.remove('issues', id)
+}
+
 export const issueCalls = {
   /** A title is enough: without a cycle it stands in the backlog. */
   createIssue: call({
-    body: { ...partial(fields), title: nonEmpty, team: oneOf(teams) },
+    body: { ...partial(fields), title: nonEmpty, team: oneOf(teams), position: optional(finite) },
     run(context, _, { title, team, ...given }) {
       const id = nextId(context, team)
       context.insert('issues', {
@@ -49,13 +57,12 @@ export const issueCalls = {
       return { issues: ids.length }
     },
   }),
-  deleteIssue: call({
-    removes: 'issues',
-    run(context, { id }: Id) {
-      context.get('issues', id)
-      for (const other of context.tables.issues.filter((issue) => issue.blockedBy.includes(id))) context.update('issues', other.id, { blockedBy: other.blockedBy.filter((each) => each !== id) })
-      for (const entry of context.tables.entries.filter((each) => each.issue === id)) context.remove('entries', entry.id)
-      context.remove('issues', id)
+  deleteIssue: call({ removes: 'issues', run: (context, { id }: Id) => remove(context, id) }),
+  bulkDeleteIssues: call({
+    body: { ids: stringList },
+    run(context, _, { ids }) {
+      for (const id of ids) remove(context, id)
+      return { issues: ids.length }
     },
   }),
 

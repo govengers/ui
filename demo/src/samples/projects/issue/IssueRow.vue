@@ -20,7 +20,7 @@ const about = computed(() => [firstNameOf(props.issue.assignee), props.issue.due
 <template>
   <li>
     <Mark kind="status" :value="issue.status" bare />
-    <p><RouterLink :to="to('issue', { params: { id: issue.id } })!">{{ issue.id }} {{ issue.title }}</RouterLink><span>{{ about }}</span></p>
+    <p><RouterLink :to="to('issue', { params: { id: issue.id } })!"><span class="id">{{ issue.id }}</span> {{ issue.title }}</RouterLink><span>{{ about }}</span></p>
     <slot />
   </li>
 </template>
@@ -29,5 +29,6 @@ const about = computed(() => [firstNameOf(props.issue.assignee), props.issue.due
 li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--ui-space-2); }
 p { display: grid; align-content: center; min-height: var(--ui-control-h-sm); }
 .mark { min-height: var(--ui-control-h-sm); }
+.id { white-space: nowrap; }
 p > span { color: var(--ui-muted); }
 </style>

@@ -2,25 +2,33 @@
 // who waits for whom, age. Added when a row is read, so no two views can say different things.
 import type { FieldGiven, TableDefinition } from '../../../fake/world'
 import { reachable } from '../areas'
-import { priorities, statuses, teams, type Issue, type IssueRow, type ShownEntry, type ShownNotice, type ShownProject, type Shown, type Tables } from '../model'
-import { ageOf, daysOf, holdsUp, isOpen, waitsFor } from '../rules/issues'
+import { priorities, signs, statuses, teams, type Issue, type IssueRow, type ShownEntry, type ShownNotice, type ShownProject, type Shown, type Sign, type Tables } from '../model'
+import { ageOf, daysOf, holdsUp, isOpen, isRunning, waitsFor } from '../rules/issues'
+import { usualDays } from '../rules/pace'
 import { today, type Context } from './change'
 
 export const issueFields = {
   id: { type: 'string', search: true }, title: { type: 'string', search: true }, team: { type: 'enum', enum: teams }, project: 'string', projectName: { type: 'string', search: true },
   status: { type: 'enum', enum: statuses }, assignee: 'string', assigneeName: { type: 'string', search: true }, reviewer: 'string', estimate: 'float', priority: { type: 'enum', enum: priorities },
-  cycle: 'int', week: 'string', started: 'string', finished: 'string', due: 'string', labels: 'stringArray', blocked: 'bool', age: 'int', position: 'float',
+  cycle: 'int', week: 'string', started: 'string', finished: 'string', due: 'string', labels: 'stringArray', blocked: 'bool', age: 'int', position: 'float', weight: 'int',
+  cycleState: { type: 'enum', enum: ['done', 'current', 'next'] }, signs: { type: 'stringArray', enum: signs },
 } satisfies { [Field in keyof Issue]?: FieldGiven }
 
 function showIssue(context: Context): (row: IssueRow) => Issue {
-  const { issues, people, projects } = context.tables
+  const { issues, people, projects, cycles } = context.tables
+  const states = new Map(cycles.map(({ number, state }) => [number, state]))
   const names = new Map([...people, ...projects].map(({ id, name }) => [id, name]))
   const day = today(context)
+  const usual = usualDays(issues, day)
   return (row) => {
-    const waits = row.blockedBy.length === 0 || !isOpen(row) ? [] : waitsFor(row, issues)
+    const open = isOpen(row)
+    const waits = row.blockedBy.length === 0 || !open ? [] : waitsFor(row, issues)
+    const holds = open ? holdsUp(row.id, issues) : []
+    const age = ageOf(row, day)
+    const has: Record<Sign, boolean> = { waits: waits.length > 0, holds: holds.length > 0, long: isRunning(row) && usual !== null && age !== null && age > usual, due: open && row.due !== null && row.due <= day }
     return {
       ...row, assigneeName: names.get(row.assignee ?? '') ?? null, projectName: names.get(row.project ?? '') ?? null,
-      waitsFor: waits, holdsUp: isOpen(row) ? holdsUp(row.id, issues) : [], blocked: waits.length > 0, age: ageOf(row, day),
+      waitsFor: waits, holdsUp: holds, blocked: waits.length > 0, age, weight: priorities.indexOf(row.priority), cycleState: states.get(row.cycle ?? 0) ?? null, signs: signs.filter((sign) => has[sign]),
     }
   }
 }
@@ -43,7 +51,7 @@ const showNotice = (context: Context) => (row: Tables['notifications'][number]):
 type Definition<Table extends keyof Tables> = TableDefinition<Tables, Shown, Table>
 export const tables = {
   issues: {
-    fields: issueFields, sort: ['position'], maximum: 500, show: showIssue, facets: ['team', 'project', 'assignee', 'priority', 'status', 'labels'],
+    fields: issueFields, sort: ['position'], maximum: 500, show: showIssue, facets: ['team', 'project', 'assignee', 'priority', 'status', 'labels', 'signs'],
     // The text can be long: only the read of one issue carries it.
     item: (issue) => ({ ...issue, text: null }),
   } satisfies Definition<'issues'>,

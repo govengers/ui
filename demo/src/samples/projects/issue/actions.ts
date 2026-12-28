@@ -1,0 +1,70 @@
+// What can be done with an issue as a whole, for the head of its page and the foot of the pane: the one
+// next step, what the reviewer or whoever takes in reports may answer instead, and the rest in a menu.
+import { computed, type ComputedRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import type { PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
+import { toast } from '../../../../../ui/Toast/toast'
+import { to } from '../areas'
+import { useCommands } from '../commands'
+import { useDirectory } from '../directory'
+import type { Issue } from '../model'
+import { useSteady } from '../parts/steady'
+import { nextStep } from '../parts/step'
+import type { Talk } from './talk'
+
+export interface IssueActions {
+  /** With `primary` the next step; an own review and a report have a second answer beside it. */
+  actions: ComputedRef<PageAction[]>
+}
+
+export function useIssueActions(issue: () => Issue | undefined, talk: Talk, deleted: () => void): IssueActions {
+  const { t } = useI18n()
+  const router = useRouter()
+  const { me, firstNameOf } = useDirectory()
+  const { updateIssue, approveReview, requestChanges, declineIssue, deleteIssue } = useCommands()
+
+  const step = computed(() => { const now = issue(); return now && nextStep(now, me.value?.id) })
+  const steady = useSteady(() => `${issue()?.id} ${step.value?.word}`)
+  async function go(): Promise<void> {
+    const now = issue()
+    if (now === undefined || step.value === undefined || !steady()) return
+    if (step.value.action === 'approveReview') await answer(() => approveReview(now, talk.word.trim()))
+    else await updateIssue(now, { status: step.value.to })
+  }
+  /** An answer takes the word along; a refused one leaves it where it is. */
+  async function answer(send: () => Promise<unknown>): Promise<void> {
+    if (await send() !== undefined) talk.word = ''
+  }
+  const withWord = (missing: string, send: (word: string) => Promise<unknown>) => (): void => {
+    const word = talk.word.trim()
+    if (word === '') talk.ask(missing)
+    else void answer(() => send(word))
+  }
+  async function copyLink(id: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(new URL(router.resolve(to('issue', { params: { id } })!).href, window.location.href).href)
+      toast({ message: t('projects.issue.linkCopied', { id }) })
+    } catch {
+      toast({ message: t('projects.issue.linkFailed'), variant: 'danger' })
+    }
+  }
+  async function remove(now: Issue): Promise<void> {
+    if (await deleteIssue(now) !== undefined) deleted()
+  }
+
+  return {
+    actions: computed(() => {
+      const now = issue()
+      if (now === undefined || talk.editing !== null) return []
+      return [
+        ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), action: 'requestChanges', run: withWord(t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word) => requestChanges(now, word)) }] : []),
+        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), action: 'declineIssue', run: withWord(t('projects.request.declineMissing'), (word) => declineIssue(now, word)) }] : []),
+        { label: t('projects.issue.edit'), icon: 'pencil', run: () => { talk.editing = 'text' } },
+        { label: t('projects.issue.copyLink'), icon: 'link', folded: true, run: () => void copyLink(now.id) },
+        { label: t('projects.issue.delete'), icon: 'trash', danger: true, action: 'deleteIssue', run: () => void remove(now) },
+        ...(step.value ? [{ label: t(`projects.issue.${step.value.word}`), primary: step.value.word !== 'reopen', action: step.value.action, run: () => void go() }] : []),
+      ]
+    }),
+  }
+}
