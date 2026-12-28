@@ -66,6 +66,8 @@ describe('a draft', () => {
     expect(read(root.querySelector('.answer h2'))).toBe('Ships on 1 Feb and 4 Feb, as promised.')
     await press([...document.querySelectorAll<HTMLElement>('.ui-toast button')].find((each) => read(each) === 'Undo'))
     expect(engine.context.shown('sales', 'SO-4140').status).toBe('draft')
+    // What followed from it does not follow any more.
+    expect(read(document.querySelector('.ui-toast'))).toMatch(/^Undone: SO-4140 confirmed for [^.]+\.Redo$/)
     expect(act(root, 'confirmSalesOrder')).toBeTruthy()
   })
 

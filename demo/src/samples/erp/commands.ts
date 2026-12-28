@@ -40,7 +40,8 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
     return reason === undefined ? failure : refusal(words.value.say(`erp.refused.${reason}`, facts))
   }
 
-  async function message(name: Name, { id, facts, count, says = name }: Send, { done, effect }: Done): Promise<string> {
+  /** What was done, and after it what that did to the promises. */
+  async function message(name: Name, { id, facts, count, says = name }: Send, { done, effect }: Done): Promise<string[]> {
     const { say, list } = words.value
     /** Two orders by name, more of them as a number: it is read in passing. */
     const orders = (ids: readonly string[]): string => (ids.length > 2 ? t('erp.done.orders', { n: ids.length }) : list(ids))
@@ -53,28 +54,32 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
     }
     if (effect.late.length > 0) sentences.push(say('erp.done.late', { orders: orders(effect.late) }, effect.late.length))
     if (effect.runsOut.length > 0) sentences.push(say('erp.done.short', { items: list(effect.runsOut) }, effect.runsOut.length))
-    return sentences.join(' ')
+    return sentences
   }
 
   return (name, given = {}) => {
-    let text = ''
+    let said: string[] = []
     const run = connection.value.call.bind(connection.value) as unknown as (call: unknown, parameters: object, body: unknown) => Promise<Done & { undo: string }>
     return change({
       // Read once the call has answered: what follows from it is the news.
       get text() {
-        return text
+        return said.join(' ')
       },
       async do() {
         try {
           const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body)
           given.onDone?.(answer.done)
-          text = await message(name, given, answer)
+          said = await message(name, given, answer)
           return answer
         } catch (failure) {
           throw readable(failure)
         }
       },
-      undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }),
+      undo({ undo }) {
+        // Taken back, nothing follows from it any more.
+        said = said.slice(0, 1)
+        return connection.value.call(calls.undo, {}, { undo })
+      },
       onFailure: given.onFailure,
     })
   }
