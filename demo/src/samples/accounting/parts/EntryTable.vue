@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { sum } from '../rules/money'
+import { monthOf, sum } from '../rules/money'
 import type { Posting } from '../rules/types'
 import { linkTo } from '../routes'
 import { useWords } from './words'
@@ -13,7 +13,11 @@ const props = defineProps<{
   postings: readonly Posting[]
   /** Heads the table, and names it. */
   title: string
+  /** The day of the entry: its accounts open in that month. */
+  date?: string
 }>()
+/** The sheet of an account, with this entry in it. */
+const sheetOf = (no: string) => linkTo('reports.account', { no }, props.date ? { period: monthOf(props.date) } : undefined)
 const { t } = useI18n()
 const { money, accountName } = useWords()
 const rows = computed(() => [...props.postings].sort((a, b) => Number(a.amount < 0) - Number(b.amount < 0)))
@@ -27,7 +31,7 @@ const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amo
     </thead>
     <tbody>
       <tr v-for="(row, index) in rows" :key="index">
-        <th scope="row"><span class="no">{{ row.no }}</span><component :is="linkTo('reports.account', { no: row.no }) ? RouterLink : 'span'" :to="linkTo('reports.account', { no: row.no })">{{ accountName(row.no) }}</component></th>
+        <th scope="row"><span class="no">{{ row.no }}</span><component :is="sheetOf(row.no) ? RouterLink : 'span'" :to="sheetOf(row.no)">{{ accountName(row.no) }}</component></th>
         <td class="figure">{{ row.amount > 0 ? money(row.amount) : '' }}</td>
         <td class="figure">{{ row.amount < 0 ? money(-row.amount) : '' }}</td>
       </tr>
@@ -47,6 +51,8 @@ const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amo
 .entry tbody th { color: var(--ui-ink-2); overflow-wrap: anywhere; }
 .entry .no { display: inline-block; min-width: 5ch; color: var(--ui-muted); }
 .entry tfoot td { padding-block: 0 var(--ui-space-1); }
+/* A finger needs more than a line of small text. */
+@media (pointer: coarse) { .entry tbody a { display: inline-flex; align-items: center; min-height: var(--ui-control-h); } }
 /* One rule over a sum, two under it: the sign that nothing is missing. */
 .closed { display: inline-block; padding-block: var(--ui-space-1) 0; border-block-start: var(--ui-border-width) solid var(--ui-ink); border-block-end: 3px double var(--ui-ink); }
 </style>

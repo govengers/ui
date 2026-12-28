@@ -43,7 +43,7 @@ const facts = computed(() => {
     <LineItems readonly :model-value="toFields(invoice.lines, invoice.id)" :units="units" :taxes="taxes" :label="t('accounting.invoice.lines')" />
     <div class="after">
       <InvoiceHistory :invoice="invoice" />
-      <EntryTable v-if="entry" :postings="entry.postings" :title="t('accounting.invoices.detail.entry')" />
+      <EntryTable v-if="entry" :postings="entry.postings" :date="entry.date" :title="t('accounting.invoices.detail.entry')" />
     </div>
   </div>
 </template>

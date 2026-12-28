@@ -67,7 +67,7 @@ async function stop(): Promise<void> {
 
     <EntryForm v-if="correcting" :key="entry.id" :entry="entry" :reversing="way === 'reverse'" @done="stop()" @back="stop()" />
     <template v-else>
-      <EntryTable :postings="entry.postings" :title="t('accounting.entry.title')" />
+      <EntryTable :postings="entry.postings" :date="entry.date" :title="t('accounting.entry.title')" />
       <p v-if="way === 'invoice' || way === 'line' || way === 'total'" class="way">
         {{ t(`accounting.entry.${way}`) }}
         <RouterLink v-if="link && way !== 'total'" :to="link">{{ t(way === 'invoice' ? 'accounting.entry.toInvoice' : 'accounting.entry.toLine') }}</RouterLink>

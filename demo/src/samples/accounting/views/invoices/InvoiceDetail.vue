@@ -25,7 +25,7 @@ const entry = computed(() => books.entries[`e-${props.invoice.id}`])
       <RouterLink class="paper" :to="invoiceLink(invoice.id)!" :aria-label="t('accounting.invoices.open')"><PagePaper thumb><InvoicePaper :invoice="invoice" /></PagePaper></RouterLink>
       <InvoiceHistory :invoice="invoice" />
     </div>
-    <EntryTable v-if="entry" :postings="entry.postings" :title="t('accounting.invoices.detail.entry')" />
+    <EntryTable v-if="entry" :postings="entry.postings" :date="entry.date" :title="t('accounting.invoices.detail.entry')" />
   </div>
 </template>
 
