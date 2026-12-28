@@ -106,9 +106,11 @@ test('a range says how long it is, also while its beginning is out of sight', as
   view.root.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click()
   await settle(1)
   expect([at(view, '2026-12-08'), line()]).toEqual([null, 'From December 8. Choose the last day.'])
-  at(view, '2027-02-10')!.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+  at(view, '2027-02-10')!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
   await settle(1)
-  expect(line()).toBe('65 days')
+  expect(line()!.replace(/\s/g, ' ')).toBe('Dec 8, 2026 – Feb 10, 2027, 65 days')
+  // Not chosen yet: a frame, and nothing is said to be selected but the day that was pressed.
+  expect([at(view, '2027-02-10')!.dataset['aimed'], view.root.querySelectorAll('[aria-selected="true"]').length]).toEqual(['true', 0])
 })
 
 test('an open end: everything before the last day belongs to it', async () => {
@@ -145,4 +147,49 @@ test('the numbers of the weeks, with the week that begins on Sunday too', async 
   const numbers = (view: Mounted) => [...view.root.querySelectorAll('tbody th')].map((each) => each.textContent)
   expect(numbers(await open({ weekNumbers: true, firstDay: 1 }))).toEqual(['49', '50', '51', '52', '53', '1'])
   expect(numbers(await open({ weekNumbers: true, firstDay: 7 }))).toEqual(['49', '50', '51', '52', '53', '1'])
+})
+
+const stops = (view: Mounted) => [...view.root.querySelectorAll<HTMLElement>('[data-day][tabindex="0"]')].map((each) => each.dataset['day'])
+
+test('there is one tab stop among the days, whatever month is on the screen', async () => {
+  expect(stops(await open({ month: '2027-03' }))).toEqual(['2027-03-01'])
+  expect(stops(await open({ month: '2027-03', min: '2027-03-10' }))).toEqual(['2027-03-10'])
+  // A long range that begins before the months one sees: its end, else today.
+  expect(stops(await open({ mode: 'range', months: 2, month: '2026-11', range: { from: '2026-01-01', to: '2026-12-31' } }))).toEqual(['2026-12-31'])
+  expect(stops(await open({ mode: 'range', months: 2, month: '2026-11', range: { from: '2026-01-01', to: '2027-12-31' } }))).toEqual(['2026-12-28'])
+})
+
+test('the keys take over from a pointer that lies still', async () => {
+  const view = await open({ mode: 'range' })
+  for (const each of ['pointerover', 'pointermove']) at(view, '2026-12-08')!.dispatchEvent(new PointerEvent(each, { bubbles: true, pointerType: 'mouse' }))
+  at(view, '2026-12-08')!.click()
+  at(view, '2026-12-08')!.focus()
+  await settle(1)
+  await press(view, 'ArrowRight', 'ArrowRight')
+  expect(view.root.querySelector('.ui-calendar__line')!.textContent).toContain('3 days')
+})
+
+test('after the second end the keys go on from where they are, and the range is told', async () => {
+  const view = await open({ mode: 'range' })
+  at(view, '2026-12-08')!.focus()
+  at(view, '2026-12-08')!.click()
+  await settle(1)
+  at(view, '2026-12-18')!.focus()
+  at(view, '2026-12-18')!.click()
+  await settle(1)
+  expect(view.range.value).toEqual({ from: '2026-12-08', to: '2026-12-18' })
+  expect(view.root.querySelector('[role="status"]')!.textContent).toContain('11 days')
+  await press(view, 'ArrowRight')
+  expect(focused()).toBe('2026-12-19')
+})
+
+test('the arrows between years end at the limits, too', async () => {
+  const view = await open({ min: '2026-12-01', max: '2027-04-30' })
+  view.root.querySelector<HTMLButtonElement>('.ui-calendar__zoom')!.click()
+  await settle(1)
+  const arrow = (name: string) => view.root.querySelector<HTMLButtonElement>(`.ui-calendar__years [aria-label="${name}"]`)!
+  expect([arrow('Previous year').disabled, arrow('Next year').disabled]).toEqual([true, false])
+  arrow('Next year').click()
+  await settle(1)
+  expect([arrow('Previous year').disabled, arrow('Next year').disabled]).toEqual([false, true])
 })

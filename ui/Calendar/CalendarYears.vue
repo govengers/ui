@@ -38,8 +38,15 @@ const cells = computed(() => level.value === 'months'
     }))
 const columns = computed(() => (props.wide ? 4 : 3))
 
-function step(pages: number): void {
+/** Whether the year, or the twelve years, that many pages further have a day that can be chosen. */
+function reaches(pages: number): boolean {
+  const [from, to] = level.value === 'months' ? [year.value + pages, year.value + pages] : [twelve.value + 12 * pages, twelve.value + 12 * pages + 11]
+  return !outside(`${from}-01`, `${to}-12`)
+}
+function step(pages: number): boolean {
+  if (!reaches(pages)) return false
   year.value += pages * (level.value === 'months' ? 1 : 12)
+  return true
 }
 async function focus(index: number): Promise<void> {
   at.value = index
@@ -72,7 +79,7 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
   // Past an edge the year before or after goes on.
   const next = at.value + move
-  if (next < 0 || next > 11) step(next < 0 ? -1 : 1)
+  if ((next < 0 || next > 11) && !step(next < 0 ? -1 : 1)) return
   void focus((next + 12) % 12)
 }
 const label = computed(() => (level.value === 'months' ? [t('ui.previousYear'), t('ui.nextYear')] : [t('ui.earlierYears'), t('ui.laterYears')]))
@@ -83,8 +90,8 @@ const label = computed(() => (level.value === 'months' ? [t('ui.previousYear'), 
     <div class="ui-calendar__head">
       <button v-if="level === 'months'" type="button" class="ui-calendar__up" @click="up">{{ year }}<Icon name="chevron-down" size="sm" /></button>
       <span v-else class="ui-calendar__span">{{ twelve }} – {{ twelve + 11 }}</span>
-      <Button size="sm" variant="ghost" :label="label[0]" @click="step(-1)"><template #icon><Icon name="chevron-left" class="ui-calendar__arrow" /></template></Button>
-      <Button size="sm" variant="ghost" :label="label[1]" @click="step(1)"><template #icon><Icon name="chevron-right" class="ui-calendar__arrow" /></template></Button>
+      <Button size="sm" variant="ghost" :label="label[0]" :disabled="!reaches(-1)" @click="step(-1)"><template #icon><Icon name="chevron-left" class="ui-calendar__arrow" /></template></Button>
+      <Button size="sm" variant="ghost" :label="label[1]" :disabled="!reaches(1)" @click="step(1)"><template #icon><Icon name="chevron-right" class="ui-calendar__arrow" /></template></Button>
     </div>
     <div class="ui-calendar__cells" :style="{ '--_columns': columns }">
       <button

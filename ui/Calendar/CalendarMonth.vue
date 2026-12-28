@@ -10,6 +10,8 @@ export interface DayState {
   chosen: boolean
   /** Between the ends of a range, or on one of them. */
   within: boolean
+  /** The range is not chosen yet: it is where it would go. */
+  trial: boolean
   from: boolean
   to: boolean
   today: boolean
@@ -50,7 +52,7 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
       weekend: [6, 7].includes((props.first + column - 1) % 7 + 1),
       begins: state.within && (state.from || !joins(days[column - 1])),
       ends: state.within && (state.to || !joins(days[column + 1])),
-      label: [formatDay(day, locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), state.mark?.label, state.reason].filter(Boolean).join(', '),
+      label: [formatDay(day, locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), props.several && !state.trial && (state.from ? t('ui.firstDay') : state.to && t('ui.lastDay')), state.mark?.label, state.reason].filter(Boolean).join(', '),
     }
   }),
 })))
@@ -69,12 +71,13 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
         <th v-if="weekNumbers" scope="row" class="ui-calendar__number" :aria-label="`${t('ui.week')} ${week.number}`">{{ week.days.every((day) => day.hidden) ? '' : week.number }}</th>
         <template v-for="day in week.days" :key="day.day">
           <td v-if="day.hidden" />
-          <td v-else role="gridcell" :aria-selected="day.within || day.chosen" :data-within="day.within || undefined" :data-begins="day.begins || undefined" :data-ends="day.ends || undefined">
+          <td v-else role="gridcell" :aria-selected="day.chosen || (day.within && !day.trial)" :data-within="day.within || undefined" :data-trial="day.trial || undefined" :data-begins="day.begins || undefined" :data-ends="day.ends || undefined">
             <button
               type="button"
               class="ui-calendar__day"
               :data-day="day.day"
               :data-chosen="day.chosen || undefined"
+              :data-aimed="(day.trial && !day.chosen && (day.from || day.to)) || undefined"
               :data-today="day.today || undefined"
               :data-quiet="day.outside || day.weekend || undefined"
               :data-outside="day.outside || undefined"
@@ -107,6 +110,8 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
 
 /* Of the colour of its ends, so that a look with two colours does not show both. */
 .ui-calendar__grid td[data-within] { background: color-mix(in srgb, var(--ui-primary) 16%, transparent); }
+/* Not chosen yet: paler, and its other end has a frame instead of a ground. */
+.ui-calendar__grid td[data-within][data-trial] { background: color-mix(in srgb, var(--ui-primary) 9%, transparent); }
 .ui-calendar__grid td[data-begins] { border-start-start-radius: var(--ui-radius-control); border-end-start-radius: var(--ui-radius-control); }
 .ui-calendar__grid td[data-ends] { border-start-end-radius: var(--ui-radius-control); border-end-end-radius: var(--ui-radius-control); }
 
@@ -126,6 +131,7 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
 .ui-calendar__day[data-quiet] { color: var(--ui-muted); }
 td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]) { color: var(--ui-ink-2); }
 .ui-calendar__day[data-outside] { font-size: var(--ui-text-xs); }
+.ui-calendar__day[data-aimed][data-aimed] { border-color: var(--ui-primary); border-style: dashed; color: var(--ui-ink); }
 .ui-calendar__day[data-today] { border-color: var(--ui-accent); font-weight: var(--ui-weight-semibold); }
 .ui-calendar__day[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
 .ui-calendar__day[data-blocked] { text-decoration: line-through; }
@@ -161,6 +167,11 @@ td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]
   .ui-calendar__day[aria-disabled] { color: GrayText; }
   .ui-calendar__day[data-chosen] { background: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ui-calendar__grid td[data-within] { border-block: 2px solid Highlight; }
+  .ui-calendar__day[data-aimed][data-aimed] { border-color: Highlight; }
   .ui-calendar__mark { background: CanvasText; }
+}
+/* Two months under each other: a week with none of its days is a hole between them. */
+@media (max-width: 40rem) {
+  .ui-calendar__grid tr:not(:has(> [role="gridcell"], > th[scope="col"])) { display: none; }
 }
 </style>

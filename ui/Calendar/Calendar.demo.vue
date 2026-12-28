@@ -1,43 +1,47 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Calendar from './Calendar.vue'
 import type { DayMark } from './calendar'
-import { formatDay, formatDays, plus, startOf, today, weekdayOf, type Day, type Days } from '../dates'
+import { daysBetween, formatDay, formatDays, plus, startOf, today, weekdayOf, type Day, type Days } from '../dates'
 
 const { locale } = useI18n()
 const now = today()
 const month = startOf(now, 'month')
+/** Late in a month people ask for the next one. */
+const ahead = now.slice(8) > '14' ? plus(month, { months: 1 }) : month
 
-/** Deliveries of a wholesaler: Tuesdays and Fridays, nothing on the weekend. Late in a month people ask for the next one. */
-const collection = ref<Day>(plus(startOf(plus(now.slice(8) > '14' ? startOf(plus(month, { months: 1 }), 'month') : now, { days: 9 }), 'week'), { days: 1 }))
-const marks = (day: Day): DayMark | undefined => (day < now ? undefined : weekdayOf(day) === 2 ? { label: 'Van to the north, 14 places left' } : weekdayOf(day) === 5 ? { label: 'Van to the harbour, 2 places left', tone: 'warning' } : undefined)
-const closed = (day: Day): string | undefined => (weekdayOf(day) >= 6 ? 'The warehouse is closed at the weekend' : undefined)
+/** The van of a wholesaler drives from Monday to Friday; some days are full, on some there is little room left. */
+const load = (day: Day): number => (Date.parse(day) / 86_400_000 * 5) % 13
+const marks = (day: Day): DayMark | undefined => (closed(day) === undefined && day > now && load(day) < 3 ? { label: '2 places left on the van', tone: 'warning' } : undefined)
+const closed = (day: Day): string | undefined => (['01-01', '12-25', '12-26'].includes(day.slice(5)) ? 'No deliveries on a public holiday' : weekdayOf(day) >= 6 ? 'No deliveries at the weekend' : day > now && load(day) > 11 ? 'The van is full' : undefined)
+const delivery = ref<Day>(Array.from({ length: 28 }, (_, index) => plus(ahead > now ? ahead : now, { days: index + 2 })).find((day) => marks(day)) ?? now)
 
-/** Monday to Friday of the week after. */
-const monday = startOf(plus(month, { days: 13 }), 'week')
+/** Two weeks from Monday to Friday. */
+const monday = startOf(plus(ahead, { days: 13 }), 'week')
 const leave = ref<Days>({ from: monday, to: plus(monday, { days: 11 }) })
+const working = computed(() => Array.from({ length: daysBetween(leave.value.from, leave.value.to) + 1 }, (_, index) => plus(leave.value.from, { days: index })).filter((day) => weekdayOf(day) < 6).length)
 const plain = ref<Day | null>(null)
 const week = ref<Day>(plus(month, { days: 16 }))
 </script>
 
 <template>
   <section>
-    <h2>When the van comes</h2>
+    <h2>The day of a delivery</h2>
     <div class="card">
-      <Calendar v-model="collection" label="Day of the delivery" :marks="marks" :blocked="closed" :min="now" :max="plus(now, { months: 4 })" />
+      <Calendar v-model="delivery" label="Day of the delivery" :marks="marks" :blocked="closed" :min="now" :max="plus(now, { months: 4 })" />
     </div>
-    <p class="said">Delivery on {{ formatDay(collection, locale, { weekday: 'long', day: 'numeric', month: 'long' }) }}</p>
+    <p class="said">Delivery on {{ formatDay(delivery, locale, { weekday: 'long', day: 'numeric', month: 'long' }) }}</p>
   </section>
   <section>
-    <h2>From one day to another, over two months</h2>
+    <h2>Annual leave</h2>
     <div class="card">
       <Calendar v-model:range="leave" mode="range" :months="2" label="Leave" />
     </div>
-    <p class="said">On leave {{ formatDays(leave, locale) }}</p>
+    <p class="said">Asked for: {{ formatDays(leave, locale) }}, {{ working }} working days</p>
   </section>
   <section>
-    <h2>With the numbers of the weeks, for planning</h2>
+    <h2>The week a job starts in</h2>
     <div class="card">
       <Calendar v-model="week" week-numbers :first-day="1" label="Start of the work" />
     </div>

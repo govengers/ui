@@ -58,6 +58,7 @@ Do not load:
 | `weekNumbers` | `boolean` | `false` | the ISO number before each week; set `firstDay` to 1 with it |
 | `firstDay` | `1` to `7` | the region's | 1 is Monday |
 | `region` | `string` | the language | the country where the language does not say it: `de` in an English application |
+| `count` | `boolean` | `true` | with `mode="range"`: "12 days" under the days. `false` for a range that is measured in hours |
 | `label` | `string` | "Calendar" | the accessible name: "Day of the delivery" |
 
 ```vue
@@ -71,6 +72,7 @@ Do not load:
 | `update:modelValue` | `Day` | a day was pressed |
 | `update:range` | `Days` | the second end was pressed; the earlier day is `from` whatever came first |
 | `begin` | `Day` | the first end was pressed |
+| `cancel` | none | the first end was taken back, with `Escape` or `cancel()` |
 | `update:month` | `Month` | another month is on the screen |
 
 ## Slots
@@ -79,7 +81,8 @@ None.
 
 ## Exposes
 
-`focus()` puts the focus on the chosen day, else on today. `show('2026-12')` brings a month.
+`focus()` puts the focus on the chosen day, else on today, whatever month was looked at last. `show('2026-12')` brings a month.
+`cancel()` takes back the first end of a range, for a panel that opens anew.
 
 ## Keys
 
@@ -114,7 +117,8 @@ the mark and the reason in it. A day that cannot be chosen has `aria-disabled` a
 - `marks` and `blocked` run for every day on the screen with every change: look the answer up, do not
   compute it there.
 - The line under the days is there as soon as there is a `min`, a `max`, `marks` or `blocked`, also while it is
-  empty, so that nothing moves. With `mode="range"` it counts: "12 days", also while the pointer looks for the second end.
+  empty, so that nothing moves. With `mode="range"` it counts: "12 days". While the second end is looked for, the range is paler, has a dashed
+  frame at that end and says its days: "Dec 8 – 18, 2026, 11 days". Until the second press nothing is chosen.
 - A range may have closed days in it. Whether they count, the page says.
 - It is as wide as seven controls and shrinks with its place. For the full width of a panel give it `width: 100%`.
 - Six weeks always, so a panel around it never changes its height.
