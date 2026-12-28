@@ -34,9 +34,9 @@ export interface Drawn {
 const pad = 18
 const behind = 10
 const iconRoom = 20
-/** Below the first a bar has no room for its border; below the second it carries nothing yet, no icon either. */
+/** Below the first a bar has no room for its border; below the second it carries nothing yet: an icon of 16 px needs its padding and the border. */
 const bare = 12
-const short = iconRoom + 6
+const short = 32
 /** Before a bar that waits for another: there the line of its link turns, and its arrow stands. */
 const arrow = 14
 /** Less of a name says nothing. */
@@ -93,7 +93,7 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
     const extraOnly = !long && extra !== '' && (wrong === true || fits || name === '') && reaches(extra)
     const nameOnly = !long && !extraOnly && !fits && name !== '' && reaches(name)
     // What is wrong and has no room to be said shows its sign: in the place of the lock, or on an empty bar.
-    const sign = wrong === true && !long && !extraOnly && (icon !== undefined || (!fits && !shown.mark && width >= iconRoom + 6 && width < least)) ? 'triangle-exclamation-point' : icon
+    const sign = wrong === true && !long && !extraOnly && (icon !== undefined || (!fits && !shown.mark && width >= short && width < least)) ? 'triangle-exclamation-point' : icon
     const inside = fits || (!long && !nameOnly && !shown.mark && width >= least) ? name : ''
     return {
       id: shown.id, shown, at, size, track,
