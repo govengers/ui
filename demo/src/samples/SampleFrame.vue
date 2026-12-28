@@ -11,7 +11,7 @@ import Sheet from '../../../ui/Sheet/Sheet.vue'
 import { looks } from '../looks'
 import { brandLooks, theme as ownTheme } from '../presets'
 import { overview, samples } from '.'
-import { differing, dressed, widths, type Place, type Width } from './address'
+import { differing, dressed, settingsOf, widths, type Place, type Width } from './address'
 import BarChoice from './BarChoice.vue'
 import BarGroup from './BarGroup.vue'
 import { hear, say, type Asked, type Told } from './bridge'
@@ -73,7 +73,13 @@ const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
 })
 function again(): void {
   wait()
-  frame.value?.contentWindow?.location.reload()
+  try {
+    frame.value?.contentWindow?.location.reload()
+  } catch {
+    // Where the connection failed stands the browser's own page, of another origin and out of reach: the frame sets out anew.
+    const { width: _width, ...now } = settingsOf(location.search)
+    if (frame.value) frame.value.src = dressed(`${location.pathname}${location.search}${location.hash}`, { ...now, bare: '1' })
+  }
 }
 
 // The frame has the width that was asked for; a window with less room shows it smaller, as a whole.
