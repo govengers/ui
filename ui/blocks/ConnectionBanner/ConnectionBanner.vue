@@ -31,7 +31,9 @@ const { t, locale } = useI18n()
 
 const { cause: found, since, back } = useConnection(useLiveStatus(props.connection), () => props.outdated, () => props.signedIn)
 const cause = computed(() => props.force === 'back' ? undefined : props.force ?? found.value)
-const isBack = computed(() => props.force === 'back' || (back.value && !cause.value))
+/** What has come back. The network alone is no connection yet. */
+const isBack = computed(() => cause.value ? undefined : props.force === 'back' ? 'connection' as const : back.value)
+const backWord = computed(() => t(isBack.value === 'network' ? 'ui.connectionOnline' : 'ui.connectionBack'))
 /** What only the person can solve. */
 const asks = computed(() => cause.value === 'session' || cause.value === 'version')
 
@@ -44,11 +46,13 @@ const time = computed(() => {
   // "2:32 PM" is one word.
   return text.replace(/\s/g, '\u00a0')
 })
-const title = computed(() => {
-  if (cause.value === 'offline') return time.value ? t('ui.connectionOfflineSince', { time: time.value }) : t('ui.connectionOffline')
-  if (cause.value === 'server') return time.value ? t('ui.connectionServerSince', { time: time.value }) : t('ui.connectionServer')
-  return cause.value && t(cause.value === 'session' ? 'ui.connectionSession' : 'ui.connectionVersion')
-})
+const waits = { offline: ['ui.connectionOffline', 'ui.connectionOfflineSince', 'ui.connectionOfflineStill', 'ui.connectionOfflineStillSince'], server: ['ui.connectionServer', 'ui.connectionServerSince', 'ui.connectionServerStill', 'ui.connectionServerStillSince'] } as const
+/** `still`: after a try that failed. */
+function titleOf(still = false): string {
+  if (cause.value !== 'offline' && cause.value !== 'server') return cause.value ? t(cause.value === 'session' ? 'ui.connectionSession' : 'ui.connectionVersion') : ''
+  return t(waits[cause.value][(time.value ? 1 : 0) + (still ? 2 : 0)]!, { time: time.value ?? '' })
+}
+const title = computed(() => titleOf(failed.value))
 const text = computed(() => {
   if (asks.value) return t(cause.value === 'session' ? 'ui.connectionSessionStill' : 'ui.connectionVersionStill')
   return props.still ?? t('ui.connectionStill')
@@ -92,31 +96,44 @@ async function run(): Promise<void> {
   if (mine !== attempt) return
   busy.value = false
   failed.value = refused
-  shrinkSoon()
+  // Closed meanwhile: whoever has tried wants to know.
+  if (refused) open()
+  else shrinkSoon()
 }
 
-// What had the keyboard goes with the notice: it goes on at what comes, and when all is well, on the page.
+// What had the keyboard goes with the notice: it goes on at what comes, and when all is well, where the person was
+// before, else on the page.
 let focused = false
+let came: HTMLElement | undefined
+function onFocusin({ relatedTarget }: FocusEvent): void {
+  if (relatedTarget instanceof HTMLElement && !root.value?.contains(relatedTarget)) came = relatedTarget
+}
 const onLeave = (notice: Element): void => { focused = notice.contains(document.activeElement) }
 function goOn(notice?: Element): void {
-  if (focused && document.activeElement === document.body) (cause.value ? notice as HTMLElement | undefined : (root.value?.closest('.ui-app-shell') ?? document).querySelector<HTMLElement>('main'))?.focus({ preventScroll: true })
+  if (focused && document.activeElement === document.body) {
+    if (cause.value) (notice as HTMLElement | undefined)?.focus({ preventScroll: true })
+    else {
+      came?.focus({ preventScroll: true })
+      if (document.activeElement === document.body) (root.value?.closest('.ui-app-shell') ?? document).querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
+    }
+  }
   focused = false
 }
 </script>
 
 <template>
-  <div ref="root" class="ui-connection" data-sticks>
+  <div ref="root" class="ui-connection" data-sticks @focusin="onFocusin">
     <!-- Said once per cause, whatever is shown of it. -->
-    <p class="ui-visually-hidden" :role="asks ? 'alert' : 'status'">{{ isBack ? t('ui.connectionBack') : cause ? `${title}. ${text}` : '' }}</p>
-    <p class="ui-visually-hidden" role="status">{{ failed ? t('ui.connectionTryFailed') : '' }}</p>
+    <p class="ui-visually-hidden" :role="asks ? 'alert' : 'status'">{{ isBack ? backWord : cause ? `${titleOf()}. ${text}` : '' }}</p>
+    <p class="ui-visually-hidden" role="status">{{ !failed ? '' : asks ? t('ui.connectionTryFailed') : `${title}.` }}</p>
     <div class="ui-connection__place">
       <Transition name="ui-connection" mode="out-in" @before-leave="onLeave" @after-leave="cause || goOn()" @after-enter="goOn">
-        <div v-if="isBack" key="back" class="ui-connection__notice" data-small data-tone="success" aria-hidden="true"><Icon name="check" size="sm" />{{ t('ui.connectionBack') }}</div>
+        <div v-if="isBack" key="back" class="ui-connection__notice" data-small data-tone="success" aria-hidden="true"><Icon name="check" size="sm" />{{ backWord }}</div>
         <button v-else-if="cause && small" key="small" type="button" class="ui-connection__notice" data-small aria-expanded="false" @click="open"><Icon :name="icon" size="sm" :busy="cause === 'server'" />{{ sign }}</button>
         <div v-else-if="cause" :key="cause" class="ui-connection__notice" tabindex="-1" @pointerenter="over = true" @pointerleave="over = false" @keydown.esc.stop="shut">
           <Icon :name="icon" :busy="cause === 'server'" class="ui-connection__icon" />
-          <p class="ui-connection__text"><strong>{{ title }}</strong> <span>{{ text }}</span> <span v-if="failed" class="ui-connection__failed">{{ t('ui.connectionTryFailed') }}</span></p>
-          <Button v-if="asks || reconnect" size="sm" :variant="asks ? 'primary' : 'secondary'" data-action="reconnect" :loading="busy" @click="run">{{ word }}</Button>
+          <p class="ui-connection__text"><strong>{{ title }}</strong> <span>{{ text }}</span> <span v-if="failed && asks" class="ui-connection__failed">{{ t('ui.connectionTryFailed') }}</span></p>
+          <Button v-if="asks || reconnect" size="sm" class="ui-connection__act" :variant="asks ? 'primary' : 'secondary'" data-action="reconnect" :loading="busy" @click="run">{{ word }}</Button>
           <Button size="sm" variant="ghost" class="ui-connection__close" :label="t('ui.close')" @click="shut"><template #icon><Icon name="x" size="sm" /></template></Button>
         </div>
       </Transition>
@@ -127,15 +144,21 @@ function goOn(notice?: Element): void {
 <style scoped>
 /* The page's title and its main action begin at the page's margin. The place ends just above them and
    goes up over the top bar to the edge of the screen: the notice stands on its end, and one that is
-   taller starts at the top. Whose account it is, a banner that stays in the shell, is never covered:
-   there it hangs under that banner. The box itself has no height, so nothing moves. */
+   taller starts at the top. Whose account it is, a banner that stays in the shell, is never covered: there the place
+   ends at that banner. Where no bar stands over the banner, or the notice is taller than the bar, it hangs under
+   the banner. The box itself has no height, so nothing moves. */
 .ui-connection { --_top: var(--ui-sticky-top, 0px); container-type: inline-size; position: sticky; top: var(--_top); z-index: calc(var(--ui-z-sticky) + 2); height: 0; pointer-events: none; }
 .ui-connection__place {
   position: absolute;
   inset-inline: 0;
+  --_banner: var(--ui-shell-banner, 0px);
+  --_bar: calc(var(--_top) - var(--_banner));
+  --_under: max(0px, var(--_banner) - 100 * var(--_bar));
+  /* How far it reaches past the bar: to the page's title, or over the margin of the banner alone. */
+  --_past: max(var(--ui-space-2), var(--ui-page-p) - var(--ui-space-1) - min(100 * var(--_banner), 100 * var(--_bar)));
   top: calc(-1 * var(--_top));
-  height: calc(var(--_top) + var(--ui-page-p) - var(--ui-space-1));
-  padding-block-start: min(100 * var(--ui-shell-banner, 0px), var(--_top));
+  height: calc(var(--_bar) + var(--_under) + var(--_past));
+  padding-block-start: var(--_under);
   display: flex;
   align-items: safe flex-end;
   justify-content: center;
@@ -145,7 +168,7 @@ function goOn(notice?: Element): void {
   align-items: center;
   gap: var(--ui-space-3);
   max-width: min(44rem, 100% - 2 * var(--ui-space-3));
-  margin-block-start: var(--_gap, var(--ui-space-1));
+  margin-block-start: var(--ui-space-1);
   padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
@@ -169,10 +192,18 @@ function goOn(notice?: Element): void {
 
 /* On a phone the words need the room: the cause and since when stand in one line. */
 @container (max-width: 26rem) { .ui-connection__icon { display: none; } }
+/* On a small one, or with large letters, the notice is taller than the bar, and the Button goes under the words. */
+@container (max-width: 20rem) {
+  .ui-connection__place { --_under: min(100 * var(--_banner), var(--_top)); --_past: calc(var(--ui-page-p) - var(--ui-space-1)); height: calc(var(--_top) + var(--_past)); }
+}
+@container (max-width: 17rem) {
+  .ui-connection__notice:not([data-small]) { flex-wrap: wrap; row-gap: var(--ui-space-1); padding-inline-start: var(--ui-space-3); }
+  .ui-connection__text { flex-basis: 60%; }
+  .ui-connection__act { order: 1; }
+}
 
 /* The sign may stay for an hour: it sits across the lower edge of the top bar, or of the banner that stays, on its margin. */
-.ui-connection__notice[data-small] { --_gap: calc(var(--ui-space-1) - min(100 * var(--ui-shell-banner, 0px), var(--ui-space-4))); margin-block-end: calc(var(--ui-page-p) - var(--ui-space-1) - 0.875rem); gap: var(--ui-space-2); min-height: 1.75rem; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-pill); }
-button.ui-connection__notice { position: relative; }
+.ui-connection__notice[data-small] { position: absolute; inset-block-start: max(var(--ui-space-1), var(--_top) - 0.875rem + min(100 * var(--_banner), 0.125rem)); margin: 0; gap: var(--ui-space-2); min-height: 1.75rem; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-pill); }
 /* A finger's reach around the small one. */
 @media (pointer: coarse) { button.ui-connection__notice::after { content: ""; position: absolute; inset: calc((1.75rem - var(--ui-touch-min)) / 2) 0; } }
 @media (hover: hover) { button.ui-connection__notice:hover { background: var(--ui-surface-2); } }

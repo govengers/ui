@@ -128,10 +128,19 @@ test('a network that is back without a connection over it is not "Connected agai
   window.dispatchEvent(new Event('offline'))
   await drawn()
   await after(1600)
-  expect(said()).toStartWith('You are offline.')
+  expect(said()).toStartWith('Offline since 2:32 PM.')
   window.dispatchEvent(new Event('online'))
   await swapped()
-  expect([said(), notice()]).toEqual(['', null])
+  expect([said(), notice()?.textContent?.trim()]).toEqual(['Online again', 'Online again'])
+  // Nor is one that was open all the time, and nothing was asked over it.
+  await become('open')
+  await after(3000)
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  await after(1600)
+  window.dispatchEvent(new Event('online'))
+  await swapped()
+  expect(said()).toBe('Online again')
 })
 
 test('while somebody is signed in, an ended connection is one that is being replaced', async () => {
@@ -175,13 +184,53 @@ test('a late answer to one try says nothing about the next cause', async () => {
   expect(view!.root.querySelector('.ui-connection__failed')).toBeNull()
 })
 
-test('a try that fails is said, beside the words of the application', async () => {
+test('a try that fails is said in place of the title, beside the words of the application', async () => {
   await show({ force: 'offline', still: 'Counting goes on.', reconnect: async () => { throw new Error('no answer') } })
   expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('Counting goes on.')
   button()!.click()
   await drawn()
-  expect([...notice()!.querySelectorAll('.ui-connection__text > span')].map(part => part.textContent)).toEqual(['Counting goes on.', 'That did not work yet.'])
-  expect([...view!.root.querySelectorAll('[role="status"]')].map(part => part.textContent)).toContain('That did not work yet.')
+  expect([...notice()!.querySelectorAll('.ui-connection__text > span')].map(part => part.textContent)).toEqual(['Counting goes on.'])
+  expect(plain(notice()!.querySelector('strong')?.textContent)).toBe('Still offline since 2:32 PM')
+  expect([...view!.root.querySelectorAll('[role="status"]')].map(part => plain(part.textContent))).toEqual(['Offline since 2:32 PM. Counting goes on.', 'Still offline since 2:32 PM.'])
+})
+
+test('closed while it tries: a try that fails brings the sentence back', async () => {
+  let refuse = (): void => undefined
+  await show({ reconnect: () => new Promise((_, reject) => { refuse = () => reject(new Error('no answer')) }) })
+  await become('reconnecting')
+  await after(1600)
+  button()!.click()
+  view!.root.querySelector<HTMLButtonElement>('.ui-connection__close')!.click()
+  await swapped()
+  expect(notice()?.textContent?.trim()).toBe('Reconnecting')
+  refuse()
+  await swapped()
+  expect(plain(notice()?.querySelector('strong')?.textContent)).toBe('Still no answer since 2:32 PM')
+})
+
+test('each cause has a time of its own', async () => {
+  let time = new Date(2026, 11, 28, 14, 32).getTime()
+  setClock(() => time)
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  time += 8 * 60_000
+  setClock(() => time)
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  expect(said()).toStartWith('Offline since 2:40 PM.')
+  time += 5 * 60_000
+  setClock(() => time)
+  window.dispatchEvent(new Event('online'))
+  await drawn()
+  expect(said()).toStartWith('No answer since 2:32 PM.')
+})
+
+test('a page that is out of date says so also while its connection is being replaced', async () => {
+  await show({ signedIn: true, outdated: true })
+  await become('ended')
+  await after(1600)
+  expect(said()).toBe('This page is out of date. Reload to go on.')
 })
 
 test('a loss of yesterday says the day: the time alone would be one of today', async () => {
@@ -213,6 +262,19 @@ test('it can be closed whatever the cause: a sign is left, with the keyboard on 
   expect(view!.root.querySelector('button.ui-connection__notice')?.textContent?.trim()).toBe('Signed out')
   // Said once: closing it does not take the words from a screen reader.
   expect(said()).toBe('You are signed out. Sign in to go on.')
+})
+
+test('when it is over the keyboard goes back to where it was before', async () => {
+  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection, reconnect: () => undefined }), h('main', { tabindex: -1 }, h('input', { id: 'count' }))])))
+  await drawn()
+  await become('reconnecting')
+  await after(1600)
+  const field = view.root.querySelector<HTMLElement>('#count')!
+  field.focus()
+  button()!.focus()
+  await become('open')
+  await swapped()
+  expect(document.activeElement === field).toBe(true)
 })
 
 test('when it is over the keyboard that was in it goes on in the page', async () => {

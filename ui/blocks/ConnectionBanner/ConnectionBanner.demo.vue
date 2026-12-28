@@ -43,7 +43,7 @@ const actions = computed(() => [next.value ? { label: `Count ${next.value}`, pri
     <div class="frame">
       <div class="screen">
         <AppShell title="Harlow Supplies" :nav="nav">
-          <template #banners><ConnectionBanner :force="cause" :reconnect="reconnect" /><ImpersonationBanner :identity="identity" :stop="async () => { asMarlene = false }" /></template>
+          <template #banners><ConnectionBanner :force="cause" :reconnect="reconnect" still="Counting goes on." /><ImpersonationBanner :identity="identity" :stop="async () => { asMarlene = false }" /></template>
           <Page>
             <PageHeader title="Count of hall 3" :subtitle="`${39 + done} of 160 places counted`" :actions="actions" />
             <Table :columns="columns" :rows="rows" row-key="place" />

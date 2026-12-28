@@ -13,21 +13,23 @@ export type Cause = 'offline' | 'server' | 'session' | 'version'
 export const patience = 1500
 
 /**
- * `cause` is undefined while all is well or the drop is young. `since` is the moment the data stands
- * at. `back` is true for a moment after a trouble that was shown has gone and the server is there: a
- * network alone, with nothing read over it yet, is no connection.
+ * `cause` is undefined while all is well or the drop is young. `since` is when that cause began: the network
+ * went, or the server was first lost and the data stands still. `back` says for a moment after a trouble that was
+ * shown what has come back: the connection, or the network alone, over which nothing was read yet.
  */
 export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () => boolean | undefined, signedIn: () => boolean | undefined) {
   const online = ref(navigator.onLine)
   const wasOpen = ref(false)
-  const since = ref<Date>()
+  /** When the network went, and when the server did. A page that opened without them does not know. */
+  const offlineAt = ref<Date>()
+  const lostAt = ref<Date>()
   const cause = ref<Cause>()
-  const back = ref(false)
+  const back = ref<'connection' | 'network'>()
   let timer: ReturnType<typeof setTimeout> | undefined
 
   // The event says it, not only the flag: a sample or a test can play it.
-  const goOffline = (): void => { online.value = false }
-  const goOnline = (): void => { online.value = true }
+  const goOffline = (): void => { online.value = false; offlineAt.value ??= now() }
+  const goOnline = (): void => { online.value = true; offlineAt.value = undefined }
   onMounted(() => {
     window.addEventListener('offline', goOffline)
     window.addEventListener('online', goOnline)
@@ -38,27 +40,35 @@ export function useConnection(status: Readonly<Ref<LiveStatus>>, outdated: () =>
     clearTimeout(timer)
   })
 
+  // The first connection takes its time; one after it had been open is a loss. An ended one is lost, too.
+  const lost = computed(() => ['reconnecting', 'ended'].includes(status.value) || (status.value === 'connecting' && wasOpen.value))
   const trouble = computed<Cause | undefined>(() => {
     // A session that changes hands ends its connection too, and has the next one as soon as the server answers.
-    if (status.value === 'ended') return signedIn() ? 'server' : 'session'
+    if (status.value === 'ended' && !signedIn()) return 'session'
     if (outdated()) return 'version'
     if (!online.value) return 'offline'
-    // The first connection takes its time; one after it had been open is a loss.
-    return status.value === 'reconnecting' || (status.value === 'connecting' && wasOpen.value) ? 'server' : undefined
+    return lost.value ? 'server' : undefined
   })
-  watch(status, (value) => { if (value === 'open') wasOpen.value = true }, { immediate: true })
+  const since = computed(() => ({ offline: offlineAt.value, server: lostAt.value, session: undefined, version: undefined })[cause.value ?? 'session'])
+  /** There is a new connection since the trouble began, not only one that nobody has asked anything yet. */
+  let renewed = false
+  watch(status, (value) => {
+    if (lost.value) lostAt.value ??= wasOpen.value ? now() : undefined
+    else lostAt.value = undefined
+    if (value === 'open') wasOpen.value = renewed = true
+  }, { immediate: true })
   watch(trouble, (value, before) => {
     clearTimeout(timer)
-    back.value = false
+    back.value = undefined
     if (value) {
-      if (!before) since.value = wasOpen.value ? now() : undefined
+      if (!before) renewed = false
       // Once something is said, the next cause follows at once.
       if (cause.value) cause.value = value
       else timer = setTimeout(() => { cause.value = value }, patience)
     } else if (cause.value) {
+      back.value = renewed ? 'connection' : cause.value === 'offline' ? 'network' : undefined
       cause.value = undefined
-      back.value = status.value === 'open'
-      timer = setTimeout(() => { back.value = false }, 2500)
+      timer = setTimeout(() => { back.value = undefined }, 2500)
     }
   }, { immediate: true })
   return { cause, since, back }

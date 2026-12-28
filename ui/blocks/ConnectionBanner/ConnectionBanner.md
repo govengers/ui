@@ -14,9 +14,9 @@ laws: [doherty-threshold, selective-attention]
 
 The shell's word on a lost connection (D34) over `useLiveStatus()`. It names the true cause, since when, and
 what has to wait, once in full, and then leaves a small sign for as long as it lasts. It hangs over the top
-bar, ends above the page's title and main action, and never moves what one is reading. Under a banner that stays,
-such as [ImpersonationBanner](../ImpersonationBanner/ImpersonationBanner.md), it hangs below that one: whose account it is
-and Stop are never covered. Put it into `AppShell`'s `banners` slot.
+bar, ends above the page's title and main action, and never moves what one is reading. A banner that stays, such as
+[ImpersonationBanner](../ImpersonationBanner/ImpersonationBanner.md), is never covered, so whose account it is and Stop
+are in sight: the notice ends above it, or hangs under it where there is no top bar or little width. Put it into `AppShell`'s `banners` slot.
 
 | Cause | Known from | Says | The sign |
 |-------|------------|------|------|
@@ -57,7 +57,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `connection` | `MaybeRefOrGetter<LiveConnection> \| undefined` | the provided pair's | read once; the default follows a new pair |
-| `reconnect` | `(() => unknown) \| undefined` | reloads the page | makes a new pair or leads to the sign-in. A promise keeps the Button busy, a refused one is said. Given, the first two causes offer Try now as well |
+| `reconnect` | `(() => unknown) \| undefined` | reloads the page | makes a new pair or leads to the sign-in. A promise keeps the Button busy, a refused one is said: "Still offline since 14:32", also when the notice was closed meanwhile. Given, the first two causes offer Try now as well |
 | `signedIn` | `boolean \| undefined` | none | whether the application still has somebody signed in: `session.identity.value !== null`. [session](../../session.md) ends the connection each time the identity changes and makes the next one from what the server answers; while it has not answered that is `server`, not `session`. Without it every ended connection is |
 | `outdated` | `boolean \| undefined` | `false` | the server speaks a newer version than this page can. A version that only waits is UpdateHint's |
 | `still` | `string \| undefined` | "Saving has to wait." | what works in this application without a connection, in one short sentence: "Counting goes on." Since when stands before it already |
@@ -80,19 +80,21 @@ going-away close reconnects as `connecting`); `reconnecting` is lost; `ended` is
 ## Keys
 
 Tab reaches the Button, the X and the sign. `Escape` in the notice closes it, as the X does. The focus goes from the
-notice to the sign and back; when all is well again it goes on in the page's main part.
+notice to the sign and back; when all is well again it goes back to where it was before, else to the page's main part.
 
 ## Motion
 
 Nothing for the first 1.5 s: a shorter drop passes without a word. The notice comes from above in
 `--ui-duration` and goes in `--ui-duration-fast`. It shrinks to the sign after 8 s, unless the pointer or the
 keyboard is on it or it is trying; one that asks for the person stays until it is closed. "Connected again" stays for 2.5 s,
-only where a loss had been shown and the connection is open: a network that is back over which nothing was read yet says nothing.
+only where a loss had been shown and there is a new connection. A network that is back, over which nothing was asked yet, is
+"Online again".
 
 ## Texts
 
-`ui.connectionOffline`, `ui.connectionServer`, both with a `...Since`, `ui.connectionStill`, `ui.connectionSession`,
-`ui.connectionVersion`, both with a `...Still`, `ui.connectionTry`, `ui.connectionTryFailed`, `ui.connectionBack`;
+`ui.connectionOffline`, `ui.connectionServer`, both with a `...Since`, a `...Still` and a `...StillSince`, `ui.connectionStill`, `ui.connectionSession`,
+`ui.connectionVersion`, both with a `...Still`, `ui.connectionTry`, `ui.connectionTryFailed`, `ui.connectionBack`,
+`ui.connectionOnline`;
 `ui.offline`, `ui.reconnecting`, `ui.connectionSignedOut`, `ui.connectionOutdated` on the sign; `ui.signIn`,
 `ui.reload`, `ui.close` on the Buttons.
 
@@ -110,7 +112,7 @@ once per cause; a try that failed is said in one of its own. The Button carries 
 - What is on the screen stays readable, livewire keeps it. An application whose pages load on every visit
   says in `still` that they do not.
 - Room: on a phone the notice has two short lines over the top bar. A longer `still` reaches over the title, for the 8 s.
-- With a lost connection the time is that of the last answer; from the next day on it has its weekday.
+- Each cause has its own time: when the network went, when the server was first lost. That is the time of the last answer; from the next day on it has its weekday.
 - When it will be tried next is not said: livewire does not tell.
 - `navigator.onLine` is only trusted when it says no: "yes" may be a network without a way out, and that
   shows as a server that does not answer.
