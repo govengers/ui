@@ -125,7 +125,7 @@ export function collect(root: string, base = '/'): Collection {
 const framing = ({ group, tier }: Pick<Entry, 'group' | 'tier'>): boolean => group === 'Frame' && tier === 'layout'
 
 /** Wide without a sign of it in their code. */
-const known = ['place', 'Dialog', 'Sheet', 'AppShell', 'AgentDock', 'Page', 'PageHeader', 'Board', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
+const known = ['place', 'Dialog', 'Sheet', 'AppShell', 'AgentDock', 'Page', 'PageHeader', 'Board', 'PeriodPicker', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
 
 /**
  * Pages, and what lays itself out by a container query of its own: such an element has no width to

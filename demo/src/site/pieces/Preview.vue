@@ -37,7 +37,7 @@ const self = getCurrentInstance()!
 const page = ref<Record<string, string>>({})
 /** The width it is laid out in: a table keeps its columns, a field is as wide as in a form, a badge as wide as it is. */
 const measured = ref<number>()
-const layout = computed(() => props.width ?? measured.value ?? (props.entry.tier === 'page' ? 1120 : props.entry.wide ? (window.innerWidth < 640 ? 420 : 840) : props.entry.group === 'Input' ? 340 : undefined))
+const layout = computed(() => props.width ?? measured.value ?? (props.entry.tier === 'page' ? 1120 : props.entry.wide ? (window.innerWidth < 640 ? 420 : 840) : props.entry.name === 'NumberField' ? 480 : props.entry.group === 'Input' ? 340 : undefined))
 
 let cancel = (): void => {}
 let again = 0
@@ -71,7 +71,7 @@ const sizes = new ResizeObserver(measure)
 async function make(): Promise<void> {
   const load = previews[props.entry.path]
   if (!load) return
-  if (props.entry.alone || props.entry.behind) return give()
+  if (props.entry.alone || props.entry.behind || beside.value) return give()
   try {
     const { default: component } = await load()
     view.value = component as typeof view.value
@@ -86,9 +86,11 @@ async function make(): Promise<void> {
     again = window.setTimeout(look, 600)
   } catch (error) { console.error(error); state.value = 'failed' }
 }
-/** Panels that opened by themselves. */
+/** A picker whose example opens it by itself and has room beside it: what it opens is the picture, given a window as wide as it asks for. */
+const beside = computed(() => props.entry.group === 'Input' && props.entry.wide && props.entry.opens && window.innerWidth >= 640)
+/** Panels that opened by themselves. A field is told by itself, without its calendar; of anything else the panel is the picture. */
 function look(): void {
-  if (state.value === 'here' && inner.value?.querySelector(':popover-open, dialog:modal')) give()
+  if (state.value === 'here' && props.entry.group !== 'Input' && inner.value?.querySelector(':popover-open, dialog:modal')) give()
 }
 function give(): void {
   view.value = undefined
@@ -97,7 +99,7 @@ function give(): void {
     if (!frame.value) return
     const { clientWidth, clientHeight } = frame.value
     // A dialog needs a window around it, a list that is open its own height below the field.
-    const width = Math.max(clientWidth, props.entry.behind && props.entry.wide && window.innerWidth >= 640 ? 1000 : props.entry.behind || props.entry.alone ? 480 : 640)
+    const width = Math.max(clientWidth, beside.value || (props.entry.behind && props.entry.wide && window.innerWidth >= 640) ? 1000 : props.entry.behind || props.entry.alone ? 480 : 640)
     page.value = { width: `${width}px`, height: `${(clientHeight * width) / clientWidth}px`, scale: String(clientWidth / width) }
   })
 }
@@ -131,7 +133,11 @@ watch([preset, theme, density], tell)
 /* In the middle; what is taller than the picture starts at the top and runs out at the bottom. Its
    transform also holds what is `position: fixed` inside the picture. */
 .inner { position: absolute; top: 50%; left: 50%; width: max-content; max-width: 30rem; transform: translate(-50%, -50%) scale(var(--_scale)); }
+/* A panel lies over the whole page, not in the picture. */
+.inner :deep([popover]) { display: none !important; }
 .inner[style*="width"] { max-width: none; }
+/* What sticks to the window has its place here instead: the box is its window, and as high as all of it. */
+.preview:not([data-page]) .inner { box-sizing: content-box; padding: 0.25rem; overflow: hidden; }
 .preview[data-top] .inner { top: var(--_pad); transform: translate(-50%, var(--_up, 0)) scale(var(--_scale)); transform-origin: 50% 0; }
 .preview[data-page] { --_pad: 0px; }
 .preview[data-page] .inner { overflow: hidden; }
