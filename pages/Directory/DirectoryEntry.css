@@ -38,13 +38,16 @@
 .entry__person { min-width: 0; color: var(--ui-ink-2); overflow-wrap: break-word; }
 /* The sign, not its box, stands on the edge of the words. */
 .entry__write { position: relative; z-index: 1; margin-inline: auto calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
-.entry__sign { position: absolute; z-index: 1; inset-block-start: var(--ui-space-2); inset-inline-end: var(--ui-space-2); max-width: calc(100% - 4.5rem); display: flex; border-radius: var(--ui-radius-badge); background: var(--ui-card-ground); }
+.entry__sign { position: absolute; z-index: 1; inset-block-start: var(--ui-space-2); inset-inline-end: var(--ui-space-2); max-width: calc(100% - 4.5rem); display: flex; align-items: center; }
+.entry__ground { display: flex; min-width: 0; border-radius: var(--ui-radius-badge); background: var(--ui-card-ground); }
+/* Room for a finger around the word, which stays where it is. */
+@media (pointer: coarse) { a.entry__sign { min-height: var(--ui-touch-min); inset-block-start: calc(var(--ui-space-2) - (var(--ui-touch-min) - 1.5rem) / 2); } }
 
 /* A person needs nobody to ask for: the letter stands beside the job. */
 @container directory (min-width: 34.01rem) {
   .entry[data-alone] .entry__words { padding-block-end: var(--ui-space-3); }
   .entry[data-alone] .entry__line { margin-inline-end: var(--ui-control-h-sm); }
-  .entry[data-alone] .entry__foot { position: absolute; inset: auto 0 0 auto; padding-block: var(--ui-space-1); }
+  .entry[data-alone] .entry__foot { position: absolute; inset-block: auto 0; inset-inline: auto 0; padding-block: var(--ui-space-1); }
 }
 
 /* It stays put under the pointer (D122). */
@@ -79,5 +82,10 @@
   .entry__face, .entry__person { display: none; }
   .entry__sign { grid-area: sign; position: relative; inset: auto; max-width: 8rem; }
   .entry:has(.entry__link:active) { background: var(--ui-surface-2); }
+}
+/* With large text on a small phone the words get the whole width, under the picture. */
+@container directory (max-width: 17rem) {
+  .entry, .entry[data-shape="face"] { grid-template: "picture sign write" auto "words words words" auto / auto minmax(0, 1fr) auto; gap: var(--ui-space-1) var(--ui-space-2); height: auto; }
+  .entry__sign { justify-self: end; }
 }
 @media (forced-colors: active) { .entry__picture { border-block-end: var(--ui-border-width) solid CanvasText; } }

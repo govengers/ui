@@ -104,4 +104,5 @@ function go(key: string, id: string): void {
 .letters__one[aria-current] { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
 .letters__one:active { background: var(--ui-surface-3); }
 .letters__one:focus-visible { outline-offset: -2px; }
+@media (forced-colors: active) { .letters__one[aria-current] { border: 2px solid Highlight; } }
 </style>

@@ -34,14 +34,16 @@
 .directory__letter {
   position: absolute;
   z-index: 1;
-  inset: 0 auto auto 0;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   display: grid;
   place-items: center start;
   min-width: 3rem;
   height: 2.75rem;
   padding-inline-end: var(--ui-space-3);
-  border: solid var(--ui-card-line);
-  border-width: 0 var(--ui-border-width) var(--ui-border-width) 0;
+  border: 0 solid var(--ui-card-line);
+  border-block-end-width: var(--ui-border-width);
+  border-inline-end-width: var(--ui-border-width);
   border-end-end-radius: calc(var(--ui-radius-card) * 0.7);
   background: var(--ui-bg);
   font-size: var(--ui-text-2xl);
@@ -62,13 +64,18 @@
   .directory__letter { inset-block: 0; min-width: 0; height: auto; padding: 0; border: 0; background: none; font-size: var(--ui-text-xl); }
 }
 
+@container directory (max-width: 17rem) {
+  .directory__flow[data-heads="letter"] > .directory__group > .directory__cards > li { padding-inline-start: 0; }
+  .directory__letter { position: static; padding-block-start: var(--ui-space-3); }
+}
+
 .directory__cards > li[data-fresh] { border-radius: var(--ui-radius-card); animation: directory-fresh calc(2 * var(--ui-duration-slow)) var(--ui-ease); }
 @keyframes directory-fresh { from, 50% { box-shadow: 0 0 0 0.375rem var(--ui-selected); } }
 
 @media (max-width: 40rem) {
   /* The search goes with the page, the letters stay, from edge to edge. */
   .directory__tools { display: contents; }
-  .directory__search { flex: none; }
+  .directory__search { flex: none; min-width: 0; }
   .directory__letters {
     position: sticky;
     top: var(--ui-sticky-top);

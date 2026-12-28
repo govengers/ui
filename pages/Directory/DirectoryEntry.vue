@@ -39,7 +39,7 @@ const broken = ref(false)
       <Button v-if="entry.email" class="entry__write" variant="ghost" size="sm" :href="`mailto:${entry.email}`" :label="writeLabel"><template #icon><Icon name="mail" /></template></Button>
     </div>
     <component :is="entry.sign.to ? RouterLink : 'span'" v-if="entry.sign" v-bind="entry.sign.to ? { to: entry.sign.to } : {}" class="entry__sign">
-      <Badge :variant="entry.sign.variant">{{ entry.sign.label }}</Badge>
+      <span class="entry__ground"><Badge :variant="entry.sign.variant">{{ entry.sign.label }}</Badge></span>
     </component>
   </article>
 </template>
