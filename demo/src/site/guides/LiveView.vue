@@ -48,6 +48,8 @@ const src = ref<string>()
 const stands = ref(false)
 /** It did not answer in eight seconds. It may still come. */
 const silent = ref(false)
+/** It stands inside a link: a button in it would be one in the other. The link leads to the application itself. */
+const within = computed(() => silent.value && Boolean(box.value?.closest('a')))
 let done: (() => void) | undefined
 let gone = false
 let patience: ReturnType<typeof setTimeout> | undefined
@@ -157,7 +159,7 @@ defineExpose({ ask, inside, scale })
     <template v-if="!stands">
       <EmptyState v-if="silent && title !== undefined" class="silent" kind="failed" title="The application did not start" description="The connection may be slow."><template #action><Button @click="again">Try again</Button></template></EmptyState>
       <!-- A picture is small, and may lie under the press of a whole card. -->
-      <div v-else-if="silent" class="lost" role="status"><p>The picture did not load.</p><Button size="sm" @click="again">Try again</Button></div>
+      <div v-else-if="silent" class="lost" :role="within ? undefined : 'status'"><p>The picture did not load.</p><Button v-if="!within" size="sm" @click="again">Try again</Button></div>
       <div v-else class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="title === undefined ? 3 : 5" :lines="2" /></div>
     </template>
   </div>

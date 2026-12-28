@@ -195,7 +195,7 @@ pieces, too). No match here:
 - patterns/adding-the-in-app-agent.md: Giving an application its own agent, on the page and on the server (assistant, chatbot)
 - patterns/building-a-form.md: Edit and create forms, their errors, and which control for which choice (validation)
 - patterns/building-a-list-page.md: A list page step by step: data, states, deleting (search and filter)
-- patterns/building-a-settings-page.md: Settings by who they count for, saved the way they work, with the effect in sight (preferences)
+- patterns/building-a-settings-page.md: What belongs to the person and what to the company, and which setting saves at once (preferences)
 - patterns/choosing-a-look.md: Which look for which product, and the pages and fonts that go with it (theme, brand, preset)
 - patterns/file-uploads-and-jobs.md: Uploads, background jobs and how both report back (import, export)
 - patterns/login-and-session.md: Sign-in, sign-out, the route guard and impersonation, start to end (oidc, sso, api keys)
