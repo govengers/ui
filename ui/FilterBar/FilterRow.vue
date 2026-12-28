@@ -45,7 +45,8 @@ defineExpose({ open: () => bar?.open({ id, name: props.name }) })
   text-align: start;
 }
 .ui-filter-row__name { flex: none; }
-.ui-filter-row__value { flex: 1; min-width: 0; overflow: hidden; color: var(--ui-muted); text-align: end; text-overflow: ellipsis; white-space: nowrap; }
+/* A long one takes a second line; what still has no room is on the page it leads to. */
+.ui-filter-row__value { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; color: var(--ui-muted); line-height: var(--ui-leading-tight); text-align: end; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ui-filter-row__value[data-set] { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .ui-filter-row__on { flex: none; margin-inline-start: auto; color: var(--ui-muted); }
 .ui-filter-row__value + .ui-filter-row__on { margin-inline-start: 0; }

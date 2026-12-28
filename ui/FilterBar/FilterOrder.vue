@@ -20,7 +20,10 @@ const list = useOptions(reactive({ options: computed(() => props.columns.map(({ 
   },
 })
 onMounted(() => list.show())
-const ways = computed(() => (['asc', 'desc'] as const).map((value) => ({ value, label: t(value === 'asc' ? 'ui.sortAscending' : 'ui.sortDescending') })))
+const ways = computed(() => {
+  const [asc, desc] = props.columns.find(({ key }) => key === order.value?.key)?.words ?? [t('ui.sortAscending'), t('ui.sortDescending')]
+  return [{ value: 'asc' as const, label: asc }, { value: 'desc' as const, label: desc }]
+})
 </script>
 
 <template>

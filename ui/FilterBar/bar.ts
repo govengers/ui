@@ -20,6 +20,8 @@ export interface FilterBarContext {
   back: () => void
   /** Until the piece that called it is gone. Call it in `setup`. */
   join: (narrowing: Narrowing) => void
+  /** What the list is in the order of. */
+  order: Readonly<Ref<Order | null>>
   /** The keyboard goes to the button that opens the filters: what had it is gone. */
   focus: () => void
 }
@@ -29,7 +31,13 @@ export const filterBarKey: InjectionKey<FilterBarContext> = Symbol('FilterBar')
 export const useFilterBar = (): FilterBarContext | undefined => inject(filterBarKey, undefined)
 
 /** A column the list can be put in order by; a TableColumn is one. `'desc'`: the largest or the latest first. */
-export interface OrderColumn { key: string; label: string; sortable?: boolean | 'desc' | undefined }
+export interface OrderColumn {
+  key: string
+  label: string
+  sortable?: boolean | 'desc' | undefined
+  /** What the two ways round are called: `['Oldest first', 'Newest first']`. Without them "Ascending" and "Descending". */
+  words?: readonly [ascending: string, descending: string] | undefined
+}
 export interface Order { key: string; direction: 'asc' | 'desc' }
 
 export function useNarrowings(): { words: ComputedRef<string[]>; clear: () => void; join: FilterBarContext['join'] } {

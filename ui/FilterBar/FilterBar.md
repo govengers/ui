@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: The row over a list: search, filters and tools
 intent: [toolbar, list toolbar, filter bar, filter and sort, sort sheet, applied filters, filter chips, clear all, data table toolbar, FilterRow, FilterChip]
-uses: [Badge, Button, Icon, Input, OptionList, SegmentedControl, Sheet]
+uses: [Badge, Button, fit, format, Icon, Input, OptionList, SegmentedControl, Sheet]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, hicks-law, working-memory]
@@ -13,7 +13,8 @@ laws: [fittss-law, law-of-common-region, hicks-law, working-memory]
 # FilterBar
 
 One row over a list: the search, what narrows it as chips that go one by one or all at once, and at the end the
-tools of the view. Where its own box is narrower than 34rem, a search and one button are left. The button opens a
+tools of the view. The chips stand in the row while all of them have room, else all of them in a line of their own under
+it: neither the search nor a button gives way for a chip. Where its own box is narrower than 34rem, a search and one button are left. The button opens a
 sheet with the order, each filter and each tool as a row; a row leads to its own page in the same sheet and back, and
 the foot says how many records are left. The chips stay under the search, in one line that is pushed sideways.
 
@@ -52,7 +53,7 @@ Do not load:
 | `searchable` | `boolean` | `false` | |
 | `searchLabel` | `string` | `ui.search` | name and placeholder: "Search customers" |
 | `order` | `{ key, direction } \| null` | `null` | `v-model:order`, the `sort` of [Table](../Table/Table.md) |
-| `orderBy` | `{ key, label, sortable? }[]` | none | the columns; one with `sortable: false` is left out. Shown in the sheet only: a wide table has heads to press |
+| `orderBy` | `{ key, label, sortable?, words? }[]` | none | the columns; one with `sortable: false` is left out. `words` are its two ways, `['Oldest first', 'Newest first']`, else "Ascending" and "Descending" (`orderWords` of Table makes them from a column). Shown in the sheet only: a wide table has heads to press |
 | `total` | `number \| null` | none | how many records are left, for the button that closes the sheet. Without it: "Done" |
 | `noun` | `string` | none | what is counted, in the form that fits `total`, as Pagination's: "Show 38 customers". Without it "Show 38 results" |
 
@@ -96,7 +97,7 @@ bar.join({ words: () => (mine.value ? ['Only mine'] : []), clear: () => (mine.va
 
 - `FilterRow`: `name`, `value`, `set` (chosen by the person, it stands out), the page as its default slot, `open()`.
 - `FilterChip`: `name`, `words`, `title` (all of it where the words are shortened), `open` and `remove`.
-- `bar.narrow`, `bar.chips`, `bar.page`, `bar.open(page?)`, `bar.back()`, `bar.join(…)`, `bar.focus()`.
+- `bar.narrow`, `bar.chips`, `bar.page`, `bar.order` (what the list is in the order of), `bar.open(page?)`, `bar.back()`, `bar.join(…)`, `bar.focus()`.
 
 ## Keys
 

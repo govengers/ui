@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // FilterBar: the row over a list. Search, the filters, what is set as chips, and at the end the tools of
-// the view. In a narrow place a search and one button are left of it, which opens a sheet with
-// the order, every filter and the tools as rows. What stands in it stays mounted either way, so nothing is lost
-// when a tablet is turned.
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useSlots } from 'vue'
+// the view. The chips stand in the row while all of them have room, else in a line of their own under it. In a
+// narrow place a search and one button are left of the row, which opens a sheet with the order, every filter
+// and the tools as rows. What stands in it stays mounted either way, so nothing is lost when a tablet is turned.
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
+import { howManyFit, widthOf } from '../fit'
+import { inSentence } from '../format'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import Sheet from '../Sheet/Sheet.vue'
@@ -37,15 +39,30 @@ const { words, clear, join } = useNarrowings()
 
 // ---- how much room there is: of its own, a list may stand beside a panel ----
 const root = ref<HTMLElement | null>(null)
+/** What the search has where there is room, in rem: its `max-width` below. */
+const room = 20
 /** In rem; 0 while nobody can say. */
 const width = ref(0)
 const narrow = computed(() => width.value > 0 && width.value <= 34)
-const measure = (): void => { width.value = (root.value?.clientWidth ?? 0) / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) }
+const filters = ref<HTMLElement | null>(null)
+const end = ref<HTMLElement | null>(null)
+const line = ref<HTMLElement | null>(null)
+/** The chips have the line under the row: all of them or none, and nothing in the row gives way for them. */
+const under = ref(false)
+function measure(): void {
+  const box = root.value
+  if (!box) return
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  width.value = box.clientWidth / rem
+  const things = [filters.value, end.value, ...line.value?.querySelectorAll('.ui-filter-chip, .ui-filter-bar__clear') ?? []].flatMap((thing) => (thing && widthOf(thing)) || [])
+  const widths = props.searchable ? [room * rem, ...things] : things
+  under.value = howManyFit({ widths, room: box.clientWidth, gap: parseFloat(getComputedStyle(box).columnGap) || 0 }) < widths.length
+}
 let observer: ResizeObserver | undefined
 onMounted(() => {
   measure()
   observer = new ResizeObserver(measure)
-  observer.observe(root.value!)
+  for (const box of [root.value, filters.value, end.value]) observer.observe(box!)
 })
 onBeforeUnmount(() => observer?.disconnect())
 
@@ -67,12 +84,16 @@ function back(): void {
   void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-row="${from}"]`)?.focus())
 }
 const focus = (): void => root.value?.querySelector<HTMLElement>('[data-action="filter"]')?.focus()
-provide(filterBarKey, { narrow, chips, page, open, back, join, focus })
+// Before the next picture: a chip never stands in the row first and jumps then.
+watch(words, measure, { flush: 'post' })
+provide(filterBarKey, { narrow, chips, page, order, open, back, join, focus })
 
 const orders = computed(() => props.orderBy?.filter(({ sortable }) => sortable !== false) ?? [])
 const ordered = computed(() => {
   const column = orders.value.find(({ key }) => key === order.value?.key)
-  return column && `${column.label}, ${t(order.value!.direction === 'asc' ? 'ui.sortAscending' : 'ui.sortDescending').toLocaleLowerCase(locale.value)}`
+  if (!column) return undefined
+  const [asc, desc] = column.words ?? [t('ui.sortAscending'), t('ui.sortDescending')]
+  return `${column.label}, ${inSentence(order.value!.direction === 'asc' ? asc : desc, locale.value)}`
 })
 const more = computed(() => narrow.value && (orders.value.length > 0 || slots['default'] !== undefined || slots['end'] !== undefined))
 const name = computed(() => t(orders.value.length > 0 ? 'ui.filterAndSort' : 'ui.filters'))
@@ -91,24 +112,20 @@ defineExpose({ words, clear: clearAll, focus })
 </script>
 
 <template>
-  <div ref="root" class="ui-filter-bar" :data-narrow="narrow || undefined" role="search">
+  <div ref="root" class="ui-filter-bar" :data-narrow="narrow || undefined" :data-under="(!narrow && under) || undefined" role="search">
     <Input v-if="searchable" v-model="search" type="search" name="search" class="ui-filter-bar__search" :placeholder="searchLabel ?? t('ui.search')" :aria-label="searchLabel ?? t('ui.search')" />
     <Button v-if="more" class="ui-filter-bar__more" data-action="filter" aria-haspopup="dialog" :aria-expanded="opened" :label="searchable && width < 21 ? name : undefined" @click="open()">
       <!-- With a number behind the words the search beside it needs the room more. -->
-      <template v-if="!searchable || width < 21 || !words.length" #icon><Icon name="sliders-horizontal" /></template>
+      <template v-if="!searchable || width < 21 || !words.length" #icon><Icon :name="orders.length > 0 ? 'sliders-horizontal' : 'funnel'" /></template>
       <template v-if="!searchable || width >= 21" #default>{{ name }}</template>
       <template v-if="words.length" #trailing><Badge variant="accent" size="sm" :count="words.length" /></template>
     </Button>
-    <div v-show="!narrow" class="ui-filter-bar__filters">
-      <Teleport :to="rows" :disabled="!narrow || !rows"><slot /></Teleport>
-      <div v-if="!narrow" ref="chips" class="ui-filter-bar__chips" />
-      <Button v-if="words.length > 1" variant="ghost" size="sm" @click="clearAll">{{ t('ui.clearAll') }}</Button>
-    </div>
-    <div v-show="!narrow" class="ui-filter-bar__end"><Teleport :to="rows" :disabled="!narrow || !rows"><slot name="end" /></Teleport></div>
-    <div v-if="narrow" v-show="words.length > 0" class="ui-filter-bar__line ui-fade-x" :data-beside="!searchable || undefined">
+    <div v-show="!narrow" ref="filters" class="ui-filter-bar__filters"><Teleport :to="rows" :disabled="!narrow || !rows"><slot /></Teleport></div>
+    <div v-show="words.length > 0" ref="line" class="ui-filter-bar__line" :class="{ 'ui-fade-x': narrow }" :data-beside="(narrow && !searchable) || undefined">
       <div ref="chips" class="ui-filter-bar__chips" />
-      <Button v-if="words.length > 1" variant="ghost" size="sm" @click="clearAll">{{ t('ui.clearAll') }}</Button>
+      <Button v-if="words.length > 1" variant="ghost" size="sm" class="ui-filter-bar__clear" @click="clearAll">{{ t('ui.clearAll') }}</Button>
     </div>
+    <div v-show="!narrow" ref="end" class="ui-filter-bar__end"><Teleport :to="rows" :disabled="!narrow || !rows"><slot name="end" /></Teleport></div>
 
     <Sheet v-if="more" v-model="opened" :title="page?.name ?? name">
       <template v-if="page" #header>
@@ -130,24 +147,25 @@ defineExpose({ words, clear: clearAll, focus })
 </template>
 
 <style scoped>
-.ui-filter-bar { display: flex; align-items: start; gap: var(--ui-space-2); min-width: 0; }
-/* It gives its room away first, all of it, so that the chips stay in one line and the list where it is: a tenth of
-   a pixel less for them and the last one goes into the next line. */
-.ui-filter-bar__search { flex: 0 99999 20rem; min-width: 10rem; }
-/* Chips stand in the middle of the line the controls make, and go on in the next one. */
-.ui-filter-bar__filters { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); min-width: 0; min-height: var(--ui-control-h); }
+.ui-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); min-width: 0; }
+.ui-filter-bar__search { flex: 1 1 10rem; min-width: 0; max-width: 20rem; }
+.ui-filter-bar__filters, .ui-filter-bar__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); min-width: 0; }
+.ui-filter-bar__end { margin-inline-start: auto; }
+:is(.ui-filter-bar__filters, .ui-filter-bar__end):empty { display: none; }
+.ui-filter-bar__line { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; }
 .ui-filter-bar__chips { display: contents; }
-.ui-filter-bar__end { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); }
-.ui-filter-bar__end:empty { display: none; }
+.ui-filter-bar__line :deep(.ui-filter-chip) { flex: none; }
+.ui-filter-bar[data-under] > .ui-filter-bar__line { order: 1; flex: 0 0 100%; flex-wrap: wrap; }
 
-.ui-filter-bar[data-narrow] { flex-wrap: wrap; align-items: center; }
-.ui-filter-bar[data-narrow] > .ui-filter-bar__search { flex: 1 1 0; min-width: 0; }
+.ui-filter-bar[data-narrow] > .ui-filter-bar__search { flex: 1 1 0; max-width: none; }
 .ui-filter-bar__more { flex: none; }
 .ui-filter-bar > .ui-filter-bar__more[data-icon-only] { width: auto; padding-inline: var(--ui-space-3); }
 /* One line that is pushed sideways: the list keeps its place. Without a search it stands beside the button. */
-.ui-filter-bar__line { display: flex; flex: 0 0 100%; align-items: center; min-width: 0; gap: var(--ui-space-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.ui-filter-bar__line[data-beside] { flex: 1 1 0; }
-.ui-filter-bar__line :deep(.ui-filter-chip) { flex: none; max-width: max(85%, 16rem); }
+.ui-filter-bar[data-narrow] > .ui-filter-bar__line { flex: 0 0 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ui-filter-bar[data-narrow] > .ui-filter-bar__line[data-beside] { flex: 1 1 0; }
+/* The cross of the first one is always in sight, and so is that others follow. */
+.ui-filter-bar[data-narrow] .ui-filter-bar__chips > :deep(.ui-filter-chip) { max-width: 85%; }
+.ui-filter-bar[data-narrow] .ui-filter-bar__chips > :deep(.ui-filter-chip:only-child) { max-width: 100%; }
 
 .ui-filter-bar__head { display: flex; align-items: center; gap: var(--ui-space-1); }
 .ui-filter-bar__back { margin-inline-start: calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); }

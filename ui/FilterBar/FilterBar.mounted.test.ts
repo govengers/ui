@@ -81,10 +81,10 @@ test('the cross of a chip gives the focus to the next one, the last to the butto
 
 test('"Clear all" empties what stands in it, says so once, and is there for two or more', async () => {
   const view = await open()
-  await press(view, '.ui-filter-bar__filters > .ui-button')
+  await press(view, '.ui-filter-bar__clear')
   expect(chips(view)).toEqual([])
   expect(view.cleared.value).toBe(1)
-  expect((await open(['steel'])).root.querySelector('.ui-filter-bar__filters > .ui-button')).toBeNull()
+  expect((await open(['steel'])).root.querySelector('.ui-filter-bar__clear')).toBeNull()
 })
 
 test('the sheet has the order, a page per row, and says how many are left', async () => {
@@ -101,4 +101,40 @@ test('the sheet has the order, a page per row, and says how many are left', asyn
   await press(view, '.ui-filter-bar__back')
   expect(view.root.querySelector('.ui-filter-row')?.textContent).toBe('Sort byPrice, ascending')
   expect(document.activeElement).toBe(view.root.querySelector('.ui-filter-row'))
+})
+
+test('the chips stand in the row or, when one has no room, all of them in a line of their own; the search gives nothing away', async () => {
+  // Each chip 200 px, the button of the filters 100, no tools; the search has 320 in any case.
+  const boxes = Element.prototype.getBoundingClientRect
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    const wide = this.matches('.ui-filter-chip') ? 200 : this.matches('.ui-filter-bar__filters') ? 100 : 0
+    return { ...boxes.call(this), width: wide } as DOMRect
+  }
+  try {
+    width = 830
+    const view = await open(['steel', 'wood'])
+    const bar = view.root.querySelector<HTMLElement>('.ui-filter-bar')!
+    const under = (): boolean => bar.dataset['under'] !== undefined
+    expect(under()).toBe(false)
+    await resize(810)
+    expect(under()).toBe(true)
+    // One goes: the other has room again.
+    await press(view, '.ui-filter-chip__remove')
+    expect(under()).toBe(false)
+    await resize(500)
+    expect([under(), bar.dataset['narrow']]).toEqual([false, 'true'])
+  } finally {
+    Element.prototype.getBoundingClientRect = boxes
+  }
+})
+
+test('an order is called what the column says', async () => {
+  width = 358
+  const view = mount(FilterBar, () => ({ orderBy: [{ key: 'due', label: 'Due', words: ['Oldest first', 'Newest first'] }, { key: 'name', label: 'Name', words: ['A to Z', 'Z to A'] }], order: { key: 'due', direction: 'desc' } }))
+  await settle()
+  Bun.sleepSync(2)
+  await press(view, '[data-action="filter"]')
+  expect(view.root.querySelector('.ui-filter-row__value')?.textContent).toBe('Due, newest first')
+  await press(view, '.ui-filter-row')
+  expect([...view.root.querySelectorAll('.ui-filter-order input[type="radio"]')].map((radio) => radio.closest('label')!.textContent!.trim())).toEqual(['Oldest first', 'Newest first'])
 })

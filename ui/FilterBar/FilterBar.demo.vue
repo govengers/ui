@@ -23,8 +23,8 @@ const facets: FacetDefinition[] = [
   { key: 'price', label: 'Price', type: 'number', unit: 'EUR', ranges: [{ to: 50 }, { from: 50, to: 100 }, { from: 100 }] },
 ]
 const columns: TableColumn[] = [
-  { key: 'label', label: 'Job', sortable: true },
-  { key: 'hint', label: 'Customer', sortable: true },
+  { key: 'label', label: 'Job', sortable: true, kind: 'text' },
+  { key: 'hint', label: 'Customer', sortable: true, kind: 'text' },
   { key: 'state', label: 'State', sortable: true },
   { key: 'price', label: 'Price', align: 'end', sortable: 'desc' },
 ]
