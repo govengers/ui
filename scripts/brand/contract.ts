@@ -79,7 +79,7 @@ ${derived.notes.length ? derived.notes.map(note => `- ${note}`).join('\n') : '- 
 | ${look.list} | <the main list> |
 | DetailPage | <its record> |
 | SettingsPage | <settings.general> |
-| LoginPage${look.pattern === 'none' ? '' : ', BrandPanel in `aside`'} | auth.login |
+| LoginPage${look.pattern === 'none' ? '' : ', BrandPanel in `aside`'} | auth.login, in a project with sign-in |
 
 ${section('Rules')}
 
@@ -93,8 +93,8 @@ Each step ends with something to look at; stop after any of them.
 2. [ ] \`ui-start\` with this file: it copies tokens, base, motion, the shell, \`src/ui/presets/${brand.name}.css\` and \`src/ui/fonts/${look.preset}.css\` with its files, and keeps this contract.
 ${used.length ? `3. [ ] Fonts: licence, woff2 files, \`@font-face\`, a table with digits on screen (${used.join(', ')}).` : `3. [ ] Fonts: the look's own letters show, not the system's.`}
 4. [ ] Logo into the shell's \`brand\` slot, on ${under(bar)}, and into LoginPage${look.pattern === 'none' ? `, on the page, ${under('--ui-bg')}` : `, on its panel, ${under('--ui-chrome')}`}.
-5. [ ] LoginPage: one sentence about the product${look.pattern === 'none' ? '' : ` on the BrandPanel (${look.pattern}, from \`--ui-brand-pattern\`)`}.
-6. [ ] ${look.dashboard} with the product's own figures, then ${look.list} and DetailPage for the main record (\`ui-page\` each).
+5. [ ] With sign-in only, LoginPage: one sentence about the product${look.pattern === 'none' ? '' : ` on the BrandPanel (${look.pattern}, from \`--ui-brand-pattern\`)`}.
+6. [ ] ${look.list} and DetailPage for the main record, then ${look.dashboard} with the product's own figures, which lead to them (\`ui-page\` each).
 7. [ ] SettingsPage, empty and error states in the product's words.
 8. [ ] \`ui-review\` against this file, on a phone and in dark mode.
 

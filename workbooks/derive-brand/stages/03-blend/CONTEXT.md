@@ -10,7 +10,7 @@ The confirmed `brands/<name>/brand.json`.
    "Choose"); `--look=<preset>` takes another one.
 3. Choose the blend:
    - `accent`: the brand's colours only. For internal tools, or a brand with a weak CI.
-   - `balanced` (default): colours, faces, the middle of both shapes. For most products.
+   - `balanced` (default): colours, faces, the middle of both shapes; where one of them is a pill, the brand's. For most products.
    - `brand`: the brand's faces and shape, as far as fields and tables carry them (fields up to 20 px round, cards 28, headings from 400 to
      800; the notes name what was held back). For products customers see next to the website.
    Both are said to the command, and it writes one result, over the last one:

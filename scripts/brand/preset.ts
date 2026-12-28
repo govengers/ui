@@ -267,7 +267,8 @@ function shapes(brand: Brand, base: Map<string, string>, blend: Blend, notes: st
   const button = mix(px('--ui-radius-button'), shape.button)
   if (wished > 20) notes.push(`Fields as round as the brand's (${wished}px) cut into what is typed: they stop at 20px. Buttons can be pills.`)
   if (blend === 'brand' && (shape.card ?? 0) > 28) notes.push(`Cards as round as the brand's (${shape.card}px) cut into tables: they stop at 28px.`)
-  out.set('--ui-radius-sm', `${Math.min(Math.round(control * 0.6), 10)}px`)
+  // The colours alone: small corners stay as the look has them, like the others.
+  out.set('--ui-radius-sm', blend === 'accent' ? base.get('--ui-radius-sm')! : `${Math.min(Math.round(control * 0.6), 10)}px`)
   out.set('--ui-radius-control', `${control}px`)
   out.set('--ui-radius-button', button >= 100 ? 'var(--ui-radius-pill)' : button === control ? 'var(--ui-radius-control)' : `${button}px`)
   out.set('--ui-radius-card', `${card}px`)

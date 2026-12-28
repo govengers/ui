@@ -96,6 +96,8 @@ describe('brand derivation', () => {
     const css = Object.fromEntries(blends.map(blend => [blend, run(sheet(awkward['teal']!, more), { look: 'neutral', blend }).css]))
     expect(css['accent']).toContain('--ui-radius-card: 8px')
     expect(css['accent']).not.toContain('Barlow')
+    // The small corners too: neutral's 3px is not what its controls would give.
+    expect(css['accent']).toContain('--ui-radius-sm: 3px')
     expect(css['balanced']).toContain('--ui-radius-card: 16px')
     expect(css['brand']).toContain('--ui-radius-card: 24px')
     expect(css['brand']).toContain('--ui-radius-button: var(--ui-radius-pill)')
