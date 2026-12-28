@@ -15,7 +15,8 @@
 .ui-pane-foot {
   position: sticky;
   inset-block-end: 0;
-  z-index: 2;
+  /* Over the head of a Table that stays in this pane, too. */
+  z-index: calc(var(--ui-z-sticky) + 2);
   flex: none;
   display: flex;
   flex-wrap: wrap;

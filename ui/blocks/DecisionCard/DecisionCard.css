@@ -21,7 +21,7 @@
 /* As high as its pane, its foot at the foot of it and in sight while the rest goes by under it. */
 .ui-decision-card[data-stays] { flex: 1 0 auto; display: flex; flex-direction: column; }
 .ui-decision-card[data-stays] > .ui-decision-card__foot {
-  position: sticky; inset-block-end: 0; z-index: 2;
+  position: sticky; inset-block-end: 0; z-index: calc(var(--ui-z-sticky) + 2);
   margin: auto calc(-1 * var(--_pane-p, 0px)) calc(-1 * var(--_pane-p, 0px)); padding: var(--ui-space-3) var(--_pane-p, 0px);
   border-block-start: var(--ui-border-width) solid var(--ui-divider); background: var(--_pane-ground, var(--ui-surface));
 }

@@ -61,7 +61,8 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
 .ui-pane-head {
   position: sticky;
   inset-block-start: 0;
-  z-index: 2;
+  /* Over the head of a Table that stays in this pane, too. */
+  z-index: calc(var(--ui-z-sticky) + 2);
   flex: none;
   box-sizing: border-box;
   height: var(--ui-pane-head-h);
