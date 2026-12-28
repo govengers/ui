@@ -79,3 +79,18 @@ test('where nothing stood before, the first action can be pressed at once', asyn
   view.root.querySelector('button')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
   expect(ran).toBe(1)
 })
+
+test('a box that took the place of another one waits from its first moment on', async () => {
+  let ran = 0
+  const Next = defineComponent(() => {
+    const steady = useSteady(() => 'Accept', { fresh: true })
+    return () => h('div', steady, [h('button', { onClick: () => { ran++ } }, 'Accept')])
+  })
+  const button = mount(Next).root.querySelector('button')!
+  await later(2)
+  button.click()
+  expect(ran).toBe(0)
+  await later(unread + 100)
+  button.click()
+  expect(ran).toBe(1)
+})

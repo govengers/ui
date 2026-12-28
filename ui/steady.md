@@ -44,6 +44,7 @@ Do not load:
 | Argument | What |
 |----------|------|
 | `what` | a function that names what stands there, for example the labels of the actions; undefined while nothing does: what comes then can be pressed at once |
+| `{ fresh: true }` | the box came along with its actions, to the place of another one: the card of the next request, each with a box of its own. It waits from its first moment on |
 
 It gives the listeners for `v-bind` on the box:
 
@@ -68,7 +69,7 @@ What does nothing in that box:
 ## Gotchas
 
 - Is the box inside the form and not around it, hand `steady.onSubmitCapture` to the form.
-- The box must stay when its actions change: a `v-if` on it starts anew and forgets the change.
+- The box must stay when its actions change: a `v-if` on it starts anew and forgets the change. Where it cannot stay, `fresh`.
 - A press that does nothing leaves the focus where it is: the field that a double click opened can be typed in at once.
 - `what` is compared by value: return a text, not a new array each time.
 - Put it around actions only. Around a text, the second click of a double click would no longer reach what listens for it.

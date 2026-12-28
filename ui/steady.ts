@@ -17,10 +17,11 @@ export interface Steady {
  * For the box around the actions: `v-bind="steady"`. `what` names what stands there, for example the
  * labels, or undefined while nothing does; for a moment after something else took its place, presses in the box do nothing. Neither does the second click
  * of a double click, nor a key that is held.
+ * `fresh`: the box came with its actions to the place of another one, as the next card of a stack does.
  */
-export function useSteady(what: () => unknown): Steady {
-  let changed = -Infinity
+export function useSteady(what: () => unknown, { fresh = false }: { fresh?: boolean } = {}): Steady {
   // Where nothing stood, no press can have been meant for it.
+  let changed = fresh ? performance.now() : -Infinity
   watch(what, (_, before) => { if (before !== undefined) changed = performance.now() }, { flush: 'post' })
   function swallow(event: Event): void {
     event.preventDefault()
