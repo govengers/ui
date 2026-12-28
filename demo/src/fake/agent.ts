@@ -6,13 +6,21 @@
 // theme select, because the dock lives on that route: navigating elsewhere would unmount it.
 
 import type { DrivePlan } from '../../../ui/agent/types'
+import type { CitationSource } from '../../../ui/Citation/citations'
 import type { AgentStep } from '../../../ui/blocks/AgentDock/steps'
+import { formatCurrency, formatDateTime } from '../../../ui/format'
 import { uuidv7 } from '../api/runtime'
 import type { Message, Tables } from './data'
 import type { Store as WorldStore } from './world'
 
 /** The plan of each agent message that has one, by message id. */
 export const plans = new Map<string, DrivePlan>()
+
+/** What an answer rests on, by message id; for AgentDock's `sourcesOf`. */
+const sources = new Map<string, CitationSource[]>()
+export function sourcesOf(message: { id: string }): CitationSource[] | undefined {
+  return sources.get(message.id)
+}
 
 /** The calls behind each pending approval, by message id: kept on the server's side, never sent to the browser. */
 export const storedWrites = new Map<string, { call: string; parameters: Record<string, string>; body?: unknown }[]>()
@@ -30,8 +38,9 @@ type Store = WorldStore<Tables>
 export interface Reply {
   text: string
   plan?: DrivePlan
-  /** What the agent does before it answers, one after the other. */
-  steps?: { label: string; detail?: string; status?: 'done' | 'failed' }[]
+  /** What the agent does before it answers, one after the other: said while it runs and afterwards. */
+  steps?: { doing: string; label: string; detail?: string; status?: 'done' | 'failed' }[]
+  sources?: CitationSource[]
   /** The name of a customer the reply asks to delete. */
   deletes?: string
   /** The run fails after `text` with this reason. */
@@ -51,9 +60,30 @@ function onHold({ customers, orders }: Pick<Tables, 'customers' | 'orders'>): Re
       ? 'No customer is on hold.'
       : `${names.join(', ')}${rest > 0 ? ` and ${rest} more are` : held.length === 1 ? ' is' : ' are'} on hold. The billing service did not answer, so the open amounts are missing. [Open the customers on hold](/ui/blocks/AgentDock?status=on-hold).`,
     steps: [
-      { label: 'Searched customers for "on hold"', detail: `${held.length} found` },
-      { label: 'Asked billing for the open amounts', detail: 'No answer after 10 s', status: 'failed' },
-      { label: 'Read their last orders', detail: last.join(', ') || 'None' },
+      { doing: 'Searching customers for "on hold"', label: 'Searched customers for "on hold"', detail: `${held.length} found` },
+      { doing: 'Asking billing for the open amounts', label: 'Asked billing for the open amounts', detail: 'No answer after 10 s', status: 'failed' },
+      { doing: 'Reading their last orders', label: 'Read their last orders', detail: last.join(', ') || 'None' },
+    ],
+  }
+}
+
+/** The oldest orders that nobody has paid, as a table, with the rule they are counted by. */
+function overdue({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, now = Date.now()): Reply {
+  const late = orders.filter((order) => order.status === 'open' && order.dueAt !== null && Date.parse(order.dueAt) < now).sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!))
+  const amount = (order: (typeof late)[number]): number => order.lines.reduce((sum, line) => sum + line.quantity * line.price, 0)
+  const rows = late.slice(0, 4).map((order) => `| [${order.number}](${demoPath}?order=${order.number}) | ${customers.find((customer) => customer.id === order.customerId)?.name ?? ''} | ${formatDateTime(order.dueAt!, 'en', { month: 'short', day: 'numeric' })} | ${formatCurrency(amount(order), 'en', 'EUR')} |`)
+  const total = formatCurrency(late.reduce((sum, order) => sum + amount(order), 0), 'en', 'EUR')
+  return {
+    text: late.length === 0
+      ? 'Every order that is due has been paid.'
+      : `**${late.length} orders** are past their due day, together ${total} net [1].${rows.length < late.length ? ' The oldest:' : ''}\n\n| Order | Customer | Due | Net |\n| --- | --- | --- | ---: |\n${rows.join('\n')}\n\nA reminder goes out after 14 days, not before [2].`,
+    steps: [
+      { doing: 'Reading the open orders', label: 'Read the open orders', detail: `${orders.filter((order) => order.status === 'open').length} open, ${late.length} past their due day` },
+      { doing: 'Looking up when a reminder goes out', label: 'Looked up when a reminder goes out', detail: 'Terms of payment' },
+    ],
+    sources: [
+      { title: 'Orders', place: 'Status open, due before today', icon: 'package', href: `${demoPath}?status=open` },
+      { title: 'Terms of payment', place: 'Section 3, valid since 01.07.2026', quote: 'Invoices are due after 10 days. The first reminder is sent 14 days after the due day and costs nothing.', icon: 'file-text' },
     ],
   }
 }
@@ -81,7 +111,7 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
       plan: {
         goal: 'Show the filter',
         steps: [
-          { kind: 'navigate', path: demoPath },
+          { kind: 'navigate', path: demoPath, say: 'Opening the customer list' },
           { kind: 'spotlight', target: { action: 'filter' }, say: 'This opens the fields you can filter by.' },
           { kind: 'spotlight', target: { selector: '[data-facet]' }, say: 'Each active filter is a chip: click it to change or remove it.' },
         ],
@@ -100,13 +130,14 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
   const deleting = /\bdelete\s+(?:the\s+)?customer\s+(.+)$/i.exec(text.trim())
   if (deleting) return { text: 'This deletes the customer for everyone. Check it first.', deletes: (deleting[1] ?? '').replace(/["'.!?]/g, '').trim() }
   if (/\bon hold\b/i.test(text)) return onHold(tables)
+  if (/\b(overdue|not paid|past due)\b/i.test(text)) return overdue(tables)
   if (/\bfail/i.test(text)) return { text: 'There are **three** open orders', error: 'The model did not answer in time.' }
   return { text: 'I can\n\n- create a customer: "create a customer Globex"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
 }
 
 /** The steps as they stand after `ended` of them; the next one runs. */
 function stepsAfter(steps: NonNullable<Reply['steps']>, ended: number): AgentStep[] {
-  return steps.slice(0, ended + 1).map((step, index) => (index < ended ? { id: String(index), label: step.label, status: step.status ?? 'done', detail: step.detail } : { id: String(index), label: step.label, status: 'running' }))
+  return steps.slice(0, ended + 1).map((step, index) => (index < ended ? { id: String(index), label: step.label, status: step.status ?? 'done', detail: step.detail } : { id: String(index), label: step.label, doing: step.doing, status: 'running' }))
 }
 
 /** Stores the delete under the message and says what the user approves. */
@@ -118,38 +149,53 @@ function askToDelete(store: Store, id: string, name: string): Partial<Message> {
   return { approval: { status: 'pending', writes: [{ title: `Delete customer ${customer.name}`, details, danger: true }] } }
 }
 
-function insertReply(store: Store, reply: Reply, id = uuidv7()): void {
+/** The message as it stands when the agent is through with it. */
+function whole(store: Store, id: string, reply: Reply, at: number): Partial<Message> {
   if (reply.plan) plans.set(id, reply.plan)
-  const asks = reply.deletes === undefined ? {} : askToDelete(store, id, reply.deletes)
-  store.insert('conversation', { id, role: 'agent', text: reply.text, createdAt: new Date().toISOString(), ...(reply.error === undefined ? {} : { error: reply.error }), ...asks })
+  if (reply.sources) sources.set(id, reply.sources)
+  return {
+    text: reply.text, streaming: false, endedAt: new Date(at).toISOString(),
+    ...(reply.steps === undefined ? {} : { steps: stepsAfter(reply.steps, reply.steps.length) }), ...(reply.error === undefined ? {} : { error: reply.error }),
+    ...(reply.deletes === undefined ? {} : askToDelete(store, id, reply.deletes)),
+  }
 }
 
-/** One exchange with a plan, inserted once, so the dock shows a conversation on load. */
+/** Two exchanges, inserted once, so that the dock opens on a conversation: an answer from the data, and one with a plan. */
 export function seedExchange(store: Store): void {
-  const text = 'create a customer Globex'
   if (store.tables.conversation.some(message => message.id === 'demo-user-1')) return
-  store.insert('conversation', { id: 'demo-user-1', role: 'user', text, createdAt: new Date(Date.now() - 60_000).toISOString() })
-  insertReply(store, replyTo(text), 'demo-agent-1')
+  const now = Date.now()
+  for (const [number, text, ago, took] of [[0, 'Which orders are overdue?', 240_000, 9_000], [1, 'Create a customer Globex', 60_000, 2_000]] as const) {
+    const row = { text: '', createdAt: new Date(now - ago).toISOString() }
+    store.insert('conversation', { ...row, id: `demo-user-${number}`, role: 'user', text })
+    store.insert('conversation', { ...row, id: `demo-agent-${number}`, role: 'agent', createdAt: new Date(now - ago + 1000).toISOString(), ...whole(store, `demo-agent-${number}`, replyTo(text, store.tables), now - ago + 1000 + took) })
+  }
 }
 
 /** Answers every user message that arrives after the start; returns the stop function, which says whether it ended a run it had begun. */
 export function startFakeAgent(store: Store, options: { delay?: number; interval?: number } = {}): () => boolean {
   const working = new Map<string, AgentStep[]>()
-  const later = (run: () => void): void => {
+  const later = (run: () => void, share = 1): void => {
     const timer = setTimeout(() => {
       timers.delete(timer)
       run()
-    }, options.delay ?? 600)
+    }, (options.delay ?? 600) * share)
     timers.add(timer)
   }
-  /** A run with steps: one message that streams, a step at a time, then the text. */
-  function work(reply: Reply, steps: NonNullable<Reply['steps']>, id = uuidv7(), ended = 0): void {
+  /** One message that streams: a step at a time, then the text in lumps, as a model writes it. */
+  function work(reply: Reply, id = uuidv7(), ended = 0, words = 0): void {
+    const steps = reply.steps ?? []
+    const all = reply.text.split(' ')
+    if (ended === 0 && words === 0) store.insert('conversation', { id, role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true })
+    if (words >= all.length) {
+      working.delete(id)
+      store.update('conversation', id, whole(store, id, reply, Date.now()))
+      return
+    }
     const now = stepsAfter(steps, ended)
-    if (ended === 0) store.insert('conversation', { id, role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true, steps: now })
-    else store.update('conversation', id, ended < steps.length ? { steps: now } : { steps: now, text: reply.text, streaming: false })
-    if (ended < steps.length) working.set(id, now)
-    else working.delete(id)
-    if (ended < steps.length) later(() => work(reply, steps, id, ended + 1))
+    working.set(id, now)
+    store.update('conversation', id, { ...(steps.length > 0 ? { steps: now } : {}), text: all.slice(0, words).join(' ') })
+    if (ended < steps.length) later(() => work(reply, id, ended + 1))
+    else later(() => work(reply, id, ended, words + 6), 0.2)
   }
   const seen = new Set(store.tables.conversation.map(message => message.id))
   const timers = new Set<ReturnType<typeof setTimeout>>()
@@ -159,15 +205,14 @@ export function startFakeAgent(store: Store, options: { delay?: number; interval
     for (const message of fresh) {
       seen.add(message.id)
       if (message.role !== 'user') continue
-      const reply = replyTo(message.text, store.tables)
-      later(() => (reply.steps ? work(reply, reply.steps) : insertReply(store, reply)))
+      later(() => work(replyTo(message.text, store.tables)))
     }
   }, options.interval ?? 300)
   return () => {
     clearInterval(poll)
     for (const timer of timers) clearTimeout(timer)
     // As a server does when a run is cancelled: no step and no message stays open.
-    for (const [id, steps] of working) store.update('conversation', id, { text: 'Stopped.', streaming: false, steps: steps.map(step => (step.status === 'running' ? { ...step, status: 'declined' } : step)) })
+    for (const [id, steps] of working) store.update('conversation', id, { text: store.tables.conversation.find((message) => message.id === id)?.text || 'Stopped.', streaming: false, endedAt: new Date().toISOString(), steps: steps.map(step => (step.status === 'running' ? { ...step, status: 'declined' } : step)) })
     return working.size > 0
   }
 }

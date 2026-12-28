@@ -265,7 +265,7 @@ const calls = {
     },
   }),
   sendMessage: call({
-    body: { id: optional(nonEmpty), text: nonEmpty, mode: optional(oneOf(['chat', 'guide', 'drive'])) }, // mode steers the agent, the row does not keep it
+    body: { id: optional(nonEmpty), text: nonEmpty, mode: optional(oneOf(['chat', 'guide', 'drive'])), about: optional(stringList) }, // mode and about steer the agent, the row does not keep them
     run(context, _, { id = context.id(), text: said }) {
       if (context.tables.conversation.some((message) => message.id === id)) throw new Refusal('conflict')
       return context.insert('conversation', { id, role: 'user', text: said, createdAt: context.now() }) as Message

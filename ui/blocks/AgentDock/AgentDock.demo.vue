@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, defineComponent, onBeforeUnmount, provide, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
-import { createLivePair, mutation, uuidv7, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
+import { createLivePair, mutation, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { livePairKey, useLiveList } from '@/api/vue'
 import { calls, live } from '@/fake/api'
-import { planOf, seedExchange, startFakeAgent } from '@/fake/agent'
+import { demoPath, planOf, replyTo, seedExchange, sourcesOf, startFakeAgent } from '@/fake/agent'
 import { createFakeEngine } from '@/fake/engine'
-import { starter } from '@/fake/starter'
 import { engine, pair } from '@/fake/live'
+import { company } from '@/fake/people'
+import { starter } from '@/fake/starter'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
 import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
@@ -15,98 +16,50 @@ import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import Page from '../../Page/Page.vue'
 import PageHeader from '../../PageHeader/PageHeader.vue'
+import type { ComposerChip, ComposerTrigger } from '../Composer/composer'
+import AgentAnswer from './AgentAnswer.vue'
 import AgentDock from './AgentDock.vue'
-import AgentMessage from './AgentMessage.vue'
 import type { AgentApproval } from './approval'
 import type { AgentMode, ChatMessage } from './dock'
 import type { AgentStep } from './steps'
 
-// The scripted agent answers here; one exchange is seeded so the dock opens on a conversation.
+// A scripted agent answers here, from the data of the page. The fake api has no call that stops, repeats
+// or begins anew, so the connection handed to the dock answers those three itself.
 seedExchange(engine.store)
 let stopAgent = startFakeAgent(engine.store)
-
-// A long answer streams in steps, as a real agent's pushes do (D26): the browser check of D98.
-const answerText = Array.from({ length: 12 }, (_, step) => `Step ${step + 1}: open the customer list, narrow it with the search field and the status filter, then check the rows before you change anything. Every change shows up for everyone at once.`).join('\n\n')
-const streamId = ref<string>()
-let streamTimer: ReturnType<typeof setInterval> | undefined
-
-function streamAnswer() {
-  const id = uuidv7()
-  engine.store.insert('conversation', { id, role: 'agent', text: '', createdAt: new Date().toISOString(), streaming: true })
-  streamInto(id, answerText)
-}
-
-function streamInto(id: string, text: string) {
-  const words = text.split(' ')
-  let shown = 0
-  streamId.value = id
-  streamTimer = setInterval(() => {
-    shown += 3
-    if (shown < words.length) engine.store.update('conversation', id, { text: words.slice(0, shown).join(' ') })
-    else endStream(text)
-  }, 120)
-}
-
-function endStream(text?: string) {
-  clearInterval(streamTimer)
-  const id = streamId.value
-  streamId.value = undefined
-  const end = { text: text ?? engine.store.tables.conversation.find(message => message.id === id)?.text ?? '', streaming: false }
-  if (id !== undefined) engine.store.update('conversation', id, end)
-}
-
-// Demo only: the fake api has no call that stops or repeats an answer, so the connection handed to
-// the dock answers cancelAnswer here (ends the stream, or drops the scripted agent's pending reply)
-// and retryAnswer (streams into the failed message); every other call goes to the fake engine.
-const cancelAnswer = mutation<NoParameters, undefined, unknown>({ name: 'cancelAnswer', method: 'POST', path: '/conversation/cancel', pathParameters: [], body: false, content: false })
+onBeforeUnmount(() => stopAgent())
+const call = (name: string) => mutation<NoParameters, undefined, unknown>({ name, method: 'POST', path: `/conversation/${name}`, pathParameters: [], body: false, content: false })
+const cancelAnswer = call('cancelAnswer')
+const newConversation = call('newConversation')
 const retryAnswer = mutation<{ id: string }, undefined, unknown>({ name: 'retryAnswer', method: 'POST', path: '/conversation/{id}/retry', pathParameters: ['id'], body: false, content: false })
+const own: Record<string, (parameters: { id: string }) => void> = {
+  cancelAnswer() {
+    const { conversation } = engine.store.tables
+    if (!stopAgent() && conversation.at(-1)?.role === 'user') engine.store.insert('conversation', { id: `stopped-${Date.now()}`, role: 'agent', text: 'Stopped.', createdAt: new Date().toISOString() })
+    stopAgent = startFakeAgent(engine.store)
+  },
+  newConversation() {
+    for (const { id } of [...engine.store.tables.conversation]) engine.store.remove('conversation', id)
+  },
+  retryAnswer({ id }) {
+    const { conversation } = engine.store.tables
+    const question = conversation[conversation.findIndex((message) => message.id === id) - 1]
+    engine.store.remove('conversation', id)
+    if (question) engine.store.insert('conversation', { ...question, id: `${question.id}-again`, text: question.text.replace(/^fail.*/i, 'Which orders are overdue?'), createdAt: new Date().toISOString() })
+    if (question) engine.store.remove('conversation', question.id)
+  },
+}
 const real = pair.value.connection
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function answer(target: MutationTarget<any, any, unknown>, parameters: any, body: any): Promise<unknown> {
-  if (target.name !== cancelAnswer.name && target.name !== retryAnswer.name) return real.call(target, parameters, body)
-  await new Promise(resolve => setTimeout(resolve, 150))
-  if (target.name === retryAnswer.name) {
-    engine.store.update('conversation', parameters.id, { text: '', error: '', streaming: true })
-    streamId.value = parameters.id
-    streamTimer = setTimeout(() => streamInto(parameters.id, 'There are **three** open orders. [Open the list](/ui/blocks/AgentDock?status=open) to see them.'), 800)
-    return undefined
-  }
-  if (streamId.value !== undefined) return endStream()
-  const ended = stopAgent()
-  stopAgent = startFakeAgent(engine.store)
-  if (!ended) engine.store.insert('conversation', { id: uuidv7(), role: 'agent', text: 'Stopped.', createdAt: new Date().toISOString() })
-  return undefined
+  const act = own[target.name]
+  if (!act) return real.call(target, parameters, body)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  return act(parameters)
 }
-const connection = new Proxy(real, { get: (target, key) => (key === 'call' ? answer : Reflect.get(target, key)) }) as LiveConnection
-provide(livePairKey, shallowRef<LivePair>({ ...pair.value, connection }))
-onBeforeUnmount(() => {
-  stopAgent()
-  endStream()
-})
+provide(livePairKey, shallowRef<LivePair>({ ...pair.value, connection: new Proxy(real, { get: (target, key) => (key === 'call' ? answer : Reflect.get(target, key)) }) as LiveConnection }))
 
-// The states of one message, side by side; in an app the pushes bring them.
-const at = new Date(Date.now() - 120_000).toISOString()
-const said = (text: string, more: Partial<ChatMessage> = {}): ChatMessage => ({ id: uuidv7(), role: 'agent', text, createdAt: at, ...more })
-const steps: AgentStep[] = [
-  { id: '1', label: 'Searched customers for "Initech"', status: 'done', detail: '1 found' },
-  { id: '2', label: 'Reading the open orders of Initech', status: 'running' },
-]
-const ended: AgentStep[] = [steps[0]!, { id: '2', label: 'Asked billing for the open amount', status: 'failed', detail: 'No answer after 10 s' }]
-/** Fails a moment after load, as a push does it, so the steps open by themselves. */
-const failing = ref<AgentStep[]>(steps)
-const failTimer = setTimeout(() => { failing.value = ended }, 50)
-onBeforeUnmount(() => clearTimeout(failTimer))
-const pending: AgentApproval = {
-  status: 'pending',
-  writes: [
-    { title: 'Set the address of Initech', details: [{ label: 'Street', value: 'Hauptstraße 1' }, { label: 'City', value: '60311 Frankfurt' }, { label: 'Note', value: 'Deliveries only through the yard gate, weekdays from 07:00 to 15:30' }] },
-    { title: 'Delete order SO-10300', details: [{ label: 'Total', value: '1,200.00 EUR' }], danger: true },
-  ],
-}
-const approved: AgentApproval = { status: 'approved', by: 'Ada Lovelace', decidedAt: at, writes: [pending.writes[1]!], error: 'Order SO-10300 is already shipped and cannot be deleted.' }
-const table = 'Two orders are **open**:\n\n| Order | Total |\n|---|---|\n| [SO-10300](/ui/blocks/AgentDock?order=SO-10300) | 1,200 EUR |\n| [SO-10271](/ui/blocks/AgentDock?order=SO-10271) | 310 EUR |\n\nFilter by `status is open` to see them, or go to\n\n- [The open orders](/ui/blocks/AgentDock?status=open)\n- [Their customer](/ui/blocks/AgentDock?customer=initech)'
-
-// An empty thread needs a server of its own; its agent answers like the one above.
+// An empty thread needs a server of its own.
 const fresh = createFakeEngine(starter)
 fresh.store.tables.conversation.splice(0)
 const stopFresh = startFakeAgent(fresh.store)
@@ -121,14 +74,11 @@ onBeforeUnmount(() => {
   stopFresh()
   freshPair.end()
 })
-const questions = ['Where is the filter?', 'Which customers are on hold, and what did they order last?', 'How do I switch to dark mode?']
+const questions = ['Which orders are overdue?', 'Who is on hold, and what did they order last?', 'Where is the filter?']
 
+// The page beside the dock.
 const router = useRouter()
-const nav: NavItem[] = [
-  { label: 'Customers', icon: 'users', to: { path: '/ui/blocks/AgentDock' } },
-  { label: 'Orders', icon: 'list', to: { path: '/' } },
-  { label: 'Settings', icon: 'settings', to: { path: '/' } },
-]
+const nav: NavItem[] = [{ label: 'Customers', icon: 'users', to: { path: demoPath } }, { label: 'Orders', icon: 'package', to: { path: '/' } }, { label: 'Settings', icon: 'settings', to: { path: '/' } }]
 const open = ref(true)
 const running = ref(false)
 const mode = ref<AgentMode>('chat')
@@ -136,70 +86,93 @@ const search = ref('')
 const onlyActive = ref(true)
 const note = ref('')
 const rows = useLiveList(live.customers, { limit: 200 })
-const customers = computed(() => rows.items.value
-  .filter(customer => (!onlyActive.value || customer.status === 'active') && customer.name.toLowerCase().includes(search.value.toLowerCase()))
-  .slice(0, 5))
+const customers = computed(() => rows.items.value.filter((customer) => (!onlyActive.value || customer.status === 'active') && customer.name.toLowerCase().includes(search.value.toLowerCase())).slice(0, 7))
+const about = ref<readonly ComposerChip[]>([])
+const commands: ComposerTrigger[] = [{ sign: '/', label: 'Commands', first: true, options: [...questions, 'Delete customer Bar Centrale', 'Fail once'].map((label) => ({ value: label, label, icon: 'command' as const, insert: label })) }]
+
+// What an answer can hold; in an application the pushes bring it.
+const at = new Date(Date.now() - 120_000).toISOString()
+const said = (id: string, text: string, more: Partial<ChatMessage> = {}): ChatMessage => ({ id, role: 'agent', text, createdAt: at, endedAt: new Date(Date.parse(at) + 65_000).toISOString(), ...more })
+const steps: AgentStep[] = [
+  { id: '1', label: 'Searched customers for "Bar Centrale"', status: 'done', detail: '1 found' },
+  { id: '2', doing: 'Reading the open orders of Bar Centrale', label: 'Read the open orders of Bar Centrale', status: 'running' },
+]
+const ended: AgentStep[] = [steps[0]!, { id: '2', label: 'Asked billing for the open amount', status: 'failed', detail: 'No answer after 10 s' }]
+const pending: AgentApproval = {
+  status: 'pending',
+  writes: [
+    { title: 'Set the delivery address of Bar Centrale', details: [{ label: 'Street', value: 'Via San Lorenzo 41' }, { label: 'City', value: '16121 Genova' }, { label: 'Note', value: 'Through the yard gate, weekdays from 07:00 to 15:30' }] },
+    { title: 'Delete order SO-10300', details: [{ label: 'Total', value: '1,200.00 EUR' }], danger: true },
+  ],
+}
+const approved: AgentApproval = { status: 'approved', by: 'Mirela Tănase', decidedAt: at, writes: [pending.writes[1]!], error: 'Order SO-10300 has been shipped and cannot be deleted.' }
+const plan = replyTo('create a customer Globex').plan!
 </script>
 
 <template>
   <section>
-    <h2>In the shell's dock slot (ask "create a customer Initech", "where is the filter", "dark mode", "who is on hold", "delete customer Summit Energy", "fail once")</h2>
-    <p class="stream"><Button :disabled="streamId !== undefined" @click="streamAnswer">Stream a long answer</Button> Scroll the thread up while it streams: it stays put and offers Jump to latest. Stop ends the answer.</p>
+    <h2>Beside the page, in the shell</h2>
     <div class="frame"><div class="screen">
-      <AppShell title="Harlow Supplies" :nav="nav" :dock-collapsed="running">
-        <template #actions>
-          <Button v-if="!open" variant="ghost" @click="open = true"><template #icon><Icon name="bot" /></template>Assistant</Button>
-        </template>
+      <AppShell :title="company.name" :nav="nav" :dock-collapsed="running">
+        <template #actions><Button variant="ghost" data-agent-open :aria-expanded="open" @click="open = !open"><template #icon><Icon name="bot" /></template>Assistant</Button></template>
         <Page data-page="demo.customers">
           <PageHeader title="Customers">
-            <template #actions><Button variant="primary" data-action="createCustomer" @click="note = `The new-customer form would open for ${search || 'a new customer'}`">New customer</Button></template>
+            <template #actions><Button variant="primary" data-action="createCustomer" @click="note = `The form for ${search || 'a new customer'} would open`">New customer</Button></template>
           </PageHeader>
           <div class="toolbar">
             <Input v-model="search" type="search" name="search" aria-label="Search customers" placeholder="Search customers" />
             <Button data-action="filter" :aria-pressed="onlyActive" @click="onlyActive = !onlyActive"><template #icon><Icon name="funnel" /></template>Filter</Button>
           </div>
-          <div><Badge data-facet="status" variant="accent" pill>Status is {{ onlyActive ? 'active' : 'any' }}</Badge></div>
+          <div><Badge data-facet="status" variant="accent">Status is {{ onlyActive ? 'active' : 'any' }}</Badge></div>
           <p v-if="note" role="status">{{ note }}</p>
           <ul class="list">
-            <li v-for="customer in customers" :key="customer.id">{{ customer.name }}</li>
-            <li v-if="customers.length === 0" class="empty">No customer matches "{{ search }}"</li>
+            <li v-for="customer in customers" :key="customer.id"><span>{{ customer.name }}</span><Button size="sm" variant="ghost" @click="about = [{ id: customer.id, label: customer.name, icon: 'users' }]; open = true">Ask about it</Button></li>
+            <li v-if="customers.length === 0">No customer matches "{{ search }}"</li>
           </ul>
         </Page>
         <template v-if="open" #dock>
-          <AgentDock v-model:mode="mode" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :plan-of="planOf" :steps-of="message => message.steps" :approval-of="message => message.approval" :decide="calls.decideWrites" @navigate="router.push($event)" @running="running = $event" @close="open = false" />
+          <AgentDock
+            v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :renew="newConversation" :suggestions="questions" :triggers="commands"
+            :plan-of="planOf" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :approval-of="(message) => message.approval" :decide="calls.decideWrites"
+            @navigate="router.push($event)" @running="running = $event" @close="open = false"
+          />
         </template>
       </AppShell>
     </div></div>
   </section>
+
   <section>
-    <h2>A first visit: starter questions in an empty thread</h2>
-    <div class="first">
-      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :steps-of="message => message.steps" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
+    <h2>What an answer can hold</h2>
+    <div class="states" data-agent-ui>
+      <div><h3>The agent works</h3><AgentAnswer :message="said('works', '', { streaming: true, createdAt: at })" :steps="steps" /></div>
+      <div><h3>A step failed</h3><AgentAnswer :message="said('step', 'Bar Centrale has one open order. I could not read what is still to be paid.')" :steps="ended" /></div>
+      <div><h3>The answer broke off</h3><AgentAnswer :message="said('failed', 'There are **three** open', { error: 'The connection to the model was lost.' })" newest retry="retryAnswer" /></div>
+      <div><h3>Two writes wait for a yes</h3><AgentAnswer :message="said('asks', 'I would change two things.')" :approval="pending" :decide="calls.decideWrites" /></div>
+      <div><h3>Approved, and it did not work</h3><AgentAnswer :message="said('approved', 'I would delete the order.')" :approval="approved" /></div>
+      <div><h3>Declined</h3><AgentAnswer :message="said('declined', 'I would change two things.')" :approval="{ ...pending, status: 'declined', decidedAt: at }" /></div>
+      <div><h3>It works on the page</h3><AgentAnswer :message="said('drives', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'drives', plan, way: 'do', index: 1, state: 'running' }" /></div>
+      <div><h3>Somebody took over</h3><AgentAnswer :message="said('stopped', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'stopped', plan, way: 'do', index: 1, state: 'stopped' }" /></div>
+      <div><h3>A step did not go through</h3><AgentAnswer :message="said('broke', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'broke', plan, way: 'do', index: 2, state: 'failed' }" /></div>
+      <div><h3>All of it is done</h3><AgentAnswer :message="said('done', 'I search for Globex first, so that we do not add it twice.')" :plan="plan" :run="{ id: 'done', plan, way: 'do', index: 2, state: 'done' }" /></div>
     </div>
   </section>
+
   <section>
-    <h2>The states of a message</h2>
-    <div class="states" data-agent-ui>
-      <div><h3>Markdown and links</h3><AgentMessage :message="said(table)" mode="chat" @navigate="router.push($event)" /></div>
-      <div><h3>Working</h3><AgentMessage :message="said('', { streaming: true })" :steps="steps" mode="chat" /></div>
-      <div><h3>A step failed</h3><AgentMessage :message="said('Initech has one order; I could not read its open amount.')" :steps="failing" mode="chat" /></div>
-      <div><h3>The run failed</h3><AgentMessage :message="said('There are **three** open', { error: 'The model did not answer in time.' })" mode="chat" retry="retryAnswer" /></div>
-      <div><h3>Writes wait for the user</h3><AgentMessage :message="said('I would change two things.')" :approval="pending" :decide="calls.decideWrites" mode="chat" /></div>
-      <div><h3>Approved, and one failed</h3><AgentMessage :message="said('I would delete the order.')" :approval="approved" mode="chat" /></div>
-      <div><h3>Declined</h3><AgentMessage :message="said('I would change two things.')" :approval="{ ...pending, status: 'declined', decidedAt: at }" mode="chat" /></div>
+    <h2>The first question</h2>
+    <div class="first">
+      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
     </div>
   </section>
 </template>
 
 <style scoped>
-.frame { --ui-shell-h: 40rem; height: 40rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.frame { --ui-shell-h: 38rem; height: 38rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
 .screen { height: 100%; overflow: auto; }
-.stream { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
-.first { width: min(100%, var(--ui-dock-w)); height: 24rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
-.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--ui-space-6); }
-.states h3 { margin-bottom: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .toolbar { display: flex; gap: var(--ui-space-2); }
-.toolbar > :first-child { flex: 1; }
-.list { margin: 0; padding-left: var(--ui-space-5); font-size: var(--ui-text-sm); }
-.empty { color: var(--ui-muted); }
+.toolbar > :first-child { flex: 1; min-width: 0; }
+.list { margin: 0; padding: 0; font-size: var(--ui-text-sm); list-style: none; }
+.list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: var(--ui-control-h); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.states { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--ui-space-8) var(--ui-space-6); }
+.states h3 { margin-block-end: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
+.first { width: min(100%, 24rem); height: 26rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
 </style>

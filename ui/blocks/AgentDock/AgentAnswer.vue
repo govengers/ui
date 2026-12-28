@@ -1,0 +1,105 @@
+<script setup lang="ts">
+// AgentAnswer: what the agent said and did for one question, over the whole width: the line of its
+// work, the text with its sources, writes that wait for the person, a plan, and under the newest answer
+// Copy and Try again. A link into the app goes to the page as a path. A run that failed says why
+// under what it wrote.
+import { computed, toRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { MutationTarget } from '@/api/runtime'
+import Button from '../../Button/Button.vue'
+import CitationText from '../../Citation/CitationText.vue'
+import type { CitationSource } from '../../Citation/citations'
+import CopyButton from '../../CopyButton/CopyButton.vue'
+import Icon from '../../Icon/Icon.vue'
+import type { DrivePlan } from '../../agent/types'
+import { formatTime } from '../../format'
+import MarkdownView from '../Markdown/MarkdownView.vue'
+import AgentApproval from './AgentApproval.vue'
+import AgentPlan from './AgentPlan.vue'
+import AgentSteps from './AgentSteps.vue'
+import type { AgentApproval as Approval } from './approval'
+import { failed, streams, written, type ChatMessage } from './dock'
+import { useReveal } from './reveal'
+import type { AgentStep, PlanRun } from './steps'
+
+const props = defineProps<{
+  message: ChatMessage
+  /** The newest message of the thread: it can be tried again. */
+  newest?: boolean | undefined
+  steps?: readonly AgentStep[] | undefined
+  sources?: readonly CitationSource[] | undefined
+  approval?: Approval | undefined
+  /** The call that answers the approval. */
+  decide?: MutationTarget<{ id: string }, { confirm: boolean }, unknown> | undefined
+  plan?: DrivePlan | undefined
+  /** How far this answer's plan got. */
+  run?: PlanRun | undefined
+  /** The name of the call that runs an answer again; without it there is no such Button. */
+  retry?: string | undefined
+  /** Pressed, and the thread shows nothing of it yet. */
+  retrying?: boolean | undefined
+  /** Why the server did not take it. */
+  refused?: string | undefined
+}>()
+const emit = defineEmits<{ start: [way: PlanRun['way']]; stop: []; resume: []; navigate: [path: string]; retry: []; source: [source: CitationSource] }>()
+defineSlots<{ approval?: () => unknown; foot?: () => unknown }>()
+
+const { t, locale } = useI18n()
+const message = toRef(props, 'message')
+const live = computed(() => streams(message.value))
+const text = useReveal(() => message.value.text, () => live.value)
+
+/** A plain press on a link into the app is the router's; every other one stays the browser's. */
+function onClick(event: MouseEvent): void {
+  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (link.target === '_blank' || link.hasAttribute('download') || link.origin !== location.origin || link.pathname.startsWith('/api/')) return
+  event.preventDefault()
+  emit('navigate', link.pathname + link.search + link.hash)
+}
+</script>
+
+<template>
+  <div class="ui-agent-answer">
+    <AgentSteps v-if="steps?.length" :steps="steps" :started-at="message.createdAt" :ended-at="message.endedAt" />
+    <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" @click="onClick">
+      <CitationText v-if="sources?.length" :sources="sources" :list="!live" @open="(source) => emit('source', source)"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
+      <MarkdownView v-else data-spoken :source="text" />
+    </div>
+    <div v-if="failed(message)" class="ui-agent-answer__failed">
+      <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ message.error }}</span></p>
+      <Button v-if="retry && newest" size="sm" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.retry') }}</Button>
+    </div>
+    <slot name="approval"><AgentApproval v-if="approval" :id="message.id" :approval="approval" :decide="decide" /></slot>
+    <AgentPlan v-if="plan" :plan="plan" :run="run" @start="emit('start', $event)" @stop="emit('stop')" @resume="emit('resume')" />
+    <p v-if="refused" class="ui-agent-answer__refused" role="alert">{{ refused }}</p>
+    <div v-if="newest && written(message) && !live && !failed(message)" class="ui-agent-answer__foot">
+      <CopyButton :value="message.text" :label="t('ui.agentCopy')" icon-only />
+      <Button v-if="retry && approval?.status !== 'pending'" size="sm" variant="ghost" :label="t('ui.agentAgain')" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template></Button>
+      <slot name="foot" />
+      <time :datetime="message.createdAt">{{ formatTime(message.createdAt, locale) }}</time>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ui-agent-answer { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; }
+/* The line of the work is as high as a Button, its words stand where a first line would. */
+.ui-agent-answer > .ui-agent-steps:first-child { margin-block-start: calc(-1 * var(--ui-space-1)); }
+.ui-agent-answer__text { font-size: var(--ui-messages-text, var(--ui-text-md)); }
+/* A block that comes in while the text is written fades in; a word does not. */
+.ui-agent-answer__text[data-live] :deep(.ui-markdown > *) { animation: ui-agent-answer-block var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes ui-agent-answer-block { from { opacity: 0; } }
+/* The one link of a list item or a table cell names a record: a target of its own, not a link in a sentence (D87). */
+@media (pointer: coarse) {
+  .ui-agent-answer__text :deep(.ui-markdown :is(li, td) > a:only-child) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
+  .ui-agent-answer__text :deep(.ui-markdown td) { vertical-align: middle; }
+}
+.ui-agent-answer__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-danger); }
+.ui-agent-answer__failed > p { display: flex; gap: var(--ui-space-2); min-width: 0; overflow-wrap: break-word; }
+.ui-agent-answer__failed > p > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-agent-answer__refused { font-size: var(--ui-text-sm); color: var(--ui-danger); }
+/* The icons stand on the edge of the text. */
+.ui-agent-answer__foot { display: flex; align-items: center; margin-inline-start: calc((var(--ui-icon-sm) - var(--ui-control-h-sm)) / 2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-agent-answer__foot > time { margin-inline-start: var(--ui-space-2); }
+</style>

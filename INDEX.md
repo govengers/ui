@@ -128,7 +128,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/AgentCursor: A pointer that carries out a plan, step by step (drive mode)
 - ui/Citation: A number behind a sentence that opens its source, also in an agent's text (citations)
 - ui/Spotlight: Points at one thing on the page, with a sentence (coach mark)
-- ui/blocks/AgentDock*: Chat with the app's agent, its steps and approvals, and guided plans (chatbot)
+- ui/blocks/AgentDock*: The app's agent: its answers with sources, its work, approvals, guided plans (chatbot)
 - ui/blocks/Tour: Leads a person through a plan on the real page (product tour)
 
 ## Accounts

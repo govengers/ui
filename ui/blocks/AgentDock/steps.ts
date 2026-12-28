@@ -8,9 +8,16 @@ export interface AgentStep {
   id: string
   /** A sentence for the user ('Searched customers for "Initech"'), never a tool name or JSON. */
   label: string
+  /** The same while it runs ('Searching customers for "Initech"'). */
+  doing?: string | undefined
   status: StepStatus
   /** What came of it, short: '3 found', or why it failed. */
   detail?: string | undefined
+}
+
+/** What a step says now. */
+export function sentenceOf(step: AgentStep): string {
+  return step.status === 'running' ? step.doing ?? step.label : step.label
 }
 
 /** The step to name while the agent works: the newest that runs. */
@@ -22,23 +29,30 @@ export function failedSteps(steps: readonly AgentStep[]): number {
   return steps.filter(step => step.status === 'failed').length
 }
 
-/** How far a driven plan is, by the index AgentCursor's `step` names. */
-export interface PlanProgress {
+/** A plan that was started, by the index AgentCursor's and Tour's `step` name. */
+export interface PlanRun {
+  /** The message it came from. */
+  id: string
+  plan: DrivePlan
+  way: 'show' | 'do'
   index: number
   state: 'running' | 'done' | 'stopped' | 'failed'
 }
 
-/**
- * A plan as steps: those with a `say`. One without a word belongs to the spoken step before it, so
- * that one runs, or fails, for it.
- */
-export function planSteps(plan: DrivePlan, progress?: PlanProgress): AgentStep[] {
-  const spoken = plan.steps.flatMap((step, index) => (step.say ? [{ index, label: step.say }] : []))
-  const current = progress === undefined ? 0 : Math.max(0, spoken.filter(step => step.index <= progress.index).length - 1)
-  return spoken.map((step, position) => ({ id: String(step.index), label: step.label, status: statusOf(position, current, progress?.state) }))
+/** Where a started plan is, counted in steps with a `say`. One without a word belongs to the spoken step before it. */
+export function placeOf(plan: DrivePlan, index: number): { n: number; total: number } {
+  const spoken = plan.steps.flatMap((step, position) => (step.say ? [position] : []))
+  return { n: Math.max(1, spoken.filter(position => position <= index).length), total: Math.max(1, spoken.length) }
 }
 
-function statusOf(position: number, current: number, state: PlanProgress['state'] | undefined): StepStatus {
+/** A plan as steps: those with a `say`, as far as "Do it" got with them. */
+export function planSteps(plan: DrivePlan, run?: Pick<PlanRun, 'index' | 'state'>): AgentStep[] {
+  const current = run === undefined ? 0 : placeOf(plan, run.index).n - 1
+  return plan.steps.flatMap((step, index) => (step.say ? [{ id: String(index), label: step.say }] : []))
+    .map((step, position) => ({ ...step, status: statusOf(position, current, run?.state) }))
+}
+
+function statusOf(position: number, current: number, state: PlanRun['state'] | undefined): StepStatus {
   if (state === undefined) return 'waiting'
   if (state === 'done' || position < current) return 'done'
   return position > current || state === 'stopped' ? 'waiting' : state

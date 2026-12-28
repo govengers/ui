@@ -25,7 +25,8 @@ describe('fake agent', () => {
     const newest = () => store.tables.conversation.at(-1)
     let stop = startFakeAgent(store, { delay: 1, interval: 1 })
     ask('u1')
-    await new Promise(resolve => setTimeout(resolve, 40))
+    const over = async () => { while (newest()?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1)) }
+    await over()
     expect(newest()).toMatchObject({ role: 'agent', streaming: false })
     expect(newest()?.steps?.map(step => step.status)).toEqual(['done', 'failed', 'done'])
     const held = store.tables.customers.filter(customer => customer.status === 'onHold')
@@ -49,7 +50,7 @@ describe('fake agent', () => {
     const before = store.tables.conversation.length
     const stop = startFakeAgent(store, { delay: 1, interval: 1 })
     store.insert('conversation', { id: 'u1', role: 'user', text: 'new customer Initech', createdAt: new Date().toISOString() })
-    await new Promise(resolve => setTimeout(resolve, 30))
+    while (store.tables.conversation.at(-1)?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1))
     stop()
     const added = store.tables.conversation.slice(before)
     expect(added.map(message => message.role)).toEqual(['user', 'agent'])

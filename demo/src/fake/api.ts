@@ -247,6 +247,8 @@ export interface SendMessage {
   id?: string
   text: string
   mode?: AgentMode
+  /** What the question is about: the ids of the chips that went along. */
+  about?: readonly string[]
 }
 
 /** The user's answer to the writes an agent message waits for: only the answer, never the values (D111). */

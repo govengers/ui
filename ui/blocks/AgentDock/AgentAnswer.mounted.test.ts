@@ -1,0 +1,211 @@
+// What an answer shows and says, in the dock (D69, D110): its text, its work, its plan, its sources.
+import { expect, jest, test } from 'bun:test'
+import { nextTick, type Component } from 'vue'
+import { calls, live, type Message } from '../../../demo/src/fake/api'
+import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { usePopovers } from '../../../scripts/test/popover'
+import AgentDock from './AgentDock.vue'
+
+usePopovers()
+
+async function mountDock(more: Record<string, unknown> = {}) {
+  const view = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, stepsOf: (message: Message) => message.steps, ...more }))
+  await settle()
+  return view
+}
+const reply = async (view: Mounted, more: Partial<Message>) => {
+  view.engine.store.insert('conversation', { id: 'msg-3', role: 'agent', text: '', createdAt: new Date().toISOString(), ...more })
+  await settle()
+  return row(view)!
+}
+const push = async (view: Mounted, more: Partial<Message>, id = 'msg-3') => {
+  view.engine.store.update('conversation', id, more)
+  await settle()
+}
+const row = (view: Mounted, id = 'msg-3') => view.root.querySelector<HTMLElement>(`[data-message="${id}"]`)
+const button = (view: Mounted, name: string) => [...view.root.querySelectorAll<HTMLButtonElement>('.ui-agent-plan button')].find(one => one.textContent?.trim() === name)
+const thinking = (view: Mounted) => view.root.querySelector('.ui-agent-dock__thinking')?.textContent
+/** All that was said, by the dock itself and by its list, in its order. */
+function listen(view: Mounted): string[] {
+  const heard: string[] = []
+  for (const region of view.root.querySelectorAll('[aria-live="polite"]')) {
+    new MutationObserver(() => { if (region.textContent) heard.push(region.textContent) }).observe(region, { childList: true, characterData: true, subtree: true })
+  }
+  return heard
+}
+
+test('an agent answers in markdown, a person asks in plain text, and raw HTML stays text', async () => {
+  const view = await mountDock()
+  const answer = await reply(view, { text: '**Two** customers <img src=x onerror=alert(1)>' })
+  expect(answer.querySelector('strong')?.textContent).toBe('Two')
+  expect(answer.querySelector('img')).toBeNull()
+  expect(answer.textContent).toContain('<img src=x onerror=alert(1)>')
+  view.engine.store.insert('conversation', { id: 'msg-4', role: 'user', text: '**mine**', createdAt: new Date().toISOString() })
+  await settle()
+  expect(row(view, 'msg-4')?.textContent).toContain('**mine**')
+})
+
+test('a plain press on a link into the app navigates; every other press stays the browser\'s', async () => {
+  const paths: string[] = []
+  const view = await mountDock({ onNavigate: (path: string) => paths.push(path) })
+  const answer = await reply(view, { text: '[Bar Centrale](/customers/cus-1?tab=orders#top) [export](/api/v1/customers/export) [docs](https://docs.example/a)' })
+  const [customer, file, docs] = [...answer.querySelectorAll('a')]
+  const pressed = (link: HTMLAnchorElement | undefined, init: MouseEventInit = {}) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+    // The browser's own navigation must not run in jsdom, so the dock's answer is read before it.
+    let handled = false
+    view.root.addEventListener('click', () => { handled = event.defaultPrevented; event.preventDefault() }, { once: true })
+    link?.dispatchEvent(event)
+    return handled
+  }
+  for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) expect(pressed(customer, init)).toBe(false)
+  expect(pressed(file)).toBe(false)
+  expect(pressed(docs)).toBe(false)
+  expect(paths).toEqual([])
+  expect(pressed(customer)).toBe(true)
+  expect(paths).toEqual(['/customers/cus-1?tab=orders#top'])
+})
+
+test('a run that has not written yet is no row but one line, Thinking, said once', async () => {
+  const view = await mountDock()
+  const heard = listen(view)
+  view.engine.store.insert('conversation', { id: 'q', role: 'user', text: 'Which ones?', createdAt: new Date().toISOString() })
+  await settle()
+  expect(thinking(view)).toContain('Thinking')
+  await reply(view, { streaming: true })
+  expect(row(view)).toBeNull()
+  expect(thinking(view)).toContain('Thinking')
+  for (const text of ['**Two**', '**Two** customers', '**Two** customers:\n\n- Bar']) await push(view, { text })
+  expect(thinking(view)).toBeUndefined()
+  expect(heard).toEqual(['Thinking'])
+  await push(view, { text: '**Two** customers:\n\n- Bar Centrale\n- Hostel Gleis 4', streaming: false })
+  expect(heard).toEqual(['Thinking', 'Two customers: Bar Centrale Hostel Gleis 4'])
+  await push(view, { text: 'edited' }, 'msg-1')
+  expect(heard).toHaveLength(2)
+})
+
+test('the steps of a working agent stand in for Thinking, are said one by one and open when one fails', async () => {
+  const view = await mountDock()
+  const heard = listen(view)
+  const first = { id: '1', label: 'Searched customers', doing: 'Searching customers', status: 'running' as const }
+  await reply(view, { streaming: true, steps: [first] })
+  const details = () => view.root.querySelector<HTMLDetailsElement>('.ui-agent-steps details, details.ui-agent-steps')
+  const line = () => details()?.querySelector('summary')?.textContent?.trim()
+  expect(line()).toBe('Searching customers')
+  expect(thinking(view)).toBeUndefined()
+  expect(details()?.open).toBe(false)
+  const done = { ...first, status: 'done' as const, detail: '3 found' }
+  await push(view, { steps: [done] }) // between two steps
+  expect(line()).toBe('1 step')
+  expect(thinking(view)).toContain('Thinking')
+  await push(view, { steps: [done, { id: '2', label: 'Asked billing', doing: 'Asking billing', status: 'running' }] })
+  await push(view, { steps: [done, { id: '2', label: 'Asked billing', status: 'failed', detail: 'No answer' }], text: 'Three.', streaming: false, endedAt: new Date(Date.now() + 9000).toISOString() })
+  expect(line()).toBe('Worked for 9s, 2 steps, 1 failed')
+  expect(details()?.open).toBe(true)
+  expect(heard).toEqual(['Searching customers', 'Asking billing', 'Three.'])
+})
+
+test('steps the person closed stay closed when one fails', async () => {
+  const view = await mountDock()
+  const answer = await reply(view, { streaming: true, steps: [{ id: '1', label: 'Searching', status: 'running' }] })
+  const summary = answer.querySelector('summary')
+  summary?.click()
+  await settle()
+  expect(answer.querySelector('details')?.open).toBe(true)
+  summary?.click()
+  await settle()
+  await push(view, { steps: [{ id: '1', label: 'Searching', status: 'failed' }] })
+  expect(summary?.textContent).toContain('1 failed')
+  expect(answer.querySelector('details')?.open).toBe(false)
+})
+
+test('the numbers in an answer open what it rests on, and only while it is written there is no list', async () => {
+  const opened: string[] = []
+  const view = await mountDock({ sourcesOf: () => [{ title: 'Terms of payment', quote: 'Due after 10 days.' }], onSource: (source: { title: string }, message: Message) => opened.push(`${message.id} ${source.title}`) })
+  const answer = await reply(view, { text: 'After 10 days [1].', streaming: true })
+  expect(answer.querySelector('.ui-citation-mark')?.getAttribute('aria-label')).toContain('Terms of payment')
+  expect(answer.textContent).not.toContain('1 source')
+  await push(view, { streaming: false })
+  expect(answer.textContent).toContain('1 source')
+  answer.querySelector<HTMLButtonElement>('.ui-citation-text__source')?.click()
+  expect(opened).toEqual(['msg-3 Terms of payment'])
+})
+
+const plan = (selectors: string[]) => ({ goal: 'Create Globex', steps: selectors.map((selector, index) => ({ kind: 'spotlight' as const, target: { selector }, say: ['Opening the form', 'Filling it in'][index]! })) })
+/** Lets the cursor walk: its waits run on the fake clock. */
+async function walk(milliseconds: number): Promise<void> {
+  for (let waited = 0; waited < milliseconds; waited += 100) {
+    jest.advanceTimersByTime(100)
+    for (let round = 0; round < 5; round++) await Promise.resolve()
+  }
+}
+
+test('a plan says what Do it does, where it stands, and takes no second press; closing the dock says that it ended', async () => {
+  const running: boolean[] = []
+  // An app may build the plan from the row on every read: a new object each time.
+  const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? plan(['textarea', 'textarea']) : undefined), onRunning: (now: boolean) => running.push(now) })
+  const states = () => [...view.root.querySelectorAll<HTMLElement>('.ui-agent-plan li')].map(step => step.dataset['state'])
+  expect(view.root.querySelector('.ui-agent-plan summary')?.textContent?.trim()).toBe('Create Globex, 2 steps')
+  jest.useFakeTimers()
+  button(view, 'Do it')?.click()
+  await nextTick()
+  expect(view.root.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 1 of 2: Opening the form')
+  expect(button(view, 'Do it')).toBeUndefined()
+  await walk(2000)
+  jest.useRealTimers()
+  await push(view, { text: 'edited' }, 'msg-1') // the plan is another object now
+  expect(view.root.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 2 of 2: Filling it in')
+  expect(states()[0]).toBe('done')
+  expect(running).toEqual([true])
+  view.unmount()
+  expect(running).toEqual([true, false])
+})
+
+test('a plan somebody took over says where it stopped and goes on from there', async () => {
+  const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? plan(['textarea', 'textarea']) : undefined) })
+  const state = () => view.root.querySelector<HTMLElement>('.ui-agent-plan__state')
+  jest.useFakeTimers()
+  button(view, 'Do it')?.click()
+  await walk(2000)
+  button(view, 'Take over')?.click()
+  await walk(3000)
+  expect(state()?.dataset['state']).toBe('stopped')
+  expect(state()?.textContent?.trim()).toBe('Stopped at step 2 of 2')
+  expect(button(view, 'From the start')).toBeDefined()
+  button(view, 'Continue')?.click()
+  await walk(100)
+  expect(state()?.textContent?.trim()).toBe('Step 2 of 2: Filling it in')
+  await walk(5000)
+  jest.useRealTimers()
+  await settle()
+  expect(state()?.textContent?.trim()).toBe('Done, 2 steps')
+})
+
+test('a step that finds nothing on the page is named, with Retry', async () => {
+  const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? plan(['textarea', '#nowhere']) : undefined) })
+  jest.useFakeTimers()
+  button(view, 'Do it')?.click()
+  await walk(20_000)
+  jest.useRealTimers()
+  await settle()
+  expect(view.root.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 2 of 2 did not go through')
+  expect(view.root.querySelector('.ui-agent-plan summary')?.textContent?.trim()).toBe('Create Globex, 2 steps, 1 failed')
+  expect(button(view, 'Retry')).toBeDefined()
+})
+
+test('a text that comes in lumps is shown bit by bit, whole at its end, and at once where somebody else began it', async () => {
+  const view = await mountDock()
+  const answer = await reply(view, { text: 'Two', streaming: true })
+  const shown = () => answer.querySelector('.ui-markdown')?.textContent?.trim()
+  expect(shown()).toBe('Two')
+  const whole = `Two customers are on hold: ${'Bar Centrale and Hostel Gleis 4. '.repeat(20)}`
+  view.engine.store.update('conversation', 'msg-3', { text: whole })
+  await settle(2)
+  expect(whole.startsWith(shown()!)).toBe(true)
+  expect(shown()!.length).toBeLessThan(whole.trim().length)
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const later = shown()!.length
+  expect(later).toBeGreaterThan(3)
+  await push(view, { streaming: false })
+  expect(shown()).toBe(whole.trim())
+})

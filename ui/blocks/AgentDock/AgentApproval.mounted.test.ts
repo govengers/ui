@@ -132,12 +132,14 @@ test('in the dock: the request is said once, the stored write runs on approval a
   await new Promise(resolve => setTimeout(resolve, 20))
   await settle()
   stop()
-  const region = view.root.querySelector('[aria-live="polite"]')
-  expect(region?.textContent).toBe(`This deletes the customer for everyone. Check it first. Needs your approval: Delete customer ${customer.name}`)
+  const [answers, status] = ['.ui-messages > [aria-live="polite"]', '.ui-agent-dock > [aria-live="polite"]'].map(region => view.root.querySelector(region))
+  expect(answers?.textContent).toBe('This deletes the customer for everyone. Check it first.')
+  expect(status?.textContent).toBe(`Needs your approval: Delete customer ${customer.name}`)
   expect(store.tables.customers).toContain(customer)
   store.insert('conversation', { id: 'next', role: 'agent', text: 'I wait.', createdAt: new Date().toISOString() })
   await settle()
-  expect(region?.textContent).toBe('I wait.') // still pending, not asked for again
+  expect(answers?.textContent).toBe('I wait.')
+  expect(status?.textContent).toBe(`Needs your approval: Delete customer ${customer.name}`) // still pending: the same words, not said again
   button(view, `Delete customer ${customer.name}`).click()
   await settle()
   expect(store.tables.customers.some(row => row.id === customer.id)).toBe(false)

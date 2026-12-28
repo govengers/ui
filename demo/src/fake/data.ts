@@ -150,6 +150,8 @@ export interface Message {
   createdAt: string
   /** True while the agent still writes it (its text grows with each push). */
   streaming?: boolean
+  /** When the answer was over. */
+  endedAt?: string
   /** Why the run failed, in words for the user. */
   error?: string
   /** What the agent did or is doing for this answer, in words for the user (D110). */

@@ -22,8 +22,9 @@ where to click, drive that clicks on the user's behalf, background that runs ser
 3. `scripts/app-map.ts` writes `src/app-map.json` from the route meta and the `actions.ts`
    files; the server embeds it and hands it to the agent as its tool vocabulary.
 4. The shell renders `AgentDock` in the `dock` slot with `conversation = live.conversation` and
-   `send = calls.sendMessage`; the dock executes `navigate`, runs guide plans with `Spotlight`
-   and drive plans with `AgentCursor`.
+   `send = calls.sendMessage`. The dock goes where a plan goes (`navigate`), leads through it with `Tour` ("Show me") or carries
+   it out with `AgentCursor` ("Do it"). The Button that opens it has `data-agent-open`, so that closing gives the focus back.
+   `about` holds the record that is open as a chip: "Put them on hold" then has somebody it means.
 5. The shell passes `suggestions` for the current route: one question per intent of the page (its
    meta), written and translated like any string of the page, at most three, first one that shows the
    agent can point ("Where do I filter by status?"). No wish that changes data: a press sends it at
@@ -41,11 +42,15 @@ its page (`[Order 1042](/orders/1042)`, the paths of `app-map.json`): the dock t
 into its `navigate` event. Tell it to skip headings; a chat answer needs none.
 
 Show what the agent does as steps on the message (`stepsOf`, D110), written by the server as sentences:
-aikido's `EventToolCall` adds a running step, `EventToolResult` ends the one with the same call id as
+aikido's `EventToolCall` adds a running step (`doing`: "Searching customers", `label`: "Searched customers"), `EventToolResult` ends the one with the same call id as
 done or failed with a short detail, and a `todo_write` result replaces the list. Keep a table from tool
 name to sentence ("Searched customers for {query}") next to the tools; a tool without an entry shows no
 step rather than its name and arguments. `EventError` sets the message's `error`, `EventEnd` clears
-`streaming` and ends whatever step still runs.
+`streaming`, sets `endedAt` and ends whatever step still runs.
+
+An answer that rests on documents or records names them (`sourcesOf`): the model writes `[1]` behind the sentence, the message carries
+the sources in that order, each with the passage the model was given, word for word. Tell it in the system prompt to cite only
+what a tool returned, and drop a number on the server that names no source.
 
 Drive mode pauses on every mutating button; in background mode the same write has no button, so the
 server is where it can wait. Recommended: a tool that writes does not run its call but stores it, and

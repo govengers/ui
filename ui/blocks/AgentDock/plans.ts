@@ -1,75 +1,44 @@
-// The plan the user started from a message (D25): Show me walks its stops with Next and Back while
-// the user acts, Do it hands it to the AgentCursor. One runs at a time; how a driven plan ended
-// stays known, so its message can say so.
+// The plan of an answer that the person started (D25): Show me leads them through it (Tour), Do it hands
+// it to the AgentCursor. One at a time; where it stands and how it ended stays known, so its answer can
+// say so and offer to go on.
 import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
 import type { DrivePlan } from '../../agent/types'
-import { guideStops, type GuideStop } from './dock'
-import type { PlanProgress } from './steps'
+import type { PlanRun } from './steps'
 
-export interface PlansOptions {
-  navigate: (path: string) => void
-  /** A plan starts or the last one ended. */
-  running: (running: boolean) => void
-}
-
-export function usePlans(options: PlansOptions) {
-  const guide = shallowRef<{ stops: GuideStop[]; index: number } | null>(null)
-  const stop = computed(() => guide.value?.stops[guide.value.index])
-  let guidePath: string | undefined
-
-  function showMe(plan: DrivePlan) {
-    driving.value = null
-    guidePath = undefined
-    guide.value = { stops: guideStops(plan), index: 0 }
-    visit()
-  }
-
-  function move(by: number) {
-    if (!guide.value) return
-    const index = guide.value.index + by
-    guide.value = index < guide.value.stops.length ? { ...guide.value, index: Math.max(0, index) } : null
-    visit()
-  }
-
-  function visit() {
-    const path = stop.value?.path
-    if (path === undefined || path === guidePath) return
-    guidePath = path
-    options.navigate(path)
-  }
-
+export function usePlans(tell: (running: boolean) => void) {
+  const run = shallowRef<PlanRun>()
+  const showing = shallowRef<DrivePlan | null>(null)
   const driving = shallowRef<DrivePlan | null>(null)
-  const cursor = useTemplateRef<{ stop(): void }>('cursor')
-  /** Where the driven plan stands, or stood when it ended, and the message it came from. */
-  const progress = shallowRef<PlanProgress & { id: string }>()
+  const cursor = useTemplateRef<{ stop(): void; resume(): void }>('cursor')
 
-  function doIt(id: string, plan: DrivePlan) {
-    if (driving.value !== null && progress.value?.id === id) return // it runs already; a push may have built the plan anew
-    guide.value = null
-    driving.value = plan
-    progress.value = { id, index: 0, state: 'running' }
+  function start(id: string, plan: DrivePlan, way: PlanRun['way']): void {
+    if (run.value?.id === id && run.value.way === way && run.value.state === 'running') return // it runs already; a push may have built the plan anew
+    // A new object, for a plan that is run a second time.
+    showing.value = way === 'show' ? { ...plan } : null
+    driving.value = way === 'do' ? { ...plan } : null
+    run.value = { id, plan, way, index: 0, state: 'running' }
+  }
+  function step(index: number): void {
+    if (run.value) run.value = { ...run.value, index, state: 'running' }
+  }
+  function ended(state: Exclude<PlanRun['state'], 'running'>): void {
+    showing.value = null // the cursor keeps its plan: it can go on with it
+    if (run.value) run.value = { ...run.value, state }
+  }
+  function takeOver(): void {
+    if (run.value?.way === 'do') cursor.value?.stop()
+    else ended('stopped')
+  }
+  function resume(): void {
+    cursor.value?.resume()
   }
 
-  function step(index: number) {
-    if (progress.value) progress.value = { ...progress.value, index }
-  }
-
-  function ended(state: 'done' | 'stopped' | 'failed') {
-    driving.value = null
-    if (progress.value) progress.value = { ...progress.value, state }
-  }
-
-  function takeOver() {
-    if (driving.value) cursor.value?.stop()
-    guide.value = null
-  }
-
-  const running = computed(() => guide.value !== null || driving.value !== null)
-  watch(running, options.running)
+  const running = computed(() => run.value?.state === 'running')
+  watch(running, tell)
   // Closing the dock ends its plan: without this the shell would keep the next dock collapsed.
   onBeforeUnmount(() => {
-    if (running.value) options.running(false)
+    if (running.value) tell(false)
   })
 
-  return { guide, stop, showMe, move, driving, progress, doIt, step, ended, takeOver }
+  return { run, running, showing, driving, start, step, ended, takeOver, resume }
 }
