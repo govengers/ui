@@ -64,11 +64,12 @@ Do not load:
 | `error` | `string` | - | why nothing could be read; what is there stays under it |
 | `marked` | `string` | - | the message that is meant: its thread is open, a search led here |
 | `opening` | `string` | - | the first message of a thread: an answer of the same person does not continue it |
+| `placeKey` | `string` | - | the conversation: closed and opened again, or after another one, it stands where the reader left it, as long as nothing came since |
 | `groupMinutes` | `number` | `5` | how long one name and time stand for what follows |
 | `v-model:current` | `string` | - | the message the keys are on, for shortcuts of the page |
 
 `ListMessage` (`rows.ts`): `id`, `from`, `at` (ISO), `text`, `state?` (`sending`, `waiting` for a connection, `failed`),
-`error?` (why, as a sentence), `editedAt?`, `deletedAt?`, `streaming?` (its text still grows). A row of yours that has them fits as it is.
+`error?` (why, as a sentence), `editedAt?`, `deletedAt?`, `streaming?` (its text still grows), `broken?` (it broke off: what replaces it under the same `id` is read out, too). A row of yours that has them fits as it is.
 
 ```vue
 <MessageList :messages="messages" :author-of="(id) => people[id]" me="ines" label="Morning round" :older="older" @older="page()" @retry="send">

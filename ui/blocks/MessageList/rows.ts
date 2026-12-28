@@ -17,6 +17,8 @@ export interface ListMessage {
   deletedAt?: string | undefined
   /** Its text still grows: it is read out once, when it is whole. */
   streaming?: boolean | undefined
+  /** It broke off, and the list shows why: what comes in its place under the same id is read out, too. */
+  broken?: boolean | undefined
 }
 
 export interface MessageAuthor {

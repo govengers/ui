@@ -13,6 +13,7 @@ import Skeleton from '../../Skeleton/Skeleton.vue'
 import { hold } from '../../focus'
 import { messageContext } from './context'
 import MessageDays from './MessageDays.vue'
+import { leavePlace, placeLeft } from './places'
 import { nearEnd, useReading } from './reading'
 import { arrivals, type ListMessage, type MessageAuthor } from './rows'
 import { mostSaid, spokenText } from './said'
@@ -42,6 +43,8 @@ const props = withDefaults(defineProps<{
   marked?: string | undefined
   /** The first message of a thread: whoever answers themselves stands there with name and picture again. */
   opening?: string | undefined
+  /** The conversation: opened again, it is where the reader left it, as long as nothing came since. */
+  placeKey?: string | undefined
   /** Minutes one name and time stand for. */
   groupMinutes?: number | undefined
 }>(), { variant: 'rows', groupMinutes: 5 })
@@ -113,17 +116,23 @@ const said = shallowRef({ nth: 0, text: '' })
 const unseen = ref(0)
 let ids: string[] = []
 /** What a message was the last time: whether it was whole, and whether it was refused. */
-let known = new Map<string, { whole: boolean; failed: boolean }>()
+let known = new Map<string, { whole: boolean; broken: boolean; failed: boolean }>()
 let arrivedAt = Number.NEGATIVE_INFINITY
 
-/** Where somebody starts to read: at the line of the new ones, else at the end. */
+/** Where somebody starts to read: where they left when nothing came since, at the line of the new ones, else at the end. */
 async function open(): Promise<void> {
   unseen.value = 0
   await nextTick()
+  const left = placeLeft(props.placeKey, last.value)
+  const there = left && row(left.id)
+  if (there) return toRow(there, left.share)
   toEnd()
   const line = content.value?.querySelector('[data-news]')
   if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, 0.1)
 }
+
+watch(() => props.placeKey, (_, before) => leavePlace(before, box.value, ids.at(-1), atEnd.value), { flush: 'sync' })
+onBeforeUnmount(() => leavePlace(props.placeKey, box.value, ids.at(-1), atEnd.value))
 
 // A copy of the list: an application may put a message into the one it has given.
 watch([() => props.messages.slice(), () => props.loading], async ([messages], [, loaded]) => {
@@ -132,7 +141,7 @@ watch([() => props.messages.slice(), () => props.loading], async ([messages], [,
   const came = begins ? messages : arrivals(ids, messages)
   const was = known
   ids = messages.map((message) => message.id)
-  known = new Map(messages.map((message) => [message.id, { whole: message.streaming !== true, failed: message.state === 'failed' }]))
+  known = new Map(messages.map((message) => [message.id, { whole: message.streaming !== true, broken: message.broken === true, failed: message.state === 'failed' }]))
   if (came === undefined) return open()
   const mine = came.some(own)
   const others = came.filter((message) => !own(message))
@@ -150,7 +159,7 @@ watch([() => props.messages.slice(), () => props.loading], async ([messages], [,
   }
   // Whole now, and not before: each is said once. More than a few are counted.
   const table = (n: number): string => t('ui.messageTable', { n })
-  const whole = messages.filter((message) => !own(message) && message.streaming !== true && was.get(message.id)?.whole !== true && (was.has(message.id) || came.includes(message)))
+  const whole = messages.filter((message) => !own(message) && message.streaming !== true && (was.get(message.id)?.whole !== true || (was.get(message.id)!.broken && !message.broken)) && (was.has(message.id) || came.includes(message)))
   const refused = messages.filter((message) => message.state === 'failed' && was.get(message.id)?.failed === false)
   const words = (message: Message): string => (props.variant === 'turns' || own(message) ? spokenText(row(message.id), table) : `${props.authorOf(message.from).name}: ${spokenText(row(message.id), table)}`)
   const heard = [...refused.map(words), ...(whole.length > mostSaid ? [t('ui.messagesNew', { n: whole.length }, whole.length)] : whole.map(words))]

@@ -597,3 +597,34 @@ test('the cells of a table are said apart, and a long table by its rows only', (
   expect(spokenText(article(1), table)).toBe('Two are late. Order, Net SO-1, €5 Shall I write?')
   expect(spokenText(article(12), table)).toBe('Two are late. A table with 12 rows. Shall I write?')
 })
+
+test('an answer that broke off and is whole after all is read out, under the same id', async () => {
+  const { view, list } = await mountList([say('m1', 'ines'), say('m2', 'bo', { text: 'Three open', broken: true })], { variant: 'turns' })
+  list.value = [list.value[0]!, say('m2', 'bo', { text: 'Three open orders.' })]
+  await settle()
+  expect(region(view).textContent).toBe('Three open orders.')
+  list.value = [list.value[0]!, say('m2', 'bo', { text: 'Three open orders, edited.' })]
+  await settle()
+  expect(region(view).textContent).toBe('Three open orders.')
+})
+
+test('a conversation that is opened again stands where the reader left it, and at its end when something came since', async () => {
+  const messages = many(20, 20)
+  const first = await mountList(messages, { placeKey: 'round' })
+  const screen = layout(first.view)
+  screen.scroll(730) // m27 stands 30 above the edge
+  first.view.unmount()
+  measured?.mockRestore()
+  const open = async (now: ListMessage[]) => {
+    const { view, list } = await mountList([], { placeKey: 'round' })
+    const screen = layout(view)
+    list.value = now
+    await settle()
+    return { view, screen }
+  }
+  const second = await open(messages)
+  expect(second.screen.place('m27')).toBe(-30)
+  second.view.unmount()
+  measured?.mockRestore()
+  expect((await open([...messages, say('m45', 'bo')])).screen.top).toBe(1700)
+})
