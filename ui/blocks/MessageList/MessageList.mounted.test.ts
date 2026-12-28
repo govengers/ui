@@ -105,7 +105,7 @@ test('a reader further up keeps the line, whatever arrives below, loads above or
   expect(screen.place('m10')).toBe(0)
 })
 
-test('a reader at the end goes along, 1 px up gets away, and what is their own always shows', async () => {
+test('a reader at the end goes along, also when something there gets shorter, 1 px up gets away, and what is their own always shows', async () => {
   const { view, list } = await mountList(many(20, 20))
   const screen = layout(view)
   jest.useFakeTimers()
@@ -124,6 +124,21 @@ test('a reader at the end goes along, 1 px up gets away, and what is their own a
     await frames(60)
     expect(screen.top).toBe(1700) // and arrives
     expect(jump(view)).toBeNull()
+
+    screen.above.set('m39', 60) // a question with its Buttons
+    screen.report()
+    await frames(60)
+    expect(screen.top).toBe(1760)
+    screen.above.delete('m39') // gives way to the answer, which stands further up, too
+    screen.above.set('m30', 20)
+    screen.scroll(1700) // the browser moved it up before it told
+    screen.report()
+    await frames(60)
+    expect(screen.top).toBe(1720)
+    screen.above.delete('m30')
+    screen.report()
+    screen.scroll(1700)
+    await frames(60)
 
     screen.scroll(1699)
     list.value = [...list.value, say('m41', 'bo')]

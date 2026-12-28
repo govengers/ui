@@ -46,6 +46,8 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
   /** More than a screen above the end. */
   const far = ref(false)
   let lastTop = 0
+  /** How high everything was when the list last looked. */
+  let lastHeight = 0
   let frame = 0
   let before = 0
   /** A finger is on the list: its place is the finger's. */
@@ -102,6 +104,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
 
   function measure(element: HTMLElement): void {
     far.value = !nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, element.clientHeight)
+    lastHeight = element.scrollHeight
   }
 
   function onScroll(): void {
@@ -110,6 +113,11 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     const by = element.scrollTop - lastTop
     // Our own step, or one that is known already: the reader did nothing.
     if (by === 0) return measure(element)
+    // Something at the end got shorter (a question gave way to its answer) and the browser moved the place up with it.
+    if (atEnd.value && by < 0 && element.scrollHeight < lastHeight) {
+      lastTop = element.scrollTop
+      return measure(element)
+    }
     atEnd.value = following(lastTop, element.scrollTop, element.scrollHeight, element.clientHeight, lineHeight(element))
       // Still on the way down to the end.
       || (frame !== 0 && by > 0)
@@ -138,6 +146,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     element.scrollTop = element.scrollHeight - element.clientHeight
     // A frame fires one scroll event: a reader's step up in the same frame has to be compared with this place.
     lastTop = element.scrollTop
+    lastHeight = element.scrollHeight
   }
 
   /** Down to the end in a glide that takes up whatever is added meanwhile. */
