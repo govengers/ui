@@ -1,0 +1,107 @@
+<script setup lang="ts">
+// LanesHead: what is written above the time, and in the corner the name of the rows and the few tools.
+import { computed, inject } from 'vue'
+import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
+import { headOf, type Tick } from './axis'
+import { lanesKey } from './context'
+
+const props = defineProps<{ heading?: string | undefined; label: string; now: number; showNow: boolean; /** There is more to see that way. */ out: boolean; in: boolean }>()
+defineEmits<{ now: []; zoom: [by: 1 | -1]; table: [] }>()
+const lanes = inject(lanesKey)!
+const { axis, measure, words } = lanes
+const { t, locale } = words
+
+const head = computed(() => headOf(axis.value, measure.px.value, locale.value, props.now))
+const here = computed(() => (props.showNow && !head.value.ticks.some((tick) => tick.now) ? axis.value.at(props.now) : undefined))
+const hours = computed(() => axis.value.scale === 'hours')
+const nowText = computed(() => (hours.value ? new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(props.now) : t('ui.lanesToday')))
+/** A label with too little room to the end, or under the one that says now, is left out: half a word says nothing. */
+function labelOf(tick: Tick): string {
+  const start = tick.at * measure.px.value + 8
+  const end = start + measure.textWidth(tick.label)
+  const now = here.value === undefined ? undefined : here.value * measure.px.value
+  const half = measure.textWidth(nowText.value) / 2 + 8
+  return end > axis.value.units * measure.px.value || (now !== undefined && start < now + half && end > now - half) ? '' : tick.label
+}
+const range = computed(() => words.dates({ start: axis.value.from, end: axis.value.to, mark: false, days: !hours.value && axis.value.scale !== 'elapsed' }))
+</script>
+
+<template>
+  <div class="ui-lanes__head" role="row" aria-rowindex="1">
+    <div class="ui-lanes__corner" role="columnheader" data-lanes-part="name">
+      <span class="ui-lanes__tools">
+        <Button v-if="showNow" size="sm" variant="ghost" @click="$emit('now')">{{ hours ? t('ui.lanesNow') : t('ui.lanesToday') }}</Button>
+        <Button size="sm" variant="ghost" :label="t('ui.lanesZoomOut')" :disabled="!out" @click="$emit('zoom', -1)"><template #icon><Icon name="zoom-out" /></template></Button>
+        <Button size="sm" variant="ghost" :label="t('ui.lanesZoomIn')" :disabled="!props.in" @click="$emit('zoom', 1)"><template #icon><Icon name="zoom-in" /></template></Button>
+        <Button size="sm" variant="ghost" :label="t('ui.lanesAsTable')" @click="$emit('table')"><template #icon><Icon name="list" /></template></Button>
+      </span>
+      <span class="ui-lanes__heading">{{ heading }}</span>
+    </div>
+    <div class="ui-lanes__scale" role="columnheader" :aria-label="`${label}, ${range}`" :data-groups="head.groups.length > 0 || undefined">
+      <span v-for="group in head.groups" :key="group.key" class="ui-lanes__group" :style="{ '--at': group.at, '--size': group.size }"><span>{{ group.label }}</span></span>
+      <span v-for="tick in head.ticks" :key="tick.key" class="ui-lanes__tick" :data-now="tick.now || undefined" :data-point="axis.scale === 'hours' || axis.scale === 'elapsed' || undefined" :style="{ '--at': tick.at, '--size': tick.size }">{{ labelOf(tick) }}</span>
+      <span v-if="here !== undefined" class="ui-lanes__now-label" :style="{ '--at': here }">{{ nowText }}</span>
+    </div>
+    <div v-if="lanes.columns().length > 0" class="ui-lanes__heads" data-lanes-part="ends">
+      <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__col" role="columnheader">{{ column.label }}</div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ui-lanes__head {
+  position: sticky;
+  z-index: 4;
+  inset-block-start: 0;
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  background: var(--ui-table-head);
+  border-block-end: var(--ui-border-width) solid var(--ui-border);
+  color: var(--ui-on-table-head);
+  font-size: var(--ui-text-xs);
+  --ui-button-ghost-ink: var(--ui-on-table-head);
+}
+.ui-lanes__corner {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  inline-size: var(--_name);
+  padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-2) var(--ui-space-3);
+  background: var(--ui-table-head);
+  border-inline-end: var(--ui-border-width) solid var(--ui-border);
+}
+.ui-lanes__tools { display: flex; gap: 0; justify-content: flex-end; }
+.ui-lanes__tools > :first-child:not(:only-child) { margin-inline-end: auto; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+@media (max-width: 40rem) { .ui-lanes__tools > :first-child:nth-last-child(4) { display: none; } }
+.ui-lanes__heading { overflow: hidden; font-weight: var(--ui-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+.ui-lanes__scale { position: relative; flex: none; inline-size: calc(var(--u) * var(--units)); min-block-size: 4rem; }
+.ui-lanes__group, .ui-lanes__tick { position: absolute; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); white-space: nowrap; }
+.ui-lanes__group { inset-block-start: 0; block-size: 2rem; border-inline-start: var(--ui-border-width) solid var(--ui-table-rule); color: var(--ui-on-table-head-active); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: 2rem; }
+.ui-lanes__group:first-child { border-inline-start-color: transparent; }
+/* The month stays readable while its days scroll by. */
+.ui-lanes__group > span { position: sticky; inset-inline-start: calc(var(--_name) + var(--ui-space-2)); display: inline-block; padding-inline: var(--ui-space-2); }
+.ui-lanes__tick { inset-block-end: 0; block-size: 2rem; padding-inline: var(--ui-space-2); line-height: 2rem; }
+.ui-lanes__tick::before { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 0; inline-size: var(--ui-border-width); block-size: 0.375rem; background: var(--ui-border-strong); }
+.ui-lanes__tick[data-now] { color: var(--ui-on-table-head-active); font-weight: var(--ui-weight-semibold); }
+.ui-lanes__now-label {
+  position: absolute;
+  inset-block-end: 0.25rem;
+  inset-inline-start: calc(var(--u) * var(--at));
+  padding-inline: var(--ui-space-1);
+  translate: calc(var(--_side, 1) * -50%) 0;
+  background: var(--ui-ink);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-surface);
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+.ui-lanes__heads { position: sticky; z-index: 1; inset-inline-end: 0; display: flex; flex: none; align-items: flex-end; background: var(--ui-table-head); }
+.ui-lanes__col { inline-size: var(--_value); padding: 0 var(--ui-space-3) 0 var(--ui-space-2); font-weight: var(--ui-weight-medium); line-height: 2rem; text-align: end; }
+</style>

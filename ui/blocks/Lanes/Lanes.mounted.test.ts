@@ -1,0 +1,192 @@
+// Lanes mounted: the keys, what a move tells the page, a refusal and a failure, folding, the menu, the dates
+// by hand and the table. Px do not exist here: dragging with a pointer was tried in browsers.
+import { afterEach, describe, expect, test } from 'bun:test'
+import { ref } from 'vue'
+import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import type { LaneItem, LaneMove, LaneRow } from './lanes'
+import Lanes from './Lanes.vue'
+
+let view: Mounted | undefined
+afterEach(() => {
+  view?.unmount()
+  view = undefined
+})
+
+// March 2027: the 1st is a Monday.
+const plan = (): LaneRow[] => [
+  { id: 'work', label: 'Work', bars: [] },
+  { id: 'dig', label: 'Dig', parent: 'work', bars: [{ id: 'b1', label: 'Dig the pit', start: '2027-03-01', end: '2027-03-03', state: 'done' }] },
+  { id: 'pour', label: 'Pour', parent: 'work', bars: [{ id: 'b2', label: 'Pour the slab', start: '2027-03-04', end: '2027-03-05', after: ['b1'] }] },
+  { id: 'walls', label: 'Walls', parent: 'work', bars: [{ id: 'b3', label: 'Walls', start: '2027-03-08', end: '2027-03-10', after: ['b2'] }] },
+  { id: 'check', label: 'Check', bars: [{ id: 'm1', label: 'Inspection', at: '2027-03-12', after: ['b3'], fixed: 'Booked with the city' }] },
+]
+const props = { label: 'Plan', from: '2027-03-01', to: '2027-03-31', working: { days: [1, 2, 3, 4, 5] } }
+function show(more: Record<string, unknown> = {}) {
+  view = mount(Lanes, () => ({ rows: plan(), ...props, ...more }))
+  const { root } = view
+  return {
+    root,
+    bar: (id: string) => root.querySelector<HTMLElement>(`[data-lane-item="${id}"]`)!,
+    name: (id: string) => root.querySelector<HTMLElement>(`[data-lane-row="${id}"] [data-lane-title]`)!,
+    rows: () => [...root.querySelectorAll<HTMLElement>('.ui-lanes__row')].map((row) => row.dataset['laneRow']),
+    said: () => root.querySelector('[aria-live="assertive"]')!.textContent!,
+    alert: () => root.querySelector('.ui-lanes__note[role="alert"]')?.textContent ?? '',
+    at: () => (document.activeElement as HTMLElement).dataset['laneItem'] ?? (document.activeElement as HTMLElement).closest<HTMLElement>('[data-lane-row]')?.dataset['laneRow'],
+  }
+}
+/** Moves are awaited by the browser too: the answer, then the page. */
+async function press(element: HTMLElement, ...keys: (string | [string, KeyboardEventInit])[]): Promise<void> {
+  element.focus()
+  for (const each of keys) {
+    const [name, init] = typeof each === 'string' ? [each] : each
+    key(document.activeElement!, name, init)
+    await settle(1)
+  }
+}
+
+describe('what a screen reader gets', () => {
+  test('a tree of rows, and every bar says its dates, its length, its state and its links', () => {
+    const { root, bar } = show()
+    const grid = root.querySelector('[role="treegrid"]')!
+    expect([grid.getAttribute('aria-label'), grid.getAttribute('aria-rowcount')]).toEqual(['Plan', '6'])
+    expect([...root.querySelectorAll('.ui-lanes__row')].map((row) => [row.getAttribute('aria-level'), row.getAttribute('aria-expanded')])).toEqual([['1', 'true'], ['2', null], ['2', null], ['2', null], ['1', null]])
+    expect(bar('b2').getAttribute('aria-label')).toBe('Pour the slab, Thu, Mar 4 to Fri, Mar 5, 2 working days, Planned, after Dig the pit, holds up Walls')
+    expect(bar('m1').getAttribute('aria-label')).toBe('Inspection, Fri, Mar 12, Cannot be moved, after Walls, Booked with the city')
+  })
+  test('one tab stop; arrows go along the rows and through the bars', async () => {
+    const { root, name, at } = show()
+    const stops = () => [...root.querySelectorAll('.ui-lanes__body [tabindex="0"]')].length
+    expect(stops()).toBe(1)
+    await press(name('work'), 'ArrowDown', 'ArrowDown')
+    expect(at()).toBe('pour')
+    await press(name('pour'), 'ArrowRight')
+    expect([at(), stops()]).toEqual(['b2', 1])
+    await press(document.activeElement as HTMLElement, 'ArrowDown')
+    expect(at()).toBe('b3')
+  })
+  test('left closes a row with rows in it and right opens it; closed it shows their bars', async () => {
+    const { root, name, rows } = show()
+    await press(name('work'), 'ArrowLeft')
+    expect(rows()).toEqual(['work', 'check'])
+    expect(root.querySelectorAll('[data-lane-row="work"] [data-lane-item]').length).toBe(3)
+    await press(name('work'), 'ArrowRight')
+    expect(rows().length).toBe(5)
+  })
+})
+
+describe('moving by keys', () => {
+  test('without `move` nothing is lifted', async () => {
+    const { bar, root } = show()
+    await press(bar('b2'), ' ')
+    expect(root.querySelector('[data-lifted]')).toBeNull()
+  })
+  test('Space lifts, an arrow is a day, Space drops: the page gets the whole consequence in its own form', async () => {
+    const moves: LaneMove[] = []
+    const { bar, said } = show({ move: (move: LaneMove) => { moves.push(move) } })
+    await press(bar('b2'), ' ', 'ArrowRight')
+    expect(said()).toBe('Fri, Mar 5 to Mon, Mar 8. 1 more moves with it')
+    await press(bar('b2'), ' ')
+    expect(moves).toEqual([{ id: 'b2', alone: false, conflicts: [], shifts: [{ id: 'b2', row: 'pour', start: '2027-03-05', end: '2027-03-08' }, { id: 'b3', row: 'walls', start: '2027-03-09', end: '2027-03-11' }] }])
+  })
+  test('Shift moves only the end; Escape puts it back and nothing is told', async () => {
+    const moves: LaneMove[] = []
+    const { bar, said } = show({ move: (move: LaneMove) => { moves.push(move) } })
+    await press(bar('b3'), ' ', ['ArrowRight', { shiftKey: true }])
+    expect(said()).toBe('Mon, Mar 8 to Thu, Mar 11')
+    await press(bar('b3'), 'Escape')
+    expect([moves.length, said()]).toEqual([0, 'Move of Walls cancelled'])
+  })
+  test('what is done and what is fixed stays; what a fixed one contradicts is said', async () => {
+    const { bar, said, root } = show({ move: () => undefined })
+    for (const id of ['b1', 'm1']) {
+      await press(bar(id), ' ')
+      expect(root.querySelector('[data-lifted]')).toBeNull()
+    }
+    await press(bar('b3'), ' ', 'PageDown')
+    expect(said()).toContain('Inspection begins')
+    await press(bar('b3'), 'Escape')
+  })
+  test('a refusal is said in the words of the page, and the page is not asked to move', async () => {
+    const moves: LaneMove[] = []
+    const { bar, said, alert } = show({ move: (move: LaneMove) => { moves.push(move) }, refuse: ({ shifts: [own] }: LaneMove) => (own.start === '2027-03-05' ? 'The concrete comes on Thursday.' : undefined) })
+    await press(bar('b2'), ' ', 'ArrowRight')
+    expect(said()).toBe('Fri, Mar 5 to Mon, Mar 8. The concrete comes on Thursday.')
+    await press(bar('b2'), ' ')
+    expect([moves.length, alert()]).toEqual([0, 'Pour the slabThe concrete comes on Thursday.'])
+  })
+  test('while the server thinks it stands there already; when that fails it goes back and says why', async () => {
+    let fail!: (reason: Error) => void
+    const { bar, alert } = show({ move: () => new Promise((_, reject) => { fail = reject }) })
+    const label = () => bar('b3').getAttribute('aria-label')!
+    await press(bar('b3'), ' ', 'ArrowRight', ' ')
+    expect(label()).toContain('Tue, Mar 9 to Thu, Mar 11')
+    fail(new Error('500'))
+    await settle()
+    expect(label()).toContain('Mon, Mar 8 to Wed, Mar 10')
+    expect(alert()).toBe('WallsSomething went wrong. Try again in a moment.')
+  })
+  test('up and down is another row, only where `across` allows it', async () => {
+    const moves: LaneMove[] = []
+    const across = ref(false)
+    const { bar } = show({ move: (move: LaneMove) => { moves.push(move) }, get across() { return across.value } })
+    await press(bar('b3'), ' ', 'ArrowUp', ' ')
+    expect(moves).toEqual([])
+    across.value = true
+    await settle(1)
+    await press(bar('b3'), ' ', 'ArrowUp', ' ')
+    expect(moves[0]!.shifts[0]).toEqual({ id: 'b3', row: 'pour', start: '2027-03-08', end: '2027-03-10' })
+  })
+})
+
+describe('without a drag', () => {
+  test('d opens the dates; a new start takes the end along, and what follows stands under them', async () => {
+    const moves: LaneMove[] = []
+    const { bar, root } = show({ move: (move: LaneMove) => { moves.push(move) } })
+    await press(bar('b2'), 'd')
+    const start = root.querySelector<HTMLInputElement>('input[name="start"]')!
+    const end = root.querySelector<HTMLInputElement>('input[name="end"]')!
+    expect([start.value, end.value]).toEqual(['03/04/2027', '03/05/2027'])
+    start.value = '2027-03-05'
+    start.dispatchEvent(new Event('input', { bubbles: true }))
+    key(start, 'Enter')
+    await settle(1)
+    expect(end.value).toBe('03/08/2027')
+    expect(root.querySelector('.ui-lanes-dates__follows')!.textContent).toContain('Walls moves too')
+    root.querySelector<HTMLFormElement>('#ui-lanes-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(1)
+    expect(moves[0]!.shifts.map(({ id }) => id)).toEqual(['b2', 'b3'])
+  })
+  test('the menu of a bar has the page\'s entries first, then the moves', async () => {
+    const { bar, root } = show({ move: () => undefined, onOpen: () => undefined, actions: (item: LaneItem) => [{ label: `Write about ${item.label}`, run: () => undefined }] })
+    bar('b2').focus()
+    await settle(1)
+    root.querySelector<HTMLElement>('.ui-lanes__more')!.click()
+    await settle(1)
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((entry) => entry.textContent!.trim())).toEqual(['Open', 'Write about Pour the slab', 'Earlier by 1 day', 'Later by 1 day', 'End earlier by 1 day', 'End later by 1 day', 'Set dates'])
+  })
+})
+
+describe('the other view, and what is not there', () => {
+  test('the table has every bar with its dates, and a row that is one bar of the same name once', async () => {
+    const { root } = show({ view: 'table' })
+    const rows = [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.trim()).filter(Boolean).join(' | '))
+    expect(rows).toEqual([
+      'Work', 'Dig', 'Dig the pit | Mon, Mar 1 to Wed, Mar 3 | 3 working days | Done', 'Pour', 'Pour the slabafter Dig the pit | Thu, Mar 4 to Fri, Mar 5 | 2 working days | Planned',
+      'Wallsafter Pour the slab | Mon, Mar 8 to Wed, Mar 10 | 3 working days | Planned', 'Check', 'Inspectionafter WallsBooked with the city | Fri, Mar 12 | Cannot be moved',
+    ])
+  })
+  test('one row fails alone and offers another try', async () => {
+    const tried: unknown[] = []
+    const { root } = show({ rows: [...plan(), { id: 'roof', label: 'Roof', bars: [], error: 'Could not be read.' }], onRetry: (row?: string) => tried.push(row) })
+    const failed = root.querySelector('[data-lane-row="roof"] [role="alert"]')!
+    expect(failed.textContent).toContain('Could not be read.')
+    failed.querySelector('button')!.click()
+    expect(tried).toEqual(['roof'])
+  })
+  test('loading has its rows and says so; nothing says that too', () => {
+    const { root } = show({ rows: [], loading: true })
+    expect([root.querySelector('.ui-lanes')!.getAttribute('aria-busy'), root.querySelectorAll('.ui-lanes__row').length]).toEqual(['true', 6])
+    view!.unmount()
+    expect(show({ rows: [] }).root.textContent).toContain('Nothing is planned yet')
+  })
+})

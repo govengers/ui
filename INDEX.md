@@ -61,6 +61,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ProgressRing: One share of a whole as a ring, with its percentage and the amounts behind it (donut, gauge)
 - ui/ShareBar: One whole divided into its parts to scale, every amount as text, each part a filter if you like (breakdown)
 - ui/Sparkline: The course of one number as a small line or bars without axes, to stand beside it (mini chart)
+- ui/blocks/Lanes: Rows on one time axis with bars that move, links that push, a now line and what each day adds up to (gantt chart)
 - ui/blocks/StatusTile: One key figure with its unit, change against a period, and state (kpi, metric)
 
 ## Overlays
@@ -172,7 +173,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - tree, tree view, folder tree: one `ListPage` per level, the parent as its filter
 - infinite scroll, virtual list: `Pagination`, with `cursor` for long lists
 - carousel, slideshow: `Card`s in a grid with `Pagination`, nothing hidden
-- gantt, calendar view, schedule: a `Table` with start and end
+- calendar view: a `Table` with start and end
 - split view, resizable panels: a list with its `DetailDrawer`
 - hover card: `Popover`, opened by a press
 - divider, separator: space first, else a border in `--ui-border`

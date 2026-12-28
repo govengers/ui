@@ -1,0 +1,76 @@
+import { describe, expect, test } from 'bun:test'
+import { givenBack, linesOf, placed, rangeOf, stepTo, within, type LaneRow } from './lanes'
+import { linkPath } from './links'
+import { hour, momentOf } from './time'
+
+const now = momentOf('2027-02-10') + 9 * hour
+const rows: LaneRow[] = [
+  { id: 'pilot', label: 'Pilot build', bars: [] },
+  { id: 'board', label: 'Board rev C', parent: 'pilot', bars: [{ id: 'b1', label: 'Board rev C', start: '2027-01-11', end: '2027-02-12' }] },
+  { id: 'build', label: 'Assembly', parent: 'pilot', bars: [{ id: 'b2', label: 'Assembly', start: '2027-02-15', end: '2027-02-26' }, { id: 'gate', label: 'Release for pilot', at: '2027-02-26' }] },
+  { id: 'app', label: 'Installer app', bars: [{ id: 'a1', label: 'Pairing', start: '2027-01-11', end: '2027-02-26' }, { id: 'a2', label: 'Beta', start: '2027-02-20', end: '2027-03-26' }] },
+  { id: 'lost', label: 'Without its parent', parent: 'gone', bars: [] },
+]
+const lines = (folded: string[] = []) => linesOf(rows, folded, (row) => row.bars.map((bar) => placed(bar, row.id, now)))
+
+describe('rows', () => {
+  test('a tree; a folded row shows the bars of what is in it, an open one from where to where they go', () => {
+    expect(lines().map(({ row, level, open, items }) => [row.id, level, open, items.length])).toEqual([['pilot', 1, true, 0], ['board', 2, undefined, 1], ['build', 2, undefined, 2], ['app', 1, undefined, 2], ['lost', 1, undefined, 0]])
+    expect(lines()[0]!.span).toEqual({ start: momentOf('2027-01-11'), end: momentOf('2027-02-26', true) })
+    const [closed, next] = lines(['pilot'])
+    expect([closed!.items.map(({ id }) => id), closed!.span, next!.row.id]).toEqual([['b1', 'b2', 'gate'], undefined, 'app'])
+    expect(within(rows, 'pilot').map(({ id }) => id)).toEqual(['pilot', 'board', 'build'])
+  })
+  test('two bars at the same time need two lines', () => {
+    expect(lines()[3]).toMatchObject({ tracks: 2 })
+  })
+  test('something without an end runs up to now, and what is given in days comes back in days', () => {
+    const running = placed({ id: 'r', label: 'Run', start: now - hour }, 'x', now)
+    expect([running.end, running.open, running.held]).toEqual([now, true, false])
+    const bar = placed({ id: 'b', label: 'B', start: '2027-02-15', end: '2027-02-26' }, 'x', now)
+    expect(givenBack(bar, { ...bar, start: momentOf('2027-02-22'), end: momentOf('2027-03-05', true) })).toEqual({ id: 'b', row: 'x', start: '2027-02-22', end: '2027-03-05' })
+    const gate = placed({ id: 'g', label: 'G', at: '2027-02-26' }, 'x', now)
+    expect(givenBack(gate, gate)).toEqual({ id: 'g', row: 'x', start: '2027-02-26', end: '2027-02-26' })
+  })
+  test('the range holds everything', () => {
+    expect(rangeOf([{ start: 100, end: 200 }, { start: 150, end: 300 }], now, 0.1)).toEqual({ from: 80, to: 320 })
+    expect(rangeOf([], now).to).toBeGreaterThan(now)
+  })
+})
+
+describe('arrow keys', () => {
+  const step = (row: string, item: string | undefined, key: string, ends = false, folded: string[] = []) => stepTo(lines(folded), { row, item }, key, ends)
+  test('along a row: from its name through its bars and back', () => {
+    expect(step('build', undefined, 'ArrowRight')).toEqual({ to: { row: 'build', item: 'b2' } })
+    expect(step('build', 'b2', 'ArrowRight')).toEqual({ to: { row: 'build', item: 'gate' } })
+    expect(step('build', 'gate', 'ArrowRight')).toEqual({ to: { row: 'build', item: 'gate' } })
+    expect(step('build', 'b2', 'ArrowLeft')).toEqual({ to: { row: 'build' } })
+    expect(step('build', undefined, 'End')).toEqual({ to: { row: 'build', item: 'gate' } })
+  })
+  test('left goes out: it closes a row, then to the one it is in; right opens', () => {
+    expect(step('build', undefined, 'ArrowLeft')).toEqual({ to: { row: 'pilot' } })
+    expect(step('pilot', undefined, 'ArrowLeft')).toEqual({ fold: 'pilot', open: false })
+    expect(step('pilot', undefined, 'ArrowRight', false, ['pilot'])).toEqual({ fold: 'pilot', open: true })
+    expect(step('app', undefined, 'ArrowLeft')).toBeUndefined()
+  })
+  test('up and down: among bars to the one that stands nearest', () => {
+    expect(step('board', undefined, 'ArrowDown')).toEqual({ to: { row: 'build' } })
+    expect(step('board', 'b1', 'ArrowDown')).toEqual({ to: { row: 'build', item: 'b2' } })
+    expect(step('build', 'b2', 'ArrowDown')).toEqual({ to: { row: 'app', item: 'a2' } })
+    expect(step('board', 'b1', 'ArrowUp')).toEqual({ to: { row: 'pilot', item: undefined } })
+    expect(step('board', 'b1', 'End', true)).toEqual({ to: { row: 'lost' } })
+  })
+  test('a row that went away gives the place to the first', () => {
+    expect(stepTo(lines(), { row: 'nowhere' }, 'ArrowDown', false)).toEqual({ to: { row: 'pilot' } })
+  })
+})
+
+test('a link leaves at the foot of a bar, turns once where there is room, else goes back between the rows', () => {
+  const box = (left: number, right: number, top: number) => ({ left, right, top, bottom: top + 20 })
+  expect(linkPath(box(0, 100, 0), box(140, 200, 40))).toBe('M94 20V50H140')
+  expect(linkPath(box(0, 100, 40), box(140, 200, 0))).toBe('M94 40V10H140')
+  expect(linkPath(box(0, 100, 0), box(90, 200, 40))).toBe('M94 20V25H82V50H90')
+  // A short bar is left from its middle, and in one row the line is straight.
+  expect(linkPath(box(96, 100, 0), box(140, 200, 40))).toBe('M98 20V50H140')
+  expect(linkPath(box(0, 100, 0), box(140, 200, 0))).toBe('M100 10H140')
+})

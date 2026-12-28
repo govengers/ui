@@ -1,0 +1,44 @@
+/* The box, the ground behind the rows, and the measures everything in it stands on. */
+.ui-lanes {
+  /* The line a bar stands on, the room above and below it, the line of the sums, the names, a column behind the time. */
+  --_track: 1.75rem;
+  --_pad: clamp(var(--ui-space-1), calc((var(--ui-table-row-min) - var(--_track)) / 2), var(--ui-space-2));
+  --_sums: 1.5rem;
+  --_name: 15rem;
+  --_value: 5.5rem;
+  min-inline-size: 0;
+}
+[dir="rtl"] .ui-lanes { --_side: -1; }
+.ui-lanes__box {
+  position: relative;
+  isolation: isolate;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  /* What the focus goes to is not left under the names or the head. */
+  scroll-padding: 4.5rem calc(var(--_ends) * var(--_value) + var(--ui-space-4)) var(--ui-space-4) calc(var(--_name) + var(--ui-space-4));
+  background: var(--ui-table-ground);
+  border: var(--ui-table-frame) solid var(--ui-border);
+  border-block-width: max(var(--ui-table-frame), var(--ui-table-edge));
+  border-radius: var(--ui-table-radius);
+}
+[dir="rtl"] .ui-lanes__box { scroll-padding: 4.5rem calc(var(--_name) + var(--ui-space-4)) var(--ui-space-4) calc(var(--_ends) * var(--_value) + var(--ui-space-4)); }
+.ui-lanes__probe { position: absolute; visibility: hidden; inline-size: var(--_track); block-size: var(--_pad); margin-block-start: var(--_sums); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+.ui-lanes__body { position: relative; inline-size: max-content; min-inline-size: 100%; }
+.ui-lanes__back { position: absolute; inset-block: 0; inset-inline-start: var(--_name); inline-size: calc(var(--u) * var(--units)); }
+.ui-lanes__off { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
+.ui-lanes__now { position: absolute; z-index: 0; inset-block: 0; inset-inline-start: calc(var(--_name) + var(--u) * var(--at)); inline-size: 2px; margin-inline-start: -1px; background: var(--ui-ink); pointer-events: none; }
+.ui-lanes__failed { display: flex; align-items: center; gap: var(--ui-space-2); margin-block-end: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }
+.ui-lanes[data-state="moving"] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+@media (pointer: coarse) {
+  .ui-lanes { --_track: 2.25rem; --_pad: var(--ui-space-1); }
+}
+@media (max-width: 64rem) {
+  .ui-lanes { --_name: 12rem; }
+}
+@media (max-width: 40rem) {
+  .ui-lanes { --_name: 9rem; --_value: 4.5rem; }
+}
+@media (forced-colors: active) {
+  .ui-lanes__off { background: none; border-inline: 1px dotted GrayText; }
+  .ui-lanes__now { background: Highlight; }
+}

@@ -21,7 +21,7 @@ export const notHere: readonly Missing[] = [
   { words: ['tree', 'tree view', 'folder tree'], use: 'one `ListPage` per level, the parent as its filter' },
   { words: ['infinite scroll', 'virtual list'], use: '`Pagination`, with `cursor` for long lists' },
   { words: ['carousel', 'slideshow'], use: '`Card`s in a grid with `Pagination`, nothing hidden' },
-  { words: ['gantt', 'calendar view', 'schedule'], use: 'a `Table` with start and end' },
+  { words: ['calendar view'], use: 'a `Table` with start and end' },
   { words: ['split view', 'resizable panels'], use: 'a list with its `DetailDrawer`' },
   { words: ['hover card'], use: '`Popover`, opened by a press' },
   { words: ['divider', 'separator'], use: 'space first, else a border in `--ui-border`' },
