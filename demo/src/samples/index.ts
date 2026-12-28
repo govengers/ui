@@ -20,6 +20,15 @@ export const samples: readonly SampleEntry[] = [
     now: '2026-12-08T09:06',
     load: () => import('./accounting'),
   },
+  {
+    id: 'projects',
+    name: 'Lathwork',
+    job: 'The work of a team that builds one thing together and has a date that will not move.',
+    look: 'soft',
+    density: 'compact',
+    now: '2027-02-10T09:12',
+    load: () => import('./projects'),
+  },
 ]
 
 export const sampleOf = (id: string | undefined): SampleEntry | undefined => samples.find((sample) => sample.id === id)

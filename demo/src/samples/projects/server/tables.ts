@@ -1,6 +1,7 @@
 // What the list reads serve of each table, and what they add to a stored row: names behind ids,
 // who waits for whom, age. Added when a row is read, so no two views can say different things.
 import type { FieldGiven, TableDefinition } from '../../../fake/world'
+import { reachable } from '../areas'
 import { priorities, statuses, teams, type Issue, type IssueRow, type ShownEntry, type ShownProject, type Shown, type Tables } from '../model'
 import { ageOf, daysOf, holdsUp, isOpen, waitsFor } from '../rules/issues'
 import { today, type Context } from './change'
@@ -51,5 +52,5 @@ export const tables = {
   notes: { fields: { project: 'string', at: 'time' }, sort: ['-at'] } satisfies Definition<'notes'>,
   proposals: { fields: { phase: 'string', at: 'time' }, sort: ['at'] } satisfies Definition<'proposals'>,
   cycles: { fields: { number: 'int', state: { type: 'enum', enum: ['done', 'current', 'next'] } }, sort: ['number'] } satisfies Definition<'cycles'>,
-  notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'] } satisfies Definition<'notifications'>,
+  notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: () => (row) => ({ ...row, route: reachable(row.route) }) } satisfies Definition<'notifications'>,
 }

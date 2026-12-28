@@ -1,0 +1,90 @@
+<script setup lang="ts">
+// The frame of Lathwork: areas with what waits in them, the projects, search over everything, a new
+// issue from anywhere, the bell, the person, and the keys that work on every view.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useLive } from '@/api/vue'
+import AppShell, { type Account, type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
+import Button from '../../../../ui/Button/Button.vue'
+import Icon from '../../../../ui/Icon/Icon.vue'
+import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
+import { searchGroup, type PaletteGroup } from '../../../../ui/blocks/CommandPalette/palette'
+import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
+import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
+import { useAgentAction } from '../../../../ui/agent/registry'
+import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
+import { useSample, type SampleNavItem } from '../sample'
+import { open, to } from './areas'
+import { provideDirectory } from './directory'
+import { marks } from './marks'
+import NewIssue from './NewIssue.vue'
+import { calls, live } from './world'
+
+defineProps<{ nav: SampleNavItem[]; title: string }>()
+const { t, locale } = useI18n()
+const router = useRouter()
+const { look, theme, shortcutsOpen } = useSample()
+
+const { me, projects } = provideDirectory()
+const today = useLive(live.today)
+const counts = useLive(live.issueCounts)
+const cycle = computed(() => counts.data.value?.cycles.current ?? undefined)
+
+const nav = computed<NavEntry[]>(() => {
+  const entries: NavEntry[] = open.map(({ name, icon }) => ({
+    icon, id: name, to: to(name, name === 'cycle' && cycle.value !== undefined ? { params: { number: cycle.value } } : {})!,
+    label: name === 'cycle' && cycle.value !== undefined ? `${t('projects.nav.cycle')} ${cycle.value}` : t(`projects.nav.${name}`),
+    count: name === 'today' ? today.data.value?.requests.length : undefined,
+    ...(name === 'cycle' ? { match: '/cycles' } : {}),
+  }))
+  const items = projects.value.flatMap((project) => {
+    const address = to('timeline', { query: { project: project.id } })
+    const { icon, word, tone } = marks.health[project.health]
+    return address === undefined ? [] : [{ label: project.name, id: project.id, to: address, ...(project.health === 'onTrack' ? {} : { mark: { icon, label: t(word), tone: tone === 'danger' ? 'danger' as const : 'warning' as const } }) }]
+  })
+  return items.length === 0 ? entries : [...entries, { label: t('projects.nav.projects'), icon: 'layers', items }]
+})
+
+const searching = ref(false)
+const creating = ref(false)
+
+const groups = computed<PaletteGroup[]>(() => [
+  ...(to('issue') ? [searchGroup({ key: 'issue', label: t('projects.frame.issues'), target: live.issues, limit: 6, result: ({ id, title, status }) => ({ id, label: `${id} ${title}`, hint: t(marks.status[status].word) }) })] : []),
+  ...(to('timeline') ? [searchGroup({ key: 'timeline', label: t('projects.frame.projects'), target: live.projects, result: ({ id, name, leadName }) => ({ id, label: name, hint: leadName }) })] : []),
+  ...(to('issues') ? [searchGroup({ key: 'issues', label: t('projects.frame.people'), target: live.people, result: ({ id, name, role }) => ({ id, label: name, hint: role }) })] : []),
+])
+/** A group is named after the view its picks open. */
+function go({ group, id }: { group: string; id: string }): void {
+  const address = group === 'issue' ? to('issue', { params: { id } }) : group === 'timeline' ? to('timeline', { query: { project: id } }) : to('issues', { query: { layout: 'list', assignee: id } })
+  if (address) void router.push(address)
+}
+
+const system = matchMedia('(prefers-color-scheme: dark)')
+const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const account = computed<Account>(() => ({ name: me.value?.name ?? '', detail: t('projects.frame.company'), menu: [
+  { label: t(dark.value ? 'projects.frame.light' : 'projects.frame.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
+  { label: locale.value === 'de' ? 'English' : 'Deutsch', icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en' : 'de' } },
+  { label: t('projects.frame.shortcuts'), icon: 'command', run: () => { shortcutsOpen.value = true } },
+] }))
+
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
+  { keys: 'c', label: t('projects.frame.newIssue'), run: () => { creating.value = true } },
+  ...open.map(({ name, key }) => ({ keys: `g ${key}` as Keys, label: t('projects.nav.goTo', { area: t(`projects.nav.${name}`) }), run: () => void router.push(to(name)!) })),
+])
+useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens the form for a new issue' }, () => { creating.value = true })
+</script>
+
+<template>
+  <AppShell :title="title" :nav="nav" :layout="look.shell" :account="account" remember="lathwork.nav">
+    <template #actions>
+      <Button variant="ghost" :label="t('projects.frame.search')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
+      <Button variant="ghost" :label="t('projects.frame.newIssue')" :aria-keyshortcuts="ariaKeys('c')" @click="creating = true"><template #icon><Icon name="plus" /></template></Button>
+      <NotificationInbox :target="live.notifications" :count="live.notificationCount" :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
+    </template>
+    <template #banners><ConnectionBanner /></template>
+    <slot />
+  </AppShell>
+  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('projects.frame.search')" @select="go" />
+  <NewIssue v-model="creating" />
+</template>
