@@ -170,24 +170,19 @@ export interface SavedSearch {
   id: Id
   name: string
   query: string
-  where: SearchWhere
+  where: SearchClause[]
+  /** Whoever saved it hears of every new document that it finds. */
   notify: boolean
 }
-/** What a search asks besides its words. */
-export interface SearchWhere {
-  types?: DocumentType[]
-  partner?: Id
-  folder?: Id
-  tag?: string
-  states?: DocumentState[]
-  /** Gross, at least. */
-  amountFrom?: Cents
-  from?: Day
-  to?: Day
-  /** Contracts that end before this day. */
-  endsBefore?: Day
-  /** Receivers whose next inspection falls into this year. */
-  inspectionIn?: string
+/** What a search asks besides its words: one of the fields a list of documents can be narrowed by (world/index.ts), and what of it. */
+export interface SearchClause {
+  key: 'type' | 'state' | 'from' | 'within' | 'tags' | 'date' | 'gross' | 'endsOn' | 'nextInspection'
+  values: string[]
+  /** Everything but these. */
+  negate?: boolean | undefined
+  days?: { from: Day | ''; to: Day | '' } | undefined
+  /** In euros, as people type it; both ends belong to it. */
+  numbers?: { from?: number | undefined; to?: number | undefined } | undefined
 }
 
 /** What somebody did, beyond what the other rows already say (world/history.ts puts both together). */

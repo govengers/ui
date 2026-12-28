@@ -65,6 +65,16 @@ export const libraryCalls = {
       return context.update('folders', id, { name: freeName(context, name, context.get('folders', id).parent, id) })!
     },
   }),
+  /** An empty one only: what is filed, or lies in the trash and may come back, keeps its place. */
+  deleteFolder: call({
+    removes: 'folders',
+    run(context, { id }: { id: string }) {
+      openFolder(context, id)
+      const { name } = context.get('folders', id)
+      if (context.tables.folders.some(({ parent }) => parent === id) || context.tables.documents.some(({ folder }) => folder === id)) refuse('folderNotEmpty', { name })
+      context.remove('folders', id)
+    },
+  }),
   /** All of them or none: the first that has to be kept says why. */
   trashDocuments: call({
     body: { documents: ids },

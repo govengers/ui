@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The shell of the archive: search over everything, news, whoever is signed in and what belongs to
 // them.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -22,8 +22,9 @@ import { useWords } from '../words'
 import { calls, live } from '../world'
 import BrandMark from './BrandMark.vue'
 import { covered } from './covered'
+import { reading, useReader } from './reading'
 import FoundPage from './FoundPage.vue'
-import { documentGroup, hitOf, onDesk } from './search'
+import { documentGroup, firstFound, hitOf, onDesk } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
@@ -36,13 +37,13 @@ const counts = computed(() => ({ desk: waiting.data.value?.desk }))
 
 const searching = ref(false)
 const groups = computed(() => [documentGroup(t('documents.shell.documents'), words.value)])
-const reading = ref(false)
-const chosen = ref<{ id: Id; title: string; marked: string[] }>()
+const read = useReader()
+const open = ref(false)
+watch(reading, () => { open.value = true })
 function go({ id, label }: { id: Id; label: string }): void {
   const hit = hitOf(id)
   if (hit !== undefined && onDesk(hit)) return void router.push({ name: 'desk', query: { doc: id } })
-  chosen.value = { id, title: label, marked: hit?.passages.map(({ block }) => block) ?? [] }
-  reading.value = true
+  read({ id, title: label }, { find: hit && firstFound(hit), marked: hit?.passages.map(({ block }) => block) })
 }
 
 const system = matchMedia('(prefers-color-scheme: dark)')
@@ -69,7 +70,7 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('documents.shell.search')" @select="go">
     <template #preview="{ pick }"><FoundPage v-if="hitOf(pick?.id)" class="preview" :hit="hitOf(pick!.id)!" /></template>
   </CommandPalette>
-  <OtherDocument v-if="chosen" v-model="reading" :id="chosen.id" :key="chosen.id" :title="chosen.title" :marked="chosen.marked" />
+  <OtherDocument v-if="reading" :key="reading.id" v-model="open" :id="reading.id" :title="reading.title" :marked="reading.marked ?? []" />
 </template>
 
 <style scoped>

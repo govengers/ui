@@ -1,8 +1,10 @@
 // The reads that compute: what a view shows beside a plain list. A view asks for one of them with
 // useLive(live.desk); it runs again after every change.
+import type { DistinctValue } from '../../../api/runtime'
+import { withoutField } from '../../../fake/query'
 import { worldOf } from '../../../fake/world'
 import { below, mayOpen, pathOf } from '../model/folders'
-import type { Day, Folder, Id, Note, Person, Route, SavedSearch, Tables, Version } from '../model/types'
+import type { Day, DocumentRow, DocumentType, Folder, Id, Moment, Note, Person, Route, SavedSearch, Tables, Version } from '../model/types'
 import { personOf } from '../model/people'
 import { dayOf } from '../model/time'
 import { isOpen, waitingFor } from '../rules/approval'
@@ -10,7 +12,7 @@ import { checksOf, type Check } from '../rules/checks'
 import { changesBetween, type Change } from '../rules/compare'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
 import { recordOf, sheetsOf } from '../papers'
-import { hasWords, matches, passagesOf, wordsOf, type Passage } from '../rules/search'
+import { filterOf, hasWords, inDays, passagesOf, plain, wordsOf, type Passage } from '../rules/search'
 import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
 import { contentOf, customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
@@ -55,6 +57,10 @@ export interface FolderRow extends Folder {
   count: number | null
   own: number
   locked: boolean
+  /** Who can open it, and when they were asked to. */
+  keeper: { name: string; askedAt: Moment | null } | null
+  /** What a list of it has to show: a column that is the same in every row says nothing. */
+  has: { types: DocumentType[]; senders: number; /** Not all of them are simply filed. */ states: boolean }
 }
 export interface SearchHit {
   document: ShownDocument
@@ -147,11 +153,17 @@ export const reads = {
     return { open: open.length, asked: open.filter(({ askedBy }) => askedBy === context.user).length, finished: finished.length, late: open.filter(({ overdue }) => overdue), longest: open[0] ?? null }
   }),
   folders: read(({ tables, user }): FolderRow[] => {
-    const own = new Map<Id, number>()
-    for (const { folder, trashedAt } of tables.documents) if (folder !== null && trashedAt === null) own.set(folder, (own.get(folder) ?? 0) + 1)
-    return tables.folders.map((folder) => {
+    const inside = new Map<Id, DocumentRow[]>()
+    for (const document of tables.documents) if (document.folder !== null && document.trashedAt === null) inside.set(document.folder, [...inside.get(document.folder) ?? [], document])
+    return tables.folders.map((folder): FolderRow => {
       const locked = !mayOpen(tables.folders, folder.id, user)
-      return { ...folder, locked, own: own.get(folder.id) ?? 0, count: locked ? null : [...below(tables.folders, folder.id)].reduce((sum, id) => sum + (own.get(id) ?? 0), 0) }
+      const all = locked ? [] : [...below(tables.folders, folder.id)].flatMap((id) => inside.get(id) ?? [])
+      const [keeper] = folder.restrictedTo ?? []
+      return {
+        ...folder, locked, own: inside.get(folder.id)?.length ?? 0, count: locked ? null : all.length,
+        keeper: keeper === undefined ? null : { name: personOf(keeper).name, askedAt: tables.notifications.find(({ route }) => route === `/library/${folder.id}`)?.createdAt ?? null },
+        has: { types: [...new Set(all.flatMap(({ type }) => type ?? []))], senders: new Set(all.map(({ partner, owner }) => partner ?? owner)).size, states: all.some(({ state, hold }) => hold !== null || (state !== 'approved' && state !== 'filed')) },
+      }
     })
   }),
   /** Every tag there is, in use or proposed. */
@@ -173,12 +185,23 @@ export const reads = {
     }
   }),
   changes: read(({ tables }, { id, from, to }: { id: string; from: string; to: string }) => ({ changes: changesOf(tables, id, Number(from), Number(to)) })),
-  /** `where` is a SearchWhere as JSON. */
-  search: read((context, { q = '', where = '{}' }: { q?: string; where?: string }) => {
-    const found = searchIn(context, { query: q, where: JSON.parse(where) })
-    return { searched: visible(context).length, passages: found.reduce((sum, { passages }) => sum + passages.length, 0), hits: found }
+  /** `filter` is a filter document of the documents, as JSON; its `search` are the words. `limit`: so many documents, the counts are those of all. */
+  search: read((context, { q = '', filter = '{}', order = 'best', limit = '20' }: { q?: string; filter?: string; order?: string; limit?: string }) => {
+    const found = searchIn(context, q, filter)
+    if (order === 'newest') found.sort((one, other) => (other.document.date ?? '').localeCompare(one.document.date ?? ''))
+    return { searched: visible(context).length, documents: found.length, passages: found.reduce((sum, { passages }) => sum + passages.length, 0), hits: found.slice(0, Number(limit)) }
   }),
-  savedSearches: read((context) => context.tables.searches.map((search) => ({ ...search, count: searchIn(context, search).length }))),
+  /** How many the search would find with each value, whatever of the same field is chosen already. */
+  searchFacets: read((context, { filter = '{}' }: { filter?: string }): Record<SearchFacet, DistinctValue[]> => {
+    const { search: words = '', ...where } = inDays(JSON.parse(filter))
+    const counted = (name: SearchFacet): DistinctValue[] => {
+      const counts = new Map<string, number>()
+      for (const { document: found } of searchIn(context, words, JSON.stringify(withoutField(where, name)))) for (const value of [found[name]].flat()) if (value !== null && value !== '') counts.set(value, (counts.get(value) ?? 0) + 1)
+      return [...counts].map(([value, count]) => ({ value, count }))
+    }
+    return { type: counted('type'), state: counted('state'), from: counted('from'), within: counted('within'), tags: counted('tags') }
+  }),
+  savedSearches: read((context) => context.tables.searches.map((search) => ({ ...search, count: findsOf(context, search).length }))),
   retention: read((context) => {
     const [day, all] = [today(context), context.rows('documents').filter(({ folder, trashedAt }) => folder !== null && trashedAt === null)]
     const due = all.filter((document) => isDue(document, day))
@@ -223,18 +246,19 @@ export const reads = {
   unread: read(({ tables }) => ({ unread: tables.notifications.filter(({ readAt }) => readAt === null).length })),
 }
 
-export function searchIn(context: Context, { query, where }: Pick<SavedSearch, 'query' | 'where'>): SearchHit[] {
+type SearchFacet = 'type' | 'state' | 'from' | 'within' | 'tags'
+
+/** Best first: named so in the title or by its sender, then the most places, then the newest. */
+export function searchIn(context: Context, query: string, filter: string): SearchHit[] {
   const words = wordsOf(query)
-  const inside = new Map<string, Set<string>>()
-  const isInside = (folder: string, of: string): boolean => {
-    const all = inside.get(of) ?? below(context.tables.folders, of)
-    inside.set(of, all)
-    return all.has(folder)
-  }
-  return visible(context).filter((document) => matches(document, where, isInside) && hasWords(document.title, document.paper, words))
+  const allowed = new Set(context.matching('documents', { filter }).map(({ id }) => id))
+  const named = ({ document }: SearchHit): number => Number(words.length > 0 && words.every((word) => plain(`${document.title} ${document.from}`).includes(word)))
+  return visible(context).filter(({ id, title, paper }) => allowed.has(id) && hasWords(title, paper, words))
     .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words) }))
-    .sort((one, other) => other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
+    .sort((one, other) => named(other) - named(one) || other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
 }
+export const findsOf = (context: Context, { query, where }: Pick<SavedSearch, 'query' | 'where'>): SearchHit[] => searchIn(context, query, JSON.stringify(filterOf(where)))
+
 export type RetentionData = ReturnType<(typeof reads)['retention']>
 export type DestructionData = ReturnType<(typeof reads)['destruction']>
 export type DoorData = ReturnType<(typeof reads)['door']>

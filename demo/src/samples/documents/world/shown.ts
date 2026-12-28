@@ -1,7 +1,8 @@
 // What a read shows of a stored row: the names behind the ids, the folder's path, how long a document
 // is kept, whose turn it is. Computed at every read, never stored.
 import type { Context as ContextOf } from '../../../fake/world'
-import { below, mayOpen, pathText } from '../model/folders'
+import { valueOf } from '../model/fields'
+import { below, mayOpen, pathOf } from '../model/folders'
 import { partnerOf } from '../model/partners'
 import { personOf } from '../model/people'
 import { dayOf } from '../model/time'
@@ -17,6 +18,13 @@ export interface ShownDocument extends DocumentRow {
   ownerName: string
   /** "Finance / Supplier invoices / 2027"; empty on the desk. */
   path: string
+  /** Every folder it is in, from the top down. */
+  within: Id[]
+  /** The sender's number, as people name it on the telephone. */
+  number: string
+  nextInspection: Day | null
+  /** The amount in euros, for a filter somebody types. */
+  gross: number | null
   /** What the current version shows: for DocumentPage. null for a file that cannot be drawn. */
   paper: string | null
   file: { name: string; type: string; url: string } | null
@@ -85,7 +93,7 @@ const pageOf = (version: Version | undefined, state: DocumentRow['state']): Pick
 
 export function showDocument({ tables, clock }: Context): (row: DocumentRow) => ShownDocument {
   const now = dayOf(clock.now())
-  const paths = new Map(tables.folders.map(({ id }) => [id, pathText(tables.folders, id)]))
+  const paths = new Map(tables.folders.map(({ id }) => [id, pathOf(tables.folders, id)]))
   const versions = new Map(tables.versions.map((version) => [version.id, version]))
   const routes = new Map(tables.routes.filter(({ state }) => state === 'open' || state === 'sentBack').map((route) => [route.document, route]))
   return (row) => {
@@ -93,10 +101,11 @@ export function showDocument({ tables, clock }: Context): (row: DocumentRow) => 
     const partner = row.partner === null ? undefined : partnerOf(row.partner)
     const owner = personOf(row.owner).name
     const route = routes.get(row.id)
+    const path = (row.folder !== null && paths.get(row.folder)) || []
     return {
       ...row,
       from: partner?.short ?? (row.state === 'incoming' ? '' : owner), fromFull: partner?.name ?? (row.state === 'incoming' ? '' : owner), ownerName: owner,
-      path: row.folder === null ? '' : paths.get(row.folder) ?? '',
+      path: path.map(({ name }) => name).join(' / '), within: path.map(({ id }) => id), number: valueOf(row.fields, 'number') ?? '', nextInspection: valueOf(row.fields, 'nextInspection') ?? null, gross: row.amount === null ? null : row.amount / 100,
       paper: version?.paper ?? null, file: version?.file ?? null, pages: version?.paper ? sheetsOf(version.paper).length : 1, size: version?.size ?? 0,
       keepUntil: keepUntil(row, now), retention: classOf(row.type)?.id ?? null, due: isDue(row, now), kept: whyKept(row, now),
       waitingFor: route === undefined ? null : waitingFor(route).map((id) => personOf(id).name).join(', '),

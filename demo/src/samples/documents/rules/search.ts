@@ -1,9 +1,10 @@
 // The full-text search: words in any order, "words in quotation marks" as one phrase, without regard
 // to case and accents. A document is found when all of it is somewhere in it; the passages are the
 // blocks where it stands.
-import { valueOf } from '../model/fields'
+import { toFilterDocument, type FilterDocument } from '../../../../../ui/blocks/FacetFilter/facets'
+import { dayOf } from '../model/time'
+import type { SearchClause } from '../model/types'
 import { textOf } from '../papers'
-import type { DocumentRow, SearchWhere } from '../model/types'
 
 /** Same length as the text, so that a position in one is a position in the other. */
 export const plain = (text: string): string => [...text].map((letter) => letter.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().slice(0, letter.length).padEnd(letter.length)).join('')
@@ -37,16 +38,8 @@ export function hasWords(title: string, paper: string | null, words: readonly st
   return words.every((word) => all.includes(word))
 }
 
-export function matches(document: DocumentRow, where: SearchWhere, inside: (folder: string, of: string) => boolean): boolean {
-  const { types, partner, folder, tag, states, amountFrom, from, to, endsBefore, inspectionIn } = where
-  return (types === undefined || (document.type !== null && types.includes(document.type)))
-    && (partner === undefined || document.partner === partner)
-    && (folder === undefined || (document.folder !== null && inside(document.folder, folder)))
-    && (tag === undefined || document.tags.includes(tag))
-    && (states === undefined || states.includes(document.state))
-    && (amountFrom === undefined || (document.amount ?? 0) >= amountFrom)
-    && (from === undefined || (document.date ?? '') >= from)
-    && (to === undefined || (document.date !== null && document.date <= to))
-    && (endsBefore === undefined || (document.endsOn !== null && document.endsOn < endsBefore))
-    && (inspectionIn === undefined || valueOf(document.fields, 'nextInspection')?.startsWith(inspectionIn) === true)
-}
+/** The fields that hold a list: one of the chosen values is enough. */
+export const listFields = [{ key: 'within', label: '', array: true }, { key: 'tags', label: '', array: true }]
+/** Documents carry days and the filters ask for moments, midnight where the browser stands: the day of each says the same everywhere. */
+export const inDays = (filter: FilterDocument): FilterDocument => JSON.parse(JSON.stringify(filter), (_, value: unknown) => (typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) ? dayOf(value) : value)) as FilterDocument
+export const filterOf = (where: readonly SearchClause[]): FilterDocument => inDays(toFilterDocument(where, { facets: listFields }))

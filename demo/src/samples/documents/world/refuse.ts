@@ -21,6 +21,7 @@ export interface Reasons {
   contractRuns: { document: string }
   locked: { folder: string }
   folderTaken: { name: string }
+  folderNotEmpty: { name: string }
   /** Reminded today already. */
   reminded: { person: string; at: Moment }
   notDue: { document: string }

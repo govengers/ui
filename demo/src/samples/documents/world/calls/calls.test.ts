@@ -81,6 +81,22 @@ describe('order in the library', () => {
     expect((await archive.send('createFolder', undefined, { name: 'offers', parent: 'contracts' })).refused).toMatchObject({ reason: 'folderTaken' })
     expect((await archive.send('renameFolder', 'tenders-2027', { name: 'Leases' })).refused).toMatchObject({ reason: 'folderTaken' })
   })
+  test('only an empty folder can be deleted, and Undo brings it back', async () => {
+    const archive = openArchive()
+    expect((await archive.send('deleteFolder', 'offers')).refused).toMatchObject({ reason: 'folderNotEmpty' })
+    const { id } = await archive.send('createFolder', undefined, { parent: 'letters', name: 'Authorities' }) as unknown as { id: string }
+    const answer = await archive.send('deleteFolder', id)
+    expect(archive.engine.context.rows('folders').some((folder) => folder.id === id)).toBe(false)
+    await archive.undo(answer)
+    expect(archive.engine.context.rows('folders').some((folder) => folder.id === id)).toBe(true)
+  })
+  test('a folder says what is in it, so that its list has the columns for that', () => {
+    const folders = openArchive().read('folders')
+    const has = (id: string) => folders.find((folder) => folder.id === id)!.has
+    expect(has('leases')).toEqual({ types: ['lease'], senders: 3, states: true })
+    expect(has('contracts').types.sort()).toEqual(['contract', 'lease', 'offer'])
+    expect(folders.find(({ id }) => id === 'management')).toMatchObject({ locked: true, count: null, keeper: { name: 'Marta Wieczorek', askedAt: null } })
+  })
   test('what has to be kept does not go to the trash, and says until when', async () => {
     const archive = openArchive()
     const reason = async (title: string) => (await archive.send('trashDocuments', undefined, { documents: [byTitle(archive, title)] })).refused

@@ -1,18 +1,27 @@
 // The post: a file comes in and is read, somebody says what it is and where it belongs.
 import { anything, nonEmpty, nullable, optional, stringList } from '../../../../fake/rules'
-import { documentTypes, type DocumentRow, type DocumentType, type FieldKey } from '../../model/types'
+import { documentTypes, type DocumentRow, type DocumentType, type FieldKey, type Id, type SavedSearch } from '../../model/types'
 import { plusDays } from '../../model/time'
 import { withValues } from '../../model/fields'
 import { mayOpen, pathText } from '../../model/folders'
 import { recognise, usualFolder } from '../../rules/recognise'
 import { stepsOfInvoice } from '../../rules/approval'
+import { findsOf } from '../reads'
 import { refuse } from '../refuse'
-import { customersOf, today } from '../shown'
+import { customersOf, today, type Context } from '../shown'
 import { aDay, call, newDocument, upload } from './shared'
 
 const documentType = { problem: (value: unknown) => ((documentTypes as readonly unknown[]).includes(value) ? undefined : 'must be one of the document types') } as { problem(value: unknown): string | undefined; readonly type?: DocumentType }
 /** Reading a file takes a moment. */
 const readingTime = 1500
+
+/** Whoever saved a search hears of a document that has become one of its finds. */
+function tellSearches(context: Context, id: Id, change: () => void): void {
+  const finding = (): SavedSearch[] => context.tables.searches.filter((search) => search.notify && findsOf(context, search).some(({ document }) => document.id === id))
+  const before = finding()
+  change()
+  for (const search of finding().filter((each) => !before.includes(each))) context.insert('notifications', { id: context.id(), by: null, title: `New in "${search.name}"`, body: context.get('documents', id).title, route: `/search?saved=${search.id}`, createdAt: context.now(), readAt: null })
+}
 
 export const postCalls = {
   /** Files a document from the desk with what the form says; an invoice begins its route. */
@@ -30,7 +39,7 @@ export const postCalls = {
         ...(title === undefined ? {} : { title }), ...(partner === undefined ? {} : { partner }), ...(amount === undefined ? {} : { amount }), ...(tags === undefined ? {} : { tags }),
         ...(fields.term && (type === 'contract' || type === 'lease' || type === 'insurance') ? { endsOn: fields.term } : {}),
       }
-      context.update('documents', id, patch)
+      tellSearches(context, id, () => context.update('documents', id, patch))
       context.insert('activity', { id: context.id(), document: id, by: context.user, at: context.now(), what: 'filed', to: pathText(context.tables.folders, folder) })
       if (asked) context.insert('routes', { id: context.id(), document: id, version: document.version, askedBy: context.user, at: context.now(), due: plusDays(today(context), 10), message: '', steps: stepsOfInvoice(amount ?? 0), state: 'open', since: context.now(), finishedAt: null, remindedAt: null })
       return { document: id, folder, path: pathText(context.tables.folders, folder) }
@@ -50,7 +59,7 @@ export const postUploads = {
       if (folder !== undefined && !mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: context.get('folders', folder).name })
       const row = newDocument(context, { title: known.title, source: 'upload', state: folder === undefined ? 'reading' : 'draft', folder: folder ?? null, ...(folder === undefined ? {} : { type: known.type, partner: known.partner, date: known.date ?? today(context) }) }, { size: file.size, file: { name: file.name, type: file.type, url: file.url } })
       if (folder === undefined) context.after(readingTime, () => {
-        context.update('documents', row.id, { state: 'incoming', type: known.type, partner: known.partner, date: known.date, suggestedFolder: usualFolder(known.type, known.partner, known.date, customersOf(context.tables)) })
+        tellSearches(context, row.id, () => context.update('documents', row.id, { state: 'incoming', type: known.type, partner: known.partner, date: known.date, suggestedFolder: usualFolder(known.type, known.partner, known.date, customersOf(context.tables)) }))
       })
       return { id: row.id, title: row.title }
     },

@@ -49,7 +49,8 @@ export const themes = {
   },
   roadworks: ({ date }) => ({ subject: 'Road works on Containerkai', body: [`From ${printDay(plusDays(date, 13))} the road on Containerkai is renewed. For about five weeks lorries reach the cold quay only by Kaiplatz and the old lock bridge (40 tonnes, 4.10 metres high).`, 'Please tell your forwarders. Berth 7 can be used all the time.'], signature: ['Enno Fooken', 'Harbour master'] }),
   pallets: ({ date, year, key }) => {
-    const half = parts(date)[1] <= 9 ? `30 June ${year}` : `31 December ${year}`
+    const month = parts(date)[1]
+    const half = month <= 3 ? `31 December ${year - 1}` : month <= 9 ? `30 June ${year}` : `31 December ${year}`
     const [out, back] = [between(key, 2100, 2600), between(`${key}b`, 2040, 2590)]
     return { subject: `Pallet balance on ${half}`, body: [`We have counted ${printNumber(out)} pallets out and ${printNumber(back)} back. The balance is ${printNumber(Math.abs(out - back))} pallets ${out > back ? 'in our favour' : 'in your favour'}.`, 'If your count is a different one, please send us your list within two weeks. Otherwise the balance is carried forward.'], signature: ['Ture Norvik', 'Management'] }
   },

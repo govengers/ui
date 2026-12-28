@@ -1,0 +1,208 @@
+<script setup lang="ts">
+// The library: the filing plan, what is in a folder, and one document of it in small. The three stand side
+// by side when there is room; with less the preview lies over the list, and on a phone one goes down
+// through the folders and into a document.
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { textIn, useAddress } from '../../../../../ui/address'
+import Button from '../../../../../ui/Button/Button.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import type { ListOption } from '../../../../../ui/listbox'
+import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
+import Page from '../../../../../ui/Page/Page.vue'
+import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
+import Panes, { type PaneName } from '../../../../../ui/Panes/Panes.vue'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import Sheet from '../../../../../ui/Sheet/Sheet.vue'
+import { toast } from '../../../../../ui/Toast/toast'
+import DropOverlay from '../../../../../ui/blocks/FileUpload/DropOverlay.vue'
+import { useUploads } from '../../../../../ui/blocks/FileUpload/useUploads'
+import { useLive } from '@/api/vue'
+import { below, pathText } from '../model/folders'
+import type { Id } from '../model/types'
+import { useRoom } from '../parts/panes'
+import PickFor from '../parts/PickFor.vue'
+import { accepted } from '../parts/useUpload'
+import { useReader } from '../shell/reading'
+import { useWords } from '../words'
+import { live, uploads as targets, type ShownDocument } from '../world'
+import { acceptedTypes, largestFile } from '../world/calls/post'
+import { folderPlace } from './address'
+import DocumentList from './DocumentList.vue'
+import DocumentPreview from './DocumentPreview.vue'
+import { whyNot } from './facts'
+import FolderRows from './FolderRows.vue'
+import FolderTree from './FolderTree.vue'
+import LockedFolder from './LockedFolder.vue'
+import UploadRows from './UploadRows.vue'
+import { useCarry } from './useCarry'
+import { useLibrary } from './useLibrary'
+import { useShelf } from './useShelf'
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const words = useWords()
+const { query, write } = useAddress()
+const read = useReader()
+const library = useLibrary()
+const { folders, folder, id, name, trash, gone, inside } = library
+
+const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
+/** In rem; the list goes over into rows of two lines before it gets that narrow. */
+const least = { list: 16.25, main: 30, side: 17 }
+const room = useRoom(computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null), { three: least.list + least.main + least.side, two: least.list + least.main })
+const narrow = computed(() => room.value === 'narrow')
+const pane = ref<PaneName>('main')
+
+// ---- The rows, and the one beside them ----
+const rows = ref<ShownDocument[]>([])
+const selected = ref<Id[]>([])
+const item = computed(() => textIn(query.value, 'item') ?? null)
+/** Where it stands beside the list something always lies there: the first one, until a person takes another. */
+const current = computed({
+  get: () => item.value ?? (room.value === 'wide' ? rows.value[0]?.id ?? null : null),
+  set: (to) => write({ item: to ?? undefined }),
+})
+/** The pane goes with what it showed. */
+const beside = ref('')
+watch(current, (id) => { if (id !== null) beside.value = id }, { immediate: true, flush: 'sync' })
+const known = (document: Id): ShownDocument | undefined => rows.value.find((row) => row.id === document)
+watch(id, () => {
+  selected.value = []
+  pane.value = 'main'
+})
+/** What is gone from here gives its place to the next one that stays. */
+function left(documents: readonly Id[]): void {
+  selected.value = selected.value.filter((each) => !documents.includes(each))
+  if (current.value === null || !documents.includes(current.value)) return
+  const at = rows.value.findIndex((row) => row.id === current.value)
+  const next = [...rows.value.slice(at + 1), ...rows.value.slice(0, Math.max(0, at)).reverse()].find((row) => !documents.includes(row.id))
+  current.value = room.value === 'wide' && item.value !== null ? next?.id ?? null : null
+  if (room.value !== 'wide') pane.value = 'main'
+}
+const shelf = useShelf(() => rows.value, () => folders.value, left)
+/** A press on a row, where the preview does not stand beside it already. */
+function onPress(event: MouseEvent): void {
+  const target = event.target as Element
+  const key = target.closest<HTMLElement>('[data-key]')?.dataset['key']
+  if (room.value !== 'wide' && key !== undefined && key === current.value && !event.shiftKey && !target.closest('button, a, input, label, [popover], dialog')) pane.value = 'side'
+}
+function step(by: 1 | -1): void {
+  const next = rows.value[rows.value.findIndex((row) => row.id === current.value) + by]
+  if (next !== undefined) current.value = next.id
+}
+
+// ---- What is done with them ----
+const tree = useTemplateRef<InstanceType<typeof FolderTree>>('tree')
+const jumping = ref(false)
+const mover = useTemplateRef<InstanceType<typeof PickFor>>('mover')
+const tagger = useTemplateRef<InstanceType<typeof PickFor>>('tagger')
+/** What the open list is about. */
+let about: Id[] = []
+const chosen = (): Id[] => (selected.value.length > 0 ? [...selected.value] : current.value === null ? [] : [current.value])
+const rowOf = (document: Id | undefined): HTMLElement | null => window.document.querySelector(`[data-page="library"] :is([data-key="${CSS.escape(document ?? '')}"] .ui-table__cell, .ui-pane-foot)`)
+function askWhere(documents: Id[], at: HTMLElement | null = rowOf(documents[0])): void {
+  about = documents
+  const [from] = [...new Set(documents.map((each) => known(each)?.folder))]
+  mover.value?.show(at, { all: from == null ? [] : [from] })
+}
+const tags = useLive(live.tags)
+function askTags(documents: Id[], at: HTMLElement | null = rowOf(documents[0])): void {
+  about = documents
+  const each = documents.map((document) => known(document)?.tags ?? [])
+  const all = [...new Set(each.flat())]
+  tagger.value?.show(at, { all: all.filter((tag) => each.every((own) => own.includes(tag))), some: all.filter((tag) => !each.every((own) => own.includes(tag))) })
+}
+const places = computed((): ListOption[] => folders.value.filter(({ locked }) => !locked).map((each) => ({ value: each.id, label: each.name, icon: 'folder', ...(each.parent === null ? {} : { hint: pathText(folders.value, each.parent) }) })))
+const tagOptions = computed((): ListOption[] => (tags.data.value ?? []).map((tag) => ({ value: tag, label: tag })))
+
+function actionsOf(document: ShownDocument): MenuItem[] {
+  if (document.trashedAt !== null) return [{ label: t('documents.library.restore'), icon: 'undo-2', action: 'restoreDocuments', run: () => void shelf.restore([document.id]) }]
+  const why = whyNot(document, words.value, t)
+  return [
+    { label: t('documents.library.open'), icon: 'file-text', run: () => read(document) },
+    { label: t('documents.library.moveTo'), icon: 'folder', keys: 'm', action: 'moveDocuments', run: () => askWhere([document.id]) },
+    { label: t('documents.library.tag'), icon: 'tag', keys: 't', action: 'tagDocuments', run: () => askTags([document.id]) },
+    { label: t('documents.library.toTrash'), icon: 'trash', danger: true, action: 'trashDocuments', disabled: why !== undefined, hint: why, run: () => void shelf.trash([document.id]) },
+  ]
+}
+const carry = useCarry({ rows: () => rows.value, selected: () => selected.value, folders: () => folders.value, shelf, at: (x, y) => tree.value?.at(x, y) })
+const rowAttrs = computed(() => (narrow.value || trash.value ? undefined : (document: ShownDocument) => carry.item(document.id)))
+
+// ---- Files ----
+const uploads = useUploads(() => ({
+  upload: targets.uploadDocument, params: id.value === null || trash.value ? {} : { folder: id.value }, accept: acceptedTypes, maxSize: largestFile,
+  done(answer) {
+    const { id: made, title } = answer as { id: Id; title: string }
+    if (id.value === null) return void toast({ message: t('documents.library.uploadedDesk', { title }), action: { label: t('documents.shell.nav.desk'), run: () => void router.push({ name: 'desk', query: { doc: made } }) } })
+    current.value = made
+  },
+}))
+const coming = computed(() => uploads.entries.value.filter(({ status }) => status !== 'ready'))
+const takes = computed(() => !trash.value && !gone.value && folder.value?.locked !== true)
+function pick(): void {
+  const input = Object.assign(window.document.createElement('input'), { type: 'file', multiple: true, accept: accepted })
+  input.addEventListener('change', () => uploads.add(input.files ?? []))
+  input.click()
+}
+function addFolder(): void {
+  if (narrow.value) jumping.value = true
+  tree.value?.add()
+  if (tree.value === null) requestAnimationFrame(() => tree.value?.add())
+}
+
+const view = computed({ get: () => (textIn(query.value, 'view') === 'pages' ? 'pages' : 'list'), set: (to) => write({ view: to === 'pages' ? to : undefined }) })
+const actions = computed<PageAction[]>(() => [
+  ...(takes.value ? [{ label: t('documents.library.upload'), icon: 'upload', action: 'uploadDocument', loading: uploads.busy.value, run: pick } satisfies PageAction, { label: t('documents.library.newFolder'), icon: 'plus', action: 'createFolder', run: addFolder } satisfies PageAction] : []),
+  ...(narrow.value ? [{ label: t('documents.library.folders'), icon: 'folder', run: () => { jumping.value = true } } satisfies PageAction] : []),
+])
+
+const there = computed(() => current.value !== null)
+useShortcuts(() => t('documents.library.keys.group'), () => [
+  { keys: 'j', label: t('documents.library.keys.next'), run: () => step(1), when: there.value, repeat: true },
+  { keys: 'k', label: t('documents.library.keys.previous'), run: () => step(-1), when: there.value, repeat: true },
+  { keys: 'm', label: t('documents.library.keys.move'), run: () => askWhere(chosen()), when: chosen().length > 0 && !trash.value },
+  { keys: 't', label: t('documents.library.keys.tag'), run: () => askTags(chosen()), when: chosen().length > 0 && !trash.value },
+  { keys: ['delete', 'backspace'], label: t('documents.library.keys.trash'), run: () => void shelf.trash(chosen()), when: chosen().length > 0 && !trash.value },
+  { keys: 'v', label: t('documents.library.keys.pages'), run: () => { view.value = view.value === 'list' ? 'pages' : 'list' }, when: !trash.value },
+  { keys: 'n', label: t('documents.library.keys.newFolder'), run: addFolder, when: takes.value },
+  { keys: 'u', label: t('documents.library.keys.upload'), run: pick, when: takes.value },
+])
+const holds = computed(() => (id.value === null ? undefined : [...below(folders.value, id.value)].length))
+</script>
+
+<template>
+  <Page width="fill" data-page="library">
+    <div class="over">
+      <carry.Words />
+      <PickFor ref="mover" :label="t('documents.library.move')" :options="places" shortcut="m" @take="(to) => void shelf.move(about, to)" />
+      <PickFor ref="tagger" several :label="t('documents.library.tagWith')" :options="tagOptions" :create="(text) => ({ value: text, label: text })" shortcut="t" @change="(add, remove) => void shelf.tag(about, add, remove)" />
+      <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" :accept="acceptedTypes" :max-size="largestFile" :disabled="!takes" @files="uploads.add($event)" />
+      <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
+    </div>
+    <PageHeader :title="gone ? t('documents.library.title') : name" :trail="library.trail.value" :actions="actions" :sticky="false" />
+    <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18.5, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: 21, min: least.side, folds: true, of: current }" covers="opened" remember="documents.library">
+      <template #list><FolderTree ref="tree" :library="library" :target="carry.target.value" /></template>
+      <template #main>
+        <LockedFolder v-if="folder?.locked" :key="folder.id" :folder="folder" />
+        <EmptyState v-else-if="gone" kind="not-found" :title="t('documents.library.noFolder')" :description="t('documents.library.noFolderHint')"><template #action><Button :to="folderPlace(null)">{{ t('documents.library.toLibrary') }}</Button></template></EmptyState>
+        <template v-else>
+          <FolderRows v-if="narrow && inside.length > 0" :folders="inside" />
+          <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
+          <DocumentList v-model:current="current" v-model:selected="selected" v-model:view="view" :library="library" :actions="actionsOf" :row-attrs="rowAttrs" @click="onPress"
+            @rows="rows = $event" @open="read($event)" @move="askWhere" @tag="askTags" @trash="shelf.trash($event)" @restore="shelf.restore($event)" @upload="pick" />
+        </template>
+      </template>
+      <template v-if="current !== null && !folder?.locked && !gone" #side>
+        <DocumentPreview :id="beside" :known="known(beside)" :actions="(document) => actionsOf(document).slice(1)" @open="read($event)" @restore="shelf.restore([$event.id])" />
+      </template>
+    </Panes>
+  </Page>
+</template>
+
+<style scoped>
+/* What opens over the page takes no part in its rows. */
+.over { position: absolute; }
+</style>

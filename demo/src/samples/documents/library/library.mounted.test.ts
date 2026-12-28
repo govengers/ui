@@ -1,0 +1,151 @@
+// The library as a person puts it in order: a folder, a document beside the list, moved, tagged, thrown
+// away and brought back, a folder made and named, and one that stays closed.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { openSample, type OpenSample } from '../../testing'
+import type { Tables } from '../model/types'
+import type { Shown } from '../world'
+
+type Open = OpenSample<Tables, Shown>
+const open = (path = '/library', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('documents', path, options)
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const all = (selector: string, root: ParentNode = document): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+const rows = (): string[] => all('.ui-table__row .words').map(text)
+const row = (name: string): HTMLElement => all('.ui-table__row').find((each) => text(each.querySelector('.words')) === name)!
+const folder = (id: string): HTMLElement => document.querySelector<HTMLElement>(`[data-row="${id}"]`)!
+const count = (id: string): string => text(folder(id).querySelector('.ui-tree-row__count'))
+const beside = (): string => text(document.querySelector('[data-pane="side"] h2'))
+const title = (): string => text(document.querySelector('h1'))
+const toast = (): string => text(all('.ui-toast').at(-1))
+const button = (name: string, root: ParentNode = document): HTMLButtonElement => all('button', root).find((each) => text(each) === name || each.getAttribute('aria-label') === name) as HTMLButtonElement
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  // Vue drops an event of the millisecond its listener was attached in.
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle(8)
+}
+async function key(name: string, more: KeyboardEventInit = {}): Promise<void> {
+  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more }))
+  await settle(8)
+}
+async function write(value: string): Promise<void> {
+  const field = document.activeElement as HTMLInputElement
+  field.value = value
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(4)
+}
+const option = (name: string): HTMLElement => all('[role="option"]').find((each) => text(each).startsWith(name))!
+
+describe('the way through the folders', () => {
+  test('all documents, the first one beside them, and the folders with what is in them', async () => {
+    const { engine } = await open()
+    expect(title()).toBe('Library')
+    expect(count('all')).toBe(String(engine.context.rows('documents').filter(({ folder: where, trashedAt }) => where !== null && trashedAt === null).length))
+    expect(rows()).toHaveLength(50)
+    expect(beside()).toBe(rows()[0]!)
+    expect(text(row('Lighting hall 2'))).toContain('Waits for Marta')
+    expect(text(row('Invoice RE-27-0118'))).toContain('Waits for you')
+  })
+  test('a folder is in the address, and the way up stands over its name', async () => {
+    const { router } = await open()
+    await press(folder('leases'))
+    expect(router.currentRoute.value.path).toBe('/library/leases')
+    expect(title()).toBe('Leases')
+    expect(all('.ui-breadcrumb a').map(text)).toEqual(['Library', 'Contracts'])
+    expect(rows()).toHaveLength(3)
+    // A folder of contracts says until when, not how much.
+    expect(all('thead th').map(text)).toContain('Runs until')
+    expect(all('thead th').map(text)).not.toContain('Amount')
+  })
+  test('the arrows go through the rows and the document beside follows, in the address, too', async () => {
+    const { router } = await open('/library/offers')
+    const [, second] = rows()
+    all('.ui-table__row')[0]!.focus()
+    await key('ArrowDown')
+    expect(beside()).toBe(second!)
+    expect(router.currentRoute.value.query['item']).toBe(row(second!).dataset['key'])
+  })
+  test('a folder that is not there says so', async () => {
+    await open('/library/nowhere')
+    expect(text(document.querySelector('[data-pane="main"]'))).toContain('There is no such folder')
+  })
+})
+
+describe('putting in order', () => {
+  test('M moves what is ticked, the counts follow, and Undo brings it back', async () => {
+    const { engine } = await open('/library/offers')
+    const [first, second] = rows()
+    const before = rows()
+    for (const name of [first!, second!]) await press(row(name).querySelector('input'))
+    await key('m')
+    await press(option('Suppliers'))
+    expect(toast()).toContain('2 documents moved to Contracts / Suppliers')
+    expect(rows()).toEqual(before.slice(2))
+    expect(count('contracts-suppliers')).toBe('8')
+    await press(button('Undo'))
+    expect(rows()).toEqual(before)
+    expect(engine.context.shown('documents', row(first!).dataset['key']!).folder).toBe('offers')
+  })
+  test('T opens the tags, those of all are ticked, and closing it changes them in one step', async () => {
+    const { engine } = await open('/library/offers')
+    const id = all('.ui-table__row')[0]!.dataset['key']!
+    const before = engine.context.shown('documents', id).tags
+    await key('t')
+    expect(option('Refrigeration').getAttribute('aria-selected') ?? option('Refrigeration').getAttribute('aria-checked')).toBe(String(before.includes('Refrigeration')))
+    await press(option('Audit 2026'))
+    option('Audit 2026').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await settle(8)
+    expect(engine.context.shown('documents', id).tags).toEqual([...before, 'Audit 2026'])
+    await press(button('Undo'))
+    expect(engine.context.shown('documents', id).tags).toEqual(before)
+  })
+  test('what has to be kept does not go to the trash, and the menu says until when', async () => {
+    await open('/library/offers')
+    const name = 'Offer overhaul compressor 2'
+    await press(row(name).querySelector<HTMLElement>('.ui-table__actions button'))
+    const entry = all('[role="menuitem"]', row(name)).find((each) => text(each).startsWith('Move to trash'))!
+    expect(entry.getAttribute('aria-disabled')).toBe('true')
+    expect(text(entry)).toContain('Has to be kept until Dec 31, 2032')
+  })
+  test('from the trash it goes back to where it was', async () => {
+    const { engine } = await open('/library/trash')
+    expect(title()).toBe('Trash')
+    const id = row('Lease Ostertor, old draft').dataset['key']!
+    await press(document.querySelector<HTMLElement>('.ui-pane-foot [data-action="restoreDocuments"]'))
+    expect(engine.context.shown('documents', id).trashedAt).toBeNull()
+    expect(count('trash')).toBe('1')
+  })
+})
+
+describe('folders', () => {
+  test('one is made where one is, has the name that was typed and is open', async () => {
+    const { router } = await open('/library/letters')
+    await press(button('New folder'))
+    await write('2026')
+    await key('Enter')
+    expect(text(document.querySelector('.ui-tree-name [role="alert"]'))).toContain('2026')
+    await write('Authorities')
+    await key('Enter')
+    await settle(8)
+    expect(title()).toBe('Authorities')
+    expect(all('.ui-breadcrumb a').map(text)).toEqual(['Library', 'Letters'])
+    expect(text(document.querySelector('[data-pane="main"]'))).toContain('No documents in Authorities')
+    await press(button('Undo'))
+    expect(router.currentRoute.value.path).not.toBe('/library/letters')
+    expect(folder('authorities')).toBeNull()
+  })
+  test('a closed one says who can open it, and asking is done once', async () => {
+    await open('/library/management')
+    expect(text(document.querySelector('[data-pane="main"]'))).toContain('Only the management can open this folder')
+    await press(button('Ask Marta Wieczorek'))
+    expect(text(document.querySelector('[data-pane="main"]'))).toContain('You asked Marta Wieczorek, today, 9:10')
+    expect(button('Ask Marta Wieczorek')).toBeUndefined()
+  })
+})
+
+test('in German', async () => {
+  await open('/library/offers', { locale: 'de' })
+  expect(all('thead th').map(text)).toContain('Betrag')
+  expect(text(document.querySelector('[data-pane="side"]'))).toContain('Aufbewahrt')
+})

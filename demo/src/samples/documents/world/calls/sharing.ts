@@ -1,6 +1,6 @@
 // Links for people outside, and the searches somebody wants to keep.
 import { anything, flag, nonEmpty, nullable, optional, text } from '../../../../fake/rules'
-import type { SearchWhere } from '../../model/types'
+import type { SearchClause } from '../../model/types'
 import { mayOpen } from '../../model/folders'
 import { sheetsOf } from '../../papers'
 import { refuse } from '../refuse'
@@ -54,8 +54,8 @@ export const sharingCalls = {
 }
 export const searchCalls = {
   saveSearch: call({
-    body: { name: nonEmpty, query: text, where: optional(anything<SearchWhere>()), notify: optional(flag) },
-    run: (context, _: Record<never, string>, { name, query, where = {}, notify = false }) => context.insert('searches', { id: context.id(), name: name.trim(), query, where, notify }),
+    body: { name: nonEmpty, query: text, where: optional(anything<SearchClause[]>()), notify: optional(flag) },
+    run: (context, _: Record<never, string>, { name, query, where = [], notify = false }) => context.insert('searches', { id: context.id(), name: name.trim(), query, where, notify }),
   }),
   updateSearch: call({ body: { name: optional(nonEmpty), notify: optional(flag) }, run: (context, { id }: { id: string }, body) => context.update('searches', context.get('searches', id).id, body as { name?: string })! }),
   deleteSearch: call({ removes: 'searches', run: (context, { id }: { id: string }) => void context.remove('searches', id) }),

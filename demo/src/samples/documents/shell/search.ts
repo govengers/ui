@@ -16,12 +16,11 @@ export function documentGroup(label: string, words: Words): PaletteGroup {
   return {
     key: 'documents', label,
     async search(connection, text, signal) {
-      const { hits } = await connection.query(live.search, { q: text }, { signal })
-      const first = text.trim().toLowerCase()
-      const named = ({ document }: SearchHit): number => Number(document.title.toLowerCase().includes(first) || document.from.toLowerCase().includes(first))
-      const best = [...hits].sort((one, other) => named(other) - named(one)).slice(0, shown)
-      for (const hit of best) found.set(hit.document.id, hit)
-      return best.map(({ document }) => ({ id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', ') }))
+      const { hits } = await connection.query(live.search, { q: text, limit: String(shown) }, { signal })
+      for (const hit of hits) found.set(hit.document.id, hit)
+      return hits.map(({ document }) => ({ id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', ') }))
     },
   }
 }
+/** The words as they stand in the first passage, to look for them in the document. */
+export const firstFound = ({ passages: [first] }: Pick<SearchHit, 'passages'>): string | undefined => (first?.marks[0] ? first.text.slice(...first.marks[0]) : undefined)
