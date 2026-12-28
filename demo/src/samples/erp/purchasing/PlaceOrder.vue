@@ -45,12 +45,14 @@ async function place(): Promise<void> {
 </template>
 
 <style scoped>
-.place { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-4); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.place { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-4); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .refused { flex-basis: 100%; color: var(--ui-danger); white-space: normal; }
 .freight { display: none; color: var(--ui-ink-2); }
 /* On a phone it has the line under the name of the supplier. */
 @container (max-width: 34rem) {
   .place { width: calc(100cqi - 2 * var(--ui-table-inset)); justify-content: space-between; padding-block-end: var(--ui-space-2); white-space: normal; text-align: start; }
   .freight { display: inline; }
+  /* On the same side, whether the freight leaves room beside it or not. */
+  .place > :last-child { margin-inline-start: auto; }
 }
 </style>

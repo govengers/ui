@@ -9,9 +9,9 @@ import type { PurchaseRow } from '../world/rows'
 export function usePurchase(): ComputedRef<(order: PurchaseRow) => MenuItem[]> {
   const { t } = useI18n()
   const send = useCommands()
-  return computed(() => ({ id, status, supplierName }) => [
+  return computed(() => ({ id, status, supplierName, overdue }) => [
     ...(status === 'approval' ? [{ label: t('erp.act.openApproval'), icon: 'receipt-text' as const, to: `/purchasing?tab=approve&item=${id}` }] : []),
     ...(status === 'arrived' || status === 'ordered' ? [{ label: t('erp.act.openDelivery'), icon: 'truck' as const, to: `/receiving/${id}` }] : []),
-    ...(status === 'ordered' ? [{ label: t('erp.buy.askEarlier'), icon: 'clock' as const, action: 'askEarlierDate', run: () => void send('askEarlierDate', { id, facts: { supplierName } }) }] : []),
+    ...(status === 'ordered' ? [{ label: t(overdue > 0 ? 'erp.buy.askWhen' : 'erp.buy.askEarlier'), icon: 'clock' as const, action: 'askEarlierDate', run: () => void send('askEarlierDate', { id, facts: { supplierName } }) }] : []),
   ])
 }

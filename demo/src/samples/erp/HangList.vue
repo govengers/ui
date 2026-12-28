@@ -30,7 +30,7 @@ const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { 
 .hangs { display: grid; margin: 0; padding: 0; list-style: none; container: hangs / inline-size; }
 li { display: grid; grid-template: 'who who' 'needs until' 'sale sale' / minmax(0, 1fr) auto; column-gap: var(--ui-space-4); padding-block: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.who { grid-area: who; color: var(--ui-ink); }
+.who { grid-area: who; color: var(--ui-ink); text-wrap: balance; }
 .needs { grid-area: needs; }
 .until { grid-area: until; color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }
 .until[data-late] { color: var(--ui-danger); }

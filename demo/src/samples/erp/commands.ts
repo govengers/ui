@@ -27,6 +27,9 @@ export interface Send {
 /** What this page refuses itself, said where a refusal of the server is said. */
 export const refusal = (sentence: string): Error => Object.assign(new Error(sentence), { status: 409 })
 
+/** What a call did instead of what it is named after: above the limit an order is not placed but asked for. */
+const otherwise: Record<string, string> = { asked: 'askApproval', askedWhen: 'askWhen' }
+
 /** `const send = useCommands(); await send('approvePurchase', { id })`: true when it went through. */
 export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
   const { t } = useI18n()
@@ -47,8 +50,7 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
     const orders = (ids: readonly string[]): string => (ids.length > 2 ? t('erp.done.orders', { n: ids.length }) : list(ids))
     // A command of several steps has the facts of all of them; the first one is what it is about.
     const others = Object.assign({}, ...done.slice(1).reverse().map((each) => each.data)) as Facts
-    // Above the limit an order is not placed: somebody is asked first.
-    const what = done[0]?.kind === 'asked' ? 'askApproval' : says
+    const what = otherwise[done[0]?.kind ?? ''] ?? says
     const sentences = [say(`erp.done.${what}`, { ...others, ...(id === undefined ? {} : { order: id }), ...done[0]?.data, ...facts }, count)]
     if (effect.onTime.length > 0) {
       const { late } = await connection.value.query(live.overview, {})

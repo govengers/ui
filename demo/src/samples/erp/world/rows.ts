@@ -131,7 +131,7 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
       note: order.note ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges,
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: itemOf(line.item).cost })),
       approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),
-      sentAt: last(order.id, 'asked', 'ordered'), askedAt: last(order.id, 'askedEarlier'), was: date(open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)?.was),
+      sentAt: last(order.id, 'asked', 'ordered'), askedAt: last(order.id, 'askedEarlier', 'askedWhen'), was: date(open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)?.was),
     }
   }
 }
