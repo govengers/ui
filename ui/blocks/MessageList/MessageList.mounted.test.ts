@@ -380,6 +380,55 @@ test('a refused message says why and is sent again under its own id; a deleted o
   expect(row(view, 'm3').textContent).toContain('Goes out when the connection is back')
 })
 
+test('a refusal is said beside a count of others, and the same words twice are two', async () => {
+  const { view, list } = await mountList([say('m1', 'bo'), say('m2', 'ines', { state: 'sending' })])
+  list.value = [list.value[0]!, say('m2', 'ines', { state: 'failed', error: 'You are offline.' }), ...many(10, 4)]
+  await settle()
+  expect(region(view).textContent).toBe('text m2 Not sent. You are offline. 4 new messages')
+  list.value = [...list.value, say('m20', 'bo', { text: 'Yes' })]
+  await settle()
+  const first = region(view).firstElementChild
+  list.value = [...list.value, say('m21', 'bo', { text: 'Yes' })]
+  await settle()
+  expect(region(view).textContent).toBe('Bo Li: Yes')
+  expect(region(view).firstElementChild).not.toBe(first)
+})
+
+test('Tab from the line of the new ones comes to the first of them', async () => {
+  const { view } = await mountList(many(1, 5), { newFrom: 'm3' })
+  const read = [...view.root.querySelectorAll('button')].find((control) => control.textContent === 'Mark read')!
+  read.focus()
+  key(read, 'Tab')
+  expect(document.activeElement).toBe(row(view, 'm3'))
+})
+
+test('Retry of the earlier ones goes with its press, the focus stays in the conversation', async () => {
+  const { view, props, heard } = await mountList(many(1, 3), { older: 'failed' })
+  const retry = [...view.root.querySelectorAll('button')].find((control) => control.textContent === 'Retry')!
+  retry.focus()
+  retry.click()
+  props.value = { older: 'loading' }
+  await settle()
+  expect(heard).toContainEqual(['older'])
+  expect(document.activeElement).toBe(row(view, 'm1'))
+})
+
+test('what came while a finger holds the list is below, and not seen', async () => {
+  const { view, list, heard } = await mountList(many(1, 6))
+  const screen = layout(view)
+  screen.report()
+  const seen = () => heard.filter(([name]) => name === 'seen').map(([, id]) => id)
+  jest.useFakeTimers()
+  const wait = async (ms: number) => { for (let round = 0; round < 6; round++) await Promise.resolve(); jest.advanceTimersByTime(ms); for (let round = 0; round < 6; round++) await Promise.resolve() }
+  box(view).dispatchEvent(new Event('touchstart'))
+  list.value = [...list.value, say('m9', 'bo')]
+  await wait(3000)
+  expect(seen()).toEqual([])
+  box(view).scrollTop = 300
+  await wait(1100)
+  expect(seen()).toEqual(['m9'])
+})
+
 test('the newest message counts as seen after a second at the end, once', async () => {
   jest.useFakeTimers()
   const list = shallowRef(many(1, 3))

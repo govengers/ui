@@ -10,9 +10,10 @@ import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
+import { hold } from '../../focus'
 import { messageContext } from './context'
 import MessageDays from './MessageDays.vue'
-import { useReading } from './reading'
+import { nearEnd, useReading } from './reading'
 import { arrivals, type ListMessage, type MessageAuthor } from './rows'
 import { mostSaid, spokenText } from './said'
 import { useWalk } from './walk'
@@ -102,12 +103,13 @@ const slim = 480
 const narrow = ref(false)
 const fresh = ref<string>()
 const last = computed(() => props.messages.at(-1)?.id)
-/** The Tab key comes to the message the keys were on, else to the newest. */
-const stop = computed(() => (current.value !== undefined && props.messages.some((message) => message.id === current.value) ? current.value : last.value))
+/** The Tab key comes to the message the keys were on, else to the first new one, else to the newest. */
+const stop = computed(() => [current.value, props.newFrom].find((id) => id !== undefined && props.messages.some((message) => message.id === id)) ?? last.value)
 
 provide(messageContext, { isActive, stop, marked: computed(() => props.marked), fresh, narrow })
 
-const said = ref('')
+/** Two that read the same are two: each is an element of its own, so that the second is heard, too. */
+const said = shallowRef({ nth: 0, text: '' })
 const unseen = ref(0)
 let ids: string[] = []
 /** What a message was the last time: whether it was whole, and whether it was refused. */
@@ -150,14 +152,15 @@ watch([() => props.messages.slice(), () => props.loading], async ([messages], [,
   const table = (n: number): string => t('ui.messageTable', { n })
   const whole = messages.filter((message) => !own(message) && message.streaming !== true && was.get(message.id)?.whole !== true && (was.has(message.id) || came.includes(message)))
   const refused = messages.filter((message) => message.state === 'failed' && was.get(message.id)?.failed === false)
-  if (whole.length > mostSaid) said.value = t('ui.messagesNew', { n: whole.length }, whole.length)
-  else if (whole.length + refused.length > 0) {
-    said.value = [...refused, ...whole].map((message) => (props.variant === 'turns' || own(message) ? spokenText(row(message.id), table) : `${props.authorOf(message.from).name}: ${spokenText(row(message.id), table)}`)).join(' ')
-  }
+  const words = (message: Message): string => (props.variant === 'turns' || own(message) ? spokenText(row(message.id), table) : `${props.authorOf(message.from).name}: ${spokenText(row(message.id), table)}`)
+  const heard = [...refused.map(words), ...(whole.length > mostSaid ? [t('ui.messagesNew', { n: whole.length }, whole.length)] : whole.map(words))]
+  if (heard.length > 0) said.value = { nth: said.value.nth + 1, text: heard.join(' ') }
 }, { immediate: true, flush: 'post' })
 watch(atEnd, (there) => { if (there) unseen.value = 0 })
 
 // Seen: the newest one, a second in front of somebody. A list in a tab that is not shown, or further down the page, is in front of nobody.
+/** So much of the newest may be out of sight, in px: its lower padding. */
+const edge = 16
 let timer: ReturnType<typeof setTimeout> | undefined
 let told: string | undefined
 let inSight = typeof IntersectionObserver === 'undefined'
@@ -170,6 +173,8 @@ function look(): void {
   const id = last.value
   if (id === undefined || id === told || !atEnd.value || !inSight || document.hidden) return
   timer = setTimeout(() => {
+    // The list does not go along while a finger holds it: what came is still below.
+    if (!box.value || !nearEnd(box.value.scrollTop, box.value.scrollHeight, box.value.clientHeight, edge)) return look()
     told = id
     emit('seen', id)
   }, 1000)
@@ -214,6 +219,14 @@ function onScrolled(): void {
   if (box.value) narrow.value = box.value.clientWidth < slim
 }
 
+/** Retry goes with its press: the focus waits on the first message, or on the list where there is none. */
+function again(event: MouseEvent, what: 'older' | 'reload'): void {
+  const target = box.value?.querySelector<HTMLElement>('[data-message]') ?? box.value
+  if (event.currentTarget === document.activeElement && target) hold(target, true)
+  if (what === 'older') emit('older')
+  else emit('reload')
+}
+
 function jump(): void {
   toEnd()
   // The button goes; the focus stays in the conversation.
@@ -233,7 +246,7 @@ defineExpose({
     element.focus({ preventScroll: true })
     return true
   },
-  /** The focus on the message the keys were on, or the newest. */
+  /** The focus on the message the keys were on, or the first new one, or the newest. */
   focus: () => { if (stop.value !== undefined) row(stop.value)?.focus() },
 })
 </script>
@@ -243,7 +256,7 @@ defineExpose({
     <span ref="before" tabindex="-1" class="ui-messages__edge" />
     <div ref="box" class="ui-messages__box" role="log" aria-live="off" :aria-label="label" :aria-busy="loading || older === 'loading' || undefined" @scroll.passive="onScrolled" v-on="on">
       <div ref="room"><div ref="content" class="ui-messages__content">
-        <Banner v-if="error" variant="danger" class="ui-messages__error" data-messages-line>{{ error }}<template #action><Button size="sm" @click="emit('reload')">{{ t('ui.retry') }}</Button></template></Banner>
+        <Banner v-if="error" variant="danger" class="ui-messages__error" data-messages-line>{{ error }}<template #action><Button size="sm" @click="again($event, 'reload')">{{ t('ui.retry') }}</Button></template></Banner>
         <div v-if="loading && messages.length === 0" class="ui-messages__loading">
           <div v-for="(width, index) in ['82%', '38%', '64%', '90%', '46%', '71%']" :key="index" class="ui-messages__ghost">
             <Skeleton v-if="variant === 'rows'" shape="circle" :width="narrow ? '1.75rem' : '2.5rem'" /><Skeleton :lines="index % 3 === 0 ? 3 : 2" :width="width" />
@@ -251,7 +264,7 @@ defineExpose({
         </div>
         <template v-else-if="messages.length > 0">
           <div v-if="older" class="ui-messages__older" data-messages-line>
-            <p v-if="older === 'failed'">{{ t('ui.messagesOlderFailed') }} <Button size="sm" @click="emit('older')">{{ t('ui.retry') }}</Button></p>
+            <p v-if="older === 'failed'">{{ t('ui.messagesOlderFailed') }} <Button size="sm" @click="again($event, 'older')">{{ t('ui.retry') }}</Button></p>
             <div v-else-if="older === 'loading'" class="ui-messages__ghost"><Skeleton v-if="variant === 'rows'" shape="circle" :width="narrow ? '1.75rem' : '2.5rem'" /><Skeleton :lines="2" width="58%" /></div>
           </div>
           <div v-else data-messages-line><slot name="start" /></div>
@@ -277,7 +290,7 @@ defineExpose({
       </div>
     </Transition>
     <span ref="after" tabindex="-1" class="ui-messages__edge" />
-    <p class="ui-visually-hidden" aria-live="polite">{{ said }}</p>
+    <p class="ui-visually-hidden" aria-live="polite"><span :key="said.nth">{{ said.text }}</span></p>
   </div>
 </template>
 

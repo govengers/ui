@@ -113,7 +113,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 
 | Key | What |
 |-----|------|
-| Tab | into the list, onto the message the keys were on, else the newest; again through what is in it, then through `end`, then past the list |
+| Tab | into the list, onto the message the keys were on, else the first new one (`newFrom`), else the newest; again through what is in it, then through `end`, then past the list |
 | Up, Down, Home, End | from message to message |
 | Escape | from a button of a message to the message, from there `leave` |
 

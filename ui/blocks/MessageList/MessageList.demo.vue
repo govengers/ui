@@ -13,7 +13,11 @@ import type { ComposerMessage } from '../Composer/composer'
 import MessageList from './MessageList.vue'
 import type { ListMessage } from './rows'
 
-interface Message extends ListMessage { reactions?: Reaction[] }
+interface Message extends ListMessage {
+  reactions?: Reaction[]
+  /** The id of the message it answers. */
+  answers?: string | undefined
+}
 
 /** `at(1, '16:47')`: yesterday at that time. */
 function at(daysAgo: number, time: string): string {
@@ -38,7 +42,7 @@ const round = ref<Message[]>([
   say(at(1, '16:05'), 'ines', 'Café Morgenrot moves their order to 07:30, their new cook starts at seven.', { reactions: [{ mark: 'agree', names: ['Leyla Sandkamp'] }] }),
   say(at(0, '05:48'), 'tomasz', 'Loaded, 412 pieces. The cooling in van 3 shows 9 degrees and does not go down.'),
   say(at(0, '05:51'), 'tomasz', 'The doors were open for ten minutes at most.'),
-  say(at(0, '05:54'), 'leyla', 'Move the cream tarts to van 1, that one leaves at 06:20. The bread can stay.', { reactions: [{ mark: 'onIt', names: ['Bo Li'] }, { mark: 'agree', names: ['Tomasz Wrona'], mine: true }] }),
+  say(at(0, '05:54'), 'leyla', 'Move the cream tarts to van 1, that one leaves at 06:20. The bread can stay.', { answers: 'm4', reactions: [{ mark: 'onIt', names: ['Bo Li'] }, { mark: 'agree', names: ['Tomasz Wrona'], mine: true }] }),
   say(at(0, '06:02'), 'bo', '38 tarts are in van 1 now, with two boxes of ice packs beside them. That holds until about nine.'),
 ])
 const newFrom = ref<string | undefined>(round.value[4]!.id)
@@ -47,8 +51,18 @@ const editing = ref<string>()
 const changed = ref('')
 const edit = (list: Message[], id: string, change: Partial<Message>) => list.map((message) => (message.id === id ? { ...message, ...change } : message))
 
+const said = (id: string) => round.value.find((message) => message.id === id)
+const nameOf = (id: string) => (said(id)?.from === 'ines' ? 'You' : authorOf(said(id)?.from ?? '').name)
+/** The message the next one answers. */
+const answering = ref<string>()
+const [writer, morning] = [useTemplateRef('writer'), useTemplateRef('morning')]
+function answer(message: Message) {
+  answering.value = message.id
+  writer.value?.focus()
+}
 function send({ text }: ComposerMessage) {
-  const mine = say(new Date().toISOString(), 'ines', text, { state: 'sending' })
+  const mine = say(new Date().toISOString(), 'ines', text, { state: 'sending', answers: answering.value })
+  answering.value = undefined
   round.value = [...round.value, mine]
   newFrom.value = undefined
   later(500, () => { round.value = edit(round.value, mine.id, { state: undefined }) })
@@ -135,18 +149,19 @@ function sendAgain(id: string) {
   fates.value = edit(fates.value, id, { state: 'sending', error: undefined })
   later(900, () => { fates.value = edit(fates.value, id, { state: undefined }) })
 }
-/** The refused one is changed in the field below; it goes when the changed one has gone out. */
-const again = ref('')
+/** The refused one is changed where it stands: what is being written below stays as it is. */
 const recalled = ref<string>()
-const office = useTemplateRef('office')
+const again = ref('')
+const office = computed(() => edit(fates.value, recalled.value ?? '', { state: undefined, error: undefined }))
 function recall(id: string) {
   recalled.value = id
   again.value = fates.value.find((message) => message.id === id)!.text
-  office.value?.focus()
 }
 function sendChanged({ text }: ComposerMessage) {
-  fates.value = [...fates.value.filter((message) => message.id !== recalled.value), say(new Date().toISOString(), 'ines', text)]
+  const id = recalled.value!
   recalled.value = undefined
+  fates.value = edit(fates.value, id, { text })
+  sendAgain(id)
 }
 
 // Two who talk.
@@ -164,14 +179,15 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
     <h2>A morning round, read and answered</h2>
     <div class="window">
       <header class="head"><strong>Morning round</strong><span>Leyla, Tomasz, Bo and you</span></header>
-      <MessageList :messages="round" :author-of="authorOf" me="ines" label="Messages in Morning round" :new-from="newFrom" :typing="typing" @read="newFrom = undefined">
+      <MessageList ref="morning" :messages="round" :author-of="authorOf" me="ines" label="Messages in Morning round" :new-from="newFrom" :typing="typing" @read="newFrom = undefined">
         <template #text="{ message }">
           <Composer v-if="editing === message.id" v-model="changed" label="Change the message" name="change" editing autofocus :send="save" @cancel="editing = undefined" />
-          <template v-else>{{ message.text }}</template>
+          <template v-else><button v-if="message.answers" type="button" class="quote" @click="morning?.show(message.answers)"><Icon name="reply" size="sm" /><span>{{ nameOf(message.answers) }}: {{ said(message.answers)?.text }}</span></button>{{ message.text }}</template>
         </template>
         <template #extras="{ message }"><ReactionBar v-if="!message.deletedAt" class="under" :reactions="message.reactions ?? []" action="toggleReaction" @toggle="react(message, $event)" /></template>
         <template #actions="{ message }"><template v-if="editing !== message.id">
-          <ReactionPicker :chosen="message.reactions?.filter((reaction) => reaction.mine).map((reaction) => reaction.mark)" action="toggleReaction" @pick="react(message, $event)" />
+          <Button size="sm" variant="ghost" label="Answer" @click="answer(message)"><template #icon><Icon name="reply" /></template></Button>
+          <ReactionPicker v-if="!message.reactions?.length" action="toggleReaction" @pick="react(message, $event)" />
           <CopyButton :value="message.text" size="sm" />
           <template v-if="message.from === 'ines'">
             <Button size="sm" variant="ghost" label="Edit" data-action="editMessage" @click="startEdit(message)"><template #icon><Icon name="pencil" /></template></Button>
@@ -179,7 +195,11 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
           </template>
         </template></template>
       </MessageList>
-      <Composer class="foot" label="Message Morning round" :send="send" action="sendMessage" @last="editLast" />
+      <Composer ref="writer" class="foot" label="Message Morning round" :send="send" action="sendMessage" @last="editLast">
+        <template #above>
+          <div v-if="answering" class="answers"><Icon name="reply" size="sm" /><p>{{ nameOf(answering) }}: {{ said(answering)?.text }}</p><Button size="sm" variant="ghost" label="Do not answer this one" @click="answering = undefined; writer?.focus()"><template #icon><Icon name="x" /></template></Button></div>
+        </template>
+      </Composer>
     </div>
   </section>
 
@@ -196,8 +216,13 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
   <section>
     <h2>Edited, deleted, not sent, waiting</h2>
     <div class="window">
-      <MessageList :messages="fates" :author-of="authorOf" me="ines" label="Messages of the office" @retry="sendAgain" @recall="recall" />
-      <Composer ref="office" v-model="again" class="foot" label="Message Office" :send="sendChanged" />
+      <MessageList :messages="office" :author-of="authorOf" me="ines" label="Messages of the office" @retry="sendAgain" @recall="recall">
+        <template #text="{ message }">
+          <Composer v-if="recalled === message.id" v-model="again" label="Change the message" name="again" editing autofocus :send="sendChanged" @cancel="recalled = undefined" />
+          <template v-else>{{ message.text }}</template>
+        </template>
+      </MessageList>
+      <Composer class="foot" label="Message Office" :send="({ text }) => { fates = [...fates, say(new Date().toISOString(), 'ines', text)] }" />
     </div>
   </section>
 
@@ -230,6 +255,12 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-3); padding: var(--ui-space-3) var(--ui-space-5); border-bottom: var(--ui-border-width) solid var(--ui-divider); }
 .head > span { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .foot { padding: 0 var(--ui-space-4) var(--ui-space-4); }
+.answers { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.answers > p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quote { display: flex; align-items: center; gap: var(--ui-space-2); max-width: 100%; min-height: 1.5rem; padding: 0; border: 0; background: none; color: var(--ui-muted); font-size: var(--ui-text-sm); text-align: start; }
+.quote > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .quote:hover { color: var(--ui-ink); } }
+@media (pointer: coarse) { .quote { min-height: var(--ui-touch-min); } }
 .under { margin-block-start: var(--ui-space-1); }
 .start { padding: var(--ui-space-6) var(--ui-space-5) var(--ui-space-4); }
 .start > p { max-width: 50ch; color: var(--ui-muted); font-size: var(--ui-text-sm); }
