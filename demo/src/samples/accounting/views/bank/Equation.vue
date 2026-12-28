@@ -57,13 +57,25 @@ const moved = computed(() => (before.value === undefined ? undefined : bank.valu
 .moved { position: absolute; inset-block-start: 100%; inset-inline-end: 0; font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink-2); animation: moved var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes moved { from { opacity: 0; translate: var(--ui-travel-lg) 0; } }
 [data-done] .value { color: var(--ui-muted); }
-/* On a phone it is added up the way it is on paper: one under the other, the line, the sum. */
+/* On a phone it is added up the way it is on paper: one under the other, the line, the sum. Over a list that goes under it
+   (`data-stays`) it has the height of one line, and in a narrow pane the figures give way instead. */
 @container proof (max-width: 33rem) {
-  .equation { display: grid; row-gap: var(--ui-space-2); }
-  .sign { display: none; }
-  .term { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
   .value { font-size: var(--ui-text-xl); }
-  .term:last-child { padding-block-start: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-ink); }
-  .moved { inset-block-start: auto; inset-block-end: 100%; }
+  [data-stays] > .equation {
+    column-gap: var(--ui-space-3);
+    /* As wide as the figure; what is left goes to the names, most of it to the longest. */
+    .term { flex: 1 0 auto; }
+    .term:last-child { flex-grow: 4; }
+    .name { width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  }
+  .proof:not([data-stays]) > .equation {
+    display: grid;
+    row-gap: var(--ui-space-2);
+    .sign { display: none; }
+    .term { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+    .term:last-child { padding-block-start: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-ink); }
+    .moved { inset-block-start: auto; inset-block-end: 100%; }
+  }
 }
+@container proof (max-width: 26rem) { [data-stays] > .equation { column-gap: var(--ui-space-2); .value { font-size: var(--ui-text-lg); } .sign { font-size: var(--ui-text-lg); } } }
 </style>
