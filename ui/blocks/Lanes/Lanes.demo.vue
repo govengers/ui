@@ -109,7 +109,7 @@ const steps: [name: string, parent: string | undefined, runs: [from: number, lon
 const secondsOf = (runs: typeof steps[number][2]): number => runs.reduce((sum, [, long]) => sum + long, 0)
 const [longest, dearest] = [Math.max(...steps.map((each) => secondsOf(each[2]))), Math.max(...steps.map((each) => each[3]))]
 const trace = computed<LaneRow[]>(() => steps.map(([name, parent, runs, cents]) => ({
-  id: name, label: name, parent, shares: parent ? {} : { time: secondsOf(runs) / longest, cost: cents / dearest }, values: { time: elapsedText(secondsOf(runs) * 1000, locale.value), cost: cents === 0 ? '' : formatCurrency(cents / 100, locale.value, 'EUR') }, ...(runs.length > 1 ? { note: `${runs.length} times` } : {}),
+  id: name, label: name, parent, shares: { time: secondsOf(runs) / longest, cost: cents / dearest }, values: { time: elapsedText(secondsOf(runs) * 1000, locale.value), cost: cents === 0 ? '' : formatCurrency(cents / 100, locale.value, 'EUR') }, ...(runs.length > 1 ? { note: `${runs.length} times` } : {}),
   bars: runs.map(([from, long, failed], index) => ({ id: `${name}-${index}`, label: name, text: elapsedText(long * 1000, locale.value), start: from * 1000, end: (from + long) * 1000, ...(failed ? { note: 'No answer in time, tried again' } : {}), state: failed ?? (name === 'Wait for an answer' ? 'waiting' : 'done') })),
 })))
 const step = ref<string>()
@@ -166,7 +166,7 @@ const [movePlan, moveDoor, moveOrder, moveBuilding] = [move(plan), move(doors), 
   <section>
     <h2>Where four minutes and 86 cents went</h2>
     <Lanes v-model:folded="folded" :rows="trace" label="Steps of the run" heading="Step" scale="elapsed" :columns="[{ key: 'time', label: 'Total time' }, { key: 'cost', label: 'Cost' }]" :selected="step" @open="(item) => { step = item.id }" />
-    <p v-if="pressed" class="pressed"><strong>{{ pressed.name }}</strong>{{ pressed.which && `, ${pressed.which}` }}: {{ pressed.long }}, begun after {{ pressed.from }}{{ pressed.failed }}</p>
+    <p class="pressed" aria-live="polite"><template v-if="pressed"><strong>{{ pressed.name }}</strong>{{ pressed.which && `, ${pressed.which}` }}: {{ pressed.long }}, begun after {{ pressed.from }}{{ pressed.failed }}</template></p>
   </section>
   <section>
     <h2>A hundred buildings over half a year</h2>

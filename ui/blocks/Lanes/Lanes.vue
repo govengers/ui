@@ -30,7 +30,7 @@ import { useMoving } from './moving'
 import { conflictsIn, conflictsOf, limitsOf, loadsIn, roomUntil, slackOf, stacked, stepOf, type Shift } from './rules'
 import { useSight } from './sight'
 import { useTies } from './ties'
-import { calendarOf, momentOf, type LaneTime, type Working } from './time'
+import { calendarOf, dayText, momentOf, type LaneTime, type Working } from './time'
 import { useLaneWords } from './words'
 
 const props = withDefaults(defineProps<{
@@ -126,7 +126,7 @@ const upTo = computed(() => (props.scale !== 'elapsed' ? time.value : Math.max(0
 const items = computed(() => {
   const found = new Map<string, Shown>()
   for (const row of props.rows) for (const bar of row.bars) {
-    const item = placed(row.fixed === undefined || bar.fixed !== undefined ? bar : { ...bar, fixed: row.fixed }, row.id, upTo.value)
+    const item = placed(row.fixed && !bar.fixed ? { ...bar, fixed: row.fixed } : bar, row.id, upTo.value)
     found.set(item.id, { ...item, ...sent.places.value.get(item.id) })
   }
   return found
@@ -178,7 +178,7 @@ function barred(id: string): string | undefined {
   const row = rowOf.value.get(id)
   return row?.error ?? (row?.fixed ? (typeof row.fixed === 'string' ? row.fixed : t('ui.lanesFixed')) : undefined)
 }
-/** So far above or below the rows still counts, in px. */
+/** So far beside the rows still counts, in px; further away a bar is let go of, and goes back. */
 const reach = 48
 const moving = useMoving({
   send: sent.send, words, rtl,
@@ -188,7 +188,9 @@ const moving = useMoving({
   barred,
   nameOf, rowLabel: (id) => rowOf.value.get(id)?.label ?? id,
   unitsAt: (x) => { const { left, right } = plane(); return (rtl() ? right - x : x - left) / measure.px.value },
-  rowAt: (y) => {
+  rowAt: (x, y) => {
+    const { left, right } = box.value!.getBoundingClientRect()
+    if (right > left && (x < left - reach || x > right + reach)) return undefined
     const all = [...box.value!.querySelectorAll<HTMLElement>('.ui-lanes__row')].filter((row) => !row.hasAttribute('aria-expanded'))
     const [first, last] = [all[0]?.getBoundingClientRect(), all.at(-1)?.getBoundingClientRect()]
     if (!first || !last || y < first.top - reach || y > last.bottom + reach) return undefined
@@ -282,13 +284,16 @@ function sumFrom(element: HTMLElement, key: string): HTMLElement | undefined {
   const last = line && (byStart(line.items).at(-1)?.id)
   return key === 'ArrowRight' && line?.open !== false && stop.value?.item === last ? sums[0] : undefined
 }
+/** In the table, too: from the card of a day one goes on to an order in both. */
 function elementOf({ row, item }: Place): HTMLElement | null {
-  return box.value?.querySelector<HTMLElement>(item === undefined ? `[data-lane-row="${CSS.escape(row)}"] [data-lane-title]` : `[data-lane-item="${CSS.escape(item)}"]`) ?? null
+  return (box.value ?? root.value)?.querySelector<HTMLElement>(item === undefined ? `[data-lane-row="${CSS.escape(row)}"] [data-lane-title]` : `[data-lane-item="${CSS.escape(item)}"]`) ?? null
 }
 function goTo(to: Place, how: 'focus' | 'scroll' = 'focus'): void {
   place.value = to
   void nextTick(() => {
     const element = elementOf(to)
+    // Where the page does not listen for `open`, a name in the table is text.
+    if (seen.value === 'table' && element && !element.matches('button')) element.tabIndex = -1
     if (how === 'focus') return element?.focus()
     const item = to.item === undefined ? undefined : items.value.get(to.item)
     if (item) sight.scrollTo(axis.value.at(item.start), 0.15, true)
@@ -371,13 +376,14 @@ const slacks = computed(() => {
   const found = new Map<string, { text: string; wrong?: boolean }>()
   if (!props.columns?.some((column) => column.of === 'spare')) return found
   for (const line of lines.value) {
-    const all = (line.span ? inside(line.row) : line.items.map((item) => shownNow.value.get(item.id)!)).filter((item) => !item.held && limitsNow.value.has(item.id))
-    const [least] = all.map((item) => ({ left: slackOf(item, limitsNow.value.get(item.id)!, calendar.value), days: item.days })).sort((one, other) => one.left - other.left)
+    const all = line.span ? inside(line.row) : line.items.map((item) => shownNow.value.get(item.id)!)
+    const [least] = all.flatMap((item) => {
+      // What cannot be moved has nothing to spare, but it may lack something: by so much what it waits for ends too late.
+      if (item.held) return ((draft.value?.against ?? conflicts.value).get(item.id) ?? []).map(({ by, days }) => ({ left: -(days ?? by), days: days !== undefined }))
+      const limit = limitsNow.value.get(item.id)
+      return limit ? [{ left: slackOf(item, limit, calendar.value), days: item.days }] : []
+    }).sort((one, other) => one.left * (one.days ? 86_400_000 : 1) - other.left * (other.days ? 86_400_000 : 1))
     if (least) found.set(line.row.id, { text: words.slack(least.left, least.days), wrong: least.left < 0 })
-    // What cannot be moved has nothing to spare, but it may lack something: by so much what it waits for ends too late.
-    const against = draft.value?.against ?? conflicts.value
-    const [worst] = line.span ? [] : line.items.flatMap((item) => (item.held ? against.get(item.id) ?? [] : [])).sort((one, other) => other.by - one.by)
-    if (!least && worst) found.set(line.row.id, { text: words.slack(-(worst.days ?? worst.by), worst.days !== undefined), wrong: true })
   }
   return found
 })
@@ -415,7 +421,7 @@ function menuOf(shown: Shown): MenuItem[] {
   const by = new Intl.NumberFormat(locale.value, { style: 'unit', unit: unit!, unitDisplay: 'long' }).format(size as number)
   const go = (side: 1 | -1, end = false) => (): void => moving.nudge(shown.id, side, end)
   const moves: MenuItem[] = grips === 'none' ? [] : [
-    ...(grips === 'all' ? [{ label: t('ui.lanesEarlier', { by }), icon: 'arrow-left', run: go(-1) }, { label: t('ui.lanesLater', { by }), icon: 'arrow-right', run: go(1) }] as MenuItem[] : []),
+    ...(grips === 'all' ? [{ label: t('ui.lanesEarlier', { by }), icon: rtl() ? 'arrow-right' : 'arrow-left', run: go(-1) }, { label: t('ui.lanesLater', { by }), icon: rtl() ? 'arrow-left' : 'arrow-right', run: go(1) }] as MenuItem[] : []),
     ...(moving.resizable(shown) ? [{ label: t('ui.lanesEndsEarlier', { by }), icon: 'minus', run: go(-1, true) }, { label: t('ui.lanesEndsLater', { by }), icon: 'plus', run: go(1, true) }] as MenuItem[] : []),
   ]
   if (editable(shown)) moves.push({ label: t(grips === 'none' ? 'ui.lanesSetLinks' : ties.can() ? 'ui.lanesSetBoth' : 'ui.lanesSetDates'), icon: grips === 'none' ? 'link' : 'calendar', keys: 'd', run: () => { datedId.value = shown.id } })
@@ -425,6 +431,27 @@ function menuOf(shown: Shown): MenuItem[] {
   const more = [...(opens ? [{ label: t('ui.lanesOpen'), icon: 'maximize', run: () => emit('open', shown.item, row) }] as MenuItem[] : []), ...own]
   return moves.length > 0 && more.length > 0 ? [...more, { label: '-' }, ...moves] : [...more, ...moves]
 }
+/** How many bars have a name: an order goes through five places, and each of its menus says which one it is. */
+const named = computed(() => {
+  const found = new Map<string, number>()
+  for (const { item } of items.value.values()) found.set(item.label, (found.get(item.label) ?? 0) + 1)
+  return found
+})
+/** What a move would overload where nobody sees it, beyond the time that is shown: "Test and pack, Jan 11: 10 of 8 h". */
+const strained = computed(() => {
+  const now = draft.value
+  if (!now) return []
+  const texts = [now, ...now.pushed].flatMap(({ row: id, start, end }) => {
+    const row = rowOf.value.get(id)
+    if (row?.capacity === undefined || end <= axis.value.to) return []
+    const there = axisOf({ scale: props.scale, from: Math.max(start, axis.value.to), to: end, calendar: calendar.value, compact: props.workedOnly })
+    const loads = (all: ReadonlyMap<string, Shown>) => loadsIn([...all.values()].filter((item) => item.row === id), (each) => items.value.get(each)?.item.load ?? 0, there, calendar.value)
+    const before = new Map(loads(items.value).map(({ unit, load }) => [unit, load]))
+    return loads(shownNow.value).filter(({ unit, load }) => load > row.capacity! && load > (before.get(unit) ?? 0))
+      .map(({ unit, load }) => `${row.label}, ${words.short(there.timeAt(unit), props.scale !== 'hours')}: ${loadText(load, row.capacity)}`)
+  })
+  return [...new Set(texts)].slice(0, 3)
+})
 /** The bar of that row whose menu is within reach. */
 const menuAt = (line: Line): string | undefined => (!draft.value && !ties.now.value && near.value !== undefined && lineOf.value.get(near.value) === line.row.id && menuOf(items.value.get(near.value)!).length > 0 ? near.value : undefined)
 /** The sum somebody pressed; what it is made of is counted while the card is open. */
@@ -441,13 +468,17 @@ const loaded = computed(() => {
 function openItem(item: LaneItem, row: LaneRow): void {
   hide()
   if (opens) return emit('open', item, rowOf.value.get(items.value.get(item.id)?.row ?? '') ?? row)
-  // On a touch screen nothing else shows the card.
-  if (elementOf({ row: row.id, item: item.id })) show(item.id)
+  // On a touch screen nothing else shows the card, and Safari does not focus what was pressed: its menu stands at the
+  // bar with the focus.
+  const bar = elementOf({ row: row.id, item: item.id })
+  bar?.focus({ preventScroll: true })
+  if (bar) show(item.id)
 }
 const useRow = useFar(box, () => lines.value.length, () => props.height !== undefined)
 provide(lanesKey, {
   useRow, axis, calendar, measure, words, moving, ties, waiting, conflicts, loadText, spareText, menuOf, glide, goTo, fold, near,
   nameOf, itemOf: (id) => items.value.get(id),
+  calledFor: (shown) => (named.value.get(shown.item.label)! < 2 ? shown.item.label : [...new Set([shown.item.label, rowOf.value.get(shown.row)?.label ?? '']), words.dates(shown)].join(', ')),
   columns: () => columnsNow.value,
   summed: (row) => summed(row) ?? inRow.value.get(row.id) ?? [],
   valueOf,
@@ -462,7 +493,9 @@ provide(lanesKey, {
 
 const showsNow = computed(() => props.now && props.scale !== 'elapsed' && time.value >= axis.value.from && time.value <= axis.value.to)
 /** Nothing on it knows an hour, and a day is wide enough to be seen: then today is a column and not a line. */
-const byDay = computed(() => props.scale === 'days' && measure.px.value >= 40 && [...items.value.values()].every((item) => item.days))
+const byDay = computed(() => props.scale === 'days' && measure.px.value >= 40 && [...items.value.values()].every((item) => item.days)
+  // On a Saturday that takes no room no day here is today: a line between Friday and Monday is.
+  && dayText(axis.value.timeAt(Math.floor(axis.value.at(time.value)))) === dayText(time.value))
 const sight = useSight({ box, axis, measure, zoom, scale: () => props.scale, now: () => (showsNow.value ? time.value : undefined), rtl, leave: hide })
 
 // ---- Lanes or a table ----
@@ -544,7 +577,7 @@ defineExpose({
       </div>
     </div>
     <LanesNote
-      v-if="seen === 'lanes'" :item="note?.item" :draft="note?.draft" :tie="note?.tie" :spare="spare?.id === note?.item?.id ? spare : undefined" :refusal="note?.refusal" :anchor="anchor"
+      v-if="seen === 'lanes'" :item="note?.item" :draft="note?.draft" :tie="note?.tie" :spare="spare?.id === note?.item?.id ? spare : undefined" :refusal="note?.refusal" :strained="strained" :anchor="anchor"
       :row-label="note?.draft && note.item && note.draft.row !== items.get(note.draft.id)?.row ? rowOf.get(note.draft.row)?.label : undefined"
     >
       <template v-if="$slots.note" #default="scope"><slot name="note" v-bind="scope" /></template>

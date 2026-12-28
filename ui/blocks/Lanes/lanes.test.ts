@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { givenBack, linesOf, placed, rangeOf, stepTo, within, type LaneRow } from './lanes'
+import { givenBack, isWithin, linesOf, placed, rangeOf, stepTo, within, type LaneRow } from './lanes'
 import { axisOf } from './axis'
 import { drawnOf } from './drawn'
 import { linkPath } from './links'
@@ -50,6 +50,14 @@ test('marks on one spot, as in a closed row, have no name beside them, unless on
   expect(beside({ text: '48 pcs' }, { text: '' })).toEqual(['48 pcs', ''])
   expect(beside({ text: '48 pcs' }, { text: '12 pcs' })).toEqual(['', ''])
   expect(beside({ text: '48 pcs' }, { text: 'PO-1', problem: 'too late' })).toEqual(['', 'PO-1 too late'])
+})
+
+test('what has no length and lies at the very start is shown, except a day that ended there', () => {
+  const shown = { from: 0, to: 1000 }
+  expect(isWithin({ start: 0, end: 0, days: false }, shown)).toBe(true)
+  expect(isWithin({ start: 0, end: 0, days: true, early: true }, shown)).toBe(true)
+  expect(isWithin({ start: 0, end: 0, days: true }, shown)).toBe(false)
+  expect(isWithin({ start: -500, end: 0, days: false }, shown)).toBe(false)
 })
 
 describe('arrow keys', () => {

@@ -45,8 +45,8 @@ export interface MovingOptions {
   nameOf: (id: string, beside?: string) => string
   /** Units from the start of the lanes to that px of the window. */
   unitsAt: (x: number) => number
-  /** The row at that px; undefined far above or below all of them. */
-  rowAt: (y: number) => string | undefined
+  /** The row at that place; undefined far beside all of them. */
+  rowAt: (x: number, y: number) => string | undefined
   rtl: () => boolean
 }
 
@@ -85,7 +85,7 @@ export function useMoving(options: MovingOptions) {
   const inSight = (spot: Spot, before: Spot): Spot => (spot.end > axis().from && spot.start < axis().to ? spot : before)
   function whereTo(id: string, x: number, y: number, last: Spot): Spot | undefined {
     const item = items().get(id)
-    const row = options.rowAt(y)
+    const row = options.rowAt(x, y)
     if (!item || row === undefined) return undefined
     return inSight({ row: options.across() ? row : item.row, ...movedTo(item, axis().timeAt(options.unitsAt(x) - grab), step(), calendar()) }, { ...last, row: options.across() ? row : item.row })
   }
@@ -113,7 +113,7 @@ export function useMoving(options: MovingOptions) {
     return inSight(shifted(item, spot, later ? 1 : -1, shift, large ? (step() >= 1440 && step() < 10_080 ? 7 : 4) : 1), spot)
   }
 
-  const naming = { name: ([id]: readonly string[]) => nameOf(partOf(id!).id), where: (spot: Spot, [id]: readonly string[]) => told(partOf(id!).id, spot) }
+  const naming = { name: ([id]: readonly string[]) => nameOf(partOf(id!).id), where: (spot: Spot, [id]: readonly string[], mod: boolean) => told(partOf(id!).id, spot, mod) }
   const whole = useDrag<Spot>({
     from: (id) => {
       const item = items().get(id)
@@ -168,10 +168,10 @@ export function useMoving(options: MovingOptions) {
   })
 
   /** The place in words: the dates, what gives way, what then contradicts, or why it is not allowed. */
-  function told(id: string, spot: Spot): string {
+  function told(id: string, spot: Spot, alone: boolean): string {
     const item = items().get(id)
     if (!item) return ''
-    const { move, pushed, conflicts } = consequence(id, spot, whole.lift.value?.mod ?? false)
+    const { move, pushed, conflicts } = consequence(id, spot, alone)
     const refused = refuse(move, spot.row)
     return [
       ...(spot.row === item.row ? [] : [options.rowLabel(spot.row)]),

@@ -49,6 +49,8 @@ function notes(shown: Shown): string {
     ...(after.length === 0 ? [] : [t('ui.lanesAfter', { names: words.list(after) })]), ...(lanes.spareText(shown.id) === '' || lanes.columns().some((column) => column.of === 'spare') ? [] : [lanes.spareText(shown.id)]),
   ].join(', ')
 }
+/** "12:15 AM" stays on one line. */
+const glued = (text: string): string => text.replace(/(\d) (?=[AP]M\b)/g, '$1\u00a0')
 /** Where in the whole time it lies, as a share of it; undefined outside of it. */
 function share(shown: Shown): { '--from': string; '--long': string } | undefined {
   if (!isWithin(shown, axis.value)) return undefined
@@ -111,19 +113,19 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
         <tr v-for="shown in items" :key="shown.id" class="ui-lanes-table__item" :data-selected="selected === shown.id || (single(line, items) && selected === line.row.id) || undefined" :data-back="isBack([shown])">
           <th scope="row" :style="{ '--level': single(line, items) ? line.level - 1 : line.level }">
             <button v-if="line.open !== undefined && single(line, items)" type="button" class="ui-lanes-table__fold" :aria-expanded="line.open" :aria-label="t(line.open ? 'ui.lanesFold' : 'ui.lanesUnfold', { row: line.row.label })" @click="lanes.fold(line.row.id, !line.open)"><Icon name="chevron-right" size="sm" /></button>
-            <component :is="lanes.opens() ? 'button' : 'span'" :type="lanes.opens() ? 'button' : undefined" class="ui-lanes-table__open" :aria-label="lanes.opens() ? named(line, shown) : undefined" @click="lanes.opens() && lanes.open(shown.item, line.row)"><Icon v-if="wrong(shown)" name="triangle-exclamation-point" size="sm" /><Icon v-else-if="shown.item.fixed" name="lock" size="sm" />{{ shown.item.label }}</component>
+            <component :is="lanes.opens() ? 'button' : 'span'" :type="lanes.opens() ? 'button' : undefined" class="ui-lanes-table__open" :data-lane-item="shown.id" :aria-label="lanes.opens() ? named(line, shown) : undefined" @click="lanes.opens() && lanes.open(shown.item, line.row)"><Icon v-if="wrong(shown)" name="triangle-exclamation-point" size="sm" /><Icon v-else-if="shown.item.fixed" name="lock" size="sm" />{{ shown.item.label }}</component>
             <span v-if="notes(shown)" class="ui-lanes-table__notes">{{ notes(shown) }}</span>
             <span v-if="typeof shown.item.fixed === 'string'" class="ui-lanes-table__notes">{{ shown.item.fixed }}</span>
             <span v-for="problem in problems(shown)" :key="problem" class="ui-lanes-table__notes" data-wrong>{{ problem }}</span>
             <span v-if="refusal?.id === shown.id" class="ui-lanes-table__notes ui-lanes-table__over" data-wrong role="alert"><Icon name="ban" size="sm" />{{ refusal.text }}</span>
           </th>
-          <td class="ui-lanes-table__when">{{ when(shown) }}<span v-if="narrow && news(shown)" class="ui-lanes-table__also">{{ words.state(shown) }}</span>
+          <td class="ui-lanes-table__when">{{ glued(when(shown)) }}<span v-if="narrow && news(shown)" class="ui-lanes-table__also">{{ words.state(shown) }}</span>
             <span v-if="share(shown)" class="ui-lanes-table__track" aria-hidden="true"><i :data-state="shown.item.state ?? 'planned'" :data-mark="shown.mark || undefined" :data-wrong="wrong(shown) || undefined" :style="share(shown)" /><b v-if="here" :style="{ insetInlineStart: here }" /></span>
           </td>
           <td data-align="end" class="ui-lanes-table__length">{{ words.length(shown) }}</td>
           <td class="ui-lanes-table__state">{{ words.state(shown) }}</td>
           <td v-for="column in lanes.columns()" :key="column.key" data-align="end" :data-label="column.label">{{ single(line, items) ? lanes.valueOf(line, column).text : undefined }}</td>
-          <td class="ui-lanes-table__end" :data-lane-menu="shown.id"><Menu v-if="lanes.menuOf(shown).length > 0" :items="lanes.menuOf(shown)" :label="t('ui.actionsFor', { row: shown.item.label })" /></td>
+          <td class="ui-lanes-table__end" :data-lane-menu="shown.id"><Menu v-if="lanes.menuOf(shown).length > 0" :items="lanes.menuOf(shown)" :label="t('ui.actionsFor', { row: lanes.calledFor(shown) })" /></td>
         </tr>
       </tbody>
     </table>

@@ -239,9 +239,9 @@ defineExpose({ onMenu })
             </span>
           </component>
           <span v-if="menu === bar.id" class="ui-lanes__menu" :data-inside="bar.size * measure.calm.value >= 88 || undefined" :style="{ ...place(bar), '--behind': `${behindOf(bar)}px` }">
-            <Menu ref="actions" :items="lanes.menuOf(bar.shown)" :label="t('ui.actionsFor', { row: bar.shown.item.label })">
+            <Menu ref="actions" :items="lanes.menuOf(bar.shown)" :label="t('ui.actionsFor', { row: lanes.calledFor(bar.shown) })">
               <template #trigger="{ toggle, expanded }">
-                <button type="button" class="ui-lanes__more" :aria-label="t('ui.actionsFor', { row: bar.shown.item.label })" v-bind="expanded" @click="toggle"><Icon name="ellipsis" size="sm" /></button>
+                <button type="button" class="ui-lanes__more" :aria-label="t('ui.actionsFor', { row: lanes.calledFor(bar.shown) })" v-bind="expanded" @click="toggle"><Icon name="ellipsis" size="sm" /></button>
               </template>
             </Menu>
           </span>
@@ -249,7 +249,7 @@ defineExpose({ onMenu })
       </template>
       <span v-if="beyond && !loading && !line.row.error" class="ui-lanes__beyond" :data-side="beyond.side">
         <button type="button" tabindex="-1" :aria-label="t('ui.lanesGoTo', { name: beyond.item.item.label })" :title="`${beyond.item.item.label}, ${words.dates(beyond.item)}`" @click="lanes.goTo({ row: line.row.id, item: beyond.item.id }, 'scroll')">
-          <Icon :name="beyond.side === 'end' ? 'arrow-right' : 'arrow-left'" size="sm" />
+          <Icon v-if="beyond.side === 'start'" name="arrow-left" size="sm" />{{ words.short(beyond.item.start, beyond.item.days, beyond.item.mark && !beyond.item.early) }}<Icon v-if="beyond.side === 'end'" name="arrow-right" size="sm" />
         </button>
       </span>
       <component
@@ -263,7 +263,7 @@ defineExpose({ onMenu })
     </div>
 
     <div v-if="lanes.columns().length > 0" class="ui-lanes__values">
-      <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__value" role="gridcell" :data-wrong="lanes.valueOf(line, column).wrong || undefined">{{ lanes.valueOf(line, column).text }}<i v-if="lanes.valueOf(line, column).share !== undefined" aria-hidden="true" :style="{ '--share': lanes.valueOf(line, column).share }" /></div>
+      <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__value" role="gridcell" :data-wrong="lanes.valueOf(line, column).wrong || undefined" :data-most="lanes.valueOf(line, column).share === 1 || undefined">{{ lanes.valueOf(line, column).text }}<i v-if="lanes.valueOf(line, column).share !== undefined" aria-hidden="true" :style="{ '--share': lanes.valueOf(line, column).share }" /></div>
     </div>
   </div>
 </template>

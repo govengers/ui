@@ -31,6 +31,8 @@ const timed = computed(() => props.item !== undefined && !props.item.days)
 const stays = computed(() => moving.grips(props.item) === 'none')
 const onlyEnd = computed(() => moving.grips(props.item) !== 'all')
 const fixedLength = computed(() => !!props.item && !props.item.mark && !moving.resizable(props.item))
+/** A mark for a day stands at the end of it, with `early` at its beginning. */
+const asEnd = ({ mark, early }: Shown): boolean => mark && early !== true
 /** The last day belongs to it, so an end of whole days is the midnight after it. */
 const whenOf = (moment: number, asEnd: boolean): When => (timed.value ? { day: dayText(moment), time: clockText(moment) } : { day: dayText(asEnd ? moment - 1 : moment), time: null })
 function momentFrom({ day, time }: When, asEnd: boolean): number {
@@ -46,7 +48,7 @@ let lastTied: string[] = []
 watch(() => props.item, (item, before) => {
   if (!item) return
   // Somebody else moved it while the dialog is open: what was not touched yet follows.
-  const touched = before?.id === item.id && (JSON.stringify([start.value, end.value, row.value]) !== JSON.stringify([whenOf(before.start, before.mark), whenOf(before.end, true), before.row]))
+  const touched = before?.id === item.id && (JSON.stringify([start.value, end.value, row.value]) !== JSON.stringify([whenOf(before.start, asEnd(before)), whenOf(before.end, true), before.row]))
   const tied = known(item)
   if (before?.id !== item.id) {
     after.value = tied
@@ -59,7 +61,7 @@ watch(() => props.item, (item, before) => {
   }
   lastTied = tied
   if (touched) return
-  start.value = whenOf(item.start, item.mark)
+  start.value = whenOf(item.start, asEnd(item))
   end.value = whenOf(item.end, true)
   row.value = item.row
 }, { immediate: true })
@@ -75,7 +77,7 @@ const others = computed(() => (!props.item || !ties.can() ? [] : [...props.items
 const links = computed(() => {
   if (!props.item || !ties.can()) return []
   const before = known(props.item)
-  return [...after.value.map(String).filter((id) => !before.includes(id)).map((id) => ({ after: id, cut: false })), ...before.filter((id) => !after.value.includes(id)).map((id) => ({ after: id, cut: true }))]
+  return [...after.value.map(String).filter((id) => !before.includes(id) && props.items.has(id)).map((id) => ({ after: id, cut: false })), ...before.filter((id) => !after.value.includes(id)).map((id) => ({ after: id, cut: true }))]
 })
 
 /** Another start takes the end along: the length stays, until the end itself is changed. */
@@ -88,7 +90,7 @@ function begin(change: Partial<When>): void {
 }
 const spot = computed(() => {
   if (!props.item) return undefined
-  const given = momentFrom(start.value, props.item.mark)
+  const given = momentFrom(start.value, asEnd(props.item))
   // A Saturday becomes the Monday after it.
   const from = props.item.days && !props.item.mark && !Number.isNaN(given) ? calendar.value.worked(given) : given
   const to = props.item.mark ? from : momentFrom(end.value, true)
@@ -100,6 +102,8 @@ watch(spot, (now) => { if (now) last = now }, { immediate: true, flush: 'sync' }
 const backwards = computed(() => momentFrom(end.value, true) <= momentFrom(start.value, false))
 const follows = computed(() => (props.item && spot.value ? moving.consequence(props.item.id, spot.value, false) : undefined))
 const refused = computed(() => (props.item && spot.value ? props.refuse?.(props.item.id, spot.value) : undefined))
+/** A day that is not worked was put in: it begins on the next one, and that is said before it is saved. */
+const later = computed(() => (props.item && spot.value && !props.item.mark && props.item.days && spot.value.start !== momentFrom(start.value, false) ? words.dates({ ...props.item, ...spot.value }) : ''))
 const length = computed(() => (props.item && spot.value ? words.length({ ...props.item, ...spot.value }) : ''))
 const conflicts = computed(() => {
   if (!props.item || !spot.value) return []
@@ -154,7 +158,7 @@ async function tieAll(id: string): Promise<string | undefined> {
       <div class="ui-lanes-dates__follows" role="status">
         <p v-if="refused !== undefined" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
         <template v-else-if="follows">
-          <p v-if="length && !stays">{{ length }}</p>
+          <p v-if="length && !stays">{{ later && `${later}, ` }}{{ length }}</p>
           <p v-if="follows.pushed.length > 0">{{ words.follows(follows.pushed, lanes, item.id) }}</p>
           <p v-for="conflict in conflicts" :key="conflict.id + conflict.after" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes) }}</p>
           <p v-if="spare && conflicts.length === 0">{{ spare }}</p>
@@ -162,7 +166,8 @@ async function tieAll(id: string): Promise<string | undefined> {
       </div>
     </form>
     <template #actions>
-      <Button @click="$emit('close')">{{ t('ui.cancel') }}</Button>
+      <!-- What is on its way is not cancelled by closing this. -->
+      <Button :disabled="saving" @click="$emit('close')">{{ t('ui.cancel') }}</Button>
       <Button variant="primary" type="submit" form="ui-lanes-dates" :loading="saving">{{ t(ties.can() ? 'ui.save' : 'ui.lanesMove') }}</Button>
     </template>
   </Dialog>

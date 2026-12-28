@@ -62,7 +62,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar; `away` without a `label` is only ground |
+| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar, also over `fixed: false` on a bar; `away` without a `label` is only ground |
 | `label` | `string` | required | what it is, for a screen reader: "Plan of the release" |
 | `heading` | `string` | none | what the rows are, over their names: "Phase", "Machine" |
 | `scale` | `'hours' \| 'days' \| 'weeks' \| 'months' \| 'elapsed'` | `'days'` | what one looks at; `elapsed` counts from the start of a run |
@@ -72,7 +72,7 @@ Do not load:
 | `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out, from afar at each month |
 | `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
-| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; their texts are in `values` of a row; with a number from 0 to 1 in its `shares` a line under the figure says how much of the most it is. `of: 'spare'` is counted here instead: how far the row may still slip, "5 days", red below zero, also when what is `fixed` in it lacks days, and live while something is in the hand. A phone shows them in the table only |
+| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; their texts are in `values` of a row; with a number from 0 to 1 in its `shares` a line under the figure says how much of the most it is, and the most itself stands out. `of: 'spare'` is counted here instead: how far the row may still slip, "5 days", the least of all in it, red below zero, also when what is `fixed` in it lacks days, and live while something is in the hand. A phone shows them in the table only |
 | `selected` | `string` | none | the id of the bar or the row that is open beside it |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
@@ -130,7 +130,7 @@ make a day of the day before out of it.
 | Method | What |
 |--------|------|
 | `toNow()` | scrolls to this moment |
-| `goTo(id)` | scrolls to a bar and gives it the focus: from the card of a day to one of its orders |
+| `goTo(id)` | scrolls to a bar, in the table to its name, and gives it the focus: from the card of a day to one of its orders |
 
 ## Moving
 
@@ -143,16 +143,22 @@ make a day of the day before out of it.
 - What runs has begun: only its end moves, and it gives way to nothing. What has no end yet does not move.
 - A row that is `fixed`, or could not be read, takes nothing: it says why, and the keys and the dialog leave it out.
 - The bar goes from step to step in the row it is held over, and stands on a line of its own where it meets another;
-  its old place stays dashed. By hand it never leaves the time that is shown; the dialog reaches further.
+  its old place stays dashed. Let go of more than 48 px beside the rows it goes back. By hand it never leaves the
+  time that is shown; the dialog reaches further.
 - `move` answers with a promise: the bars stand at their new places until the answer, and then until `rows` have it,
   two seconds at most. A no puts them back with its reason, at the bar or, in the table, in its row.
+- A no to an earlier move while a later one is on its way puts back only what was not moved again, and stands at the
+  first of those.
+- What a move would overload beyond the time that is shown stands on the card: "Press, Mar 9: 12 of 8 h".
 - With Ctrl or Cmd held it moves alone and nothing gives way.
 - What waits, directly or through others, for something `fixed`, done or running has room to spare: a dotted
   line from its end to the last day it may have, and "5 working days to spare before Inspection" on its card. It
   counts what stands between them, and is only told to who can move.
 - `refuse` says no with a reason: "Door 3 is closed from 11:00 to 13:00." The reason stands at the bar while it
   is in the hand and after it went back. With `across` the rows that would say no at this time step back, up to 60 rows.
-- The dialog waits for the answer of `move` and `link` and stays open with the reason when it was no, what was put in still there.
+- The dialog waits for the answer of `move` and `link` and stays open with the reason when it was no, what was put in still there;
+  meanwhile it cannot be cancelled, because the move could not. A day off that was put in is the next working day,
+  and the dialog says so before it is saved.
 
 ## Links
 
@@ -192,7 +198,8 @@ there. What the person took back slides back: [undo](../../undo.md) and [submit]
 Each row is `[data-lane-row="<id>"]`, each bar `[data-lane-item="<id>"]` with a name that says all of it: "Pour
 the slab, Thu, Mar 4 to Fri, Mar 5, 2 working days, Planned, after Dig the pit, holds up Walls, 5 working days to
 spare before Inspection". A plan of one day says only times; its day is in the name of the head. Each bar has a
-menu "Actions for <bar>" with the moves by one step and "Set dates" or "Dates and links", the way without a drag. The table (button
+menu "Actions for <bar>" with the moves by one step and "Set dates" or "Dates and links", the way without a drag;
+bars with the same name add their row and their dates to it. The table (button
 "Show as a table") has the same rows as text and the same menus. Every step of a move and its outcome are said
 in an assertive live region.
 
@@ -209,6 +216,8 @@ in an assertive live region.
   and drag at 60 frames a second, and the wheel zooms them at 30 to 60 (measured on a busy laptop).
 - A name behind a small bar is part of the bar: pressed, dragged and pointed at like it. With room for only one of
   the two, what is wrong comes before the name and the name before "was Jan 18".
+- A row whose bars are all scrolled out of sight has an arrow at that edge with the date of the nearest one: "Apr 6".
+- A diamond that will not move has a core, also where there is no room for its lock.
 - A sum with too little room says what is too much, "+2.8 h", and with less only the sign.
 - A link leaves at the foot of a bar, so a name behind a bar ends 14 px before the next one that waits for something.
 - Names go over two lines, with a second line on the bars over one. Under 64 rem of window they take less room.

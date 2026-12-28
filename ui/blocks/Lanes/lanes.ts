@@ -171,8 +171,8 @@ export function linesOf(rows: readonly LaneRow[], folded: readonly string[], ite
   return lines
 }
 
-/** A part of it lies in the time that is shown; only then it is drawn. A mark at the very beginning is one of the day before. */
-export const isWithin = (item: Pick<Shown, 'start' | 'end' | 'early'>, { from, to }: { from: number; to: number }): boolean => (item.end > from || (item.early === true && item.end === from)) && item.start < to
+/** A part of it lies in the time that is shown; only then it is drawn. A mark for a day at the very beginning is one of the day before. */
+export const isWithin = (item: Pick<Shown, 'start' | 'end' | 'early' | 'days'>, { from, to }: { from: number; to: number }): boolean => (item.end > from || (item.start === from && item.end === from && (item.early === true || !item.days))) && item.start < to
 
 /** The range that holds everything, with a little room at both ends. */
 export function rangeOf(items: readonly Pick<Shown, 'start' | 'end'>[], now: number, room = 0.03): { from: number; to: number } {

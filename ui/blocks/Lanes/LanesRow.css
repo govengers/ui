@@ -159,6 +159,8 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__bar[data-mark] { justify-content: center; inline-size: var(--_track); margin-inline-start: calc(var(--_track) / -2); background: none; border-color: transparent; }
 .ui-lanes__bar[data-mark]::before { content: ""; inline-size: 0.75rem; block-size: 0.75rem; rotate: 45deg; background: var(--_ink); border-radius: 1px; box-shadow: 0 0 0 2px var(--ui-table-ground); }
 .ui-lanes__bar[data-mark]:is([data-state="planned"])::before { background: var(--ui-surface); outline: 2px solid var(--ui-ink); outline-offset: -2px; }
+/* One that will not move has a core: also where there is no room for its lock. */
+.ui-lanes__bar[data-mark][data-fixed][data-state="planned"]::before { background: linear-gradient(var(--ui-ink), var(--ui-ink)) center / 0.25rem 0.25rem no-repeat var(--ui-surface); }
 .ui-lanes__bar[data-mark][data-problem]::before { background: var(--ui-danger); }
 
 .ui-lanes__beside {
@@ -216,7 +218,10 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__more { display: grid; place-items: center; inline-size: var(--ui-space-6); block-size: var(--ui-space-6); padding: 0; background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-sm); color: var(--ui-ink-2); }
 .ui-lanes__menu:has([aria-expanded="true"]) { z-index: 3; }
 @media (hover: hover) { .ui-lanes__more:hover { background: var(--ui-surface-2); color: var(--ui-ink); } }
-@media (pointer: coarse) { .ui-lanes__more::after { content: ""; position: absolute; inset: calc((var(--ui-space-6) - var(--ui-touch-min)) / 2); } }
+@media (pointer: coarse) {
+  .ui-lanes__more::after { content: ""; position: absolute; inset: calc((var(--ui-space-6) - var(--ui-touch-min)) / 2); }
+  .ui-lanes[data-tall] .ui-lanes__menu[data-inside] .ui-lanes__more::after { inset: calc((1.125rem - var(--ui-touch-min)) / 2); }
+}
 
 /* Which rows would not take it now: what is left is where it can go. */
 .ui-lanes__row[data-closed] > :is(.ui-lanes__lane, .ui-lanes__name) > * { opacity: 0.32; }
@@ -266,9 +271,11 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 .ui-lanes__away { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at)); display: flex; align-items: center; inline-size: calc(var(--u) * var(--size)); padding-inline: var(--ui-space-2); overflow: hidden; background: color-mix(in srgb, var(--ui-ink) 8%, transparent); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
 .ui-lanes__waiting { position: absolute; inset-block: calc(var(--_pad) + var(--ui-space-1) / 2); inset-inline-start: calc(4% + 9% * var(--n)); inline-size: calc(18% + 4% * var(--n)); }
 .ui-lanes__error { position: sticky; inset-inline-start: calc(var(--_name) + var(--ui-space-3)); display: inline-flex; align-items: center; gap: var(--ui-space-2); block-size: 100%; margin-inline-start: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }
-.ui-lanes__beyond { position: sticky; z-index: 2; inset-inline-start: calc(var(--_name) + var(--ui-space-1)); display: inline-grid; align-items: center; block-size: 100%; }
-.ui-lanes__beyond[data-side="end"] { inset-inline-start: calc(var(--_name) + var(--_room) - var(--ui-space-8)); }
-.ui-lanes__beyond > button { display: grid; place-items: center; inline-size: var(--ui-space-6); block-size: var(--ui-space-6); padding: 0; background: var(--ui-table-ground); border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-muted); }
+/* Up to the edge, or a link on its way there peeps out behind it. */
+.ui-lanes__beyond { position: sticky; z-index: 2; inset-inline-start: var(--_name); display: inline-grid; align-items: center; block-size: 100%; }
+.ui-lanes__beyond[data-side="end"] { inset-inline-start: calc(var(--_name) + var(--_room) - 5rem); justify-items: end; inline-size: 5rem; }
+.ui-lanes__beyond > button { display: flex; align-items: center; gap: var(--ui-space-1); inline-size: max-content; min-inline-size: var(--ui-space-6); block-size: var(--ui-space-6); padding: 0; padding-inline: var(--ui-space-2) var(--ui-space-1); background: var(--ui-table-ground); border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
+.ui-lanes__beyond[data-side="end"] > button { padding-inline: var(--ui-space-1) var(--ui-space-2); }
 [dir="rtl"] .ui-lanes__beyond > button > :deep(svg) { scale: -1 1; }
 @media (hover: hover) { .ui-lanes__beyond > button:hover { background: var(--ui-surface-2); color: var(--ui-ink); } }
 
@@ -278,6 +285,7 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 .ui-lanes__value { position: relative; }
 .ui-lanes__value > i { position: absolute; inset-block-end: calc(50% - 0.9375rem); inset-inline: var(--ui-space-3); block-size: 0.1875rem; background: linear-gradient(var(--ui-muted), var(--ui-muted)) 0 0 / calc(var(--share) * 100%) 100% no-repeat; border-radius: var(--ui-radius-pill); }
 [dir="rtl"] .ui-lanes__value > i { background-position-x: 100%; }
+.ui-lanes__value[data-most] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .ui-lanes__value[data-wrong] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
 
 @media (max-width: 40rem) {

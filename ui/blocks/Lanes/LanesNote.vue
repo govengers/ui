@@ -18,6 +18,8 @@ const props = defineProps<{
   spare?: { text: string; before: string } | undefined
   /** Why the last move was not made. */
   refusal?: string | undefined
+  /** What the move would overload out of sight. */
+  strained?: readonly string[] | undefined
   anchor: () => Element | Box | null
   /** The row it is over, when that is another one. */
   rowLabel?: string | undefined
@@ -66,6 +68,7 @@ const length = computed(() => props.item && words.length(props.draft ? { ...prop
     <template v-else>
       <p v-if="draft && draft.pushed.length > 0" class="ui-lanes__note-line">{{ words.follows(draft.pushed, lanes, draft.id) }}</p>
       <p v-for="conflict in conflicts.slice(0, 3)" :key="`${conflict.id} ${conflict.after}`" class="ui-lanes__note-line" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes) }}</p>
+      <p v-for="text in draft ? strained : []" :key="text" class="ui-lanes__note-line" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ text }}</p>
       <p v-if="spare && !tie" class="ui-lanes__note-line">{{ spare.text }}</p>
     </template>
   </div>

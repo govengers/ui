@@ -25,6 +25,8 @@ export interface LanesContext {
   itemOf: (id: string) => Shown | undefined
   /** Its name; beside a thing of the same name (the steps of one order) the name of its row. */
   nameOf: (id: string, beside?: string) => string
+  /** Its name for a menu; where others are called the same also its row and its dates. */
+  calledFor: (shown: Shown) => string
   /** What waits for it. */
   waiting: ComputedRef<ReadonlyMap<string, readonly string[]>>
   /** Of each that begins too early, the worst first. */

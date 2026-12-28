@@ -1,7 +1,7 @@
 // Lanes by hand: what a mouse and a finger do across the rows, the links, the way to the table and back, and
 // what stays on the page while it is read again. The rows get boxes by hand: jsdom draws nothing.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { isOwn, own } from '../../changed'
 import type { LaneLink, LaneMove, LaneRow } from './lanes'
@@ -129,6 +129,30 @@ describe('what may not be', () => {
     await settle(1)
     expect([...root.querySelectorAll('select option')].map((option) => option.textContent!.trim()).filter(Boolean)).toEqual(['Pour', 'Check'])
   })
+  test('what is fixed for a whole row is fixed for a bar that says it is not', async () => {
+    const moves: LaneMove[] = []
+    const { bar } = show({ move: (move: LaneMove) => { moves.push(move) }, rows: plan().map((row) => (row.id === 'pour' ? { ...row, fixed: 'Paid.', bars: [{ ...row.bars[0]!, fixed: false }] } : row)) })
+    bar('slab').focus()
+    for (const name of [' ', 'ArrowRight', ' ']) { key(bar('slab'), name); await settle(1) }
+    expect(moves).toEqual([])
+  })
+  test('let go of far beside the rows it goes back, and nobody is asked', async () => {
+    const moves: LaneMove[] = []
+    const { bar, root } = show({ across: true, move: (move: LaneMove) => { moves.push(move) } })
+    const scroller = root.querySelector('.ui-lanes__row')!.closest<HTMLElement>('.ui-lanes__box, [role="treegrid"]')!
+    scroller.getBoundingClientRect = () => ({ left: 0, right: 800, top: 0, bottom: 160, width: 800, height: 160, x: 0, y: 0, toJSON: () => null })
+    await point(bar('slab'), 'pointerdown', 100, 20)
+    await point(window, 'pointermove', 100, 30)
+    await point(window, 'pointermove', 900, 140)
+    await point(window, 'pointerup', 900, 140)
+    expect(moves).toEqual([])
+    await settle(1)
+    await point(bar('slab'), 'pointerdown', 100, 20)
+    await point(window, 'pointermove', 100, 30)
+    await point(window, 'pointermove', 840, 140)
+    await point(window, 'pointerup', 840, 140)
+    expect(moves.map((move) => move.shifts[0].row)).toEqual(['roof'])
+  })
   test('by the keys it never leaves the time that is shown', async () => {
     const { bar } = show({ move: () => undefined, links: 'near' })
     bar('slab').focus()
@@ -165,6 +189,22 @@ describe('two things at once', () => {
     key(bar('wall'), 'Escape')
     await settle(1)
     expect(bar('visit').hasAttribute('data-problem')).toBe(false)
+  })
+  test('what a move overloads beyond the time that is shown is said on the card', async () => {
+    const rows: LaneRow[] = [{ id: 'press', label: 'Press', capacity: 8, bars: [
+      { id: 'a', label: 'Order 1', start: '2027-03-05', end: '2027-03-05', load: 6 },
+      { id: 'b', label: 'Order 2', start: '2027-03-08', end: '2027-03-08', load: 6, after: ['a'] },
+      { id: 'c', label: 'Order 3', start: '2027-03-09', end: '2027-03-09', load: 6 },
+    ] }]
+    const { bar, card } = show({ rows, to: '2027-03-05', move: () => undefined })
+    bar('a').focus()
+    key(bar('a'), ' ')
+    await settle(1)
+    expect(card()).not.toContain('of 8')
+    // To the Monday is out of sight, so the end alone goes there: the second order gives way onto the third.
+    key(bar('a'), 'ArrowRight', { shiftKey: true })
+    await settle(1)
+    expect(card()).toContain('Press, Mar 9: 12 of 8')
   })
   test('while the dates are open the bar goes away, and the dialog with it', async () => {
     const { bar, root, props } = show({ move: () => undefined })
@@ -238,6 +278,65 @@ describe('two things at once', () => {
     answers[1]!.resolve()
     await settle(2)
     expect(root.querySelector('#ui-lanes-dates')).toBeNull()
+  })
+  test('what was picked to wait for and is gone when the dates are saved is not tied', async () => {
+    const links: LaneLink[] = []
+    const permit: LaneRow = { id: 'paper', label: 'Paper', bars: [{ id: 'permit', label: 'Permit', start: '2027-03-01', end: '2027-03-02' }] }
+    const { bar, root, props } = show({ rows: [...plan(), permit], move: () => undefined, link: (link: LaneLink) => { links.push(link) } })
+    bar('wall').focus()
+    key(bar('wall'), 'd')
+    await settle(1)
+    const input = root.querySelector<HTMLInputElement>('input[name="after"]')!
+    input.focus()
+    input.value = 'Permit'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    key(input, 'Enter')
+    await settle(1)
+    expect(root.querySelector('.ui-lanes-dates li[data-value="permit"]')).not.toBeNull()
+    props['rows'] = plan()
+    await settle(1)
+    root.querySelector('#ui-lanes-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(1)
+    expect(links).toEqual([])
+  })
+  test('while it is on its way the dialog is not cancelled; a day off that was put in is said as the day it becomes', async () => {
+    let done = (): void => undefined
+    const { bar, root } = show({ move: () => new Promise<void>((resolve) => { done = resolve }) })
+    bar('wall').focus()
+    key(bar('wall'), 'd')
+    await settle(1)
+    const start = root.querySelector<HTMLInputElement>('input[name="start"]')!
+    start.value = '2027-03-13'
+    start.dispatchEvent(new Event('input', { bubbles: true }))
+    key(start, 'Enter')
+    await settle(1)
+    expect(root.querySelector('.ui-lanes-dates__follows')!.textContent).toContain('Mon, Mar 15')
+    const cancel = () => [...root.querySelectorAll('dialog button')].find((button) => button.textContent!.trim() === 'Cancel') as HTMLButtonElement
+    expect(cancel().disabled).toBe(false)
+    root.querySelector('#ui-lanes-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(1)
+    expect(cancel().disabled).toBe(true)
+    done()
+    await settle(2)
+    expect(root.querySelector('#ui-lanes-dates')).toBeNull()
+  })
+  test('a mark for the beginning of a day has that day in the dialog, and keeps it', async () => {
+    const moves: LaneMove[] = []
+    const rows: LaneRow[] = [{ id: 'in', label: 'Deliveries', bars: [{ id: 'truck', label: 'Castors', at: '2027-03-10', early: true }] }]
+    const { bar, root } = show({ rows, move: (move: LaneMove) => { moves.push(move) } })
+    bar('truck').focus()
+    key(bar('truck'), 'd')
+    await settle(1)
+    const start = root.querySelector<HTMLInputElement>('input[name="start"]')!
+    expect(start.value).toContain('10')
+    start.value = '2027-03-11'
+    start.dispatchEvent(new Event('input', { bubbles: true }))
+    key(start, 'Enter')
+    await settle(1)
+    root.querySelector('#ui-lanes-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(1)
+    expect(moves.map((move) => move.shifts[0].start)).toEqual(['2027-03-11'])
   })
   test('when a link is not saved the dialog stays with what was put in, and nothing is moved', async () => {
     const moves: LaneMove[] = []
@@ -344,6 +443,19 @@ describe('room to spare', () => {
     const value = row('check').querySelector<HTMLElement>('.ui-lanes__value')!
     expect([value.textContent!.startsWith('-'), value.dataset['wrong']]).toEqual([true, 'true'])
   })
+  test('a row says the least of all in it: what is booked lacks days there, however far the rest may slip', () => {
+    const { row } = show({
+      rows: [
+        { id: 'all', label: 'All', bars: [] },
+        ...plan().map((each) => ({ ...each, parent: 'all' })),
+        { id: 'old', label: 'Frame', parent: 'all', bars: [{ id: 'frame', label: 'Frame', start: '2027-03-01', end: '2027-03-10', state: 'done' }] },
+        { id: 'late', label: 'Late', parent: 'all', bars: [{ id: 'hand', label: 'Handover', at: '2027-03-08', after: ['frame'], fixed: true }] },
+      ],
+      folded: ['all'], columns: [{ key: 'spare', label: 'To spare', of: 'spare' }],
+    })
+    const value = row('all').querySelector<HTMLElement>('.ui-lanes__value')!
+    expect([value.textContent, value.dataset['wrong']]).toEqual(['-2 days', 'true'])
+  })
   test('a column says it for every row, and with what is in the hand: a longer bar leaves the ones before it less', async () => {
     const { bar, row } = show({ move: () => undefined, columns: [{ key: 'spare', label: 'To spare', of: 'spare' }] })
     const said = (id: string): string => row(id).querySelector('.ui-lanes__value')!.textContent!
@@ -424,6 +536,19 @@ describe('what stays', () => {
     swap().click()
     await settle(1)
     expect([!!root.querySelector('table'), document.activeElement === swap()]).toEqual([false, true])
+  })
+  test('from outside one gets to a bar in the table, too', async () => {
+    const grid = ref<InstanceType<typeof Lanes>>()
+    view = mount(Lanes, () => ({ rows: plan(), label: 'Plan', view: 'table', ref: grid }))
+    grid.value!.goTo('wall')
+    await settle(1)
+    expect((document.activeElement as HTMLElement).dataset['laneItem']).toBe('wall')
+  })
+  test('the menus of bars with one name say which one it is', async () => {
+    const steps: LaneRow[] = ['Cut', 'Weld'].map((label, at) => ({ id: label, label, bars: [{ id: label, label: 'WO-4419', start: `2027-03-0${at + 1}`, end: `2027-03-0${at + 1}` }] }))
+    const { root } = show({ rows: [...steps, plan()[0]!], view: 'table', move: () => undefined })
+    const names = [...root.querySelectorAll('[data-lane-menu] button[aria-label]')].map((button) => button.getAttribute('aria-label'))
+    expect(names).toEqual(['Actions for WO-4419, Cut, Mon, Mar 1', 'Actions for WO-4419, Weld, Tue, Mar 2', 'Actions for Pour the slab'])
   })
   test('while it is read again the bars are there; the table waits too, and scrolls in the height it was given', async () => {
     const { root, props } = show({ loading: true, view: 'table', height: '20rem' })
