@@ -75,6 +75,21 @@ describe('what waits', () => {
     expect(chosen(root)).toBe('work:FW-212')
   })
 
+  test('does not take the second half of a double click for the next answer', async () => {
+    const { root, engine } = await open()
+    const click = async (label: string): Promise<void> => {
+      act(root, label).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      await settle(10)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 420))
+    await click('Approve')
+    await click('Accept the dates')
+    expect(engine.store.tables.proposals[0]!.answer).toBeUndefined()
+    await new Promise((resolve) => setTimeout(resolve, 420))
+    await click('Accept the dates')
+    expect(engine.store.tables.proposals[0]!.answer).toBeDefined()
+  })
+
   test('comes back with Undo, with the words that were typed', async () => {
     const { root, engine } = await open()
     const before = structuredClone(engine.store.tables.issues)

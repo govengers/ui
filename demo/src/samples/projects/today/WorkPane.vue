@@ -14,6 +14,7 @@ import { useDirectory } from '../directory'
 import IssueFacts from '../parts/IssueFacts.vue'
 import IssueHistory from '../parts/IssueHistory.vue'
 import IssueText from '../parts/IssueText.vue'
+import { useSteady } from '../parts/steady'
 import { nextStep } from '../parts/step'
 import type { IssueRecord } from '../server/reads'
 import { useWords } from '../words'
@@ -30,7 +31,8 @@ const step = computed(() => {
   const next = assignee !== me.value?.id || blocked ? undefined : nextStep(props.record.issue, me.value?.id)
   return next && { label: t(`projects.issue.${next.word}`), to: next.to }
 })
-const run = (): void => { if (step.value) void updateIssue(props.record.issue, { status: step.value.to }) }
+const steady = useSteady(() => step.value?.to)
+const run = (): void => { if (step.value && steady()) void updateIssue(props.record.issue, { status: step.value.to }) }
 useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+enter', label: step.value.label, run, inFields: true }] : []))
 </script>
 

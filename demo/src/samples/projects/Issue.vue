@@ -28,6 +28,7 @@ import Mark from './Mark.vue'
 import IssueFacts from './parts/IssueFacts.vue'
 import IssueHistory from './parts/IssueHistory.vue'
 import IssueText from './parts/IssueText.vue'
+import { useSteady } from './parts/steady'
 import { nextStep } from './parts/step'
 import { useRoom } from './room'
 import { openQuestion } from './rules/today'
@@ -62,8 +63,9 @@ const late = computed(() => {
 })
 
 const step = computed(() => (issue.value ? nextStep(issue.value, me.value?.id) : undefined))
+const steady = useSteady(() => step.value?.word)
 async function go(): Promise<void> {
-  if (!issue.value || !step.value) return
+  if (!issue.value || !step.value || !steady()) return
   const answer = step.value.action === 'approveReview' ? await approveReview(issue.value, word.value.trim()) : await updateIssue(issue.value, { status: step.value.to })
   if (answer !== undefined && step.value?.action === 'approveReview') word.value = ''
 }

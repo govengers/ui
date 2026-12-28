@@ -11,6 +11,7 @@ import Kbd from '../../../../../ui/Kbd/Kbd.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
+import { useSteady } from '../parts/steady'
 
 export interface Choice {
   /** The call it sends. */
@@ -33,8 +34,9 @@ const { submit, busy, error } = useSubmit(async () => {
   await chosen.value!.run((word.value ?? '').trim())
 })
 
+const steady = useSteady(() => props.first.label)
 async function answer(choice: Choice): Promise<void> {
-  if (busy.value) return
+  if (busy.value || !steady()) return
   chosen.value = choice
   missing.value = choice.missing !== undefined && (word.value ?? '').trim() === '' ? choice.missing : ''
   if (missing.value !== '') return field.value?.focus()
