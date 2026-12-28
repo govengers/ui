@@ -1,7 +1,7 @@
 // Writes the project's DESIGN.md from the template's sections, filled with what the blend decided,
 // and the plan that builds it with this collection.
 import type { Look } from '../../demo/src/looks'
-import { contrast } from '../contrast'
+import { contrast } from '../contrast-core'
 import type { Brand } from './brand'
 import { parseHex } from './oklch'
 import type { Match } from './look'

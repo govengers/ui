@@ -1,7 +1,7 @@
 // The blend: the closest look gives the structure (how light each ground is, how far text stands
 // off, which parts are dark), the brand gives hue, marks, type and shape. Every pair of contrast.ts
 // is then measured and repaired, so a derived preset passes the same gate as a shipped one.
-import { contrast, pairs, readTokens, resolve } from '../contrast'
+import { contrast, pairs, readTokens, resolve } from '../contrast-core'
 import type { Brand, Face } from './brand'
 import { hexToOklch, hueDistance, oklchToHex, parseHex, toHex, type Oklch } from './oklch'
 

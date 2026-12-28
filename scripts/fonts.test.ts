@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { looks } from '../demo/src/looks'
-import { readTokens } from './contrast'
+import { readTokens } from './contrast-core'
 
 const ui = join(import.meta.dir, '..', 'ui')
 const read = (...path: string[]): string => readFileSync(join(ui, ...path), 'utf8')

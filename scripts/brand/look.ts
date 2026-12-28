@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { looks } from '../../demo/src/looks'
-import { readTokens, resolve } from '../contrast'
+import { readTokens, resolve } from '../contrast-core'
 import type { Brand, Face } from './brand'
 import { hexToOklch, toHex } from './oklch'
 
