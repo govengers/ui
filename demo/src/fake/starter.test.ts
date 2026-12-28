@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from 'bun:test'
 import { createLivePair, type ListResponse } from '../api/runtime'
-import { calls, cancelJob, getCustomerFacets, getCustomers, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSettings, live, updateCustomer, type Customer, type Order } from './api'
+import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSettings, live, updateCustomer, type Customer, type Order } from './api'
 import { createClock } from './clock'
 import { createFakeEngine } from './engine'
 import { company, left, newcomers, onHold, regulars } from './people'
@@ -100,6 +100,38 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     expect(sum(ofRegulars, (customer) => customer.revenue)).toBeGreaterThan(sum(everyCustomer, (customer) => customer.revenue) / 2)
   })
 
+  test('what one customer owes and brought in is what their own orders say', async () => {
+    const everyOrder = await orders()
+    for (const customer of await customers()) {
+      const own = everyOrder.filter((order) => order.customerId === customer.id)
+      const open = own.filter((order) => order.status === 'open')
+      expect([customer.name, customer.waiting, customer.late]).toEqual([customer.name, sum(open, (order) => order.total), open.some((order) => order.late)])
+      expect(customer.activeAt).toBe(customer.lastOrderAt ?? customer.createdAt)
+      const figures = await client.read(live.customerFigures, { id: customer.id })
+      expect(figures).toMatchObject({ revenue: customer.revenue, waiting: customer.waiting, waitingOrders: open.length })
+      expect(figures.lateDays > 0).toBe(customer.late)
+      expect(figures.months).toHaveLength(13)
+      expect(sum(figures.months, (month) => month.revenue)).toBe(customer.revenue)
+      expect(figures.recent + figures.before).toBeLessThanOrEqual(customer.revenue + 0.01)
+    }
+  })
+
+  test('a history starts with the day the customer was added and holds what every order went through', async () => {
+    const [everyOrder, iso] = [await orders(), new Date(now).toISOString()]
+    for (const customer of await customers()) {
+      const { items, total } = await client.read(live.customerHistory, { id: customer.id, limit: '500' })
+      const own = everyOrder.filter((order) => order.customerId === customer.id)
+      expect(items).toHaveLength(total)
+      expect(items.every(({ at }) => at <= iso)).toBe(true)
+      expect(items.map(({ at }) => at)).toEqual(items.map(({ at }) => at).sort().reverse())
+      expect(items.at(-1)).toMatchObject({ kind: 'added', at: customer.createdAt })
+      expect(items.filter(({ kind }) => kind === 'placed')).toHaveLength(own.length)
+      expect(items.filter(({ kind }) => kind === 'paid')).toHaveLength(own.filter(({ paidAt }) => paidAt !== null).length)
+      expect(items.some(({ changes }) => changes.some(({ field, to }) => field === 'status' && to === customer.status))).toBe(customer.status !== 'active')
+    }
+    expect((await client.read(live.customerHistory, { id: 'cus-001', limit: '3' })).items).toHaveLength(3)
+  })
+
   test('the facet counts of the list are its rows, and the company and the signed-in person are one', async () => {
     const facets = await getCustomerFacets(client)
     expect(facets.status.reduce((count, facet) => count + facet.count, 0)).toBe((await getCustomers(client, { limit: 1 })).total)
@@ -132,6 +164,35 @@ test('what waits for a person is settled by what is done to the record, not by r
   expect(open().map(({ route }) => route)).toEqual([`/orders/${ship}`])
   await client.call(calls.shipOrders, {}, { ids: [ship!] })
   expect(open()).toEqual([])
+  pair.end()
+})
+
+test('a change and a note stay in the history, a status with its reason, and an undo takes the line back', async () => {
+  const { pair, client } = world('2027-01-14T09:40')
+  const newest = async () => (await client.read(live.customerHistory, { id: 'cus-006', limit: '1' })).items[0]
+  await updateCustomer(client, { id: 'cus-006' }, { city: 'Bremen' })
+  expect(await newest()).toMatchObject({ kind: 'changed', by: 'Ada Winterfeld', changes: [{ field: 'city', from: 'Hamburg', to: 'Bremen' }], text: '' })
+  const { undo: token } = await updateCustomer(client, { id: 'cus-006' }, { status: 'onHold', note: 'The transfer came back.' })
+  expect(await newest()).toMatchObject({ changes: [{ field: 'status', from: 'active', to: 'onHold' }], text: 'The transfer came back.' })
+  await client.call(calls.undo, {}, { undo: token })
+  expect(await newest()).toMatchObject({ changes: [{ field: 'city', from: 'Hamburg', to: 'Bremen' }] })
+  expect((await getCustomersItem(client, { id: 'cus-006' })).status).toBe('active')
+  await client.call(calls.addCustomerNote, { id: 'cus-006' }, { text: ' Called back. ' })
+  expect(await newest()).toMatchObject({ kind: 'noted', text: 'Called back.', order: null })
+  const [late] = (await getOrders(client, { filter: { where: { and: [{ field: 'customerId', op: 'eq', value: 'cus-006' }, { field: 'late', op: 'eq', value: true }] } } })).items
+  await client.call(calls.payOrders, {}, { ids: [late!.id] })
+  expect(await client.read(live.customerFigures, { id: 'cus-006' })).toMatchObject({ lateDays: 0 })
+  expect(await newest()).toMatchObject({ kind: 'paid', by: null, order: { id: late!.id, number: late!.number, total: late!.total } })
+  await deleteCustomer(client, { id: 'cus-006' })
+  expect(client.read(live.customerHistory, { id: 'cus-006' })).rejects.toThrow()
+  pair.end()
+})
+
+test('the price list names an article once, with its price', async () => {
+  const { pair, client } = world('2027-01-14T09:40')
+  const list = await client.read(live.articles, {})
+  expect(new Set(list.map(({ article }) => article)).size).toBe(list.length)
+  expect(list.find(({ article }) => article === 'ES-1000')).toEqual({ article: 'ES-1000', name: 'Espresso Nero, 1 kg', price: 19.4, vat: 7 })
   pair.end()
 })
 

@@ -7,7 +7,8 @@ import { format, startOfDay, startOfMonth, subDays, subMonths } from 'date-fns'
 import { uuidv7 } from '../api/runtime'
 import { storedWrites } from './agent'
 import { reads as apiReads, calls as apiCalls, downloads as apiDownloads, uploads as apiUploads } from './api'
-import type { ApiKey, Customer, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, Settings, Shown, Tables, Task } from './data'
+import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task } from './data'
+import { changesOf, figuresOf, historyOf } from './customers'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
 import { anything, count, email, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, time } from './rules'
@@ -33,14 +34,21 @@ const vatOf = (order: Pick<OrderRow, 'lines'>): number => [7, 19].reduce((sum, r
 const earned = (status: OrderStatus): boolean => status === 'paid' || status === 'shipped'
 
 function showCustomer(context: Context): (row: CustomerRow) => Customer {
-  const sums = new Map<string, { cents: number; last: string | null }>()
+  const none = { cents: 0, waiting: 0, late: false, last: null }
+  const sums = new Map<string, { cents: number; waiting: number; late: boolean; last: string | null }>()
+  const now = context.now()
   for (const order of context.tables.orders) {
-    const sum = sums.get(order.customerId) ?? { cents: 0, last: null }
+    const sum = sums.get(order.customerId) ?? { ...none }
     if (earned(order.status)) sum.cents += cents(totalOf(order))
+    if (order.status === 'open') sum.waiting += cents(totalOf(order))
+    if (order.status === 'open' && order.dueAt !== null && order.dueAt < now) sum.late = true
     if (order.status !== 'draft' && order.status !== 'cancelled' && (sum.last === null || order.createdAt > sum.last)) sum.last = order.createdAt
     sums.set(order.customerId, sum)
   }
-  return (row) => ({ ...row, revenue: (sums.get(row.id)?.cents ?? 0) / 100, lastOrderAt: sums.get(row.id)?.last ?? null })
+  return (row) => {
+    const { cents: revenue, waiting, late, last } = sums.get(row.id) ?? none
+    return { ...row, revenue: revenue / 100, waiting: waiting / 100, late, lastOrderAt: last, activeAt: last ?? row.createdAt }
+  }
 }
 
 function showOrder(context: Context): (row: OrderRow) => Order {
@@ -74,6 +82,11 @@ function newOrder(context: Context, customer: CustomerRow, lines: OrderRow['line
     id: context.id(), customerId: customer.id, number: `SO-${last + 1}`, status, lines, createdAt: context.now(),
     dueAt: status === 'open' ? new Date(context.clock.now() + paymentDays * day).toISOString() : null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
   }
+}
+
+/** A line in the customer's history, by whoever is signed in. */
+function note(context: Context, customerId: string, kind: CustomerNoteRow['kind'], given: Partial<Pick<CustomerNoteRow, 'changes' | 'text'>> = {}): void {
+  context.insert('customerNotes', { id: context.id(), customerId, at: context.now(), by: context.user, kind, changes: [], text: '', ...given })
 }
 
 /** Moves orders one step on: all of them or, when one is not at that step any more, none. */
@@ -143,18 +156,23 @@ const calls = {
     run(context, _, { id = context.id(), ...body }) {
       if (context.tables.customers.some((customer) => customer.id === id)) throw new Refusal('conflict')
       if (body.owner !== undefined) context.get('users', body.owner)
-      return showCustomer(context)(context.insert('customers', {
+      const row = context.insert('customers', {
         contact: '', street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', createdAt: context.now(), owner: context.user, ...body, id,
-      }))
+      })
+      note(context, id, 'added')
+      return showCustomer(context)(row)
     },
   }),
   updateCustomer: call({
     body: partial(customerRules),
     run(context, { id }: { id: string }, body) {
-      const { status } = context.get('customers', id)
-      const updated = context.update('customers', id, body as Partial<CustomerRow>)
-      if (updated === undefined) throw new Refusal('not_found')
-      if (status === 'onHold' && updated.status !== status) settle(context, `/customers/${id}`)
+      const before = context.get('customers', id)
+      const updated = context.update('customers', id, body as Partial<CustomerRow>)!
+      const changes = changesOf(before, updated)
+      // A new status comes with its reason: that is what was said, not one more field that changed.
+      const why = changes.some(({ field }) => field === 'status') ? changes.find(({ field }) => field === 'note')?.to : undefined
+      if (changes.length > 0) note(context, id, 'changed', why ? { changes: changes.filter(({ field }) => field !== 'note'), text: why } : { changes })
+      if (before.status === 'onHold' && updated.status !== before.status) settle(context, `/customers/${id}`)
       return showCustomer(context)(updated)
     },
   }),
@@ -162,6 +180,14 @@ const calls = {
     run(context, { id }: { id: string }) {
       if (!context.remove('customers', id)) throw new Refusal('not_found')
       for (const order of context.tables.orders.filter((candidate) => candidate.customerId === id)) context.remove('orders', order.id)
+      for (const each of context.tables.customerNotes.filter((candidate) => candidate.customerId === id)) context.remove('customerNotes', each.id)
+    },
+  }),
+  addCustomerNote: call({
+    body: { text: nonEmpty },
+    run(context, { id }: { id: string }, { text: said }) {
+      context.get('customers', id)
+      note(context, id, 'noted', { text: said.trim() })
     },
   }),
   createOrder: call({
@@ -323,7 +349,7 @@ export const starter = define({
     customers: {
       fields: {
         name: { type: 'string', search: true }, email: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: { type: 'string', search: true }, country: 'string',
-        status: { type: 'enum', enum: customerStatuses }, tags: 'stringArray', revenue: 'float', lastOrderAt: 'time', createdAt: 'time', owner: 'string',
+        status: { type: 'enum', enum: customerStatuses }, tags: 'stringArray', revenue: 'float', waiting: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time', owner: 'string',
       },
       sort: ['name'],
       show: showCustomer,
@@ -392,6 +418,9 @@ export const starter = define({
       const keyOf = (moment: Date): string => format(moment, 'yyyy-MM')
       return tally(context.tables.orders, Array.from({ length: 13 }, (_, index) => keyOf(subMonths(month, 12 - index))), keyOf).map(({ key, ...sums }) => ({ month: key, ...sums }))
     }),
+    customerFigures: read((context, { id }: { id: string }) => figuresOf(context, id)),
+    customerHistory: read((context, { id, limit }: { id: string; limit?: string }) => historyOf(context, id, Number(limit) || 50)),
+    articles: read((): PriceListItem[] => Object.values(articles).map(([article, name, price, vat]) => ({ article, name, price, vat }))),
     ordersWaiting: read((context): OrdersWaiting => {
       const open = context.rows('orders').filter((order) => order.status === 'open')
       const sum = (orders: readonly Order[]): number => orders.reduce((total, order) => total + cents(order.total), 0) / 100

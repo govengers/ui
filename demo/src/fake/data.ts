@@ -43,6 +43,68 @@ export interface Customer extends CustomerRow {
   revenue: number
   /** The newest order that was neither a draft nor cancelled. */
   lastOrderAt: string | null
+  /** The last order, or the day they signed up while there is none: whom one had to do with last. */
+  activeAt: string
+  /** What the open orders add up to, net of VAT. */
+  waiting: number
+  /** One of them is past its due date. */
+  late: boolean
+}
+
+/** Something about a customer that is not in their orders: who added, changed or noted what. */
+export interface CustomerNoteRow {
+  id: string
+  customerId: string
+  at: string
+  /** The id of the user who did it. */
+  by: string
+  kind: 'added' | 'changed' | 'noted'
+  changes: CustomerChange[]
+  /** What was noted, or why it was changed. */
+  text: string
+}
+
+export interface CustomerChange {
+  field: string
+  from: string
+  to: string
+}
+
+/** One entry of a customer's history (`customerHistory`): the notes, and what became of the orders. */
+export interface CustomerEvent {
+  id: string
+  at: string
+  /** The name of the user who did it; null for what came by itself, like a payment. */
+  by: string | null
+  kind: CustomerNoteRow['kind'] | 'placed' | 'paid' | 'shipped' | 'cancelled'
+  order: { id: string; number: string; total: number } | null
+  changes: CustomerChange[]
+  text: string
+}
+
+/** What a customer's record leads with (`customerFigures`). */
+export interface CustomerFigures {
+  /** Every paid and shipped order, as in the list. */
+  revenue: number
+  /** Those of the last 90 days, and of the 90 days before them. */
+  recent: number
+  before: number
+  /** The open orders, how many there are, and how many days the one that waits longest is past its due date. */
+  waiting: number
+  waitingOrders: number
+  lateDays: number
+  /** The twelve whole months before this one, then this one so far. */
+  months: OrdersMonth[]
+}
+
+/** One line of the price list (`articles`). */
+export interface PriceListItem {
+  article: string
+  name: string
+  /** Net, in EUR. */
+  price: number
+  /** The rate inside Germany, in percent. */
+  vat: number
 }
 
 /** One line of an order; quantity times price is its amount. */
@@ -240,6 +302,7 @@ export interface OrdersWaiting {
 /** Every table of the fake database; settings is a table of one row so the store edits it like any other. */
 export interface Tables {
   customers: CustomerRow[]
+  customerNotes: CustomerNoteRow[]
   orders: OrderRow[]
   users: User[]
   jobs: Job[]

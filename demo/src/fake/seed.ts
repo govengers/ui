@@ -6,6 +6,7 @@
 import { addDays, isWeekend, startOfMonth, subMonths } from 'date-fns'
 import type { ApiKey, CustomerRow, FileItem, Job, Message, Notification, OrderLine, OrderRow, Settings, Tables, Task, TaskStatus, User } from './data'
 import { dayOf } from '../../../ui/dates'
+import { seedNotes } from './customers'
 import { articles, company, left, locals, newcomers, occasionals, onHold, people, regulars, type Article, type Client } from './people'
 
 /** Days until an order is due. */
@@ -128,11 +129,11 @@ export function seedTables({ now, random }: { now: number; random: () => number 
     return shipped > now ? { ...order, status: 'paid', paidAt: iso(paid) } : { ...order, status: 'shipped', paidAt: iso(paid), shippedAt: iso(shipped) }
   })
 
-  return { customers, orders, users, ...everythingElse(now, customers, orders, users) }
+  return { customers, orders, users, customerNotes: seedNotes(customers, orders, users, now), ...everythingElse(now, customers, orders, users) }
 }
 
 /** One table for each block that needs another kind of row. */
-function everythingElse(now: number, customers: readonly CustomerRow[], orders: readonly OrderRow[], users: readonly User[]): Omit<Tables, 'customers' | 'orders' | 'users'> {
+function everythingElse(now: number, customers: readonly CustomerRow[], orders: readonly OrderRow[], users: readonly User[]): Omit<Tables, 'customers' | 'customerNotes' | 'orders' | 'users'> {
   const at = (daysAgo: number): string => new Date(now - daysAgo * day).toISOString()
   const job = (patch: Partial<Job> & Pick<Job, 'id' | 'kind' | 'status' | 'createdAt'>): Job => ({
     queue: 'default', attempt: 1, maximumAttempts: 10, progress: null, progressMessage: '', result: null,
