@@ -56,6 +56,8 @@ onBeforeUnmount(() => {
 function go(column: string, event: MouseEvent): void {
   chosen.value = column
   emit('go', column, event.detail === 0)
+  // In sight already, nothing scrolls.
+  look()
 }
 // Its name stays in sight, too, without moving the page.
 watch(inSight, () => nextTick(() => {
