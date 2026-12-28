@@ -3,13 +3,14 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
+import { toasts } from '../../../../ui/Toast/toast'
 import { invoiceTotals } from './rules/posting'
 import { books } from './state/books'
 import { openOf } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
 const rows = (root: ParentNode): string[] => all(root, 'main tbody tr').map(words)
-const tabs = (root: ParentNode): string[] => all(root, 'main .ui-page-header [role="tab"]').map(words)
+const tabs = (root: ParentNode): string[] => all(root, 'main [role="tab"]').map(words)
 const count = (root: ParentNode): string => words(root.querySelector('nav a[href="/invoices"]')).replace(/\D/g, '')
 const drawer = (): HTMLElement => document.querySelector<HTMLElement>('.ui-detail-drawer__panel')!
 const dialog = (name: string): HTMLElement => all(document, 'dialog').find((each) => words(each.querySelector('h2')) === name)!
@@ -17,7 +18,9 @@ const dialog = (name: string): HTMLElement => all(document, 'dialog').find((each
 describe('the list', () => {
   test('opens on what is overdue, the oldest first, and every tab counts what it shows', async () => {
     const { root } = await open('/invoices')
-    expect(words(root.querySelector('.ui-page-header'))).toContain('22,707.85 open, 3,518.60 of it overdue')
+    expect(words(root.querySelector('main .ui-figure'))).toContain('Overdue3,518.60')
+    expect(words(root.querySelector('main .ui-figure'))).toContain('of 22,707.85 open')
+    expect(words(root.querySelector('main tfoot'))).toContain('3,518.60')
     expect(tabs(root)).toEqual(['Overdue 5', 'Open 14', 'Draft 1', 'Paid 8', 'All 23'])
     expect(rows(root)).toHaveLength(5)
     expect(rows(root)[0]).toContain('Café ZwiebackRE-2026-016918.09.202667 days late2nd, 10.11.318.92')
@@ -94,6 +97,28 @@ describe('reminders', () => {
   })
 })
 
+describe('letters that are due', () => {
+  test('more than a week late and none in two weeks: one press asks for exactly those', async () => {
+    const { root } = await open('/invoices')
+    expect(words(root.querySelector('main .due'))).toContain('3 customers are more than a week late')
+    await press(button(root.querySelector('main .due')!, 'Send 3 reminders'))
+    const letters = dialog('Send 3 reminders')
+    expect(all(letters, 'option').map(words)).toEqual(['Café Zwieback, reminder 3', 'Kammerorchester Holtenau e.V., reminder 2', 'Tischlerei Grothe, reminder 1'])
+    await press(button(letters, 'Send 3 letters'))
+    expect(root.querySelector('main .due')).toBeNull()
+    expect(books.invoices['RE-2026-0190']?.reminders).toBeUndefined()
+  })
+})
+
+describe('a draft in the list', () => {
+  test('is opened to go on writing, and its page leads back to this tab', async () => {
+    const { root, router } = await open('/invoices?tab=draft')
+    await press(root.querySelector<HTMLElement>('main tbody tr'))
+    expect(router.currentRoute.value.fullPath).toBe('/invoices/draft-1')
+    expect(root.querySelector('.ui-breadcrumb__level')?.getAttribute('href')).toBe('/invoices?tab=draft')
+  })
+})
+
 describe('one invoice', () => {
   test('its paper adds up to the entry behind it, for every invoice there is', async () => {
     const { go } = await open('/invoices?tab=all')
@@ -111,11 +136,37 @@ describe('one invoice', () => {
   test('paid at the counter: it leaves the overdue ones, and comes back with Undo', async () => {
     const { root } = await open('/invoices?id=RE-2026-0181')
     await press(button(drawer(), 'Paid in cash'))
-    expect(words(drawer())).toContain('Paid in full')
+    const counter = dialog('Cash for RE-2026-0181')
+    expect(counter.querySelector('input')!.value).toBe('490.28')
+    await press(button(counter, 'Record payment'))
+    // Its row is gone from the tab, the invoice stays open beside it.
+    expect(words(drawer())).toContain('Paid in full on 08.12.2026')
     expect(tabs(root)[0]).toBe('Overdue 4')
     expect(count(root)).toBe('4')
-    await key('z', { code: 'KeyZ', ctrlKey: true })
+    toasts.at(-1)!.action!.run()
+    await settle(8)
     expect(tabs(root)[0]).toBe('Overdue 5')
+  })
+
+  test.each([['Stays open', 19028], ['Was the discount', 0]] as const)('a part of it is paid, the rest: %s', async (rest, left) => {
+    await open('/invoices?id=RE-2026-0181')
+    await press(button(drawer(), 'Paid in cash'))
+    const counter = dialog('Cash for RE-2026-0181')
+    await type(counter.querySelector('input')!, '300')
+    expect(words(counter)).toContain('And the other 190.28 EUR?')
+    await press(all(counter, 'label').find((each) => words(each) === rest)!)
+    await press(button(counter, 'Record payment'))
+    expect(openOf({ id: 'RE-2026-0181' })).toBe(left)
+  })
+
+  test('a cancellation can begin the corrected one', async () => {
+    const { router } = await open('/invoices?id=RE-2026-0190')
+    await press(button(drawer(), 'Cancel invoice'))
+    const question = dialog('Cancel RE-2026-0190?')
+    await press(question.querySelector('input'))
+    await press(button(question, 'Cancel invoice'))
+    const { id } = router.currentRoute.value.params as { id: string }
+    expect(books.invoices[id]).toMatchObject({ no: '', customer: books.invoices['RE-2026-0190']!.customer, lines: books.invoices['RE-2026-0190']!.lines, date: '2026-12-08' })
   })
 
   test('a cancellation is asked first, gets the next number and settles both', async () => {

@@ -18,8 +18,13 @@ export function useWords() {
   /** 1,754.66 with a real minus sign. `signed` for a difference: +2,332.40. */
   const money = (amount: number, { signed = false } = {}): string =>
     formatNumber(amount / 100, locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2, ...(signed ? { signDisplay: 'exceptZero' } : {}) }).replace('-', '\u2212')
+  /** The seed's "1,000 pcs" in the language of the page: 1.000 Stk. */
+  const unit = (id: string): string => {
+    const [, pack, word = id] = /^([\d,]+) (.+)$/.exec(id) ?? []
+    return [pack && formatNumber(Number(pack.replace(',', '')), locale.value), te(`accounting.unit.${word}`) ? t(`accounting.unit.${word}`) : word].filter(Boolean).join(' ')
+  }
   /** 1,000 pcs, and 4 × 500 pcs where the unit is a pack. */
-  const quantity = ({ qty, unit }: { qty: number; unit: string }): string => `${formatNumber(qty, locale.value)} ${/^\d/.test(unit) ? '\u00D7 ' : ''}${unit}`
+  const quantity = ({ qty, unit: of }: { qty: number; unit: string }): string => `${formatNumber(qty, locale.value)} ${/^\d/.test(of) ? '\u00D7 ' : ''}${unit(of)}`
   /** 24.11.2026: the way a bank statement in this country writes it, in both languages. */
   const date = (day: string): string => day.slice(0, 10).split('-').reverse().join('.')
   /** 24.11. */
@@ -70,6 +75,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, quantity, date, shortDate, time, month, monthYear, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
+  return { money, unit, quantity, date, shortDate, time, month, monthYear, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>

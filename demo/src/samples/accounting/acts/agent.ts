@@ -28,6 +28,10 @@ export function offerBankActs(): void {
 export function offerInvoiceActs(): void {
   const acts = useInvoiceActs()
   useAgentAction(invoiceActions.sendReminder, ({ invoices }) => acts.sendReminder(String(invoices ?? '').split(',').map((number) => number.trim()).filter(Boolean)))
-  useAgentAction(invoiceActions.recordPayment, ({ invoice }) => acts.payCash(String(invoice)))
+  useAgentAction(invoiceActions.recordPayment, ({ invoice, amount }) => acts.payCash(String(invoice), amount === undefined ? undefined : Number(amount)))
+  useAgentAction(invoiceActions.issueInvoice, ({ draft, mail }) => acts.issueInvoice(String(draft), mail === 'no' ? 'keep' : 'send'))
+  useAgentAction(invoiceActions.sendInvoice, ({ invoice }) => acts.sendInvoice(String(invoice)))
+  useAgentAction(invoiceActions.duplicateInvoice, ({ invoice }) => acts.duplicateInvoice(String(invoice)))
+  useAgentAction(invoiceActions.discardDraft, ({ draft }) => acts.discardDraft(String(draft)))
   useAgentAction(invoiceActions.cancelInvoice, ({ invoice }) => acts.cancelInvoice(String(invoice)))
 }

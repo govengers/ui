@@ -22,6 +22,7 @@ const en = {
     bill: { check: 'To check', returned: 'With Jonas', approved: 'To pay', ordered: 'Ordered', paid: 'Paid' },
     period: { open: 'Open', filed: 'Filed' },
   },
+  unit: { pcs: 'pcs', pads: 'pads', hours: 'hours', flat: 'flat' },
   late: { today: 'today', tomorrow: 'tomorrow', days: '{n} day late | {n} days late' },
   source: { invoice: 'Invoice {number}', bill: 'Bill {number}', receipt: 'Receipt', line: 'Bank, {date}', cash: 'Cash', payroll: 'Payroll', assets: 'Fixed assets', correction: 'Correction', import: 'Previous software' },
   /** Written by the script of the sample, so that they speak both languages. */
@@ -116,6 +117,7 @@ const de: typeof en = {
     bill: { check: 'Zu prüfen', returned: 'Bei Jonas', approved: 'Zu bezahlen', ordered: 'Beauftragt', paid: 'Bezahlt' },
     period: { open: 'Offen', filed: 'Übermittelt' },
   },
+  unit: { pcs: 'Stk.', pads: 'Blöcke', hours: 'Std.', flat: 'pauschal' },
   late: { today: 'heute', tomorrow: 'morgen', days: '{n} Tag überfällig | {n} Tage überfällig' },
   source: { invoice: 'Rechnung {number}', bill: 'Beleg {number}', receipt: 'Kassenbeleg', line: 'Bank, {date}', cash: 'Kasse', payroll: 'Lohnabrechnung', assets: 'Anlagen', correction: 'Korrektur', import: 'Vorsystem' },
   said: {

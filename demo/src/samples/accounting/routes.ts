@@ -11,8 +11,8 @@ export const views: Record<ViewName, { path: string; title?: string; view?: View
   bank: { path: '/', title: 'accounting.title.bank', view: () => import('./views/Bank.vue') },
   // ?tab=all&id=RE-2026-0169 opens the drawer
   invoices: { path: '/invoices', title: 'accounting.title.invoices', view: () => import('./views/Invoices.vue') },
-  // A draft has the id `draft-1`, an issued invoice its number.
-  'invoices.detail': { path: '/invoices/:id' },
+  // A draft has the id `draft-1`, a blank one `new`, an issued invoice its number.
+  'invoices.detail': { path: '/invoices/:id', view: () => import('./views/Invoice.vue') },
   bills: { path: '/bills', title: 'accounting.title.bills' },
   'bills.pay': { path: '/bills/pay', title: 'accounting.title.pay' },
   // /vat/2026-11; without a month the one that is due.

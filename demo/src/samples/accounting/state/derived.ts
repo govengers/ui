@@ -142,3 +142,15 @@ export const openQuestions = computed(() => {
   for (const note of Object.values(books.notes).sort((a, b) => a.at.localeCompare(b.at))) last.set(`${note.on.table}:${note.on.id}`, note)
   return [...last.values()].filter((note) => note.to === 'nele')
 })
+
+// ---- What was sold ------------------------------------------------------------------------------
+export interface Sold { line: Invoice['lines'][number]; on: string; customer: string }
+/** What stood on an invoice before, each thing once with its last quantity and price: there is no other price list. */
+export const sold = computed((): Sold[] => {
+  const known = new Map<string, Sold>()
+  for (const { no, cancels, date, customer, lines: rows } of Object.values(books.invoices).sort((a, b) => b.date.localeCompare(a.date) || b.no.localeCompare(a.no))) {
+    if (no === '' || cancels !== undefined || cancelled.value.has(no)) continue
+    for (const line of rows) if (!known.has(line.text)) known.set(line.text, { line, on: date, customer })
+  }
+  return [...known.values()]
+})

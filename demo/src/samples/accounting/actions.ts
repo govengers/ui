@@ -19,7 +19,11 @@ const invoice = 'The number of an invoice, RE-2026-0169'
 
 export const invoiceActions = {
   sendReminder: { name: 'sendReminder', description: 'Sends the next reminder for overdue invoices; those of one customer share a letter.', params: { invoices: 'Numbers of overdue invoices, separated by commas' }, page: 'invoices.list', mutating: true },
-  recordPayment: { name: 'recordPayment', description: 'Books what is open on an invoice as paid in cash.', params: { invoice }, page: 'invoices.list', mutating: true },
+  recordPayment: { name: 'recordPayment', description: 'Books a cash payment for an invoice: all that is open, or an amount.', params: { invoice, amount: 'In cents; without it everything that is open' }, page: 'invoices.list', mutating: true },
+  issueInvoice: { name: 'issueInvoice', description: 'Gives a draft its number, books it and mails it to the customer. Cannot be undone: ask first.', params: { draft: 'The id of a draft, draft-1', mail: 'no: it is issued and not sent' }, page: 'invoices.detail', mutating: true },
+  sendInvoice: { name: 'sendInvoice', description: 'Mails an invoice that was issued without being sent.', params: { invoice }, page: 'invoices.list', mutating: true },
+  duplicateInvoice: { name: 'duplicateInvoice', description: 'Begins a draft with the customer and the lines of an invoice, dated today.', params: { invoice }, page: 'invoices.list', mutating: true },
+  discardDraft: { name: 'discardDraft', description: 'Throws a draft away. Can be undone.', params: { draft: 'The id of a draft, draft-1' }, page: 'invoices.detail', mutating: true },
   cancelInvoice: { name: 'cancelInvoice', description: 'Cancels an unpaid invoice with a cancellation of its own number. Cannot be undone: ask first.', params: { invoice }, page: 'invoices.list', mutating: true },
 } satisfies Record<string, AgentAction>
 

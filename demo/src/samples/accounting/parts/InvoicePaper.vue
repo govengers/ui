@@ -1,88 +1,121 @@
 <script setup lang="ts">
-// An invoice as the customer gets it: an A4 page drawn from the row, at any width. It is the same for a
-// draft while it is written, for an issued invoice and for a cancellation. Paper stays light in the dark.
+// One page of an invoice as the customer gets it: our letterhead, their address where the window of the
+// envelope is, the lines, the sums and what the law wants to be on it. Drawn from the row, in millimetres of
+// the paper, so it is right for a draft while it is written, for an issued invoice and for a
+// cancellation. It stands on a PagePaper; how many pages there are says `useInvoicePages`.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { addDays, percentOf } from '../rules/money'
-import { invoiceTotals, rateOf } from '../rules/posting'
+import { useChanged } from '../../../../../ui/changed'
+import { rateOf } from '../rules/posting'
 import type { Invoice } from '../rules/types'
 import { company } from '../seed'
-import { customerOf } from '../state/derived'
+import { useInvoicePages } from './invoicePages'
 import { useWords } from './words'
 
-const props = defineProps<{ invoice: Invoice }>()
+const props = withDefaults(defineProps<{ invoice: Invoice; number?: number }>(), { number: 1 })
 const { t } = useI18n()
 const { money, date, quantity } = useWords()
+const say = (key: string, named: Record<string, string | number> = {}): string => t(`accounting.invoices.paper.${key}`, named)
 
-const customer = computed(() => customerOf(props.invoice.customer))
-const totals = computed(() => invoiceTotals(props.invoice))
-const number = computed(() => props.invoice.no || t('accounting.invoices.paper.whenIssued'))
+const { customer, totals, notes, pages } = useInvoicePages(() => props.invoice)
+const page = computed(() => pages.value[props.number - 1] ?? pages.value[0]!)
+const isLast = computed(() => props.number >= pages.value.length)
+const lines = computed(() => props.invoice.lines.slice(page.value.from, page.value.to).map((line, index) => ({ ...line, at: page.value.from + index })))
+const carriedOn = computed(() => pages.value[props.number]?.carried ?? 0)
+
+/** The number is written into its place once it is there. */
+const { changed } = useChanged(() => props.invoice.no)
 const facts = computed(() => [
-  { name: t('accounting.invoices.paper.number'), value: number.value },
-  { name: t('accounting.invoices.paper.date'), value: date(props.invoice.date) },
-  ...(props.invoice.cancels ? [] : [{ name: t('accounting.invoices.paper.due'), value: date(props.invoice.due) }]),
+  { name: say('number'), value: props.invoice.no || say('whenIssued'), waits: props.invoice.no === '', fresh: changed.value },
+  { name: say('date'), value: date(props.invoice.date), mark: 'date' },
+  ...(props.invoice.cancels ? [{ name: say('cancels'), value: props.invoice.cancels }] : [
+    { name: say('delivered'), value: date(props.invoice.delivered ?? props.invoice.date), mark: 'delivered' },
+    { name: say('due'), value: date(props.invoice.due), mark: 'due' },
+  ]),
+  ...(customer.value?.vatId ? [{ name: say('yourVatId'), value: customer.value.vatId }] : []),
 ])
-/** What the customer has to know beside the sums. */
-const notes = computed(() => {
-  if (props.invoice.cancels || !customer.value) return []
-  const { discount, vatId } = customer.value
-  return [
-    ...(vatId ? [t('accounting.invoices.paper.abroad', { id: vatId })] : []),
-    ...(discount ? [t('accounting.invoices.paper.discount', { percent: discount.percent, date: date(addDays(props.invoice.date, discount.days)), amount: money(totals.value.gross - percentOf(totals.value.gross, discount.percent)) })] : []),
-    t('accounting.invoices.paper.pay', { date: date(props.invoice.due) }),
-  ]
-})
 </script>
 
 <template>
-  <div class="page">
-    <article class="paper" :aria-label="t('accounting.invoices.detail.paper', { number })">
-      <header class="head"><p class="name">{{ company.name }}</p><p class="from">{{ company.street }}<br>{{ company.city }}</p></header>
-      <div class="to">
-        <p class="address"><template v-if="customer">{{ customer.name }}<br>{{ customer.city }}</template></p>
-        <dl><div v-for="fact in facts" :key="fact.name"><dt>{{ fact.name }}</dt><dd>{{ fact.value }}</dd></div></dl>
-      </div>
-      <p class="what">{{ t(invoice.cancels ? 'accounting.invoices.paper.cancellation' : 'accounting.invoices.paper.invoice') }}<span v-if="invoice.cancels" class="of">{{ t('accounting.invoices.paper.of', { number: invoice.cancels }) }}</span></p>
-      <table>
-        <thead><tr><th scope="col">{{ t('accounting.invoices.paper.text') }}</th><th scope="col">{{ t('accounting.invoices.paper.qty') }}</th><th scope="col">{{ t('accounting.invoices.paper.price') }}</th><th scope="col">{{ t('accounting.invoices.paper.net') }}</th></tr></thead>
-        <tbody>
-          <tr v-for="(line, index) in invoice.lines" :key="index"><td>{{ line.text }}</td><td>{{ quantity(line) }}</td><td>{{ money(line.price) }}</td><td>{{ money(Math.round(line.qty * line.price)) }}</td></tr>
-        </tbody>
-      </table>
+  <div class="invoice" :data-page-number="number">
+    <template v-if="number === 1">
+      <header class="head">
+        <p class="house">{{ company.name }}</p>
+        <p class="craft">{{ say('craft') }}</p>
+      </header>
+      <p class="sender">{{ company.name }}, {{ company.street }}, {{ company.city }}</p>
+      <p class="address" data-mark="customer" :data-empty="!customer || undefined">
+        <template v-if="customer">{{ customer.name }}<br>{{ customer.street }}<br>{{ customer.zip }} {{ customer.city }}<template v-if="customer.country"><br>{{ customer.country }}</template></template>
+        <template v-else>{{ say('noCustomer') }}</template>
+      </p>
+      <dl class="facts"><div v-for="fact in facts" :key="fact.name"><dt>{{ fact.name }}</dt><dd :key="String(fact.waits)" :data-mark="fact.mark" :data-waits="fact.waits || undefined" :data-fresh="fact.fresh || undefined">{{ fact.value }}</dd></div></dl>
+      <p class="what">{{ say(invoice.cancels ? 'cancellation' : 'invoice') }} <span v-if="invoice.no">{{ invoice.no }}</span></p>
+    </template>
+    <header v-else class="again"><span>{{ company.name }}</span><span>{{ say(invoice.cancels ? 'cancellation' : 'invoice') }} {{ invoice.no }}</span></header>
+
+    <table>
+      <thead><tr><th>{{ say('no') }}</th><th>{{ say('text') }}</th><th>{{ say('qty') }}</th><th>{{ say('price') }}</th><th>{{ say('tax') }}</th><th>{{ say('net') }}</th></tr></thead>
+      <tbody>
+        <tr v-if="page.carried !== 0" class="carried"><td /><td colspan="4">{{ say('carried') }}</td><td>{{ money(page.carried) }}</td></tr>
+        <tr v-for="line in lines" :key="line.at" :data-mark="`line-${line.at}`"><td>{{ line.at + 1 }}</td><td>{{ line.text }}</td><td>{{ line.qty === 0 ? '' : quantity(line) }}</td><td>{{ line.price === 0 ? '' : money(line.price) }}</td><td>{{ rateOf(line.tax) }} %</td><td>{{ line.qty * line.price === 0 ? '' : money(Math.round(line.qty * line.price)) }}</td></tr>
+        <tr v-if="invoice.lines.length === 0" class="none"><td /><td colspan="5">{{ say('noLines') }}</td></tr>
+        <tr v-if="!isLast" class="carried"><td /><td colspan="4">{{ say('carry') }}</td><td>{{ money(carriedOn) }}</td></tr>
+      </tbody>
+    </table>
+
+    <template v-if="isLast">
       <dl class="sums">
-        <div><dt>{{ t('accounting.invoices.paper.netTotal') }}</dt><dd>{{ money(totals.net) }}</dd></div>
-        <div v-for="{ tax, net, vat } in totals.byTax.filter(({ vat }) => vat !== 0)" :key="tax"><dt>{{ t('accounting.invoices.paper.vat', { rate: rateOf(tax), net: money(net) }) }}</dt><dd>{{ money(vat) }}</dd></div>
-        <div class="total"><dt>{{ t('accounting.invoices.paper.total') }}</dt><dd>{{ money(totals.gross) }}</dd></div>
+        <div><dt>{{ say('netTotal') }}</dt><dd>{{ money(totals.net) }}</dd></div>
+        <div v-for="{ tax, net, vat } in totals.byTax" :key="tax"><dt>{{ say('vat', { rate: rateOf(tax), net: money(net) }) }}</dt><dd>{{ money(vat) }}</dd></div>
+        <div class="total" data-mark="total"><dt>{{ say('total') }}</dt><dd>{{ money(totals.gross) }}</dd></div>
       </dl>
+      <p v-if="invoice.note" class="note" data-mark="note">{{ invoice.note }}</p>
       <p v-for="note in notes" :key="note" class="note">{{ note }}</p>
-      <footer><p>{{ company.name }}</p><p>{{ t('accounting.invoices.paper.bank') }}</p><p>{{ t('accounting.invoices.paper.vatId', { id: company.vatId }) }}<br>{{ t('accounting.invoices.paper.taxNo', { id: company.taxNo }) }}</p></footer>
-    </article>
+    </template>
+
+    <i v-if="number === 1" class="fold" /><i v-if="number === 1" class="fold" data-second />
+    <footer>
+      <p>{{ company.name }}<br>{{ company.street }}<br>{{ company.city }}</p>
+      <p>{{ company.mail }}<br>{{ company.web }}</p>
+      <p>{{ say('iban') }}<br>{{ company.iban }}</p>
+      <p>{{ company.register }}<br>{{ say('head') }}<br>{{ say('ids', { vat: company.vatId, tax: company.taxNo }) }}</p>
+      <p v-if="pages.length > 1" class="count">{{ say('page', { n: number, of: pages.length }) }}</p>
+    </footer>
   </div>
 </template>
 
 <style scoped>
-.page { container-type: inline-size; }
-/* 1.7 % of the page's width is ten points on A4: everything else is measured from it. */
-.paper { color-scheme: light; box-sizing: border-box; aspect-ratio: 210 / 297; padding: 5.2em 5.4em 3em; display: flex; flex-direction: column; font-size: 1.7cqi; line-height: 1.5; background: var(--ui-surface); color: var(--ui-ink); border: var(--ui-border-width) solid var(--ui-border); }
-.paper p, .paper dl, .paper dd { margin: 0; }
-.head { display: flex; justify-content: space-between; align-items: end; gap: 2em; padding-block-end: 1em; border-block-end: var(--ui-border-width) solid var(--ui-ink); }
-.name { font-family: var(--ui-font-display); font-size: 2em; line-height: 1.1; }
-.from { text-align: end; }
-.to { display: flex; justify-content: space-between; gap: 2em; margin-block: 4em 3.5em; min-height: 6em; }
-.to dl div { display: grid; grid-template-columns: 6em auto; }
-.to dt { color: var(--ui-muted); }
-.what { font-family: var(--ui-font-display); font-size: 1.6em; line-height: 1.2; }
-.of { margin-inline-start: 0.5em; color: var(--ui-muted); }
-table { width: 100%; margin-block-start: 1.4em; border-collapse: collapse; }
-th, td { padding: 0.5em 0 0.5em 1.5em; text-align: end; vertical-align: baseline; font-weight: inherit; white-space: nowrap; border-block-end: var(--ui-border-width) solid var(--ui-border); }
-th { color: var(--ui-muted); }
-:is(th, td):first-child { width: 100%; padding-inline-start: 0; text-align: start; white-space: normal; }
-td, dd { font-family: var(--ui-font-figures); }
-td:first-child { font-family: inherit; }
-.sums { align-self: flex-end; min-width: 24em; padding-block: 0.5em 2em; }
-.sums div { display: flex; justify-content: space-between; gap: 2em; padding-block: 0.2em; }
-.sums dd { white-space: nowrap; }
-.total { margin-block-start: 0.4em; border-block: var(--ui-border-width) solid var(--ui-ink); font-weight: var(--ui-weight-semibold); }
-.note { max-width: 48em; padding-block-end: 0.6em; }
-footer { margin-block-start: auto; padding-block-start: 1em; display: flex; justify-content: space-between; gap: 2em; color: var(--ui-muted); font-size: 0.85em; border-block-start: var(--ui-border-width) solid var(--ui-border); }
+/* A letter by DIN 5008: the address where the window is, the fold marks at a third and two thirds. */
+.invoice { --_line: max(0.5px, calc(0.5 * var(--pt))) solid; box-sizing: border-box; position: relative; block-size: 100%; display: flex; flex-direction: column; padding: calc(14 * var(--mm)) calc(20 * var(--mm)) calc(34 * var(--mm)) calc(24 * var(--mm)); font-family: var(--ui-font-sans); font-size: calc(9.5 * var(--pt)); line-height: 1.45; text-align: start; font-variant-numeric: lining-nums; }
+.invoice :is(p, dl, dd) { margin: 0; }
+.head { display: flex; align-items: baseline; justify-content: space-between; padding-block-end: calc(2.4 * var(--mm)); border-block-end: calc(1.6 * var(--pt)) solid; }
+/* The second, thin rule of a printer's double one. */
+.head { position: relative; }
+.head::after { content: ""; position: absolute; inset: calc(100% + 3 * var(--pt)) 0 auto; border-block-end: var(--_line); }
+.house { font-family: var(--ui-font-display); font-size: calc(20 * var(--pt)); line-height: 1.1; }
+.craft { font-size: calc(8.5 * var(--pt)); }
+.sender, .address, .facts { position: absolute; }
+.sender { inset: calc(45 * var(--mm)) auto auto calc(24 * var(--mm)); font-size: calc(6.5 * var(--pt)); border-block-end: var(--_line); }
+.address { inset: calc(51 * var(--mm)) auto auto calc(24 * var(--mm)); inline-size: calc(78 * var(--mm)); font-size: calc(10.5 * var(--pt)); }
+.facts { inset: calc(45 * var(--mm)) calc(20 * var(--mm)) auto auto; inline-size: calc(62 * var(--mm)); }
+.facts > div { display: flex; justify-content: space-between; gap: calc(4 * var(--mm)); padding-block: calc(0.4 * var(--mm)); }
+[data-waits], [data-empty], .none, .fold { opacity: 0.55; }
+[data-fresh] { animation: write var(--ui-duration-slow) var(--ui-ease-out) backwards; }
+@keyframes write { from { opacity: 0; } }
+.what { margin-block-start: calc(70 * var(--mm)) !important; font-family: var(--ui-font-display); font-size: calc(15 * var(--pt)); line-height: 1.2; }
+.again { display: flex; justify-content: space-between; margin-block-end: calc(5 * var(--mm)); padding-block-end: calc(2 * var(--mm)); border-block-end: var(--_line); font-size: calc(8.5 * var(--pt)); }
+table { inline-size: 100%; margin-block-start: calc(5 * var(--mm)); border-collapse: collapse; }
+:is(th, td) { padding: calc(1.3 * var(--mm)) 0 calc(1.3 * var(--mm)) calc(4 * var(--mm)); border-block-end: var(--_line) var(--ui-paper-line); font-weight: inherit; text-align: end; vertical-align: baseline; white-space: nowrap; }
+th { border-block-end: var(--_line); }
+:is(th, td):first-child { padding-inline-start: 0; text-align: start; }
+:is(th, td):nth-child(2) { inline-size: 100%; text-align: start; white-space: pre-line; overflow-wrap: anywhere; }
+td:nth-child(n + 3), dd, .carried td { font-family: var(--ui-font-figures); }
+.sums { align-self: flex-end; inline-size: calc(82 * var(--mm)); padding-block: calc(2 * var(--mm)) calc(7 * var(--mm)); }
+.sums > div { display: flex; justify-content: space-between; padding-block: calc(0.7 * var(--mm)); }
+.sums > .total { margin-block-start: calc(1.2 * var(--mm)); padding-block: calc(1.4 * var(--mm)); border-block-start: var(--_line); border-block-end: calc(2.4 * var(--pt)) double; font-size: calc(11 * var(--pt)); font-weight: var(--ui-weight-semibold); }
+.note { max-inline-size: calc(150 * var(--mm)); padding-block-end: calc(1.8 * var(--mm)); white-space: pre-line; }
+.fold { position: absolute; inset: calc(105 * var(--mm)) auto auto calc(5 * var(--mm)); inline-size: calc(4 * var(--mm)); border-block-start: var(--_line); }
+.fold[data-second] { inset-block-start: calc(210 * var(--mm)); }
+footer { position: absolute; inset: auto calc(20 * var(--mm)) calc(10 * var(--mm)) calc(24 * var(--mm)); display: flex; justify-content: space-between; gap: calc(5 * var(--mm)); padding-block-start: calc(2 * var(--mm)); border-block-start: var(--_line); font-size: calc(7 * var(--pt)); line-height: 1.45; }
+.count { position: absolute; inset: auto 0 calc(100% + 1.5 * var(--mm)) auto; font-size: calc(8 * var(--pt)); }
 </style>
