@@ -70,8 +70,8 @@ export interface Driver {
   stop(): void
 }
 
-/** Human pace at speed 1, in ms (D25). A long text takes `text` at most. */
-export const pace = { char: 40, text: 2000, click: 500, read: 1500, poll: 100 }
+/** Human pace at speed 1, in ms (D25). A long text takes `text` at most; `said` is one letter of a sentence that is read. */
+export const pace = { char: 40, text: 2000, click: 500, read: 1500, poll: 100, said: 30 }
 
 const halted = Symbol('halted')
 type Halted = typeof halted
@@ -104,6 +104,9 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
   /** The promise's value, or `halted` as soon as stop() is called. */
   const guard = <T>(promise: Promise<T>): Promise<T | Halted> => Promise.race([promise, halting])
   const wait = (ms: number) => guard(effects.sleep(ms / speed))
+
+  /** What a step says stands for as long as it takes to read, and a click comes after it: until then it can be stopped. */
+  const reading = (step: DriveStep): number => (step.say?.length ?? 0) * pace.said
 
   /** Says no from the moment this run is stopped: what waits inside an effect asks it before it acts. */
   function live(): () => boolean {
@@ -139,17 +142,18 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
       case 'wait':
         return undefined
       case 'spotlight':
-        return (await wait(pace.read)) === halted ? halted : undefined
+        return (await wait(Math.max(pace.read, reading(step)))) === halted ? halted : undefined
       case 'fill': {
-        if (effects.spelled(element)) {
-          for (const text of strokes(step.value).slice(0, -1)) {
+        const letters = effects.spelled(element) ? strokes(step.value) : []
+        if (letters.length > 0) {
+          for (const text of letters.slice(0, -1)) {
             effects.spell(element, text)
             if ((await wait(pace.char)) === halted) return halted
           }
         } else if ((await wait(pace.click)) === halted) return halted
         const refusal = await guard(effects.fill(element, step.value, live()))
         if (refusal !== undefined) return refusal
-        return (await wait(pace.char)) === halted ? halted : undefined
+        return (await wait(Math.max(pace.char, reading(step) - letters.length * pace.char))) === halted ? halted : undefined
       }
       case 'pause': {
         const answer = await guard(effects.pause(element, step))
@@ -157,7 +161,7 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
       }
       case 'click': {
         const asks = needsPause(effects.inspect(element), effects.bound, options.unattended)
-        const answer = await (asks ? guard(effects.pause(element, step)) : wait(pace.click))
+        const answer = await (asks ? guard(effects.pause(element, step)) : wait(Math.max(pace.click, reading(step))))
         if (answer === halted) return halted
         if (typeof answer === 'function') return guard(answer()) // the user clicked it themselves
         // A list that moved: what is pressed is what the ring stood at. A Yes was about that one only.

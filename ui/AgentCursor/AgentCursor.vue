@@ -19,7 +19,7 @@ import { takesOver } from './takeover'
 
 const props = withDefaults(defineProps<{
   plan: DrivePlan | null
-  /** 1 is human pace (40 ms per character, 500 ms before a click). */
+  /** 1 is human pace (40 ms per character, 500 ms before a click, and what a step says can be read before the next). */
   speed?: number | undefined
   /** Mutating actions whose click may run without a pause, from DESIGN.md (D27). */
   unattended?: string[] | undefined

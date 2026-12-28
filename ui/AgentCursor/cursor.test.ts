@@ -68,6 +68,22 @@ describe('drive engine', () => {
     ])
   })
 
+  test('what a step says stands long enough to be read, and before the click it explains', async () => {
+    const said = 'Not yet, so this opens a new one'
+    const { effects, log } = screen(['[name="q"]', '[data-action="filter"]'])
+    const timed: DriveEffects<string> = { ...effects, sleep: async (ms) => { log.push(`sleep ${ms}`) } }
+    await createDriver(timed).run({ goal: 'x', steps: [
+      { kind: 'fill', target: { field: 'q' }, value: 'Go', say: said },
+      { kind: 'click', target: { action: 'filter' }, say: said },
+      { kind: 'click', target: { action: 'filter' } },
+    ] })
+    expect(log.filter((line) => !line.startsWith('point') && !line.startsWith('spell'))).toEqual([
+      `sleep ${pace.char}`, 'fill [name="q"] Go', `sleep ${said.length * pace.said - 2 * pace.char}`,
+      `sleep ${said.length * pace.said}`, 'click [data-action="filter"]',
+      `sleep ${pace.click}`, 'click [data-action="filter"]',
+    ])
+  })
+
   test('an unattended action is clicked without a pause', async () => {
     const { effects, log } = screen(['[name="q"]', '[data-action="filter"]', '[data-action="createCustomer"]'])
     await createDriver(effects, { unattended: ['createCustomer'] }).run(plan)

@@ -50,7 +50,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `plan` | `DrivePlan \| null` | required | a new plan starts at step 1; `null` ends it without a word and clears the screen: no `stopped`, no Continue |
-| `speed` | `number` | `1` | 1 is human pace: 40 ms per letter, 2 s for a long text, 500 ms before a click |
+| `speed` | `number` | `1` | 1 is human pace: 40 ms per letter, 2 s for a long text, 500 ms before a click, and 30 ms for each letter of what a step says: its sentence can be read, and a click comes after it |
 | `unattended` | `string[]` | none | mutating actions whose click runs without a question, from `DESIGN.md` |
 
 ## Slots
