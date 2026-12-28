@@ -6,7 +6,7 @@ import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
 import { claimsOn } from '../rules/allot'
-import { offersFor } from '../rules/promise'
+import { offersFor, together } from '../rules/promise'
 import { coverage, currentOp, isDone, isFinished, plan, round, sum, type SalesState } from '../rules/plan'
 import { momentOf, useSample } from '../../sample'
 
@@ -26,7 +26,7 @@ export function spoken(data: Readonly<Record<string, string | number>>, { dateOf
   }
 }
 
-const contentsOf = (lines: readonly { item: string; quantity: number }[]): string => lines.map((line) => `${line.quantity} ${line.item}`).join(', ')
+const contentsOf = (lines: readonly { item: string; quantity: number }[]): string => together(lines.map(({ item, quantity }) => ({ item, quantity }))).map((line) => `${line.quantity} ${line.item}`).join(', ')
 interface Context { tables: Tables }
 
 export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; made: string | null; promised: string | null }

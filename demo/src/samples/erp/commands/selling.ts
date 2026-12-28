@@ -3,7 +3,7 @@ import { customers, isMade, itemOf } from '../data/catalogue'
 import type { SalesLine, SalesOrder, State } from '../data/model'
 import { Draft, nextId } from '../rules/changes'
 import { plan } from '../rules/plan'
-import { book, offersFor, splitAt, type Choice } from '../rules/promise'
+import { book, dayOfWork, offersFor, splitAt, type Choice } from '../rules/promise'
 import { Refused } from '../rules/refused'
 import { take } from '../rules/stock'
 
@@ -31,18 +31,24 @@ export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }
   if (order.status === 'draft') return draft.add({ table: 'sales', id, set: { customer, wanted, lines: wished } }).note('changed', [id])
   if (order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
   if (wished.length === 0) throw new Refused('noLines')
+  const added: string[] = []
   // Line by line: two deliveries have the same item twice.
-  const kept = order.lines.map((line, index) => {
+  const kept = order.lines.flatMap((line, index): SalesLine[] => {
     const wish = lines[index]
-    return wish?.item === line.item && wish.quantity > 0 ? { ...line, quantity: wish.quantity } : line
-  })
-  for (const line of kept) {
+    if (wish?.item !== line.item || wish.quantity <= 0 || wish.quantity === line.quantity) return [line]
     const made = state.production.find((each) => each.id === line.made)
-    if (made === undefined || made.quantity === line.quantity) continue
+    if (made === undefined) return [{ ...line, quantity: wish.quantity }]
     if (made.made.saw > 0) throw new Refused('begun', { order: made.id })
-    draft.add({ table: 'production', id: made.id, set: { quantity: line.quantity } })
-  }
-  return draft.add({ table: 'sales', id, set: { lines: kept } }).note('changed', [id])
+    // What its production order has no day for gets one of its own.
+    const quantity = Math.min(wish.quantity, dayOfWork(line.item))
+    draft.add({ table: 'production', id: made.id, set: { quantity } })
+    const more = quantity === wish.quantity ? [] : book(draft, id, [{ ...line, quantity: wish.quantity - quantity }]).lines
+    added.push(...more.flatMap((each) => each.made ?? []))
+    return [{ ...line, quantity }, ...more.map((each) => (line.promised === undefined ? each : { ...each, promised: line.promised }))]
+  })
+  draft.add({ table: 'sales', id, set: { lines: kept } }).note('changed', [id])
+  for (const line of kept) if (line.made !== undefined && added.includes(line.made)) draft.note('planned', [line.made, id], { order: line.made, quantity: line.quantity, item: line.item })
+  return draft
 }
 
 const contentOf = ({ customer, wanted, lines }: Pick<SalesInput, 'customer' | 'wanted' | 'lines'>): string => JSON.stringify([customer, wanted, lines.map(({ item, quantity, price }) => [item, quantity, price ?? itemOf(item).price])])

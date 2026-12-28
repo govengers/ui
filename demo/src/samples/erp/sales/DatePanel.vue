@@ -14,7 +14,7 @@ import type { ShownOffers } from '../world/reads'
 import MovingDate from './MovingDate.vue'
 
 export type Choice = ShownOffers['offers'][number]['choice']
-const props = defineProps<{ offers: ShownOffers | null | undefined; wanted: boolean; loading: boolean; error: boolean }>()
+const props = defineProps<{ offers: ShownOffers | null | undefined; wanted: boolean; /** A line says no number that can be made. */ open: boolean; loading: boolean; error: boolean }>()
 defineEmits<{ retry: [] }>()
 const choice = defineModel<Choice>({ required: true })
 const { t } = useI18n()
@@ -56,7 +56,7 @@ const reason = computed(() => {
       </div>
     </div>
     <Skeleton v-else-if="loading" :lines="4" />
-    <p v-else class="first">{{ t('erp.draft.first') }}</p>
+    <p v-else class="first">{{ t(open ? 'erp.draft.howMany' : 'erp.draft.first') }}</p>
   </Card>
 </template>
 

@@ -21,7 +21,7 @@ export const sales = {
     draft: {
       title: 'New order', customer: 'Customer', customerHint: 'Name or city', wanted: 'Wanted by', wantedHint: 'Empty: as early as possible.', lines: 'Items', weekend: 'Nothing ships at a weekend.',
       stock: '{id}, {free} free', toOrder: '{id}, made to order',
-      earliest: 'Earliest date', first: 'Add an item to see the earliest date.', offer: 'What you can promise',
+      earliest: 'Earliest date', first: 'Add an item to see the earliest date.', howMany: 'With the number of pieces the earliest date stands here.', pieces: 'Whole pieces, from 1 to {most}.', offer: 'What you can promise',
       all: 'Everything together', split: 'Two deliveries', wish: 'As wished, at your own risk', part: '{pieces} on {day}', wishNote: 'Late unless parts come sooner than planned.',
       inTime: 'In time for the wish', noWish: 'The first day the plan can hold', after: '{n} working day after the wish | {n} working days after the wish',
       decided: 'What decides it', fromStock: 'Everything is in stock.', ordered: '{name}: enough from {day}.', build: 'Then it takes {n} working day to build and pack. | Then it takes {n} working days to build and pack.', also: 'Also awaited',
@@ -52,7 +52,7 @@ export const sales = {
     draft: {
       title: 'Neuer Auftrag', customer: 'Kunde', customerHint: 'Name oder Ort', wanted: 'Gewünscht bis', wantedHint: 'Leer: so früh wie möglich.', lines: 'Artikel', weekend: 'Am Wochenende geht nichts raus.',
       stock: '{id}, {free} frei', toOrder: '{id}, wird gefertigt',
-      earliest: 'Frühester Termin', first: 'Mit dem ersten Artikel steht hier der früheste Termin.', offer: 'Was du zusagen kannst',
+      earliest: 'Frühester Termin', first: 'Mit dem ersten Artikel steht hier der früheste Termin.', howMany: 'Mit der Stückzahl steht hier der früheste Termin.', pieces: 'Ganze Stücke, 1 bis {most}.', offer: 'Was du zusagen kannst',
       all: 'Alles zusammen', split: 'Zwei Lieferungen', wish: 'Wie gewünscht, auf eigenes Risiko', part: '{pieces} am {day}', wishNote: 'Zu spät, wenn die Teile nicht früher kommen als geplant.',
       inTime: 'Rechtzeitig zum Wunschtermin', noWish: 'Der erste Tag, den der Plan halten kann', after: '{n} Arbeitstag nach dem Wunsch | {n} Arbeitstage nach dem Wunsch',
       decided: 'Was ihn bestimmt', fromStock: 'Alles liegt am Lager.', ordered: '{name}: genug ab {day}.', build: 'Dann dauern Bauen und Packen {n} Arbeitstag. | Dann dauern Bauen und Packen {n} Arbeitstage.', also: 'Worauf er auch wartet',

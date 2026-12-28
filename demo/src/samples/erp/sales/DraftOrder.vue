@@ -25,7 +25,7 @@ import { useWords } from '../words'
 import { live } from '../world'
 import type { SalesRow } from '../world/rows'
 import DatePanel, { type Choice } from './DatePanel.vue'
-import { askOf, blank, bodyOf, contentOf, sameDraft, type DraftContent } from './draft'
+import { askOf, blank, bodyOf, contentOf, isOpen, most, sameDraft, type DraftContent } from './draft'
 import LeaveDraft from './LeaveDraft.vue'
 import { useOrders } from './useOrders'
 
@@ -55,6 +55,12 @@ const agreed = computed(() => offered.value?.offers.find((offer) => offer.choice
 const confirmLabel = computed(() => (offers.error.value || !agreed.value ? t('erp.draft.confirmPlain') : agreed.value.length > 1 ? t('erp.draft.confirmSplit', { day: agreed.value[0], later: agreed.value[1] }) : t('erp.draft.confirm', { day: agreed.value[0] })))
 const weekend = (day: Day): string | undefined => (weekdayOf(day) > 5 ? t('erp.draft.weekend') : undefined)
 
+/** A line without a number that can be made is refused at its field, before anything is sent. */
+const open = computed(() => draft.lines.flatMap((line, index) => (isOpen(line) ? [`lines.${index}.quantity`] : [])))
+function checkLines(): void {
+  if (open.value.length > 0) throw Object.assign(refusal(t('erp.draft.pieces', { most })), { fields: Object.fromEntries(open.value.map((name) => [name, t('erp.draft.pieces', { most })])) })
+}
+
 let leaving = false
 /** Sends what stands here and says which order it became. */
 async function store(name: 'saveSalesOrder' | 'confirmSalesOrder', body: object): Promise<void> {
@@ -69,18 +75,28 @@ async function store(name: 'saveSalesOrder' | 'confirmSalesOrder', body: object)
   emit('kept', id!, content)
 }
 const confirming = useSubmit(async () => {
+  checkLines()
   if (empty.value) throw refusal(t('erp.draft.needLine'))
   if (offers.error.value) throw refusal(t('erp.draft.noDate'))
   await store('confirmSalesOrder', { choice: choice.value, order: bodyOf(draft) })
 })
 const missing = ref('')
 watch(() => draft.customer, () => { missing.value = '' })
-const saving = useSubmit(() => store('saveSalesOrder', { ...bodyOf(draft), ...(props.order ? { id: props.order.id } : {}) }))
+const saving = useSubmit(async () => {
+  checkLines()
+  await store('saveSalesOrder', { ...bodyOf(draft), ...(props.order ? { id: props.order.id } : {}) })
+})
 const who = useTemplateRef<{ focus: () => void }>('who')
+const form = useTemplateRef<HTMLFormElement>('form')
 async function save(): Promise<boolean> {
-  if (draft.customer !== null) return saving.submit()
-  missing.value = t('erp.refused.noCustomer')
-  who.value?.focus()
+  if (draft.customer === null) {
+    missing.value = t('erp.refused.noCustomer')
+    who.value?.focus()
+    return false
+  }
+  if (await saving.submit()) return true
+  const [first] = Object.keys(saving.errors)
+  if (first !== undefined) (form.value?.elements.namedItem(first) as HTMLElement | null)?.focus()
   return false
 }
 /** It is about what stood here. */
@@ -97,7 +113,6 @@ async function discard(): Promise<void> {
   else leaving = false
 }
 const actions = computed((): PageAction[] => (props.order ? [{ label: t('erp.draft.discard'), icon: 'trash', danger: true, action: 'cancelSalesOrder', run: () => void discard() }] : []))
-const form = useTemplateRef<HTMLFormElement>('form')
 useShortcuts(() => t('erp.draft.title'), () => [
   { keys: 'mod+enter', label: t('erp.draft.confirmPlain'), run: () => form.value?.requestSubmit(), inFields: true },
   { keys: 'mod+s', label: t('erp.draft.save'), run: () => void save(), inFields: true },
@@ -126,11 +141,11 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
             </div>
           </Card>
           <Card as="section" :title="t('erp.draft.lines')" flush>
-            <LineItems v-model="draft.lines" :items="goods" items-only frameless :label="t('erp.draft.lines')" :loading="items.loading.value && items.data.value === undefined" :errors="confirming.errors" />
+            <LineItems v-model="draft.lines" :items="goods" items-only frameless :label="t('erp.draft.lines')" :loading="items.loading.value && items.data.value === undefined" :errors="{ ...saving.errors, ...confirming.errors }" />
           </Card>
         </div>
         <div class="order-column order-column--stays">
-          <DatePanel v-model="choice" :offers="offered" :wanted="draft.wanted !== null" :loading="!empty && offers.loading.value" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
+          <DatePanel v-model="choice" :offers="offered" :wanted="draft.wanted !== null" :open="open.length > 0" :loading="!empty && offers.loading.value" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
         </div>
       </div>
       <ActionBar>

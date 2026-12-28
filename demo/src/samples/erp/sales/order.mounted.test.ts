@@ -42,10 +42,12 @@ describe('an order that runs', () => {
     field.value = '30'
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(12)
-    expect(read(document.querySelector('#change-quantities'))).toContain('It ships on 4 Feb, 5 days late. SO-4139 would be late because of it.')
+    expect(read(document.querySelector('#change-quantities'))).toContain('It ships on 5 Feb, 6 days late. SO-4139 would be late because of it.')
     document.querySelector('#change-quantities')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(12)
-    expect(engine.context.shown('sales', 'SO-4127').lines[0]!.quantity).toBe(30)
+    // More than a day's work: what comes after the first day has production orders of its own.
+    expect(engine.context.shown('sales', 'SO-4127').lines.map(({ quantity, made }) => `${quantity} ${made}`)).toEqual(['13 MO-2215', '13 MO-2219', '4 MO-2220'])
+    expect(engine.context.shown('sales', 'SO-4127').contents).toBe('30 WB-1500')
     await press([...document.querySelectorAll<HTMLElement>('.ui-toast button')].find((each) => read(each) === 'Undo'))
     expect(engine.context.shown('sales', 'SO-4127').lines[0]!.quantity).toBe(6)
   })
@@ -72,6 +74,30 @@ describe('a draft', () => {
     // What followed from it does not follow any more.
     expect(read(document.querySelector('.ui-toast'))).toMatch(/^Undone: SO-4140 confirmed for [^.]+\.Redo$/)
     expect(act(root, 'confirmSalesOrder')).toBeTruthy()
+  })
+
+  test('is refused at the field while a line says no number of pieces, and then has no date either', async () => {
+    const { root, engine } = await open('/sales/SO-4140')
+    const field = root.querySelector<HTMLInputElement>('[name="lines.0.quantity"]')!
+    for (const [wrong, said] of [['0', 'Whole pieces, from 1 to 240.'], ['', 'Fill this in.'], ['2.5', 'Whole pieces, from 1 to 240.'], ['241', 'Whole pieces, from 1 to 240.']] as const) {
+      field.value = wrong
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      field.dispatchEvent(new Event('change', { bubbles: true }))
+      await settle(4)
+      expect(read(root.querySelector('.first'))).toBe('With the number of pieces the earliest date stands here.')
+      await send(root)
+      expect(engine.context.shown('sales', 'SO-4140').status).toBe('draft')
+      expect(texts(root, '.ui-lines .ui-field__error')).toEqual([said])
+      expect(document.activeElement).toBe(field)
+    }
+    await press(act(root, 'saveSalesOrder'))
+    expect(engine.context.shown('sales', 'SO-4140').contents).toBe('6 WB-2000, 6 PS-6')
+    expect(texts(root, '.ui-lines .ui-field__error')).toEqual(['Whole pieces, from 1 to 240.'])
+    field.value = '8'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(12)
+    expect(texts(root, '.ui-lines .ui-field__error')).toEqual([])
+    expect(read(root.querySelector('.when'))).toContain('Feb')
   })
 
   test('is not confirmed without a date, but can be saved', async () => {

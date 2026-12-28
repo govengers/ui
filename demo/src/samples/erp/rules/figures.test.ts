@@ -8,10 +8,10 @@ import { calendar } from './calendar'
 import { cheapest, fixesFor, lateFor, withFixes } from './fixes'
 import { proposals, totalOf } from './buying'
 import { lateOrders, plan, round, sum } from './plan'
-import { offersFor, promise } from './promise'
+import { dayOfWork, offersFor, promise, together } from './promise'
 import { causeOf, shortages } from './shortages'
 import { bookReceipt } from '../commands/store'
-import { confirmSalesOrder } from '../commands/selling'
+import { confirmSalesOrder, saveSalesOrder } from '../commands/selling'
 import { moveOperation } from '../commands/planning'
 
 const now = new Date('2027-01-12T08:10').getTime()
@@ -128,6 +128,35 @@ test('the story ends with no late order', () => {
   state = confirmSalesOrder(state, { id: 'SO-4140', choice: 'all' }).state
   expect(state.sales.find((order) => order.id === 'SO-4140')).toMatchObject({ status: 'confirmed', promised: 14, lines: [{ made: 'MO-2219' }, {}] })
   expect(orders(state)).toEqual([])
+})
+
+test('sixty benches are five days at assembly, and the date says so', () => {
+  const state = seed()
+  const six = offersFor(state, [{ item: 'WB-2000', quantity: 6, price: 0 }], null).ship
+  const many = offersFor(state, [{ item: 'WB-2000', quantity: 60, price: 0 }], null).ship
+  expect(many).toBeGreaterThanOrEqual(six + 4)
+  const draft = state.sales.find((order) => order.id === 'SO-4140')!
+  const saved = saveSalesOrder(state, { ...draft, id: draft.id, lines: draft.lines.map((line) => ({ ...line, quantity: 60 })) }).state
+  const after = confirmSalesOrder(saved, { id: draft.id, choice: 'all' }).state
+  const order = after.sales.find((each) => each.id === draft.id)!
+  const made = after.production.filter((each) => each.order === draft.id)
+  expect(made.map((each) => each.quantity)).toEqual([12, 12, 12, 12, 12])
+  expect(new Set(made.map((each) => each.day.assemble)).size).toBe(5)
+  expect(together(order.lines).map((line) => `${line.quantity} ${line.item}`)).toEqual(['60 WB-2000', '60 PS-6'])
+  const hours = (day: number): number => sum(after.production.filter((each) => each.day.assemble === day), (each) => each.quantity * hoursPer(each.item, 'assemble'))
+  for (const { day } of made) expect(hours(day.assemble)).toBeLessThanOrEqual(24)
+  expect(order.promised).toBe(Math.max(...made.map((each) => each.day.assemble)) + 2)
+})
+
+test('more on an order that is confirmed: what its production order has no day for gets one of its own', () => {
+  const state = seed()
+  const order = state.sales.find((each) => each.id === 'SO-4127')!
+  const after = saveSalesOrder(state, { ...order, id: order.id, lines: order.lines.map((line, index) => (index === 0 ? { ...line, quantity: 30 } : line)) }).state
+  const lines = after.sales.find((each) => each.id === 'SO-4127')!.lines.filter((line) => line.item === order.lines[0]!.item)
+  expect(sum(lines, (line) => line.quantity)).toBe(30)
+  expect(lines[0]!.made).toBe(order.lines[0]!.made)
+  for (const line of lines) expect(after.production.find((each) => each.id === line.made)).toMatchObject({ quantity: line.quantity, order: 'SO-4127' })
+  expect(Math.max(...lines.map((line) => line.quantity))).toBeLessThanOrEqual(dayOfWork(order.lines[0]!.item))
 })
 
 test('what a colleague cannot see: applied() leaves the state it was given alone', () => {

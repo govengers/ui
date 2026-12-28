@@ -14,6 +14,7 @@ import { useWords } from '../words'
 import { live } from '../world'
 import type { ShownChainLine } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
+import { most } from './draft'
 
 const open = defineModel<boolean>({ required: true })
 const props = defineProps<{ order: SalesRow; lines: readonly ShownChainLine[] }>()
@@ -23,6 +24,8 @@ const send = useCommands()
 
 const quantities = ref<(number | null)[]>([])
 watch(open, (is) => { if (is) quantities.value = props.lines.map((line) => line.quantity) }, { immediate: true })
+/** Made in several goes, the same item has several lines: then each says which production order it is. */
+const nameOf = ({ item, name, made }: ShownChainLine): string => (made !== null && props.lines.filter((line) => line.item === item).length > 1 ? `${name}, ${made}` : name)
 const changed = computed(() => props.lines.some((line, index) => quantities.value[index] !== line.quantity))
 const wished = computed(() => props.lines.map(({ item, quantity }, index) => ({ item, quantity: quantities.value[index] || quantity })))
 const would = useLive(live.wouldShip, () => ({ id: props.order.id, lines: wished.value.map((line) => `${line.item}:${line.quantity}`).join(',') }))
@@ -48,7 +51,7 @@ const { form, busy, error } = useSubmit(async () => {
     <form id="change-quantities" class="rows" v-bind="form">
       <template v-for="(line, index) in lines" :key="index">
         <p v-if="line.begun" class="begun"><span>{{ line.name }}</span><span>{{ t('erp.change.begun', { quantity: words.quantity(line.quantity, 'pcs'), order: line.made }) }}</span></p>
-        <Field v-else :label="line.name" row><NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="1" :unit="words.unit('pcs')" required /></Field>
+        <Field v-else :label="nameOf(line)" row><NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="1" :max="most" :unit="words.unit('pcs')" required /></Field>
       </template>
       <p v-if="would.error.value" class="answer" data-bad>{{ t('erp.change.failed') }}</p>
       <p v-else-if="would.data.value" class="answer" :data-bad="bad || undefined" aria-live="polite">{{ answer }}</p>

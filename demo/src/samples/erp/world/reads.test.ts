@@ -43,7 +43,7 @@ describe('why an order ships on its day', () => {
   })
   test('other quantities say what they would do, and nothing was changed by asking', async () => {
     const before = structuredClone(engine.store.tables)
-    expect(await read<WouldShip>('wouldShip', { id: 'SO-4127', lines: 'WB-1500:30' })).toEqual({ ships: day('02-04'), late: 5, onTime: [], lateNow: ['SO-4139'], refused: null })
+    expect(await read<WouldShip>('wouldShip', { id: 'SO-4127', lines: 'WB-1500:30' })).toEqual({ ships: day('02-05'), late: 6, onTime: [], lateNow: ['SO-4139'], refused: null })
     expect((await read<WouldShip>('wouldShip', { id: 'SO-4130', lines: 'WB-2000:2,PS-6:2' })).onTime).toEqual(['SO-4127'])
     expect((await read<WouldShip>('wouldShip', { id: 'SO-4121', lines: 'WB-1500:3,DR-4:8' })).refused).toEqual({ reason: 'begun', data: { order: 'MO-2207' } })
     expect(engine.store.tables).toEqual(before)
