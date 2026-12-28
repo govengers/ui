@@ -110,7 +110,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
     <Banner v-else-if="read.error.value" variant="danger">{{ t('documents.desk.stale') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
     <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
 
-    <EmptyState v-if="items.length === 0 && read.data.value" class="nothing" icon="inbox" :title="nothing.title" :description="nothing.text">
+    <EmptyState v-if="items.length === 0 && read.data.value" class="nothing" kind="all-clear" :title="nothing.title" :description="nothing.text">
       <template v-if="half !== 'all' && all.length > 0" #action><Button :to="addressOf(route, { show: 'all' })">{{ t('documents.desk.showRest', { n: all.length }, all.length) }}</Button></template>
     </EmptyState>
     <!-- One at a time on a phone, whatever the panes themselves would find room for: the decision is not a pane there. -->
