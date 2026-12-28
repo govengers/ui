@@ -1,0 +1,167 @@
+---
+name: LineItems
+tier: block
+group: Input
+line: Lines of an invoice, order or quote, with totals
+intent: [invoice lines, line items, order positions, quote lines, invoice editor, order entry, position table, line item grid, invoice totals, vat per rate, cart lines, bill of quantities]
+uses: [Button, Combobox, Field, Icon, Menu, MoneyInput, NumberField, OptionList, Select, Skeleton, Toast, amount, changed, drag, focus, format, listbox, shortcuts, undo]
+livewire: false
+status: ready
+laws: [postels-law, jakobs-law, flow, doherty-threshold]
+---
+
+# LineItems
+
+What somebody bills, orders or offers, line by line: words, quantity, unit, price, tax, amount. At rest it
+reads like the printed paper; the line somebody is in shows its fields. The last row is always empty and
+becomes a line with the first letter. Amounts, the tax per rate and the total follow every key, in whole
+cents. What is deleted, moved or pasted can be taken back. Where there is no room for columns, in a pane or on
+a phone, each line is a card with its amount always in sight, and `readonly` the same lines are a plain table
+that prints.
+
+## When to use it
+
+- Invoices, credit notes, orders, quotes, delivery notes with prices: everything that is a list of things
+  with a quantity and a price, and a total under it.
+- The same lines once they are issued or sent: `readonly`.
+- The totals alone, on a server or in a list: `sumLines`.
+
+```vue
+<LineItems v-model="invoice.lines" :units="units" :taxes="taxes" :errors="errors" label="Lines of the invoice" />
+<LineItems v-model="order.lines" :search="searchArticles" items-only label="Lines of the order" />
+<LineItems v-model="quote.lines" :items="catalogue" :units="units" :taxes="taxes" discounts :extras="['text', 'discount']" />
+<LineItems v-model="receipt.lines" gross :taxes="taxes" />
+```
+
+## Use something else when
+
+- Records with a page of their own: [Table](../../Table/Table.md), its cells open with
+  [ValuePicker](../../ValuePicker/ValuePicker.md).
+- Fields of one record: [Field](../../Field/Field.md) and [LiveForm](../LiveForm/LiveForm.md).
+- One amount: [MoneyInput](../../MoneyInput/MoneyInput.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `lines.ts` | always | the types of a line, a tax, an article; the arithmetic a server has to share |
+| `LineItems.demo.vue` | to use it | an invoice, a quote with articles, an order, errors, a receipt |
+| `LineItems.vue`, `LineItems.css` | to change it | the columns, the room, the drag |
+| `useLineEdits.ts` | to change what a step does | adding, deleting, moving, pasting and the way back |
+| `useLineKeys.ts` | to change a key | the way through the lines by keyboard |
+| `paste.ts` | to read another kind of table | which pasted cell goes where, pure |
+| `useLineErrors.ts`, `slide.ts`, `context.ts`, `words.ts` | to change one of these | errors by line, rows on their way, what the parts share, a line in words |
+| `LineRow.vue`, `LineCard.vue`, `LineCell.vue`, `LineText.vue`, `LineOff.vue`, `LinesRead.vue`, `LineTotals.vue` | to change one of these parts | none of them is used alone |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `*.test.ts` | tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `modelValue` | `Line[]` | required | see below. It never changes the array it got |
+| `currency` | `string` | `EUR` | ISO 4217; amounts are in its smallest unit. It stands at the total, not on every line |
+| `taxes` | `Tax[]` | none | `{ value, label, rate, note? }`. Without it there is no column and one total |
+| `taxLabel` | `string` | `VAT` | "Sales tax", "GST" |
+| `gross` | `boolean` | `false` | prices hold the tax: the total first, what it includes under it |
+| `units` | `ListOption[]` | none | without it there is no column |
+| `discounts` | `boolean` | `false` | a column for a discount on a line, in percent |
+| `digits` | `number` | those of the currency | more decimals for a price: with 4, a price of 125 is 0.0125 |
+| `items` | `LineOption[]` | none | articles offered under the words while somebody writes: `{ value, label, hint?, text?, unit?, price?, tax? }` |
+| `search` | `(text, signal) => Promise<{ options, total? }>` | none | the same from the server |
+| `itemsOnly` | `boolean` | `false` | only what is in the list can stand on a line: a Combobox in place of free words |
+| `extras` | `('text' \| 'discount')[]` | none | buttons under the lines: words in between, a discount on everything above |
+| `defaults` | `Partial<Line>` | none | what a first line starts with; the next goes on with unit and tax of the one before |
+| `errors` | `Record<string, string>` | none | by the name of the field, `lines.0.price`: the `errors` of `useSubmit` or `useLiveForm` |
+| `name` | `string` | `lines` | the start of the names of all fields. Two of these in one form need two names |
+| `label` | `string` | `Lines` | what these are the lines of, for assistive technology and the list of shortcuts |
+| `readonly` | `boolean` | `false` | a table without fields, on the screen and on paper |
+| `frameless` | `boolean` | `false` | no box of its own: in a Card, in a pane |
+| `loading` | `boolean` | `false` | the head stands, three lines wait |
+
+### A line
+
+| Key | What |
+|-----|------|
+| `id` | a string. New lines get one that starts with `new-`: a server gives its own |
+| `kind` | none for a line with a price; `text` for words only; `discount` for one off everything above it |
+| `item` | the article it was made from; `null` again as soon as somebody writes other words |
+| `text` | with line breaks, as it is printed |
+| `quantity` | up to three decimals; below zero what is given back |
+| `unit`, `tax` | the `value` of one of `units`, `taxes` |
+| `price` | in cents for one; of a discount the fixed amount it takes off |
+| `discount` | in percent, 0 to 100 |
+
+### How it is worked out
+
+`sumLines(lines, { taxes, gross, finer })` answers `{ amounts, above, net, taxes, tax, total }`; a server that
+does the same gets the same cents.
+
+1. Quantity times price less discount, rounded once per line, half a cent up.
+2. A discount is taken off the sum of the lines above it, and each tax rate bears its part to the last cent.
+3. The tax is rounded once per rate, on the sum of its lines, never per line.
+4. A line without a quantity or a price has no amount and counts nothing.
+
+## Slots
+
+None: what else belongs to the paper stands around it.
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `Line[]` | with every key, and once for each thing added, deleted, moved, pasted or undone |
+
+## Keys
+
+| Key | What |
+|-----|------|
+| Tab, Shift Tab | the next field, the one before, as everywhere; the grip and the bin are left out |
+| Enter | the same field of the next line; from the last line to the empty one. As a card: the next field |
+| Shift Enter | the line above; in the words a line break |
+| Up, Down in a number | the line above, below. It counts nothing up |
+| Up, Down in the words | the same, out of their first and last line |
+| Alt Up, Alt Down | moves the line |
+| Ctrl/Cmd Backspace | deletes the line, in the words only where nothing stands before the caret |
+| Ctrl/Cmd Z | right after a line was deleted, moved by hand or pasted: takes that back. After a key it is the field's again |
+| Escape | what stood in the field when somebody came |
+| Down in the words, while articles are offered | goes into the list; Enter takes one. Without it Enter and Tab keep the words |
+| Ctrl/Cmd Enter | not used here: it is the page's |
+
+## Pasting
+
+Cells copied in a spreadsheet go in from the field that has the focus, to the right and down, over lines that
+are there and on into new ones. A head that names the columns decides what is what; without one a column
+goes to the next field that can read it. Position numbers, a head and worked out amounts stay out. With
+`items` or `search` a text that is an article becomes it. A cell that cannot be read stays empty, is marked
+with what stood there, and the first of them has the focus. All of it is one step to undo.
+
+## Motion
+
+Rows go to their new places when somebody adds, deletes or moves one, up to fifty of them. The total is
+tinted for a moment when it changes. Nothing moves while somebody types.
+
+## Agent
+
+Every field has its name: `lines.2.price`. The empty row has none; `fill` of its field makes the line. The
+place of a line in the array is the number in the name, words and discounts counted.
+
+## Gotchas
+
+- Check it with a form: `required`, wrong numbers and limits are the browser's validity, so `useSubmit`
+  finds the first field, also in a closed card. Empty lines are no lines and stop nobody.
+- `provideUndo()` in the root gives deleting and pasting a place in the history of the application, and needs
+  a `<Toast />`. Without it the toast alone has the button.
+- Errors stay with their line when others go. They are read once, when they come: send the next ones as a new
+  object.
+- What it shows is not proof: a server works the lines out again, with `lines.ts` or by the same rules.
+- For paper use `readonly`; a form that is printed loses its buttons and its empty row, but keeps the narrow
+  columns of its fields.
+- It takes about 24 ms per key with 200 lines. For thousands, send a file.
+- Cards or columns is a question of its own width, not of the screen's.

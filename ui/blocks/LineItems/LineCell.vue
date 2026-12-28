@@ -1,0 +1,54 @@
+<script setup lang="ts">
+// LineCell: one field of one line, with its label and what is wrong with it. The same in a row, where the
+// head of the column is the label for the eye, and in a card, where the label stands above it.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Field from '../../Field/Field.vue'
+import MoneyInput from '../../MoneyInput/MoneyInput.vue'
+import NumberField from '../../NumberField/NumberField.vue'
+import Select from '../../Select/Select.vue'
+import { useLinesContext } from './context'
+import type { Line, LineField } from './lines'
+import LineText from './LineText.vue'
+
+const props = defineProps<{
+  line: Line
+  field: LineField
+  /** Its place in the array. */
+  index: number
+  /** What people call it by; words between the lines have none. */
+  number?: number | undefined
+  /** Why it was refused. */
+  error?: string | undefined
+  /** With its label above it. */
+  labelled?: boolean | undefined
+  /** The row after the last line: nothing has to stand in it. */
+  blank?: boolean | undefined
+}>()
+
+const { t } = useI18n()
+const { settings, title, put } = useLinesContext()
+
+const own = computed(() => (props.line.kind ? t('ui.lineText') : title(props.field)))
+const label = computed(() => (props.labelled || props.number === undefined ? own.value : t('ui.lineField', { field: own.value, n: props.number })))
+/** `lines.2.price`: what an agent fills in, and how a server says what is wrong. */
+const name = computed(() => (props.blank ? undefined : `${settings.name}.${props.index}.${props.field}`))
+const placeholder = computed(() => (props.blank ? t(settings.itemsOnly ? 'ui.lineAddItem' : 'ui.lineAdd') : props.line.kind === 'discount' ? t('ui.lineDiscount') : undefined))
+/** A discount may come without words, a line without a discount; unit and rate are chosen already, or missing. */
+const required = computed(() => {
+  if (props.blank || props.field === 'discount') return false
+  if (props.field === 'unit' || props.field === 'tax') return props.line[props.field] === undefined
+  return !(props.line.kind === 'discount' && props.field === 'text')
+})
+</script>
+
+<template>
+  <Field class="ui-line-cell" :label="label" :hide-label="!labelled" :error="error" :required="required">
+    <LineText v-if="field === 'text'" :line="line" :name="name" :placeholder="placeholder" />
+    <NumberField v-else-if="field === 'quantity'" size="sm" :buttons="false" :step="0.001" :name="name" :model-value="line.quantity" @update:model-value="(quantity) => put(line.id, { quantity })" />
+    <Select v-else-if="field === 'unit'" size="sm" :name="name" :options="settings.units ?? []" :model-value="line.unit" @update:model-value="(unit) => put(line.id, { unit })" />
+    <MoneyInput v-else-if="field === 'price'" size="sm" hide-currency :currency="settings.currency" :digits="settings.digits" :name="name" :model-value="line.price" @update:model-value="(price) => put(line.id, { price })" />
+    <NumberField v-else-if="field === 'discount'" size="sm" :buttons="false" :step="0.01" :min="0" :max="100" unit="%" placeholder=" " :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
+    <Select v-else size="sm" :name="name" :options="settings.taxes ?? []" :model-value="line.tax" @update:model-value="(tax) => put(line.id, { tax })" />
+  </Field>
+</template>

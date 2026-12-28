@@ -1,0 +1,257 @@
+<script lang="ts">
+export type { Line, LineOption, Sums, Tax } from './lines'
+export { sumLines } from './lines'
+</script>
+
+<script setup lang="ts">
+// LineItems: the lines of an invoice, an order or a quote. A table that is written in like a list on
+// paper: the last row is always empty and becomes a line with the first letter, amounts and totals follow
+// every key. Where there is no room for columns the lines are cards; `readonly` they are a printed table.
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { currencyDigits, formatAmount } from '../../amount'
+import Button from '../../Button/Button.vue'
+import { useChanged } from '../../changed'
+import { inOrder, useDrag, withGap } from '../../drag'
+import type { ListOption } from '../../listbox'
+import type { MenuEntry } from '../../Menu/menu'
+import type { OptionSearch } from '../../OptionList/options'
+import { isApple, keyName, useShortcuts } from '../../shortcuts'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { linesKey } from './context'
+import LineCard from './LineCard.vue'
+import LineRow from './LineRow.vue'
+import LineTotals from './LineTotals.vue'
+import LinesRead from './LinesRead.vue'
+import { lineFields, sumLines, type Line, type LineField, type LineOption, type Tax } from './lines'
+import { slideRows } from './slide'
+import { useLineEdits } from './useLineEdits'
+import { useLineErrors } from './useLineErrors'
+import { useLineKeys } from './useLineKeys'
+import { wordsOf } from './words'
+
+const props = withDefaults(defineProps<{
+  modelValue: readonly Line[]
+  /** ISO 4217. Amounts are in its smallest unit. */
+  currency?: string | undefined
+  /** The rates to choose from; without them there is no column and one total. */
+  taxes?: readonly Tax[] | undefined
+  /** What the tax is called; default "VAT". */
+  taxLabel?: string | undefined
+  /** Prices hold the tax already. */
+  gross?: boolean | undefined
+  /** The units to choose from; without them there is no column. */
+  units?: readonly ListOption[] | undefined
+  /** A column for a discount on a line, in percent. */
+  discounts?: boolean | undefined
+  /** Decimals of a price, where they are more than those of the currency. */
+  digits?: number | undefined
+  /** Articles that are offered while somebody writes; one that is picked brings unit, price and tax. Or `search`. */
+  items?: readonly LineOption[] | undefined
+  search?: OptionSearch | undefined
+  /** Only what is in the list can stand on a line. */
+  itemsOnly?: boolean | undefined
+  /** What else can stand between the lines: buttons under them. */
+  extras?: readonly ('text' | 'discount')[] | undefined
+  /** What a first line starts with; the next ones go on with unit and tax of the line before. */
+  defaults?: Partial<Line> | undefined
+  /** What is wrong, by the name of the field: `errors` of useSubmit or useLiveForm. */
+  errors?: Readonly<Record<string, string>> | undefined
+  /** The start of the names of all fields: `lines.0.price`. */
+  name?: string | undefined
+  /** What these are the lines of, for assistive technology. */
+  label?: string | undefined
+  readonly?: boolean | undefined
+  /** No box of its own, in a look that frames its tables: in a Card, in a pane. */
+  frameless?: boolean | undefined
+  loading?: boolean | undefined
+}>(), { currency: 'EUR', name: 'lines' })
+const emit = defineEmits<{ 'update:modelValue': [lines: Line[]] }>()
+
+const { t, locale } = useI18n()
+const root = ref<HTMLElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+
+const digits = computed(() => currencyDigits(props.currency))
+const money = (cents: number): string => formatAmount(cents, locale.value, digits.value)
+const words = computed(() => wordsOf(props, { t, locale: locale.value, digits: props.digits ?? digits.value, least: digits.value }))
+const fields = computed(() => lineFields.filter((field) => ({ unit: props.units, tax: props.taxes, discount: props.discounts } as Partial<Record<LineField, unknown>>)[field] || ['text', 'quantity', 'price'].includes(field)))
+const names: Record<LineField, string> = { text: 'ui.lineText', quantity: 'ui.lineQuantity', unit: 'ui.lineUnit', price: 'ui.linePrice', discount: 'ui.lineDiscount', tax: 'ui.lineTax' }
+const title = (field: LineField): string => (field === 'tax' && props.taxLabel) || t(field === 'text' && props.itemsOnly ? 'ui.lineItem' : names[field])
+
+const sums = computed(() => sumLines(props.modelValue, { taxes: props.taxes, gross: props.gross, finer: Math.max(0, (props.digits ?? digits.value) - digits.value) }))
+const places = computed(() => {
+  let number = 0
+  return new Map(props.modelValue.map((line, index) => [line.id, { index, number: line.kind ? undefined : ++number }] as const))
+})
+
+const edits = useLineEdits({ lines: () => props.modelValue, settings: props, fields: () => fields.value, digits: () => props.digits ?? digits.value, title, slide: () => slideRows(list.value), emit: (lines) => emit('update:modelValue', lines) })
+const { next, marks } = edits
+const opened = ref<string | null>(null)
+const narrow = ref(false)
+const keys = useLineKeys(root, edits, { lines: () => props.modelValue, narrow: () => narrow.value, open: (id) => (opened.value = id) })
+const { goTo } = keys
+/** The pointer is in use. It rests where it is while somebody types, and must light up no row. */
+const pointing = ref(false)
+function onKeydownFirst(event: KeyboardEvent): void {
+  pointing.value = false
+  keys.onKeydownFirst(event)
+}
+function onPaste(event: ClipboardEvent): void {
+  pointing.value = false
+  void keys.onPaste(event)
+}
+/** The row after the last line. */
+const blank = computed<Line>(() => ({ id: next.value, text: '' }))
+// The first letter in it makes it a line: its card goes on under the finger.
+watch(next, (_, before) => { if (narrow.value) opened.value = before })
+
+// ---- What is wrong ----
+const { errorsOf, forget } = useLineErrors({
+  errors: () => props.errors, name: () => props.name, lines: () => props.modelValue, marks,
+  first: (id, refused) => { if (narrow.value && !refused(opened.value ?? '')) opened.value = id },
+})
+/** The browser cannot go into a closed card. */
+function onInvalid(event: Event): void {
+  const control = event.target as HTMLInputElement
+  const first = [...(control.form?.elements ?? [control])].find((each) => each.matches(':invalid:not(fieldset)'))
+  if (!narrow.value || control !== first) return
+  opened.value = control.closest<HTMLElement>('[data-line]')?.dataset['line'] ?? null
+  void nextTick(() => control.focus())
+}
+
+// ---- Another place ----
+const drag = useDrag<number>({
+  ...inOrder(() => props.modelValue.map(({ id }) => id)),
+  drop: ({ ids: [id], spot }) => edits.move(id, spot),
+  name: ([id = '']) => edits.nameOf(props.modelValue.find((line) => line.id === id) ?? blank.value),
+  where: (spot) => t('ui.dragPosition', { n: spot + 1, total: props.modelValue.length }),
+})
+const drawn = computed(() => withGap(props.modelValue, drag.lift.value, drag.lift.value?.spot, []))
+/** All in one list with the empty row, so that it is the same element when it becomes a line and keeps the focus. */
+const rows = computed(() => {
+  const is = narrow.value ? LineCard : LineRow
+  const { amounts, above } = sums.value
+  return [
+    ...drawn.value.map((entry) => entry.kind === 'gap'
+      ? { key: 'gap', is: 'div', of: { class: 'ui-lines__gap', style: { height: `${drag.lift.value?.size.height}px` }, 'aria-hidden': true } }
+      : { key: entry.item.id, is, of: { line: entry.item, ...places.value.get(entry.item.id), amount: amounts[entry.item.id], above: above[entry.item.id], errors: errorsOf.value[entry.item.id] } }),
+    { key: next.value, is, of: { line: blank.value, index: props.modelValue.length, blank: true } },
+  ]
+})
+// A copy of a native select shows its first option.
+watch(() => drag.lift.value?.ids[0], (id) => {
+  if (!id) return
+  const [copy, original] = [root.value?.querySelector('[data-drag-ghost]'), root.value?.querySelector(`[data-line="${CSS.escape(id)}"]:not([data-drag-ghost] *)`)]
+  copy?.querySelectorAll('select').forEach((select, index) => (select.selectedIndex = original!.querySelectorAll('select')[index]!.selectedIndex))
+}, { flush: 'post' })
+
+function step(id: string, by: 1 | -1): void {
+  edits.move(id, places.value.get(id)!.index + by)
+}
+function menuOf(id: string): MenuEntry[] {
+  const index = places.value.get(id)?.index ?? 0
+  const go = (made: string | undefined): void => void (made && goTo(made))
+  return [
+    { label: t('ui.lineInsert'), icon: 'plus', run: () => go(edits.add({}, id)) },
+    { label: t('ui.lineDuplicate'), icon: 'copy', run: () => go(edits.duplicate(id)) },
+    { label: t('ui.moveUp'), icon: 'arrow-up', keys: 'alt+arrowup', disabled: index === 0, run: () => step(id, -1) },
+    { label: t('ui.moveDown'), icon: 'arrow-down', keys: 'alt+arrowdown', disabled: index === props.modelValue.length - 1, run: () => step(id, 1) },
+    { label: t('ui.lineDelete'), icon: 'trash', keys: 'mod+backspace', danger: true, run: () => edits.remove(id) },
+  ]
+}
+const extra = (kind: 'text' | 'discount'): void => goTo(edits.add({ kind }), kind === 'text' ? 'text' : 'quantity')
+
+provide(linesKey, {
+  settings: props, fields, title, money, put, pick, remove: edits.remove, menuOf, opened, nameOf: edits.nameOf,
+  howOf: (line, above) => words.value.how(line, above),
+  itemOf(id) {
+    const { onPointerdown, ...item } = drag.item(id)
+    return { ...item, onPointerdown: (event: PointerEvent) => { if ((event.target as Element).closest('[data-drag-grip]')) onPointerdown(event) } }
+  },
+})
+function put(id: string, patch: Partial<Line>): void {
+  forget(id, Object.keys(patch))
+  edits.put(id, patch)
+}
+/** What was picked brings its price, so the quantity is next. */
+function pick(id: string, option: LineOption): void {
+  put(id, {})
+  edits.pick(id, option)
+  goTo(id, 'quantity')
+}
+
+// ---- Room: columns, or cards ----
+const widths = { text: 10, quantity: 5, unit: 5, price: 6, discount: 4.5, tax: 5 } as const
+/** Digits are as wide as a 0, the marks between them narrower. In steps, or every digit would push the columns. */
+const longest = computed(() => {
+  const most = Math.max(...Object.values(sums.value.amounts).map((amount) => money(amount ?? 0).length), 0)
+  return 10 + 3 * Math.max(0, Math.ceil((most - 10) / 3))
+})
+const columns = computed(() => ({
+  ...Object.fromEntries(Object.entries(widths).map(([field, width]) => [`--_${field}`, `${width}rem`])),
+  '--_amount': `calc(${longest.value}ch + 2 * var(--ui-space-2))`,
+  '--_columns': ['var(--_side)', ...fields.value.map((field) => (field === 'text' ? 'minmax(0, 1fr)' : `var(--_${field})`)), 'var(--_amount)', 'var(--_side)'].join(' '),
+}))
+const needed = computed(() => fields.value.reduce((sum, field) => sum + widths[field], 4.5) + 6)
+function measure(): void {
+  const width = root.value?.clientWidth ?? 0
+  if (width > 0) narrow.value = width < needed.value * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
+}
+watch(root, (element, _, clean) => {
+  if (!element) return
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  clean(() => observer.disconnect())
+}, { flush: 'post' })
+watch(needed, measure)
+
+// ---- What is heard ----
+const { changed } = useChanged(() => sums.value.total)
+const said = ref('')
+let pause: ReturnType<typeof setTimeout> | undefined
+watch(() => sums.value.total, (total) => {
+  clearTimeout(pause)
+  pause = setTimeout(() => (said.value = `${t('ui.linesTotal')} ${money(total)} ${props.currency}`), 1000)
+})
+onBeforeUnmount(() => clearTimeout(pause))
+const help = computed(() => t('ui.linesHelp', { remove: `${isApple() ? 'Cmd' : t('ui.keyCtrl')} ${keyName('backspace', t)}` }))
+// In a field the lines hear them themselves: Backspace means the word there.
+useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : [
+  { keys: 'mod+backspace', label: t('ui.lineDelete'), run: (event) => { const id = (event.target as Element).closest<HTMLElement>('[data-line]')?.dataset['line']; if (id) edits.remove(id) } },
+]), { scope: root })
+</script>
+
+<template>
+  <LinesRead v-if="readonly" :lines="modelValue" :sums="sums" :fields="fields" :places="places" :title="title" :money="money" :words="words" :currency="currency" :taxed="taxes !== undefined" :gross="gross" :tax-label="taxLabel" :label="label" :loading="loading" :frameless="frameless" />
+  <div v-else ref="root" class="ui-lines" role="group" :aria-label="label ?? t('ui.lines')" :data-narrow="narrow || undefined" :data-frameless="frameless || undefined" :data-pointing="(pointing && !drag.lift.value) || undefined" :style="columns" :aria-busy="loading || undefined"
+    @pointermove.passive="pointing = true" @focusin="keys.onFocusin" @focusout="keys.onFocusout" @input="keys.onInput" @keydown="keys.onKeydown" @keydown.capture="onKeydownFirst" @paste.capture="onPaste" @invalid.capture="onInvalid">
+    <div class="ui-lines__table" :role="narrow ? undefined : 'table'" :aria-label="narrow ? undefined : label ?? t('ui.lines')" :aria-description="help">
+      <div v-if="!narrow" class="ui-lines__top" role="rowgroup">
+        <div class="ui-lines__head" role="row">
+          <span role="columnheader"><span class="ui-visually-hidden">{{ t('ui.lineNo') }}</span></span>
+          <span v-for="field in fields" :key="field" role="columnheader" :data-field="field">{{ title(field) }}</span>
+          <span role="columnheader" data-field="amount">{{ t('ui.lineAmount') }}</span>
+          <span role="columnheader"><span class="ui-visually-hidden">{{ t('ui.lineDelete') }}</span></span>
+        </div>
+      </div>
+      <div v-if="loading" class="ui-lines__rows" aria-hidden="true">
+        <div v-for="width in ['58%', '42%', '66%']" :key="width" class="ui-lines__waiting"><Skeleton :width="width" /><Skeleton width="4rem" /></div>
+      </div>
+      <div v-else ref="list" class="ui-lines__rows" :role="narrow ? 'list' : 'rowgroup'">
+        <component :is="row.is" v-for="row in rows" :key="row.key" v-bind="row.of" />
+      </div>
+    </div>
+    <div class="ui-lines__foot">
+      <div v-if="extras?.length" class="ui-lines__extras">
+        <Button v-for="kind in extras" :key="kind" size="sm" variant="ghost" @click="extra(kind)">{{ t(kind === 'text' ? 'ui.lineAddText' : 'ui.lineAddDiscount') }}</Button>
+      </div>
+      <LineTotals v-if="!loading" class="ui-lines__totals" :sums="sums" :money="money" :currency="currency" :taxed="taxes !== undefined" :gross="gross" :tax-label="taxLabel" :changed="changed" />
+    </div>
+    <drag.Words />
+    <span class="ui-visually-hidden" role="status">{{ said }}</span>
+  </div>
+</template>
+
+<style scoped src="./LineItems.css"></style>

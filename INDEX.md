@@ -41,6 +41,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/TokenField: Several values in one field as tokens, from a list, the server, or made while typing (tags input)
 - ui/ValuePicker: A value changed where it stands, in a cell or a row of facts: text at rest, a list on a press or a key (inline edit)
 - ui/blocks/DetailForm: Edit form of one record, with a bar that names what changed, saves it, or takes a discard back (edit record)
+- ui/blocks/LineItems: Lines of an invoice, order or quote, with totals (line items)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
 - ui/blocks/Markdown*: Formatted text: a safe viewer and an editor (rich text)
 - ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with a lock on closed ones (month picker)

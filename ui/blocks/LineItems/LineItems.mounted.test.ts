@@ -1,0 +1,274 @@
+// LineItems mounted: a line is written by keyboard as on a sheet, nothing is lost by a slip, and what is
+// wrong stands at its field and stays with its line.
+import { afterEach, expect, test } from 'bun:test'
+import { defineComponent, h, ref, type Component } from 'vue'
+import { key, mount, settle } from '../../../scripts/test/mount'
+import { usePopovers } from '../../../scripts/test/popover'
+import { toasts } from '../../Toast/toast'
+import { provideUndo } from '../../undo'
+import LineItems, { type Line, type LineOption, type Tax } from './LineItems.vue'
+
+usePopovers()
+
+const units = [{ value: 'pcs', label: 'pcs' }, { value: 'h', label: 'h' }]
+const taxes: Tax[] = [{ value: 'full', label: '19 %', rate: 19 }, { value: 'reduced', label: '7 %', rate: 7 }]
+const items: LineOption[] = [
+  { value: 'DU-4', label: 'Drawer unit, 4 drawers', hint: 'DU-4', unit: 'pcs', price: 18900, tax: 'full' },
+  { value: 'AS', label: 'Assembly', hint: 'AS', unit: 'h', price: 6800, tax: 'full' },
+]
+const two = (): Line[] => [
+  { id: 'posters', text: 'Posters', quantity: 800, unit: 'pcs', price: 170, tax: 'full' },
+  { id: 'books', text: 'Books', quantity: 3, unit: 'pcs', price: 1450, tax: 'reduced' },
+]
+
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+function show(props: Record<string, unknown> = {}, history = true) {
+  const lines = ref<Line[]>((props['modelValue'] as Line[] | undefined) ?? two())
+  const more = ref<Record<string, unknown>>({})
+  const { root } = mount(defineComponent(() => {
+    if (history) provideUndo()
+    return () => h('form', [h(LineItems as Component, { units, taxes, ...props, ...more.value, modelValue: lines.value, 'onUpdate:modelValue': (next: Line[]) => (lines.value = next) })])
+  }))
+  const field = (name: string): Control => root.querySelector<Control>(`[name="lines.${name}"]`)!
+  return {
+    root, lines, more, field,
+    blank: () => root.querySelector<HTMLTextAreaElement>('[data-blank] :is(textarea, input)')!,
+    /** Where the focus is, as the name of the field. */
+    at: () => (document.activeElement as Control).name || (document.activeElement?.closest('[data-blank]') ? 'blank' : document.activeElement!.tagName),
+    texts: () => lines.value.map(({ text }) => text),
+    amounts: () => [...root.querySelectorAll('.ui-line-row__amount')].map((cell) => cell.textContent),
+    totals: () => [...root.querySelectorAll('.ui-line-totals dd')].map((cell) => cell.textContent!.trim()),
+    async type(control: Control, text: string) {
+      control.focus()
+      await settle(1)
+      control.value = text
+      control.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle(1)
+    },
+    async press(name: string, init: KeyboardEventInit = {}) {
+      key(document.activeElement!, name, init)
+      await settle(2)
+    },
+    async paste(text: string, html = '') {
+      const event = new Event('paste', { bubbles: true, cancelable: true })
+      Object.assign(event, { clipboardData: { getData: (type: string) => (type === 'text/html' ? html : text) } })
+      document.activeElement!.dispatchEvent(event)
+      await settle(3)
+      return event.defaultPrevented
+    },
+  }
+}
+afterEach(() => toasts.splice(0))
+
+test('the amounts and the total follow every key', async () => {
+  const { type, field, amounts, totals } = show()
+  expect(amounts()).toEqual(['1,360.00', '43.50'])
+  expect(totals()).toEqual(['1,403.50', '258.40', '3.05', '1,664.95'])
+  await type(field('0.quantity'), '1000')
+  expect([amounts()[0], totals().at(-1)]).toEqual(['1,700.00', '2,069.55'])
+  await type(field('0.price'), '')
+  expect([amounts()[0], totals().at(-1)]).toEqual(['', '46.55'])
+})
+
+test('the first letter in the empty row makes a line, in the same field, and there is a new empty row', async () => {
+  const { blank, type, lines, at, field } = show()
+  const written = blank()
+  await type(written, 'F')
+  expect(lines.value[2]).toMatchObject({ text: 'F', quantity: 1, price: null, unit: 'pcs', tax: 'reduced' })
+  expect([document.activeElement === written, at()]).toEqual([true, 'lines.2.text'])
+  await type(written, 'Flyers')
+  expect(lines.value).toHaveLength(3)
+  expect(lines.value[2]!.text).toBe('Flyers')
+  expect(blank()).not.toBe(written)
+  expect(field('2.price').required).toBe(true)
+  expect(blank().required).toBe(false)
+})
+
+test('Enter goes down its column and from the last line to the empty row; the arrows leave a number', async () => {
+  const { field, press, at } = show()
+  field('0.price').focus()
+  await press('Enter')
+  expect(at()).toBe('lines.1.price')
+  await press('ArrowUp')
+  expect(at()).toBe('lines.0.price')
+  await press('ArrowDown')
+  await press('Enter')
+  expect(at()).toBe('blank')
+  await press('Enter')
+  expect(at()).toBe('blank')
+  await press('ArrowUp')
+  expect(at()).toBe('lines.1.text')
+  await press('Enter', { shiftKey: true })
+  expect(at()).toBe('lines.1.text')
+})
+
+test('Escape puts back what stood there', async () => {
+  const { field, type, press, lines } = show()
+  await type(field('0.quantity'), '12')
+  await press('Escape')
+  expect(lines.value[0]!.quantity).toBe(800)
+})
+
+test('a line that is deleted comes back where it was, from its field and from the toast', async () => {
+  for (const history of [true, false]) {
+    const { field, press, texts, at, root } = show({}, history)
+    field('0.price').focus()
+    await press('Backspace', { ctrlKey: true })
+    expect([texts(), at()]).toEqual([['Books'], 'lines.0.price'])
+    await press('z', { ctrlKey: true })
+    expect(texts()).toEqual(['Posters', 'Books'])
+    root.querySelectorAll<HTMLElement>('.ui-line-row__remove')[1]!.click()
+    await settle()
+    expect(texts()).toEqual(['Posters'])
+    toasts.at(-1)!.action!.run()
+    await settle()
+    expect(texts()).toEqual(['Posters', 'Books'])
+    toasts.splice(0)
+  }
+})
+
+test('typing after a step takes Ctrl and Z back to the field', async () => {
+  const { field, press, type, texts } = show()
+  field('1.price').focus()
+  await press('Backspace', { ctrlKey: true })
+  await type(field('0.quantity'), '9')
+  await press('z', { ctrlKey: true })
+  expect(texts()).toEqual(['Posters'])
+})
+
+test('Ctrl and Backspace in the words deletes the words, not the line', async () => {
+  const { field, press, texts } = show()
+  const words = field('0.text') as HTMLTextAreaElement
+  words.focus()
+  words.setSelectionRange(7, 7)
+  await press('Backspace', { ctrlKey: true })
+  expect(texts()).toEqual(['Posters', 'Books'])
+})
+
+test('Alt and the arrows move the line, and the focus goes along', async () => {
+  const { field, press, texts, at } = show()
+  field('1.price').focus()
+  await press('ArrowUp', { altKey: true })
+  expect([texts(), at()]).toEqual([['Books', 'Posters'], 'lines.0.price'])
+  await press('ArrowUp', { altKey: true })
+  expect(texts()).toEqual(['Books', 'Posters'])
+})
+
+test('a line nobody wrote anything in goes when it is left', async () => {
+  const { blank, type, field, texts } = show()
+  const written = blank()
+  await type(written, 'F')
+  await type(written, '')
+  expect(texts()).toHaveLength(3)
+  field('0.text').focus()
+  await settle()
+  expect(texts()).toEqual(['Posters', 'Books'])
+})
+
+test('a table is pasted into the empty row; what cannot be read is empty, marked and in the focus', async () => {
+  const { blank, paste, lines, at, root, press } = show()
+  blank().focus()
+  expect(await paste('Text\tQuantity\tPrice\nFlyers\t250\t0.31\nDelivery\tca. 1\t35.00\n')).toBe(true)
+  expect(lines.value.slice(2)).toMatchObject([{ text: 'Flyers', quantity: 250, price: 31 }, { text: 'Delivery', quantity: null, price: 3500 }])
+  expect(at()).toBe('lines.3.quantity')
+  expect(root.querySelector('[data-line]:nth-child(4) .ui-field__error')!.textContent).toContain('ca. 1')
+  await press('z', { ctrlKey: true })
+  expect(lines.value).toEqual(two())
+})
+
+test('a column of numbers goes over the lines that are there and on into new ones; a word is only pasted', async () => {
+  const { field, paste, lines } = show()
+  field('1.price').focus()
+  await paste('12.00\n8.50\n')
+  expect(lines.value.map(({ price }) => price)).toEqual([170, 1200, 850])
+  field('0.text').focus()
+  expect(await paste('and more')).toBe(false)
+})
+
+test('an article brings its price, and the quantity is next', async () => {
+  const { blank, type, press, lines, at, root } = show({ items })
+  await type(blank(), 'draw')
+  await settle()
+  expect(root.querySelectorAll('[role="option"]')).toHaveLength(1)
+  await press('ArrowDown')
+  await press('Enter')
+  expect(lines.value[2]).toMatchObject({ item: 'DU-4', text: 'Drawer unit, 4 drawers', price: 18900, tax: 'full', quantity: 1 })
+  expect(at()).toBe('lines.2.quantity')
+})
+
+test('what was typed stays words: Enter takes no article nobody pointed at', async () => {
+  const { blank, type, press, lines } = show({ items })
+  await type(blank(), 'Drawer')
+  await settle()
+  await press('Enter')
+  expect(lines.value[2]!.text).toBe('Drawer')
+  expect(lines.value[2]!.item ?? null).toBe(null)
+})
+
+test('an error stands at its field, stays with its line when others go, and goes with the next key', async () => {
+  const { more, root, field, type, press } = show()
+  const said = (): (string | undefined)[] => [...root.querySelectorAll('.ui-field__error')].map((error) => error.textContent!.trim())
+  more.value = { errors: { 'lines.1.quantity': 'at most 2 left', customer: 'missing' } }
+  await settle()
+  expect(said()).toEqual(['At most 2 left.'])
+  expect(field('1.quantity').getAttribute('aria-invalid')).toBe('true')
+  field('0.price').focus()
+  await press('Backspace', { ctrlKey: true })
+  expect([said(), field('0.quantity').getAttribute('aria-invalid')]).toEqual([['At most 2 left.'], 'true'])
+  await type(field('0.quantity'), '2')
+  expect(said()).toEqual([])
+})
+
+test('a discount says what it is taken off, and starts at its value', async () => {
+  const { root, type, field, at, totals, lines } = show({ extras: ['text', 'discount'] })
+  ;[...root.querySelectorAll<HTMLButtonElement>('.ui-lines__extras button')].at(-1)!.click()
+  await settle()
+  expect(at()).toBe('lines.2.discount')
+  await type(field('2.discount'), '10')
+  expect(root.querySelector('.ui-line-row__above')!.textContent).toBe('of 1,403.50')
+  expect(totals()[0]).toBe('1,263.15')
+  const kind = root.querySelector<HTMLSelectElement>('.ui-line-off__kind select')!
+  kind.value = 'amount'
+  kind.dispatchEvent(new Event('change', { bubbles: true }))
+  await settle()
+  expect(lines.value[2]).toMatchObject({ discount: null, price: null })
+  await type(field('2.price'), '3.50')
+  expect(totals()[0]).toBe('1,400.00')
+})
+
+test('to read it is a table without a field', () => {
+  const { root, totals } = show({ readonly: true, modelValue: [...two(), { id: 'd', kind: 'discount', text: '', discount: 10 }] })
+  expect(root.querySelectorAll('input, select, textarea, button')).toHaveLength(0)
+  expect([...root.querySelectorAll('tbody tr')].map((row) => [...row.querySelectorAll('td:not([data-field="text"])')].map((cell) => cell.textContent))).toEqual([
+    ['1', '800', 'pcs', '1.70', '19 %', '1,360.00'], ['2', '3', 'pcs', '14.50', '7 %', '43.50'], ['', '10\u00a0% of 1,403.50', '-140.35'],
+  ])
+  expect(totals()[0]).toBe('1,263.15')
+})
+
+test('where there is no room a line is a card: read at rest, its fields at a press, opened by what is missing', async () => {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 358 })
+  try {
+    const { root, press, at, field, blank, type } = show({ modelValue: [{ ...two()[0]!, price: null }, two()[1]!] })
+    await settle()
+    const cards = () => [...root.querySelectorAll<HTMLElement>('.ui-line-card')]
+    expect([cards().length, cards()[1]!.querySelector('.ui-line-card__main')!.textContent!.replaceAll('\u00a0', ' ')]).toEqual([3, 'Books43.503 pcs at 14.507 %'])
+    expect(cards().map((card) => card.querySelector<HTMLElement>('.ui-line-card__fields')!.hidden)).toEqual([true, true, false])
+    cards()[1]!.querySelector<HTMLElement>('.ui-line-card__main')!.click()
+    await settle()
+    expect(cards()[1]!.dataset['open']).toBe('true')
+    // Enter goes from field to field, and after the last to the next line.
+    field('1.price').focus()
+    await press('Enter')
+    expect(at()).toBe('lines.1.tax')
+    await press('Enter')
+    expect([at(), cards()[1]!.dataset['open']]).toEqual(['blank', undefined])
+    await type(blank(), 'F')
+    expect([at(), cards()[2]!.dataset['open']]).toEqual(['lines.2.text', 'true'])
+    root.querySelector('form')!.reportValidity()
+    await settle()
+    expect([cards()[0]!.dataset['open'], at()]).toEqual(['true', 'lines.0.price'])
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientWidth', own)
+  }
+})
