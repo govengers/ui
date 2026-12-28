@@ -142,6 +142,25 @@ test('a given height chooses the side, the panel\'s own height where it stands',
   expect(run(anchor, [200, 50], { height: 300 })).toMatchObject({ side: 'top', top: '546px' })
 })
 
+describe('no room to work in on either side', () => {
+  const middle = { left: 100, top: 400, width: 80, height: 40 }
+  const low = (height: number): void => { Object.defineProperty(root, 'clientHeight', { value: height, configurable: true }) }
+  afterEach(() => low(800))
+  test('it lies over its anchor and has the whole screen, if it may; it still points at it', () => {
+    low(500)
+    const flat = { left: 100, top: 220, width: 80, height: 40 }
+    expect(run(flat, [200, 400], { cover: true })).toEqual({ side: 'over', top: '92px', left: '100px', room: '484px', origin: '40px 148px' })
+    expect(run(flat, [200, 900], { cover: true })).toMatchObject({ side: 'over', top: '8px', room: '484px' })
+    expect(run(flat, [200, 400])).toMatchObject({ side: 'bottom', room: '228px' })
+  })
+  test('20rem are room enough: it scrolls there, and with larger text that is more', () => {
+    expect(run(middle, [200, 700], { cover: true })).toMatchObject({ side: 'top', room: '388px' })
+    root.style.fontSize = '32px'
+    expect(run(middle, [200, 700], { cover: true }).side).toBe('over')
+    root.style.fontSize = ''
+  })
+})
+
 describe('beside its anchor', () => {
   const small: [number, number] = [80, 24]
   test('at the inline end, centred on it or with the upper edges in line (a submenu)', () => {
@@ -198,6 +217,34 @@ describe('follow', () => {
     anchor.getBoundingClientRect = () => ({ ...box, right: 180, bottom: 140, x: 100, y: 100, toJSON: () => box })
     await wait(50)
     expect(panel.style.left).toBe('300px')
+  })
+
+  test('the side stays when the content gets shorter or longer, and changes only where that leaves it no room', async () => {
+    const box = { left: 100, top: 400, width: 80, height: 40 }
+    const anchor = fake(box)
+    let height = 380
+    const panel = fake({ left: 0, top: 0, width: 200, height })
+    Object.defineProperty(panel, 'offsetWidth', { value: 200 })
+    // As the browser does it: never higher than the script allows.
+    Object.defineProperty(panel, 'offsetHeight', { get: () => Math.min(height, parseFloat(panel.style.maxHeight || 'Infinity')) })
+    const at = async (tall: number, top = box.top) => {
+      height = tall
+      anchor.getBoundingClientRect = () => ({ ...box, top, right: 180, bottom: top + 40, x: 100, y: top, toJSON: () => box })
+      await wait(40)
+      return [panel.dataset['placement'], panel.style.maxHeight]
+    }
+    // Left from the last time it was open, in a lower window.
+    panel.style.maxHeight = '90px'
+    const stop = follow(() => anchor, panel, () => ({ cover: true }), () => undefined)
+    expect(panel.dataset['placement']).toBe('top')
+    expect(await at(100)).toEqual(['top', '388px'])
+    expect(await at(600)).toEqual(['top', '388px'])
+    // Its anchor scrolls up: above there is no room left.
+    expect(await at(600, 150)).toEqual(['bottom', '598px'])
+    // Down again: below it still fits.
+    expect(await at(100, 600)).toEqual(['bottom', '148px'])
+    expect(await at(300, 600)).toEqual(['top', '588px'])
+    stop()
   })
 
   test('an anchor scrolled out of its box hides the panel; back in time it shows again, else it is lost', async () => {

@@ -19,10 +19,18 @@ export interface PlaceOptions {
    * while it is open, so it does not jump from one side to the other (Combobox).
    */
   height?: number | undefined
+  /** auto: it may lie over its anchor where neither side has room to work in it. Not for a list under a field somebody types in. */
+  cover?: boolean | undefined
 }
 
 /** Px a panel keeps free at every side of the screen. */
 export const screenEdge = 8
+
+/** A panel that does not fit wants at least this much room to scroll in, in rem: with large text a side is too small sooner. */
+const least = 20
+
+/** Where a panel went, and the room it had there. */
+interface Went { side: 'bottom' | 'top' | 'end' | 'start' | 'over'; room: number }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max))
@@ -59,6 +67,10 @@ function line(from: number, size: number, length: number, align: 'start' | 'cent
  * `transform-origin` of a panel that grows out of its trigger.
  */
 export function place(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions = {}): void {
+  lay(anchor, panel, options)
+}
+
+function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, before?: Went): Went {
   const { placement = 'auto', align = 'start', matchWidth = false, gap = 4 } = options
   const target = anchor instanceof Element ? boxed(anchor) : null
   const box = target ? target.getBoundingClientRect() : anchor as Box
@@ -71,7 +83,8 @@ export function place(anchor: Element | Box, panel: HTMLElement, options: PlaceO
   const { top: roof, bottom: floor } = vertical()
   const right = box.left + box.width
   const bottom = box.top + box.height
-  let side: 'bottom' | 'top' | 'end' | 'start'
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  let side: Went['side']
   let left: number
   let top: number
   let room = floor - roof - 2 * screenEdge
@@ -90,11 +103,25 @@ export function place(anchor: Element | Box, panel: HTMLElement, options: PlaceO
   } else {
     const below = Math.max(0, floor - bottom - gap - screenEdge)
     const above = Math.max(0, box.top - roof - gap - screenEdge)
-    const goesBelow = placement === 'bottom' || (placement === 'auto' && ((options.height ?? height) <= below || below >= above))
-    side = goesBelow ? 'bottom' : 'top'
-    room = goesBelow ? below : above
+    const rooms = { bottom: below, top: above, over: room }
+    const needs = options.height ?? height
+    const choose = (): keyof typeof rooms => {
+      if (placement !== 'auto') return placement
+      // The side it once took, also when the content got shorter or longer: a panel that changes sides
+      // under the pointer takes away what one was about to press.
+      const was = before && before.side in rooms ? before.side as keyof typeof rooms : undefined
+      if (was && (needs <= rooms[was] || rooms[was] >= Math.max(before!.room - 1, least * rem))) return was
+      if (needs <= below) return 'bottom'
+      if (needs <= above) return 'top'
+      if (options.cover && Math.max(below, above) < least * rem) return 'over'
+      return below >= above ? 'bottom' : 'top'
+    }
+    const goes = choose()
+    side = goes
+    room = rooms[goes]
     left = line(box.left, box.width, width, align, rtl)
-    top = goesBelow ? bottom + gap : box.top - gap - Math.min(height, room)
+    if (goes === 'over') top = clamp(bottom + gap, roof + screenEdge, floor - screenEdge - Math.min(height, room))
+    else top = goes === 'bottom' ? bottom + gap : box.top - gap - Math.min(height, room)
   }
 
   left = Math.round(clamp(left, screenEdge, Math.max(screenEdge, screen - width - screenEdge)))
@@ -106,8 +133,15 @@ export function place(anchor: Element | Box, panel: HTMLElement, options: PlaceO
   set(style, 'top', `${top}px`)
   set(style, 'left', `${left}px`)
   const beside = side === 'end' || side === 'start'
+  const across = beside || side === 'over'
   set(style, '--ui-origin-x', beside ? (left < box.left ? '100%' : '0%') : `${Math.round(clamp(box.left + box.width / 2 - left, 0, width))}px`)
-  set(style, '--ui-origin-y', beside ? `${Math.round(clamp(box.top + box.height / 2 - top, 0, height))}px` : side === 'top' ? '100%' : '0%')
+  set(style, '--ui-origin-y', across ? `${Math.round(clamp(box.top + box.height / 2 - top, 0, height))}px` : side === 'top' ? '100%' : '0%')
+  return { side, room }
+}
+
+/** The height a panel wants: one that `max-height` holds back wants more than it has. */
+function natural({ offsetHeight, style }: HTMLElement): number {
+  return offsetHeight < parseFloat(style.maxHeight || 'Infinity') - 1 ? offsetHeight : offsetHeight + 2
 }
 
 /** Writes only what changed: `follow` places every frame. */
@@ -122,19 +156,26 @@ const typing = 'input, textarea, select, [contenteditable]'
 
 /**
  * Keeps an open panel at its anchor: places it now and before every frame, through scrolling of any
- * container, resizing and a live update that moves the anchor's row. An anchor that scrolled out of
- * sight or left the page takes its panel along: the panel hides at once and `lost` runs (close it),
- * unless a field in the panel holds the focus. The answer ends it.
+ * container, resizing and a live update that moves the anchor's row. The side is chosen once and stays
+ * as long as the panel has its room there. An anchor that scrolled out of sight or left the page takes
+ * its panel along: the panel hides at once and `lost` runs (close it), unless a field in the panel
+ * holds the focus. The answer ends it.
  */
 export function follow(anchor: () => Element | Box | null, panel: HTMLElement, options: () => PlaceOptions, lost: () => void): () => void {
   let frame = 0
   let watched: Element | undefined
   let visible = true
   let since: number | undefined
+  let went: Went | undefined
   // Tells what no rect does: that a scrolling box between the anchor and the page clips it away.
   const sight = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
     visible = entries.at(-1)?.isIntersecting ?? true
   })
+
+  function put(at: Element | Box): void {
+    const wish = options()
+    went = lay(at, panel, { ...wish, height: wish.height ?? natural(panel) }, went)
+  }
 
   function step(time: number): void {
     frame = requestAnimationFrame(step)
@@ -157,7 +198,7 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
         return
       }
     }
-    if (found && (!target || target.isConnected)) place(found, panel, options())
+    if (found && (!target || target.isConnected)) put(found)
   }
 
   function stop(): void {
@@ -166,8 +207,10 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
     panel.style.visibility = ''
   }
 
+  // What it got the last time it was open says nothing about now.
+  panel.style.maxHeight = ''
   const first = anchor()
-  if (first) place(first, panel, options())
+  if (first) put(first)
   frame = requestAnimationFrame(step)
   return stop
 }

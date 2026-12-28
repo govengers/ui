@@ -12,9 +12,9 @@ laws: [law-of-proximity]
 
 # place
 
-Where an anchored panel goes: below its anchor, above when only that fits, else on the roomier side;
-never nearer than 8 px to the edge of the screen. `place()` does it once, `follow()` keeps it there
-through scrolling, resizing and live updates. A single file, `ui/place.ts`; `Popover`, `Tooltip` and
+Where an anchored panel goes: below its anchor, above when only that fits, else on the roomier side, or over
+the anchor where neither is enough; never nearer than 8 px to the edge of the screen. `place()` does it once,
+`follow()` keeps it there through scrolling, resizing and live updates, on the side it once took. A single file, `ui/place.ts`; `Popover`, `Tooltip` and
 `Combobox` are built on it.
 
 ## When to use it
@@ -57,7 +57,8 @@ Do not load:
 | `align` | `start` | `start`, `center`, `end`: what lines up with the anchor. In a right-to-left page `start` is the right edge |
 | `gap` | `4` | px between anchor and panel |
 | `matchWidth` | `false` | the panel is at least as wide as the anchor |
-| `height` | the panel's | chooses the side by this height, for a panel whose content changes while it is open |
+| `height` | the panel's | chooses the side by this height, for a panel that will grow when its content arrives |
+| `cover` | `false` | `auto`: where it does not fit and both sides have less than 20rem (a phone on its side, its keyboard up, large text) it lies over its anchor and may be as high as the screen. Not for a list under a field somebody types in |
 
 ```ts
 panel.showPopover()
@@ -76,6 +77,8 @@ edge of the screen pushed it aside.
 
 ## Gotchas
 
+- `follow` chooses the side when the panel opens. It stays there while the content gets shorter or longer, so nothing
+  jumps from under a finger; it changes when the panel no longer fits there and has less than 20rem, or less than before.
 - The panel is `position: fixed` with `inset: auto` and `margin: 0`, best in the top layer (`popover`):
   a transformed or `contain`ed ancestor would move it otherwise.
 - `top`, `left`, `max-height`, `min-width` (with `matchWidth`) and `visibility` of the panel belong to
