@@ -25,8 +25,9 @@ export interface Mounted {
 /** The unmount of every view still mounted; setup.ts unmounts what a test left after it. */
 const live = new Set<() => void>()
 
+/** The last one first: each puts back the Date (a sample's clock) that it found, not the one before it. */
 export function unmountAll(): void {
-  for (const unmount of [...live]) unmount()
+  for (const unmount of [...live].reverse()) unmount()
 }
 
 /** For a view mounted another way (demo/src/samples/testing.ts): it ends after the test like the others. */

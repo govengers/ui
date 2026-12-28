@@ -3,7 +3,7 @@
 import { expect, jest, test } from 'bun:test'
 import { defineComponent, h, onBeforeUnmount } from 'vue'
 import { toast, toasts } from '../../ui/Toast/toast'
-import { mount } from './mount'
+import { mount, onUnmountAll } from './mount'
 
 let leaked = false
 let unmounted = false
@@ -38,4 +38,18 @@ test('the next test starts with none of it, and a frame runs on its clock', () =
   jest.advanceTimersByTime(20)
   expect(ran).toBe(true)
   jest.useRealTimers()
+})
+
+const real = Date
+test('a test leaves two clocks, each of which put back the one it found', () => {
+  for (const day of ['2027-01-12', '2027-01-19']) {
+    const found = Date
+    globalThis.Date = class extends real { static override now = () => real.parse(day) } as DateConstructor
+    onUnmountAll(() => { globalThis.Date = found })
+  }
+  expect(Date.now()).toBe(real.parse('2027-01-19'))
+})
+
+test('the next test reads the real clock', () => {
+  expect(Date).toBe(real)
 })

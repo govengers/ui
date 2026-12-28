@@ -39,7 +39,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
 - ui/blocks/Markdown*: Markdown editor with toolbar, images and mentions, and a safe viewer (rich text, task list)
-- ui/blocks/RangePicker: Time range, as quick choices or with a start and an end (date range, period)
+- ui/blocks/RangePicker: From when until when, for a list or a report, as a quick choice, typed or in a calendar (date range, period)
 - ui/blocks/Stepper: Form in several steps with a step list, Back, Continue and Finish (wizard)
 
 ## Lists
