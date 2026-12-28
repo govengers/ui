@@ -49,7 +49,7 @@ Do not load:
 | File | What | What it asks the server |
 |------|------|--------------------------|
 | `DetailPage.vue` | the head, the next step, the menu, the parts in their order | `customers.item`, `users`, `ordersSum`, `updateCustomer`, `deleteCustomer`, `undo` |
-| `CustomerFigures.vue` | the two figures, and the months beside them | `customerFigures` |
+| `CustomerFigures.vue` | the two figures, and the months beside them, the running one marked | `customerFigures` |
 | `CustomerOrders.vue` | the five newest orders, what the earlier ones come to, and the sum of all, which leads to them | `orders`, `ordersSum` |
 | `CustomerDetails.vue`, `CustomerForm.vue` | who they are, to read and to copy; the form in the same place | `updateCustomer` |
 | `CustomerHistory.vue` | what colleagues wrote down and changed, and the field for the next note | `customerHistory`, `addCustomerNote`, `undo` |

@@ -40,7 +40,7 @@ const average = computed(() => months.value.slice(0, -1).reduce((sum, { revenue 
       <Figure :class="{ late: data && data.lateDays > 0 }" :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="exact" :note="data && owed" :loading="loading" />
       <Figure :label="t('customers.detail.figures.revenue')" :value="data?.revenue ?? null" :format="money" :note="data && earned" :loading="loading" />
       <!-- Nothing earned yet is said by the figure: there are no months to draw. -->
-      <Chart v-if="loading || error || months.some(({ revenue }) => revenue > 0)" class="months" type="bar" size="sm" height="5rem" :label="t('customers.detail.figures.chart')" :by="t('customers.detail.figures.month')" :categories="categories" :series="[{ key: 'revenue', label: t('customers.detail.figures.revenue'), values: months.map(month => month.revenue) }]"
+      <Chart v-if="loading || error || months.some(({ revenue }) => revenue > 0)" class="months" type="bar" size="sm" height="5rem" :label="t('customers.detail.figures.chart')" :by="t('customers.detail.figures.month')" :categories="categories" :series="[{ key: 'revenue', label: t('customers.detail.figures.revenue'), values: months.map(month => month.revenue) }]" :highlight="months.at(-1)?.month"
         :format="money" :tick-format="short" :rest="{ label: t('customers.detail.figures.average'), value: money(average) }" :loading="loading" :error="error && errorText(error, t)" @retry="retry" />
     </div>
   </Card>
