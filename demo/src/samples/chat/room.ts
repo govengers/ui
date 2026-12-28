@@ -39,14 +39,16 @@ export function useWidth(element: () => Element | null | undefined, comes?: Read
   return width
 }
 
-/** Whether Catch up has room for one pane at a time only. */
-export function useAlone(view: () => Element | null | undefined): Ref<boolean> {
+/** Whether a view is narrower than this, in rem: its panes do not fit beside each other. */
+export function useNarrower(view: () => Element | null | undefined, least: number): Ref<boolean> {
   // The view has no width before it is drawn: the window is a good first guess and saves a jump.
-  const alone = ref(window.innerWidth / 16 < sizes.list + sizes.talk)
+  const narrower = ref(window.innerWidth / 16 < least)
   const width = useWidth(view)
-  watch(width, (rem) => { if (rem > 0) alone.value = rem < sizes.list + sizes.talk })
-  return alone
+  watch(width, (rem) => { if (rem > 0) narrower.value = rem < least })
+  return narrower
 }
+/** Whether Catch up has room for one pane at a time only. */
+export const useAlone = (view: () => Element | null | undefined): Ref<boolean> => useNarrower(view, sizes.list + sizes.talk)
 
 /** Whether an element is as wide as the screen of a phone: an open conversation covers the frame there, with all that stands in it. */
 export function useCovers(element: () => Element | null | undefined): Readonly<Ref<boolean>> {

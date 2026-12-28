@@ -22,6 +22,7 @@ const sample: Sample = {
     // address, so that the channel keeps its place while a thread comes and goes.
     { path: '/:kind(chats|c|d)/:id?/:beside(t)?/:thread?', component: () => import('./views/Conversation.vue') },
     { path: '/channels', name: 'channels', component: () => import('./views/Channels.vue'), meta: { title: 'chat.nav.channels' } },
+    { path: '/settings/notifications', name: 'notifications', component: () => import('./views/Notifications.vue'), meta: { title: 'chat.notifications.title' } },
   ],
   messages,
   world: session,

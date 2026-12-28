@@ -9,6 +9,7 @@ export const rulesOf = (): Rules => state.rules[state.me]!
 export function setNotificationRule(rule: Partial<Pick<Rules, 'about' | 'hours' | 'days' | 'through' | 'words'>>): Inverse {
   mayChange()
   if (rule.hours !== undefined && rule.hours[0] >= rule.hours[1]) throw new Refused('hours')
+  if (rule.days?.length === 0) throw new Refused('days')
   return change((rows) => rows.patch('rules', state.me, rule))
 }
 /** A rule for one conversation; `null` gives it back to the general one. */

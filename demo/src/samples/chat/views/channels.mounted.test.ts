@@ -1,46 +1,18 @@
 // All channels as a person uses them: found by name and by what was said, joined, made, left, put away,
 // and in one's own order in the list beside every view.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { settle } from '../../../../../scripts/test/mount'
-import { openSample } from '../../testing'
+import { describe, expect, test } from 'bun:test'
 import { sectionsOf } from '../derive/list'
-import { latency } from '../server'
 import { state } from '../state'
+import { answered, key, labelled, open as openAt, press, said, type, withoutWaiting } from './hands'
 
-const usual = { ...latency }
-beforeAll(() => void Object.assign(latency, { normal: 0, slow: 0 }))
-afterAll(() => void Object.assign(latency, usual))
-
-const open = (path = '/channels', options: Parameters<typeof openSample>[2] = {}) => openSample('chat', path, options)
+withoutWaiting()
+const open = (path = '/channels', options: Parameters<typeof openAt>[1] = {}) => openAt(path, options)
 type Root = ParentNode
-const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const rows = (root: Root): string[] => [...root.querySelectorAll('tbody tr[data-key]')].map((row) => (row as HTMLElement).dataset['key']!)
 const row = (root: Root, id: string): HTMLElement => root.querySelector<HTMLElement>(`tbody tr[data-key="${id}"]`)!
 const tabs = (root: Root): string[] => [...root.querySelectorAll('main .ui-tabs a, main .ui-tabs button')].map(said)
 const listed = (): [string, string[]][] => sectionsOf(state).map(({ section, ids }) => [section, ids])
-const labelled = (root: Root, label: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button, a')].filter((each) => said(each) === label || each.getAttribute('aria-label') === label).at(-1)!
 
-/** Vue drops an event of the millisecond its listener was attached in. */
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await answered()
-}
-async function answered(): Promise<void> {
-  await settle(8)
-  await new Promise((resolve) => setTimeout(resolve, 4))
-  await settle(12)
-}
-async function type(field: HTMLInputElement, text: string): Promise<void> {
-  field.value = text
-  field.dispatchEvent(new Event('input', { bubbles: true }))
-  await answered()
-}
-async function key(name: string, on: Element): Promise<void> {
-  on.dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name === ' ' ? 'Space' : name, bubbles: true, cancelable: true }))
-  await answered()
-}
 const search = (root: Root): HTMLInputElement => root.querySelector<HTMLInputElement>('main input[name="query"]')!
 /** An entry of the menu of a row. */
 async function choose(root: Root, id: string, label: string): Promise<void> {

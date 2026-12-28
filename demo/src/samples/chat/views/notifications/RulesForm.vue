@@ -1,0 +1,94 @@
+<script setup lang="ts">
+// What tells you something, when, who always may, and which words and channels are different. Nothing is saved
+// by a button: each choice is in force at once, and what it does stands beside it.
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Checkbox from '../../../../../../ui/Checkbox/Checkbox.vue'
+import Field from '../../../../../../ui/Field/Field.vue'
+import RadioGroup from '../../../../../../ui/RadioGroup/RadioGroup.vue'
+import TimeField from '../../../../../../ui/TimeField/TimeField.vue'
+import TokenField from '../../../../../../ui/TokenField/TokenField.vue'
+import { peopleOf } from '../../derive/search'
+import { state } from '../../state'
+import type { Id, Level } from '../../types'
+import Aloud from './Aloud.vue'
+import { useAloud } from './aloud'
+import OwnRules from './OwnRules.vue'
+import { levels, useRules } from './rules'
+
+const { t } = useI18n()
+const { rules, shown, prices, setAbout, setHours, setDays, setThrough, setWords } = useRules()
+const { sentences, dayName } = useAloud()
+
+const about = computed(() => levels.map((value) => ({ value, label: t(`chat.notifications.aboutLevel.${value}`), ...(shown.value.all === 0 ? {} : { detail: t('chat.notifications.of', { n: prices.value[value], all: shown.value.all }) }) })))
+
+// ---- when ----
+/** As it stands in the fields: it becomes the rule when the end is after the beginning. */
+const from = ref<string | null>(null)
+const to = ref<string | null>(null)
+watch(() => rules.value.hours, (hours) => { [from.value, to.value] = hours }, { immediate: true })
+const turned = computed(() => from.value !== null && to.value !== null && from.value >= to.value)
+function enter(which: 'from' | 'to', time: string | null): void {
+  // An empty field is no time: the old one stays.
+  if (time === null) return
+  if (which === 'from') from.value = time
+  else to.value = time
+  if (!turned.value && (from.value !== rules.value.hours[0] || to.value !== rules.value.hours[1])) void setHours(from.value!, to.value!)
+}
+const last = ref(false)
+function tick(days: unknown): void {
+  last.value = (days as number[]).length === 0
+  if (!last.value) setDays(days as number[])
+}
+
+// ---- who and which words ----
+const people = computed(() => peopleOf(state).filter(({ id }) => id !== state.me).map((person) => ({ value: person.id, label: person.name, hint: person.role, avatar: true })))
+const wordOf = (text: string): { value: string; label: string } => ({ value: text.trim().toLowerCase(), label: text.trim().toLowerCase() })
+const listened = computed(() => rules.value.words.map(wordOf))
+const wordsHint = computed(() => {
+  const { about: general, levels: own } = rules.value
+  if (general === 'all') return t('chat.notifications.wordsAll')
+  return t(general === 'none' && !Object.values(own).includes('addressed') ? 'chat.notifications.wordsIdle' : 'chat.notifications.wordsHint')
+})
+</script>
+
+<template>
+  <form class="rules" @submit.prevent>
+    <p class="aloud"><template v-for="part in sentences" :key="part.key"><Aloud :text="part.text" />{{ ' ' }}</template></p>
+
+    <Field :label="t('chat.notifications.about')" group><RadioGroup name="about" :model-value="rules.about" :options="about" @update:model-value="setAbout($event as Level)" /></Field>
+
+    <div class="when">
+      <Field :label="t('chat.notifications.hours')" :error="turned ? t('chat.refused.hours') : undefined" group>
+        <div class="times">
+          <TimeField name="from" class="time" :aria-label="t('chat.notifications.from')" :model-value="from" @update:model-value="enter('from', $event)" />
+          <span aria-hidden="true">{{ t('chat.notifications.to') }}</span>
+          <TimeField name="to" class="time" :aria-label="t('chat.notifications.to')" :model-value="to" @update:model-value="enter('to', $event)" />
+        </div>
+      </Field>
+      <Field :label="t('chat.notifications.days')" :error="last ? t('chat.notifications.oneDay') : undefined" group>
+        <div class="days"><Checkbox v-for="day in 7" :key="day" name="days" :value="day" :label="dayName(day)" :model-value="[...rules.days]" @update:model-value="tick" /></div>
+      </Field>
+      <p class="held">{{ t('chat.notifications.hoursHint') }}</p>
+    </div>
+
+    <Field :label="t('chat.notifications.through')" :hint="t('chat.notifications.throughHint')">
+      <TokenField name="through" :model-value="[...rules.through]" :options="people" :placeholder="t('chat.notifications.throughEmpty')" @update:model-value="setThrough($event as Id[])" />
+    </Field>
+    <Field :label="t('chat.notifications.words')" :hint="wordsHint">
+      <TokenField name="words" :model-value="[...rules.words]" :selected="listened" :create="wordOf" :placeholder="t('chat.notifications.wordsEmpty')" @update:model-value="setWords($event as string[])" />
+    </Field>
+    <Field :label="t('chat.notifications.own')" group><OwnRules /></Field>
+  </form>
+</template>
+
+<style scoped>
+.rules { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); max-width: 40rem; }
+.aloud { margin: 0; font-size: var(--ui-text-lg); line-height: var(--ui-leading-snug, 1.4); text-wrap: pretty; }
+.when { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-3) var(--ui-space-8); }
+.held { flex-basis: 100%; margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.times, .days { min-height: var(--ui-control-h); align-items: center; }
+.times { display: flex; gap: var(--ui-space-2); }
+.time { width: 6rem; }
+.days { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-4); }
+</style>

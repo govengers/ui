@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The frame of Loftbell: the workspace, the areas, your conversations and yourself around every view;
-// the search over everything; the banner when the line is cut. It starts the day (begin.ts).
+// the search over everything; the banner when the line is cut. It starts the day (begin.ts) and says what
+// comes in while one is elsewhere (notices.ts).
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -17,6 +18,7 @@ import { begin } from './begin'
 import { openDirect } from './commands/channels'
 import ConversationList from './ConversationList.vue'
 import { findGroups, placeFound, type Found } from './find'
+import { useNotices } from './notices'
 import { addressOf } from './places'
 import { useRegions } from './regions'
 import { usePhone, useWidth } from './room'
@@ -33,6 +35,7 @@ const props = defineProps<{ title: string; nav: SampleNavItem[] }>()
 begin()
 writeAsTheOffice()
 useRegions()
+useNotices()
 
 const { t } = useI18n()
 const { look, show } = useSample()
