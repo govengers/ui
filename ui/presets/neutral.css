@@ -79,6 +79,7 @@
   /* Sections under a rule, their titles in the margin. */
   --ui-card-box: 0;
   --ui-card-rule: var(--ui-border);
+  --ui-card-link: section;
   --ui-card-title: beside;
   --ui-grid-gap: var(--ui-space-8);
   --ui-page-p: clamp(1rem, 3.125vw, 2.5rem);
