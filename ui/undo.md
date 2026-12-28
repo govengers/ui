@@ -1,0 +1,99 @@
+---
+name: undo
+tier: primitive
+group: Modules
+line: A history of what people did, taken back from a toast or with Ctrl or Cmd and Z, a bulk change in one step
+intent: [undo, redo, take back, ctrl z, history, inverse, bulk undo, revert, restore, undo toast]
+uses: [Toast, changed, focus, modal, shortcuts, submit]
+livewire: false
+status: ready
+laws: [flow, postels-law, peak-end-rule]
+---
+
+# undo
+
+What can be reversed happens at once, without a question, and can be taken back. A change brings its way back
+along: `change({ text, do, undo })`. The last one is offered in one toast for ten seconds; the keys reach all of
+them, one press per change, and do them again. A single file, `ui/undo.ts`.
+
+## When to use it
+
+- Archive, move, assign, approve, rename, file: everything the server can also do the other way round.
+- The same for forty rows at once.
+
+## Use something else when
+
+- What nobody can take back (destroy, send, pay): a [Dialog](Dialog/Dialog.md) that names it.
+- News without a way back: [Toast](Toast/Toast.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `undo.ts` | to use it: skim; to change it: read | the order of things, and what a failure does |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `undo.demo.vue`, `undo.test.ts` | demo and tests are not copied and not needed to use it |
+
+## Set up
+
+`provideUndo()` once, in the setup of the application's root: one history for everything below, and its keys.
+`useUndo()` everywhere else. The toast needs the [Toast](Toast/Toast.md) host in the frame.
+
+## A change
+
+| Field | What |
+|-------|------|
+| `text` | what happened, as the toast says it: "6 receipts archived" |
+| `do` | does it; runs again when it is done again |
+| `undo` | takes it back; its argument is what `do` answered: a new id, the rows as they were |
+| `onFailure` | `toast` (default): says why, with another try where that helps. `throw`: hands it on, inside [`useSubmit`](submit.md) |
+
+```ts
+const { change } = useUndo()
+
+const archive = (receipt: Receipt) => change({
+  text: t('receipts.archived', { name: receipt.shop }),
+  do: () => archiveReceipt(receipt.id),
+  undo: () => restoreReceipt(receipt.id),
+})
+const archiveAll = (receipts: Receipt[]) => change({
+  text: t('receipts.archivedMany', receipts.length),
+  ...together(receipts, (receipt) => archiveReceipt(receipt.id), (receipt) => restoreReceipt(receipt.id)),
+})
+```
+
+`change` answers true when it went through: what follows (opening the next one) comes after it, not inside `do`.
+`together(items, act, takeBack)` makes one step of many calls: all happen or none.
+
+## The history
+
+| Name | What |
+|------|------|
+| `undo()`, `redo()` | what the keys do: for buttons in a top bar |
+| `undoable`, `redoable` | the text of the next step, or undefined: disables the button and completes its name, `t('ui.undoOf', { change })` |
+| `clear()` | forgets everything: what came before can no longer be taken back |
+
+## Keys
+
+- Ctrl or Cmd and Z takes back; with Shift, or Ctrl and Y, does again. Not in a field.
+- Under an open dialog only what was done in it.
+
+## When the way back fails
+
+- No answer: the step stays, the toast says so and offers another try.
+- Refused: the server would say the same again. The step is gone, the toast says why, the one before it is next.
+
+## Gotchas
+
+- Mind what `do` and `undo` hold on to: they may run after the page they came from is gone. Ids and calls, no
+  template refs, no `emit`.
+- A new change ends what could be done again.
+- Text in a field has the browser's own history; the keys leave it alone.
+- Presses are worked off one after the other; one that comes while a change is still on its way takes that one back.
+- The pressed button often leaves with its row: the focus goes on to the next one ([focus](focus.md)).
+- The history is this page's, of this person, and ends with a reload. A record's own history is the server's.

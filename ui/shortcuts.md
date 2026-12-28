@@ -27,6 +27,7 @@ decides what a press means here and now, on every keyboard layout. The same list
 - The keys inside a widget (arrows in a menu, in tabs, in a list): the piece has them already, and
   [listbox](listbox.md) gives them to a new one.
 - Closing a dialog with Escape: [modal](modal.md).
+- Taking something back: [undo](undo.md) brings its keys along.
 
 ## Load
 

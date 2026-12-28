@@ -1,0 +1,258 @@
+// undo: one step per change, one offer at a time, and what happens when the way back fails.
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { defineComponent, h, ref } from 'vue'
+import { key, mount, settle } from '../scripts/test/mount'
+import { NetworkError } from '../demo/src/api/runtime'
+import Dialog from './Dialog/Dialog.vue'
+import { useSubmit } from './submit'
+import { toasts } from './Toast/toast'
+import { provideUndo, together, useUndo, type Undo } from './undo'
+
+beforeEach(() => void toasts.splice(0))
+afterEach(() => void toasts.splice(0))
+const refusal = (message = 'x', status = 409) => Object.assign(new Error(message), { status })
+
+/** An application with its history, and the store it changes: a set of archived receipts. */
+function app() {
+  let history!: Undo
+  const archived = ref<string[]>([])
+  const calls: string[] = []
+  const open = ref(false)
+  const view = mount(defineComponent(() => {
+    provideUndo()
+    const Page = defineComponent(() => { history = useUndo(); return () => h('main', [h('input'), h(Dialog, { modelValue: open.value, title: 'Receipt' })]) })
+    return () => h(Page)
+  }))
+  const archive = (id: string): Promise<string> => { calls.push(`archive ${id}`); archived.value = [...archived.value, id]; return Promise.resolve(id) }
+  const restore = (id: string): Promise<void> => { calls.push(`restore ${id}`); archived.value = archived.value.filter((one) => one !== id); return Promise.resolve() }
+  return {
+    history, archived, calls, open, view, archive, restore,
+    put: (id: string) => history.change({ text: `${id} archived`, do: () => archive(id), undo: restore }),
+    offer: () => toasts.map((toast) => [toast.message, toast.action?.label, toast.variant, toast.remaining]),
+    press: (name: string, init: KeyboardEventInit = {}, target: Element = document.body) => { key(target, name, { ctrlKey: true, ...init }); return settle(2) },
+  }
+}
+
+describe('a change', () => {
+  test('happens in the press itself, is offered back for ten seconds, and goes back with one press', async () => {
+    const { history, archived, put, offer } = app()
+    const going = put('R-1')
+    expect(archived.value).toEqual(['R-1'])
+    expect(await going).toBe(true)
+    expect(offer()).toEqual([['R-1 archived', 'Undo', 'neutral', 10_000]])
+    expect([history.undoable.value, history.redoable.value]).toEqual(['R-1 archived', undefined])
+    toasts[0]!.action!.run()
+    await settle(2)
+    expect(archived.value).toEqual([])
+    expect(offer()).toEqual([['Undone: R-1 archived', 'Redo', 'neutral', 10_000]])
+    expect([history.undoable.value, history.redoable.value]).toEqual([undefined, 'R-1 archived'])
+  })
+  test('that follows another replaces its offer; the keys reach both, the last one first', async () => {
+    const { archived, put, offer, press } = app()
+    await put('R-1')
+    await put('R-2')
+    expect(offer().map(([message]) => message)).toEqual(['R-2 archived'])
+    await press('z')
+    expect(archived.value).toEqual(['R-1'])
+    await press('z')
+    expect(archived.value).toEqual([])
+    await press('z')
+    expect(archived.value).toEqual([])
+  })
+  test('is done again with Shift, or with Y, and can go back once more', async () => {
+    const { archived, calls, put, press } = app()
+    await put('R-1')
+    await put('R-2')
+    await press('z')
+    await press('z')
+    await press('Z', { shiftKey: true })
+    expect(archived.value).toEqual(['R-1'])
+    await press('y')
+    expect(archived.value).toEqual(['R-1', 'R-2'])
+    await press('z')
+    expect(archived.value).toEqual(['R-1'])
+    expect(calls.slice(-3)).toEqual(['archive R-1', 'archive R-2', 'restore R-2'])
+  })
+  test('gives the way back what the last run answered: a new id after doing it again', async () => {
+    const { history } = app()
+    let id = 0
+    const taken: number[] = []
+    await history.change({ text: 'Order created', do: () => ++id, undo: (created) => void taken.push(created) })
+    await history.undo()
+    await history.redo()
+    await history.undo()
+    expect(taken).toEqual([1, 2])
+  })
+  test('ends what could be done again', async () => {
+    const { history, put } = app()
+    await put('R-1')
+    await history.undo()
+    await put('R-2')
+    expect(history.redoable.value).toBeUndefined()
+  })
+  test('that is still on its way is the one a press takes back', async () => {
+    const { history, put, calls } = app()
+    await put('R-1')
+    let arrive!: () => void
+    const slow = history.change({ text: 'slow', do: () => new Promise<void>((resolve) => (arrive = resolve)), undo: () => void calls.push('back slow') })
+    const back = history.undo()
+    await settle(1)
+    expect(calls).toEqual(['archive R-1'])
+    arrive()
+    await Promise.all([slow, back])
+    expect([calls.at(-1), history.undoable.value]).toEqual(['back slow', 'R-1 archived'])
+  })
+})
+
+test('a change that takes its own button away leaves the focus on the next one', async () => {
+  const rows = ref(['R-1', 'R-2', 'R-3'])
+  const { root } = mount(defineComponent(() => {
+    const { change } = provideUndo()
+    const archive = (id: string) => change({ text: `${id} archived`, do: () => (rows.value = rows.value.filter((row) => row !== id)), undo: () => undefined })
+    return () => h('ul', rows.value.map((id) => h('li', { key: id }, h('button', { id, onClick: () => archive(id) }, 'Archive'))))
+  }))
+  root.querySelector<HTMLElement>('#R-2')!.focus()
+  root.querySelector<HTMLElement>('#R-2')!.click()
+  await settle(2)
+  expect(document.activeElement!.id).toBe('R-3')
+})
+
+describe('three quick presses', () => {
+  test('are three steps, one after the other', async () => {
+    const { history, calls, put } = app()
+    for (const id of ['R-1', 'R-2', 'R-3']) await put(id)
+    await Promise.all([history.undo(), history.undo(), history.undo()])
+    expect(calls.slice(3)).toEqual(['restore R-3', 'restore R-2', 'restore R-1'])
+  })
+})
+
+describe('many at once', () => {
+  test('are one step, there and back; back in the opposite order', async () => {
+    const { history, archived, calls, archive, restore, offer } = app()
+    const ids = ['R-1', 'R-2', 'R-3']
+    await history.change({ text: '3 receipts archived', ...together(ids, archive, restore) })
+    expect(offer().length).toBe(1)
+    await history.undo()
+    expect([archived.value, calls.slice(3), history.undoable.value]).toEqual([[], ['restore R-3', 'restore R-2', 'restore R-1'], undefined])
+    await history.redo()
+    expect(archived.value).toEqual(ids)
+  })
+  test('happen all or not at all', async () => {
+    const { history, archived, archive, restore, offer } = app()
+    const went = await history.change({ text: '3 receipts archived', ...together(['R-1', 'R-2', 'R-3'], (id) => (id === 'R-2' ? Promise.reject(refusal('R-2 is locked.')) : archive(id)), restore) })
+    expect([went, archived.value, history.undoable.value]).toEqual([false, [], undefined])
+    expect(offer()).toEqual([['R-2 is locked.', undefined, 'danger', Infinity]])
+  })
+  test('go on where the way back stopped', async () => {
+    const { history, archive, restore, archived } = app()
+    let fail = true
+    const calls: string[] = []
+    await history.change({ text: '3 receipts archived', ...together(['R-1', 'R-2', 'R-3'], archive, (id) => { calls.push(id); if (id === 'R-2' && fail) throw new NetworkError('gone'); return restore(id) }) })
+    await history.undo()
+    expect(archived.value).toEqual(['R-1', 'R-2'])
+    fail = false
+    await history.undo()
+    expect([archived.value, calls]).toEqual([[], ['R-3', 'R-2', 'R-2', 'R-1']])
+  })
+})
+
+describe('when it fails', () => {
+  test('a change says why, offers another try, and leaves nothing to take back', async () => {
+    const { history, archive, archived, offer } = app()
+    let fail = true
+    const going = history.change({ text: 'R-1 archived', do: () => { if (fail) throw new NetworkError('gone'); return archive('R-1') }, undo: () => undefined })
+    expect(await going).toBe(false)
+    expect(offer()).toEqual([['The server did not answer. Check the connection and try again.', 'Retry', 'danger', Infinity]])
+    expect(history.undoable.value).toBeUndefined()
+    fail = false
+    toasts[0]!.action!.run()
+    await settle(2)
+    expect([archived.value, history.undoable.value]).toEqual([['R-1'], 'R-1 archived'])
+  })
+  test('inside a form the form says it, not a toast', async () => {
+    const { history, offer } = app()
+    let error = ''
+    mount(defineComponent(() => {
+      const job = useSubmit(() => history.change({ text: 'Sent back', do: () => Promise.reject(refusal('Somebody approved it already.')), undo: () => undefined, onFailure: 'throw' }))
+      void job.submit().then(() => (error = job.error.value))
+      return () => h('p')
+    }))
+    await settle(3)
+    expect([error, offer()]).toEqual(['Somebody approved it already.', []])
+  })
+  test('the way back without an answer stays, and can be tried again', async () => {
+    const { history, put, restore, offer } = app()
+    await put('R-1')
+    let fail = true
+    await history.change({ text: 'R-2 archived', do: () => 'R-2', undo: (id) => { if (fail) throw new NetworkError('gone'); return restore(id) } })
+    await history.undo()
+    expect(offer()).toEqual([['Not undone: R-2 archived. The server did not answer. Check the connection and try again.', 'Retry', 'danger', Infinity]])
+    expect(history.undoable.value).toBe('R-2 archived')
+    fail = false
+    toasts[0]!.action!.run()
+    await settle(2)
+    expect([history.undoable.value, history.redoable.value]).toEqual(['R-1 archived', 'R-2 archived'])
+  })
+  test('a way back that was refused is gone, and the step before it is the next', async () => {
+    const { history, put, offer } = app()
+    await put('R-1')
+    await history.change({ text: 'Return filed', do: () => undefined, undo: () => Promise.reject(refusal('November is closed.')) })
+    await history.undo()
+    expect(offer()).toEqual([['Not undone: Return filed. November is closed.', undefined, 'danger', Infinity]])
+    expect([history.undoable.value, history.redoable.value]).toEqual(['R-1 archived', undefined])
+  })
+})
+
+describe('the keys', () => {
+  test('belong to the text in a field', async () => {
+    const { archived, put, press, view } = app()
+    await put('R-1')
+    await press('z', {}, view.root.querySelector('input')!)
+    expect(archived.value).toEqual(['R-1'])
+  })
+  test('under a dialog take back only what was done in it', async () => {
+    const { archived, put, press, open, view } = app()
+    await put('R-1')
+    open.value = true
+    await settle(2)
+    const dialog = view.root.querySelector('dialog')!
+    await press('z', {}, dialog)
+    expect(archived.value).toEqual(['R-1'])
+    await put('R-2')
+    await press('z', {}, dialog)
+    expect(archived.value).toEqual(['R-1'])
+    open.value = false
+    await settle(2)
+    await press('z')
+    expect(archived.value).toEqual([])
+  })
+})
+
+test('clear forgets both ways and the offer', async () => {
+  const { history, put } = app()
+  await put('R-1')
+  await put('R-2')
+  await history.undo()
+  history.clear()
+  expect([history.undoable.value, history.redoable.value, toasts.length]).toEqual([undefined, undefined, 0])
+})
+
+test('goes with its application: no offer, no keys, nothing said later', async () => {
+  const { history, put, view, archived, press } = app()
+  await put('R-1')
+  const late = history.change({ text: 'late', do: () => Promise.resolve(), undo: () => undefined })
+  view.unmount()
+  await late
+  await press('z')
+  expect([toasts.length, archived.value]).toEqual([0, ['R-1']])
+})
+
+test('without a history says what is missing', () => {
+  const quiet = console.warn
+  console.warn = () => undefined
+  try {
+    expect(() => mount(defineComponent(() => { useUndo(); return () => h('p') }))).toThrow('call provideUndo()')
+  } finally {
+    console.warn = quiet
+  }
+})
