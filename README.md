@@ -1,47 +1,58 @@
 # govengers/ui
 
-Browsable, copy-paste Vue 3 components, blocks and page recipes for govengers applications, with
-the skills and templates that keep a project's pages looking like one product. Not a package:
-you copy the directory you need.
+Vue 3 components, blocks and whole pages for business applications. You copy what you need, and from then on it is yours: no package to
+install, no version to follow, no Tailwind. Everything about the look sits in CSS custom properties, so the same code is a calm ledger
+in one product and a loud workshop screen in the next.
 
-- [INDEX.md](INDEX.md) - the finder: every piece in one line, by group, generated from the cards
-- [CLAUDE.md](CLAUDE.md) - the routing table (ICM L0): task shape to workbook, and the rules
-- [workbooks/](workbooks/) - staged instructions per task (ICM L1 and L2), with a mandatory learn stage
-- [knowledge/laws-of-ux/](knowledge/laws-of-ux/) - the design knowledge base, one note per law, mapped to our pieces
-- [MANIFESTO.md](MANIFESTO.md) - what we believe (P1-P9)
-- [docs/design.md](docs/design.md) - every decision, numbered
-- [workbooks/derive-brand/](workbooks/derive-brand/) - from a website or a CI document to a blended look and a filled `DESIGN.md`
-- [patterns/](patterns/) - intent guides: choosing a look, building a list page, a form, a settings page, live data, showing a change, figures, login and session, uploads and jobs, the in-app agent
-- [demo](https://govengers.github.io/ui/) - every piece under switchable presets, themes and density; start with its Looks page, where every look opens as a whole application
+**[See it](https://govengers.github.io/ui/)**: six sample applications that work, eight looks, every piece with its props and examples.
 
-## Why copy instead of import
+## Use it
 
-A library version is a contract with every project at once: a breaking change hits all of them, a
-local fix has to travel upstream first. A copy is the project's own. Improvements travel by
-copying again; the header line in each copied file says where it came from.
-
-## What is in the box
-
-| Tier | What | Livewire |
-|------|------|----------|
-| primitive | Icon, Button, CopyButton, Field, Input, Textarea, Select, Combobox, Checkbox, RadioGroup, Switch, Badge, Card, Skeleton, Chart, Sparkline, EmptyState, Avatar, Tabs, TrendChart, BarList, ProgressRing, BrandPanel, Dialog, Sheet, Toast, Menu, Popover, Tooltip, Table, Pagination, Spotlight, AgentCursor; modules `format`, `listbox`, `theme`, `agent`, `changelog` | no |
-| layout | AppShell, Page, PageHeader, ActionBar, Banner | no |
-| block | SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, ConnectionBanner, LiveForm (`useLiveForm`), DetailForm, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, FileUpload, Stepper, WorkflowStatus, JobProgress, StatusTile, WhatsNew, UpdateHint, NotificationInbox, FeedbackCapture, AgentDock (`AgentMessage`, `AgentSteps`, `AgentApproval`), Board, Markdown, CommandPalette; module `session` | yes |
-| page | ListPage, DetailPage, SettingsPage, LoginPage, Dashboard, FigureDashboard, MosaicDashboard, Directory, Changelog | yes |
-| pattern | choosing a look, building a list page, a form, a settings page, live data, showing a change, figures, login and session, uploads and jobs, the in-app agent | |
-
-Dependencies a copy may need: `vue`, `vue-router`, `vue-i18n`, `date-fns` and the project's
-generated [livewire](https://github.com/govengers/livewire) client.
-
-## Working on the collection
+You need [Bun](https://bun.sh) or Node, and nothing else. In an empty folder, or in a Vite project:
 
 ```sh
-bun install        # Bun 1.4.4 or later (`just test` runs `bun test --parallel`; older releases not tried)
-just demo          # the demonstrator on http://localhost:5173
-just test          # the tests in four workers, the edit loop (D103)
-just ci            # type-check, index drift, contrast, lint, tests as CI runs them (scripts/tokens.test.ts among them), build
-just screenshots   # re-render screenshots/ (local, uses Chrome)
-just touch-probe   # every control of every demo under 44 by 44 px on touch (local, uses Chrome)
+curl -fsSO https://govengers.github.io/ui/copy.mjs
+node copy.mjs start ledger --name "Kontor"     # a new project in one of the looks
+node copy.mjs ListPage --as invoice,invoices   # a whole page for your records
+node copy.mjs FileUpload Chart                 # pieces, with all they need
+node copy.mjs list date                        # what is there for a word, or what to take instead
 ```
 
-Licence: Apache 2.0. Icons: a subset of [Lucide](https://lucide.dev), ISC.
+It writes readable files into `src/`, never over one you have changed, and prints what is left to do: a route, a package, a call your server
+has to give. `--update` brings untouched copies up to date later. A new project runs at once: its data lives in the browser until there is
+a server, and no page changes when one comes.
+
+The pieces take plain props. Those marked live take descriptors of a [livewire](https://github.com/govengers/livewire) server, or of the
+one in the browser. A copy may need `vue-router`, `vue-i18n` and `date-fns`.
+
+## Use it with an agent
+
+Say this to Claude Code, Codex, Cursor or any other that reads files and runs commands:
+
+> Build the interface with govengers/ui. Read https://govengers.github.io/ui/llms.txt first and follow it.
+
+Every page of the site is also a Markdown file, every piece a JSON file with its code. A project that was started this way has the
+rest with it: `DESIGN.md`, the contract of its look; a script that checks it; step-by-step workbooks for a new page and for judging one.
+More, and the skill to install: [for agents](https://govengers.github.io/ui/agents).
+
+## In this repository
+
+| | |
+|-|-|
+| [INDEX.md](INDEX.md) | every piece in one line |
+| `ui/`, `ui/blocks/`, `pages/` | the pieces: code, card, demo and tests in one folder |
+| [patterns/](patterns/) | guides for one task: a list page, a form, live data, showing figures |
+| `demo/` | the site and the sample applications |
+| [workbooks/](workbooks/), [skills/](skills/) | what an agent follows, here and in a project |
+| [docs/design.md](docs/design.md), [MANIFESTO.md](MANIFESTO.md) | why it is as it is |
+| [CLAUDE.md](CLAUDE.md) | the rules for working on it |
+
+```sh
+bun install     # Bun 1.4.4 or later
+just demo       # the site while you work, http://localhost:5173
+just test       # a few seconds
+just site       # as it is published, with the files for agents, http://127.0.0.1:4173/ui/
+just ci         # everything the pipeline runs
+```
+
+Apache-2.0. Icons from [Lucide](https://lucide.dev) (ISC), fonts under the OFL, each with its licence beside it.
