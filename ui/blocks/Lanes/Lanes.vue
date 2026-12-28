@@ -477,7 +477,7 @@ defineExpose({
 <template>
   <section ref="root" class="ui-lanes" :data-view="seen" :data-state="draft ? 'moving' : undefined" :aria-busy="loading || undefined">
     <p v-if="error" class="ui-lanes__failed" role="alert"><Icon name="circle-exclamation-point" />{{ error }}<Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></p>
-    <slot v-if="empty" name="empty"><EmptyState icon="calendar" :title="t('ui.lanesEmpty')" /></slot>
+    <slot v-if="empty" name="empty"><EmptyState kind="first-use" :title="t('ui.lanesEmpty')" /></slot>
     <LanesTable
       v-else-if="seen === 'table' && !loading" :lines="lines" :label="label" :heading="heading" :now="time" :narrow="narrow" :movable="move !== undefined" :selected="selected" :marked="marks" @lanes="swap('lanes')"
     />

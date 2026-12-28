@@ -229,6 +229,7 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 @media (forced-colors: active) {
   .ui-lanes__bar { forced-color-adjust: none; background: Canvas; border-color: CanvasText; color: CanvasText; }
   .ui-lanes__bar[data-state="done"] { background: GrayText; color: Canvas; }
+  .ui-lanes__bar[data-state="running"] { border-inline-start-width: 0.25rem; }
   .ui-lanes__bar[data-lifted], .ui-lanes__bar[aria-pressed="true"] { border-color: Highlight; }
   .ui-lanes__bar[data-mark]::before { background: CanvasText; }
   .ui-lanes__sum::after, .ui-lanes__sum[data-over]::after, .ui-lanes__span { background: CanvasText; }

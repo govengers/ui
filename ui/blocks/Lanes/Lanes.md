@@ -2,7 +2,7 @@
 name: Lanes
 tier: block
 group: Figures
-line: Rows on one time axis with bars that move, links that push, a now line and what each day adds up to
+line: Bars on a time axis and their links
 intent: [gantt chart, timeline, project plan, schedule, production plan, resource planning, day plan, trace, waterfall, roadmap, planning board, booking plan]
 uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, Tooltip, changed, dates, drag, format, now, place, submit]
 livewire: false
