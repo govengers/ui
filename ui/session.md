@@ -86,7 +86,8 @@ the client or a 4401 close of the current pair resumes; when that (or `check()`)
 where someone was signed in, `onSignedOut` runs once. An earlier pair's callback is ignored, and
 so is the anonymous pair's (nobody cannot be signed out; resuming would only rebuild it). When
 `/auth/me` is unreadable the pair stays ended and the session retries with backoff (1 s doubling
-to 30 s) until it reads an answer; a change refused by its own route keeps that refusal as its
+to 30 s) until it reads an answer; no answer within 10 s counts as unreadable. A `check()` without
+an answer is made again in the same way, while the pair serves on; a change refused by its own route keeps that refusal as its
 error even when the read after it fails too.
 
 ## Gotchas

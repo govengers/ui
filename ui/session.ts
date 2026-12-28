@@ -112,6 +112,8 @@ const devProvider = 'dev_login'
 const impersonationPoll = 60_000
 const retryFirst = 1_000
 const retryLast = 30_000
+/** So long GET /auth/me may take, in ms: after it nobody knows, and it is asked again. */
+const readWithin = 10_000
 
 const defaultPaths: SessionPaths = { me: '/auth/me', password: '/auth/password', impersonation: '/auth/impersonation', dev: '/auth/dev' }
 
@@ -148,6 +150,8 @@ export function createSession(options: SessionOptions): Session {
   let transitions: Promise<unknown> = Promise.resolve()
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let retryDelay = 0
+  /** Nobody could be read after the last change: the pair is ended, and the next answer makes a new one. */
+  let unserved = false
   let pollTimer: ReturnType<typeof setInterval> | undefined
   // A redirect logout is leaving the page: nothing may serve an identity again before it unloads.
   let leaving = false
@@ -162,7 +166,10 @@ export function createSession(options: SessionOptions): Session {
   }
 
   async function read(): Promise<SessionIdentity | null> {
-    const response = await send(paths.me)
+    // Changes wait for each other, and the application for the first read: one that is never answered holds them all up.
+    const patience = new AbortController()
+    const timer = setTimeout(() => patience.abort(new DOMException(`GET ${paths.me} was not answered`, 'TimeoutError')), readWithin)
+    const response = await send(paths.me, { signal: patience.signal }).finally(() => clearTimeout(timer))
     if (response.status === 401 || response.status === 403) return null
     if (!response.ok) throw new AuthError(response.status, 'internal', `GET ${paths.me} answered ${response.status}`)
     return await response.json() as SessionIdentity
@@ -179,19 +186,26 @@ export function createSession(options: SessionOptions): Session {
     if (current?.impersonator !== undefined) pollTimer = setInterval(() => { void follow(false).catch(() => undefined) }, impersonationPoll)
   }
 
-  /** Ends the pair and serves whoever GET /auth/me answers; an unreadable answer leaves the pair ended and retries with backoff. */
-  async function resumeNow(): Promise<void> {
-    pair.value.end()
+  /** Whoever GET /auth/me answers. Without an answer it asks again with backoff: 1 s, doubling to 30 s. */
+  async function readOrRetry(): Promise<SessionIdentity | null> {
     clearTimeout(retryTimer)
-    let current: SessionIdentity | null
     try {
-      current = await read()
+      const current = await read()
+      retryDelay = 0
+      return current
     } catch (error) {
       retryDelay = Math.min(retryDelay === 0 ? retryFirst : retryDelay * 2, retryLast)
-      retryTimer = setTimeout(() => { void follow(true).catch(() => undefined) }, retryDelay)
+      if (!leaving) retryTimer = setTimeout(() => { void follow(false).catch(() => undefined) }, retryDelay)
       throw error
     }
-    retryDelay = 0
+  }
+
+  /** Ends the pair and serves whoever it is now; without an answer the pair stays ended. */
+  async function resumeNow(): Promise<void> {
+    pair.value.end()
+    unserved = true
+    const current = await readOrRetry()
+    unserved = false
     adopt(current)
   }
 
@@ -225,11 +239,11 @@ export function createSession(options: SessionOptions): Session {
     const run = transitions.then(async () => {
       if (leaving) return
       const before = identity.value
-      // After an unreadable answer the pair is ended: rebuild it whatever the identity is.
-      if (force || retryDelay !== 0) {
+      if (force || unserved) {
         await resumeNow()
       } else {
-        const current = await read()
+        // The pair serves on while nobody answers.
+        const current = await readOrRetry()
         if (leaving) return
         // The same identity keeps its pair; its roles, name or impersonation end may have changed.
         if (identityKey(current) === identityKey(before)) {
@@ -301,9 +315,12 @@ export function createSession(options: SessionOptions): Session {
         navigate(`${redirect.prefix}/logout`)
         return Promise.resolve()
       }
-      // A dev login logs out at its own provider; the password route ends any session, so it covers the rest.
-      const path = owner?.provider === devProvider ? `${paths.dev}/logout` : `${paths.password}/logout`
-      return serial(async () => { await expect(await send(path, { method: 'POST' })) })
+      return serial(async () => {
+        // A dev login logs out at its own provider; the password route ends any session, so it covers the rest.
+        // Whose session it is counts now: a change that was asked for before this one is through.
+        const provider = (identity.value?.impersonator ?? identity.value)?.provider
+        await expect(await send(provider === devProvider ? `${paths.dev}/logout` : `${paths.password}/logout`, { method: 'POST' }))
+      })
     },
     devUsers: async () => {
       const response = await send(`${paths.dev}/users`)
