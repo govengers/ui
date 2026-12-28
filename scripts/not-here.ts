@@ -13,7 +13,6 @@ export interface Missing {
 }
 
 export const notHere: readonly Missing[] = [
-  { words: ['tags input', 'multi combobox', 'token field'], use: 'Checkboxes in a `Field` with `group`, above a list `FacetFilter`' },
   { words: ['color picker', 'colour picker'], use: 'the native `<input type="color">`' },
   { words: ['rating', 'stars'], use: '`RadioGroup`' },
   { words: ['wysiwyg editor'], use: '`Markdown`, with toolbar and preview' },

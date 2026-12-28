@@ -3,7 +3,7 @@ name: Building a form
 tier: pattern
 line: Edit and create forms, their errors, and which control for which choice
 intent: [validation, field errors, inline edit, edit form, create form, save changes]
-uses: [DetailForm, LiveForm, Field, Input, Select, RadioGroup, SegmentedControl, Combobox, ValuePicker, Textarea, Checkbox, Switch, Slider, ActionBar, Dialog]
+uses: [DetailForm, LiveForm, Field, Input, Select, RadioGroup, SegmentedControl, Combobox, TokenField, ValuePicker, Textarea, Checkbox, Switch, Slider, ActionBar, Dialog]
 livewire: true
 status: ready
 ---
@@ -47,7 +47,8 @@ new row.
 | a value of a record that is changed where it is read, at once and without a form | `ValuePicker` |
 | a number whose feel counts more than the figure, or a range from and to | `Slider`; an exact figure stays an `Input` with `type="number"` |
 | a free value, with suggestions | `Input` with `list` and a native `<datalist>` |
-| several values | `Checkbox` group in a `Field group` |
+| several values that all have room, up to about 7 | `Checkbox` group in a `Field group` |
+| several of more, from the server, or new words | `TokenField` |
 | what a list shows | `FacetFilter` |
 | on or off, saved with the form | `Checkbox` |
 | on or off, applied at once | `Switch` (NN/g, toggle switch guidelines) |

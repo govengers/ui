@@ -1,0 +1,139 @@
+---
+name: TokenField
+tier: primitive
+group: Input
+line: Several values in one field as tokens, from a list, the server, or made while typing
+intent: [tags input, multi select, multi combobox, token field, recipients, tag picker, chips, assign several people, keywords]
+uses: [Field, Icon, listbox, OptionList]
+livewire: false
+status: ready
+laws: [postels-law, jakobs-law, millers-law]
+---
+
+# TokenField
+
+Several values in one field, each a token with its X: the tags of a document, the people a message goes to,
+the words something is found by. They come from a list, from the server, or are new; they stand in the order
+they were taken. What a pasted list holds becomes tokens at once.
+
+## When to use it
+
+- Several values in a form out of more than about 7: recipients, tags, members, skills.
+- New words beside known ones, or free words alone: `create` without a list.
+- Several records at once: a value that only some of them have is dashed, and is set for all or taken away.
+
+```vue
+<Field label="Send to">
+  <TokenField v-model="recipients" name="recipients" :search="searchPeople" :selected="known" />
+</Field>
+<Field label="Tags">
+  <TokenField v-model="tags" name="tags" :options="allTags" :create="addTag" />
+</Field>
+```
+
+## Use something else when
+
+- One value: [Combobox](../Combobox/Combobox.md).
+- Up to about 7 that all have room: [Checkbox](../Checkbox/Checkbox.md) over an array.
+- Values changed on a record that is being read, without a form: [ValuePicker](../ValuePicker/ValuePicker.md)
+  with an array.
+- Narrowing a list: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
+- Files: [FileUpload](../blocks/FileUpload/FileUpload.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `TokenField.vue` | to use it: skim; to change it: read | the tokens, the keys in them, pasting |
+| the card of `listbox` | always | `ListOption`, what a row and a token can hold |
+| the card of `OptionList` | to change the open list | the rows, the search and the panel |
+| the card of `Field` | when its props show up here | label, hint and error |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `TokenField.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `modelValue` | `(string \| number)[]` | required | the values in the order they were taken |
+| `options` | `ListOption[]` | none | the whole list; filtered here |
+| `search` | `(text, signal) => Promise<{ options, total? }>` | none | asks the server; wins over `options`; `''` asks for the first records |
+| `selected` | `ListOption[]` | none | the options of chosen values that `options` does not hold: with `search`, always |
+| `create` | `(text) => ListOption`, or a promise | none | makes what is typed and not there. What it throws is said under the row |
+| `partly` | `(string \| number)[]` | none | for several records: the values only some of them have. Also `v-model:partly` |
+| `placeholder` | `string` | none | shown while there is no token |
+| `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
+| `disabled` | `boolean` | `false` | |
+| `size` | `sm \| md` | `md` | the height of one line, that of the Button of the same size |
+
+Other attributes (`aria-label`, `required`, `readonly`, `data-*`) land on the `<input>`, `class` and `style`
+on the box.
+
+## Slots
+
+| Slot | Content |
+|------|---------|
+| `option` | instead of the words of a row; scope `option`, `active`, `chosen` |
+| `footer` | under the rows, what is no row |
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | the new array | a token was added or removed |
+| `update:partly` | `(string \| number)[]` | a dashed value was set for all, or taken away from all |
+
+## Exposes
+
+`focus()`.
+
+## Keys
+
+| Key | In the text | On a token |
+|-----|-------------|------------|
+| Enter | takes the active row; with nothing left to take it closes the list, and then sends the form | takes the token away |
+| comma, semicolon | take the active row | |
+| Tab | takes the active row after typing, and moves on | moves on |
+| Backspace | in an empty text it marks the last token | takes the token away and marks the one before |
+| Delete | the text's | takes the token away and marks the next |
+| left | at the start of the text it marks the last token | the token before |
+| right, End | the text's | the next one, then the text |
+| up, down | open the list, move in it | |
+| Escape | closes the list and drops what was typed | not handled |
+| a letter | | goes on in the text |
+
+## Leaving
+
+A text that names one option takes it. Any other stays, and the field says that it is not in the value
+yet: a form with it is not sent. Escape drops it.
+
+## Motion
+
+A new token grows where it stands, the others close up behind one that went. A value typed again flashes on
+the token it already has. The panel grows out of the field and follows it when a line is added.
+
+## Agent
+
+Fill the field `name` and press Enter, or click `[role=option][data-value="ada"]`. A token is
+`li[data-value]`, its X a button "Remove Adaeze Obi".
+
+## Gotchas
+
+- A `create` that asks the server answers a promise: the row turns, a second Enter does nothing, and the
+  token comes with the answer.
+- The new option must be found later: add it to `options`, or pass it in `selected`. Until the page is
+  loaded again the field remembers its label by itself.
+- `required` is met by one token, not by typed text.
+- The `<input>` holds only what is being typed: a native form post does not send the values, read `v-model`.
+- Pasted text is split at commas, semicolons, tabs and line ends. With `search` each word is looked up by
+  its own call; what nobody knows stays in the text.
+- `Lindqvist, Dorothea`: a comma takes the active row only when no option has the text with the comma in it.
+- Up to 7 options drop down on a phone, a longer list or a search is a sheet.
+- The component is generic: a template ref is `useTemplateRef<{ focus: () => void }>('field')`.

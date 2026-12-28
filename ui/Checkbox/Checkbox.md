@@ -35,6 +35,7 @@ every look, because a circle means "one of these". The whole row is the click ta
 ## Use something else when
 
 - A setting that applies at once: [Switch](../Switch/Switch.md).
+- Several out of more than have room, or new ones: [TokenField](../TokenField/TokenField.md).
 - Exactly one of several options: [RadioGroup](../RadioGroup/RadioGroup.md) or
   [Select](../Select/Select.md).
 - Narrowing a list by values: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).

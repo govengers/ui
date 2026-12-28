@@ -34,7 +34,7 @@ no Save.
 
 - In a form that is filled in and sent: [Select](../Select/Select.md), or
   [Combobox](../Combobox/Combobox.md) for a long list.
-- Several values in a form: [Checkbox](../Checkbox/Checkbox.md) over an array.
+- Several values in a form, or found by typing alone: [TokenField](../TokenField/TokenField.md).
 - Actions on a record: [Menu](../Menu/Menu.md).
 - Narrowing a list: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
 - Two to four views of the same thing: [SegmentedControl](../SegmentedControl/SegmentedControl.md).

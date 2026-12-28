@@ -38,6 +38,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Switch: On and off for a setting that applies at once, with the wait and the refusal of the server (toggle, feature flag)
 - ui/Textarea: Multi-line text field that grows with its content (comment box, notes)
 - ui/TimeField: A time of the day, typed the way people write it (time field)
+- ui/TokenField: Several values in one field as tokens, from a list, the server, or made while typing (tags input, chips)
 - ui/ValuePicker: A value changed where it stands, in a cell or a row of facts: text at rest, a list on a press or a key (inline edit)
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
@@ -177,7 +178,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - patterns/working-without-a-backend.md: Clickable data in the browser until there is a server, then one file changes and no page (mock data, prototype)
 
 ## Not here, use this
-- tags input, multi combobox, token field: Checkboxes in a `Field` with `group`, above a list `FacetFilter`
 - color picker, colour picker: the native `<input type="color">`
 - rating, stars: `RadioGroup`
 - wysiwyg editor: `Markdown`, with toolbar and preview

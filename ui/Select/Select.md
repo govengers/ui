@@ -29,7 +29,8 @@ do not hold it.
 - More than about 15 options, or records from the server: [Combobox](../Combobox/Combobox.md).
 - A value that is changed where it stands, in a table cell or a list of facts, or several values:
   [ValuePicker](../ValuePicker/ValuePicker.md).
-- Several values in a form: [Checkbox](../Checkbox/Checkbox.md) over an array, or
+- Several values in a form: [TokenField](../TokenField/TokenField.md), or
+  [Checkbox](../Checkbox/Checkbox.md) over an array when all have room, or
   [FacetFilter](../blocks/FacetFilter/FacetFilter.md) above a list.
 - Actions instead of a value: [Menu](../Menu/Menu.md).
 

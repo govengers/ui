@@ -42,6 +42,7 @@ const searchCustomers: OptionSearch = async (text, signal) => {
 - Fewer fixed options: [Select](../Select/Select.md), or up to about five
   [RadioGroup](../RadioGroup/RadioGroup.md).
 - Free text with suggestions: [Input](../Input/Input.md) with a `<datalist>`.
+- Several values: [TokenField](../TokenField/TokenField.md).
 - A value that is changed where it stands, in a table cell or a list of facts:
   [ValuePicker](../ValuePicker/ValuePicker.md).
 - Several values as a list filter: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
