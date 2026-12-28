@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // EmptyState: what stands where content would stand, and the one next step. `kind` says why there is
-// none: nothing was made yet, nothing matches, it is not for this person, it did not load, it is gone.
+// none: nothing was made yet, everything is done, nothing matches, it is not for this person, it did not load, it is gone.
 // It stands at the edge where the content would begin, and brings no space of its own around it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 
-type Kind = 'first-use' | 'filtered' | 'no-access' | 'failed' | 'not-found'
+type Kind = 'first-use' | 'all-clear' | 'filtered' | 'no-access' | 'failed' | 'not-found'
 
 const props = withDefaults(defineProps<{
   kind?: Kind | undefined
@@ -45,6 +45,7 @@ const set = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunctio
 const words = computed((): { title: string; text?: string } => {
   switch (props.kind) {
     case 'first-use': return { title: t('ui.emptyFirst') }
+    case 'all-clear': return { title: t('ui.emptyClear') }
     case 'no-access': return { title: t('ui.forbidden'), text: t('ui.emptyForbiddenHint') }
     case 'failed': return { title: t('ui.emptyFailed'), text: t('ui.emptyFailedHint') }
     case 'not-found': return { title: t('ui.notFound'), text: t('ui.emptyNotFoundHint') }

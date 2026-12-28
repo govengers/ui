@@ -375,6 +375,7 @@ export const messages = {
       changeTo: 'to',
       // EmptyState
       emptyFirst: 'Nothing here yet',
+      emptyClear: 'All done',
       emptyQuery: 'Nothing matches “{query}”',
       emptyFilters: 'Nothing matches these filters',
       emptySpelling: 'Check the spelling, or try fewer words.',
@@ -820,6 +821,7 @@ export const messages = {
       changeTo: 'auf',
       // EmptyState
       emptyFirst: 'Hier ist noch nichts',
+      emptyClear: 'Alles erledigt',
       emptyQuery: 'Nichts passt zu „{query}“',
       emptyFilters: 'Nichts passt zu diesen Filtern',
       emptySpelling: 'Schreibweise prüfen oder weniger Wörter eingeben.',

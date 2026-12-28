@@ -78,7 +78,7 @@ function tryAgain(): void {
   <section>
     <h2>The general words of each kind</h2>
     <div class="kinds">
-      <EmptyState v-for="kind in (['first-use', 'filtered', 'no-access', 'failed', 'not-found'] as const)" :key="kind" :kind="kind" />
+      <EmptyState v-for="kind in (['first-use', 'all-clear', 'filtered', 'no-access', 'failed', 'not-found'] as const)" :key="kind" :kind="kind" />
     </div>
   </section>
   <section>

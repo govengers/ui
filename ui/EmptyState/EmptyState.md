@@ -12,13 +12,13 @@ laws: [cognitive-load, paradox-of-the-active-user]
 
 # EmptyState
 
-Five things look alike and are not: nothing was made yet, nothing matches, this person may not see it, it did not
+Six things look alike and are not: nothing was made yet, everything is done, nothing matches, this person may not see it, it did not
 load, it is gone. `kind` says which one it is and sets the words, the sign and the weight; the page adds the one
 Button that helps. It stands at the edge where the content would begin, as content, not as a poster in the middle.
 
 ## When to use it
 
-- A list, a table or a panel has nothing to show: say which of the five it is.
+- A list, a table or a panel has nothing to show: say which of the six it is.
 - With `page`, instead of a page that is not there or not for this person.
 
 ## Use something else when
@@ -59,7 +59,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `kind` | `first-use \| filtered \| no-access \| failed \| not-found` | `filtered` | why there is nothing. The table below says what each brings |
+| `kind` | `first-use \| all-clear \| filtered \| no-access \| failed \| not-found` | `filtered` | why there is nothing. The table below says what each brings |
 | `title` | `string` | by kind | in the words of the application: "No recurring invoices yet", "Only payroll sees salaries" |
 | `description` | `string` | by kind | one or two sentences: why, and what to do. With a `title` of your own there is no general one |
 | `query` | `string` | none | `filtered`: what was searched for. The title names it, cut after about 58 characters |
@@ -70,6 +70,7 @@ Do not load:
 | Kind | Sign and weight | The one step |
 |------|-----------------|--------------|
 | `first-use` | the title large, no sign; an example beside it with `preview` | the primary Button that makes the first one |
+| `all-clear` | small, no sign: a queue is worked off, nothing is late. That is good news, say what it means | none |
 | `filtered` | small, no sign: the person is in the middle of something | Clear search, Clear filters |
 | `no-access` | a lock | ask whoever can give it, by name if known; no step if nobody can |
 | `failed` | the sign for a failure in `--ui-danger`, read out at once | Try again |
@@ -90,7 +91,7 @@ page and stand still. While it stays, new words change in place.
 
 ## Texts
 
-`ui.noResults`, `ui.emptyFirst`, `ui.emptyQuery`, `ui.emptyFilters`, `ui.emptySpelling`, `ui.emptySet`,
+`ui.noResults`, `ui.emptyFirst`, `ui.emptyClear`, `ui.emptyQuery`, `ui.emptyFilters`, `ui.emptySpelling`, `ui.emptySet`,
 `ui.emptyAlsoSet`, `ui.forbidden`, `ui.emptyForbiddenHint`, `ui.emptyFailed`, `ui.emptyFailedHint`, `ui.notFound`,
 `ui.emptyNotFoundHint`.
 

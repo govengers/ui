@@ -12,8 +12,8 @@ function show(props: Record<string, unknown>, slots: Record<string, () => unknow
 }
 
 test('every kind has words of its own', () => {
-  const titles = (['first-use', 'filtered', 'no-access', 'failed', 'not-found'] as const).map(kind => show({ kind }).title)
-  expect(titles).toEqual(['Nothing here yet', 'No results', 'You are not allowed to see this', 'This could not be loaded', 'Not found'])
+  const titles = (['first-use', 'all-clear', 'filtered', 'no-access', 'failed', 'not-found'] as const).map(kind => show({ kind }).title)
+  expect(titles).toEqual(['Nothing here yet', 'All done', 'No results', 'You are not allowed to see this', 'This could not be loaded', 'Not found'])
 })
 
 test('a search is named, with the filters that narrow it as well', () => {
