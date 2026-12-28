@@ -201,5 +201,5 @@ describe('folders', () => {
 test('in German', async () => {
   await open('/library/offers', { locale: 'de' })
   expect(all('thead th').map(text)).toContain('Betrag')
-  expect(text(document.querySelector('[data-pane="side"]'))).toContain('Aufbewahrt')
+  expect(text(document.querySelector('[data-pane="side"]'))).toContain('Aufbewahrung')
 })

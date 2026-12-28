@@ -29,6 +29,6 @@ export const words = {
     due: { on: 'Fällig {day}', today: 'Heute fällig', tomorrow: 'Morgen fällig', late: 'Einen Tag überfällig | {n} Tage überfällig' },
     effect: { moreMoney: '{amount} mehr ({share})', lessMoney: '{amount} weniger ({share})', moreMonthly: '{amount} mehr im Monat ({share})', lessMonthly: '{amount} weniger im Monat ({share})', later: '{span} später', earlier: '{span} früher', longer: '{span} länger', shorter: '{span} kürzer' },
     at: '{day}, {time}',
-    you: 'Sie', youToo: 'Sie',
+    you: 'Du', youToo: 'dich',
   },
 }

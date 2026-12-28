@@ -38,12 +38,12 @@ export const sharing = {
     outdated: 'Sie sehen Version {shared}. Aktuell ist Version {current}.', outdatedMany: 'Von {n} der Dokumente gibt es eine neuere Version.', version: 'Version {n}',
     done: { made: 'Link für {who} angelegt', extended: 'Der Link für {who} endet am {day}', ended: 'Der Link für {who} ist beendet', current: '{who} sieht jetzt die aktuelle Version', copied: 'Link kopiert', copyFailed: 'Der Browser hat ihn nicht kopiert. Der Link steht neben der Liste.' },
     dialog: {
-      title: 'Neuer Link', about: '{title} teilen', documents: 'Dokumente', search: 'Nach Name oder Firma suchen', name: 'Bezeichnung', nameHint: 'Das steht über den Seiten.', who: 'Für', whoHint: 'Eine Person oder Firma, damit Sie später wissen, wer ihn hat.',
+      title: 'Neuer Link', about: '{title} teilen', documents: 'Dokumente', search: 'Nach Name oder Firma suchen', name: 'Bezeichnung', nameHint: 'Das steht über den Seiten.', who: 'Für', whoHint: 'Eine Person oder Firma, damit du später weißt, wer ihn hat.',
       ends: 'Endet', endsHint: 'Ohne Ende kann nur die Geschäftsführung teilen.', inDays: 'In {n} Tagen', password: 'Nach einem Passwort fragen', passwordLabel: 'Passwort', download: 'Speichern und Drucken erlauben', note: 'Notiz', noteHint: 'Sie steht über den Seiten.', make: 'Link anlegen', cancel: 'Abbrechen',
-      ready: 'Der Link ist fertig', readyText: 'Er gilt bis {day}. Schicken Sie ihn selbst an {who}.', apart: 'Nennen Sie das Passwort am Telefon, nicht in derselben E-Mail.', copyLink: 'Link kopieren', copyPassword: 'Passwort kopieren', done: 'Fertig',
+      ready: 'Der Link ist fertig', readyText: 'Er gilt bis {day}. Schick ihn selbst an {who}.', apart: 'Nenn das Passwort am Telefon, nicht in derselben E-Mail.', copyLink: 'Link kopieren', copyPassword: 'Passwort kopieren', done: 'Fertig',
     },
     extend: { title: 'Mehr Zeit für {who}', until: 'Bis', save: 'Mehr Zeit geben' },
-    empty: 'Niemand draußen kann unsere Papiere sehen', emptyText: 'Geben Sie jemandem ein Dokument, ohne eine Datei zu schicken: Der Link öffnet es und endet von selbst.', emptyEnded: 'Noch ist kein Link beendet',
+    empty: 'Niemand draußen kann unsere Papiere sehen', emptyText: 'Gib jemandem ein Dokument, ohne eine Datei zu schicken: Der Link öffnet es und endet von selbst.', emptyEnded: 'Noch ist kein Link beendet',
     gone: 'Diesen Link gibt es nicht mehr', keys: { new: 'Neuer Link', see: 'Ansehen, was sie sehen', extend: 'Mehr Zeit geben' },
     guest: {
       page: 'Geteilte Dokumente', from: '{person} teilt das mit Ihnen bis {day}.', locked: '{person} von {company} hat etwas mit Ihnen geteilt.', password: 'Passwort', open: 'Öffnen', wrong: 'Das ist nicht das Passwort.', wrongAgain: 'Das ist nicht das Passwort. Fragen Sie {person} danach.',

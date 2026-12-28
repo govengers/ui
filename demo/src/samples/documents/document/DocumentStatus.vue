@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../../../../../ui/Badge/Badge.vue'
+import { me } from '../model/people'
 import { useWords } from '../words'
 import type { DocumentData } from '../world'
 
@@ -21,7 +22,7 @@ const status = computed((): { text: string; tone: 'neutral' | 'accent' | 'warnin
   if (route?.state === 'open') return { text: say(task ? 'mine' : 'waits', { people: words.value.people(route.waiting), due: inside(words.value.due(route.due)) }), tone: route.overdue ? 'danger' : task ? 'accent' : 'neutral' }
   if (document.state === 'sentBack' && route !== undefined) {
     const by = route.steps.flatMap(({ people, decisions }) => decisions.filter(({ answer }) => answer === 'sentBack').map((decision) => people.find(({ id }) => id === decision.by)!)).at(-1)
-    return { text: say('sentBack', { person: by === undefined ? '' : words.value.people([by]) }), tone: 'warning' }
+    return { text: by?.id === me ? say('sentBackOwn') : say('sentBack', { person: by?.name }), tone: 'warning' }
   }
   if (document.state === 'approved') return { text: say('approved'), tone: 'neutral', plain: true }
   if (document.state === 'draft') return { text: say('draft'), tone: 'neutral' }

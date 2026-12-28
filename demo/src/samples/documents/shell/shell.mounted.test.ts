@@ -1,0 +1,36 @@
+// The frame around every view: which area is marked, what the document is called in the title, and the
+// bell in the language of whoever reads it.
+import { expect, test } from 'bun:test'
+import { all, openView, text } from '../acting'
+
+const marked = (): string => all('.ui-app-shell__nav [aria-current]').map(text).join(', ').replace(/\d+$/, '')
+
+test('a document belongs to the library, and to the desk until it is filed', async () => {
+  const { go } = await openView('/documents/DOC-0412')
+  expect(marked()).toBe('Library')
+  await go('/documents/DOC-0412/compare')
+  expect(marked()).toBe('Library')
+  await go('/documents/DOC-1192')
+  expect(marked()).toBe('Desk')
+  await go('/library/leases')
+  expect(marked()).toBe('Library')
+})
+
+test('the title names what is open', async () => {
+  const { go } = await openView('/library')
+  const names: string[] = []
+  for (const path of ['/library', '/library/leases', '/documents/DOC-0412', '/approvals']) {
+    await go(path)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    names.push(document.title)
+  }
+  expect(names).toEqual(['All documents', 'Leases', 'Lease Ostertor cold hall', 'Approvals'].map((name) => `${name} - Velbrink Cold Storage GmbH`))
+})
+
+test('the bell speaks the language of whoever reads it', async () => {
+  const { engine } = await openView('/desk', { locale: 'de' })
+  const [approved, opened, overdue] = ['notification-1', 'notification-2', 'notification-3'].map((id) => engine.context.shown('notifications', id))
+  expect(approved).toMatchObject({ title: 'Henrik Aldag hat Lease Ostertor cold hall freigegeben', body: 'Roof work only with our consent, that is in now.' })
+  expect(opened).toMatchObject({ title: 'Brunnhuber Eiskrem hat Temperature logs Ostertor, December geöffnet', body: null })
+  expect(overdue).toMatchObject({ title: 'Storage agreement 2027 (Delwick) ist überfällig', body: 'Wartet auf Henrik Aldag.' })
+})

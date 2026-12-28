@@ -10,7 +10,7 @@ import Disclosure from '../../../../../ui/Disclosure/Disclosure.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import ApprovePane from '../desk/ApprovePane.vue'
 import { useRouteActs } from '../approvals/useRouteActs'
-import { personOf } from '../model/people'
+import { me, personOf } from '../model/people'
 import { dayOf } from '../model/time'
 import type { Id, Person } from '../model/types'
 import HandOverDialog from '../parts/HandOverDialog.vue'
@@ -44,7 +44,7 @@ function openOther(id: Id, marked: string[]): void {
   other.value = { id, marked }
   beside.value = true
 }
-const lead = (id: Id, name: string, at: string): string => t('documents.document.approval.asked', { person: words.value.person({ id, name }), when: words.value.since(at) })
+const lead = (id: Id, name: string, at: string): string => t(id === me ? 'documents.document.approval.askedOwn' : 'documents.document.approval.asked', { person: name, when: words.value.since(at) })
 </script>
 
 <template>

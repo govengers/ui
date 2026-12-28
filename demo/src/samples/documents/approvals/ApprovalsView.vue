@@ -107,7 +107,7 @@ function menuOf(row: ShownRoute, withRemind = true): MenuItem[] {
   return [
     ...(row.mine ? [{ label: t('documents.approvals.decide'), icon: 'inbox' as const, to: desk(row) }] : []),
     ...(!row.mine && withRemind ? [{ label: t('documents.approvals.remindPerson', { people: words.value.people(row.waiting) }), icon: 'bell' as const, action: 'remindApprover', disabled: row.remindedToday, ...(row.remindedToday ? { hint: remindedAt(row) } : {}), run: () => void acts.remind(row) }] : []),
-    ...(row.state === 'open' ? row.waiting.map((person) => ({ label: row.waiting.length > 1 ? t('documents.approvals.handOverFrom', { person: words.value.people([person]) }) : t('documents.approvals.handOver'), icon: 'send' as const, action: 'handOverStep', run: () => handOver(row, person) })) : []),
+    ...(row.state === 'open' ? row.waiting.map((person) => ({ label: row.waiting.length > 1 ? t(person.id === me ? 'documents.approvals.handOverOwn' : 'documents.approvals.handOverFrom', { person: person.name }) : t('documents.approvals.handOver'), icon: 'send' as const, action: 'handOverStep', run: () => handOver(row, person) })) : []),
     { label: t('documents.approvals.withdraw'), icon: 'undo-2', action: 'withdrawApproval', hint: t('documents.approvals.withdrawHint'), run: () => void acts.withdraw(row) },
   ]
 }
