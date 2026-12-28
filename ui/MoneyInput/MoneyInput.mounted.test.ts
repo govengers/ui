@@ -76,7 +76,7 @@ test('what is no amount stays, has no value, and is refused with an example', as
 test('an amount in another currency is refused, its own one is read', async () => {
   const { type, value, said } = show()
   await type('USD 120')
-  expect([value.value, said()]).toEqual([null, 'Write an amount, like 1,234.50 EUR.'])
+  expect([value.value, said()]).toEqual([null, 'Write the amount in EUR.'])
   await type('120,- EUR')
   expect([value.value, said()]).toEqual([12000, ''])
 })
@@ -88,7 +88,11 @@ test('more decimals than the currency has: what it comes to stands there while t
   input.blur()
   await settle(1)
   const note = (): string => root.querySelector('.ui-field__note')?.textContent ?? ''
-  expect([input.value, note()]).toEqual(['1.23', 'Rounded to 1.23 EUR.'])
+  expect([input.value, note()]).toEqual(['1.23', 'Read as 1.23 EUR, not as 1,234.00 EUR.'])
+  await type('44.256')
+  expect(note()).toBe('Read as 44.26 EUR, not as 44,256.00 EUR.')
+  await type('1234.567')
+  expect(note()).toBe('Rounded to 1,234.57 EUR.')
   await type('1234', false)
   expect([note(), root.querySelector('.ui-money-input__result') === null]).toEqual(['', true])
 })
@@ -102,6 +106,14 @@ test('an amount that is refused is never told as done: nobody saves it', async (
   expect(done).toEqual([])
   await type('90')
   expect(done).toEqual([9000])
+})
+
+test('a currency without an amount takes nothing away in silence', async () => {
+  const { type, value, said } = show({ modelValue: 142800 })
+  await type('€')
+  expect([value.value, said()]).toEqual([null, 'Write an amount, like 1,234.50 EUR.'])
+  await type('ＵＳＤ 120')
+  expect([value.value, said()]).toEqual([null, 'Write the amount in EUR.'])
 })
 
 test('two cells of a spreadsheet are not one amount', async () => {
@@ -128,6 +140,17 @@ test('with room for three decimals 1,250 shows how it was read', async () => {
   expect(reads()).toBe('= 1,250.0000')
   await type('0.125', false)
   expect(reads()).toBe('')
+})
+
+test('1.000 on an English page is said to be 1.00: it was a thousand where it was copied', async () => {
+  const { root, type, input } = show()
+  await type('1.000 €', false)
+  expect(root.querySelector('.ui-money-input__result')!.textContent).toBe('= 1.00')
+  input.blur()
+  await settle(1)
+  expect(root.querySelector('.ui-field__note')!.textContent).toBe('Read as 1.00 EUR, not as 1,000.00 EUR.')
+  await type('0.500', false)
+  expect(root.querySelector('.ui-money-input__result')).toBeNull()
 })
 
 test('limits in the words of the amount', async () => {

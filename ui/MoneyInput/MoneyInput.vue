@@ -51,8 +51,8 @@ const named = (units: number): string => `${written(units)} ${props.currency}`
 
 const field = useField()
 /** What was too fine for the currency: somebody who wrote 1.234 for a thousand must not find 1.23 later. */
-function say(rounded?: number): void {
-  if (field) field.note.value = rounded === undefined ? '' : t('ui.numberRounded', { value: named(rounded) })
+function say(made?: number, other?: number): void {
+  if (field) field.note.value = made === undefined ? '' : other === undefined ? t('ui.numberRounded', { value: named(made) }) : t('ui.numberRead', { value: named(made), other: named(other) })
 }
 const { text, read, result, type, finish, put, on } = useTypedAmount({
   units: () => props.modelValue ?? null,
@@ -67,6 +67,7 @@ const { text, read, result, type, finish, put, on } = useTypedAmount({
 onScopeDispose(say)
 useRefusal(element, () => {
   const units = read.value
+  if (isForeign(text.value, props.currency)) return t('ui.fieldCurrency', { currency: props.currency })
   if (units === undefined) return t('ui.fieldAmount', { example: named(12345 * 10 ** (digits.value - 1)) })
   if (units === null) return undefined
   if (props.min !== undefined && units < props.min) return t('ui.fieldMin', { n: named(props.min) })

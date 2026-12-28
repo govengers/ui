@@ -91,6 +91,58 @@ test('packs: buttons and typing agree, whatever the step says; the most is the l
   expect([input.value, root.querySelector('.ui-field__error')!.textContent, done]).toEqual(['90', 'At most 84 pcs: it comes in packs of 12.', [36]])
 })
 
+test('a part of a pack is a pack, a part of a piece too, however small', async () => {
+  for (const text of ['12.4', '12.0001']) {
+    const { root, input, type } = show({ pack: 12, unit: 'pcs' }, 'Castors')
+    await type(text)
+    expect([input.value, root.querySelector('.ui-field__note')!.textContent]).toEqual(['24', 'Rounded to 24 pcs: it comes in packs of 12.'])
+  }
+  const { root, input, type, done } = show({ pack: 12, max: 90, unit: 'pcs' }, 'Castors')
+  await type('84.4')
+  expect([input.value, root.querySelector('.ui-field__error')!.textContent, root.querySelector('.ui-field__note'), done]).toEqual(['84.4', 'At most 84 pcs: it comes in packs of 12.', null, []])
+})
+
+test('packs: what is counted is said when the typing pauses, and plus goes on from what stands there', async () => {
+  const { root, value, type, button } = show({ pack: 12, unit: 'pcs' }, 'Castors')
+  const note = (): string => root.querySelector('.ui-field__note')?.textContent ?? ''
+  await type('25', false)
+  expect([value.value, note()]).toEqual([36, ''])
+  await new Promise((resolve) => setTimeout(resolve, 520))
+  expect(note()).toBe('Rounded to 36 pcs: it comes in packs of 12.')
+  button('Increase Castors').click()
+  await settle(1)
+  expect([value.value, note()]).toEqual([36, ''])
+  await type('25', false)
+  button('Decrease Castors').click()
+  await settle(1)
+  expect(value.value).toBe(24)
+})
+
+test('a unit without a number is none', async () => {
+  const { root, value, type } = show({ modelValue: 24, unit: 'pcs' }, 'Castors')
+  await type('pcs')
+  expect([value.value, root.querySelector('.ui-field__error')!.textContent]).toEqual([null, 'Write a number.'])
+})
+
+test('a thousand of another language is not silently one; percent of percent is not guessed', async () => {
+  const pieces = show({}, 'Castors')
+  await pieces.type('1.000')
+  expect([pieces.value.value, pieces.root.querySelector('.ui-field__note')!.textContent]).toEqual([1, 'Read as 1, not as 1,000.'])
+  const percent = show({ unit: '%', digits: 1 })
+  await percent.type('20-2%')
+  expect(percent.value.value).toBeNull()
+  await percent.type('20-2')
+  expect(percent.value.value).toBe(18)
+})
+
+test('a key takes away nothing that it cannot read', async () => {
+  const { root, input, type } = show({ modelValue: 2.75, step: 0.25, unit: 'h' }, 'Hours')
+  await type('2:30', false)
+  key(input, 'ArrowUp')
+  await settle(1)
+  expect([input.value, root.querySelector('.ui-field__error')!.textContent]).toEqual(['2:30', 'Write a number.'])
+})
+
 test('above the limit plus does nothing, minus comes back to it', async () => {
   const { value, input, type, button } = show({ min: 0, max: 90 })
   await type('200')
@@ -214,7 +266,8 @@ test('a press and a step select the number, so the next digit replaces it', asyn
 test('Enter takes the number before the form is sent; a wheel does nothing', async () => {
   const { input, type, value } = show({ pack: 10 })
   await type('14', false)
-  expect(value.value).toBe(14)
+  // What the page adds up is right before Enter sends it, though 14 still stands there.
+  expect([value.value, input.value]).toEqual([20, '14'])
   key(input, 'Enter')
   expect(value.value).toBe(20)
   input.dispatchEvent(new Event('wheel', { bubbles: true }))

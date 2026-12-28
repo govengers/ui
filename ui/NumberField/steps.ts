@@ -21,10 +21,10 @@ export function stepped(from: number, steps: number, { by, packs, min = -Infinit
   return Math.min(Math.max(to, min), max)
 }
 
-/** Whole packs for a typed quantity: upwards, because somebody needs that much. What has no pack above it inside the limits stays, to be refused as it was typed. */
-export function packed(value: number, { by, min = -Infinity, max = Infinity }: Grid): number {
+/** Whole packs for a quantity: upwards, because somebody needs that much. undefined: no pack inside the limits covers it, and it is refused as it was typed. */
+export function packed(value: number, { by, min = -Infinity, max = Infinity }: Grid): number | undefined {
   const up = Math.ceil(value / by) * by
-  return up > max || up < min || (value < 0 && min >= 0) ? value : up
+  return up > max || up < min || (value < 0 && min >= 0) ? undefined : up
 }
 
 /**

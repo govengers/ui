@@ -43,7 +43,7 @@ Do not load:
 
 | Function | What |
 |----------|------|
-| `parseAmount(text, locale, digits = 2)` | whole units of the last decimal: `parseAmount('1.234,5', 'de')` is 123450. `null` for an empty text, `undefined` for what is no number |
+| `parseAmount(text, locale, digits = 2, up?)` | whole units of the last decimal: `parseAmount('1.234,5', 'de')` is 123450. `up`: 12.001 is 13, for what comes whole. `null` for an empty text, `undefined` for what is no number, also for a currency alone |
 | `formatAmount(units, locale, digits = 2, plain?, least?)` | the way back: `1,234.50`; `plain` without marks between thousands; `least` decimals that always stand there, all by default |
 | `currencyDigits(currency)` | decimals of a currency: 2 for EUR, 0 for JPY |
 | `isForeign(text, currency)` | whether the text names another currency: `$120` where euros are counted |
@@ -57,10 +57,13 @@ Do not load:
 - With one mark the language decides, unless it cannot be thousands: `1234.5` in German is 1.234,50,
   `1.234` is 1.234,00.
 - `120,-` and `120.--` are 120.00: the dash stands for the zeros. `12€50` is 12.50.
-- Full-width signs and Arabic figures are read, 0 to 9 are written.
+- Full-width signs and Arabic figures are read, 0 to 9 are written. The Arabic marks say which is which in
+  every language: `١٬٠٠٠` is a thousand on a German page, too.
 - Spaces, apostrophes, currencies and invisible characters of copied cells are no matter.
-- Plus, minus, times, divided by, brackets, and a percentage of what stands before it: `2380-2%`.
-- A date, a time, thousands in the wrong places, two cells at once (a tab or a line between them): `undefined`. It never guesses.
+- Plus, minus, times, divided by, brackets, and a percentage of what stands before it: `2380-2%`. Brackets around
+  one number are less than nothing to a bookkeeper: `(47.60)` is -47.60, and `100+(47.60)` is refused.
+- A date (`28.12.2026`, `2026-12-28`, `28-12-2026`), a time, thousands in the wrong places, two values at once
+  (a tab, a line, two spaces or a currency between them): `undefined`. It never guesses.
 - Rounded half up on the written digits: `1.005` is 1.01.
 
 ## Gotchas

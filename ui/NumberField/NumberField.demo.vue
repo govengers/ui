@@ -24,13 +24,15 @@ const ordered = 8
 const before = ref(5)
 const good = ref<number | null>(3)
 const scrap = ref<number | null>(0)
-const now = computed(() => [good.value && `${good.value} good`, scrap.value && `${scrap.value} scrap`].filter(Boolean).join(', '))
+const open = computed(() => ordered - before.value)
+const now = computed(() => (good.value ?? 0) > open.value ? '' : [good.value && `${good.value} good`, scrap.value && `${scrap.value} scrap`].filter(Boolean).join(', '))
 const reported = ref('')
 function report(): void {
-  reported.value = now.value && `Reported: ${now.value}.`
+  reported.value = `Reported: ${now.value}.`
   before.value += good.value ?? 0
   good.value = scrap.value = 0
 }
+const sizes = reactive({ sm: 1500 as number | null, md: 1500 as number | null, lg: 1500 as number | null, xl: 1500 as number | null })
 const castors = ref<number | null>(null)
 const supplier = ref('Brandis Antriebe')
 const days = ref<number | null>(30)
@@ -60,23 +62,23 @@ const bin = ref<number | null>(120)
 
   <section>
     <h2>Reporting pieces with gloves on</h2>
-    <div class="shop">
-      <p class="state" role="status"><strong class="ui-display">{{ before }}</strong> of {{ ordered }} pieces done<span v-if="reported">{{ reported }}</span></p>
-      <Field label="Good pieces"><NumberField v-model="good" name="good" size="xl" :min="0" :max="ordered - before" block /></Field>
+    <form class="shop" @submit.prevent="report">
+      <p class="state" role="status"><strong class="ui-display">{{ before }}</strong> of {{ ordered }} good pieces done<span v-if="reported">{{ reported }}</span></p>
+      <Field label="Good pieces" :hint="open > 0 ? `${many(open, 'piece')} to go.` : 'The order is complete.'"><NumberField v-model="good" name="good" size="xl" :min="0" :max="open" block /></Field>
       <Field label="Scrap"><NumberField v-model="scrap" name="scrap" size="xl" :min="0" :max="50" block /></Field>
-      <Button size="lg" variant="primary" block :disabled="!now" :reason="before === ordered ? 'All pieces are done.' : 'Count at least one piece.'" data-action="reportPieces" @click="report">Report {{ now || 'pieces' }}</Button>
-    </div>
+      <Button type="submit" size="lg" variant="primary" block :disabled="!good && !scrap" reason="Count at least one piece." data-action="reportPieces">Report {{ now || 'pieces' }}</Button>
+    </form>
   </section>
 
   <section>
-    <h2>A typed quantity becomes whole packs</h2>
-    <Field label="Castors, 125 mm" hint="Sold in packs of 12. The bin has room for 90."><NumberField v-model="castors" name="castors" :min="0" :max="90" :pack="12" unit="pcs" placeholder="0" /></Field>
+    <h2>Filling a bin with castors</h2>
+    <Field label="Castors, 125 mm" hint="Packs of 12. The bin holds seven of them."><NumberField v-model="castors" name="castors" :min="0" :max="90" :pack="12" unit="pcs" placeholder="0" /></Field>
   </section>
 
   <section>
-    <h2>Hours, a percentage, metres</h2>
+    <h2>Hours, a discount, metres of steel</h2>
     <div class="grid">
-      <Field label="Hours on Tuesday" hint="Up and Down go by a quarter."><NumberField v-model="hours" name="hours" unit="h" :min="0" :max="24" :step="0.25" :buttons="false" /></Field>
+      <Field label="Hours on Tuesday" hint="2.75 are 2 hours 45 minutes."><NumberField v-model="hours" name="hours" unit="h" :min="0" :max="24" :step="0.25" :buttons="false" /></Field>
       <Field label="Discount for paying early"><NumberField v-model="discount" name="discount" unit="%" :min="0" :max="100" :digits="1" :buttons="false" /></Field>
       <Field label="Steel tube 60 x 60 x 3"><NumberField v-model="steel" name="steel" unit="m" :min="0" :step="6.2" /></Field>
     </div>
@@ -91,9 +93,9 @@ const bin = ref<number | null>(120)
   </section>
 
   <section>
-    <h2>What was refused, and what cannot be changed here</h2>
+    <h2>Booking goods into a bin</h2>
     <div class="grid">
-      <Field label="Put into A-05-1" :error="(bin ?? 0) > room ? `The bin has room for ${room}.` : undefined"><NumberField v-model="bin" name="bin" unit="pcs" :min="0" /></Field>
+      <Field label="Put into A-05-1" :error="(bin ?? 0) > room ? `The bin has room for ${room}.` : undefined"><NumberField v-model="bin" name="bin" unit="pcs" :min="0" :max="room" /></Field>
       <Field label="Booked in" hint="By Karim, today at 07:35."><NumberField :model-value="60" name="booked" unit="pcs" readonly /></Field>
       <Field label="Second delivery" hint="When the first one is complete."><NumberField :model-value="24" name="second" unit="pcs" disabled /></Field>
     </div>
@@ -101,7 +103,7 @@ const bin = ref<number | null>(120)
 
   <section>
     <h2>Four sizes</h2>
-    <div class="row"><NumberField v-for="size in (['sm', 'md', 'lg', 'xl'] as const)" :key="size" :model-value="1500" :size="size" unit="pcs" :name="`size-${size}`" aria-label="Quantity" /></div>
+    <div class="row"><NumberField v-for="size in (['sm', 'md', 'lg', 'xl'] as const)" :key="size" v-model="sizes[size]" :size="size" unit="pcs" :name="`size-${size}`" :aria-label="`Quantity, ${size}`" /></div>
   </section>
 </template>
 

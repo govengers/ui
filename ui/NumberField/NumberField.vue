@@ -78,13 +78,10 @@ const { text, read, value: now, type, finish, put, on } = useTypedAmount({
   // Its own unit is taken off before: what is left has none. 15 MIN are not 15 hours.
   refuse: (typed) => currenciesIn(typed).length > 0,
   take: (value) => emit('update:modelValue', real(value)),
-  settle(value) {
-    const settled = props.pack ? packed(value, grid.value) : value
-    if (settled !== value) note(t('ui.packsRounded', { value: written(settled), n: props.pack! }))
-    return settled
-  },
+  settle: (typed) => (props.pack === undefined ? typed : packed(typed, grid.value)),
+  up: () => props.pack !== undefined,
   done: (value) => emit('change', real(value)),
-  say: (rounded) => note(rounded === undefined ? '' : t('ui.numberRounded', { value: written(rounded) })),
+  say: (made, other) => note(made === undefined ? '' : props.pack ? t('ui.packsRounded', { value: written(made), n: props.pack }) : other === undefined ? t('ui.numberRounded', { value: written(made) }) : t('ui.numberRead', { value: written(made), other: written(other) })),
   element: () => input.value,
 })
 useRefusal(() => input.value, () => {
@@ -98,9 +95,13 @@ useRefusal(() => input.value, () => {
 
 function stepBy(steps: number): void {
   if (props.disabled || props.readonly) return
-  const next = stepped(now.value ?? 0, steps, grid.value)
+  // What nobody can read has no next one, and stays for whoever wrote it.
+  if (read.value === undefined) return field?.judge(input.value!)
+  // From what stands there: 25 in packs of 12 goes up to 36 and down to 24.
+  const from = read.value
+  const next = stepped(from ?? 0, steps, grid.value)
   // Beyond a limit already: plus never makes it less.
-  if (now.value === null || (next - now.value) * steps > 0) put(next)
+  if (from === null || (next - from) * steps > 0) put(next)
 }
 const lowest = computed(() => units.value !== null && stepped(units.value, -1, grid.value) >= units.value)
 const highest = computed(() => units.value !== null && stepped(units.value, 1, grid.value) <= units.value)
@@ -249,8 +250,9 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-number[data-size="sm"] .ui-number__button { --_h: var(--ui-control-h-sm); }
 .ui-number[data-size="lg"] .ui-number__button { --_h: var(--ui-control-h-lg); }
 .ui-number[data-size="xl"] { --ui-icon-md: var(--ui-icon-lg); }
-.ui-number[data-size="xl"] .ui-number__box { min-height: calc(var(--ui-control-h-lg) * 4 / 3); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-semibold); }
-.ui-number[data-size="xl"] .ui-number__button { --_h: calc(var(--ui-control-h-lg) * 1.5); }
+/* A glove is as thick in a tight table: this one stays as large in every density. */
+.ui-number[data-size="xl"] .ui-number__box { min-height: max(4rem, var(--ui-control-h-lg) * 4 / 3); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-semibold); }
+.ui-number[data-size="xl"] .ui-number__button { --_h: max(4.5rem, var(--ui-control-h-lg) * 1.5); }
 .ui-number[data-size="xl"] .ui-number__unit { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-normal); padding-inline-start: var(--ui-space-1); }
 
 .ui-number__note { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); animation: ui-number-say var(--ui-duration-fast) var(--ui-ease-out) backwards; }

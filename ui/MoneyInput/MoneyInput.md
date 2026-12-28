@@ -69,6 +69,7 @@ Do not load:
 | `1.234,5` | 1.234,50 | 1,234.50 |
 | `1234.5` | 1.234,50 | 1,234.50 |
 | `1.234` | 1.234,00 | 1.23 |
+| `1.000` | 1.000,00 | 1.00 |
 | `45+44,25` | 89,25 | 89.25 |
 | `2380-2%` | 2.332,40 | 2,332.40 |
 | `120,-`, `120.--` | 120,00 | 120.00 |
@@ -76,12 +77,15 @@ Do not load:
 | `28.12.2026`, `12 34` | refused | refused |
 | `12€50` | 12,50 | 12.50 |
 | `$120` in a field for euros | refused | refused |
-| two cells of a spreadsheet | refused | refused |
+| two cells of a spreadsheet, `45  2.50`, `€1 €125` | refused | refused |
+| `100+(47.60)`: plus, or less than nothing? | refused | refused |
+| `€` alone | refused | refused |
 
-What cannot be read stays as it was typed, is refused with an example, and the value is `null`: nobody
-guesses with money. While a sum is typed, or an amount with more decimals than the currency has, what it
-comes to stands behind it: `45+44.25 = 89.25 EUR`. An amount that was rounded is said in the Field:
-whoever means a thousand by `1.234` sees `= 1.23` at once. With `digits` 3 or more, `1,250` shows
+What cannot be read stays as it was typed, is refused with an example (another currency with "Write the
+amount in EUR."), and the value is `null`: nobody guesses with money. While a sum is typed, or an amount
+with more decimals than the currency has, what it comes to stands behind it: `45+44.25 = 89.25 EUR`. Whoever
+means a thousand by `1.234` or `1.000` sees `= 1.23` or `= 1.00` at once, and the Field says "Read as
+1.00 EUR, not as 1,000.00 EUR." when they leave. With `digits` 3 or more, `1,250` shows
 `= 1,250.0000`: there it could have been 1.25.
 
 ## Events
@@ -89,7 +93,7 @@ whoever means a thousand by `1.234` sees `= 1.23` at once. With `digits` 3 or mo
 | Event | Payload | When |
 |-------|---------|------|
 | `update:modelValue` | `number \| null` | with every keystroke that makes an amount, so totals follow |
-| `change` | `number \| null` | when somebody is done with a new amount: they left, pressed Enter or took the rest. For what is saved at once: it never comes for what the field refuses (no amount, beyond a limit, empty but `required`) |
+| `change` | `number \| null` | when somebody is done with a new amount: they left, pressed Enter or took the rest. For what is saved at once: it never comes for what the field refuses (no amount, beyond a limit, empty but `required`). An `error` of the Field around it refuses nothing, it only says something: a limit belongs in `max` |
 
 ## Exposes
 

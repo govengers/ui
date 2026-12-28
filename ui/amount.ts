@@ -49,8 +49,10 @@ function readSum(text: string, decimal: string): Ratio | undefined {
     }
     if (take('+')) return factor()
     if (take('(')) {
+      const from = at
       const value = sum()
-      return take(')') && value ? { top: value.top, bottom: value.bottom } : undefined
+      // Brackets around one number do nothing in a sum, and mean less than nothing to a bookkeeper: 100+(47.60) is not guessed.
+      return take(')') && value && !/^[\d.,'’ ]+$/.test(text.slice(from, at - 1)) ? { top: value.top, bottom: value.bottom } : undefined
     }
     const raw = /^[\d.,'’ ]+/.exec(text.slice(at))?.[0] ?? ''
     at += raw.length
@@ -85,16 +87,19 @@ function readSum(text: string, decimal: string): Ratio | undefined {
   return at === text.length && !value?.percent ? value : undefined
 }
 
+/** Stands where a text says itself which mark is the decimal one, whatever the language of the page. */
+const point = '\ue000'
+
 function tidy(text: string): string {
   return text
     .replace(/\p{Cf}/gu, '')
     // 12€50, as prices are written in French: the sign stands where the mark would. Between other digits it stays, and is refused.
-    .replace(/(?<=\d)\p{Sc}(?=\d{2}(?!\d))/gu, '¤')
+    .replace(/(?<=\d)\p{Sc}(?=\d{2}(?!\d))/gu, point)
     // What a Japanese and an Arabic keyboard write: full-width signs, other figures, marks of their own.
     .replace(/[\uff01-\uff5e]/g, (sign) => String.fromCharCode(sign.charCodeAt(0) - 0xfee0))
-    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf)).replace(/\u066b/g, '.').replace(/\u066c/g, ',')
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf)).replace(/\u066b/g, point).replace(/\u066c/g, '’')
     .replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[×x]/g, '*').replace(/÷/g, '/')
-    .replace(/(?<!\d\s?)\p{Sc}|\p{Sc}(?!\s?\d)|^\s*[A-Z]{3}(?=[\s\d(-])|[A-Z]{3}\s*$/gu, '')
+    .replace(/(?<!\d\s*)\p{Sc}|\p{Sc}(?!\s*\d)|^\s*[A-Z]{3}(?=[\s\d(-])|[A-Z]{3}\s*$/gu, '')
     .trim()
     // A space between two digits may part thousands, any other means nothing.
     .replace(/(\d)\s(?=\d)/g, '$1_').replace(/\s/g, '').replace(/_/g, ' ')
@@ -102,15 +107,16 @@ function tidy(text: string): string {
 
 /**
  * What a text says, as a whole number of 10^-digits, rounded half up: "1.234,5" in German with 2 digits is
- * 123450. null: nothing stands there; undefined: it is no number, and nobody should guess one.
+ * 123450. `up`: to the next one, however little is over: 12.001 pieces need 13. null: nothing stands there;
+ * undefined: it is no number (a currency alone is none), and nobody should guess one.
  */
-export function parseAmount(text: string, locale: string, digits = 2): number | null | undefined {
+export function parseAmount(text: string, locale: string, digits = 2, up = false): number | null | undefined {
   if (cells.test(text)) return undefined
   let raw = tidy(text)
-  if (raw === '') return null
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return undefined // A date from another cell, not a sum.
+  if (raw === '') return text.replace(/\p{Cf}/gu, '').trim() === '' ? null : undefined
+  if (/^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}-\d{1,2}-(19|20)\d{2}$/.test(raw)) return undefined // A date from another cell, not a sum.
   const decimal = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).formatToParts(0.5).find((part) => part.type === 'decimal')?.value ?? '.'
-  raw = raw.replace(/¤/g, decimal)
+  raw = raw.replaceAll(point, decimal)
   // A price without cents: 120,- and 120.--. The dash stands for the zeros, it is no minus.
   raw = raw.replace(/([.,])-{1,2}$/, '$100')
   // The two ways of bookkeeping to write a negative number: (120.00) and 120.00-.
@@ -120,17 +126,19 @@ export function parseAmount(text: string, locale: string, digits = 2): number | 
   if (!value) return undefined
   const below = value.top < 0n !== value.bottom < 0n
   const [top, bottom] = [value.top, value.bottom].map((part) => (part < 0n ? -part : part)) as [bigint, bigint]
-  const units = Number((top * 10n ** BigInt(digits) * 2n + bottom) / (2n * bottom))
+  const scaled = top * 10n ** BigInt(digits)
+  const units = Number(up ? (below ? scaled : scaled + bottom - 1n) / bottom : (scaled * 2n + bottom) / (2n * bottom))
   if (!Number.isSafeInteger(units)) return undefined
   return below && units !== 0 ? -units : units
 }
 
-/** More than one cell of a table: "45" and "125.00" side by side are not 45,125.00. */
-const cells = /\S\s*[\t\r\n]\s*\S/
+/** More than one cell of a table or of a text in columns: "45" and "125.00" side by side are not 45,125.00. */
+const cells = /\S\s*[\t\r\n]\s*\S|\d\s{2,}\d/
 
 /** The currencies a text names, by sign or code; for a quantity every one is a stranger, and so is "15 MIN". */
 export function currenciesIn(text: string): string[] {
-  return [...text.matchAll(/\p{Sc}|(?<!\p{L})[A-Z]{3}(?!\p{L})/gu)].map(([name]) => name.normalize('NFKC'))
+  // Full-width letters and signs, and what a copied cell hides between them, are read like plain ones.
+  return [...text.normalize('NFKC').replace(/\p{Cf}/gu, '').matchAll(/\p{Sc}|(?<!\p{L})[A-Z]{3}(?!\p{L})/gu)].map(([name]) => name)
 }
 
 /** Whether a text names another currency: "USD 120" or "$120" where euros are counted. Such an amount is not this many euros. */
@@ -178,12 +186,14 @@ export function useTypedAmount(options: {
   /** A text that is no number here, whatever it says: an amount in another currency. */
   refuse?: ((text: string) => boolean) | undefined
   take: (units: number | null) => void
-  /** What becomes of a typed value on leaving: whole packs. */
-  settle?: ((units: number) => number) | undefined
+  /** What a typed value comes to: whole packs. It gets it rounded up. undefined: nothing, and it is refused as it was typed. */
+  settle?: ((units: number) => number | undefined) | undefined
+  /** Whether a part of the last decimal counts as a whole one: of 12.001 pieces in packs of 12 one needs two packs. */
+  up?: (() => boolean) | undefined
   /** Somebody is done with a new value, and nothing speaks against it: to be saved. */
   done: (units: number | null) => void
-  /** What the field did to the text on its own, for the person: it was rounded to this. Nothing: that is over. */
-  say: (rounded?: number) => void
+  /** What the field made of the text on its own, for the person: it was rounded to this, or read as this and not as `other`, which it would be in another language. Nothing: that is over. */
+  say: (made?: number, other?: number) => void
   element: () => HTMLInputElement | null | undefined
 }): TypedAmount {
   const { digits, locale } = options
@@ -198,36 +208,59 @@ export function useTypedAmount(options: {
     // The page may keep its value.
     void nextTick(() => (units.value = options.units()))
   }
-  function parse(text: string, places = digits()): number | null | undefined {
+  function parse(text: string, places = digits(), up = false): number | null | undefined {
     const unit = options.unit?.()?.toLowerCase()
     const end = text.trimEnd()
-    const bare = unit && end.toLowerCase().endsWith(unit) ? end.slice(0, -unit.length) : text
-    return options.refuse?.(bare) ? undefined : parseAmount(bare, locale(), places)
+    const own = unit && end.toLowerCase().endsWith(unit)
+    const bare = own ? end.slice(0, -unit.length) : text
+    // A unit alone is no number. 20-2% in a field for percent: 18, or 19.6? Nobody guesses.
+    if (options.refuse?.(bare) || (own && (bare.trim() === '' || (unit === '%' && isSum(bare))))) return undefined
+    return parseAmount(bare, locale(), places, up)
   }
   const typed = ref<string | null>(null)
   const inside = ref(false)
   const text = computed(() => typed.value ?? (units.value === null ? '' : formatAmount(units.value, locale(), digits(), inside.value, options.least?.())))
-  const read = computed(() => (typed.value === null ? units.value : parse(typed.value)))
-  const finer = computed(() => typed.value !== null && typeof read.value === 'number' && parse(typed.value, digits() + 3) !== read.value * 1000)
-  /** 1,250 on an English page is a thousand; with room for three decimals somebody may have meant 1.25. */
-  const unclear = computed(() => digits() >= 3 && /^\D*\d{1,3}[.,]\d{3}\D*$/.test(typed.value ?? '') && Math.abs(read.value ?? 0) >= 1000 * 10 ** digits())
+  const read = computed(() => (typed.value === null ? units.value : parse(typed.value, digits(), options.up?.())))
+  /** The text to three decimals more, in units: 12.4 pieces are 12.4 here. */
+  const exact = computed(() => (typed.value === null ? undefined : (parse(typed.value, digits() + 3) ?? NaN) / 1000))
+  /** What it comes to; undefined where nothing does. */
+  const settled = computed(() => (typeof read.value === 'number' && typed.value !== null && options.settle ? options.settle(read.value) : read.value))
+  /** What the page gets for it. */
+  const meant = computed(() => settled.value ?? read.value)
+  /** A thousand on one page and a one with three decimals on another. 1,250 with room for three decimals may
+      be either; 1.000 without room for them was hardly meant as 1. */
+  const unclear = computed(() => /^\D*[1-9]\d{0,2}[.,]\d{3}\D*$/.test(typed.value ?? '') && (digits() >= 3) === (Math.abs(read.value ?? 0) >= 1000 * 10 ** digits()))
+  const changed = computed(() => typeof settled.value === 'number' && exact.value !== undefined && (meant.value !== exact.value || (unclear.value && digits() < 3)))
   // From outside: another record, "take the rest". What was typed is over, unless this is our own answer to it.
   watch(options.units, (now) => {
     units.value = now
     if (!inside.value && now !== given) told = given = now
-    if (typed.value !== null && now !== read.value && !(now === null && read.value === undefined)) typed.value = null
+    if (typed.value !== null && now !== meant.value && !(now === null && read.value === undefined)) typed.value = null
   }, { flush: 'sync' })
+
+  let pause: ReturnType<typeof setTimeout> | undefined
+  function say(): void {
+    clearTimeout(pause)
+    if (!changed.value) return
+    const other = unclear.value && digits() < 3 && meant.value === read.value ? Math.sign(meant.value!) * Number(typed.value!.replace(/\D/g, '')) * 10 ** digits() : undefined
+    options.say(meant.value!, other)
+  }
+  function quiet(): void {
+    clearTimeout(pause)
+    options.say()
+  }
+  onBeforeUnmount(() => clearTimeout(pause))
 
   function commit(): void {
     if (typed.value === null) return
-    const value = read.value
+    const value = meant.value
     if (value === undefined) return void (units.value !== null && take(null))
-    const settled = value === null ? null : options.settle?.(value) ?? value
-    typed.value = null
-    if (settled !== units.value) take(settled)
+    // What nothing covers stays as it was typed, for the sentence about it.
+    if (settled.value !== undefined) typed.value = null
+    if (value !== units.value) take(value)
   }
   function finish(): void {
-    if (finer.value) options.say(read.value!)
+    say()
     commit()
     const control = options.element()
     // Refused, or no number: nobody saves that. What was told before holds until something right stands there.
@@ -240,7 +273,7 @@ export function useTypedAmount(options: {
   function forget(event: Event): void {
     if (event.target !== options.element()?.form) return
     typed.value = null
-    options.say()
+    quiet()
   }
   onMounted(() => document.addEventListener('reset', forget))
   onBeforeUnmount(() => document.removeEventListener('reset', forget))
@@ -250,14 +283,16 @@ export function useTypedAmount(options: {
   }
   return {
     text, read, value: readonly(units), finish,
-    result: computed(() => (typed.value !== null && typeof read.value === 'number' && (finer.value || unclear.value || isSum(typed.value)) ? read.value : undefined)),
+    result: computed(() => (typed.value !== null && typeof read.value === 'number' && (changed.value || unclear.value || isSum(typed.value)) ? read.value : undefined)),
     type(next) {
-      options.say()
+      quiet()
       typed.value = next
-      if (read.value !== undefined && read.value !== units.value) take(read.value)
+      // 25 stands there and 36 are counted: said as soon as the typing pauses, every figure would be another one.
+      if (options.up?.()) pause = setTimeout(say, 500)
+      if (meant.value !== undefined && meant.value !== units.value) take(meant.value)
     },
     put(next) {
-      options.say()
+      quiet()
       typed.value = null
       if (next !== units.value) take(next)
       if (inside.value) select()

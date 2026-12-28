@@ -17,8 +17,8 @@ test('packs: from between two to the next whole one, and never a broken one at t
 
 test('a typed quantity becomes at least that much, in whole packs', () => {
   const grid = gridOf(12, true)
-  expect([packed(20, grid), packed(24, grid), packed(0, grid), packed(1, grid)]).toEqual([24, 24, 0, 12])
+  expect([packed(20, grid), packed(24, grid), packed(0, grid), packed(1, grid), packed(13, grid)]).toEqual([24, 24, 0, 12, 24])
   // Nobody who needs 89 gets 84 without being asked: what no pack covers stays and is refused.
   const bin = gridOf(12, true, 0, 90)
-  expect([packed(80, bin), packed(89, bin), packed(130, bin), packed(-3, bin)]).toEqual([84, 89, 130, -3])
+  expect([packed(80, bin), packed(89, bin), packed(130, bin), packed(-3, bin)]).toEqual([84, undefined, undefined, undefined])
 })

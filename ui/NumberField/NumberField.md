@@ -52,8 +52,8 @@ Do not load:
 | `modelValue` | `number \| null` | `null` | `null` while nothing stands there, or nothing that is a number |
 | `min`, `max` | `number` | none | minus and plus stop there; a typed number beyond stays and is refused with the limit |
 | `step` | `number` | `1` | what minus, plus and the arrow keys add. With `pack` it is one pack |
-| `pack` | `number` | none | it comes in packs of so many: steps go by packs, a typed number becomes whole packs, upwards, and the Field says so. The limits are whole packs, too: with `max` 90 and packs of 12, 90 is refused with "At most 84" |
-| `digits` | `number` | those of `step` | decimals. Given, they always stand there: `2.50` in a column. Without it as many as the number needs: `2.5`. A finer number is rounded, and the Field says so |
+| `pack` | `number` | none | it comes in packs of so many: steps go by packs, a typed number becomes whole packs, upwards, and the Field says so. The value is whole packs from the first digit on, so a total beside it never changes when somebody is done; the Field says it as soon as the typing pauses. The limits are whole packs, too: with `max` 90 and packs of 12, 90 is refused with "At most 84" |
+| `digits` | `number` | those of `step` | decimals. Given, they always stand there: `2.50` in a column. Without it as many as the number needs: `2.5`. A finer number is rounded, and the Field says so; what is a thousand in another language, too: "Read as 1, not as 1,000." |
 | `maxDigits` | `number` | none | decimals somebody may type where `step` has fewer: whole pieces with plus, `2.5` by hand |
 | `unit` | `string` | none | `pcs`, `h`, `%`, behind the number |
 | `buttons` | `boolean` | `true` | `false`: only the number, for a column of hours or a percentage |
@@ -73,7 +73,7 @@ Do not load:
 | Event | Payload | When |
 |-------|---------|------|
 | `update:modelValue` | `number \| null` | with every step, and with every keystroke that makes a number |
-| `change` | `number \| null` | when somebody is done with a new value: they let go, left the field or pressed Enter. For what is saved at once: it never comes for what the field refuses (no number, beyond a limit, empty but `required`) |
+| `change` | `number \| null` | when somebody is done with a new value: they let go, left the field or pressed Enter. For what is saved at once: it never comes for what the field refuses (no number, beyond a limit, empty but `required`). An `error` of the Field around it refuses nothing, it only says something: a limit belongs in `max` |
 
 ## Exposes
 
@@ -102,3 +102,4 @@ text field; the buttons are named "Increase Castors" and "Decrease Castors".
   line and the browser's own bubble.
 - `3*12` is worked out, three boxes of twelve ([amount](../amount.md)). So `+` and `-` are typed, they are no steps.
 - Its own unit may stand behind the number: `24 pcs`, `3%`. Another one is refused: 15 MIN are not 15 hours.
+  So is `20-2%` in a field that counts percent: two percent of 20, or two percent less?

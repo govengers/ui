@@ -28,12 +28,15 @@ describe('one number', () => {
     expect(['12€50', '1.234€50', '3€50+4€50'].map(read('de'))).toEqual([1250, 123450, 800])
     expect(['1€234', '12 €50', '45€ 44€'].map(read('de'))).toEqual([undefined, undefined, undefined])
   })
-  test('one cell, not two', () => {
-    expect(['45\t125.00', '45\n125.00', '45.00\r\n'].map(read('en'))).toEqual([undefined, undefined, 4500])
+  test('one cell, not two, whatever signs stand between them', () => {
+    expect(['€1  €125.00', '€1 €125.00', '1 €  125 €', '45  €  2.50'].map(read('en'))).toEqual([undefined, undefined, undefined, undefined])
+    expect(['45\t125.00', '45\n125.00', '45  2.50', '45.00\r\n'].map(read('en'))).toEqual([undefined, undefined, undefined, 4500])
   })
   test('from a Japanese or an Arabic keyboard', () => {
     expect(['１，２３４', '＋５００', '￥1,234'].map(read('ja', 0))).toEqual([1234, 500, 1234])
     expect(['١٬٢٣٤٫٥', '۱۲٫۵', '1,234.5'].map(read('ar-EG'))).toEqual([123450, 1250, 123450])
+    // Their marks say themselves what they are, on a German page, too.
+    expect(['١٬٠٠٠', '١٬٢٣٤٫٥', '٫٥'].map(read('de'))).toEqual([100000, 123450, 50])
   })
   test('rounds half up on the digits, not on a binary fraction', () => {
     expect(['1.005', '2.675', '-1.005'].map(read('en'))).toEqual([101, 268, -101])
@@ -41,10 +44,14 @@ describe('one number', () => {
     expect(read('ja', 0)('1,234.6')).toBe(1235)
   })
   test('nothing is null, no number is undefined: nobody guesses', () => {
-    expect(['', '  ', '€'].map(read('de'))).toEqual([null, null, null])
-    for (const text of ['abc', '12abc', '28.12.2026', '2026-12-28', '1.23.456', '1,2,3', '12 34', '-', '(', '1..2', '10:30', '19%', '99999999999999999']) expect([text, read('de')(text)]).toEqual([text, undefined])
+    expect(['', '  ', '\u200b', '€', 'EUR', '-'].map(read('de'))).toEqual([null, null, null, undefined, undefined, undefined])
+    for (const text of ['abc', '12abc', '28.12.2026', '2026-12-28', '28-12-2026', '1.23.456', '1,2,3', '12 34', '-', '(', '1..2', '10:30', '19%', '99999999999999999']) expect([text, read('de')(text)]).toEqual([text, undefined])
     expect(read('en')('12/28/2026')).toBeUndefined()
   })
+})
+
+test('rounded up, for what comes in packs: however little is over', () => {
+  expect(['12', '12.0001', '12.4', '-12.4', '0'].map((text) => parseAmount(text, 'en', 0, true))).toEqual([12, 13, 13, -12, 0])
 })
 
 describe('a small sum', () => {
@@ -57,6 +64,9 @@ describe('a small sum', () => {
   test('that is not finished, or cannot be, is none', () => {
     for (const text of ['45+', '*3', '(1+2', '1+2)', '5/0', '3**2']) expect([text, read('de')(text)]).toEqual([text, undefined])
   })
+  test('with brackets around one number is none: a bookkeeper means less than nothing', () => {
+    expect(['100+(47.60)', '(47.60)+100', '100+(40+7.60)'].map(read('en'))).toEqual([undefined, undefined, 14760])
+  })
   test('is told from a number', () => {
     expect(['45+44,25', '3x12', '2380-2%', '2*(3)'].map(isSum)).toEqual([true, true, true, true])
     expect(['-45', '1.234,50', '120-', '(120)', ''].map(isSum)).toEqual([false, false, false, false, false])
@@ -64,7 +74,7 @@ describe('a small sum', () => {
 })
 
 test('an amount in another currency is told from one in this', () => {
-  expect(['USD 120', '$120', '120 CHF', '120 € / $130'].map((text) => isForeign(text, 'EUR'))).toEqual([true, true, true, true])
+  expect(['USD 120', '$120', '120 CHF', '120 € / $130', 'ＵＳＤ 120', '＄120', 'U\u200bSD 120'].map((text) => isForeign(text, 'EUR'))).toEqual(Array(7).fill(true))
   expect(['120', '€120', '120 EUR', '3x40', 'ABCD'].map((text) => isForeign(text, 'EUR'))).toEqual([false, false, false, false, false])
   expect([isForeign('$120', 'CAD'), isForeign('￥120', 'JPY'), isForeign('120 €', 'CHF')]).toEqual([false, false, true])
 })
