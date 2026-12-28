@@ -25,6 +25,8 @@ export interface Words {
   span(start: Day, end: Day): string
   /** "08:05", "yesterday, 16:48", "Tuesday, 10:14", then "Feb 2, 15:41". */
   moment(at: string): string
+  /** The same, where it begins a line. */
+  Moment(at: string): string
   /** The same in short, for the end of a row: "08:05", "yesterday", "Tuesday", then the date. */
   since(at: string): string
   /** The whole date and time, for a tooltip. */
@@ -88,20 +90,22 @@ export function useWords(directory: Directory = useDirectory()): Words {
     }
   }
 
+  function moment(at: string): string {
+    const away = distance(dayOf(at))
+    const time = formatTime(at, locale.value)
+    if (away === 0) return time
+    if (away === -1) return `${relative(-1)}, ${time}`
+    return away > -7 ? `${intl({ weekday: 'long' }).format(new Date(at))}, ${time}` : `${short(dayOf(at))}, ${time}`
+  }
+
   return {
-    today, day, change, days, date: short,
+    today, day, moment, change, days, date: short,
     ofDays: (count) => t('projects.ofDays', { n: formatNumber(count, locale.value) }, form(count)),
     unit: (count, of = false) => t(of ? 'projects.ofDaysAfter' : 'projects.daysAfter', form(count)),
     Day: (given) => capital(day(given)),
     // One thing in a line: neither its spaces nor its dash break.
     span: (start, end) => intl({ day: 'numeric', month: 'short' }).formatRange(dateOf(start), dateOf(end)).replace(/\s/g, '\u00a0').replace('–', '–\u2060'),
-    moment(at) {
-      const away = distance(dayOf(at))
-      const time = formatTime(at, locale.value)
-      if (away === 0) return time
-      if (away === -1) return `${relative(-1)}, ${time}`
-      return away > -7 ? `${intl({ weekday: 'long' }).format(new Date(at))}, ${time}` : `${short(dayOf(at))}, ${time}`
-    },
+    Moment: (at) => capital(moment(at)),
     since(at) {
       const away = distance(dayOf(at))
       return away === 0 ? formatTime(at, locale.value) : away === -1 ? relative(-1) : away > -7 ? intl({ weekday: 'long' }).format(new Date(at)) : short(dayOf(at))

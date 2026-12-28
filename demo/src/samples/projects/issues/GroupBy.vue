@@ -13,7 +13,7 @@ const options = computed(() => view.groupings.map((value) => ({ value, label: t(
 
 <template>
   <ValuePicker v-model="view.by" class="by" :label="t('projects.board.groupBy')" :options="options" name="by" outline align="end">
-    <template #value><span>{{ t(view.by === 'none' ? 'projects.board.ungrouped' : 'projects.board.groupedBy', { field: t(`projects.${words[view.by]}`) }) }}</span></template>
+    <template #value><span>{{ t(`projects.board.by.${view.by}`) }}</span></template>
   </ValuePicker>
 </template>
 

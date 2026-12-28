@@ -62,7 +62,7 @@ export function useCommands() {
   /** What a changed field says in the toast, by the field that weighs most; `count` when it is about several. */
   function changed(id: string, patch: IssuePatch, count = 1): string {
     const say = (key: string, named: Record<string, unknown>): string => t(`projects.did.${key}`, named, count)
-    if (patch.status !== undefined) return say(patch.status === 'done' ? 'done' : patch.status === 'review' ? 'inReview' : 'status', { id, to: t(`projects.marks.${patch.status}`) })
+    if (patch.status !== undefined) return say(patch.status === 'done' ? 'done' : patch.status === 'review' ? 'inReview' : patch.status === 'backlog' ? 'toBacklog' : 'status', { id, to: t(`projects.marks.${patch.status}`) })
     if (patch.assignee !== undefined) return patch.assignee === null ? say('unassigned', { id }) : say('assigned', { id, name: nameOf(patch.assignee) })
     if (patch.cycle !== undefined) return patch.cycle === null ? say('toBacklog', { id }) : say('toCycle', { id, number: patch.cycle })
     if (patch.estimate !== undefined) return say('estimated', { id, days: patch.estimate === null ? t('projects.noEstimate') : words.days(patch.estimate) })

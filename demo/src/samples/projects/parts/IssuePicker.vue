@@ -9,6 +9,7 @@ import OptionFace from '../../../../../ui/OptionList/OptionFace.vue'
 import Meter from '../../../../../ui/Meter/Meter.vue'
 import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
 import type { Keys } from '../../../../../ui/shortcuts'
+import { formatNumber } from '../../../../../ui/format'
 import { useCommands, type IssuePatch } from '../commands'
 import type { Issue } from '../model'
 import { useDirectory } from '../directory'
@@ -27,13 +28,15 @@ const props = defineProps<{
   verb?: string | undefined
   /** Nothing around it says which field it is: the value does, "Due tomorrow". */
   alone?: boolean | undefined
-  /** A dash for no value, where a column says what is missing. */
+  /** Where a column says what it is: days as a figure, a dash for no value. */
   quiet?: boolean | undefined
+  /** To be read only: the row of a phone leads to the issue, and ticks change it. */
+  plain?: boolean | undefined
   /** Its letter opens it from anywhere on the page. */
   keyed?: boolean | undefined
 }>()
 const emit = defineEmits<{ close: []; changed: [field: PlanField] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { optionsOf, noneOf, cycle, made } = useChoices()
 const { updateIssue, bulkUpdateIssues } = useCommands()
 const words = useWords()
@@ -64,13 +67,16 @@ const label = computed(() => {
   const name = t(`projects.fields.${{ status: 'status', assignee: 'person', reviewer: 'reviewer', priority: 'priority', estimate: 'days', due: 'due', cycle: 'cycle', project: 'project', labels: 'labels' }[props.field]}`)
   return props.named && one.value ? t('projects.choose.of', { field: name, id: one.value.id }) : name
 })
-/** The day and the reviewer say nothing by themselves about what they are. */
+/** The day and the reviewer say nothing by themselves about what they are, under a head Days "3" says enough. */
 const says = computed(() => {
+  if (props.quiet && props.field === 'estimate' && typeof value.value === 'number') return formatNumber(value.value, locale.value)
   if (!props.alone || typeof value.value !== 'string') return undefined
   return props.field === 'due' ? t('projects.choose.dueOn', { day: words.day(value.value) }) : props.field === 'reviewer' ? t('projects.choose.reviewBy', { name: firstNameOf(value.value) }) : undefined
 })
 const letter = computed((): Keys | undefined => (props.field in letters ? letters[props.field as LetterField] : undefined))
 const options = computed(() => optionsOf(props.field, props.issues))
+/** What is chosen, as its options. */
+const now = computed(() => options.value.filter((option) => (Array.isArray(value.value) ? value.value.includes(String(option.value)) : option.value === value.value)))
 const create = computed(() => (props.field === 'estimate' || props.field === 'labels' ? (text: string) => {
   const option = made(props.field, text)
   if (option === undefined) throw new Error(t('projects.choose.daysWrong'))
@@ -89,9 +95,10 @@ defineExpose({ open: () => picker.value?.open() })
 </script>
 
 <template>
-  <ValuePicker ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
+  <span v-if="plain" class="plain"><OptionFace v-if="now[0] && !says" :option="now[0]" />{{ says ?? (now.map((option) => option.label).join(', ') || noneOf(field)) }}</span>
+  <ValuePicker v-else ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
     :shortcut="keyed ? letter : undefined" :outline="verb !== undefined" :data-action="one ? 'updateIssue' : 'bulkUpdateIssues'" @update:model-value="(next) => set(next as Value | string[])" @close="emit('close')">
-    <template v-if="verb !== undefined || bare || says" #value="{ options: now }">
+    <template v-if="verb !== undefined || bare || says" #value>
       <span v-if="verb !== undefined" class="verb">{{ verb }}</span>
       <template v-else-if="says">{{ says }}</template>
       <OptionFace v-else-if="now[0]" :option="now[0]" />
@@ -110,6 +117,8 @@ defineExpose({ open: () => picker.value?.open() })
 </template>
 
 <style scoped>
+/* As a ValuePicker has it. */
+.plain { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 /* What is done, not a value that is missing. */
 .verb { color: var(--ui-ink); }
 .cycle { display: grid; gap: var(--ui-space-1); min-width: 13rem; padding-block: var(--ui-space-1); }

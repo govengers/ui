@@ -18,7 +18,7 @@ export interface IssueActions {
   actions: ComputedRef<PageAction[]>
 }
 
-export function useIssueActions(issue: () => Issue | undefined, talk: Talk, deleted: () => void): IssueActions {
+export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done: { deleted: () => void; /** A report was taken in or declined. */ answered?: () => void }): IssueActions {
   const { t } = useI18n()
   const router = useRouter()
   const { me, firstNameOf } = useDirectory()
@@ -30,16 +30,18 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, dele
     const now = issue()
     if (now === undefined || step.value === undefined || !steady()) return
     if (step.value.action === 'approveReview') await answer(() => approveReview(now, talk.word.trim()))
-    else await updateIssue(now, { status: step.value.to })
+    else if (await updateIssue(now, { status: step.value.to }) !== undefined && now.status === 'triage') done.answered?.()
   }
   /** An answer takes the word along; a refused one leaves it where it is. */
-  async function answer(send: () => Promise<unknown>): Promise<void> {
-    if (await send() !== undefined) talk.word = ''
+  async function answer(send: () => Promise<unknown>, then?: () => void): Promise<void> {
+    if (await send() === undefined) return
+    talk.word = ''
+    then?.()
   }
-  const withWord = (missing: string, send: (word: string) => Promise<unknown>) => (): void => {
+  const withWord = (missing: string, send: (word: string) => Promise<unknown>, then?: () => void) => (): void => {
     const word = talk.word.trim()
     if (word === '') talk.ask(missing)
-    else void answer(() => send(word))
+    else void answer(() => send(word), then)
   }
   async function copyLink(id: string): Promise<void> {
     try {
@@ -50,7 +52,7 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, dele
     }
   }
   async function remove(now: Issue): Promise<void> {
-    if (await deleteIssue(now) !== undefined) deleted()
+    if (await deleteIssue(now) !== undefined) done.deleted()
   }
 
   return {
@@ -59,7 +61,7 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, dele
       if (now === undefined || talk.editing !== null) return []
       return [
         ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), action: 'requestChanges', run: withWord(t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word) => requestChanges(now, word)) }] : []),
-        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), action: 'declineIssue', run: withWord(t('projects.request.declineMissing'), (word) => declineIssue(now, word)) }] : []),
+        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), action: 'declineIssue', run: withWord(t('projects.request.declineMissing'), (word) => declineIssue(now, word), done.answered) }] : []),
         { label: t('projects.issue.edit'), icon: 'pencil', run: () => { talk.editing = 'text' } },
         { label: t('projects.issue.copyLink'), icon: 'link', folded: true, run: () => void copyLink(now.id) },
         { label: t('projects.issue.delete'), icon: 'trash', danger: true, action: 'deleteIssue', run: () => void remove(now) },

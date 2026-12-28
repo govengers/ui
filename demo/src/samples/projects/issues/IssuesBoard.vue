@@ -65,7 +65,7 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
 </script>
 
 <template>
-  <div ref="root" class="issues-board" :data-fills="!view.asPage || undefined">
+  <div ref="root" class="issues-board" tabindex="-1" :data-fills="!view.asPage || undefined">
     <IssuesBar :total="list.total.value" />
     <Board :target="live.issues" :filter="view.filter" :sort="[...sort]" :limit="500" :columns="columns" column-field="status" rank-field="position" :label="t('projects.board.label')"
       :item-label="(issue) => issue.title" :card-facts="factsOf" :card-to="({ id }) => view.to(id)" :current="view.open ?? undefined" :sum="sumOf" :card-actions="actionsOf" v-model:folded="folded"
@@ -84,7 +84,8 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
 
 <style scoped>
 .issues-board { display: flex; flex-direction: column; gap: var(--ui-space-4); min-width: 0; min-height: 0; height: 100%; }
+.issues-board:focus { outline: none; }
 .issues-board[data-fills] { --ui-board-h: none; }
-/* Three columns and the folded one beside an open issue on a laptop, and on a tablet. */
-.issues-board[data-fills] { --ui-board-column: 13.25rem; }
+/* Three columns and the folded one beside an open issue on a laptop, and on a tablet, in every look. */
+.issues-board[data-fills] { --ui-board-column: 12rem; }
 </style>

@@ -11,11 +11,12 @@ export const issueFields = {
   id: { type: 'string', search: true }, title: { type: 'string', search: true }, team: { type: 'enum', enum: teams }, project: 'string', projectName: { type: 'string', search: true },
   status: { type: 'enum', enum: statuses }, assignee: 'string', assigneeName: { type: 'string', search: true }, reviewer: 'string', estimate: 'float', priority: { type: 'enum', enum: priorities },
   cycle: 'int', week: 'string', started: 'string', finished: 'string', due: 'string', labels: 'stringArray', blocked: 'bool', age: 'int', position: 'float', weight: 'int',
-  cycleState: { type: 'enum', enum: ['done', 'current', 'next'] }, signs: { type: 'stringArray', enum: signs },
+  cycleState: { type: 'enum', enum: ['done', 'current', 'next'] }, signs: { type: 'stringArray', enum: signs }, reported: 'time',
 } satisfies { [Field in keyof Issue]?: FieldGiven }
 
 function showIssue(context: Context): (row: IssueRow) => Issue {
-  const { issues, people, projects, cycles } = context.tables
+  const { issues, people, projects, cycles, entries } = context.tables
+  const reported = new Map(entries.filter(({ by }) => by === 'support').map(({ issue, at }) => [issue, at]))
   const states = new Map(cycles.map(({ number, state }) => [number, state]))
   const names = new Map([...people, ...projects].map(({ id, name }) => [id, name]))
   const day = today(context)
@@ -28,7 +29,7 @@ function showIssue(context: Context): (row: IssueRow) => Issue {
     const has: Record<Sign, boolean> = { waits: waits.length > 0, holds: holds.length > 0, long: isRunning(row) && usual !== null && age !== null && age > usual, due: open && row.due !== null && row.due <= day }
     return {
       ...row, assigneeName: names.get(row.assignee ?? '') ?? null, projectName: names.get(row.project ?? '') ?? null,
-      waitsFor: waits, holdsUp: holds, blocked: waits.length > 0, age, weight: priorities.indexOf(row.priority), cycleState: states.get(row.cycle ?? 0) ?? null, signs: signs.filter((sign) => has[sign]),
+      waitsFor: waits, holdsUp: holds, blocked: waits.length > 0, age, weight: priorities.indexOf(row.priority), cycleState: states.get(row.cycle ?? 0) ?? null, signs: signs.filter((sign) => has[sign]), reported: reported.get(row.id) ?? null,
     }
   }
 }

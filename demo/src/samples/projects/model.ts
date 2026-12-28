@@ -108,6 +108,8 @@ export interface Issue extends IssueRow {
   weight: number
   /** Whether its cycle runs, comes next or is over; null in the backlog and in triage. */
   cycleState: Cycle['state'] | null
+  /** When support passed it on from a customer; null for what the team wrote itself. */
+  reported: string | null
   /** Why it stands out; none for most, and none once it is done. */
   signs: Sign[]
 }

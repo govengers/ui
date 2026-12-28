@@ -38,7 +38,7 @@ export const de: Same<typeof en> = {
 
   fields: {
     title: 'Titel', team: 'Team', project: 'Projekt', person: 'Person', days: 'Tage', cycle: 'Zyklus', priority: 'Priorität', status: 'Status', due: 'Fällig', text: 'Beschreibung', reviewer: 'Prüfung durch',
-    noProject: 'Kein Projekt', nobody: 'Niemand', noCycle: 'Vorrat', noDue: 'Kein Termin', noDays: 'Keine Schätzung', noLabels: 'Keine Schlagworte', labels: 'Schlagworte', issue: 'Aufgabe', id: 'Nummer', age: 'Begonnen',
+    noProject: 'Kein Projekt', nobody: 'Niemand', noCycle: 'Vorrat', noDue: 'Kein Termin', noDays: 'Keine Schätzung', noLabels: 'Keine Schlagworte', labels: 'Schlagworte', issue: 'Aufgabe', id: 'Nummer', age: 'Begonnen', reported: 'Gemeldet',
   },
   choose: {
     of: '{field} von {id}', free: '{days} frei', full: 'nichts frei', over: '{days} zu viel', away: 'abwesend', onlyTeam: 'Nimmt nur Aufgaben von {team}',
@@ -55,12 +55,12 @@ export const de: Same<typeof en> = {
   board: {
     stuck: 'Eine Aufgabe wartet auf {id} | Eine Aufgabe wartet auf {id} | {number} Aufgaben warten auf {id}', clear: 'Nichts hängt fest', room: '{days} passen noch in Zyklus {number}', roomOver: 'Zyklus {number} hat {days} zu viel', roomNone: 'Zyklus {number} ist voll',
     backlog: '{days} Arbeit sind in keinem Zyklus', backlogNone: 'Alle Arbeit ist in einem Zyklus', reported: '{number} Meldungen warten auf Antwort | {number} Meldung wartet auf Antwort | {number} Meldungen warten auf Antwort', reportedNone: 'Jede Meldung ist beantwortet', open: '{days} Arbeit sind offen', openNone: 'Nichts ist offen',
-    tabs: 'Welche Aufgaben', cycle: 'Zyklus {number}', backlogTab: 'Vorrat', triage: 'Eingang', all: 'Alle offenen', layout: 'Ansicht', board: 'Tafel', list: 'Liste', label: 'Aufgaben nach Status',
+    tabs: 'Welche Aufgaben', cycle: 'Zyklus {number}', thisCycle: 'Dieser Zyklus', nextCycle: 'Nächster Zyklus', backlogTab: 'Vorrat', triage: 'Eingang', all: 'Alle offenen', layout: 'Ansicht', board: 'Tafel', list: 'Liste', label: 'Aufgaben nach Status',
     search: 'Aufgaben suchen', noun: 'Aufgaben | Aufgabe | Aufgaben', attention: 'Fällt auf', waits: 'Wartet auf andere', holds: 'Andere warten darauf', long: 'Dauert länger als üblich', due: 'Heute oder früher fällig',
     dueFact: 'Fällig: {day}', none: { todo: 'Nichts mehr zu beginnen.', doing: 'Niemand arbeitet an etwas.', review: 'Nichts in Prüfung.', done: 'Noch nichts erledigt.' },
     empty: { cycle: 'Zyklus {number} hat noch keine Aufgaben', backlog: 'Der Vorrat ist leer', triage: 'Keine Meldung wartet', open: 'Nichts ist offen' },
     emptyText: { cycle: 'Hol welche aus dem Vorrat oder schreib eine neue.', backlog: 'Neue Meldungen kommen im Eingang an.', triage: 'Was Kunden melden, steht hier, bis es jemand annimmt.', open: 'Schreib die erste Aufgabe, um zu beginnen.' },
-    toBacklog: 'Vorrat öffnen', groupBy: 'Gruppieren nach', byNone: 'Nichts', groupedBy: 'Nach {field}', ungrouped: 'Ohne Gruppen', selected: '{words}, {days}', more: 'Weitere Aktionen',
+    toBacklog: 'Vorrat öffnen', groupBy: 'Gruppieren nach', byNone: 'Nichts', by: { status: 'Nach Status', assignee: 'Nach Person', project: 'Nach Projekt', priority: 'Nach Priorität', cycle: 'Nach Zyklus', none: 'Ohne Gruppen' }, selected: '{words}, {days}', more: 'Weitere Aktionen',
     set: { cycle: 'In einen Zyklus', status: 'Status', assignee: 'Person', priority: 'Priorität' }, deleteMany: '{n} Aufgaben löschen | {n} Aufgabe löschen | {n} Aufgaben löschen',
     newIn: 'Neue Aufgabe in {group}', newTitle: 'Titel der neuen Aufgabe', openPage: 'Seite der Aufgabe öffnen', next: 'Nächste Aufgabe', previous: 'Vorige Aufgabe', toList: 'Als Liste zeigen', toBoard: 'Als Tafel zeigen', tick: 'Aufgabe ankreuzen',
   },

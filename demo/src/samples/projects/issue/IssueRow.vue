@@ -31,4 +31,5 @@ p { display: grid; align-content: center; min-height: var(--ui-control-h-sm); }
 .mark { min-height: var(--ui-control-h-sm); }
 .id { white-space: nowrap; }
 p > span { color: var(--ui-muted); }
+a { text-wrap: pretty; }
 </style>

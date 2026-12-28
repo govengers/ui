@@ -1,6 +1,6 @@
 // The letters of an issue, the same on a card and on a row: S, A, P, E and Y change the one that has
 // the focus, or all that are ticked; J and K go on to the next one while none is open.
-import { inject, watch, type Ref } from 'vue'
+import { inject, nextTick, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { controlsIn } from '../../../../../ui/focus'
 import { useShortcuts, type Shortcut } from '../../../../../ui/shortcuts'
@@ -46,13 +46,16 @@ export function useIssueKeys(root: Readonly<Ref<HTMLElement | null>>, { find, ti
   function goTo(id: string): void {
     const element = elementOf(id)
     const target = element?.querySelector<HTMLElement>('[data-board-open], [data-stop]') ?? (element && controlsIn(element)[0])
-    target?.focus()
+    // One that is gone, as the last report that was answered, leaves the list itself.
+    ;(target ?? root.value)?.focus()
     element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   // Whoever went on with J in the open issue goes on from there when it closes, not from the one they came from.
-  watch(() => view.open, (now, before) => {
+  watch(() => view.open, async (now, before) => {
+    if (now !== null || before === null) return
+    await nextTick()
     const at = document.activeElement
-    if (now === null && before !== null && (at === document.body || root.value?.contains(at))) goTo(before)
+    if (at === document.body || root.value?.contains(at)) goTo(before)
   }, { flush: 'post' })
 
   useShortcuts(() => t('projects.nav.issues'), () => [

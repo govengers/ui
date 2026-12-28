@@ -46,7 +46,7 @@ watch(() => props.id, () => { talk.editing = null })
 
 /** The list it was opened from, as it was left. */
 const up = computed(() => backTo('issues', router.resolve(to('issues')!).fullPath, props.id))
-const { actions } = useIssueActions(() => issue.value, talk, () => void router.push(up.value))
+const { actions } = useIssueActions(() => issue.value, talk, { deleted: () => void router.push(up.value) })
 useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primary }) => primary).map(({ label, run }) => ({ keys: 'mod+enter' as const, label, run: () => run?.() })))
 </script>
 

@@ -35,7 +35,7 @@ export const en = {
 
   fields: {
     title: 'Title', team: 'Team', project: 'Project', person: 'Person', days: 'Days', cycle: 'Cycle', priority: 'Priority', status: 'Status', due: 'Due', text: 'Description', reviewer: 'Reviewer',
-    noProject: 'No project', nobody: 'Nobody', noCycle: 'Backlog', noDue: 'No due date', noDays: 'No estimate', noLabels: 'No labels', labels: 'Labels', issue: 'Issue', id: 'Number', age: 'Begun',
+    noProject: 'No project', nobody: 'Nobody', noCycle: 'Backlog', noDue: 'No due date', noDays: 'No estimate', noLabels: 'No labels', labels: 'Labels', issue: 'Issue', id: 'Number', age: 'Begun', reported: 'Reported',
   },
   // Beside the options where one field of an issue is chosen.
   choose: {
@@ -55,12 +55,12 @@ export const en = {
   board: {
     stuck: 'One issue waits for {id} | One issue waits for {id} | {number} issues wait for {id}', clear: 'Nothing is stuck', room: '{days} still fit into cycle {number}', roomOver: 'Cycle {number} has {days} too many', roomNone: 'Cycle {number} is full',
     backlog: '{days} of work are in no cycle', backlogNone: 'All work is in a cycle', reported: '{number} reports wait to be taken in | {number} report waits to be taken in | {number} reports wait to be taken in', reportedNone: 'Every report is answered', open: '{days} of work are open', openNone: 'Nothing is open',
-    tabs: 'Which issues', cycle: 'Cycle {number}', backlogTab: 'Backlog', triage: 'Triage', all: 'All open', layout: 'View', board: 'Board', list: 'List', label: 'Issues by status',
+    tabs: 'Which issues', cycle: 'Cycle {number}', thisCycle: 'This cycle', nextCycle: 'Next cycle', backlogTab: 'Backlog', triage: 'Triage', all: 'All open', layout: 'View', board: 'Board', list: 'List', label: 'Issues by status',
     search: 'Search issues', noun: 'issues | issue | issues', attention: 'Stands out', waits: 'Waits for others', holds: 'Others wait for it', long: 'Takes longer than usual', due: 'Due today or before',
     dueFact: 'Due {day}', none: { todo: 'Nothing left to start.', doing: 'Nobody works on anything.', review: 'Nothing in review.', done: 'Nothing is done yet.' },
     empty: { cycle: 'Cycle {number} has no issues yet', backlog: 'The backlog is empty', triage: 'No report waits', open: 'Nothing is open' },
     emptyText: { cycle: 'Move some over from the backlog, or write a new one.', backlog: 'New reports arrive in Triage.', triage: 'What customers report stands here until somebody takes it in.', open: 'Write the first issue to begin.' },
-    toBacklog: 'Open the backlog', groupBy: 'Group by', byNone: 'Nothing', groupedBy: 'By {field}', ungrouped: 'Not grouped', selected: '{words}, {days}', more: 'More actions',
+    toBacklog: 'Open the backlog', groupBy: 'Group by', byNone: 'Nothing', by: { status: 'By status', assignee: 'By person', project: 'By project', priority: 'By priority', cycle: 'By cycle', none: 'Not grouped' }, selected: '{words}, {days}', more: 'More actions',
     set: { cycle: 'Move to a cycle', status: 'Status', assignee: 'Person', priority: 'Priority' }, deleteMany: 'Delete {n} issues | Delete {n} issue | Delete {n} issues',
     newIn: 'New issue in {group}', newTitle: 'Title of the new issue', openPage: 'Open the page of the issue', next: 'Next issue', previous: 'Previous issue', toList: 'Show as a list', toBoard: 'Show as a board', tick: 'Tick the issue',
   },

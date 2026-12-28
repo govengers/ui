@@ -80,9 +80,9 @@ describe('the board', () => {
 describe('the list', () => {
   test('stands in groups with their days, what is done is folded', async () => {
     const { root } = await open('/issues?layout=list')
-    expect(groups(root)).toEqual(['To do 8, 12 days', 'In progress 7, 13 days', 'In review 4, 7 days', 'Done 22, 38 days'])
+    expect(groups(root)).toEqual(['To do 8, 12', 'In progress 7, 13', 'In review 4, 7', 'Done 22, 38'])
     expect(row(root, 'FW-200')).toBeNull()
-    expect(said(root.querySelector('tfoot'))).toContain('70 days')
+    expect(said(root.querySelector('tfoot'))).toContain('70')
   })
 
   test('the address says what it is grouped by', async () => {
@@ -123,5 +123,37 @@ describe('the list', () => {
     const app = await open('/issues?layout=list&search=zzz')
     await press(button('Clear filters', app.root))
     expect(app.root.querySelectorAll('[data-key]').length).toBeGreaterThan(0)
+  })
+})
+
+describe('the reports', () => {
+  const heads = (root: ParentNode): string[] => [...root.querySelectorAll('thead th')].map(said).filter((words) => words !== '' && !words.startsWith('Select'))
+
+  test('say what came in and when, and nothing that nobody has decided yet', async () => {
+    const { root } = await open('/issues?tab=triage')
+    expect(said(root.querySelector('main h1'))).toBe('Three reports wait to be taken in')
+    expect(heads(root)).toEqual(['Number', 'Issue', 'Reported'])
+    expect(root.querySelector('[name="by"]')).toBeNull()
+    expect(root.querySelector('tfoot')).toBeNull()
+  })
+
+  test('are answered one after the other: the next one takes the place, and declining needs a word', async () => {
+    const app = await open('/issues?tab=triage&item=FW-228')
+    const pane = (): HTMLElement => document.querySelector<HTMLElement>('.ui-detail-beside, dialog[open]')!
+    const title = (): string => said(pane().querySelector('h2'))
+    expect(title()).toBe('Display flickers at 10 % brightness')
+    await press(button('Take it in', pane()))
+    expect([stored(app, 'FW-228').status, title()]).toEqual(['backlog', 'Wall plate creaks when pressed'])
+    await press(button('Decline', pane()))
+    expect(said(pane().querySelector('[role="alert"]'))).toBe('Say why, support passes it on.')
+    const word = pane().querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
+    word.value = 'The next revision has a stiffer plate.'
+    word.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(10)
+    await press(button('Decline', pane()))
+    expect([stored(app, 'HW-97').status, title()]).toEqual(['cancelled', 'Rooms are out of order after an import'])
+    await press(button('Take it in', pane()))
+    expect(pane()).toBeNull()
+    expect(said(app.root.querySelector('main h1'))).toBe('Every report is answered')
   })
 })

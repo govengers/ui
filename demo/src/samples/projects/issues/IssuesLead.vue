@@ -17,7 +17,7 @@ const says = computed(() => {
   const { room, backlog, open } = props.lead
   const reports = view.counts?.triage ?? 0
   switch (view.tab) {
-    case 'current': return t('projects.board.clear')
+    case 'current': return view.counts?.current === 0 ? t('projects.nav.issues') : t('projects.board.clear')
     case 'next': return room === null ? t('projects.nav.issues') : room === 0 ? t('projects.board.roomNone', { number: props.next }) : t(room > 0 ? 'projects.board.room' : 'projects.board.roomOver', { days: words.days(Math.abs(room)), number: props.next })
     case 'backlog': return backlog === 0 ? t('projects.board.backlogNone') : t('projects.board.backlog', { days: words.days(backlog) })
     case 'triage': return reports === 0 ? t('projects.board.reportedNone') : t('projects.board.reported', { number: inWords(reports) }, reports)

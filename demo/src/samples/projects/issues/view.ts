@@ -48,8 +48,8 @@ function createView() {
     get: () => (hasBoard.value && text('layout') !== 'list' ? 'board' as const : 'list' as const),
     set: (value) => write({ layout: value === 'list' ? 'list' : undefined }),
   })
-  /** What the tab says about each of its issues is no group. */
-  const offered = computed(() => groupings.filter((grouping) => (grouping === 'cycle' ? tab.value === 'open' : grouping !== 'status' || hasBoard.value || tab.value === 'open')))
+  /** What the tab says about each of its issues is no group, and a report has nothing yet to be grouped by. */
+  const offered = computed(() => (tab.value === 'triage' ? ['none' as const] : groupings).filter((grouping) => (grouping === 'cycle' ? tab.value === 'open' : grouping !== 'status' || hasBoard.value || tab.value === 'open')))
   const by = computed({
     get: (): Grouping => offered.value.find((grouping) => grouping === text('by')) ?? offered.value[0]!,
     set: (value) => write({ by: value === offered.value[0] ? undefined : value }),
