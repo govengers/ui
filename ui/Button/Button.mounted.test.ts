@@ -1,7 +1,8 @@
 // Button mounted (D69, D91): a loading Button keeps its focus and swallows every click, so a second
 // press, Enter in a field of its form (the browser's synthetic click on the submit button) and a
 // scripted click fire nothing; a disabled link does not navigate; an icon-only Button shows its
-// label through Tooltip. Spinner timing, width and the accessibility tree are browser checks.
+// label through Tooltip, a disabled one its reason. Timing, width and the accessibility tree are
+// browser checks.
 import { afterEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import type { Router } from 'vue-router'
@@ -207,15 +208,53 @@ test('a middle click on a loading or disabled link is swallowed, in both link fo
   }
 })
 
-test('the spinner joins the content while loading: the icon and the label stay, they are the name', async () => {
-  const loading = ref(false)
-  view = mount(Button as Component, () => ({ loading: loading.value }), { icon: () => h(Icon, { name: 'download' }), default: () => 'Export' })
+test('the mark joins the content while loading and when done: the icon and the label stay, they are the name', async () => {
+  const state = ref<{ loading?: boolean; done?: boolean }>({})
+  view = mount(Button as Component, () => state.value, { icon: () => h(Icon, { name: 'download' }), default: () => 'Export' })
   const button = view.root.querySelector('button')!
-  expect(button.querySelector('.ui-button__spinner')).toBeNull()
-  loading.value = true
+  // Vue's test harness runs no CSS transition: a leaving mark is gone after a frame.
+  const marks = async () => { await settle(); await new Promise(resolve => setTimeout(resolve, 40)); return [...button.querySelectorAll<HTMLElement>('.ui-button__mark')].map(mark => mark.dataset['mark']) }
+  expect(await marks()).toEqual([])
+  state.value = { loading: true }
+  expect(await marks()).toEqual(['loading'])
+  expect([...button.children].slice(0, 2).map(child => child.getAttribute('class'))).toEqual(['ui-icon', 'ui-button__label'])
+  expect([button.textContent, [...button.querySelectorAll('.ui-button__mark svg')].map(icon => icon.getAttribute('aria-hidden'))]).toEqual(['Export', ['true', 'true']])
+  state.value = { done: true }
+  expect(await marks()).toEqual(['done'])
+  expect([button.dataset['state'], button.getAttribute('aria-busy'), button.getAttribute('aria-disabled')]).toEqual(['done', null, null])
+  expect(button.querySelector('.ui-button__mark [role="img"]')?.getAttribute('aria-label')).toBe('Done')
+  state.value = {}
+  expect(await marks()).toEqual([])
+})
+
+test('a Button that says why it is disabled stays in the tab order, is described by the reason, shows it on focus and does nothing', async () => {
+  const props = ref<Record<string, unknown>>({ disabled: true, reason: 'November is filed.' })
+  let presses = 0
+  view = mount(Button as Component, () => ({ ...props.value, onClick: () => { presses += 1 } }), { default: () => 'Issue invoice' })
+  const button = view.root.querySelector('button')!
+  expect([button.disabled, button.getAttribute('aria-disabled')]).toEqual([false, 'true'])
+  expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe('November is filed.')
+  expect((await click(button)).defaultPrevented).toBe(true)
+  expect(presses).toBe(0)
+  button.focus()
   await flush()
-  expect([...button.children].map(child => child.getAttribute('class'))).toEqual(['ui-icon', 'ui-button__label', 'ui-icon ui-button__spinner'])
-  expect([button.textContent, button.querySelector('.ui-button__spinner')?.getAttribute('aria-hidden')]).toEqual(['Export', 'true'])
+  expect(button.querySelector('[role="tooltip"]')?.textContent).toBe('November is filed.')
+  props.value = { reason: 'November is filed.' }
+  await flush()
+  expect([button.getAttribute('aria-disabled'), button.getAttribute('aria-describedby'), button.querySelector('[role="tooltip"]')]).toEqual([null, null, null])
+  await click(button)
+  expect(presses).toBe(1)
+})
+
+test('without words it is icon-only, with them it is not; an icon after the words stands after them', async () => {
+  const icon = () => h(Icon, { name: 'external-link' })
+  view = mount(Button as Component, () => ({ label: 'Open' }), { icon })
+  expect(view.root.querySelector('button')!.dataset['iconOnly']).toBe('true')
+  view.unmount()
+  view = mount(Button as Component, () => ({}), { default: () => 'Terms', trailing: icon })
+  const button = view.root.querySelector('button')!
+  expect(button.dataset['iconOnly']).toBeUndefined()
+  expect([...button.children].map(child => child.getAttribute('class'))).toEqual(['ui-button__label', 'ui-icon'])
 })
 
 test('an icon-only Button shows its label as a tooltip on keyboard focus, hidden from assistive technology; a Button with text has none', async () => {
@@ -240,29 +279,35 @@ test('an icon-only Button shows its label as a tooltip on keyboard focus, hidden
 test('the content is hidden by opacity, which forced colours keep; a colour they would override', async () => {
   // Styles are not compiled here (D69): the rule is read as text, the forced-colours render is a browser check.
   const source = await Bun.file(new URL('./Button.vue', import.meta.url)).text()
-  const cover = /@keyframes ui-button-cover \{([^}]*)\}/.exec(source)?.[1] ?? ''
+  const cover = /\.ui-button\[data-state\] > [^{]*\{([^}]*)\}/.exec(source)?.[1] ?? ''
   expect([cover.includes('opacity: 0'), /color\s*:/.test(cover)]).toEqual([true, false])
 })
 
-test('the demo form counts one submit while it loads, also through requestSubmit(), which passes no button', async () => {
-  jest.useFakeTimers()
+test('the demo form sends once while it runs, also through requestSubmit(), which passes no button, and shows the tick for a moment', async () => {
   view = mount(ButtonDemo as Component)
+  jest.useFakeTimers()
   const form = view.root.querySelector('form')!
+  const button = form.querySelector('button')!
+  const said = () => [form.querySelector('output')?.textContent, button.dataset['state']]
   form.requestSubmit()
   await flush()
   form.requestSubmit()
   await flush()
-  expect(view.root.querySelector('output')?.textContent).toBe('Submits: 1')
+  expect(said()).toEqual(['Saves so far: 1', 'loading'])
   jest.advanceTimersByTime(1500)
   await flush()
+  expect(said()).toEqual(['Saves so far: 1', 'done'])
+  jest.advanceTimersByTime(1500)
+  await flush()
+  expect(said()).toEqual(['Saves so far: 1', undefined])
   form.requestSubmit()
   await flush()
-  expect(view.root.querySelector('output')?.textContent).toBe('Submits: 2')
+  expect(said()).toEqual(['Saves so far: 2', 'loading'])
 })
 
 test('a focused disabled Button is not dimmed as a whole, so its focus ring keeps full strength', async () => {
   // As the cover keyframe: the rules are read as text, the ring's contrast is a browser check.
   const source = await Bun.file(new URL('./Button.vue', import.meta.url)).text()
-  const held = '.ui-button[aria-disabled]:focus-visible:not([data-state="loading"])'
+  const held = '.ui-button[aria-disabled]:focus-visible:not([data-state])'
   expect([source.includes(`${held} { opacity: 1; }`), /\[data-variant="primary"\]\[aria-disabled\]:focus-visible[^{]*\{ background: color-mix\(/.test(source)]).toEqual([true, true])
 })

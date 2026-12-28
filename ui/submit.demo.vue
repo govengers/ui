@@ -24,7 +24,7 @@ async function inviteColleague(body: typeof person) {
   if (people.value.some((other) => other.email === body.email.trim())) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { email: 'already exists' } })
   people.value.push({ ...body })
 }
-const { form, busy, error, errors } = useSubmit(async () => {
+const { form, busy, done, error, errors } = useSubmit(async () => {
   await inviteColleague(person)
   Object.assign(person, { name: '', email: '' })
 })
@@ -47,7 +47,7 @@ const report = useSubmit(async () => {
         <Field label="Email" :error="errors.email" required><Input v-model="person.email" name="email" type="email" autocomplete="off" /></Field>
         <Field label="Works in" :error="errors.role"><Select v-model="person.role" name="role" :options="roles" /></Field>
         <div class="foot">
-          <Button type="submit" variant="primary" data-action="inviteColleague" :loading="busy">Send invitation</Button>
+          <Button type="submit" variant="primary" data-action="inviteColleague" :loading="busy" :done="done">Send invitation</Button>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
         </div>
       </form>
@@ -66,7 +66,7 @@ const report = useSubmit(async () => {
   <section>
     <h2>A button without a form, and a server that does not answer the first time</h2>
     <div class="foot">
-      <Button data-action="sendReport" :loading="report.busy.value" @click="report.submit"><template #icon><Icon name="send" /></template>Send the December report</Button>
+      <Button data-action="sendReport" :loading="report.busy.value" :done="report.done.value" @click="report.submit"><template #icon><Icon name="send" /></template>Send the December report</Button>
       <p v-if="report.error.value" class="error" role="alert">{{ report.error.value }}</p>
       <p v-else class="muted" role="status">{{ report.busy.value ? '' : sent }}</p>
     </div>

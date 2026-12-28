@@ -20,7 +20,7 @@ const contract = (name: string): Contract => contracts.find(each => each.name ==
 describe('three real cards', () => {
   test('Button: props a control can be made for, what is copied and in which order', () => {
     const button = contract('Button')
-    expect(button.props.find(({ name }) => name === 'variant')).toMatchObject({ type: 'primary | secondary | ghost | danger', kind: 'enum', values: ['primary', 'secondary', 'ghost', 'danger'], default: 'secondary', required: false })
+    expect(button.props.find(({ name }) => name === 'variant')).toMatchObject({ type: 'primary | secondary | ghost | danger | danger-quiet', kind: 'enum', values: ['primary', 'secondary', 'ghost', 'danger', 'danger-quiet'], default: 'secondary', required: false })
     expect(button.props.find(({ name }) => name === 'loading')).toMatchObject({ kind: 'boolean', default: 'false' })
     expect(button.props.find(({ name }) => name === 'to')).toMatchObject({ kind: 'other', required: false })
     expect(button.props.find(({ name }) => name === 'to')).not.toHaveProperty('default')

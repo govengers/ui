@@ -1,80 +1,157 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import Button from './Button.vue'
+import Card from '../Card/Card.vue'
+import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import { useSubmit } from '../submit'
 
-const loading = ref(false)
-function load() {
-  loading.value = true
-  setTimeout(() => { loading.value = false }, 1200)
-}
+/** The server needs a moment. */
+const answer = (ms = 900) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// A loading submit keeps the focus and swallows a second press and Enter in the field: the count says so.
-// The handler still checks its own flag: requestSubmit() from script passes no button.
-const name = ref('Acme GmbH')
-const saving = ref(false)
+// The bill: one main action, the others quieter, the dangerous one apart.
+const watching = ref(false)
+const lines = [['3.000 sheets Munken Pure, 120 g', '1.486,80'], ['4.000 envelopes C5', '331,01'], ['Freight', '43,00'], ['VAT 19 %', '353,55']]
+const outcome = ref('')
+const { submit: approve, busy, done } = useSubmit(async () => {
+  await answer()
+  outcome.value = 'Approved. It is paid on 07.01.2027.'
+})
+
+// The delivery address: Enter in the field submits as well, and only once.
+const quay = ref('Quay 4, gate B')
 const sent = ref(0)
-function save() {
-  if (saving.value) return
-  sent.value += 1
-  saving.value = true
-  setTimeout(() => { saving.value = false }, 1500)
+const address = useSubmit(async () => { sent.value += 1; await answer(1500) })
+
+const text = ref<string[]>(['Bold'])
+const mine = ref(true)
+function toggle(name: string) {
+  text.value = text.value.includes(name) ? text.value.filter((each) => each !== name) : [...text.value, name]
 }
+
+const asking = ref(false)
 </script>
 
 <template>
   <section>
-    <h2>Variants</h2>
+    <h2>A bill to approve</h2>
+    <Card class="bill">
+      <template #header><h3>Bill 88214, Weserpapier GmbH</h3></template>
+      <template #actions>
+        <Button variant="ghost" label="Tell me when it is paid" :aria-pressed="watching" @click="watching = !watching"><template #icon><Icon name="bell" /></template></Button>
+        <Button variant="ghost" label="Print"><template #icon><Icon name="printer" /></template></Button>
+      </template>
+      <p class="amount">2.214,36 €</p>
+      <p class="muted">{{ outcome || 'Delivered on 18.12.2026, due on 08.01.2027.' }}</p>
+      <dl class="lines"><div v-for="[what, amount] in lines" :key="what"><dt>{{ what }}</dt><dd>{{ amount }}</dd></div></dl>
+      <template #footer>
+        <div class="foot">
+          <Button variant="primary" data-action="approveBill" :loading="busy" :done="done" @click="approve">Approve</Button>
+          <Button data-action="askSupplier"><template #icon><Icon name="message-square" /></template>Ask the supplier</Button>
+          <Button variant="danger-quiet" class="far" data-action="rejectBill" @click="outcome = 'Rejected. Weserpapier has been told.'">Reject</Button>
+        </div>
+      </template>
+    </Card>
+  </section>
+  <section>
+    <h2>One main action, the others quieter</h2>
     <div class="row">
-      <Button variant="primary" data-action="createThing">Primary</Button>
-      <Button>Secondary</Button>
-      <Button variant="ghost">Ghost</Button>
-      <Button variant="danger" data-action="deleteThing">Danger</Button>
+      <Button variant="primary" data-action="sendInvoice"><template #icon><Icon name="send" /></template>Send invoice</Button>
+      <Button data-action="saveDraft">Save draft</Button>
+      <Button variant="ghost">Cancel</Button>
     </div>
   </section>
   <section>
-    <h2>Sizes</h2>
-    <div class="row">
-      <Button size="sm">Small</Button>
-      <Button>Medium</Button>
-      <Button size="lg">Large</Button>
-    </div>
+    <h2>Deleting: quiet on the page, loud where it is confirmed</h2>
+    <Button variant="danger-quiet" @click="asking = true"><template #icon><Icon name="trash" /></template>Delete customer</Button>
+    <Dialog v-model="asking" title="Delete Lindqvist Boats?">
+      <p>Its 14 orders stay in the archive.</p>
+      <template #footer>
+        <Button @click="asking = false">Keep</Button>
+        <Button variant="danger" data-action="deleteCustomer" @click="asking = false">Delete customer</Button>
+      </template>
+    </Dialog>
   </section>
   <section>
-    <h2>With icon, icon only, loading, disabled, block</h2>
-    <div class="row">
-      <Button variant="primary"><template #icon><Icon name="plus" /></template>New customer</Button>
-      <Button label="Settings"><template #icon><Icon name="settings" /></template></Button>
-      <Button variant="primary" :loading="loading" @click="load">Save</Button>
-      <Button disabled>Disabled</Button>
-    </div>
-    <Button block variant="primary">Block button</Button>
-  </section>
-  <section>
-    <h2>Loading</h2>
-    <div class="row">
-      <Button variant="primary" loading>Save</Button>
-      <Button loading><template #icon><Icon name="download" /></template>Export</Button>
-      <Button variant="ghost" label="Refresh" loading><template #icon><Icon name="refresh-cw" /></template></Button>
-    </div>
-    <form class="row" @submit.prevent="save">
-      <Field label="Name"><Input v-model="name" name="name" /></Field>
-      <Button type="submit" variant="primary" data-action="saveThing" :loading="saving">Save</Button>
-      <output>Submits: {{ sent }}</output>
+    <h2>While it works, and when it went through</h2>
+    <form class="row row--end" v-bind="address.form">
+      <Field label="Deliver to" :error="address.errors['quay']"><Input v-model="quay" name="quay" required /></Field>
+      <Button type="submit" variant="primary" data-action="updateAddress" :loading="address.busy.value" :done="address.done.value">Save address</Button>
+      <output class="muted beside">Saves so far: {{ sent }}</output>
     </form>
+    <div class="row">
+      <Button variant="primary" loading>Send invoice</Button>
+      <Button loading><template #icon><Icon name="download" /></template>Export</Button>
+      <Button variant="ghost" label="Read again" loading><template #icon><Icon name="refresh-cw" /></template></Button>
+      <Button variant="danger" loading>Delete</Button>
+    </div>
+    <div class="row">
+      <Button variant="primary" done>Send invoice</Button>
+      <Button done><template #icon><Icon name="download" /></template>Export</Button>
+      <Button variant="ghost" label="Read again" done><template #icon><Icon name="refresh-cw" /></template></Button>
+      <Button variant="danger" done>Delete</Button>
+    </div>
   </section>
   <section>
-    <h2>As link</h2>
+    <h2>On and off</h2>
     <div class="row">
-      <Button :to="{ path: '/' }">Router link</Button>
-      <Button href="https://github.com/govengers/ui" variant="ghost">Anchor <template #icon><Icon name="external-link" /></template></Button>
+      <div class="tools" role="group" aria-label="Text">
+        <Button v-for="[name, icon] in ([['Bold', 'letter-b'], ['Italic', 'italic'], ['List', 'list'], ['Link', 'link']] as const)" :key="name" variant="ghost" size="sm" :label="name" :aria-pressed="text.includes(name)" @click="toggle(name)"><template #icon><Icon :name="icon" /></template></Button>
+      </div>
+      <Button size="sm" :aria-pressed="mine" @click="mine = !mine"><template #icon><Icon name="user" /></template>Only mine</Button>
+    </div>
+  </section>
+  <section>
+    <h2>Not now, and why</h2>
+    <div class="row">
+      <Button variant="primary" disabled reason="November is filed. Use a date from 01.12.2026." data-action="issueInvoice">Issue invoice</Button>
+      <Button disabled reason="Only the person who wrote it can take it back."><template #icon><Icon name="undo-2" /></template>Take back</Button>
+      <Button disabled>Print labels</Button>
+    </div>
+  </section>
+  <section>
+    <h2>Three sizes, each as high as its field</h2>
+    <div v-for="size in (['sm', 'md', 'lg'] as const)" :key="size" class="row row--one">
+      <Input class="search" :size="size" model-value="Fender, navy" :name="`search-${size}`" aria-label="Search articles" />
+      <Button :size="size" variant="primary"><template #icon><Icon name="search" /></template>Find</Button>
+      <Button :size="size" label="More filters"><template #icon><Icon name="sliders-horizontal" /></template></Button>
+    </div>
+  </section>
+  <section>
+    <h2>A link that looks like one</h2>
+    <div class="row">
+      <Button :to="{ query: {} }"><template #icon><Icon name="chevron-left" /></template>All orders</Button>
+      <Button href="https://github.com/govengers/ui" variant="ghost" target="_blank" rel="noopener">Terms of carriage<template #trailing><Icon name="external-link" /></template></Button>
+    </div>
+  </section>
+  <section>
+    <h2>The full width of a narrow place, with a long name</h2>
+    <div class="narrow">
+      <Button block variant="primary" data-action="confirmDelivery">Confirm delivery</Button>
+      <Button block>Report damaged goods and ask for a replacement delivery</Button>
     </div>
   </section>
 </template>
 
 <style scoped>
-.row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; margin-bottom: var(--ui-space-4); }
-form.row { align-items: end; }
+.bill { max-width: 34rem; }
+.bill h3 { font-size: var(--ui-text-lg); }
+.bill p { margin: 0; }
+.amount { font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-semibold); }
+.lines { display: grid; gap: var(--ui-space-1); margin: var(--ui-space-4) 0 0; font-size: var(--ui-text-sm); }
+.lines div { display: flex; justify-content: space-between; gap: var(--ui-space-4); }
+.lines dd { margin: 0; }
+.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.row, .foot { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
+.row + .row { margin-block-start: var(--ui-space-3); }
+.row--end { align-items: end; }
+.row--one { flex-wrap: nowrap; }
+.search { flex: 0 1 14rem; min-width: 0; }
+.beside { line-height: var(--ui-control-h); }
+.foot { width: 100%; }
+.far { margin-inline-start: auto; }
+.tools { display: flex; gap: var(--ui-space-1); }
+.narrow { display: grid; gap: var(--ui-space-2); max-width: 18rem; }
 </style>

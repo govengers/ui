@@ -18,7 +18,7 @@ describe('the code beside the stage', () => {
   test('says what was set as somebody writes it: a word, a flag, a bound number', () => {
     const code = textOf(written({ variant: 'ghost', disabled: true, size: 'lg' }))
     expect(code).toContain('variant="ghost"')
-    expect(code).toMatch(/ disabled[ >]/)
+    expect(code).toMatch(/\sdisabled[\s>]/)
     expect(code).toContain('size="lg"')
     expect(textOf(rewrite({ ...button.target!, attributes: [] }, { rows: 5 }, []))).toContain(':rows="5"')
   })
