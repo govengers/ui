@@ -166,18 +166,14 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 
 ## Motion
 
-- Rows slide to new places and a new one fades in, while at least half of the list stays and it has 50
-  rows or fewer (`moves.ts`); a longer one stays quick instead. One that only grows past that keeps what is typed in it.
-  Another page, a first load and most filters swap at once.
+- Rows slide to new places and a new one fades in, while at least half of the list stays, it has 50 rows or fewer
+  (`moves.ts`) and the change is on the screen. Another page, a first load and most filters swap at once.
 - A row the person's own act brought, created or put back by an undo, is tinted for a moment
   ([changed](../changed.md)); one that somebody else added only fades in.
-- A change that starts above the screen swaps at once, so the row being read stays under the eye.
 - The selection bar fades in over the toolbar, and stays above the head where that has scrolled away. Without a toolbar, and
   always on a phone, it stands at the lower edge of the screen, or under the table where that ends before it. No row moves.
 - Scrolled sideways the columns come to rest where one begins, and fade at the edges behind which more follow.
-- When the last row goes, the columns stay until new rows come.
-- Placeholders and the running line come after `--ui-loading-delay`. With reduced motion the line rests
-  in the middle, and everything else is in place at once.
+- Placeholders and the running line come after `--ui-loading-delay`.
 
 ## Agent
 
@@ -206,7 +202,8 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
   rest. A field that always stands there takes `edit` on its column: an `Input`, a `Select`, a
   [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Its name has the row in it ("Quantity of Bearing 6204"). The page saves, on `change`.
 - A cut text is shown whole in a tooltip on hover and when its row has the focus; rows without a link, a press or a
-  box have no focus: `wrap`. What a `cell-` slot cuts, it explains itself. On a phone a name stands whole.
+  box have no focus: `wrap`. What a `cell-` slot cuts, it explains itself, and with `width: 0; min-width: 100%` it does
+  not widen the column. On a phone a name stands whole.
 - A Button in `bulk` or `actions` may be pressed twice before the answer is there: give it `loading`.
 - Rows inside a row have no box and no key ticks them: they go with the row that holds them, and stand on its ground.
 - Give columns a `width`, or they move when the first rows come.
