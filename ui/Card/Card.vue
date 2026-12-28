@@ -183,6 +183,8 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
     /* Below the title its action begins where the title does. */
     > .ui-card__header > .ui-card__actions:has(> :first-child[data-variant="ghost"], > :first-child > [data-variant="ghost"]) { margin-inline-start: calc(-1 * var(--_out)); }
     > .ui-card__main { display: flex; flex-direction: column; flex: 999 1 22rem; min-width: 0; }
+    /* A column does not grow by the row that goes to the next sheet, and what follows would lie over the last one. */
+    @media print { > .ui-card__main { display: block; } }
     > .ui-card__main > .ui-card__body { padding-block: var(--_top) 0; }
     &:not([data-flush]) > .ui-card__main > .ui-card__body:not(:last-child) { padding-block-end: var(--ui-space-4); }
   }

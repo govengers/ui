@@ -160,6 +160,9 @@ tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-1
 /* On paper nothing can be ticked or opened, and no text can be asked for the rest of it. */
 @media print {
   .ui-table__group, .ui-table__foot { position: static; }
+  /* The two lines of a row stand on one sheet, and the name of a group on that of its first row. */
+  .ui-table__row { break-inside: avoid; }
+  .ui-table__group { break-after: avoid; }
   /* A browser puts a tfoot under every sheet, and a sum under half of its rows is a wrong one. By its
      element, so that two lines to a row (rows.phone.css) keep their own way. */
   tfoot { display: table-row-group; break-before: avoid; }

@@ -200,6 +200,11 @@ test('on paper the page is alone: the frame of the application and what is press
   expect(printed('PageHeader/PageHeader.vue')).toMatch(/\.ui-page-header__up, .*\.ui-page-actions.* \{ display: none; \}/)
 })
 
+test('on paper a row is whole, and the body of a Card with its title beside it grows by the one that goes to the next sheet', () => {
+  expect(readFileSync(join(root, 'ui', 'Table', 'rows.css'), 'utf8').split('@media print')[1]).toContain('.ui-table__row { break-inside: avoid; }')
+  expect(readFileSync(join(root, 'ui', 'Card', 'Card.vue'), 'utf8')).toContain('@media print { > .ui-card__main { display: block; } }')
+})
+
 test('the three stylesheets are imported in their order, everywhere', () => {
   for (const [file, up] of [['demo/src/main.ts', '../../ui'], ['templates/project/main.ts', './ui']]) {
     const source = readFileSync(join(root, file!), 'utf8')
