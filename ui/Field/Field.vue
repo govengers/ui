@@ -146,6 +146,12 @@ onBeforeUnmount(() => clearTimeout(pause))
 .ui-field__mark { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .ui-field__aside { grid-row: 1; grid-column: 2; align-self: end; margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-field:has(> .ui-field__aside) > .ui-field__label { grid-column: 1; }
+@media (pointer: coarse) {
+  /* A finger's height for the link; most of it comes out of the gap above. */
+  .ui-field__aside { margin-block-start: calc(-1 * var(--ui-space-3)); }
+  .ui-field__aside > :slotted(:is(a, button)) { display: inline-flex; align-items: flex-end; min-height: var(--ui-touch-min); }
+  .ui-field:has(> .ui-field__aside) > .ui-field__label { align-self: end; }
+}
 .ui-field__control { grid-row: 2; display: flex; flex-direction: column; min-width: 0; }
 
 .ui-field__error, .ui-field__note, .ui-field__hint { margin-block-start: var(--ui-space-1); overflow-wrap: anywhere; }

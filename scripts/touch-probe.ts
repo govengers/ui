@@ -35,7 +35,6 @@ export const known: Known[] = [
   { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__values', size: [32.4, 44], why: 'the values button of a chip is as wide as a short value' },
   { route: '/pages/ListPage', selector: '.ui-facet-filter__op', size: [18.5, 44], why: 'FacetFilter, as above' },
   { route: '/pages/ListPage', selector: '.ui-facet-filter__remove', size: [30, 44], why: 'FacetFilter, as above' },
-  { route: '/ui/blocks/AgentDock', selector: '.ui-agent-dock__composer .ui-textarea', size: [255, 42], compact: [271, 42], why: 'the composer is a one-row Textarea' },
   { route: '/ui/blocks/LoginForm', selector: '.ui-login-form__footer a', size: [115.2, 21], why: 'text links in the footer slot get no target size from LoginForm' },
   { route: '/pages/LoginPage', selector: '.ui-login-form__footer a', size: [115.2, 21], why: 'LoginForm footer, as above' },
   { route: '/pages/LoginPage', selector: '.login-page__footer a', size: [51, 24], compact: [48.2, 22.5], why: 'the imprint link in the page footer is a text link' },

@@ -9,7 +9,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 16.11.2026 Board: auto-scroll only while the pointer moves near an edge; columns taller than the screen do not scroll during a drag.
 - 16.11.2026 demo runtime: vendored from livewire main e8a0e0b (D73, D83); re-copy from the next livewire tag.
 - 18.11.2026 FacetFilter: chip parts are under 44 px wide on touch: the is / is not toggle 18.5 px, the remove button 30 px, a short value 32.4 px (touch probe `known`).
-- 18.11.2026 AgentDock: the composer is a one-row Textarea, 42 px tall on touch (touch probe `known`).
 - 18.11.2026 LoginForm: text links in the `footer` slot are 21 px tall on touch, the slot gives them no target size; LoginPage's forgot link too (touch probe `known`).
 - 18.11.2026 LoginPage: the imprint link in the page footer is 24 px tall on touch (touch probe `known`).
 - 18.11.2026 Changelog: the version permalink in a release heading is 40.6 by 20 px on touch (touch probe `known`).
@@ -62,7 +61,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 23.12.2026 screenshots: Chart, Sparkline, StatusTile, Dashboard, FeedbackCapture and AgentDock were rendered in a Linux container (other fonts, no bold), because the local browser hung on text; render them again on a Mac.
 - 23.12.2026 PageHeader demo: 98 px wider than the page at 390 px (measured on main before this change too).
 - 23.12.2026 Tabs: a tab with a short label is under 44 px wide on touch when the system font is narrow ("Write" in Markdown: 42.8 px in Linux Chromium).
-- 23.12.2026 Input, Select: `required` is read with `Boolean(attrs['required'])`, so a bare `required` attribute outside a Field counts as not required (read, not reproduced); Combobox handles it.
 - 23.12.2026 touch-probe: measures no `summary` and no `role="option"`.
 - 23.12.2026 Table: in WebKit a table whose rows have slid once loses scroll anchoring for changes above the screen (one row, 46 px; D118).
 - 23.12.2026 Skeleton: invisible under forced colours, so a loading Chart looks empty.
@@ -73,7 +71,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 28.12.2026 design review, looks: soft, paper and slate still draw tables and headers like neutral; give each its own (D128 has the tokens). Self-hosted faces are open: headings fall back per system.
 - 28.12.2026 design review, demo: the piece pages have no search, no copy button and no summary of the card; the home page shows nothing.
 - 28.12.2026 design review, state colours: success is the same mint in every preset but soft; nothing measures how far two state grounds are apart.
-- 28.12.2026 design review, forms: native validity shows one browser bubble at a time over the next label; put app-language messages into Field's error line (amends D95).
 - 28.12.2026 design review, ListPage on phones: the first record starts 538 px down; one row with search and a filter sheet, and a card led by the name.
 - 28.12.2026 design review, dashboards: figures without a comparison; "Largest customers" is all time beside a twelve-month total.
 - 28.12.2026 design review, DetailPage: two solid red and two solid primary Buttons on one page, against rule 4 of the contract; dark danger is salmon beside a pink primary (orchard).
