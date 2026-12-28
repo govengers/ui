@@ -11,7 +11,7 @@ const said = (): string => text(document.querySelector('.ui-toast__message'))
 const count = (root: ParentNode, name: string): string => text(all('nav a', root).find((each) => text(each).startsWith(name)))
 
 /** Does what a step asks for and waits for the next one. */
-async function walk({ story, sample }: Open, seen: Record<number, () => void>): Promise<void> {
+async function walk({ story, sample, context }: Open, seen: Record<number, () => void>): Promise<void> {
   const { length } = sample.story!.steps
   await story!.start()
   for (let step = 1; step <= length; step += 1) {
@@ -20,7 +20,11 @@ async function walk({ story, sample }: Open, seen: Record<number, () => void>): 
     // Vue drops an event of the millisecond its listener was attached in.
     await new Promise((resolve) => setTimeout(resolve, 5))
     await story!.go()
-    for (let turn = 0; turn < 800 && story!.current.value?.number === step; turn += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+    for (let turn = 0; turn < 800 && story!.current.value?.number === step; turn += 1) {
+      // What comes by itself comes with the time.
+      if (sample.story!.steps[step - 1]!.wait) context.clock.set(context.clock.now() + 1000)
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
   }
   expect(story!.done.value).toBe(true)
 }

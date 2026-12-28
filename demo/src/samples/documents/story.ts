@@ -47,6 +47,7 @@ const read = (phone: boolean): StoryStep[] => [
   ...(phone ? [step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroyPhone', { path: '/retention' })] : [step('nav a[href*="/retention"]', 'retention'), step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroy', { path: '/retention' })]),
   { ...step('dialog [name="confirm"]', 'number'), say: told('number', () => ({ n: due() })), get value() { return due() } },
   step('dialog [data-action="destroyDocuments"]', 'sure'),
+  step('[data-page="retention"] .after', 'gone', { wait: true }),
   step('[data-page="retention"] .after a.ui-button', 'record'),
   step('[data-page="document"] .ui-page-header', 'end', { look: true }),
 ]

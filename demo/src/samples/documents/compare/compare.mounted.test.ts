@@ -1,6 +1,7 @@
 // Two versions against each other: the landlord changed five clauses, each with what it comes to, and
 // what goes back begins with the change that is open.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
 import { button, key, openView, press, said, submit, text, wide } from '../acting'
 
 let narrow: () => void
@@ -15,7 +16,9 @@ test('the clauses that differ, with what each comes to', async () => {
   expect(changes(root)).toEqual(['2 Rent', '3 Term', '4 Notice', '5 Option to extend', '7 Roof'])
   const list = text(root.querySelector('.ui-diff-list'))
   for (const comesTo of ['€736.00 more a month (+4.0%)', '2 years later', '6 months shorter']) expect(list).toContain(comesTo)
-  expect(text(root.querySelector('.ui-diff'))).toContain('0 of 5 seen')
+  // It opens at the first of them.
+  expect(text(root.querySelector('.ui-diff__change[data-current]'))).toMatch(/18,400.*19,136/)
+  expect(text(root.querySelector('.ui-diff'))).toContain('1 of 5 seen')
 })
 
 test('without versions in the address: the current one against the one before', async () => {
@@ -44,7 +47,6 @@ test('a comparison that could not be read offers to try again', async () => {
 test('what was seen stays seen, also after another page', async () => {
   const { root, go } = await openView('/documents/DOC-0412/compare?from=3&to=4')
   await key('n')
-  await key('n')
   expect(text(root.querySelector('.ui-diff'))).toContain('2 of 5 seen')
   await go('/desk')
   await go('/documents/DOC-0412/compare?from=3&to=4')
@@ -53,13 +55,22 @@ test('what was seen stays seen, also after another page', async () => {
 
 test('sending back quotes the change that is open, and the document says so', async () => {
   const { root, router } = await openView('/documents/DOC-0412/compare?from=3&to=4')
-  for (const _ of [1, 2, 3]) await key('n')
+  for (const _ of ['Term', 'Notice']) await key('n')
   await key('r')
   expect(dialog().querySelector('textarea')!.value).toBe('4 Notice: twelve became six. ')
   await submit('dialog[open] form')
   expect(said()).toContain('went back to Marta Wieczorek')
   expect(router.currentRoute.value.name).toBe('document')
   expect(text(root.querySelector('.ui-page-header'))).toContain('Sent back by you')
+})
+
+test('who has gone on while the approval is under way is not led away', async () => {
+  const { root, router } = await openView('/documents/DOC-0412/compare?from=3&to=4')
+  button('Approve version 4', root).click()
+  await router.push('/library')
+  for (let turn = 0; turn < 50 && !said().includes('approved'); turn += 1) await settle(2)
+  expect(said()).toContain('Lease Ostertor cold hall approved')
+  expect(router.currentRoute.value.name).toBe('library')
 })
 
 test('two older ones are only compared: nothing is decided about them', async () => {
