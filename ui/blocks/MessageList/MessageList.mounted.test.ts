@@ -679,4 +679,7 @@ test('with new ones to read the way down stands as soon as one of them is out of
   screen.report()
   await settle()
   expect(jump(view)?.textContent).toBe('Jump to latest')
+  props.value = { newFrom: 'm7', waits: 'Needs your answer' }
+  await settle()
+  expect(jump(view)?.textContent).toBe('Needs your answer')
 })

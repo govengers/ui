@@ -73,12 +73,14 @@ Do not load:
 | `attach` | `boolean \| string` | `false` | files can go along: `files` brings them, a chip in `about` shows each. A text narrows them as `accept` does |
 | `unattended` | `string[]` | - | actions a plan may press without asking, from `DESIGN.md` |
 | `title` | `string` | `ui.agent` | the head and the accessible name |
+| `hint` | `string` | `ui.agentEmpty` | what it can be asked about, over the empty thread: "Ask about customers, orders and payments." |
 | `avatar` | `string` | - | the agent's picture; a bot icon without one |
 | `v-model:mode` | `chat \| guide \| drive` | `chat` | what the agent does with the next question: answers, shows where, does it |
 | `v-model:about` | `readonly ComposerChip[]` | `[]` | what goes along with the next question, as chips the person can take away: the record that is open, files |
 
-`ChatMessage`: `{ id, role: 'user' | 'agent', text, createdAt, streaming?, endedAt?, error? }`. The text of the agent is markdown,
+`ChatMessage`: `{ id, role: 'user' | 'agent', text, createdAt, streaming?, endedAt?, error?, stopped? }`. The text of the agent is markdown,
 that of the person stays as typed. `streaming`: still being written. `endedAt`: "Worked for 9s". `error`: why it broke off, in words.
+`stopped`: the person ended it, and what stands there is not all of it: the dock says so and offers Retry.
 `Message` is the row type of the application, with these fields and its own.
 
 `AgentStep`: `{ id, label, doing?, status: 'waiting' | 'running' | 'done' | 'failed' | 'declined', detail? }`. `label` is a sentence for the
@@ -107,7 +109,7 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
 |-------|---------|------|
 | `navigate` | `path` | a plan goes to another page, or a link into the application was pressed: `router.push(path)`. When nobody listens the link is the browser's |
 | `close` | none | the X in the head; without a listener there is none |
-| `running` | `boolean` | a plan begins or is over, also because the dock was closed: bind it to AppShell's `dockCollapsed` |
+| `running` | `running, ended?` | a plan begins or is over, also because the dock was closed: bind the first to AppShell's `dockCollapsed`. `ended` is `'done'`, `'stopped'` or `'failed'` |
 | `source` | `source, message` | a source was opened; one with an `href` goes there by itself, too. Without a listener a source that has no `href` offers no Open |
 | `files` | `File[]` | picked, pasted or dropped: upload them and put a chip for each into `about` ([Composer](../Composer/Composer.md)) |
 | `retryFile` | `id` | try an upload again that failed |
@@ -135,7 +137,7 @@ decision. The dock adds nothing by itself.
 - **Retry, "Answer again" and a starter question go out once**, however often they are pressed: they stay busy until the thread shows
   what came of them, or the call is refused, which is said where it was pressed. What is typed meanwhile waits for the answer. `retry` gets the id, never the text: the server clears
   `error` and writes into the same message, or puts a new one in its place.
-- **Stop** stands where Send was. The server then ends the answer: `streaming` off, or a short message when nothing was
+- **Stop** stands where Send was. The server then ends the answer: `streaming` off and `stopped` on, or a short message when nothing was
   written. What is sent meanwhile waits and goes out after the answer, one after the other, but not after one that
   failed or asks for a yes: then it is sent by hand, also after a later answer. Where another conversation takes the place of this one, it goes back into the field instead.
 - **Without a connection** (`reconnecting`) a question waits in the composer and goes out once when it is back.
@@ -176,14 +178,14 @@ off. Not the pushes, not the thread that was there, not the seconds. Checked in 
 
 ## Texts
 
-`ui.agent*`, `ui.askAgent`, `ui.thinking`, `ui.showMe`, `ui.doIt`, `ui.takeOver`, `ui.stop`, `ui.stepOf`, `ui.planStopped`, `ui.tourAgain`, `ui.continue`,
+`ui.agent*`, `ui.approvalBelow`, `ui.askAgent`, `ui.thinking`, `ui.showMe`, `ui.doIt`, `ui.takeOver`, `ui.stop`, `ui.stepOf`, `ui.planStopped`, `ui.tourAgain`, `ui.continue`,
 `ui.retry`, `ui.done`, `ui.close`, `ui.conversation`, `ui.messageYou`, `ui.approvalNeeded`, `ui.namesMore`, `ui.applyChanges`, `ui.waiting`, `ui.running`, `ui.failed`, `ui.declined`, and those of the
 pieces it uses.
 
 ## Agent
 
 The agent's own tools in the page are `navigate`, `spotlight` and `drive`, all in the `DrivePlan` of `ui/agent/types.ts`, which aims at `data-action`, `name`
-and `data-page`. Send, Stop, Retry and Approve carry the name of their call as `data-action`; Decline is the same call and carries none.
+and `data-page`. Send, Stop, Retry and Approve carry the name of their call as `data-action`; what Decline carries is said in [DecisionCard](../DecisionCard/DecisionCard.md).
 The dock is `data-agent-ui`: a press in it never counts as taking over, and no plan can press its Buttons.
 
 ## Gotchas
@@ -195,8 +197,9 @@ The dock is `data-agent-ui`: a press in it never counts as taking over, and no p
 - What the person approves is what the server stored. Send `{ confirm }` only, and never change the writes of a message that was pushed.
 - The path of a link is the whole one: under a router base strip it before `router.push`. Paths under `/api/`, other hosts and presses with a
   modifier key stay the browser's.
-- On a phone the dock covers the page a link opened: close it in the `navigate` handler where the shell says `data-size="phone"`. Opened again, the thread
-  stands where the reader left it.
+- On a phone the dock covers the page a link opened, and what a plan has made ready: close it there in the `navigate` handler and when `running` ends with
+  `'done'`, where the shell says `data-size="phone"`. Opened again, the thread stands where the reader left it.
+- **Copy** takes along what the numbers in the text stand for, a line for each source that is cited. What broke off is not copied.
 - Where `renew` or a Menu of earlier conversations changes what the same read answers, give the dock the `conversationId`: a draft, a question that waits and the
   reader's place belong to it. A plan that runs ends with the answer it came from.
 - A push must bring a new object for a message that changed; the others are not drawn again.

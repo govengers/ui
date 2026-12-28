@@ -226,6 +226,8 @@ export interface Message {
   endedAt?: string
   /** Why the run failed, in words for the user. */
   error?: string
+  /** The person stopped it before it was through. */
+  stopped?: boolean
   /** What the agent did or is doing for this answer, in words for the user (D110). */
   steps?: AgentStep[]
   /** Writes the user answers before they run (D111); the calls themselves stay on the server. */

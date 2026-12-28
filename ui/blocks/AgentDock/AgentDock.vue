@@ -27,7 +27,7 @@ import AgentReplies from './AgentReplies.vue'
 import AgentRunning from './AgentRunning.vue'
 import { titles, type AgentApproval } from './approval'
 import { useAsking, type AgentQuestion } from './asking'
-import { answering, failed, sinceQuestion, streams, thinking, thread, turnOf, written, type AgentAbout, type AgentMode, type ChatMessage } from './dock'
+import { answering, copyOf, failed, partial, sinceQuestion, streams, thinking, thread, turnOf, written, type AgentAbout, type AgentMode, type ChatMessage } from './dock'
 import { useEdge } from './edge'
 import { usePlans } from './plans'
 import { placeOf, planSteps, runningStep, sentenceOf, type AgentStep } from './steps'
@@ -69,6 +69,8 @@ const props = defineProps<{
   unattended?: string[] | undefined
   /** Default ui.agent. */
   title?: string | undefined
+  /** What it can be asked about, over the empty thread: "Ask about customers, orders and payments." */
+  hint?: string | undefined
   /** The agent's picture; a bot icon without one. */
   avatar?: string | undefined
 }>()
@@ -76,7 +78,7 @@ const props = defineProps<{
 const mode = defineModel<AgentMode>('mode', { default: 'chat' })
 /** What goes along with the next question: the record that is open, a file. The person can take it away. */
 const about = defineModel<readonly ComposerChip[]>('about', { default: () => [] })
-const emit = defineEmits<{ navigate: [path: string]; close: []; running: [running: boolean]; source: [source: CitationSource, message: Message]; files: [files: File[]]; retryFile: [id: string] }>()
+const emit = defineEmits<{ navigate: [path: string]; close: []; running: [running: boolean, ended?: 'done' | 'stopped' | 'failed']; source: [source: CitationSource, message: Message]; files: [files: File[]]; retryFile: [id: string] }>()
 defineSlots<{
   /** In the head, before the plus: a Menu of earlier conversations. */
   head?: () => unknown
@@ -106,9 +108,8 @@ const thinks = computed(() => thinking(messages.value) && activity.value === und
 /** The newest one since the last question: one before it was said in its time, and would keep everything after it from being said. */
 const asking = computed(() => sinceQuestion(messages.value).filter((message) => props.approvalOf?.(message)).at(-1))
 const approval = computed(() => asking.value && props.approvalOf?.(asking.value))
-/** What it waits for, or why what was approved failed. */
-const request = computed(() => (approval.value?.status === 'pending' ? t('ui.approvalNeeded', { writes: titles(approval.value) }) : approval.value?.error || undefined))
-/** Said once each; the answers themselves are said by the list. Between two steps it still thinks, which nobody needs to hear again. */
+/** What it waits for. What came of it the DecisionCard says itself. */
+const request = computed(() => (approval.value?.status === 'pending' ? t('ui.approvalNeeded', { writes: titles(approval.value) }) : undefined))
 /** An earlier write can fail while the person is at the next question: that is said, too. */
 const troubles = computed(() => new Map(messages.value.flatMap((message) => {
   const one = props.approvalOf?.(message)
@@ -118,6 +119,7 @@ const late = ref('')
 watch(troubles, (now, before) => {
   for (const [id, { one, why }] of now) if (why && id !== asking.value?.id && before.has(id) && before.get(id)!.why !== why) late.value = `${titles(one)}: ${why}`
 })
+/** Said once each; the answers themselves are said by the list. Between two steps it still thinks, which nobody needs to hear again. */
 const status = computed(() => request.value ?? activity.value ?? (thinks.value && newest.value?.role === 'user' ? t('ui.thinking') : ''))
 
 const { ask, stop, again, suggest, begin, starts, waiting, refused } = useAsking({
@@ -141,9 +143,10 @@ defineExpose({
   focus: () => composer.value?.focus(),
 })
 const place = computed(() => ['agent', props.conversation.path, props.conversationId].filter(Boolean).join('.'))
-// Another conversation stands here now: what waits was a question to the one before, and is the person's again. A plan ends with the answer it came from.
+// Another conversation stands here now: what waits was a question to the one before, and is the person's again. A plan ends with the answer it came from, also when that one is written once more.
 watch(messages, (now, before) => {
-  if (run.value && !now.some((message) => message.id === run.value?.id)) drop()
+  const from = run.value && now.find((message) => message.id === run.value?.id)
+  if (run.value && !(from && props.planOf?.(from))) drop()
   if (before.length > 0 && !before.some(({ id }) => now.some((message) => message.id === id))) composer.value?.takeBack()
 })
 function repeat(text = messages.value.filter((message) => message.role === 'user').at(-1)?.text): void {
@@ -152,7 +155,12 @@ function repeat(text = messages.value.filter((message) => message.role === 'user
 
 // Guide and drive, one plan at a time. The shell collapses the dock while one runs (AppShell
 // dockCollapsed), so that the plan reaches the page.
-const { run, running, showing, driving, start, step, asks, ended, takeOver, resume, drop } = usePlans((now) => emit('running', now))
+const { run, running, showing, driving, start, step, asks, ended, takeOver, resume, drop } = usePlans((now, how) => emit('running', now, how))
+/** Written once more, an answer takes its plan along: what runs of it ends first. */
+function once(id: string): void {
+  if (run.value?.id === id) drop()
+  again(id)
+}
 const runOf = (id: string) => (run.value?.id === id ? run.value : undefined)
 /** The one line that is left of the dock on a phone while a plan runs. */
 const strip = computed(() => {
@@ -215,7 +223,7 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="refusal(renew?.name)" class="ui-agent-dock__refused" role="alert">{{ refusal(renew?.name) }}</p>
     <MessageList
-      class="ui-agent-dock__log" variant="turns" me="user" :place-key="place" :messages="turns" :author-of="(from) => ({ name: from === 'agent' ? heading : t('ui.messageYou') })" :label="t('ui.conversation')"
+      class="ui-agent-dock__log" variant="turns" me="user" :place-key="place" :waits="approval?.status === 'pending' ? t('ui.approvalBelow') : undefined" :messages="turns" :author-of="(from) => ({ name: from === 'agent' ? heading : t('ui.messageYou') })" :label="t('ui.conversation')"
       :loading="list.loading.value" :error="list.error.value && errorText(list.error.value, t)" @reload="list.retry()" @leave="composer?.focus()"
     >
       <template #text="{ message: { message } }">
@@ -224,7 +232,7 @@ onBeforeUnmount(() => {
         <AgentAnswer
           v-else :message="message" :newest="message.id === newest?.id" :steps="stepsOf?.(message)" :sources="sourcesOf?.(message)" :approval="approvalOf?.(message)" :decide="decide" :plan="planOf?.(message)" :run="runOf(message.id)"
           :retry="retry?.name" :retrying="waiting === message.id" :refused="refusal(message.id)"
-          @start="start(message.id, planOf!(message)!, $event)" @stop="takeOver" @resume="resume" @retry="press(() => again(message.id))"
+          @start="start(message.id, planOf!(message)!, $event)" @stop="takeOver" @resume="resume" @retry="press(() => once(message.id))"
           v-on="{ ...(listens('onNavigate') ? { navigate: (path: string) => emit('navigate', path) } : {}), ...(listens('onSource') ? { source: (source: CitationSource) => emit('source', source, message) } : {}) }"
         >
           <template v-if="$slots.approval && approvalOf?.(message)" #approval><slot name="approval" :message="message" :approval="approvalOf(message)!" /></template>
@@ -233,10 +241,10 @@ onBeforeUnmount(() => {
       </template>
       <template #actions="{ message: { message } }">
         <Button v-if="message.role === 'user'" size="sm" variant="ghost" :label="t('ui.agentReuse')" @click="repeat(message.text)"><template #icon><Icon name="pencil" /></template></Button>
-        <CopyButton v-else-if="message.id !== newest?.id && written(message) && !failed(message)" :value="message.text" :label="t('ui.agentCopy')" icon-only />
+        <CopyButton v-else-if="message.id !== newest?.id && written(message) && !partial(message)" :value="copyOf(message, sourcesOf?.(message))" :label="t('ui.agentCopy')" icon-only />
       </template>
       <template #empty>
-        <p class="ui-agent-dock__hint">{{ t(planOf ? 'ui.agentEmpty' : 'ui.agentEmptyAsk') }}</p>
+        <p class="ui-agent-dock__hint">{{ hint ?? t(planOf ? 'ui.agentEmpty' : 'ui.agentEmptyAsk') }}</p>
         <AgentReplies v-if="suggestions?.length" :texts="suggestions.slice(0, 3)" :waiting="waiting" :refused="refused" @say="press(() => suggest($event))" />
       </template>
       <template #end>
@@ -247,7 +255,7 @@ onBeforeUnmount(() => {
     <p class="ui-visually-hidden" aria-live="polite">{{ status }}</p>
     <p class="ui-visually-hidden" aria-live="polite">{{ late }}</p>
     <Composer
-      ref="composer" v-model:chips="about" class="ui-agent-dock__composer" :label="t('ui.askAgent')" :send="ask" :stamp="mode" require-text :unfolded="planOf !== undefined && mode !== 'chat'" :action="send.name" :answering="answering(messages) || starts" :stop="starts ? undefined : stop" :stop-action="cancel?.name" :hold="failed(newest) || approval?.status === 'pending'" :offline="link === 'reconnecting'"
+      ref="composer" v-model:chips="about" class="ui-agent-dock__composer" :label="t('ui.askAgent')" :send="ask" :stamp="mode" require-text :unfolded="planOf !== undefined && mode !== 'chat'" :action="send.name" :answering="answering(messages) || starts" :stop="starts ? undefined : stop" :stop-action="cancel?.name" :hold="failed(newest) || refused !== undefined || approval?.status === 'pending'" :offline="link === 'reconnecting'"
       :triggers="triggers" :attach="attach" :draft-key="place" :autofocus="pressed" @last="repeat()" @files="emit('files', $event)" @retry="emit('retryFile', $event)"
     >
       <template v-if="planOf" #tools><AgentModes v-model="mode" /></template>

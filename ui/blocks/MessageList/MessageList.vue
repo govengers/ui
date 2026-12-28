@@ -45,6 +45,8 @@ const props = withDefaults(defineProps<{
   opening?: string | undefined
   /** The conversation: opened again, it is where the reader left it, as long as nothing came since. */
   placeKey?: string | undefined
+  /** What waits for the reader at the end: it stands on the way down, in place of "Jump to latest". */
+  waits?: string | undefined
   /** Minutes one name and time stand for. */
   groupMinutes?: number | undefined
 }>(), { variant: 'rows', groupMinutes: 5 })
@@ -312,7 +314,7 @@ defineExpose({
     <Transition name="ui-messages-jump">
       <!-- A line of its own: over the messages it covered the words and the buttons that stand last. -->
       <div v-if="unseen > 0 || far" class="ui-messages__below">
-        <Button size="sm" variant="ghost" class="ui-messages__jump" @click="jump"><template #icon><Icon name="arrow-down" /></template>{{ unseen > 0 ? t('ui.messagesNew', { n: unseen }, unseen) : t('ui.jumpToLatest') }}</Button>
+        <Button size="sm" variant="ghost" class="ui-messages__jump" @click="jump"><template #icon><Icon name="arrow-down" /></template>{{ waits ?? (unseen > 0 ? t('ui.messagesNew', { n: unseen }, unseen) : t('ui.jumpToLatest')) }}</Button>
       </div>
     </Transition>
     <span ref="after" tabindex="-1" class="ui-messages__edge" />

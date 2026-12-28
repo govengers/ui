@@ -218,7 +218,7 @@ test('a step that finds nothing on the page is named, with Retry', async () => {
   await walk(20_000)
   jest.useRealTimers()
   await settle()
-  expect(view.root.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 2 of 2 did not go through The assistant could not find the next step on this page.')
+  expect(view.root.querySelector('.ui-agent-plan__state')?.textContent?.trim()).toBe('Step 2 of 2 did not go through: Filling it in The assistant could not find the next step on this page.')
   expect(view.root.querySelector('.ui-agent-plan summary')?.textContent?.trim()).toBe('Create Globex, 2 steps') // how it went stands below, once
   expect(button(view, 'Retry')).toBeDefined()
 })
@@ -243,10 +243,10 @@ test('a text that comes in lumps is shown bit by bit, whole at its end, and at o
 test('a text that broke off says that it is not complete', async () => {
   const view = await mountDock()
   const answer = await reply(view, { text: 'There are three open', error: 'The connection was lost.' })
-  expect(answer.querySelector('.ui-agent-answer__failed')?.textContent?.trim()).toBe('The connection was lost. The answer is not complete.')
+  expect(answer.querySelector('.ui-agent-answer__cut')?.textContent?.trim()).toBe('The connection was lost. The answer is not complete.')
   expect(answer.querySelector('[data-broken]')).toBeTruthy()
   await push(view, { text: '' })
-  expect(answer.querySelector('.ui-agent-answer__failed')?.textContent?.trim()).toBe('The connection was lost.')
+  expect(answer.querySelector('.ui-agent-answer__cut')?.textContent?.trim()).toBe('The connection was lost.')
 })
 
 test('the steps of a plan that runs say which one runs, under the line of what it is for', async () => {
@@ -289,4 +289,30 @@ test('what an answer brought about stands under its words and over its foot', as
   const view = mount(AgentAnswer as Component, () => ({ newest: true, message: { id: 'a', role: 'agent', text: 'The list is ready.', createdAt: '2027-01-19T08:00:00Z' } }), { default: () => h('p', { id: 'made' }, 'The list') })
   await settle()
   expect([...view.root.querySelector('.ui-agent-answer')!.children].map((part) => part.id || part.className)).toEqual(['ui-agent-answer__text', 'made', 'ui-agent-answer__foot'])
+})
+
+test('a stopped answer says that it is not all of it, can be tried again and is not copied; stopped before a word it says nothing', async () => {
+  const view = await mountDock({ retry: { ...calls.decideWrites, name: 'retryAnswer' } })
+  const answer = await reply(view, { text: 'Three of them', stopped: true })
+  expect(answer.querySelector('.ui-agent-answer__cut')?.textContent?.trim()).toBe('Stopped. The answer is not complete.Retry')
+  expect(answer.querySelector('.ui-agent-answer__cut')?.hasAttribute('data-failed')).toBe(false)
+  expect(answer.querySelector('.ui-agent-answer__foot')).toBeNull()
+  view.engine.store.insert('conversation', { id: 'q', role: 'user', text: 'Never mind', createdAt: new Date(Date.now() + 1000).toISOString() })
+  await settle()
+  expect(row(view)!.querySelector('[aria-label="Copy the answer"]')).toBeNull()
+  await push(view, { text: '' })
+  expect(row(view)?.querySelector('.ui-agent-answer__cut') ?? null).toBeNull()
+})
+
+test('an answer is copied with what the numbers in it stand for, and only those', async () => {
+  const copied: string[] = []
+  const clipboard = navigator.clipboard
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied.push(text) } } })
+  const sources = [{ title: 'Orders', place: 'Status open', href: '/orders?status=open' }, { title: 'Not cited' }, { title: 'Odd', href: 'http://[' }]
+  const view = await mountDock({ sourcesOf: (message: Message) => (message.id === 'msg-3' ? sources : undefined) })
+  const answer = await reply(view, { text: 'Eight are open [1], one is odd [3].' })
+  answer.querySelector<HTMLButtonElement>('[aria-label="Copy the answer"]')!.click()
+  await settle()
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard })
+  expect(copied).toEqual([`Eight are open [1], one is odd [3].\n\n[1] Orders, Status open, ${new URL('/orders?status=open', location.href).href}\n[3] Odd, http://[`])
 })

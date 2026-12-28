@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, defineComponent, nextTick, onBeforeUnmount, provide, reactive, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { createLivePair, mutation, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
+import { createLivePair, mutation, uuidv7, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { livePairKey, useLiveList } from '@/api/vue'
 import { calls, live } from '@/fake/api'
-import { demoPath, planOf, repliesOf, replyTo, seedExchange, sourcesOf, startFakeAgent } from '@/fake/agent'
+import { about as records, demoPath, planOf, repliesOf, replyTo, seedExchange, sourcesOf, startFakeAgent } from '@/fake/agent'
 import type { Customer, Message } from '@/fake/data'
 import { createFakeEngine } from '@/fake/engine'
 import { engine, pair } from '@/fake/live'
@@ -24,7 +24,7 @@ import type { ComposerChip, ComposerTrigger } from '../Composer/composer'
 import AgentAnswer from './AgentAnswer.vue'
 import AgentDock from './AgentDock.vue'
 import type { AgentApproval } from './approval'
-import type { AgentMode, ChatMessage } from './dock'
+import { thread, type AgentMode, type ChatMessage } from './dock'
 import type { AgentStep, PlanRun } from './steps'
 
 // A scripted agent answers here, from the data of the page. The fake api has no call that stops, repeats
@@ -72,7 +72,12 @@ async function change({ id, messages }: Omit<Talk, 'title'>): Promise<void> {
     return last?.role === 'user' ? last.id : undefined // left before its answer came
   })
 }
-const past = computed(() => [{ heading: 'Earlier conversations', items: earlier.value.map((one) => ({ label: one.title, run: () => void change(one) })) }])
+const opened = useLiveList(live.conversation)
+/** The one that is open stands first, with a tick: whoever comes back knows where they are. */
+const past = computed(() => [
+  { heading: 'This conversation', single: true, items: [{ label: thread(opened.items.value).find((message) => message.role === 'user')?.text ?? 'Nothing asked yet', checked: true }] },
+  { heading: 'Earlier conversations', items: earlier.value.map((one) => ({ label: one.title, run: () => void change(one) })) },
+])
 type Own = Record<string, (parameters: { id: string }) => void>
 const ownOf = ({ between }: ReturnType<typeof doings>, store: typeof engine.store): Own => ({
   cancelAnswer: () => between((ended) => {
@@ -96,9 +101,12 @@ async function answer(target: MutationTarget<any, any, unknown>, parameters: any
   const act = own[target.name]
   if (!act) {
     const along = about.value.filter((chip) => body?.about?.includes(chip.id))
-    const answered = await (posting = real.call(target, parameters, body))
-    if (along.length > 0) went.set((answered as Message).id, along)
-    return answered
+    if (along.length === 0) return (posting = real.call(target, parameters, body))
+    // The id is given here: the agent has to know what came along before it reads the question.
+    const id = uuidv7()
+    went.set(id, along)
+    records.set(id, along.map((chip) => chip.id))
+    return (posting = real.call(target, parameters, { ...body, id }))
   }
   await new Promise((resolve) => setTimeout(resolve, 200))
   return act(parameters)
@@ -162,19 +170,30 @@ const late = computed(() => route.query['status'] === 'overdue')
 const statuses = { active: 'active', onHold: 'on hold', churned: 'gone' }
 watch(() => route.query['status'], (asked) => { status.value = asked === 'on-hold' ? 'onHold' : 'active' }, { immediate: true })
 const orders = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 200 })
-const order = computed(() => orders.items.value.find(({ number }) => number === route.query['order']))
+// By its number, whatever has become of it since the answer named it.
+const byNumber = () => ({ where: { field: 'number' as const, op: 'eq' as const, value: String(route.query['order'] ?? '') } })
+const asked = useLiveList(live.orders, { filter: byNumber(), limit: 1 })
+watch(() => route.query['order'], () => { asked.filter.value = byNumber() })
+const order = computed(() => asked.items.value[0])
 const listed = computed(() => (late.value ? orders.items.value.filter((one) => one.late) : orders.items.value))
 const money = (amount: number) => formatCurrency(amount, 'en', 'EUR')
 const customers = computed(() => rows.items.value.filter((customer) => (!status.value || customer.status === status.value) && customer.name.toLowerCase().includes(search.value.toLowerCase())).slice(0, 7))
 const about = ref<readonly ComposerChip[]>([])
 const screen = ref<HTMLElement | null>(null)
-/** On a phone the dock lies over the page a link leads to; a plan leaves a strip of it by itself. Opened again it stands where it was. */
+/** On a phone the dock lies over the page: over what a link leads to, and over the form a plan has opened. Opened again it stands where it was. */
+function uncover(): void {
+  if (screen.value?.querySelector<HTMLElement>('.ui-app-shell')?.dataset['size'] === 'phone') open.value = false
+}
 function go(path: string): void {
   void router.push(path)
-  if (!running.value && screen.value?.querySelector<HTMLElement>('.ui-app-shell')?.dataset['size'] === 'phone') open.value = false
+  if (!running.value) uncover() // a plan leaves a strip of the dock by itself
+}
+function ran(now: boolean, ended?: 'done' | 'stopped' | 'failed'): void {
+  running.value = now
+  if (ended === 'done') uncover()
 }
 async function askAbout(customer: Customer): Promise<void> {
-  about.value = [{ id: customer.id, label: customer.name, icon: 'users' }]
+  about.value = [{ id: customer.id, label: customer.name, icon: 'users' }, ...about.value.filter((chip) => chip.icon !== 'users')]
   open.value = true
   await nextTick()
   dock.value?.focus()
@@ -244,10 +263,11 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
         <Page v-if="route.query['order']" data-page="demo.order">
           <PageHeader :title="String(route.query['order'])" :subtitle="order?.customerName" :back="{ path: demoPath, query: { status: late ? 'overdue' : 'open' } }" :back-label="late ? 'Overdue orders' : 'Open orders'" />
           <dl v-if="order" class="facts">
-            <div><dt>Due</dt><dd>{{ order.dueAt && formatDate(order.dueAt, 'en') }}<Badge v-if="order.late" variant="danger">Late</Badge></dd></div>
+            <div><dt>Due</dt><dd>{{ order.dueAt && formatDate(order.dueAt, 'en') }}<Badge v-if="order.late" variant="danger">Late</Badge><Badge v-else-if="order.status !== 'open'">{{ order.status === 'paid' ? 'Paid' : order.status === 'shipped' ? 'Shipped' : 'Cancelled' }}</Badge></dd></div>
             <div><dt>Net</dt><dd>{{ money(order.total) }}</dd></div>
             <div><dt>With VAT</dt><dd>{{ money(order.total + order.vat) }}</dd></div>
           </dl>
+          <p v-else-if="!asked.loading.value">There is no order with this number any more.</p>
         </Page>
         <Page v-else-if="late || route.query['status'] === 'open'" data-page="demo.orders">
           <PageHeader :title="late ? 'Overdue orders' : 'Open orders'" :subtitle="`${listed.length} ${late ? 'past their due day' : 'not paid yet'}, together ${money(listed.reduce((sum, one) => sum + one.total, 0))} net`" />
@@ -279,7 +299,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
           <AgentDock
             ref="dock" v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :conversation-id="talk" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :renew="newConversation" :suggestions="questions" :triggers="commands" attach
             :plan-of="planOf" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :about-of="(message) => went.get(message.id)" :replies-of="repliesOf" :approval-of="(message) => message.approval" :decide="calls.decideWrites"
-            @navigate="go" @running="running = $event" @close="open = false" @files="addFiles"
+            @navigate="go" @running="ran" @close="open = false" @files="addFiles"
           >
             <template v-if="earlier.length > 0" #head>
               <Menu :items="past" align="end">
@@ -312,7 +332,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
   <section>
     <h2>The first question</h2>
     <div class="first">
-      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :replies-of="repliesOf" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
+      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :replies-of="repliesOf" :approval-of="(message) => message.approval" :decide="calls.decideWrites" :suggestions="questions" hint="Ask about customers, orders and payments." @navigate="router.push($event)" /></FirstVisit>
     </div>
   </section>
 </template>

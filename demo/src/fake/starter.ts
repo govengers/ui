@@ -340,6 +340,8 @@ const calls = {
       let error: string | undefined
       if (confirm) {
         try {
+          const changed = writes.flatMap((write) => write.changed?.() ?? [])[0]
+          if (changed !== undefined) throw new Error(changed)
           for (const write of writes) (calls as Record<string, { run(context: Context, parameters: object, body: unknown): unknown }>)[write.call]?.run(context, write.parameters, write.body)
         } catch (refusal) {
           error = refusal instanceof Error ? refusal.message : String(refusal)

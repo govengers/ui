@@ -64,8 +64,8 @@ export function useAsking({ messages, connection, send, cancel, retry, renew, mo
       await own(call)
     } catch (failure) {
       if (waiting.value !== of) return // the thread went on without it
-      waiting.value = undefined
       refused.value = { of, why: errorText(failure, t) }
+      waiting.value = undefined
     }
   }
 
@@ -78,13 +78,11 @@ export function useAsking({ messages, connection, send, cancel, retry, renew, mo
     if (call) void once(id, look, () => connection().call(call, { id }, undefined))
   }
   const questions = (): string => String(messages().filter((message) => message.role === 'user').at(-1)?.id)
-  /** A sentence that was pressed is on its way, or in the thread any moment: what is typed now waits for its answer. */
-  const starts = shallowRef(false)
-  watch(waiting, (now) => { if (now === undefined) starts.value = false }, { flush: 'sync' })
+  /** A sentence that was pressed or an answer that is written once more is on its way, or in the thread any moment: what is typed now waits for it. */
+  const starts = computed(() => waiting.value !== undefined && waiting.value !== renew()?.name)
   /** What stands in the field goes along with it, as with a question that is typed; a file that is still on its way waits for the next one. */
   function suggest(text: string): void {
-    if (leaves) return
-    starts.value = waiting.value === undefined
+    if (leaves || waiting.value !== undefined) return
     const chips = about.value.filter((chip) => !chip.error && !uploading([chip]))
     void once(text, questions, async () => {
       await ask({ text, chips })

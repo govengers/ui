@@ -29,7 +29,10 @@ export function repliesOf(message: { id: string }): string[] | undefined {
 }
 
 /** The calls behind each pending approval, by message id: kept on the server's side, never sent to the browser. */
-export const storedWrites = new Map<string, { call: string; parameters: Record<string, string>; body?: unknown }[]>()
+export const storedWrites = new Map<string, { call: string; parameters: Record<string, string>; body?: unknown; /** Why it is no longer what was shown and approved. */ changed?: () => string | undefined }[]>()
+
+/** What went along with a question, by its message id: the record that was open. */
+export const about = new Map<string, string[]>()
 
 /** For AgentDock's `planOf`. */
 export function planOf(message: { id: string }): DrivePlan | undefined {
@@ -91,7 +94,7 @@ function overdue({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, no
   return {
     text: late.length === 0
       ? 'Every order that is due has been paid.'
-      : `**${total}** net is past its due day, in ${late.length} orders [1].${rows.length < late.length ? ` The ${numbers[rows.length]} oldest:` : ''}\n\n| Order | Customer | Due | EUR net |\n| --- | --- | --- | ---: |\n${rows.join('\n')}\n\nA reminder goes out after 14 days, not before [2]. Shall I check which of them are that late?`,
+      : `**${total}** net is past its due day, in ${late.length} orders [1].${rows.length < late.length ? ` The ${numbers[rows.length]} oldest:` : ''}\n\n| Order | Customer | Due | EUR net |\n| --- | --- | --- | ---: |\n${rows.join('\n')}\n\n${rows.length < late.length ? `[See all ${late.length} overdue orders](${demoPath}?status=overdue)\n\n` : ''}A reminder goes out after 14 days, not before [2]. Shall I check which of them are that late?`,
     ...(late.length === 0 ? {} : { replies: ['Yes, check', 'No, that was all'] }),
     steps: [
       { doing: 'Reading the open orders', label: 'Read the open orders', detail: `${orders.filter((order) => order.status === 'open').length} open, ${late.length} past their due day` },
@@ -116,7 +119,7 @@ function reminders({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, 
 
 /** What was ordered in the last 30 days against the 30 before them. Its first run breaks off. */
 function comparison({ orders }: Pick<Tables, 'orders'>, now = Date.now()): Reply {
-  const within = (from: number, to: number) => orders.filter((order) => order.status !== 'cancelled' && Date.parse(order.createdAt) > now - from * 86_400_000 && Date.parse(order.createdAt) <= now - to * 86_400_000)
+  const within = (from: number, to: number) => orders.filter((order) => !['draft', 'cancelled'].includes(order.status) && Date.parse(order.createdAt) > now - from * 86_400_000 && Date.parse(order.createdAt) <= now - to * 86_400_000)
   const [recent, before] = [within(30, 0), within(60, 30)]
   const worth = (some: readonly OrderRow[]): string => formatCurrency(some.reduce((sum, order) => sum + net(order), 0), 'en', 'EUR')
   return {
@@ -126,8 +129,22 @@ function comparison({ orders }: Pick<Tables, 'orders'>, now = Date.now()): Reply
   }
 }
 
-/** The canned answer to a user message; `tables` are what it looks things up in. */
-export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders'> = { customers: [], orders: [] }): Reply {
+/** What the application knows about the record that went along with a question. */
+function aboutCustomer(ids: readonly string[], { customers, orders }: Pick<Tables, 'customers' | 'orders'>): Reply | undefined {
+  const customer = customers.find(({ id }) => ids.includes(id))
+  if (!customer) return undefined
+  const theirs = orders.filter((order) => order.customerId === customer.id)
+  const open = theirs.filter((order) => order.status === 'open')
+  const worth = formatCurrency(open.reduce((sum, order) => sum + net(order), 0), 'en', 'EUR')
+  return {
+    text: `**${customer.name}** in ${customer.city} has ${open.length === 0 ? 'no open order' : `${open.length} open ${open.length === 1 ? 'order' : 'orders'}, together ${worth} net`} [1].`,
+    steps: [{ doing: `Reading the orders of ${customer.name}`, label: `Read the orders of ${customer.name}`, detail: `${theirs.length} orders, ${open.length} open` }],
+    sources: [{ title: customer.name, place: `Orders of this customer: ${theirs.length}`, icon: 'users', href: `${demoPath}?status=open` }],
+  }
+}
+
+/** The canned answer to a user message; `tables` are what it looks things up in, `ids` the records that went along with it. */
+export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders'> = { customers: [], orders: [] }, ids: readonly string[] = []): Reply {
   const creating = create.exec(text.trim())
   if (creating) {
     const name = (creating[1] ?? '').replace(/["'.!?]/g, '').trim() || 'Kiosk am Nordpark'
@@ -153,7 +170,7 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
         steps: [
           { kind: 'navigate', path: demoPath, say: 'Opening the customer list' },
           { kind: 'spotlight', target: { action: 'filter' }, say: 'This opens the fields you can filter by.' },
-          { kind: 'spotlight', target: { selector: '[data-facet]' }, say: 'Each active filter is a chip: click it to change or remove it.' },
+          { kind: 'spotlight', target: { selector: '[data-facet]' }, say: 'What the list is filtered by stands here as a chip. The Filter button takes it away.' },
         ],
       },
     }
@@ -174,7 +191,7 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
   if (/^yes, check/i.test(text)) return reminders(tables)
   if (/^no, that was all/i.test(text)) return { text: 'All right. They are under Orders, status open.' }
   if (/\bcompare\b/i.test(text)) return comparison(tables)
-  return { text: 'I can\n\n- create a customer: "create a customer Kiosk am Nordpark"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
+  return aboutCustomer(ids, tables) ?? { text: 'I can\n\n- create a customer: "create a customer Kiosk am Nordpark"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
 }
 
 /** The steps as they stand after `ended` of them; the next one runs. */
@@ -186,11 +203,13 @@ function stepsAfter(steps: NonNullable<Reply['steps']>, ended: number): AgentSte
 function askToDelete(store: Store, id: string, name: string): Partial<Message> {
   const customer = store.tables.customers.find(row => row.name.toLowerCase() === name.toLowerCase())
   if (!customer) return { text: `There is no customer called "${name}".` }
-  storedWrites.set(id, [{ call: 'deleteCustomer', parameters: { id: customer.id } }])
-  // What goes along with it, for the server deletes that, too.
-  const [orders, notes] = [store.tables.orders, store.tables.customerNotes].map((rows) => rows.filter((row) => row.customerId === customer.id).length)
+  // What goes along with it, for the server deletes that, too: these and no others were approved.
+  const along = () => [store.tables.orders, store.tables.customerNotes].map((rows) => rows.filter((row) => row.customerId === customer.id).map((row) => row.id))
+  const shown = along()
   const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
-  const details = [{ label: 'Name', value: customer.name }, { label: 'Email', value: customer.email }, { label: 'Also deleted', value: `${count(orders!, 'order')}, ${count(notes!, 'note')}` }]
+  const said = ([orders, notes]: string[][]): string => `${count(orders!.length, 'order')}, ${count(notes!.length, 'note')}`
+  storedWrites.set(id, [{ call: 'deleteCustomer', parameters: { id: customer.id }, changed: () => (along().join() === shown.join() ? undefined : `${customer.name} has other orders or notes by now (${said(along())}). Nothing was deleted: ask once more.`) }])
+  const details = [{ label: 'Name', value: customer.name }, { label: 'Email', value: customer.email }, { label: 'Also deleted', value: said(shown) }]
   return { approval: { status: 'pending', writes: [{ title: `Delete customer ${customer.name}`, details, danger: true }] } }
 }
 
@@ -254,7 +273,7 @@ export function startFakeAgent(store: Store, options: { delay?: number; interval
     for (const message of fresh) {
       seen.add(message.id)
       if (message.role !== 'user') continue
-      const { once, ...reply } = replyTo(message.text, store.tables)
+      const { once, ...reply } = replyTo(message.text, store.tables, about.get(message.id))
       later(() => work(once && message.id !== options.again ? { ...reply, ...once } : reply))
     }
   }, options.interval ?? 300)
@@ -262,7 +281,7 @@ export function startFakeAgent(store: Store, options: { delay?: number; interval
     clearInterval(poll)
     for (const timer of timers) clearTimeout(timer)
     // As a server does when a run is cancelled: no step and no message stays open.
-    for (const [id, steps] of working) store.update('conversation', id, { text: store.tables.conversation.find((message) => message.id === id)?.text || 'Stopped.', streaming: false, endedAt: new Date().toISOString(), steps: steps.map(step => (step.status === 'running' ? { ...step, status: 'declined' } : step)) })
+    for (const [id, steps] of working) store.update('conversation', id, { ...(store.tables.conversation.find((message) => message.id === id)?.text ? { stopped: true } : { text: 'Stopped.' }), streaming: false, endedAt: new Date().toISOString(), steps: steps.map(step => (step.status === 'running' ? { ...step, status: 'declined' } : step)) })
     return working.size > 0
   }
 }

@@ -15,7 +15,7 @@ const emit = defineEmits<{ say: [text: string] }>()
 
 <template>
   <div class="ui-agent-replies">
-    <Button v-for="text in texts" :key="text" size="sm" class="ui-agent-replies__one" :loading="waiting === text" @click="emit('say', text)">{{ text }}</Button>
+    <Button v-for="text in texts" :key="text" size="sm" class="ui-agent-replies__one" :loading="waiting === text" :disabled="waiting !== undefined && waiting !== text" @click="emit('say', text)">{{ text }}</Button>
     <p v-if="refused && texts.includes(refused.of)" class="ui-agent-replies__refused" role="alert">{{ refused.why }}</p>
   </div>
 </template>

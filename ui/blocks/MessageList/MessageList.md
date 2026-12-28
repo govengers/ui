@@ -65,6 +65,7 @@ Do not load:
 | `marked` | `string` | - | the message that is meant: its thread is open, a search led here |
 | `opening` | `string` | - | the first message of a thread: an answer of the same person does not continue it |
 | `placeKey` | `string` | - | the conversation: closed and opened again, or after another one, it stands where the reader left it, as long as nothing came since. Change it together with `messages`; without it give the list a `:key` per conversation |
+| `waits` | `string` | - | what waits for the reader at the end, in place of "Jump to latest" on the way down: "Needs your answer" |
 | `groupMinutes` | `number` | `5` | how long one name and time stand for what follows |
 | `v-model:current` | `string` | - | the message the keys are on, for shortcuts of the page |
 

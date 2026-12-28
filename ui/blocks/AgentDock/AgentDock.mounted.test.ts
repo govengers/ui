@@ -520,3 +520,56 @@ test('a draft belongs to its conversation, also where one read brings them all',
   expect(field(view).value).toBe('half a sentence')
   sessionStorage.clear()
 })
+
+test('one starter at a time; a refused one holds what was typed after it, until the person sends that by hand', async () => {
+  const view = await mountDock({ suggestions: ['Which orders are overdue?', 'Who is on hold?'] }, true)
+  let refuse = (_: unknown) => {}
+  const sent = answer(view, 'sendMessage', () => new Promise((_, reject) => { refuse = reject }))
+  named(view, 'Which orders are overdue?')!.click()
+  await settle()
+  expect(named(view, 'Who is on hold?')?.disabled).toBe(true)
+  named(view, 'Who is on hold?')!.click()
+  await ask(view, 'And since when?')
+  refuse(new ApiError(429, { code: 'conflict', message: 'Too many questions at once.' }))
+  await settle()
+  expect(sent).toHaveLength(1)
+  expect(alert(view)).toBe('Too many questions at once.')
+  expect(view.root.querySelector('.ui-composer__waiting')?.textContent).toContain('And since when?')
+  answer(view, 'sendMessage', async () => undefined)
+  named(view, 'Send now')!.click()
+  await settle()
+  expect(view.root.querySelector('.ui-composer__waiting')).toBeNull()
+})
+
+test('a question typed while an answer is written once more waits for it', async () => {
+  const view = await mountDock({ retry })
+  answer(view, 'retryAnswer', async () => undefined)
+  const sent = answer(view, 'sendMessage', async () => undefined)
+  named(view, 'Answer again')!.click()
+  await ask(view, 'And since when?')
+  expect(sent).toHaveLength(0)
+  view.engine.store.update('conversation', 'msg-2', { text: '', streaming: true })
+  await settle()
+  expect(sent).toHaveLength(0)
+  finish(view, 'msg-2')
+  await settle()
+  expect(sent.map((body) => (body as { text: string }).text)).toEqual(['And since when?'])
+})
+
+test('a plan ends when its answer is written once more, and how one ended is told', async () => {
+  const told: unknown[][] = []
+  const plan = { goal: 'Show it', steps: [{ kind: 'pause' as const, target: { selector: 'textarea' }, say: 'Have a look' }] }
+  const view = await mountDock({ retry, planOf: (message: Message) => (message.id === 'msg-2' ? plan : undefined), onRunning: (...how: unknown[]) => told.push(how) })
+  answer(view, 'retryAnswer', async () => undefined)
+  named(view, 'Do it')!.click()
+  await settle()
+  named(view, 'Answer again')!.click()
+  await settle()
+  expect(told).toEqual([[true, undefined], [false, 'stopped']])
+  expect(view.root.querySelector('.ui-agent-dock__strip')).toBeNull()
+  expect(named(view, 'Continue')).toBeUndefined()
+})
+
+test('the empty thread says what the page hands in', async () => {
+  expect((await mountDock({ hint: 'Ask about customers and orders.' }, true)).root.querySelector('.ui-agent-dock__hint')?.textContent).toBe('Ask about customers and orders.')
+})

@@ -5,7 +5,8 @@ import { computed, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vu
 import type { DrivePlan } from '../../agent/types'
 import type { PlanRun } from './steps'
 
-export function usePlans(tell: (running: boolean) => void) {
+/** `tell`: whether one runs, and how it ended. */
+export function usePlans(tell: (running: boolean, ended?: Exclude<PlanRun['state'], 'running'>) => void) {
   const run = shallowRef<PlanRun>()
   const showing = shallowRef<DrivePlan | null>(null)
   const driving = shallowRef<DrivePlan | null>(null)
@@ -44,10 +45,14 @@ export function usePlans(tell: (running: boolean) => void) {
   }
 
   const running = computed(() => run.value?.state === 'running')
-  watch(running, tell)
+  watch(running, (now) => {
+    const state = run.value?.state
+    if (now) tell(true)
+    else tell(false, state === undefined || state === 'running' ? 'stopped' : state)
+  })
   // Closing the dock ends its plan: without this the shell would keep the next dock collapsed.
   onBeforeUnmount(() => {
-    if (running.value) tell(false)
+    if (running.value) tell(false, 'stopped')
   })
 
   return { run, running, showing, driving, start, step, asks, ended, takeOver, resume, drop }

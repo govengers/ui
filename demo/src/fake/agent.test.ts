@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { planOf, replyTo, seedExchange, startFakeAgent } from './agent'
+import { about, planOf, replyTo, seedExchange, startFakeAgent, storedWrites } from './agent'
 import { createFakeEngine } from './engine'
 import { starter } from './starter'
 
@@ -91,5 +91,48 @@ describe('fake agent', () => {
     stop()
     expect(newest()?.error).toBeUndefined()
     expect(newest()?.text).toMatch(/^\*\*\d+ orders\*\* came in the last 30 days, together €/)
+  })
+  test('a customer who got another order since is not deleted with a yes for the ones before', async () => {
+    const { store } = createFakeEngine(starter, { latency: 0 })
+    const order = store.tables.orders[0]!
+    const customer = store.tables.customers.find(({ id }) => id === order.customerId)!
+    const stop = startFakeAgent(store, { delay: 1, interval: 1 })
+    store.insert('conversation', { id: 'u1', role: 'user', text: `Delete customer ${customer.name}`, createdAt: new Date().toISOString() })
+    while (store.tables.conversation.at(-1)?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1))
+    stop()
+    const [write] = storedWrites.get(store.tables.conversation.at(-1)!.id)!
+    expect(write!.changed?.()).toBeUndefined()
+    store.insert('orders', { ...order, id: 'order-new' })
+    expect(write!.changed?.()).toContain('Nothing was deleted')
+  })
+
+  test('a record that went along is what the answer is about', async () => {
+    const { store } = createFakeEngine(starter, { latency: 0 })
+    const customer = store.tables.customers[0]!
+    about.set('u1', [customer.id])
+    const stop = startFakeAgent(store, { delay: 1, interval: 1 })
+    store.insert('conversation', { id: 'u1', role: 'user', text: 'What is still open?', createdAt: new Date().toISOString() })
+    while (store.tables.conversation.at(-1)?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1))
+    stop()
+    about.delete('u1')
+    expect(store.tables.conversation.at(-1)?.text).toStartWith(`**${customer.name}** in ${customer.city} has `)
+  })
+
+  test('what was only a draft or was cancelled does not count as an order that came in', () => {
+    const { store } = createFakeEngine(starter, { latency: 0 })
+    const all = replyTo('Compare the last 30 days with the 30 before', store.tables).text
+    const real = store.tables.orders.filter(({ status }) => status !== 'draft' && status !== 'cancelled')
+    expect(real.length).toBeLessThan(store.tables.orders.length)
+    expect(replyTo('Compare the last 30 days with the 30 before', { ...store.tables, orders: real }).text).toBe(all)
+  })
+
+  test('stopped in the middle of the text, the message says so', async () => {
+    const { store } = createFakeEngine(starter, { latency: 0 })
+    const newest = () => store.tables.conversation.at(-1)
+    const stop = startFakeAgent(store, { delay: 20, interval: 1 })
+    store.insert('conversation', { id: 'u1', role: 'user', text: 'Which orders are overdue?', createdAt: new Date().toISOString() })
+    while (newest()?.role === 'user' || !newest()?.text) await new Promise(resolve => setTimeout(resolve, 1))
+    expect(stop()).toBe(true)
+    expect(newest()).toMatchObject({ stopped: true, streaming: false })
   })
 })

@@ -21,7 +21,9 @@ const emit = defineEmits<{ start: [way: PlanRun['way']]; stop: []; resume: [] }>
 const { t } = useI18n()
 /** Being led through it leaves nothing to say afterwards. */
 const run = computed(() => (props.run?.way === 'show' && props.run.state !== 'running' ? undefined : props.run))
-const steps = computed(() => planSteps(props.plan, run.value?.way === 'do' ? run.value : undefined))
+/** Led through it, one goes only where something is shown: the way to the page is no step then. */
+const plan = computed<DrivePlan>(() => (run.value?.way === 'show' ? { ...props.plan, steps: props.plan.steps.filter(({ kind }) => kind !== 'navigate') } : props.plan))
+const steps = computed(() => planSteps(plan.value, run.value?.way === 'do' ? run.value : undefined))
 /** A plan that only goes to a page has nothing to be shown on it. */
 const shows = computed(() => stopsOf(props.plan).length > 0)
 const place = computed(() => placeOf(props.plan, run.value?.index ?? 0))
@@ -31,6 +33,8 @@ const doing = computed(() => {
   const step = runningStep(steps.value)?.label
   return [t('ui.stepOf', place.value), step].filter(Boolean).join(': ')
 })
+/** Which one it was, not only its number. */
+const broke = computed(() => [t('ui.agentPlanFailed', place.value), steps.value.find(({ status }) => status === 'failed')?.label].filter(Boolean).join(': '))
 const count = computed(() => t('ui.agentSteps', { n: place.value.total }, place.value.total))
 
 /** "Do it" goes and "Take over" stands in its place: the keys stay with it. */
@@ -59,7 +63,7 @@ onUpdated(() => {
       <template v-else>
         <p class="ui-agent-plan__state" :data-state="run.state">
           <Icon :name="run.state === 'done' ? 'check' : run.state === 'failed' ? 'circle-exclamation-point' : 'pause'" size="sm" />
-          <span>{{ run.state === 'done' ? `${t('ui.done')}, ${count}` : run.state === 'failed' ? t('ui.agentPlanFailed', place) : t('ui.planStopped', place) }} <span v-if="run.why" class="ui-agent-plan__why">{{ run.why }}</span></span>
+          <span>{{ run.state === 'done' ? `${t('ui.done')}, ${count}` : run.state === 'failed' ? broke : t('ui.planStopped', place) }} <span v-if="run.why" class="ui-agent-plan__why">{{ run.why }}</span></span>
         </p>
         <Button v-if="run.state !== 'done'" size="sm" variant="primary" @click="emit('resume')">{{ run.state === 'failed' ? t('ui.retry') : t('ui.continue') }}</Button>
         <Button v-if="run.state !== 'done'" size="sm" variant="ghost" @click="emit('start', 'do')">{{ t('ui.tourAgain') }}</Button>

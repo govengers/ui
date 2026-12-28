@@ -18,7 +18,7 @@ import AgentApproval from './AgentApproval.vue'
 import AgentPlan from './AgentPlan.vue'
 import AgentSteps from './AgentSteps.vue'
 import type { AgentApproval as Approval } from './approval'
-import { failed, streams, written, type ChatMessage } from './dock'
+import { copyOf, failed, partial, streams, written, type ChatMessage } from './dock'
 import { useReveal } from './reveal'
 import type { AgentStep, PlanRun } from './steps'
 
@@ -66,20 +66,20 @@ function onClick(event: MouseEvent): void {
 <template>
   <div class="ui-agent-answer">
     <AgentSteps v-if="steps?.length" :steps="steps" :started-at="message.createdAt" :ended-at="message.endedAt" />
-    <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" :data-broken="failed(message) || undefined" @click="onClick">
+    <div v-if="written(message)" class="ui-agent-answer__text" :data-live="live || undefined" :data-broken="partial(message) || undefined" @click="onClick">
       <!-- Around every text: sources that come with the end must not draw it anew under somebody's selection. -->
       <CitationText :sources="sources ?? []" :list="!live" v-on="opens"><MarkdownView data-spoken :source="text" :streaming="live" /></CitationText>
     </div>
-    <div v-if="failed(message)" class="ui-agent-answer__failed">
-      <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ written(message) ? `${message.error} ${t('ui.agentBrokeOff')}` : message.error }}</span></p>
+    <div v-if="partial(message)" class="ui-agent-answer__cut" :data-failed="failed(message) || undefined">
+      <p data-spoken><Icon :name="failed(message) ? 'circle-exclamation-point' : 'pause'" size="sm" /><span>{{ [failed(message) ? message.error : t('ui.agentStopped'), written(message) && t('ui.agentBrokeOff')].filter(Boolean).join(' ') }}</span></p>
       <Button v-if="retry && newest && approval?.status !== 'pending'" size="sm" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.retry') }}</Button>
     </div>
     <slot />
     <slot name="approval"><AgentApproval v-if="approval" :id="message.id" :approval="approval" :decide="decide" /></slot>
     <AgentPlan v-if="plan" :plan="plan" :run="run" @start="emit('start', $event)" @stop="emit('stop')" @resume="emit('resume')" />
     <p v-if="refused" class="ui-agent-answer__refused" role="alert">{{ refused }}</p>
-    <div v-if="newest && written(message) && !live && !failed(message)" class="ui-agent-answer__foot">
-      <CopyButton :value="message.text" :label="t('ui.agentCopy')" icon-only />
+    <div v-if="newest && written(message) && !live && !partial(message)" class="ui-agent-answer__foot">
+      <CopyButton :value="copyOf(message, sources)" :label="t('ui.agentCopy')" icon-only />
       <Button v-if="retry && approval?.status !== 'pending'" size="sm" variant="ghost" :label="t('ui.agentAgain')" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template></Button>
       <slot name="foot" />
       <time :datetime="message.createdAt">{{ formatTime(message.createdAt, locale) }}</time>
@@ -110,9 +110,10 @@ function onClick(event: MouseEvent): void {
   .ui-agent-answer__text :deep(.ui-markdown :is(li, td) > a:only-child) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
   .ui-agent-answer__text :deep(.ui-markdown td) { vertical-align: middle; }
 }
-.ui-agent-answer__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-danger); }
-.ui-agent-answer__failed > p { display: flex; gap: var(--ui-space-2); min-width: 0; overflow-wrap: break-word; }
-.ui-agent-answer__failed > p > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-agent-answer__cut { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); font-size: var(--ui-text-sm); }
+.ui-agent-answer__cut[data-failed] { color: var(--ui-danger); }
+.ui-agent-answer__cut > p { display: flex; gap: var(--ui-space-2); min-width: 0; overflow-wrap: break-word; }
+.ui-agent-answer__cut > p > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .ui-agent-answer__refused { font-size: var(--ui-text-sm); color: var(--ui-danger); }
 /* The icons stand on the edge of the text. */
 .ui-agent-answer__foot { display: flex; align-items: center; margin-inline-start: calc((var(--ui-icon-sm) - var(--ui-control-h-sm)) / 2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
