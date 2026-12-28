@@ -190,6 +190,9 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__twin { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; height: 0; max-width: 100%; overflow: hidden; visibility: hidden; white-space: nowrap; }
 .ui-page-header__status { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .ui-page-header__subtitle { margin-top: var(--ui-space-1); text-wrap: balance; color: var(--ui-muted); font-size: var(--ui-subtitle-text); font-weight: var(--ui-subtitle-weight); line-height: var(--ui-subtitle-leading); }
+/* A link in it is a word of the sentence, not a second title. */
+.ui-page-header__subtitle :deep(a) { color: inherit; text-decoration-color: var(--ui-border-strong); }
+@media (hover: hover) { .ui-page-header__subtitle :deep(a:hover) { color: var(--ui-ink); text-decoration-color: currentColor; } }
 .ui-page-header__actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
 .ui-page-header__actions[data-below] { flex-basis: 100%; }
 .ui-page-header__actions[data-below] > .ui-page-actions { flex: 1; min-width: 0; flex-wrap: wrap; }

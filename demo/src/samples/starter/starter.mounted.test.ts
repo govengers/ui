@@ -101,6 +101,8 @@ describe('the order record', () => {
     const order = engine.context.rows('orders').find((each) => each.late && each.vat > 0)! as Order
     await go(`/orders/${order.id}`)
     expect(document.title).toBe(`Order ${order.number} - Ostermoor Coffee`)
+    // One sentence, which a look may set as large as the title.
+    expect(text(root, '.ui-page-header__subtitle')).toMatch(new RegExp(`^${order.customerName}, placed \\w+ \\d+, \\d{4}$`))
     expect(texts(root, 'tbody tr')).toHaveLength(order.lines!.length)
     expect(text(root, 'tfoot')).toContain(euro(order.total))
     expect(text(root, 'tfoot .gross')).toContain(euro(order.total + order.vat))
