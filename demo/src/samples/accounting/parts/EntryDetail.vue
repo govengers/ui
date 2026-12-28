@@ -30,6 +30,8 @@ const { t } = useI18n()
 const { date, time, month, person } = useWords()
 const { say } = useEntryActs()
 
+/** What stood there before, the last one first; each one stood until the one after it was written. */
+const earlier = computed(() => (props.entry.before ?? []).map((old, nth, all) => ({ ...old, until: all[nth + 1]?.at ?? props.entry.at ?? '' })).reverse())
 const filed = computed(() => isFiled(props.entry.date.slice(0, 7)))
 const reversal = computed(() => reversalOf(props.entry.id))
 /** The one this entry takes back or replaces. */
@@ -82,7 +84,7 @@ async function stop(): Promise<void> {
       </div>
     </template>
 
-    <Disclosure v-for="old in [...(entry.before ?? [])].reverse()" :key="old.at" quiet :label="t('accounting.entry.before', { date: date(entry.at ?? ''), time: time(entry.at ?? '') })">
+    <Disclosure v-for="old in earlier" :key="old.at" quiet :label="t('accounting.entry.before', { date: date(old.until), time: time(old.until) })">
       <EntryTable :postings="old.postings" :title="`${date(old.at)}, ${person(old.by)}`" />
     </Disclosure>
 
