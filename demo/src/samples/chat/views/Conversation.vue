@@ -107,13 +107,20 @@ const follow = (): void => { const thread = side.value!.thread!, next = !follows
 // ---- keys ----
 const talks = { main: useTemplateRef<InstanceType<typeof Talk>>('mainTalk'), side: useTemplateRef<InstanceType<typeof Talk>>('sideTalk') }
 /** Out of the thread to the message it hangs on; where only one of them has room the thread closes. */
-async function out(): Promise<void> {
-  const thread = side.value?.thread
-  if (thread === undefined) return
-  if (panes.value?.room !== 'wide') pane.value = 'main'
-  await nextTick()
-  talks.main.value?.show(thread)
+function out(): void {
+  if (panes.value?.room === 'wide') talks.main.value?.show(side.value!.thread!)
+  else pane.value = 'main'
 }
+// Whoever opens a thread wants to answer in it, and goes on at its first message when it is closed, however that
+// happens. A finger gets no keyboard over the replies it came to read.
+watch(() => side.value?.thread, async (now, was) => {
+  const wasIn = document.activeElement?.closest('[data-pane="side"]')
+  await nextTick()
+  requestAnimationFrame(() => {
+    if (now !== undefined) { if (meant.value === undefined && matchMedia('(pointer: fine)').matches) talks.side.value?.enter() }
+    else if (was !== undefined && wasIn) talks.main.value?.show(was)
+  })
+})
 /** The next conversation with something new, round and round. */
 const nextNew = computed(() => {
   const at = lines.value.findIndex(({ conversation }) => conversation.id === known.value)

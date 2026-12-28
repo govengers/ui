@@ -16,6 +16,7 @@ import { joinChannel } from '../commands/channels'
 import { scheduleMessage } from '../commands/write'
 import { laterTimes } from '../derive/later'
 import { memberCount, placeId } from '../derive/places'
+import { usePhone } from '../room'
 import type { Talk } from '../talk'
 import { momentOf } from '../time'
 import type { Channel, Moment, Place } from '../types'
@@ -32,15 +33,17 @@ const { t } = useI18n()
 const words = useWords()
 const { ask, act } = useAct()
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
-const { chips, take } = useAttached(() => placeId(props.place))
+const { chips, take, filesOf } = useAttached(() => placeId(props.place))
 const draft = computed({ get: () => props.talk.draft.value, set: (text) => { props.talk.draft.value = text } })
+/** Its tools stand in one line there: whoever types with a thumb sets nothing in bold. */
+const phone = usePhone()
 const inThread = computed(() => props.place.thread !== undefined)
 const channel = computed<Channel | undefined>(() => { const at = props.talk.conversation.value; return at?.kind === 'channel' ? at : undefined })
 
 /** Off by itself again after each reply: who ticks it means this one. */
 const inChannel = ref(false)
-async function send({ text, chips: files }: ComposerMessage): Promise<void> {
-  await ask(() => props.talk.send({ text, files: files.map(({ id }) => id), alsoInChannel: inChannel.value }))
+async function send({ text, chips: sent }: ComposerMessage): Promise<void> {
+  await ask(() => props.talk.send({ text, files: filesOf(sent), alsoInChannel: inChannel.value }))
   inChannel.value = false
 }
 
@@ -49,8 +52,7 @@ const minute = useNow('minute')
 const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
 const empty = computed(() => draft.value.trim() === '' && chips.value.length === 0)
 async function sendAt(at: Moment): Promise<void> {
-  const files = chips.value.filter(({ error, progress }) => error === undefined && progress === undefined).map(({ id }) => id)
-  if (await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text: draft.value, files, at }))) chips.value = []
+  if (await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text: draft.value, files: filesOf(chips.value), at }))) chips.value = []
 }
 const options = computed<MenuItem[]>(() => [
   ...(props.sendOptions ?? []),
@@ -84,7 +86,7 @@ defineExpose({
 <template>
   <Composer
     ref="composer" :key="talk.id.value" v-model="draft" v-model:chips="chips" :closed="closed" :name="inThread ? 'reply' : 'message'" :label="words.readers(talk.conversation.value, inThread)"
-    :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
+    :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="phone ? [] : ['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
   >
     <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
     <template #above><ScheduledRows :place="place" @back="draft = $event; composer?.focus()" /></template>

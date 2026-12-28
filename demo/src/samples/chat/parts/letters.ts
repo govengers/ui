@@ -1,6 +1,6 @@
 // The keys of the message one is on: the arrows walk the messages (MessageList), a letter does something
 // with the one that has the focus. Outside the list the same letters belong to the page.
-import type { MaybeRefOrGetter } from 'vue'
+import { nextTick, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { state } from '../state'
@@ -22,16 +22,18 @@ export interface Letters {
 
 export function useLetters({ scope, message, inThread, actions, edit, unread, out }: Letters): void {
   const { t } = useI18n()
+  /** The first key on a message brings its actions. */
+  const withActions = (run: (there: NonNullable<ReturnType<Letters['actions']>>) => void): void => void nextTick(() => { const there = actions(); if (there) run(there) })
   useShortcuts(() => t('chat.keys.messages'), () => {
     const at = message()
     const there = at !== undefined && at.deletedAt === undefined
     return [
-      { keys: 'r', label: t('chat.keys.react'), run: () => actions()?.react(), when: there },
+      { keys: 'r', label: t('chat.keys.react'), run: () => withActions((there) => there.react()), when: there },
       ...(inThread()
         ? [{ keys: 'arrowleft' as const, label: t('chat.keys.out'), run: out }]
-        : [{ keys: ['t', 'arrowright'] as const, label: t('chat.keys.thread'), run: () => actions()?.openThread(), when: at !== undefined }]),
+        : [{ keys: ['t', 'arrowright'] as const, label: t('chat.keys.thread'), run: () => withActions((there) => there.openThread()), when: at !== undefined }]),
       { keys: 'e', label: t('chat.keys.edit'), run: () => edit(at!), when: there && at.from === state.me },
-      { keys: 'l', label: t('chat.keys.later'), run: () => actions()?.later(), when: there },
+      { keys: 'l', label: t('chat.keys.later'), run: () => withActions((there) => there.later()), when: there },
       { keys: 'u', label: t('chat.item.unreadFrom'), run: () => unread(at!), when: there },
     ]
   }, { scope })

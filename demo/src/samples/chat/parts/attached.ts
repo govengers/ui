@@ -20,19 +20,24 @@ export function useAttached(place: () => Id) {
   const put = (id: string, next: Partial<ComposerChip>): void => { chips.value = chips.value.map((chip) => (chip.id === id ? { ...chip, ...next } : chip)) }
 
   let count = 0
-  async function take(files: readonly File[]): Promise<void> {
-    await Promise.all(files.map(async (file) => {
+  /** What came of a chip: it stays the same one while its file is taken in. */
+  const files = new Map<string, Id>()
+  /** The files of these chips; one that was refused or is still on its way has none. */
+  const filesOf = (of: readonly ComposerChip[]): Id[] => of.flatMap(({ id }) => files.get(id) ?? [])
+  async function take(picked: readonly File[]): Promise<void> {
+    await Promise.all(picked.map(async (file) => {
       const id = `file-${++count}`
       chips.value = [...chips.value, { id, label: file.name, hint: formatBytes(file.size, locale.value), icon: 'file', progress: 0 }]
       try {
         const taken = await ask(() => uploadFile({ name: file.name, bytes: file.size }))
         const item = state.files[taken.id]!
         keepFile(item.id, file)
-        put(id, { id: item.id, icon: fileIcons[item.kind], preview: pictureOf(item.id), progress: undefined })
+        files.set(id, item.id)
+        put(id, { icon: fileIcons[item.kind], preview: pictureOf(item.id), progress: undefined })
       } catch (refused) {
         put(id, { progress: undefined, error: errorText(refused, t) })
       }
     }))
   }
-  return { chips, take }
+  return { chips, take, filesOf }
 }

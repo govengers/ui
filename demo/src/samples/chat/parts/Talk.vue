@@ -123,6 +123,8 @@ defineExpose({
   show: (id: Id) => list.value?.show(id),
   /** Into the field one answers in. */
   write: () => field.value?.focus(),
+  /** To answer, or to the newest message where nobody can. */
+  enter: () => (talk.closed.value === undefined ? field.value?.focus() : list.value?.focus()),
   submit: () => field.value?.submit(),
   /** To the first new message. */
   toNew,
