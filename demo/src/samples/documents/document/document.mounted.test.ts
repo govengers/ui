@@ -192,3 +192,13 @@ test('a read that failed says so in the place of the document, and Retry brings 
   await press(button('Retry', page))
   expect(text(root.querySelector('h1'))).toBe('Lease Ostertor cold hall')
 })
+
+test('the way up is the folder it lies in, and the desk while it has none', async () => {
+  const { root, go, router } = await openView('/documents/DOC-0412')
+  const up = (): string[] => [...root.querySelectorAll('.ui-page-header__up a')].map(text)
+  expect(up()).toEqual(['Library', 'Contracts', 'Leases'])
+  await go('/documents/DOC-1191')
+  expect(up()).toEqual(['Desk'])
+  await press(root.querySelector<HTMLElement>('.ui-page-header__up a'))
+  expect(router.currentRoute.value.name).toBe('desk')
+})

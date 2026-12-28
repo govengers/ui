@@ -67,11 +67,14 @@ const actions = useActions(() => data.value, () => version.value, { approve: () 
 const dialog = (name: NonNullable<typeof actions.open.value>) => computed({ get: () => actions.open.value === name, set: (open) => { actions.open.value = open ? name : undefined } })
 const [asking, sendingBack, handingOver, adding, sharing, renaming] = [dialog('ask'), dialog('sendBack'), dialog('handOver'), dialog('newVersion'), dialog('share'), dialog('rename')]
 
-// ---- the way up: the folder it lies in, once the library is there ----
+// ---- the way up: the folder it lies in, or the desk while it has none ----
 const folders = useLive(live.folders)
-const trail = computed(() => (data.value && router.hasRoute('library')
-  ? [{ label: t('documents.shell.nav.library'), to: { name: 'library' } }, ...pathOf(folders.data.value ?? [], data.value.document.folder).map(({ id, name }) => ({ label: name, to: { name: 'library', params: { folder: id } } }))]
-  : undefined))
+const trail = computed(() => {
+  const document = data.value?.document
+  if (document?.state === 'incoming' || document?.state === 'reading') return undefined
+  const path = document === undefined ? [] : pathOf(folders.data.value ?? [], document.folder)
+  return [{ label: t('documents.shell.nav.library'), to: { name: 'library' } }, ...path.map(({ id, name }) => ({ label: name, to: { name: 'library', params: { folder: id } } }))]
+})
 
 // ---- notes ----
 const placing = ref(false)
