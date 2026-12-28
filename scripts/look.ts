@@ -90,9 +90,11 @@ export function plan(paths: readonly string[], widths: readonly number[], themes
   })
 }
 
-export function fileName({ path, width, theme, look }: Shot, { density = '', locale = '' }: Partial<Options> = {}): string {
-  const more = [density === 'compact' ? density : '', locale === 'en' ? '' : locale].filter(Boolean)
-  return `${[(path || 'home').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, ''), look, theme, ...more, width].join('.')}.png`
+export function fileName({ path, width, theme, look }: Shot, { density = '', locale = '', press = '', hover = '', only = '' }: Partial<Options> = {}): string {
+  const safe = (text: string): string => text.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '')
+  // A menu that was opened is another picture than the page before it: it does not take its place.
+  const more = [density === 'compact' ? density : '', locale === 'en' ? '' : locale, ...[press && `press-${safe(press)}`, hover && `hover-${safe(hover)}`, safe(only)].map(text => text.slice(0, 40))].filter(Boolean)
+  return `${[safe(path || 'home'), look, theme, ...more, width].join('.')}.png`
 }
 
 /** The address of a shot: look, theme and density stand in it too, for pages that read them there. A piece is its demo with nothing around it.

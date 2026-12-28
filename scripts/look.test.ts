@@ -12,6 +12,7 @@ test('plan makes every combination, fileName one safe name each', () => {
   expect(names.every(name => /^[\w.-]+$/.test(name))).toBe(true)
   expect(fileName({ path: '', width: 390, theme: 'dark', look: 'soft' })).toBe('home.soft.dark.390.png')
   expect(fileName(shots[0]!, { density: 'compact', locale: 'de' })).toBe('ui-Button.neutral.light.compact.de.1280.png')
+  expect(fileName(shots[0]!, { press: '[data-action="send"]', locale: 'en' })).toBe('ui-Button.neutral.light.press-data-action-send.1280.png')
 })
 
 test('an address that names its look is taken once, in that look', () => {
