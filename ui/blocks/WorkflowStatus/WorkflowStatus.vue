@@ -2,7 +2,7 @@
 // WorkflowStatus: where a record stands on its way (D33), and what may happen to it next. The live
 // item's push moves `current`; the block holds no state of its own. What takes the place of a pressed
 // Button is deaf for a moment, so a second press never runs the next transition.
-import { computed, onScopeDispose, ref, shallowRef, useId, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowReactive, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLiveConnection } from '@/api/vue'
 import Button from '../../Button/Button.vue'
@@ -14,7 +14,7 @@ import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
 import { useUndo, type Undo } from '../../undo'
 import WorkflowAsk from './WorkflowAsk.vue'
-import { blocked, sentBack, trackOf, type WorkflowEntry, type WorkflowState, type WorkflowTransition } from './workflow'
+import { asks, blocked, sentBack, trackOf, type WorkflowEntry, type WorkflowState, type WorkflowTransition } from './workflow'
 
 const props = defineProps<{
   /** In the order a record goes through them. */
@@ -95,14 +95,22 @@ const ours = (move: () => unknown) => async (): Promise<unknown> => {
   }
 }
 
+let latest: { to: string; seen: boolean } | undefined
 async function perform(transition: WorkflowTransition, reason?: string): Promise<void> {
   const { call, params, body, undo } = transition
   if (!call) return
   const from = props.current
   const run = ours(() => connection.value.call(call, params ?? {}, typeof body === 'function' ? body(reason) : body))
   running.value = transition
+  // It can be taken back until the record has left the state it was brought to.
+  const stay = shallowReactive({ to: transition.to, seen: false })
+  latest = stay
+  const again = (): Promise<unknown> => {
+    stay.seen = false
+    return run()
+  }
   try {
-    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: run, undo: ours(undo), onFailure: 'throw' })
+    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: again, undo: ours(undo), over: () => stay.seen && props.current !== stay.to, onFailure: 'throw' })
     else await run()
   } catch (failure) {
     running.value = undefined
@@ -118,7 +126,7 @@ const away = computed(() => busy.value || waiting.value)
 async function press(transition: WorkflowTransition): Promise<void> {
   if (away.value) return
   clear()
-  if (transition.confirm !== undefined || transition.reason) return ask.value?.ask(transition)
+  if (asks(transition)) return ask.value?.ask(transition)
   pressed = transition
   await submit()
 }
@@ -133,8 +141,12 @@ function land(): void {
   landing = false
 }
 const news = ref('')
-watch(() => props.transitions, () => arrived())
+/** What one can press, in words: a list that is only built anew with every push says nothing new. */
+const offered = computed(() => JSON.stringify(props.transitions.map((transition) => [transition.to, transition.label, blocked(transition)])))
+watch(offered, () => arrived())
+watch(() => props.transitions, (transitions) => ask.value?.refresh(transitions))
 watch(() => props.current, (key) => {
+  if (latest?.to === key) latest.seen = true
   const mine = moved
   moved = false
   arrived()
@@ -145,19 +157,19 @@ watch(() => props.current, (key) => {
   const active = document.activeElement
   if (mine && (active === null || active === document.body || root.value?.contains(active))) void steps.value?.focus()
 })
-const steady = useSteady(() => [props.current, ...props.transitions.map(({ to }) => to)].join())
+const steady = useSteady(() => props.current + offered.value)
 </script>
 
 <template>
   <div ref="root" class="ui-workflow-status">
     <Steps ref="steps" :steps="track" :label="name" :compact="compact" />
     <template v-if="!compact">
-      <p v-if="said" class="ui-workflow-status__said"><strong v-if="said.who">{{ said.who }}</strong>{{ said.who && said.text ? ' ' : '' }}{{ said.text }}</p>
+      <p v-if="said" class="ui-workflow-status__said"><strong v-if="said.who">{{ said.who }}{{ said.text ? ':' : '' }}</strong>{{ said.who && said.text ? ' ' : '' }}{{ said.text }}</p>
       <div v-if="ordered.length > 0" class="ui-workflow-status__actions" v-bind="steady">
         <div v-for="transition in ordered" :key="transition.to" class="ui-workflow-status__action" :data-danger="transition.danger || undefined">
           <Button
             :variant="transition.danger ? 'danger-quiet' : transition === primary ? 'primary' : 'secondary'" :loading="running === transition && away" :disabled="away || blocked(transition)"
-            :data-action="transition.confirm !== undefined || transition.reason ? undefined : transition.call?.name" :data-transition="transition.to"
+            :data-action="asks(transition) ? undefined : transition.call?.name" :data-transition="transition.to"
             :aria-describedby="blocked(transition) ? `${id}-${transition.to}` : undefined" @click="press(transition)"
           >{{ transition.label }}</Button>
           <p v-if="blocked(transition)" :id="`${id}-${transition.to}`" class="ui-workflow-status__waits">{{ waits(transition) }}</p>

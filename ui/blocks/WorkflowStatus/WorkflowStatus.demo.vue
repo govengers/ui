@@ -2,7 +2,7 @@
 import { computed, provide, ref, shallowRef } from 'vue'
 import { ApiError, mutation, type LiveConnection, type LivePair, type MutationTarget } from '@/api/runtime'
 import { livePairKey, useLive } from '@/api/vue'
-import { calls, live, type ItemParameters, type Order, type OrderStatus } from '@/fake/api'
+import { live, type ItemParameters, type Order, type OrderStatus } from '@/fake/api'
 import { engine, pair } from '@/fake/live'
 import WorkflowStatus from './WorkflowStatus.vue'
 import type { WorkflowEntry, WorkflowState, WorkflowTransition } from './workflow'
@@ -16,11 +16,16 @@ provideUndo()
 // The fake api has no updateOrder (D50), so the connection handed to the block answers it from the
 // store after a moment, refusing a move the order does not allow. The update pushes as a real one would.
 interface Move { status: OrderStatus; reason?: string | undefined }
+const sendInvoice = mutation<ItemParameters, object, Order>({ name: 'sendInvoice', method: 'POST', path: '/invoices/{id}/send', pathParameters: ['id'], body: true, content: true })
 const updateOrder = mutation<ItemParameters, Move, Order>({ name: 'updateOrder', method: 'PATCH', path: '/orders/{id}', pathParameters: ['id'], body: true, content: true })
 const allowed: Record<OrderStatus, OrderStatus[]> = { draft: ['open', 'cancelled'], open: ['paid', 'cancelled', 'draft'], paid: ['shipped'], shipped: [], cancelled: [] }
 const real = pair.value.connection
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function answer(target: MutationTarget<any, any, unknown>, parameters: any, body: any): Promise<unknown> {
+  if (target.name === sendInvoice.name) {
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    throw new ApiError(422, { code: 'invalid', message: 'The order number is still missing. Add it to the invoice first.' })
+  }
   if (target.name !== updateOrder.name) return real.call(target, parameters, body)
   const { status, reason } = body as Move
   await new Promise((resolve) => setTimeout(resolve, 400))
@@ -58,12 +63,12 @@ const transitions = computed((): WorkflowTransition[] => {
   if (!row) return []
   const { number } = row
   const cancel: WorkflowTransition = {
-    ...move('cancelled'), label: 'Cancel order', danger: true, title: `Cancel ${number}?`, confirm: 'The customer gets a mail, and what was reserved goes back into stock.', keep: 'Keep the order',
-    reason: { label: 'Why is it cancelled?', required: true },
+    ...move('cancelled'), label: 'Cancel order', danger: true, title: `Cancel ${number}?`, confirm: 'The customer gets an email, and the reserved stock is released.', keep: 'Keep the order',
+    reason: { label: 'Why is it being cancelled?', required: true },
   }
   if (row.status === 'draft') return [{ ...move('open'), label: 'Confirm order', done: `${number} is confirmed`, undo: () => answer(updateOrder, { id }, { status: 'draft' }) }, cancel]
-  if (row.status === 'open') return [{ ...move('paid'), label: 'Mark as paid', title: `Is ${number} paid?`, confirm: `${formatCurrency(row.total, 'en', 'EUR')} are booked as received today.`, keep: 'Not yet' }, cancel]
-  if (row.status === 'paid') return [{ ...move('shipped'), label: 'Ship', title: `Ship ${number}?`, confirm: 'The customer gets the mail with the parcel number now.' }]
+  if (row.status === 'open') return [{ ...move('paid'), label: 'Mark as paid', title: `Mark ${number} as paid?`, confirm: `${formatCurrency(row.total, 'en', 'EUR')} is recorded as received today.`, keep: 'Not yet' }, cancel]
+  if (row.status === 'paid') return [{ ...move('shipped'), label: 'Ship', title: `Ship ${number}?`, confirm: 'The customer gets an email with the tracking number now.' }]
   return []
 })
 
@@ -72,11 +77,11 @@ const invoiceStates: WorkflowState[] = [
   { key: 'rejected', label: 'Rejected', tone: 'danger', exit: true },
 ]
 const checked: WorkflowEntry[] = [{ state: 'draft', at: ago(6), by: 'Bo Li' }, { state: 'checked', at: ago(1, 4), by: 'Aylin Demir' }]
-const back: WorkflowEntry[] = [...checked, { state: 'draft', at: ago(0, 2), by: 'Ruth Zellmer', text: 'The order number is missing, and the crane was agreed at 640.00 EUR, not 690.00.' }]
-const refused: WorkflowTransition[] = [{ to: 'checked', label: 'Send again', call: calls.updateCustomer, params: { id: 'cus-404' }, body: { status: 'onHold' } }]
-const ended: WorkflowEntry[] = [...checked, { state: 'rejected', at: ago(0, 1), by: 'Ruth Zellmer', text: 'Paid twice already: see RE-2291.' }]
+const back: WorkflowEntry[] = [...checked, { state: 'draft', at: ago(0, 2), by: 'Ruth Zellmer', text: 'The order number is missing, and we agreed on €643.50 for the crane, not €690.00.' }]
+const refused: WorkflowTransition[] = [{ to: 'checked', label: 'Send again', call: sendInvoice, params: { id: 'RE-2302' }, body: {} }]
+const ended: WorkflowEntry[] = [...checked, { state: 'rejected', at: ago(0, 1), by: 'Ruth Zellmer', text: 'We already paid this one: it is RE-2291 again.' }]
 const rows = [
-  { number: 'RE-2288', current: 'paid' }, { number: 'RE-2291', current: 'checked' }, { number: 'RE-2302', current: 'rejected' },
+  { number: 'RE-2288', current: 'paid' }, { number: 'RE-2291', current: 'checked' }, { number: 'RE-2307', current: 'rejected' },
 ]
 </script>
 
@@ -88,10 +93,10 @@ const rows = [
   </section>
 
   <section>
-    <h2>Somebody else does it, or something is missing</h2>
+    <h2>Waiting for somebody else, and for something that is missing</h2>
     <div class="two">
       <WorkflowStatus label="Status of RE-2291" :states="invoiceStates" current="checked" :history="checked" :transitions="[{ to: 'approved', label: 'Approve', who: 'Ruth Zellmer' }]" />
-      <WorkflowStatus label="Status of RE-2304" :states="invoiceStates" current="draft" :history="checked.slice(0, 1)" :transitions="[{ to: 'checked', label: 'Mark as checked', why: 'The document is still being read.' }]" />
+      <WorkflowStatus label="Status of RE-2304" :states="invoiceStates" current="draft" :history="checked.slice(0, 1)" :transitions="[{ to: 'checked', label: 'Mark as checked', why: 'The document is still being scanned.' }]" />
     </div>
   </section>
 

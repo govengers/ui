@@ -28,7 +28,7 @@ export interface WorkflowTransition {
   who?: string | undefined
   /** Why it is not possible now: "The invoice has no number yet." */
   why?: string | undefined
-  /** It cannot be taken back, or it ends the way: it stands apart, and asks in red. */
+  /** It cannot be taken back, or it ends the way: it stands apart, and always asks, in red, unless it has an `undo`. */
   danger?: boolean | undefined
   /** Asks first: what follows from it, in a sentence. */
   confirm?: string | undefined
@@ -55,6 +55,9 @@ export interface WorkflowEntry {
 
 /** Nobody here can do it now. */
 export const blocked = (transition: WorkflowTransition): boolean => transition.call === undefined || transition.why !== undefined
+
+/** Whether a question comes before it. What cannot be taken back never runs on one press. */
+export const asks = ({ confirm, reason, danger, undo }: WorkflowTransition): boolean => confirm !== undefined || reason !== undefined || (danger === true && undo === undefined)
 
 /** The last entry of the history when it went back to an earlier state: that is said, or it looks like a new record. */
 export function sentBack(states: readonly WorkflowState[], history: readonly WorkflowEntry[] = []): WorkflowEntry | undefined {

@@ -74,6 +74,74 @@ test('accepted but not moved yet: the Button waits for the push and sends nothin
   expect(button('paid').getAttribute('aria-busy')).not.toBe('true')
 })
 
+test('accepted but not moved yet, and the page builds its list anew: nothing goes out twice', async () => {
+  const list = shallowRef([move('open', 'Submit')])
+  const view = mount(WorkflowStatus as Component, () => ({ states, current: 'draft', transitions: list.value }))
+  const call = spyOn(view.pair.value.connection, 'call').mockImplementation((async () => ({})) as never)
+  await settle()
+  const submit = view.root.querySelector<HTMLButtonElement>('[data-transition="open"]')!
+  submit.click()
+  await settle()
+  list.value = [move('open', 'Submit')]
+  await read()
+  submit.click()
+  await settle()
+  expect(call).toHaveBeenCalledTimes(1)
+})
+
+test('what cannot be taken back asks also when the page has written no question', async () => {
+  const { root, button, sent } = await setup({ props: { transitions: [move('cancelled', 'Cancel order', { danger: true })] } })
+  expect(button('cancelled').dataset['action']).toBeUndefined()
+  button('cancelled').click()
+  await settle()
+  expect(sent()).toEqual([])
+  expect(text(root.querySelector('dialog .ui-dialog__title'))).toBe('Cancel order?')
+  button('cancelled', 'dialog').click()
+  await settle()
+  expect(sent()).toHaveLength(1)
+})
+
+test('a few spaces are no reason', async () => {
+  const { root, button, sent } = await setup({ from: 'open' })
+  button('cancelled').click()
+  await settle()
+  const field = root.querySelector('dialog textarea') as HTMLTextAreaElement
+  field.value = '   '
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  button('cancelled', 'dialog').click()
+  await settle()
+  expect(sent()).toEqual([])
+  expect(text(root.querySelector('dialog'))).toContain('Fill this in.')
+})
+
+test('the question is about the record as it is now, and goes when nobody can do it any more', async () => {
+  const pay = (total: string): WorkflowTransition => move('paid', 'Mark as paid', { confirm: `${total} is booked today.`, body: { status: 'paid', total } })
+  const list = shallowRef([pay('740.00')])
+  const view = mount(WorkflowStatus as Component, () => ({ states, current: 'open', transitions: list.value }))
+  const sent: unknown[] = []
+  spyOn(view.pair.value.connection, 'call').mockImplementation((async (_target: unknown, _parameters: unknown, body: unknown) => { sent.push(body) }) as never)
+  await settle()
+  const [dialog, press] = [() => view.root.querySelector('dialog')!, () => view.root.querySelector<HTMLButtonElement>('dialog [data-transition="paid"]')!.click()]
+  view.root.querySelector<HTMLButtonElement>('[data-transition="paid"]')!.click()
+  await settle()
+  list.value = [pay('812.40')]
+  await settle()
+  expect(text(dialog())).toContain('812.40 is booked today.')
+  press() // meant for the old amount
+  await settle()
+  expect(sent).toEqual([])
+  list.value = [{ to: 'paid', label: 'Mark as paid', who: 'Accounting' }]
+  await settle()
+  expect(dialog().hasAttribute('open')).toBe(false)
+  list.value = [pay('812.40')]
+  await read()
+  view.root.querySelector<HTMLButtonElement>('[data-transition="paid"]')!.click()
+  await settle()
+  press()
+  await settle()
+  expect(sent).toEqual([{ status: 'paid', total: '812.40' }])
+})
+
 test('a way out asks first and says why it was done; it then ends the track', async () => {
   const { root, history, button, sent, track } = await setup({ from: 'open' })
   history.value = [{ state: 'draft', at: '2026-12-14T09:00:00Z', by: 'Ruth Zellmer' }, { state: 'open', at: '2026-12-16T09:00:00Z' }]
@@ -128,7 +196,7 @@ test('a refusal stands under the Buttons, or in the question, and everything can
 test('what nobody here can do says who does it, or what is missing', async () => {
   const { root, button, sent } = await setup({ props: { transitions: [{ to: 'open', label: 'Approve', who: 'Accounting' }, move('paid', 'Mark as paid', { why: 'It has no number yet.' })] } })
   expect(button('open').disabled).toBe(true)
-  expect(document.getElementById(button('open').getAttribute('aria-describedby')!)?.textContent).toBe('Waits for Accounting')
+  expect(document.getElementById(button('open').getAttribute('aria-describedby')!)?.textContent).toBe('Waiting for Accounting')
   expect(text(root)).toContain('It has no number yet.')
   expect(root.querySelector('.ui-workflow-status__actions [data-variant="primary"]')).toBeNull()
   button('paid').click()
@@ -147,6 +215,21 @@ test('what can be taken back is offered to be', async () => {
   expect(back).toBe(1)
 })
 
+test('once the record has gone on, the step before is no longer offered to be taken back', async () => {
+  const { undo, button, current } = await setup({ props: { transitions: [move('open', 'Submit', { done: 'SO-1 is submitted', undo: () => { current.value = 'draft' } })] } })
+  button('open').click()
+  await settle()
+  await undo.value?.undo()
+  await settle()
+  expect(undo.value?.redoable.value).toBe('SO-1 is submitted')
+  await undo.value?.redo()
+  await settle()
+  expect([current.value, undo.value?.undoable.value]).toEqual(['open', 'SO-1 is submitted'])
+  current.value = 'paid'
+  await settle()
+  expect(undo.value?.undoable.value).toBeUndefined()
+})
+
 test('taken back, the focus is on the state it has again, not on the Button that stands there now', async () => {
   const back = { run: (): void => undefined }
   const { undo, button, current } = await setup({ props: { transitions: [move('open', 'Submit', { done: 'SO-1 is submitted', undo: () => back.run() }), move('cancelled', 'Cancel order', { danger: true })] } })
@@ -163,7 +246,7 @@ test('sent back it says so and by whom, and what was said has a name', async () 
   const { root, history } = await setup({ props: { transitions: [] } })
   history.value = [{ state: 'draft', at: '2026-12-14T09:00:00Z', by: 'Bo Li' }, { state: 'open', at: '2026-12-15T09:00:00Z' }, { state: 'draft', at: '2026-12-16T09:00:00Z', by: 'Ruth Zellmer', text: 'The number is missing.' }]
   await settle()
-  expect(text(root.querySelector('.ui-workflow-status__said'))).toBe('Sent back by Ruth Zellmer The number is missing.')
+  expect(text(root.querySelector('.ui-workflow-status__said'))).toBe('Sent back by Ruth Zellmer: The number is missing.')
   expect(text(root.querySelector('[aria-current="step"] .ui-steps__text'))).not.toContain('Ruth Zellmer')
   history.value = history.value.slice(0, 1)
   await settle()

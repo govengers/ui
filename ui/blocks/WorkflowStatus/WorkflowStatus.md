@@ -70,9 +70,9 @@ was taken, and the track ends with it.
 | `confirm` | asks first, and says what follows from it |
 | `title`, `keep` | the question of that dialog (else the label with a question mark), and its harmless answer: "Keep the order" |
 | `reason` | `{ label, required? }`: asks why, in the dialog |
-| `danger` | it ends the way or cannot be taken back: a quiet red Button at the far end, a red one in the dialog |
+| `danger` | it ends the way or cannot be taken back: a quiet red Button at the far end, a red one in the dialog. It always asks, also without `confirm`, unless it has an `undo` |
 | `undo`, `done` | takes it back; "SO-10418 is paid", what the offer to undo says |
-| `who` | without a `call`: who does it. The Button is there, disabled, with "Waits for Accounting" beside it |
+| `who` | without a `call`: who does it. The Button is there, disabled, with "Waiting for Accounting" beside it |
 | `why` | why it is not possible now, in a sentence beside the disabled Button |
 
 The first transition that is neither `danger` nor blocked is the primary Button.
@@ -101,10 +101,10 @@ pressed Button stays busy until then (three seconds at most).
 const allowed = computed((): WorkflowTransition[] => order.value.status === 'open'
   ? [
       mayBook.value
-        ? { to: 'paid', label: 'Mark as paid', call: calls.payOrder, params: { id }, confirm: '740.00 EUR are booked as received today.' }
+        ? { to: 'paid', label: 'Mark as paid', call: calls.payOrder, params: { id }, confirm: `${money(order.value.total)} is recorded as received today.` }
         : { to: 'paid', label: 'Mark as paid', who: 'Accounting' },
       { to: 'cancelled', label: 'Cancel order', call: calls.cancelOrder, params: { id }, danger: true, keep: 'Keep the order',
-        confirm: 'The customer gets a mail.', reason: { label: 'Why is it cancelled?', required: true }, body: (reason) => ({ reason }) },
+        confirm: 'The customer gets an email.', reason: { label: 'Why is it being cancelled?', required: true }, body: (reason) => ({ reason }) },
     ]
   : [])
 ```
@@ -136,5 +136,8 @@ polite status says it. In a question the first focus is on the harmless answer o
 - `confirm` or `undo`, not both: what can be taken back needs no question.
 - A state before the current one that is not in the `history` counts as skipped; without a history all of them count as done.
 - Sent back to an earlier state: put why into the `text` of that entry and who into `by`. It stands under the track as "Sent back by
-  Ruth Zellmer" with her words; a `text` on any other state stands there with the name alone.
+  Ruth Zellmer:" with her words; a `text` on any other state stands there with the name alone.
+- A push while the question is open changes the question with it: its words are those of the transition as it is now, a press in the
+  half second after that does nothing, and when the transition is gone or blocked the question closes.
+- What can be taken back is offered only while the record stands where the transition brought it (`over` of [undo](../../undo.md)).
 - The block does not check whether a transition is allowed, the server does. Its refusal stands under the Buttons or in the dialog.

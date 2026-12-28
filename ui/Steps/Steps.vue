@@ -43,7 +43,6 @@ const wrong = computed(() => props.steps.filter(({ state }) => state === 'failed
 const position = computed(() => (at.value < 0 || here.value?.tone ? '' : t('ui.positionOf', { n: at.value + 1, total: props.steps.length })))
 
 function go(step: Step): void {
-  if (!step.open) return
   // The list folds up with the pressed line in it; a page that opens the step takes the focus there.
   if (unfolded.value) void focus()
   unfolded.value = false
@@ -61,7 +60,7 @@ defineExpose({ focus })
   <div ref="root" class="ui-steps" :data-narrow="narrow || undefined" :role="compact ? 'img' : undefined" :aria-label="compact ? [`${label}: ${here?.label}`, position, ...wrong.map((step) => step.label + said(step))].filter(Boolean).join(', ') : undefined">
     <component
       :is="compact ? 'div' : 'button'" v-if="narrow && here" class="ui-steps__brief" :type="compact ? undefined : 'button'" :aria-expanded="compact ? undefined : unfolded"
-      :aria-label="compact ? undefined : [`${label}: ${here.label}${said(here)}`, here.text?.replaceAll('\n', ', '), position].filter(Boolean).join(', ')" @click="unfolded = !compact && !unfolded"
+      :aria-label="compact ? undefined : [`${label}: ${here.label}${said(here)}`, here.text?.replaceAll('\n', ', '), position].filter(Boolean).join(', ')" v-on="compact ? {} : { click: () => (unfolded = !unfolded) }"
     >
       <span class="ui-steps__bars" aria-hidden="true"><span v-for="step in steps" :key="step.key" class="ui-steps__bar" :data-state="step.state" :data-tone="step.tone" /></span>
       <span class="ui-steps__line">
@@ -73,13 +72,13 @@ defineExpose({ focus })
 
     <ul v-if="narrow && !compact && !unfolded && wrong.length > 0" class="ui-steps__wrong">
       <li v-for="step in wrong" :key="step.key">
-        <component :is="step.open ? 'button' : 'span'" :type="step.open ? 'button' : undefined" @click="go(step)"><Icon :name="signs.failed" size="sm" /><span><span class="ui-steps__name">{{ step.label }}</span><span class="ui-visually-hidden">{{ said(step) }}</span>{{ step.text ? ` ${step.text}` : '' }}</span></component>
+        <component :is="step.open ? 'button' : 'span'" :type="step.open ? 'button' : undefined" v-on="step.open ? { click: () => go(step) } : {}"><Icon :name="signs.failed" size="sm" /><span><span class="ui-steps__name">{{ step.label }}</span><span class="ui-visually-hidden">{{ said(step) }}</span>{{ step.text ? ` ${step.text}` : '' }}</span></component>
       </li>
     </ul>
 
     <ol v-if="!narrow || (unfolded && !compact)" class="ui-steps__list" :data-list="narrow || list || undefined" :aria-label="label">
       <li v-for="step in steps" :key="step.key" class="ui-steps__step" :data-state="step.state" :data-tone="step.tone" :aria-current="step.state === 'current' ? 'step' : undefined" :tabindex="step.state === 'current' ? -1 : undefined">
-        <component :is="step.open ? 'button' : 'span'" :type="step.open ? 'button' : undefined" class="ui-steps__target" @click="go(step)">
+        <component :is="step.open ? 'button' : 'span'" :type="step.open ? 'button' : undefined" class="ui-steps__target" v-on="step.open ? { click: () => go(step) } : {}">
           <Icon v-if="narrow || list" :name="signs[step.state]" class="ui-steps__sign" />
           <span v-else class="ui-steps__bar" :data-state="step.state" :data-tone="step.tone" aria-hidden="true" />
           <span class="ui-steps__words">

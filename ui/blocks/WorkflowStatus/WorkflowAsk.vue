@@ -7,8 +7,9 @@ import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
 import Field from '../../Field/Field.vue'
 import Textarea from '../../Textarea/Textarea.vue'
+import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
-import type { WorkflowTransition } from './workflow'
+import { blocked, type WorkflowTransition } from './workflow'
 
 const props = defineProps<{ perform: (transition: WorkflowTransition, reason?: string) => Promise<unknown> }>()
 /** It is gone, and has given the focus back. */
@@ -21,7 +22,10 @@ const shown = shallowRef<WorkflowTransition>()
 const why = ref('')
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   if (!shown.value || !open.value) return // pressed once more while it leaves
-  await props.perform(shown.value, why.value.trim() || undefined)
+  const reason = why.value.trim()
+  // The browser takes a few spaces for a reason.
+  if (shown.value.reason?.required && reason === '') throw Object.assign(new Error('no reason'), { fields: { reason: t('ui.fieldMissing') } })
+  await props.perform(shown.value, reason || undefined)
   open.value = false
 })
 async function ask(transition: WorkflowTransition): Promise<void> {
@@ -37,7 +41,21 @@ function gone(): void {
 }
 /** The record moved on by itself: the question no longer stands. */
 watch(open, (now) => { if (!now) clear() }, { flush: 'post' })
-defineExpose({ ask, stands, close: () => { if (!busy.value) open.value = false } })
+function close(): void {
+  if (!busy.value) open.value = false
+}
+/**
+ * The record was changed while somebody reads the question: it asks about what is so now, or no longer when
+ * nobody can do that any more. What was written stays, and a press meant for the old words does nothing.
+ */
+function refresh(offered: readonly WorkflowTransition[]): void {
+  if (!open.value || busy.value) return
+  const now = offered.find(({ to }) => to === shown.value?.to)
+  if (now && !blocked(now)) shown.value = now
+  else close()
+}
+const steady = useSteady(() => (open.value ? [shown.value?.title, shown.value?.confirm, shown.value?.label].join('\n') : undefined))
+defineExpose({ ask, stands, close, refresh })
 </script>
 
 <template>
@@ -50,7 +68,7 @@ defineExpose({ ask, stands, close: () => { if (!busy.value) open.value = false }
     </template>
     <template #actions="{ close }">
       <Button :disabled="busy" @click="close">{{ shown?.keep ?? t('ui.goBack') }}</Button>
-      <Button type="submit" :variant="shown?.danger ? 'danger' : 'primary'" :loading="busy" :data-action="shown?.call?.name" :data-transition="shown?.to">{{ shown?.label }}</Button>
+      <Button v-bind="steady" type="submit" :variant="shown?.danger ? 'danger' : 'primary'" :loading="busy" :data-action="shown?.call?.name" :data-transition="shown?.to">{{ shown?.label }}</Button>
     </template>
   </Dialog>
 </template>
