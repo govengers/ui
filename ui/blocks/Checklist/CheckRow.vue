@@ -46,8 +46,8 @@ watch(acts, async (now) => {
 
 <style scoped>
 .ui-check { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; align-items: start; gap: var(--ui-space-1) var(--ui-space-3); border-radius: var(--ui-radius-control); }
-/* Sent here by the page one sees it also after a press of the mouse. */
-.ui-check[data-sent]:focus { outline: 2px solid var(--ui-focus); outline-offset: var(--ui-space-1); }
+/* Sent here by the page one sees it also after a press of the mouse. Around the Button, too, which is higher than its line. */
+.ui-check[data-sent]:focus { outline: 2px solid var(--ui-focus); outline-offset: var(--ui-space-2); }
 /* Its words on the line of the others; what it is hit by reaches into the gaps. */
 .ui-check__box { grid-column: 1 / -1; margin-block: calc((1lh - var(--ui-control-h)) / 2); }
 .ui-check__sign { height: 1lh; color: var(--ui-border-strong); }

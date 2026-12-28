@@ -122,7 +122,7 @@ defineExpose({ toFirst })
 </template>
 
 <style scoped>
-.ui-checklist { container-type: inline-size; color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.ui-checklist { container-type: inline-size; color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: break-word; }
 .ui-checklist__all { display: grid; gap: var(--ui-space-3); }
 div.ui-checklist__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-4); margin-block-end: var(--ui-space-1); }
 .ui-checklist__title { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
@@ -130,6 +130,13 @@ div.ui-checklist__head { display: flex; align-items: baseline; justify-content: 
 /* Nearer to its own checks than to the group before it. */
 .ui-checklist__group { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 :not(.ui-checklist__head) + p.ui-checklist__group { margin-block-start: var(--ui-space-3); }
+/* Large text on a phone: the count under the words, which are not broken inside for it. */
+@container (max-width: 17rem) {
+  div.ui-checklist__head { flex-wrap: wrap; }
+  summary.ui-checklist__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
+  summary.ui-checklist__head > .ui-checklist__count { grid-area: 2 / 2; }
+  summary.ui-checklist__head > .ui-checklist__more { grid-area: 1 / 3; }
+}
 .ui-checklist__loading { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 1lh; }
 .ui-checklist__list { display: grid; gap: var(--ui-space-3); margin: 0; padding: 0; list-style: none; }
 
