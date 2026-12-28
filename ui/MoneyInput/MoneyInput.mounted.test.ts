@@ -2,6 +2,7 @@
 import { expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { key, mount, settle } from '../../scripts/test/mount'
+import { fill } from '../agent/act'
 import Field from '../Field/Field.vue'
 import MoneyInput from './MoneyInput.vue'
 
@@ -119,4 +120,26 @@ test('the decimals of the currency, or finer ones', async () => {
 
 test('a phone shows the number pad, or the keyboard with a minus', () => {
   expect([show(), show({ min: 0 }), show({ min: -100 })].map(({ input }) => input.getAttribute('inputmode'))).toEqual(['decimal', 'decimal', 'text'])
+})
+
+test('an assistant fills it like a person: written out, and refused with the same sentence', async () => {
+  const { input, value, done, said } = show({ max: 200000 })
+  expect(await fill(input, '1234.5')).toBeUndefined()
+  expect([value.value, input.value, done]).toEqual([123450, '1,234.50', [123450]])
+  await fill(input, '3000')
+  expect([input.value, said()]).toEqual(['3,000.00', 'At most 2,000.00 EUR.'])
+})
+
+test('a page that does not follow at once takes no text away from somebody who types', async () => {
+  const { root } = mount(defineComponent(() => () => h(MoneyInput as Component, { name: 'paid', modelValue: 100 })))
+  const input = root.querySelector('input')!
+  input.focus()
+  await settle(1)
+  input.value = '12'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(3)
+  expect(input.value).toBe('12')
+  input.blur()
+  await settle(3)
+  expect(input.value).toBe('1.00')
 })

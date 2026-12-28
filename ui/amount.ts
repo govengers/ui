@@ -153,23 +153,32 @@ export function useTypedAmount(options: {
   settle?: ((units: number) => number) | undefined
   element: () => HTMLInputElement | null | undefined
 }): TypedAmount {
-  const { units, digits, locale, take } = options
+  const { digits, locale } = options
+  /** The value of the page, and before it has drawn our last one, that: who asks right after leaving gets the new one. */
+  const units = ref(options.units())
+  function take(next: number | null): void {
+    units.value = next
+    options.take(next)
+    // The page may keep its value.
+    void nextTick(() => (units.value = options.units()))
+  }
   const typed = ref<string | null>(null)
   const inside = ref(false)
-  const text = computed(() => typed.value ?? (units() === null ? '' : formatAmount(units()!, locale(), digits(), inside.value, options.least?.())))
-  const read = computed(() => (typed.value === null ? units() : parseAmount(typed.value, locale(), digits())))
+  const text = computed(() => typed.value ?? (units.value === null ? '' : formatAmount(units.value, locale(), digits(), inside.value, options.least?.())))
+  const read = computed(() => (typed.value === null ? units.value : parseAmount(typed.value, locale(), digits())))
   // From outside: another record, "take the rest". What was typed is over, unless this is our own answer to it.
-  watch(units, (now) => {
+  watch(options.units, (now) => {
+    units.value = now
     if (typed.value !== null && now !== read.value && !(now === null && read.value === undefined)) typed.value = null
   }, { flush: 'sync' })
 
   function commit(): void {
     if (typed.value === null) return
     const value = read.value
-    if (value === undefined) return void (units() !== null && take(null))
+    if (value === undefined) return void (units.value !== null && take(null))
     const settled = value === null ? null : options.settle?.(value) ?? value
     typed.value = null
-    if (settled !== units()) take(settled)
+    if (settled !== units.value) take(settled)
   }
   let fresh = false
   return {
@@ -178,11 +187,11 @@ export function useTypedAmount(options: {
     finer: computed(() => typed.value !== null && typeof read.value === 'number' && parseAmount(typed.value, locale(), digits() + 3) !== read.value * 1000),
     type(next) {
       typed.value = next
-      if (read.value !== undefined && read.value !== units()) take(read.value)
+      if (read.value !== undefined && read.value !== units.value) take(read.value)
     },
     put(next) {
       typed.value = null
-      if (next !== units()) take(next)
+      if (next !== units.value) take(next)
     },
     on: {
       // An amount is replaced far more often than corrected: all of it is selected, a second press sets the cursor.
