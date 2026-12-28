@@ -80,7 +80,10 @@ None of its own: which part of a page listens is the piece's business. The usual
 
 - The box needs `overflow: auto`, `touch-action: pan-x pan-y` (else the browser zooms the whole page) and
   `overscroll-behavior: contain`. Center with `safe center`, or the start of something wide cannot be reached.
-- Its padding is taken off before anything is fitted. A box whose height follows its content needs
+- Its padding is taken off before anything is fitted, and so is its `scroll-padding`, but that only for the fit: room for
+  buttons at the sides, which something larger may take. Never let the padding hang on `beyond`: it changes what is beyond,
+  and the picture jumps to and fro on every frame.
+- A box whose height follows its content needs
   `scrollbar-gutter: stable`, or the scrollbar and the fit chase each other.
 - A pinch goes up to 600%, further than the steps.
 - `on.pointerdown` sets `data-pulling` on the box while a mouse pulls; it is still there in the click that follows, so

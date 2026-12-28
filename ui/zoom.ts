@@ -68,9 +68,11 @@ export function nextStep(scale: number, way: 1 | -1, steps: readonly number[] = 
   return way === 1 ? steps.find((step) => step > scale * 1.02) : [...steps].reverse().find((step) => step < scale / 1.02)
 }
 
-/** `box` is the element that scrolls, its padding stays free; what gets larger in it carries `data-zoomed`. */
+/** `box` is the element that scrolls; its padding stays free, and its `scroll-padding` as long as something is fitted. What gets larger in it carries `data-zoomed`. */
 export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOptions): Zoom {
   const { chosen } = options
+  /** What can be seen at once, and the part of it that a fit may take. */
+  const visible = shallowRef<Size>({ width: 0, height: 0 })
   const room = shallowRef<Size>({ width: 0, height: 0 })
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
   let frame = 0
@@ -79,7 +81,9 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     if (!box.value || box.value.clientWidth === 0) return
     const style = getComputedStyle(box.value)
     const free = (...sides: string[]): number => sides.reduce((sum, side) => sum + (parseFloat(style.getPropertyValue(side)) || 0), 0)
-    room.value = { width: Math.max(1, box.value.clientWidth - free('padding-left', 'padding-right')), height: Math.max(1, box.value.clientHeight - free('padding-top', 'padding-bottom')) }
+    const inside = (width: number, height: number): Size => ({ width: Math.max(1, width), height: Math.max(1, height) })
+    visible.value = inside(box.value.clientWidth - free('padding-left', 'padding-right'), box.value.clientHeight - free('padding-top', 'padding-bottom'))
+    room.value = inside(visible.value.width - free('scroll-padding-left', 'scroll-padding-right'), visible.value.height - free('scroll-padding-top', 'scroll-padding-bottom'))
   }
   watch(box, (now, before) => {
     if (before) observer?.unobserve(before)
@@ -186,7 +190,7 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
 
   return {
     scale, width, height, to, closer,
-    beyond: computed(() => room.value.width > 0 && (width.value > room.value.width + 1 || height.value > room.value.height + 1)),
+    beyond: computed(() => visible.value.width > 0 && (width.value > visible.value.width + 1 || height.value > visible.value.height + 1)),
     larger: computed(() => nextStep(scale.value, 1, options.steps)),
     smaller: computed(() => nextStep(scale.value, -1, options.steps)),
     on: { wheel, pointerdown, touchstart, touchmove, touchend, touchcancel: touchend },

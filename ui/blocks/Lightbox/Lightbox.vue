@@ -103,6 +103,8 @@ const zoom = useZoom(stage, { chosen, size: () => size.value, auto: 'whole', pul
 const percent = computed(() => (item.value && (item.value.width || sizes.value[item.value.id]) ? formatPercent(zoom.scale.value, locale.value) : ''))
 
 // ---- From one to the next ----
+/** A ring round the whole picture is for those who came by keyboard. Safari draws it after a press of the mouse, too. */
+const byKey = ref(false)
 /** The side the next one comes from. */
 const turn = ref<'on' | 'back'>()
 function go(way: 1 | -1): void {
@@ -116,6 +118,7 @@ watch([shown, open], ([now, on], [before, was]) => {
   const from = was ? props.items.findIndex(({ id }) => id === before) : -1
   turn.value = from < 0 ? undefined : at.value > from ? 'on' : 'back'
   if (!was) {
+    byKey.value = document.activeElement?.matches(':focus-visible') ?? false
     const image = tileOf(now)?.image
     if (image && image.naturalWidth > 0) {
       const larger = 4000 / image.naturalWidth
@@ -188,7 +191,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 </script>
 
 <template>
-  <dialog ref="dialog" class="ui-lightbox ui-modal" :aria-label="label" v-bind="modal.bind.value">
+  <dialog ref="dialog" class="ui-lightbox ui-modal" :aria-label="label" v-bind="modal.bind.value" @keydown.tab="byKey = true">
     <template v-if="item">
       <header class="ui-lightbox__bar">
         <p class="ui-lightbox__title"><span class="ui-lightbox__name">{{ item.name }}</span><span v-if="items.length > 1" class="ui-lightbox__position">{{ position }}</span></p>
@@ -208,7 +211,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
       <div class="ui-lightbox__middle">
         <div class="ui-lightbox__view">
           <div
-            ref="stage" class="ui-lightbox__stage" :data-beyond="(isPicture && zoom.beyond.value) || undefined" :data-turn="flying ? undefined : turn" :tabindex="isPicture ? 0 : -1" autofocus role="region" :aria-label="item.name"
+            ref="stage" class="ui-lightbox__stage" :data-beyond="(isPicture && zoom.beyond.value) || undefined" :data-turn="flying ? undefined : turn" :data-ring="byKey || undefined" :tabindex="isPicture ? 0 : -1" autofocus role="region" :aria-label="item.name"
             v-on="isPicture ? zoom.on : {}" @pointerdown="press" @pointerup.capture="release" @dblclick="twice"
           >
             <div v-if="isPicture && state === 'failed'" :key="`failed:${item.id}`" class="ui-lightbox__face">
@@ -259,18 +262,20 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 
 .ui-lightbox__middle { flex: 1; min-block-size: 0; display: flex; }
 .ui-lightbox__view { position: relative; flex: 1; min-inline-size: 0; }
-.ui-lightbox__stage { position: absolute; inset: 0; display: grid; align-items: safe center; justify-items: safe center; padding: var(--ui-space-2) var(--ui-space-16); overflow: auto; overscroll-behavior: contain; touch-action: none; }
-.ui-lightbox__stage[data-beyond] { padding: 0; cursor: grab; touch-action: pan-x pan-y; }
+/* A fitted picture leaves the steps at its sides free; a larger one takes it all. As a padding that came and went it jumped to and fro. */
+.ui-lightbox__stage { position: absolute; inset: 0; display: grid; align-items: safe center; justify-items: safe center; scroll-padding: var(--ui-space-2) var(--ui-space-16); overflow: auto; overscroll-behavior: contain; touch-action: none; }
+.ui-lightbox__stage[data-beyond] { cursor: grab; touch-action: pan-x pan-y; }
 .ui-lightbox__stage[data-pulling] { cursor: grabbing; }
 .ui-lightbox__stage[data-flying] { overflow: visible; }
-.ui-lightbox__stage:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-lightbox__stage:focus-visible { outline: none; }
+.ui-lightbox__stage[data-ring]:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-lightbox__picture { position: relative; display: block; flex: none; }
 .ui-lightbox__picture:not([data-swiping]) { transition: translate var(--ui-duration-move) var(--ui-ease-out); }
 .ui-lightbox__picture > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .ui-lightbox__picture > .ui-lightbox__placeholder { object-fit: cover; }
 .ui-lightbox__wait { position: absolute; inset: 0; display: grid; place-content: center; animation: ui-lightbox-in var(--ui-duration) var(--ui-loading-delay) both; }
 .ui-lightbox__own { inline-size: 100%; block-size: 100%; }
-.ui-lightbox__stage:has(> .ui-lightbox__own) { padding-block: 0; touch-action: auto; }
+.ui-lightbox__stage:has(> .ui-lightbox__own) { padding-inline: var(--ui-space-16); touch-action: auto; }
 /* The next one comes from its side; the first one out of its tile. */
 .ui-lightbox__stage[data-turn] > * { animation: ui-lightbox-turn var(--ui-duration) var(--ui-ease-out); }
 .ui-lightbox__stage[data-turn="back"] { --_side: -1; }
@@ -300,7 +305,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
   .ui-lightbox__tools { grid-column: 2; }
   .ui-lightbox__title { flex-direction: column; gap: 0; }
   .ui-lightbox__middle { flex-direction: column; }
-  .ui-lightbox__stage, .ui-lightbox__stage:has(> .ui-lightbox__own) { padding: 0; }
+  .ui-lightbox__stage, .ui-lightbox__stage:has(> .ui-lightbox__own) { padding: 0; scroll-padding: 0; }
   .ui-lightbox__aside { inline-size: auto; max-block-size: 45%; border-inline-start: 0; border-block-start: 1px solid var(--ui-border); }
 }
 </style>

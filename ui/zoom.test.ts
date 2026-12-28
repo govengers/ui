@@ -72,3 +72,30 @@ test('two taps go close and back; it stops a little past the last step', async (
   await zoom.to(40)
   expect(chosen.value).toBe(6)
 })
+
+test('a fit leaves the scroll-padding free, something larger may take it before it is beyond the box', async () => {
+  const width = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!, height = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => page.width + 120 })
+  Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get: () => page.height * 2 })
+  const real = globalThis.getComputedStyle
+  globalThis.getComputedStyle = (() => ({ getPropertyValue: (name: string) => (/scroll-padding-(left|right)/.test(name) ? '70px' : '0px') })) as never
+  try {
+    let zoom!: Zoom
+    const chosen = ref<Scale>('width')
+    view = mount(defineComponent(() => {
+      const box = ref<HTMLElement | null>(null)
+      zoom = useZoom(box, { chosen, size: () => page })
+      return () => h('div', { ref: box })
+    }))
+    await settle(1)
+    expect(zoom.width.value).toBeCloseTo(page.width - 20)
+    await zoom.to(1.1)
+    expect(zoom.beyond.value).toBe(false)
+    await zoom.to((page.width + 130) / page.width)
+    expect(zoom.beyond.value).toBe(true)
+  } finally {
+    globalThis.getComputedStyle = real
+    Object.defineProperty(Element.prototype, 'clientWidth', width)
+    Object.defineProperty(Element.prototype, 'clientHeight', height)
+  }
+})
