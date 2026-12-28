@@ -109,6 +109,16 @@
   --ui-shadow-lg: 0 16px 44px rgb(44 26 36 / 0.28);
   --ui-card-shadow: 0 3px 0 var(--ui-border);
 
+  /* What is chosen wears a leaf, a tab as much as an area: a plate, no line. */
+  --ui-tab-line: 0px;
+  --ui-tab-rule: 0px;
+  --ui-tab-ground: var(--ui-accent-soft);
+  --ui-on-tab: var(--ui-on-accent-soft);
+  --ui-on-tab-count: var(--ui-on-accent-soft);
+  --ui-tab-radius: var(--ui-radius-pill);
+  --ui-tab-reach: var(--ui-tab-p);
+  --ui-tab-hang: 0;
+
   /* Rows have room and no lines but one between two of them. */
   --ui-table-radius: var(--ui-radius-card);
   --ui-table-inset: var(--ui-space-6);
