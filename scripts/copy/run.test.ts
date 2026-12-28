@@ -64,13 +64,27 @@ describe('copy', () => {
   })
 
   test('start beside work that is there: files stay, the new ones lie beside them', async () => {
-    const { copy, read } = project({ 'package.json': '{ "name": "mine", "dependencies": { "vue": "3.0.0" } }', 'index.html': '<p>mine</p>', 'AGENTS.md': '# Mine\n' })
+    const { root, copy, read } = project({ 'package.json': '{ "name": "mine", "dependencies": { "vue": "3.0.0" } }', 'index.html': '<p>mine</p>', 'AGENTS.md': '# Mine\n' })
     const { said } = await copy('start', 'slate')
     expect(read('index.html')).toBe('<p>mine</p>')
     expect(read('index.html.new')).toContain('/src/main.ts')
     expect(said).toContain('index.html.new')
     expect(JSON.parse(read('package.json'))).toMatchObject({ name: 'mine', dependencies: { vue: '3.0.0', 'vue-router': expect.any(String) }, scripts: { dev: 'vite' } })
     expect(read('AGENTS.md')).toMatch(/^# Mine\n\n## Interface \(govengers\/ui\)\n/)
+    // Somebody began to merge in it: a second start leaves that.
+    writeFileSync(join(root, 'index.html.new'), 'half merged')
+    await copy('start', 'slate')
+    expect(read('index.html.new')).toBe('half merged')
+  })
+
+  test('tokens the project wrote itself, without any record: what a piece adds to them makes them no copy that --update may replace', async () => {
+    const { root, copy, read } = project({ 'package.json': '{}' })
+    mkdirSync(join(root, 'src/ui'), { recursive: true })
+    writeFileSync(join(root, 'src/ui/tokens.css'), ':root { --ui-accent: hotpink; }\n')
+    await copy('Badge')
+    expect(read('src/ui/tokens.css')).toContain('--ui-space-1')
+    await copy('Badge', '--update')
+    expect(read('src/ui/tokens.css')).toContain('hotpink')
   })
 
   test('a piece brings what it needs, stamped, and says what to install and to read', async () => {

@@ -59,13 +59,13 @@ export interface IndexRow { name: string; tier: string; commit: string; words: s
 const tableHead = '| Name | Tier | Commit | Words for it |\n|------|------|--------|--------------|\n'
 const indexHead = `# What is in here\n\nCopied from govengers/ui and this project's own since then. A piece you write yourself gets a line too.\n\n${tableHead}`
 
-/** `src/ui/INDEX.md` with these pieces, sorted by tier and name; a line somebody wrote stays, and so does all around the table. */
+/** `src/ui/INDEX.md` with these pieces, sorted by tier and name; a line somebody wrote stays, and so does what stands around the table. */
 export function withIndex(project: string, rows: readonly IndexRow[]): string {
-  const table = /^(\| Name \|.*\n\|[- |]+\|\n)((?:\|.*(?:\n|$))*)/m.exec(project)
-  const lines = new Map([...(table?.[2] ?? '').matchAll(/^\| ([^|]+?) \|.*$/gm)].map(([line, name]) => [name!.replace(/`/g, ''), line]))
+  const table = /^\| Name \|.*\n\|[- |:]+\|(?:\n|$)((?:\|.*(?:\n|$))*)/m.exec(project)
+  const before = table ? project.slice(0, table.index + table[0].length - table[1]!.length) : project.trim() === '' ? indexHead : `${project.trimEnd()}\n\n${tableHead}`
+  const after = table ? project.slice(table.index + table[0].length) : ''
+  const lines = new Map([...(table?.[1] ?? '').matchAll(/^\| ([^|]+?) \|.*$/gm)].map(([line, name]) => [name!.replace(/`/g, ''), line]))
   for (const { name, tier, commit, words } of rows) lines.set(name, `| ${name} | ${tier} | ${commit} | ${words} |`)
   const tierOf = (line: string): string => line.split('|')[2]!.trim()
-  const above = table ? project.slice(0, table.index) + table[1] : project.trim() === '' ? indexHead : `${project.trimEnd()}\n\n${tableHead}`
-  const under = table ? project.slice(table.index + table[0].length) : ''
-  return `${above}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n${under}`
+  return `${before}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n${after}`
 }

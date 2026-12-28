@@ -64,4 +64,15 @@ describe('index', () => {
     expect(next.match(/\| Sales \|/g)).toHaveLength(1)
     expect(withIndex(next, [row])).toBe(next)
   })
+  test('what somebody wrote around the table stays, and a file without one gets it at its end', () => {
+    const mine = '# Our pieces\n\nAsk Ada first.\n'
+    const first = withIndex(mine, [row])
+    expect(first).toStartWith(mine)
+    expect(first).toEndWith('| Button | primitive | abc | submit |\n')
+    const more = `${first}\n## Not here\n\n| Piece | Why |\n|---|---|\n| Carousel | nobody turns it |\n`
+    const next = withIndex(more, [{ ...row, name: 'Badge' }])
+    expect(next).toStartWith(mine)
+    expect(next).toEndWith('| Button | primitive | abc | submit |\n\n## Not here\n\n| Piece | Why |\n|---|---|\n| Carousel | nobody turns it |\n')
+    expect(next.match(/^\| Name \|/gm)).toHaveLength(1)
+  })
 })
