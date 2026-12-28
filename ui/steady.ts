@@ -1,0 +1,30 @@
+// steady: a press counts for what stood there when the person decided to press. Where one action takes
+// the place of another ("Submit" becomes "Mark as paid"), the second half of a double click, a held key
+// or a quick second press would run the next one, which nobody has read yet.
+import { watch } from 'vue'
+
+/** Nobody has read a new label and decided within this time, in ms. */
+export const unread = 500
+
+/**
+ * For the box around the actions: `v-bind="steady"`. `what` names what stands there, for example the
+ * labels; for a moment after it changed, presses in the box do nothing. Neither does the second click
+ * of a double click, nor a key that is held.
+ */
+export function useSteady(what: () => unknown): { onClickCapture: (event: MouseEvent) => void; onKeydownCapture: (event: KeyboardEvent) => void } {
+  let changed = -Infinity
+  watch(what, () => { changed = performance.now() }, { flush: 'post' })
+  function swallow(event: Event): void {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  return {
+    onClickCapture: (event) => {
+      if (event.detail > 1 || performance.now() - changed < unread) swallow(event)
+    },
+    onKeydownCapture: (event) => {
+      // A held Enter in a text of several lines writes; on a button it presses again and again.
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ') && event.target instanceof HTMLButtonElement) swallow(event)
+    },
+  }
+}
