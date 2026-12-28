@@ -57,7 +57,7 @@ Do not load:
 | `actions` | `readonly PageAction[]` | `[]` | see below |
 | `facts` | `readonly Fact[]` | `[]` | `{ label, value?, to? }`, three to six; without a value a bar while `loading`, else a dash |
 | `sticky` | `boolean` | on with `back` or `trail` | the bar with title and actions that stays; needs a `Page` around it |
-| `loading` | `boolean` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107) |
+| `loading` | `boolean \| 'facts'` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107). `'facts'`: the page has a name of its own, only the values in `facts` are on their way |
 
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
 (one at most: at the end of the row, the last to fold), `loading` and `folded` (always in the menu). The

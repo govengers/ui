@@ -70,6 +70,14 @@ test('a fact holds its place with a bar while it loads, and says so when there i
   expect(facts()).toEqual([['Delivery', '–', false]])
 })
 
+test('a page with a name of its own keeps it while its facts load', async () => {
+  view = mount(PageHeader as Component, () => ({ title: 'Orders', loading: 'facts', facts: [{ label: 'Open' }] }))
+  await settle(1)
+  expect(view.root.querySelector('h1')?.textContent?.trim()).toBe('Orders')
+  expect(view.root.querySelector('dd .ui-skeleton')).not.toBeNull()
+  expect(view.root.querySelector('header')?.getAttribute('aria-busy')).toBe('true')
+})
+
 test('the way up is a link with the name of that page; a trail shows every level above', async () => {
   const up = () => [...view!.root.querySelectorAll('.ui-page-header__up a')].map(link => [link.textContent?.trim(), link.getAttribute('href')])
   view = mount(PageHeader as Component, () => ({ title: 'Order', back: '/orders' }))
