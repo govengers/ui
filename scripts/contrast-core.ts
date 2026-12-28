@@ -33,7 +33,7 @@ export const pairs: Pair[] = [
   ...text('--ui-ink-2', '--ui-surface', '--ui-bg', '--ui-surface-2', '--ui-raised'),
   ...text('--ui-muted', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-card-ground', '--ui-selected'),
   ...text('--ui-placeholder', '--ui-surface', '--ui-raised'),
-  ...text('--ui-surface', '--ui-ink'),
+  ...text('--ui-surface', '--ui-ink', '--ui-muted'),
 
   // Raised is a step of its own in the dark, a hovered row shows on it, a chosen one is quiet but there.
   { fg: '--ui-raised', bg: '--ui-surface', min: 1.07, scheme: 'dark' },

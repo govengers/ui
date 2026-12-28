@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import SwipeRow from './SwipeRow.vue'
+import Avatar from '../Avatar/Avatar.vue'
+import Button from '../Button/Button.vue'
+import EmptyState from '../EmptyState/EmptyState.vue'
+
+// A small theatre, two hours before the doors open: what waits for the stage manager.
+interface Note { id: string; from: string; text: string; time: string }
+const notes: Note[] = [
+  { id: 'light', from: 'Ilse Marwede', text: 'Lamp 14 is out. I can change it before the doors open if I get the ladder.', time: '17:42' },
+  { id: 'props', from: 'Joon Pak', text: 'The letter for act two is missing from the prop table.', time: '17:31' },
+  { id: 'cast', from: 'Nadia Orlov', text: 'My train is late, I am at the theatre at 18:20 and need ten minutes for the wig.', time: '17:18' },
+  { id: 'house', from: 'Front of house', text: 'A school class of 28 comes tonight, rows 6 and 7. They have to leave at 21:45.', time: '16:55' },
+  { id: 'sound', from: 'Ruben Castel', text: 'Microphone 3 has a new battery and a new cable.', time: '16:40' },
+]
+const state = ref<Record<string, 'done' | 'later'>>({})
+const waiting = computed(() => notes.filter(({ id }) => !state.value[id]))
+const count = (what: 'done' | 'later') => Object.values(state.value).filter((now) => now === what).length
+const set = (id: string, now: 'done' | 'later') => (state.value = { ...state.value, [id]: now })
+
+// One way only, and the answer of a server that is waited for.
+const parcels = ref([
+  { what: 'Two bolts of black velvet', from: 'By courier at 14:10, 2 parcels' },
+  { what: 'Gel sheets, amber', from: 'By post at 11:35, 1 parcel' },
+  { what: 'Fog fluid, 5 l', from: 'By courier at 14:10, 1 canister' },
+])
+const refused = ref('')
+const pause = () => new Promise((done) => setTimeout(done, 700))
+async function book(parcel: string) {
+  refused.value = ''
+  await pause()
+  if (parcel.startsWith('Fog')) return void (refused.value = 'Fog fluid is signed for by the fire officer, not here.')
+  parcels.value = parcels.value.filter(({ what }) => what !== parcel)
+}
+
+const requests = ref([
+  { id: 'a', who: 'Ilse Marwede', what: 'Overtime on Friday, 3 h' },
+  { id: 'b', who: 'Joon Pak', what: 'A day off, Mon 18.01.' },
+])
+const answered = (id: string) => (requests.value = requests.value.filter((request) => request.id !== id))
+
+// What a finger sees, held still.
+const still = ref<HTMLElement | null>(null)
+onMounted(() => {
+  const [half, far, back] = still.value!.querySelectorAll<HTMLElement>('.ui-swipe-row')
+  for (const [row, side, isFar, x] of [[half, 'right', false, '4.5rem'], [far, 'right', true, '9rem'], [back, 'left', true, '-9rem']] as const) {
+    Object.assign(row!.dataset, { side, far: String(isFar) })
+    row!.querySelector<HTMLElement>('.ui-swipe-row__face')!.style.translate = `${x} 0`
+  }
+})
+</script>
+
+<template>
+  <section>
+    <h2>Two hours before the doors open</h2>
+    <div class="list">
+      <TransitionGroup v-if="waiting.length > 0" tag="ul" name="ui-list" class="rows" aria-label="Waits for you" @before-leave="($event as HTMLElement).inert = true">
+        <SwipeRow
+          v-for="note in waiting" :key="note.id" :label="note.from"
+          :right="{ label: 'Done', icon: 'check', run: () => set(note.id, 'done') }" :left="{ label: 'Later', icon: 'clock', run: () => set(note.id, 'later') }"
+        >
+          <div class="note"><Avatar :name="note.from" /><div><strong>{{ note.from }}</strong><p>{{ note.text }}</p></div></div>
+          <template #end><time>{{ note.time }}</time></template>
+        </SwipeRow>
+      </TransitionGroup>
+      <EmptyState v-else kind="all-clear" title="Nothing waits for you" description="The doors open at 19:00." />
+      <p v-if="waiting.length < notes.length" class="after">{{ count('done') }} done, {{ count('later') }} for later <Button size="sm" variant="ghost" @click="state = {}">Bring them back</Button></p>
+    </div>
+  </section>
+  <section>
+    <h2>Under a finger: not yet, far enough, the other way</h2>
+    <ul ref="still" class="rows list" inert>
+      <SwipeRow v-for="{ id, from, text, time } in notes.slice(1, 4)" :key="id" :label="from" :right="{ label: 'Done', icon: 'check', run: () => undefined }" :left="{ label: 'Later', icon: 'clock', run: () => undefined }">
+        <div class="note"><Avatar :name="from" /><div><strong>{{ from }}</strong><p>{{ text }}</p></div></div>
+        <template #end><time>{{ time }}</time></template>
+      </SwipeRow>
+    </ul>
+  </section>
+  <section>
+    <h2>One action, and a server that may say no</h2>
+    <div class="list">
+      <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Parcels at the stage door" @before-leave="($event as HTMLElement).inert = true">
+        <SwipeRow v-for="{ what, from } in parcels" :key="what" :label="what" :right="{ label: 'Received', icon: 'package', run: () => book(what) }"><strong>{{ what }}</strong><p>{{ from }}</p></SwipeRow>
+      </TransitionGroup>
+      <p v-if="refused" class="after" role="status">{{ refused }}</p>
+    </div>
+  </section>
+  <section>
+    <h2>Yes or no, and no is red</h2>
+    <div class="list">
+      <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Requests" @before-leave="($event as HTMLElement).inert = true">
+        <SwipeRow
+          v-for="{ id, who, what } in requests" :key="id" :label="who"
+          :right="{ label: 'Approve', icon: 'check', run: () => answered(id) }" :left="{ label: 'Decline', icon: 'x', tone: 'danger', run: () => answered(id) }"
+        ><strong>{{ who }}</strong><p>{{ what }}</p></SwipeRow>
+      </TransitionGroup>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.list { max-width: 40rem; }
+.rows { position: relative; margin: 0; padding: 0; background: var(--ui-card-ground); border: var(--ui-border-width) solid var(--ui-card-line); border-radius: var(--ui-radius-card); overflow: clip; }
+.rows > * + * { border-block-start: var(--ui-border-width) solid var(--ui-border); }
+.note { display: flex; gap: var(--ui-space-3); }
+.note > div { min-width: 0; }
+.rows strong { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
+.rows p { color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
+.rows time { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.after { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+</style>

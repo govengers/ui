@@ -1,0 +1,106 @@
+---
+name: SwipeRow
+tier: primitive
+group: Lists
+line: A row pulled aside to finish it or keep it for later, also by Button
+intent: [swipe to archive, swipe actions, swipe left, swipe right, inbox zero, triage, snooze, dismiss a notification]
+uses: [Button, focus, Icon, swipe]
+livewire: false
+status: ready
+laws: [fittss-law, jakobs-law, doherty-threshold]
+---
+
+# SwipeRow
+
+A row of a list that waits for one of two answers. A finger pulls it to the right to be done with it and to
+the left to keep it for later; the ground behind it says which, and takes on its colour once letting go is
+enough. Under a mouse and for the keys the same two are Buttons at the end of the row, on a phone they lie behind "...".
+
+## When to use it
+
+- What people work off one by one on a phone: notifications, messages that wait, approvals, small tasks.
+- The two actions are the same on every row, and one press or one undo takes them back.
+
+## Use something else when
+
+- More than two actions, or different ones from row to row: a [Menu](../Menu/Menu.md) at the end of the row.
+- One question with its values and consequences: [DecisionCard](../blocks/DecisionCard/DecisionCard.md).
+- Many rows at once: [Table](../Table/Table.md) with a selection.
+- Something that is pushed off the page, not out of a list: [swipe](../swipe.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `SwipeRow.vue` | to use it: skim; to change it: read | behaviour and look |
+| [`swipe`](../swipe.md) | only when changing the pull | when it counts, how far is far enough |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `SwipeRow.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `label` | `string` | required | what the row is about, "Seun Adeyi": it names the group of its actions |
+| `right` | `SwipeAction` | - | pulled to the right: done with it, yes |
+| `left` | `SwipeAction` | - | pulled to the left: later, no |
+
+`SwipeAction` is `{ label, icon, run, tone?, action? }`: one word, an icon name, what happens, `primary` (default on the
+right), `neutral` (default on the left) or `danger`, and the livewire call name.
+
+```vue
+<TransitionGroup tag="ul" name="ui-list" class="rows" @before-leave="$event.inert = true">
+  <SwipeRow
+    v-for="item in waiting" :key="item.id" :label="item.from"
+    :right="{ label: t('done'), icon: 'check', action: 'finishItem', run: () => finish(item) }"
+    :left="{ label: t('later'), icon: 'clock', action: 'snoozeItem', run: () => snooze(item) }"
+  >
+    <RouterLink :to="`/c/${item.id}`">{{ item.from }}</RouterLink>
+    <template #end><time>{{ time(item.at) }}</time></template>
+  </SwipeRow>
+</TransitionGroup>
+```
+
+## Events
+
+None: `run` is a function, so that the row knows when it was answered.
+
+## Slots
+
+| Slot | Content |
+|------|---------|
+| `default` | the row. A link in it is not followed by a pull |
+| `end` | a time or a count; under a mouse the Buttons take its place |
+
+`--ui-swipe-row-ground` (`--ui-surface`) is the ground of the row while it is aside; at rest it has none.
+
+## Keys
+
+Tab reaches both Buttons; on a phone with a keyboard or a screen reader the row moves aside for them. Escape puts it back.
+After either the focus goes to the same Button of the next row.
+
+## Motion
+
+It goes with the finger, leaves on from where it was let go (`--ui-duration-move`), and the rows below close up when the list is
+a `TransitionGroup` named `ui-list`. With reduced motion it is out at once
+and the list closes up without sliding. A Button only takes the row away: no ground, no slide. While a server is asked, a ring
+turns in place of the sign once that takes longer than `--ui-loading-delay`.
+
+## Agent
+
+Every action is a Button with its `data-action`, also while it is out of sight.
+
+## Gotchas
+
+- `run` takes the item out of the list at once (`useUndo().change`, or an optimistic call), so that nothing waits for
+  the server. A row still in the list when `run` is answered, or refused, comes back; say why beside it or in a Toast.
+- The second half of a double click does nothing: the next row has come up under the pointer by then.
+- The root is an `li`: put it into a `ul` with `position: relative`.
+- No red for what an Undo takes back, and no swipe for what cannot be taken back at all.
+- It pulls sideways, so not inside something that scrolls sideways itself.
