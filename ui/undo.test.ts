@@ -270,6 +270,28 @@ describe('a press means what stood there when it was pressed', () => {
     expect(calls.slice(-2)).toEqual(['archive R-2', 'restore R-2'])
     expect(history.undoable.value).toBe('R-1 archived')
   })
+  test('taken back, done again and taken back at once, and the first of them gets no answer: the last one says where it stands', async () => {
+    const { history, archived, archive, restore } = app()
+    let tries = 0
+    await history.change({ text: 'R-1 archived', do: () => archive('R-1'), undo: (id) => (tries++ === 0 ? Promise.reject(new NetworkError('gone')) : restore(id)) })
+    await Promise.all([history.undo(), history.redo(), history.undo()])
+    expect([archived.value, history.undoable.value, history.redoable.value]).toEqual([[], undefined, 'R-1 archived'])
+    toasts.find(({ action }) => action?.label === 'Redo')!.action!.run()
+    await settle(2)
+    expect([archived.value, history.undoable.value]).toEqual([['R-1'], 'R-1 archived'])
+  })
+  test('forgotten while many go back: the rest of them stays, nothing goes on in the name of the next one who signs in', async () => {
+    const { history } = app()
+    const back: string[] = []
+    let answer!: () => void
+    await history.change({ text: '3 archived', ...together(['A', 'B', 'C'], (id) => id, (id) => { back.push(id); return new Promise<void>((resolve) => { answer = resolve }) }) })
+    void history.undo()
+    await settle(1)
+    history.clear()
+    answer()
+    await settle(2)
+    expect(back).toEqual(['C'])
+  })
   test('under a dialog never what goes on behind it, however often it is pressed', async () => {
     const { history, calls, put, open, view, press, archived } = app()
     const { went, answer } = slow(history, calls)

@@ -75,7 +75,7 @@ const archiveAll = (receipts: Receipt[]) => change({
 
 `change` answers true when it went through: what follows (opening the next one) comes after it, not inside `do`:
 `if (await archive(receipt)) openNext()`.
-`together(items, act, takeBack)` makes one step of many calls: all happen or none. When one is refused, the others are taken
+`together(items, act, takeBack)` makes one step of many calls: all happen or none, and after `clear()` no further call goes out. When one is refused, the others are taken
 back. When that fails as well, the toast says "Only 3 of 6 done" with the reason, its Undo takes those three back, and `change`
 answers false, or rejects with `onFailure: 'throw'`; what stands is in the history either way. Taken back it is over: Redo would do
 all six. On the way back one that is refused does not hold up the others: "Only 5 of 6 undone".

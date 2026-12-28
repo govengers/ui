@@ -20,9 +20,9 @@ export interface Change<T> {
   /** What it says when it was refused: "6 receipts could not be archived". Without it: Not done: “6 receipts archived”. The reason stands below. */
   failed?: string | undefined
   /** Does it; also again after it was taken back, so it must not lead anywhere or close anything. */
-  do: () => T
-  /** Takes it back, with what `do` answered: the ids it created, the rows as they were. */
-  undo: (result: Awaited<T>) => unknown
+  do: (forgotten: AbortSignal) => T
+  /** Takes it back, with what `do` answered: the ids it created, the rows as they were. `forgotten` is aborted by `clear()`: one of several calls asks it before the next. */
+  undo: (result: Awaited<T>, forgotten: AbortSignal) => unknown
   /** True once it can no longer be taken back, because what it changed has moved on: the confirmed order was paid. Then its offer goes, and the keys pass over it. */
   over?: (() => boolean) | undefined
   /** When `do` fails: `toast` (default) says what was not done and why, and offers another try; `throw` hands it to the caller, as inside `useSubmit`. */
@@ -86,7 +86,7 @@ export function provideUndo(): Undo {
   /** The number of the newest change that went through. */
   let newest = 0
   /** Another one with every `clear()`: what began before it belongs to a history that is forgotten. */
-  let age = {}
+  let age = new AbortController()
   let gone = false
 
   /** What went through, with the way back: one toast at a time, or an offer that was overtaken would take back something else than it says. */
@@ -130,6 +130,7 @@ export function provideUndo(): Undo {
     // The row that was archived takes the pressed button with it.
     const back = rememberFocus()
     const began = age
+    const { signal } = began
     let result!: Awaited<T>
     const number = ++turns
     const step: Step = shallowReactive({
@@ -146,7 +147,7 @@ export function provideUndo(): Undo {
       async forward() {
         let partly: Partly | undefined
         try {
-          result = await attempt(wanted.do)
+          result = await attempt(() => wanted.do(signal))
         } catch (failure) {
           if (!(failure instanceof Partly)) throw failure
           partly = failure
@@ -157,7 +158,7 @@ export function provideUndo(): Undo {
         return partly
       },
       async back() {
-        await attempt(() => wanted.undo(result))
+        await attempt(() => wanted.undo(result, signal))
         // Nothing of what followed from it is so any more: "2 orders are late now".
         step.text = wanted.text
       },
@@ -224,7 +225,8 @@ export function provideUndo(): Undo {
       const message = failure instanceof Partly ? t('ui.undoPartly', { n: failure.all - failure.left.length, all: failure.all, change }) : t(to === 'done' ? 'ui.redoFailed' : 'ui.undoFailed', { change })
       // The server said no and would say it again; the steps before this one are still good.
       if (!isTemporary(reason)) drop(steps, step)
-      else if (step.side === to) Object.assign(step, { side: step.at, turn: before })
+      // Unless it was pressed again meanwhile: then that press says where it goes.
+      else if (step.turn === turn) Object.assign(step, { side: step.at, turn: before })
       return sayFailed(step, message, errorText(reason, t), began === age && isTemporary(reason) ? press('ui.retry', () => send(step, to)) : undefined)
     }
     if (began !== age) return
@@ -253,7 +255,8 @@ export function provideUndo(): Undo {
   const redo = (): Promise<void> => send(last('undone'), 'done')
 
   function clear(): void {
-    age = {}
+    age.abort()
+    age = new AbortController()
     steps.length = 0
     // One that never answers holds nobody up any more.
     queue = Promise.resolve()
@@ -312,15 +315,17 @@ class Partly extends Error {
  * toast says how many stand, and its Undo takes those back. The way back goes in the opposite order. One that
  * is refused there does not hold up the others; without an answer it stops, and the next try goes on there.
  */
-export function together<Item, T>(items: readonly Item[], act: (item: Item) => T, takeBack: (item: Item, result: Awaited<T>) => unknown): { do: () => Promise<Done<Item, T>[]>; undo: (done: Done<Item, T>[]) => Promise<void> } {
+export function together<Item, T>(items: readonly Item[], act: (item: Item) => T, takeBack: (item: Item, result: Awaited<T>) => unknown): { do: (forgotten?: AbortSignal) => Promise<Done<Item, T>[]>; undo: (done: Done<Item, T>[], forgotten?: AbortSignal) => Promise<void> } {
   // Those of now: the list they come from, often what is ticked, holds others when it is done again.
   const these = [...items]
   /** So many stood after the last `do`. */
   let stood = these.length
   return {
-    undo: async (done) => {
+    undo: async (done, forgotten) => {
       const failures: unknown[] = []
       for (const one of [...done].reverse()) {
+        // Somebody else may be signed in by now: nothing goes back in their name.
+        if (forgotten?.aborted) break
         try {
           await takeBack(one.item, one.result)
           drop(done, one)
@@ -332,7 +337,7 @@ export function together<Item, T>(items: readonly Item[], act: (item: Item) => T
       // Of all that were to go back, also those of an earlier try.
       if (failures.length > 0) throw done.length < stood ? new Partly(failures[0], done, stood) : failures[0]
     },
-    do: async () => {
+    do: async (forgotten) => {
       const answers = await Promise.allSettled(these.map(async (item) => ({ item, result: await act(item) })))
       const done = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []))
       const refused = answers.find((answer) => answer.status === 'rejected')
@@ -341,7 +346,8 @@ export function together<Item, T>(items: readonly Item[], act: (item: Item) => T
       // Every one of them, also after one that does not go back.
       const left: Done<Item, T>[] = []
       for (const one of [...done].reverse()) {
-        try { await takeBack(one.item, one.result) } catch { left.unshift(one) }
+        if (forgotten?.aborted) left.unshift(one)
+        else try { await takeBack(one.item, one.result) } catch { left.unshift(one) }
       }
       stood = left.length
       throw left.length > 0 ? new Partly(refused.reason, left, these.length) : refused.reason
