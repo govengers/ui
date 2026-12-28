@@ -105,7 +105,7 @@ describe('what is moved is seen going', () => {
   test('what the person took back slides, what somebody else changed is just there', async () => {
     for (const [name, value] of [['--ui-duration', '200ms'], ['--ui-motion', '1']]) document.documentElement.style.setProperty(name!, value!)
     const { props } = show()
-    // A move of the test before may still be on its way.
+    // An act of a test before, in this file or another, may still count: for 10 s at most (changed.ts).
     while (isOwn()) await settle(5)
     const later = (start: string, end: string): LaneRow[] => plan().map((row) => (row.id === 'pour' ? { ...row, bars: [{ id: 'slab', label: 'Pour the slab', start, end }] } : row))
     props['rows'] = later('2027-03-02', '2027-03-03')
@@ -114,7 +114,7 @@ describe('what is moved is seen going', () => {
     own(() => { props['rows'] = later('2027-03-04', '2027-03-05') })
     await settle(1)
     expect(glides.map(([id]) => id)).toEqual(['slab'])
-  })
+  }, 15_000)
 })
 
 describe('room to spare', () => {
