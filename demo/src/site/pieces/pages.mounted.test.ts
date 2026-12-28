@@ -1,10 +1,11 @@
 // The gallery and the stage as somebody uses them: typing, choosing, setting a prop.
 import { join } from 'node:path'
 import { beforeAll, describe, expect, mock, test } from 'bun:test'
-import { nextTick, ref, type Component } from 'vue'
+import { nextTick, type Component } from 'vue'
 import { collect } from '../../../../scripts/pieces/data'
 import { groups as every } from '../../../../scripts/cards'
 import { mount, type Mounted } from '../../../../scripts/test/mount'
+import { mockAppearance } from '../appearance.mock'
 
 const all = collect(join(import.meta.dir, '..', '..', '..', '..'))
 const [first] = all.entries
@@ -16,10 +17,7 @@ beforeAll(async () => {
   Object.assign(globalThis, { IntersectionObserver: class { observe(): void {} unobserve(): void {} disconnect(): void {} } })
   mock.module('virtual:pieces', () => ({ pieces: all.entries, groups: every.filter(group => all.entries.some(entry => entry.group === group)) }))
   mock.module('virtual:previews', () => ({ previews: {}, pages: {} }))
-  // The look of a document comes through Vite, and there is none here.
-  const worn = { theme: ref('light'), density: ref('comfortable'), motion: ref('system') }
-  mock.module(join(import.meta.dir, '..', '..', 'presets.ts'), () => ({ ...worn, preset: ref('neutral') }))
-  mock.module(join(import.meta.dir, '..', 'appearance.ts'), () => ({ ...worn, look: ref('neutral'), looks: [{ preset: 'neutral' }, { preset: 'ledger' }], titleOf: (look: string) => look, appAddress: (id: string) => `/app/${id}/` }))
+  mockAppearance()
   Gallery = (await import('./GalleryPage.vue')).default
   PlayGround = (await import('./PlayGround.vue')).default
 })

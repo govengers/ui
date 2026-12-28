@@ -6,12 +6,13 @@ import { nextTick, ref, type Component } from 'vue'
 import { madeWith } from 'virtual:catalog'
 import { mount } from '../../../../scripts/test/mount'
 import { samples } from '../../samples'
+import { mockAppearance } from '../appearance.mock'
 
 const worn = ref('orchard')
 const app = samples.find(({ id }) => id === 'accounting')!
 let Row: Component
 beforeAll(async () => {
-  mock.module(join(import.meta.dir, '..', 'appearance.ts'), () => ({ appAddress: (id: string) => `/app/${id}/`, dressOf: () => ({ look: worn.value, theme: 'auto', density: 'comfortable' }), titleOf: (look: string) => look }))
+  mockAppearance({ dressOf: () => ({ look: worn.value, theme: 'auto', density: 'comfortable' }) })
   mock.module(join(import.meta.dir, '..', 'screen.ts'), () => ({ phone: ref(false) }))
   mock.module(join(import.meta.dir, '..', 'guides', 'LiveView.vue'), () => ({ default: { render: () => null } }))
   Row = (await import('./AppRow.vue')).default

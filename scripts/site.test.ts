@@ -65,7 +65,7 @@ describe('the published files', () => {
   })
 
   test('above an example stands the command for all it imports, and a copy names the base it stands on', () => {
-    expect(text('ui/submit.md')).toContain('It takes more pieces: `node copy.mjs submit Avatar Button Input Select`.\n\n```vue')
+    expect(text('ui/Chart.md')).toContain('It takes more pieces: `node copy.mjs Chart Card format`.\n\n```vue')
     expect(text('ui/Button.md')).toContain('- Copied first, in this order: foundation, Icon,')
     // What the command brings holds every file that the code under it names.
     const items = new Map(collection.cards.map(card => [card.name, card]))

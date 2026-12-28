@@ -2,7 +2,8 @@
 
 Generated from the cards by `just index`, do not edit. A line gives the folder, what the piece is and, in
 brackets, other words for it. The card `<Name>.md` in the folder is the contract (`ui/Button/Button.md`, for
-`ui/format.ts` it is `ui/format.md`): read it before the code. `*` reads live data over livewire. No match here:
+`ui/format.ts` it is `ui/format.md`): read it before the code. `*` works over livewire (`just needs <Name>` asks its
+pieces, too). No match here:
 `grep -ril "<word>" ui pages patterns --include="*.md"`, then the last list.
 
 ## Frame
@@ -150,7 +151,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/amount.ts: Numbers read the way people write them, "1.234,5", "1234.5" or "45+44,25", as exact whole units (parse number, cents)
 - ui/beyond.ts: Whether an element has left the screen at the top or is still below it (scroll position)
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (highlight change)
-- ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes)
 - ui/dates.ts: Days as text, so that no date slips by one in another time zone (date without time)
 - ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into its place (drag and drop)
 - ui/due.ts: Until when something has to be done, in words, and whether it is late (due date, deadline)
@@ -163,6 +163,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/now.ts: The app's clock, so that relative and running times stay true, change together and rest when nobody looks (current time, timer)
 - ui/OptionList: The open list behind Combobox, TokenField and ValuePicker, to build another picker on (custom picker)
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (anchored panel, flip)
+- ui/releases.ts: Parser for changelog files and the rule when to show the news (release notes)
 - ui/rows.ts: Rows that come, go and travel while the reader keeps the place (list animation, flip)
 - ui/selection.ts: Which rows are ticked: one, a range with Shift, all of them (shift click)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (keyboard shortcut)
