@@ -3,7 +3,7 @@ name: Showing a change
 tier: pattern
 line: What moves when something changes, for how long, and what never moves
 intent: [animation, motion, transition, reduced motion, enter and leave, moving rows, animated list, sliding tabs, hover effect]
-uses: [Table, Tabs, Switch, Menu, Dialog, Sheet, Toast, Stepper, Button, Skeleton, Spotlight]
+uses: [Table, Tabs, Switch, Checkbox, Menu, Dialog, Sheet, Toast, Stepper, Button, Skeleton, Spotlight]
 livewire: false
 status: ready
 ---
@@ -17,19 +17,20 @@ answer, it happens in one frame. The pieces below already move; a page rarely ad
 
 | Change | Motion | Time | Who does it |
 |--------|--------|------|-------------|
-| a control under the pointer, a checkbox | colour | `--ui-duration-fast` | the piece |
+| a control under the pointer | colour | `--ui-duration-fast` | the piece |
+| a checkbox | its ground changes the colour, its mark is drawn; with reduced motion the mark fades | the mark `--ui-duration-move`, the colour `--ui-duration-fast` | `Checkbox` |
 | a switch | its thumb goes over and lands, its colour changes | `--ui-duration-spring`, the colour `--ui-duration-fast` | `Switch` |
 | a press | none, the colour is there in the first frame | 0 | `Button` (D104) |
 | a panel, a dialog or a toast comes | fade and a short travel | `--ui-duration` | `Menu`, `Dialog`, `Toast` |
 | the same one leaves | the way back or a fade, faster: the user is done with it | `--ui-duration-fast` | the same (D93, D120) |
 | a sheet, and a dialog on a phone | it slides in from its edge and back out | in `--ui-duration-slow`, out `--ui-duration`: it crosses the screen | `Sheet`, `Dialog` |
-| another tab | the line slides to it | `--ui-duration` | `Tabs` (D119) |
+| another tab, chosen with the pointer | its mark slides to it: the line under it, or the ground of the tab, as the look has it. With the arrow keys it is there at once | `--ui-duration-move` | `Tabs` (D119) |
 | a row comes, goes or changes places | the rows slide, a new one fades in, a removed one goes at once | `--ui-duration` | `Table` (D118) |
 | data arrives where a placeholder was seen | the result fades in over it; after a quick answer it is simply there | `--ui-duration-fast` | `Skeleton` with `loading` |
 | a value somebody just changed | tinted for a moment, then plain again: nothing travels | twice `--ui-duration-slow`, the first part of it still | `.ui-changed` |
 | another step | its content comes from the side it lies on | `--ui-duration` | `Stepper` (D121) |
 
-Times, curves, distances and scales come only from the motion tokens (`ui/tokens.md`); the shared rules are
+`--ui-duration-move` is `--ui-duration`, and nothing at all under reduced motion: for a change of place that has no fade. Times, curves, distances and scales come only from the motion tokens (`ui/tokens.md`); the shared rules are
 the classes of `ui/motion.css`: `.ui-panel`, `.ui-modal`, `.ui-sheet`, `ui-list` for `<TransitionGroup>`,
 `.ui-swap`, `.ui-turn`, `.ui-arrive`, `.ui-changed`. Take one of them before you write a transition.
 

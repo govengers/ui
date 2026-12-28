@@ -44,11 +44,21 @@ async function copyNumber(): Promise<void> {
 
 const ms = (name: string): number => parseFloat(props.tokens.get(name) ?? '0')
 const times = computed(() => [
-  { token: '--ui-duration-fast', use: 'feedback, and everything that leaves' },
-  { token: '--ui-duration', use: 'what arrives' },
-  { token: '--ui-duration-slow', use: 'what crosses much of the screen: a Sheet, a dialog on a phone' },
+  { token: '--ui-duration-fast', use: 'feedback, and a panel, a dialog or a toast that leaves' },
+  { token: '--ui-duration', use: 'what arrives, and a Sheet that leaves' },
+  { token: '--ui-duration-slow', use: 'what comes over much of the screen: a Sheet, a dialog on a phone' },
   { token: '--ui-duration-spring', use: 'the thumb of a Switch, which lands' },
 ].map((time) => ({ ...time, ms: ms(time.token) })))
+/** What each of the examples takes, as the look has it. */
+const takes = computed(() => {
+  const [fast, usual, slow, spring] = times.value.map((time) => time.ms) as [number, number, number, number]
+  return {
+    panel: `in ${usual} ms, out ${fast} ms`, row: `${usual} ms`, turn: `${usual} ms`,
+    marks: still.value ? 'at once, nothing slides' : `the mark ${usual} ms, the thumb ${spring} ms`,
+    dialog: `in ${usual} ms, out ${fast} ms; on a phone in ${slow} ms, out ${usual} ms`,
+    changed: `${2 * slow} ms, the first ${Math.round(0.8 * slow)} ms of them still`,
+  }
+})
 const amplitude = computed(() => Number(props.tokens.get('--ui-motion') ?? 1))
 /** What counts on this screen: base.css makes it 0 for whoever asked for less motion, in the system or here. */
 const now = ref(1)
@@ -66,31 +76,31 @@ const far = (share: number): string => (share === 1 ? 'the full way' : share ===
     <p v-if="still" class="still">You asked for less motion, so these fade and do not travel. That is what everybody with this setting sees.</p>
     <ul class="board">
       <li>
-        <h3>A panel grows out of its trigger</h3>
+        <h3>A panel grows out of its trigger<small>{{ takes.panel }}</small></h3>
         <Menu align="start" label="Order" :items="[{ label: 'Copy the number', icon: 'copy', run: copyNumber }, { label: '-' }, { label: 'Cancel the order', icon: 'x', danger: true, run: () => { ask = true } }]">
           <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">Order 2027-0114<template #trailing><Icon name="chevron-down" /></template></Button></template>
         </Menu>
       </li>
       <li>
-        <h3>A new row drops in, the others make room</h3>
+        <h3>A new row drops in, the others make room<small>{{ takes.row }}</small></h3>
         <TransitionGroup tag="ol" name="ui-list" class="rows">
           <li v-for="row in rows" :key="row.name"><span>{{ row.name }}</span><span>{{ row.sum }}</span></li>
         </TransitionGroup>
         <Button size="sm" @click="from += 1">Next payment</Button>
       </li>
       <li>
-        <h3>The next record comes from its side</h3>
+        <h3>The next record comes from its side<small>{{ takes.turn }}</small></h3>
         <div class="turn"><p :key="step" class="ui-turn" :data-turn="turn"><strong>{{ customers[step]!.name }}</strong><br>{{ customers[step]!.sum }} open</p></div>
         <div class="pair"><Button size="sm" label="Previous record" @click="go(-1)"><template #icon><Icon name="chevron-left" size="sm" /></template></Button><Button size="sm" label="Next record" @click="go(1)"><template #icon><Icon name="chevron-right" size="sm" /></template></Button></div>
       </li>
       <li>
-        <h3>The line slides, the thumb lands</h3>
+        <h3>The mark slides, the thumb lands<small>{{ takes.marks }}</small></h3>
         <Tabs :id="tabs" v-model="tab" size="sm" label="Orders" :items="[{ value: 'open', label: 'Open' }, { value: 'packed', label: 'Packed' }, { value: 'sent', label: 'Sent' }]" />
         <TabPanel :tabs="tabs" :value="tab" class="panel">{{ orders[tab] }}</TabPanel>
         <Switch v-model="on" name="notify" label="Tell the customer" />
       </li>
       <li>
-        <h3>A dialog rises, its ground fades</h3>
+        <h3>A dialog rises, its ground fades<small>{{ takes.dialog }}</small></h3>
         <Button @click="ask = true">Cancel the order</Button>
         <Dialog v-model="ask" title="Cancel order 2027-0114?">
           <p>The 12 kg go back into stock.</p>
@@ -98,7 +108,7 @@ const far = (share: number): string => (share === 1 ? 'the full way' : share ===
         </Dialog>
       </li>
       <li>
-        <h3>What you changed shows it for a moment</h3>
+        <h3>What you changed shows it for a moment<small>{{ takes.changed }}</small></h3>
         <p class="amount"><span :key="changes" :class="{ 'ui-changed': changes > 0 }">{{ amount }} kg</span></p>
         <div class="pair">
           <Button size="sm" @click="more">One more</Button>
@@ -124,6 +134,7 @@ const far = (share: number): string => (share === 1 ? 'the full way' : share ===
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-space-6) var(--ui-space-8); margin: 0; padding: 0; list-style: none; }
 .board > li { display: grid; grid-template-rows: auto 1fr; align-content: start; justify-items: start; align-items: center; gap: var(--ui-space-3); min-width: 0; }
 h3 { align-self: start; font-size: var(--ui-text-sm); font-family: var(--ui-font-sans); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
+h3 small { display: block; color: var(--ui-muted); font-size: inherit; font-weight: var(--ui-weight-normal); }
 .rows { position: relative; width: 100%; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 .rows li { display: flex; justify-content: space-between; width: 100%; padding-block: var(--ui-space-1); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .turn { width: 100%; overflow-x: clip; }

@@ -3,7 +3,7 @@ name: Building a list page
 tier: pattern
 line: A list page step by step: data, states, deleting
 intent: [search and filter, table of records, list page, browse entities, overview page]
-uses: [ListPage, Page, SearchTable, FacetFilter, ColumnsPicker, DetailDrawer, PageHeader, Tabs, Dialog]
+uses: [ListPage, Page, PageHeader, Tabs, SearchTable, FacetFilter, ColumnsPicker, DetailDrawer, DescriptionList, Button, Dialog]
 livewire: true
 status: ready
 ---
@@ -28,27 +28,73 @@ canonical composition (D32); this guide says what goes where and why.
 5. `DetailDrawer` around it, with the same `open` as the list and its `walk`: a press shows a record beside the list, previous
    and next go over its pages, Back closes it. Where there is no room, a press leads to the page of the record; while there is
    none (`hasDetail = false`), it opens the same preview in a Sheet.
-6. A `Dialog` with what is needed to begin a new one, opened by the primary action. It ends on the new row.
+6. A `Dialog` with what is needed to begin a new one, opened by the primary action. It ends on the new row; where the filter or
+   another page keeps that row out, a toast with "Open" leads to it.
 
 ```vue
 <Page data-page="invoices.list">
-  <PageHeader title="Invoices" :actions="[{ label: 'New invoice', icon: 'plus', primary: true, action: 'createInvoice', run: () => { creating = true } }]">
-    <template #tabs><Tabs :items="views" :model-value="view" label="Invoices" /></template>
+  <PageHeader
+    title="Invoices"
+    :actions="[{ label: 'New invoice', icon: 'plus', primary: true,
+      action: 'createInvoice', run: () => { creating = true } }]"
+  >
+    <template #tabs>
+      <Tabs :items="views" :model-value="view" label="Invoices" />
+    </template>
   </PageHeader>
-  <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['invoices.item']" :title="invoice => invoice.number" :to="id => `/invoices/${id}`" sync-query>
-    <template #list>
-      <SearchTable ref="list" v-model:selected="selected" :target="live.invoices" :filter="filter" :columns="columns.shown.value" row-key="id" way="invoices"
-        :open="open ?? undefined" :row-to="invoice => `/invoices/${invoice.id}`" :row-actions="rowActions" searchable selectable sync-query @update:open="id => { open = id ?? null }">
-        <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['invoices.distinct']" :base-filter="base" sync-query /></template>
+  <DetailDrawer
+    v-model="open"
+    :walk="list?.walk"
+    :item="list?.walk.row"
+    :target="live['invoices.item']"
+    :title="invoice => invoice.number"
+    :to="id => `/invoices/${id}`"
+    sync-query
+  >
+    <template #list="{ beside }">
+      <SearchTable
+        ref="list"
+        v-model:search="search"
+        v-model:selected="selected"
+        :target="live.invoices"
+        :filter="filter"
+        :columns="columns.shown.value"
+        row-key="id"
+        way="invoices"
+        :open="beside || open !== null ? open : undefined"
+        :row-to="invoice => `/invoices/${invoice.id}`"
+        :row-actions="rowActions"
+        searchable
+        selectable
+        sync-query
+        @update:open="id => { open = id ?? null }"
+      >
+        <template #toolbar>
+          <FacetFilter
+            v-model="clauses"
+            :facets="facets"
+            :distinct="live['invoices.distinct']"
+            :base-filter="base"
+            :search="search"
+            sync-query
+          />
+        </template>
         <template #tools><ColumnsPicker :choice="columns" /></template>
-        <template #bulk="{ selected: keys }"><Button size="sm" @click="remind(keys)">Send a reminder</Button></template>
+        <template #bulk="{ selected: keys }">
+          <Button size="sm" @click="remind(keys)">Send a reminder</Button>
+        </template>
       </SearchTable>
     </template>
-    <template #default="{ item }"><DescriptionList :items="factsOf(item)" /></template>
+    <template #default="{ item }">
+      <DescriptionList :items="factsOf(item)" />
+    </template>
   </DetailDrawer>
   <NewInvoice v-model="creating" />
 </Page>
 ```
+
+`beside` is what makes one press do two things: with room for both it opens the record beside the list, without it `open` stays
+undefined and the press follows `rowTo`. `search` goes to `FacetFilter` too, or its counts would be those of a list nobody sees.
 
 ## What stands in a row
 
@@ -74,9 +120,19 @@ record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`.
   `facetsRead` when the backend offers a combined read.
 - `syncQuery` on the three blocks puts everything into the address: a link to a filtered view is a link, and Back comes back to it.
 
+Each key of the address has one owner, and no filter may be called like one of the others:
+
+| Key | Owner | The way back |
+|-----|-------|----------------|
+| `tab` | the page: a view is a link, `to: { query: { ...route.query, tab, page: undefined, item: undefined } }` | a press makes an entry: Back returns to the view before |
+| `search`, `sort`, `page`, `size` | `SearchTable` | takes the entry of the page: Back leaves the list, and coming Back to it finds it as it was |
+| `<filter>`, `<filter>.not` | `FacetFilter` | the same |
+| `item` | `DetailDrawer` | opening makes an entry: Back closes the record; the next one takes its place |
+
 ## States the page must show
 
-Placeholders while nothing is there yet, a failed read as a sentence with Retry, stale rows with the quiet notice, and an
+Placeholders while nothing is there yet, a failed read as a sentence, with Retry where another try can help (not where the
+person may not see the list), stale rows with the quiet notice, and an
 empty list that says why it is empty:
 
 - A search or a filter narrows it: what was searched for, and the Button that clears it (`SearchTable` does that).

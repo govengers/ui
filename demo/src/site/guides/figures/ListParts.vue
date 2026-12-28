@@ -2,7 +2,8 @@
 // "Shape, top to bottom" of the guide to list pages: press a part and see where it stands.
 import { ref, useTemplateRef } from 'vue'
 import { density, look, theme } from '../../appearance'
-import { phone } from '../../screen'
+import { narrow, phone } from '../../screen'
+import Select from '../../../../../ui/Select/Select.vue'
 import LiveView from '../LiveView.vue'
 import { groundOf } from '../presets'
 
@@ -11,7 +12,7 @@ const parts = [
   { name: 'Counted views', say: 'Fixed filters with an address of their own, never other pages.', at: 'main .ui-page-header__tabs' },
   { name: 'Search and filters', say: 'One row over the list. What is set there is in the address.', at: 'main .ui-filter-bar' },
   { name: 'The table', say: 'Names lead to the record, figures stand at the right edge, one column shows how it is sorted.', at: 'main table' },
-  { name: 'Actions of a row', say: 'Behind one button at its end. The row itself opens the record beside the list.', at: 'main tbody tr:first-child td:last-child button' },
+  { name: 'Actions of a row', say: 'Behind one button at its end. The row itself opens the record, beside the list where there is room and on a page of its own where there is none.', at: 'main tbody tr:first-child td:last-child button' },
 ]
 const live = useTemplateRef('live')
 const chosen = ref(0)
@@ -35,7 +36,9 @@ const again = (): void => { for (const wait of [420, 1300]) setTimeout(() => mar
 
 <template>
   <figure>
-    <ol>
+    <!-- Where they stand over the picture, one of them at a time: else the picture is off the screen when a part is pressed. -->
+    <div v-if="narrow" class="one"><Select :model-value="String(chosen)" name="part" aria-label="Part of the page" :options="parts.map(({ name }, index) => ({ value: String(index), label: name }))" @update:model-value="index => mark(Number(index))" /><p>{{ parts[chosen]!.say }}</p></div>
+    <ol v-else>
       <li v-for="(part, index) in parts" :key="part.name"><button type="button" :aria-pressed="index === chosen" @click="mark(index)"><strong>{{ part.name }}</strong><span>{{ part.say }}</span></button></li>
     </ol>
     <div class="screen">
@@ -56,6 +59,8 @@ button[aria-pressed="true"] span { color: var(--ui-on-selected); }
 .screen { position: relative; aspect-ratio: 4 / 3; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
 .live { position: absolute; inset: 0; }
 .mark { position: absolute; border-radius: var(--ui-radius-sm); outline: 2px solid var(--ui-focus); outline-offset: -2px; box-shadow: 0 0 0 200vmax var(--ui-scrim); pointer-events: none; transition: left var(--ui-duration-move) var(--ui-ease), top var(--ui-duration-move) var(--ui-ease), width var(--ui-duration-move) var(--ui-ease), height var(--ui-duration-move) var(--ui-ease); }
-@media (max-width: 64rem) { figure { grid-template-columns: minmax(0, 1fr); } .screen { order: -1; } }
-@media (max-width: 48rem) { .screen { aspect-ratio: 39 / 60; } }
+.one { display: grid; gap: var(--ui-space-2); }
+.one p { min-height: 4lh; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+@media (max-width: 64rem) { figure { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); } .one p { min-height: 0; } }
+@media (max-width: 48rem) { .screen { aspect-ratio: auto; height: min(30rem, 55svh); } .one p { min-height: 3lh; } }
 </style>
