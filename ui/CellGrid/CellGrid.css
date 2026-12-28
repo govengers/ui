@@ -70,9 +70,10 @@ button.ui-cell-grid__cell { cursor: pointer; }
 @media (hover: hover) { .ui-cell-grid__cell:hover { box-shadow: inset 0 0 0 1px var(--ui-ink-2); } }
 /* Also where a finger put it: the cell that the line below speaks of. */
 .ui-cell-grid__cell:focus { box-shadow: inset 0 0 0 2px var(--ui-border-strong); }
-.ui-cell-grid__cell[data-off]:not(:focus) { opacity: 0.3; }
-/* The open one keeps its ring, but it is not one of those that were asked for. */
-.ui-cell-grid__cell[data-off][aria-selected="true"]:not(:focus) { opacity: 0.6; }
+/* Not asked for: the ground and the colour go, what it says can still be read. The open one keeps its ring. */
+.ui-cell-grid__cell[data-off] { background: color-mix(in srgb, var(--ui-ink) 3%, transparent); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-cell-grid__cell[data-off]:not(:hover, :focus, [aria-selected="true"]) { box-shadow: none; }
+.ui-cell-grid__cell[data-off] :is(.ui-cell-grid__mark, .ui-cell-grid__level) { opacity: 0.45; }
 /* Rings around the state, which keeps its colour; a rim of the ground parts the two. */
 .ui-cell-grid__cell[data-found] { box-shadow: inset 0 0 0 2px var(--ui-ink), inset 0 0 0 0.1875rem var(--ui-surface); font-weight: var(--ui-weight-semibold); }
 .ui-cell-grid__cell[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ui-accent), inset 0 0 0 0.1875rem var(--ui-surface); }
@@ -85,10 +86,15 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid__foot > * { grid-area: 1 / 1; align-self: start; }
 .ui-cell-grid__rest { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-5); margin: 0; padding: 0.25rem 0; list-style: none; color: var(--ui-ink); }
 .ui-cell-grid__rest > :is([data-what], [data-more]) { color: var(--ui-muted); }
+.ui-cell-grid__rest li, .ui-cell-grid__reading > * { min-width: 0; overflow-wrap: anywhere; }
 .ui-cell-grid__rest[data-away] { visibility: hidden; }
 .ui-cell-grid__reading { position: relative; inset-inline-start: calc(var(--at) * 100%); translate: calc(var(--at) * -100%); display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); width: fit-content; max-width: 100%; margin: 0; padding: 0.1875rem var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: min(var(--ui-radius-control), var(--ui-space-3)); background: var(--ui-surface); color: var(--ui-muted); }
 [dir="rtl"] .ui-cell-grid__reading { translate: calc(var(--at) * 100%); }
-@container (max-width: 30rem) { .ui-cell-grid__foot { min-height: calc(2lh + 0.5rem); } }
+/* Narrow, one name below the other; where one takes two lines, the room between them says where the next begins. */
+@container (max-width: 30rem) {
+  .ui-cell-grid__foot { min-height: calc(2lh + 0.5rem); }
+  .ui-cell-grid__rest { display: grid; gap: var(--ui-space-1); }
+}
 .ui-cell-grid__reading b { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 
 .ui-cell-grid__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
@@ -128,6 +134,8 @@ button.ui-cell-grid__cell { cursor: pointer; }
   [data-tone="danger"] .ui-cell-grid__level { box-shadow: inset 0 0 0 1px Canvas; }
   [data-tone="danger"] .ui-cell-grid__level:not([data-over]) i { background: Canvas; }
   .ui-cell-grid [data-unknown] { border-style: dashed; }
+  .ui-cell-grid__cell[data-off] { border-color: GrayText; }
+  .ui-cell-grid__cell[data-off][data-tone="danger"] { background: Canvas; color: CanvasText; }
   .ui-cell-grid__level { forced-color-adjust: none; background: none; box-shadow: inset 0 0 0 1px CanvasText; }
   .ui-cell-grid__level i { background: CanvasText; }
   .ui-cell-grid__level[data-over] i { background: linear-gradient(Canvas, Canvas) calc(var(--limit) * 100%) 0 / 2px 100% no-repeat, CanvasText; }

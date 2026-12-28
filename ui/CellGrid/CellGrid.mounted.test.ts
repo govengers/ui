@@ -127,6 +127,29 @@ test('a state nobody has told the grid of is not known, also for its filter, whi
   expect([lit(), entry()]).toEqual([[], 'Not known yet 0'])
 })
 
+test('a search and a state are asked for together: the count, the names and the keys agree', async () => {
+  const { root, props, all, resting, stops } = show({ state: 'right', found: ['2', '4'] })
+  await settle()
+  const said = () => [root.querySelector('.ui-cell-grid__found')!.textContent, all().filter(each => 'found' in each.dataset).map(each => each.dataset['key']), resting(), stops()]
+  const [count, found, names, stop] = said()
+  expect([found, stop]).toEqual([['4'], ['4']])
+  expect([count, names]).toEqual([expect.stringMatching(/^1 of /), ['Case 4']])
+  // Nothing fits both: no cell is a stop, so Tab and Enter do not open one that nobody asked for.
+  props['found'] = ['2']
+  await settle()
+  expect(said()).toEqual([expect.stringMatching(/^0 of /), [], [], []])
+})
+
+test('a state that is no longer one filters nothing: no entry could take it off', async () => {
+  const { props, all } = show({ state: 'broken' })
+  const off = () => all().filter(each => 'off' in each.dataset).length
+  await settle()
+  expect(off()).toBeGreaterThan(0)
+  props['states'] = [{ key: 'right', label: 'Right as before' }]
+  await settle()
+  expect(off()).toBe(0)
+})
+
 test('a press beside the cells opens nothing, also in a row that has a key of its own', async () => {
   const { root, props } = show({ modelValue: null })
   const row = document.createElement('div')
@@ -141,8 +164,8 @@ test('a press beside the cells opens nothing, also in a row that has a key of it
 })
 
 test('nearly full is not full, a little too much is not nothing, and a number that is none is not drawn', () => {
-  const { all } = show({ states: [], groups: [{ key: 'bins', cells: [cell('a', undefined, 0.999), cell('b', undefined, 1.004), cell('c', undefined, (0.1 + 0.2) / 0.3), cell('d', undefined, 0.001), cell('e', undefined, Number.NaN)] }] })
-  expect(all().map(each => each.getAttribute('aria-label'))).toEqual(['Case a, >99% full', 'Case b, <1% over', 'Case c, 100% full', 'Case d, <1% full', 'Case e'])
+  const { all } = show({ states: [], groups: [{ key: 'bins', cells: [cell('a', undefined, 0.999), cell('b', undefined, 1.004), cell('c', undefined, (0.1 + 0.2) / 0.3), cell('d', undefined, 0.001), cell('f', undefined, 4e-7), cell('g', undefined, 1 + 4e-7), cell('h', undefined, -0.2), cell('e', undefined, Number.NaN)] }] })
+  expect(all().map(each => each.getAttribute('aria-label'))).toEqual(['Case a, >99% full', 'Case b, <1% over', 'Case c, 100% full', 'Case d, <1% full', 'Case f, <1% full', 'Case g, <1% over', 'Case h', 'Case e'])
   expect(all().at(-1)!.querySelector('.ui-cell-grid__level')).toBeNull()
 })
 

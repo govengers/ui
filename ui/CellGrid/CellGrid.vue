@@ -98,10 +98,12 @@ const counts = computed(() => {
 const levelled = computed(() => new Set(cells.value.filter(cell => (levelOf(cell) ?? 0) > 0).map(({ state }) => state ?? '')))
 
 const matches = computed(() => (props.found === null ? undefined : new Set(props.found)))
-const off = (cell: Cell): boolean => (matches.value !== undefined && !matches.value.has(cell.key)) || (props.state != null && keyOfState(cell) !== props.state)
+/** The state that filters. One that is no longer among the states filters nothing: no entry of the legend could take it off. */
+const wanted = computed(() => (props.state === '' || states.value.has(props.state ?? '') ? props.state! : undefined))
+const off = (cell: Cell): boolean => (matches.value !== undefined && !matches.value.has(cell.key)) || (wanted.value !== undefined && keyOfState(cell) !== wanted.value)
 const opens = computed(() => props.modelValue !== undefined)
 /** A search or the legend asks for some of them. */
-const asked = computed(() => props.state != null || matches.value !== undefined)
+const asked = computed(() => wanted.value !== undefined || matches.value !== undefined)
 const lit = computed(() => (asked.value ? cells.value.filter(cell => !off(cell)) : cells.value))
 /** What the line below says while no cell speaks: a few that were asked for, else a few that are wrong. */
 const named = 3
@@ -111,9 +113,9 @@ const resting = computed(() => {
   return own.length > named * 4 ? undefined : { what: wrong.length === 1 ? wrong[0]!.label : undefined, cells: own.length > named + 1 ? own.slice(0, named) : own, more: own.length > named + 1 ? own.length - named : 0 }
 })
 
-/** The cell of the one tab stop, the one under the pointer and the one with the focus. */
+/** The cell of the one tab stop (none while nothing was found), the one under the pointer and the one with the focus. */
 const last = ref<string>()
-const stop = computed(() => [last.value, props.modelValue].find(key => key != null && lit.value.some(cell => cell.key === key)) ?? (lit.value[0] ?? cells.value[0])?.key)
+const stop = computed(() => [last.value, props.modelValue].find(key => key != null && lit.value.some(cell => cell.key === key)) ?? lit.value[0]?.key)
 const under = ref<string>()
 const focused = ref<string>()
 const elementOf = (key: string): HTMLElement | null => root.value?.querySelector(`[data-key="${CSS.escape(key)}"]`) ?? null
@@ -182,7 +184,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
             </component>
           </li>
         </ul>
-        <span class="ui-cell-grid__found" role="status">{{ matches && t('ui.cellsFound', { n: formatNumber(cells.filter(cell => matches!.has(cell.key)).length, locale), total: formatNumber(cells.length, locale) }) }}</span>
+        <span class="ui-cell-grid__found" role="status">{{ matches && t('ui.cellsFound', { n: formatNumber(lit.length, locale), total: formatNumber(cells.length, locale) }) }}</span>
       </div>
 
       <div
@@ -202,7 +204,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
                 <component
                   :is="opens ? 'button' : 'span'" v-else v-memo="[cell, off(cell), stop === cell.key, modelValue === cell.key, matches, states, opens]" role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
                   :data-key="cell.key" :tabindex="stop === cell.key ? 0 : -1" :aria-label="nameOf(cell)" :aria-selected="opens ? modelValue === cell.key : undefined"
-                  :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="matches?.has(cell.key) || undefined"
+                  :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="(matches?.has(cell.key) && !off(cell)) || undefined"
                 >
                   <span v-if="cell.text">{{ cell.text }}</span>
                   <Icon v-if="stateOf(cell)?.icon" :key="cell.state ?? ''" class="ui-cell-grid__mark" :name="stateOf(cell)!.icon!" size="sm" />

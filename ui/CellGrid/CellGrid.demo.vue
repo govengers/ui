@@ -89,8 +89,11 @@ const rowState = ref<string | null>(null)
 
 const runStates: CellState[] = [{ key: 'done', label: 'Done' }, { key: 'stopped', label: 'Stopped', tone: 'warning' }, { key: 'failed', label: 'Failed', tone: 'danger' }]
 const runs = (failed: number[], stopped: number[] = [], length = 30): CellGroup[] => [{ key: 'runs', cells: Array.from({ length }, (_, index) => ({ key: String(index), label: `Run ${index + 1}`, state: failed.includes(index) ? 'failed' : stopped.includes(index) ? 'stopped' : 'done' })) }]
-const jobs = [{ name: 'Nightly backup', last: '02:14', runs: runs([]) }, { name: 'Exchange rates', last: '06:00', runs: runs([11, 12, 13, 26], [14]) }, { name: 'Price list to the shop', last: 'Yesterday', runs: runs([3, 28, 29], [9, 21]) }, { name: 'Stock count, aisle A', last: 'Saturday', runs: runs([], [2], 6) }]
-const jobColumns: TableColumn[] = [{ key: 'name', label: 'Job' }, { key: 'runs', label: 'Last 30 runs' }, { key: 'last', label: 'Last run', align: 'end' }]
+const jobs = [
+  { name: 'Nightly backup', last: '02:14', faults: 'None', runs: runs([]) }, { name: 'Exchange rates', last: '06:00', faults: '4 failed, 1 stopped', runs: runs([11, 12, 13, 26], [14]) },
+  { name: 'Price list to the shop', last: 'Yesterday', faults: '3 failed, 2 stopped', runs: runs([3, 28, 29], [9, 21]) }, { name: 'Stock count, aisle A', last: 'Saturday', faults: '1 stopped', runs: runs([], [2], 6) },
+]
+const jobColumns: TableColumn[] = [{ key: 'name', label: 'Job' }, { key: 'runs', label: 'Last 30 runs' }, { key: 'faults', label: 'Failed or stopped' }, { key: 'last', label: 'Last run', align: 'end' }]
 </script>
 
 <template>

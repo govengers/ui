@@ -3,6 +3,7 @@
 import type { IconName } from '../Icon/icons'
 
 export interface Cell {
+  /** Its own in the whole grid, not only in its group. */
   key: string
   /** Its full name: "A-03-2, lifting column, 12 of 20". */
   label: string
@@ -44,9 +45,11 @@ export function rowsOf(groups: readonly CellGroup[], fitting: number): Row[] {
   })
 }
 
-/** How full, without the dust of a division; undefined for what is no number. */
+/** How full, without the dust of a division; undefined for what is no number or less than nothing. One screw in a bin for a million is not an empty bin. */
 export function levelOf({ level }: Pick<Cell, 'level'>): number | undefined {
-  return Number.isFinite(level) ? Math.round(level! * 1e6) / 1e6 : undefined
+  const dust = 1e-9
+  if (!Number.isFinite(level) || level! < -dust) return undefined
+  return Math.abs(level!) < dust ? 0 : Math.abs(level! - 1) < dust ? 1 : level
 }
 
 /** A share in words: a little is never "0%", and nearly all never "100%". */

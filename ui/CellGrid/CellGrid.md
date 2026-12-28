@@ -53,16 +53,17 @@ Do not load:
 | `groups` | `readonly CellGroup[]` | required | `{ key, label?, cells, columns?, across?, down? }`. Without `columns` as many cells stand side by side as fit |
 | `states` | `readonly CellState[]` | `[]` | `{ key, label, icon?, tone? }` in the order of the legend, which counts them. The normal case has no icon. `danger` for what needs somebody now: its cells are solid, the other tones only tinted |
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the open cell, `null` for none. Without it cells can only be read |
-| `state` | `string \| null` | none | with `v-model:state`: the state the legend filters by, `null` for none, `''` for "Not known yet" |
-| `found` | `readonly string[] \| null` | `null` | the keys a search found: marked and counted, the others fade. `null`: nobody searches |
+| `state` | `string \| null` | none | with `v-model:state`: the state the legend filters by, `null` for none, `''` for "Not known yet"; one that is not among `states` counts as none |
+| `found` | `readonly string[] \| null` | `null` | the keys a search found: marked, the others lose their ground. With a `state` only what fits both is lit and counted. `null`: nobody searches |
 | `size` | `sm \| md \| lg` | `md` | 24, 40 or 72 px wide; `lg` has room for an amount |
 | `show` | `all \| cells` | `all` | `cells`: one row of small marks for a table, named by its counts |
 | `loading` | `boolean` | `false` | empty places while there are no cells; cells that are there stay and pale after a moment |
 | `loadingCells` | `number` | `40` | how many places |
 | `error` | `string` | none | why it could not be read, with a button to try again; under the cells when some are there |
 
-A cell is `{ key, label, text?, state?, level? }`. `label` is its whole name, `text` the number or code inside it.
-`level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit. `null` in `cells` is a place
+A cell is `{ key, label, text?, state?, level? }`. `key` is its own in the whole grid, not only in its group: two racks
+with a bin "1" each need "A-1" and "B-1". `label` is its whole name, `text` the number or code inside it.
+`level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit; below 0 it is a fault and not drawn. `null` in `cells` is a place
 without a cell. A cell without one of the `states` is dashed and says "Not known yet". With `level` 0 it is empty:
 an outline without a ground. A state that only empty cells have ("Free place") says so by its own name, and its key in
 the legend is an outline too.
@@ -99,7 +100,8 @@ the legend is an outline too.
 | `Page Up`, `Page Down` | the first cell of the group before or after |
 | `Enter`, `Space` | opens the cell, with `v-model` |
 
-While a state is chosen or something was found, the keys go only to these cells: four refused rows of 480 are four steps.
+While a state is chosen or something was found, the keys go only to these cells: four refused rows of 480 are four steps. When nothing was found the
+grid is no stop.
 
 ## Motion
 
@@ -118,6 +120,8 @@ button beside it is `data-action="retry"`, and the focus stays in the grid when 
 - 500 cells at most; it draws them all. More: groups that open one by one, or a [Table](../Table/Table.md) with a filter.
 - Ask for what somebody can take or fill as a state of its own ("Free place"): the legend then counts it and filters by it.
 - `show="cells"` writes `error` in place of its marks when there are none; when some are there, let the table say it.
+- Beside `show="cells"` the row says the numbers in words, "4 failed, 1 stopped": the marks show when, not how many, and only
+  a mouse reads their tooltip.
 - Give the states that matter an icon of their own shape; two states with the same icon differ by colour alone.
 - Keep the object of a cell that has not changed: only new objects are drawn again.
 - What a cell opens stands beside the grid or in a [Dialog](../Dialog/Dialog.md), not in the cell.
