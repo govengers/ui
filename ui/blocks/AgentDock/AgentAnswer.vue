@@ -42,7 +42,7 @@ const props = defineProps<{
   refused?: string | undefined
 }>()
 const emit = defineEmits<{ start: [way: PlanRun['way']]; stop: []; resume: []; navigate: [path: string]; retry: []; source: [source: CitationSource] }>()
-defineSlots<{ approval?: () => unknown; foot?: () => unknown }>()
+defineSlots<{ /** What came of it beside its words: a document, a chart. */ default?: () => unknown; approval?: () => unknown; foot?: () => unknown }>()
 
 const { t, locale } = useI18n()
 /** Only what somebody listens to is offered: without it a source that has no address has no Open, and a link is the browser's. */
@@ -74,6 +74,7 @@ function onClick(event: MouseEvent): void {
       <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ written(message) ? `${message.error} ${t('ui.agentBrokeOff')}` : message.error }}</span></p>
       <Button v-if="retry && newest && approval?.status !== 'pending'" size="sm" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.retry') }}</Button>
     </div>
+    <slot />
     <slot name="approval"><AgentApproval v-if="approval" :id="message.id" :approval="approval" :decide="decide" /></slot>
     <AgentPlan v-if="plan" :plan="plan" :run="run" @start="emit('start', $event)" @stop="emit('stop')" @resume="emit('resume')" />
     <p v-if="refused" class="ui-agent-answer__refused" role="alert">{{ refused }}</p>

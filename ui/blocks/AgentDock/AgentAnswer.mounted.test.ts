@@ -1,9 +1,10 @@
 // What an answer shows and says, in the dock (D69, D110): its text, its work, its plan, its sources.
 import { expect, jest, test } from 'bun:test'
-import { nextTick, type Component } from 'vue'
+import { h, nextTick, type Component } from 'vue'
 import { calls, live, type Message } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
+import AgentAnswer from './AgentAnswer.vue'
 import AgentDock from './AgentDock.vue'
 import AgentPlan from './AgentPlan.vue'
 
@@ -282,4 +283,10 @@ test('a plan that only goes to a page has nothing to show on it', async () => {
   const goes = { goal: 'Open the orders', steps: [{ kind: 'navigate' as const, path: '/orders', say: 'Opening the orders' }] }
   const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? goes : undefined) })
   expect([button(view, 'Show me'), button(view, 'Do it')?.disabled]).toEqual([undefined, false])
+})
+
+test('what an answer brought about stands under its words and over its foot', async () => {
+  const view = mount(AgentAnswer as Component, () => ({ newest: true, message: { id: 'a', role: 'agent', text: 'The list is ready.', createdAt: '2027-01-19T08:00:00Z' } }), { default: () => h('p', { id: 'made' }, 'The list') })
+  await settle()
+  expect([...view.root.querySelector('.ui-agent-answer')!.children].map((part) => part.id || part.className)).toEqual(['ui-agent-answer__text', 'made', 'ui-agent-answer__foot'])
 })

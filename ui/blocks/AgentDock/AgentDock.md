@@ -122,6 +122,9 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
 | `approval` | `{ message, approval }` | in place of the approval: a [DecisionCard](../DecisionCard/DecisionCard.md) of your own |
 | `foot` | `{ message }` | after Copy and "Answer again" under the newest answer: a rating |
 
+`AgentAnswer` stands on its own in a page that has a [MessageList](../MessageList/MessageList.md) and more in it than a dock. Its default slot takes what
+the answer brought about beside its words, over Copy and "Answer again": a document, a chart.
+
 ## With livewire
 
 The thread is one `useLiveList`, and everything it shows comes as a push: the question, the steps, the growing text, the
