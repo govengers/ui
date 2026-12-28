@@ -77,7 +77,7 @@ A one-time code, a new password, a search:
 
 | Slot | Content |
 |------|---------|
-| `prefix` | what stands before the text: an `Icon`, `https://`. A search has its icon without it |
+| `prefix` | what stands before the text: an `Icon`, `https://`. A search has its icon without it. People paste the whole address: take what the prefix says off again with `@change` |
 | `suffix` | a unit after the text. It is read out with the field |
 
 A press on either puts the cursor into the field.
