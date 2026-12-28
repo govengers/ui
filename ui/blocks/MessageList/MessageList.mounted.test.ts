@@ -337,3 +337,36 @@ function button(label: string) {
 function field() {
   return h('input', { type: 'text' })
 }
+
+test('the first words in an empty conversation are said, and the first question goes to the top like every other', async () => {
+  const { view, list } = await mountList([])
+  list.value = [say('m1', 'bo')]
+  await settle()
+  expect(region(view).textContent).toBe('Bo Li: text m1')
+
+  const asked = await mountList([], { variant: 'turns' })
+  const screen = layout(asked.view)
+  asked.list.value = [say('m1', 'ines')]
+  await settle()
+  screen.report()
+  // The room under it: the answer grows into it, and the question stays where it is.
+  expect((box(asked.view).lastElementChild as HTMLElement).style.height).toBe('400px')
+})
+
+test('a conversation that is opened is not read out, however short it is', async () => {
+  const { view, list, props } = await mountList([], { loading: true })
+  props.value = { loading: false }
+  list.value = [say('m1', 'bo')]
+  await settle()
+  expect(region(view).textContent).toBe('')
+})
+
+test('the day comes along when the reader scrolls, not when the list goes to a place by itself', async () => {
+  const { view } = await mountList(many(20, 20), { newFrom: 'm25' })
+  const screen = layout(view)
+  screen.report()
+  box(view).dispatchEvent(new Event('scroll'))
+  expect(box(view).dataset['moving']).toBeUndefined()
+  screen.scroll(screen.top - 200)
+  expect(box(view).dataset['moving']).toBe('')
+})

@@ -16,7 +16,8 @@
 /* Where the first message will stand. */
 .ui-messages__empty { padding: var(--ui-space-6) var(--ui-messages-p); }
 .ui-messages__edge { position: absolute; inset-block-end: 0; outline: none; }
-.ui-messages__error { position: sticky; inset-block-start: 0; z-index: 3; }
+/* Over the messages it needs a ground of its own: Banner has one only around its words. */
+.ui-messages__error { position: sticky; inset-block-start: 0; z-index: 3; background: var(--ui-surface); }
 
 .ui-messages__loading { padding-block: var(--ui-space-4); }
 .ui-messages__ghost { display: flex; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-messages-p); }

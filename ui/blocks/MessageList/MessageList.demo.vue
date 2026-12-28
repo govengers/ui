@@ -79,11 +79,12 @@ function editLast() {
 }
 
 // A conversation somebody reads further up while it goes on below, with earlier pages above.
-const lines = ['Stop 4 is done.', 'The bridge at the harbour is closed, I take the ring road.', 'Then the school gets theirs first, I told them.', 'The second batch of croissants comes out at 06:50. There are 96 of them, so everybody gets the full order.', 'They ask for two loaves more from Monday on.', 'Signed and stamped, the empty crates are back in the van.', 'Nobody opens at the side door. I ring the bell at the front.', 'The cooling holds 8 degrees now.']
+const lines = ['Stop 4 is done.', 'The bridge at the harbour is closed, I take the ring road.', 'Then the school gets theirs first, I told them.', 'The café on Kelder Street has a new bell, it is behind the drainpipe. I leave a note for whoever comes tomorrow.', 'They ask for two loaves more from Monday on.', 'Signed and stamped, the empty crates are back in the van.', 'Nobody opens at the side door. I ring the bell at the front.', 'The cooling holds 8 degrees now.']
 const drivers = ['tomasz', 'leyla', 'bo']
 const page = (from: number, size: number): Message[] => Array.from({ length: size }, (_, nth) => {
   const index = from + nth
-  return { id: `p${index}`, from: drivers[Math.abs(index * 7) % 5 % 3]!, at: new Date(Date.now() - (60 - index) * 7 * 60_000).toISOString(), text: lines[Math.abs(index * 5) % lines.length]! }
+  // Most write twice before somebody else does.
+  return { id: `p${index}`, from: drivers[Math.abs(Math.floor(index / 2) * 7) % 5 % 3]!, at: new Date(Date.now() - ((60 - index) * 7 + (index % 2 ? 0 : -5)) * 60_000).toISOString(), text: lines[Math.abs(index * 5) % lines.length]! }
 })
 const long = ref(page(0, 40))
 const older = ref<'more' | 'loading' | 'failed' | undefined>('more')
@@ -112,7 +113,7 @@ function arrive(many: number) {
 const fates = ref<Message[]>([
   say(at(0, '09:02'), 'ines', 'The invoice for the hospital goes out today, 1,284.60 EUR.', { editedAt: at(0, '09:04') }),
   say(at(0, '09:20'), 'tomasz', '', { deletedAt: at(0, '09:21') }),
-  say(at(0, '09:26'), 'ines', 'Who takes the new café on Kelder Street tomorrow?', { state: 'failed', error: 'You are no longer a member of this conversation.' }),
+  say(at(0, '09:26'), 'ines', 'Who takes the new café on Kelder Street tomorrow?', { state: 'failed', error: 'The server did not answer.' }),
   say(at(0, '09:33'), 'ines', 'I am back at the desk at eleven.', { state: 'waiting' }),
   say(at(0, '09:34'), 'ines', 'Please leave the keys of van 3 at the front.', { state: 'sending' }),
 ])

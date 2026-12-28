@@ -117,10 +117,16 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     measure(element)
   }
 
-  function onScroll(): void {
+  /** Answers whether the reader scrolled. */
+  function onScroll(): boolean {
     const element = box.value
-    if (!element) return
+    if (!element) return false
     const by = element.scrollTop - lastTop
+    scrolled(element, by)
+    return by !== 0
+  }
+
+  function scrolled(element: HTMLElement, by: number): void {
     // Our own step, or one that is known already: the reader did nothing.
     if (by === 0) return measure(element)
     if (atEnd.value && by < 0) {
@@ -182,7 +188,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     const element = box.value
     if (!element || !atEnd.value) return
     // The reader went up in this very frame, before its scroll event.
-    if (element.scrollTop < lastTop - 1) return onScroll()
+    if (element.scrollTop < lastTop - 1) return void onScroll()
     const left = element.scrollHeight - element.clientHeight - element.scrollTop
     if (left <= 1) return toEnd()
     if (!touched) {

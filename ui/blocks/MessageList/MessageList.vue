@@ -119,8 +119,10 @@ async function open(): Promise<void> {
   if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, 0.1)
 }
 
-watch([() => props.messages, () => props.loading], async ([messages]) => {
-  const came = arrivals(ids, messages)
+watch([() => props.messages, () => props.loading], async ([messages], [, loaded]) => {
+  // The first words in a conversation that stood here empty; more at once is one that was opened.
+  const begins = ids.length === 0 && loaded === false && messages.length > 0 && messages.length <= mostSaid
+  const came = begins ? messages : arrivals(ids, messages)
   const was = known
   ids = messages.map((message) => message.id)
   known = new Map(messages.map((message) => [message.id, { whole: message.streaming !== true, failed: message.state === 'failed' }]))
@@ -194,8 +196,7 @@ function moving(): void {
 }
 
 function onScrolled(): void {
-  onScroll()
-  moving()
+  if (onScroll()) moving()
   ask()
   if (box.value) narrow.value = box.value.clientWidth < slim
 }

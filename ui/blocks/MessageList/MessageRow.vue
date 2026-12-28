@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="Message extends ListMessage">
 // MessageRow: one message of MessageList: who and when at the head of a group, the text, what became
 // of it (on its way, not sent, edited, deleted), what hangs on it and, while the row is under the
-// pointer, the keys or a tap, its actions over its upper corner, so that nothing moves for them.
+// pointer, the keys or a tap, its actions above its upper corner, so that nothing moves for them and
+// its own words stay free. They come along at the edge of the list with a message that is longer.
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
@@ -64,7 +65,9 @@ const fresh = computed(() => list.fresh.value === props.message.id)
       </div>
       <slot name="extras" :message="message" />
     </div>
-    <div v-if="hasActions && active && !message.deletedAt" class="ui-message__actions" data-message-actions role="group" :aria-label="t('ui.actions')"><slot name="actions" :message="message" /></div>
+    <div v-if="hasActions && active && !message.deletedAt" class="ui-message__rail" data-message-actions>
+      <div class="ui-message__actions" role="group" :aria-label="t('ui.actions')"><slot name="actions" :message="message" /></div>
+    </div>
   </article>
 </template>
 

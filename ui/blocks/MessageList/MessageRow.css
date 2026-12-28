@@ -23,12 +23,13 @@
 .ui-message__failed > p { display: flex; gap: var(--ui-space-1); min-width: 0; overflow-wrap: anywhere; }
 .ui-message__failed > p > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 
+/* As high as the message and what stands above it: along it the actions stick to the edge of the list. */
+.ui-message__rail { position: absolute; inset-block: calc(var(--ui-space-1) - var(--ui-control-h-sm)) 0; inset-inline-end: var(--ui-messages-p); z-index: 2; pointer-events: none; }
 .ui-message__actions {
-  position: absolute;
-  inset-block-start: calc(var(--ui-control-h-sm) * -0.5);
-  inset-inline-end: var(--ui-messages-p);
-  z-index: 2;
+  position: sticky;
+  inset-block-start: var(--ui-space-1);
   display: flex;
+  pointer-events: auto;
   padding: calc(var(--ui-space-1) / 2);
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-control);
@@ -42,7 +43,7 @@
 
 /* What comes in while somebody looks at the end rises into its place. The body moves, not the row: the row is measured. */
 .ui-message[data-fresh] > * { animation: ui-message-come var(--ui-duration) var(--ui-ease-out) backwards; }
-.ui-message[data-fresh] > .ui-message__actions { animation-name: ui-message-shown; }
+.ui-message[data-fresh] > .ui-message__rail { animation: none; }
 @keyframes ui-message-come { from { opacity: 0; translate: 0 var(--ui-travel); } }
 
 /* A conversation of two: your words in a quiet box at the end, the answers across the whole width. */
@@ -54,16 +55,9 @@
 .ui-messages[data-variant="turns"] .ui-message[data-own] .ui-message__text { max-width: 100%; padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
 .ui-messages[data-variant="turns"] .ui-message:not([data-own]) .ui-message__text { max-width: none; }
 /* The box is as wide as its words: the actions stand beside it, level with its first line, and take no room. */
-.ui-messages[data-variant="turns"] .ui-message[data-own] > .ui-message__actions {
-  position: static;
-  order: -1;
-  justify-content: flex-end;
-  align-items: center;
-  width: 0;
-  height: 0;
-  margin-block-start: calc(var(--ui-space-2) + var(--ui-messages-text) * var(--ui-leading) / 2);
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
+.ui-messages[data-variant="turns"] .ui-message[data-own] > .ui-message__rail { position: static; order: -1; width: 0; margin-block-start: calc(var(--ui-space-2) + var(--ui-messages-text) * var(--ui-leading) / 2); }
+.ui-messages[data-variant="turns"] .ui-message[data-own] .ui-message__actions { position: static; justify-content: flex-end; align-items: center; width: 0; height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+
+@media (forced-colors: active) {
+  .ui-message[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
