@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, inject, nextTick, ref, useTemplateRef, type Component, type Ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
-import { live, type Customer } from '../../../demo/src/fake/api'
+import { calls, live, type Customer } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import DescriptionList from '../../DescriptionList/DescriptionList.vue'
@@ -18,6 +18,7 @@ import { walkOf } from './walk'
 let page: Mounted | undefined
 let router: Router
 let open: Ref<TableKey | null>
+let search: Ref<string>
 let list: Readonly<Ref<{ walk: Walk<Customer> } | null>>
 const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
 let width = 1100
@@ -34,6 +35,7 @@ afterEach(() => {
 async function show(options: { save?: (key: string, value: string) => Promise<unknown>; row?: boolean; sync?: boolean; mode?: 'offset' | 'cursor'; rowTo?: (row: Customer) => string } = {}): Promise<Mounted> {
   const [target, one, key] = options.mode === 'cursor' ? [live.orders, live['orders.item'], 'number'] : [live.customers, live['customers.item'], 'name']
   open = ref(null)
+  search = ref('')
   const View = defineComponent({
     setup() {
       router = useRouter()
@@ -42,7 +44,7 @@ async function show(options: { save?: (key: string, value: string) => Promise<un
         'modelValue': open.value, 'onUpdate:modelValue': (id: TableKey | null) => { open.value = id }, 'target': one, 'walk': list.value?.walk,
         'item': options.row === false ? undefined : list.value?.walk.row, 'title': (item: Record<string, unknown>) => item[key], 'syncQuery': options.sync,
       }, {
-        list: () => h(SearchTable as Component, { 'ref': 'list', target, 'columns': [{ key, label: 'Name' }], 'rowKey': 'id', 'pageSize': 3, 'mode': options.mode, 'rowTo': options.rowTo, 'defaultSort': { key, direction: 'asc' }, 'open': open.value, 'onUpdate:open': (id: TableKey | null) => { open.value = id } }),
+        list: () => h(SearchTable as Component, { 'ref': 'list', target, 'columns': [{ key, label: 'Name' }], 'rowKey': 'id', 'pageSize': 3, 'mode': options.mode, 'rowTo': options.rowTo, 'defaultSort': { key, direction: 'asc' }, 'search': search.value, 'open': open.value, 'onUpdate:open': (id: TableKey | null) => { open.value = id } }),
         default: ({ item }: { item: Customer }) => options.save ? h(DescriptionList, { record: item.id, save: options.save, items: [{ key: 'email', label: 'Mail', value: item.email, edit: true }] }) : h('p', { class: 'mail' }, item.email),
       })
     },
@@ -129,6 +131,21 @@ test('without room for both it comes over the list, and goes beside it when ther
   TestResizeObserver.reportAll()
   await settle()
   expect([drawer()!.tagName, name(), page!.root.querySelector('dialog')]).toEqual(['ASIDE', names()[1], null])
+})
+
+test('while somebody writes in the record it does not go to its other place', async () => {
+  await show()
+  rows()[1]!.click()
+  await settle()
+  const field = drawer()!.querySelector('.mail')!.appendChild(document.createElement('input'))
+  field.focus()
+  width = 700
+  TestResizeObserver.last!.report()
+  await settle()
+  expect([drawer()!.tagName, document.activeElement === field]).toEqual(['ASIDE', true])
+  field.blur()
+  await settle()
+  expect(drawer()!.tagName).toBe('DIALOG')
 })
 
 test('where the name of a row is a link, a press on the rest of it opens it here', async () => {
@@ -248,6 +265,45 @@ test('while the record before still stands there a press on it does nothing: it 
   expect(pressed).toEqual([names()[0]!])
 })
 
+test('the next page of the list is on its way: a press on the record does nothing, and when it does not come that is said here, with another try', async () => {
+  await show()
+  rows()[2]!.click()
+  await settle()
+  const [last, pressed] = [name(), [] as string[]]
+  drawer()!.querySelector('.mail')!.addEventListener('click', () => pressed.push(name()!))
+  page!.engine.show('slow')
+  button('Next one').click()
+  await settle(1)
+  drawer()!.querySelector<HTMLElement>('.mail')!.click()
+  expect([name(), pressed]).toEqual([last, []])
+  page!.unmount()
+  await show()
+  rows()[2]!.click()
+  await settle()
+  page!.engine.show('error')
+  button('Next one').click()
+  await settle(8)
+  expect([name(), drawer()!.querySelector('[role="alert"]')?.textContent]).toEqual([last, 'The next page of the list did not come.Retry'])
+  page!.engine.show('normal')
+  drawer()!.querySelector<HTMLElement>('[role="alert"] button')!.click()
+  await settle(8)
+  expect([name(), drawer()!.querySelector('[role="alert"]')]).toEqual([sorted()[3]!, null])
+})
+
+test('when another search takes the list away from it, it says so, and the next one is the first of the new rows', async () => {
+  await show()
+  rows()[0]!.click()
+  await settle()
+  const before = name()
+  const other = sorted().at(-1)!
+  search.value = other
+  await settle(8)
+  expect([name(), place()]).toEqual([before, 'Not on this page of the list'])
+  button('Next one').click()
+  await settle(4)
+  expect([name(), place()]).toEqual([other, '1 of 1'])
+})
+
 test('who does not see it hears the name after a step, also when that comes late', async () => {
   await show({ row: false })
   rows()[0]!.click()
@@ -260,6 +316,9 @@ test('who does not see it hears the name after a step, also when that comes late
   page!.engine.show('normal')
   await Bun.sleep(2600)
   expect(said()).toBe(`${names()[1]}, 2 of ${sorted().length}`)
+  await page!.pair.value.connection.call(calls.deleteCustomer, { id: rows()[1]!.dataset['key']! }, undefined)
+  await Bun.sleep(600)
+  expect(said()).toContain('Not found')
 }, 10_000)
 
 test('Escape closes it, and the focus goes to the row that was open last', async () => {

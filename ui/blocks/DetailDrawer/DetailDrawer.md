@@ -84,7 +84,7 @@ Do not load:
 | `syncQuery` | `boolean` | `false` | the open record stands in the address as `item`; read once |
 | `inline` | `boolean` | `false` | always open in the page flow; docs and previews only |
 
-`Walk` (in `walk.ts`): `{ at, of, left?, previous, next, focus? }`. `at` counts from 0 in the whole list, `previous` and `next`
+`Walk` (in `walk.ts`): `{ at, of, left?, elsewhere?, coming?, again?, previous, next, focus? }`. `at` counts from 0 in the whole list, `previous` and `next`
 are functions or undefined, `focus` gives the focus to the row. `walkOf(ids, open, go)` makes one from ids.
 
 ## Slots
@@ -148,10 +148,16 @@ in `actions`. With `sync-query` a link with `?item=<id>` opens a record over its
   itself. The list does so when it can: `height="100%"` of a Table, `--ui-board-h: none` of a Board.
 - Rows whose name is a link (`rowTo` of the list): a press on the rest of the row opens it here, Enter and a press on the name
   lead to its page, and the arrow keys open as they go.
-- Opening is a step in the history, going on is none: Back closes it, wherever one has gone. The X takes the same step back.
+- Opening is a step in the history, going on is none: Back closes it, wherever one has gone. The X takes the same step back,
+  but stays on the page of the list a step has turned to, where Back goes to the one it was opened from.
 - A step over the edge of a page turns the list's page. In the list the open row stays in sight.
-- "3 of 90" is missing while nobody knows the place: opened by a link while the list shows another page.
+- Where nobody knows the place it says "Not on this page of the list": opened by a link, or after another search. The next one is then
+  the first of the rows that are there.
+- When the next one stands on another page of the list, its arrow turns after 400 ms; a page that does not come is said in the drawer,
+  with Retry, for on a phone the list lies behind it.
 - A list that a change takes the record out of (it is no longer "On hold") keeps it open: "No longer in the list".
+- While somebody writes in the record it does not go from beside the list over it, or back, however wide the window gets: that
+  waits until they have left the field.
 - A value that is still in its field when somebody goes on is saved. Refused then, or not valid, a toast says so with what
   was typed. More than one value at a time belongs into a form.
 - A press on the record or its foot while the next one is on its way does nothing: it would hit the one before.

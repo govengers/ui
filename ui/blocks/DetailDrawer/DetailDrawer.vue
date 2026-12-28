@@ -72,7 +72,7 @@ const figures = computed(() => (item.value === undefined ? [] : props.figures?.(
 const go = (id: TableKey | null): void => emit('update:modelValue', id)
 /** The next one is on its way and the one before still stands there: a press now is meant for the next. */
 function early(event: Event): void {
-  if (shown.value === undefined || props.modelValue === null || String(shown.value.id) === String(props.modelValue)) return
+  if (!steps.value?.coming && (shown.value === undefined || props.modelValue === null || String(shown.value.id) === String(props.modelValue))) return
   if ((event.target as Element).closest('.ui-detail-drawer__list, .ui-detail-drawer__tools, [data-modal-close]')) return
   event.preventDefault()
   event.stopPropagation()
@@ -83,8 +83,9 @@ const hasActions = (): boolean => item.value !== undefined && !refused.value && 
 
 const steps = computed((): Walk | undefined => props.walk ?? (props.ids && walkOf(props.ids, props.modelValue, go)))
 const whereabouts = computed(() => {
-  const { at, of, left } = steps.value ?? {}
+  const { at, of, left, elsewhere } = steps.value ?? {}
   if (left) return t('ui.leftList')
+  if (elsewhere) return t('ui.notInRows')
   return at === undefined || of === undefined ? '' : t('ui.positionOf', { n: formatNumber(at + 1, locale.value), total: formatNumber(of, locale.value) })
 })
 
@@ -98,6 +99,14 @@ function step(way: 'next' | 'previous', event?: Event): void {
   onRow = isOnRow()
   move()
 }
+/** The arrow that was pressed turns, once its page takes long. */
+const slow = ref(false)
+watch(() => steps.value?.coming, (coming, _, onCleanup) => {
+  slow.value = false
+  if (!coming) return
+  const timer = setTimeout(() => (slow.value = true), 400)
+  onCleanup(() => clearTimeout(timer))
+})
 // The focus goes with every step. On a row it goes to the next one, so that Enter and the arrows lead on from there, also
 // when that comes with another page and the old row is gone by then.
 let onRow = false
@@ -112,6 +121,8 @@ watch(() => props.modelValue, (id) => {
 // What is shown is drawn anew: if the focus stood in there, it is on the name after it.
 const record = ref<HTMLElement | null>(null)
 watch(() => shown.value?.id, async () => {
+  // It begins at its head, however far the one before was read.
+  for (let around = record.value?.parentElement; around && around !== box.value; around = around.parentElement) around.scrollTop = 0
   if (record.value?.contains(document.activeElement) !== true) return
   await nextTick()
   if (document.activeElement === document.body) (heading.value ?? tools.value?.querySelector<HTMLElement>('button:enabled'))?.focus({ preventScroll: true })
@@ -132,13 +143,16 @@ const beside = ref<boolean | undefined>(slots.list ? undefined : false)
 /** What the record takes there, in px. */
 const share = ref(0)
 let observer: ResizeObserver | undefined
+/** Somebody writes in the record. Its other place is another panel, and what is typed would not go along: it moves once they are done. */
+const writing = (): boolean => record.value?.contains(document.activeElement) === true && document.activeElement!.matches('input, textarea, [contenteditable]')
+let measure = (): void => {}
 onMounted(() => {
   if (beside.value === false) return
-  const measure = (): void => {
+  measure = () => {
     const width = box.value?.clientWidth ?? 0
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     share.value = Math.min(26 * rem, Math.max(20 * rem, 0.34 * width))
-    if (width > 0 || beside.value === undefined) beside.value = width >= both * rem
+    if ((width > 0 && !writing()) || beside.value === undefined) beside.value = width >= both * rem
   }
   measure()
   observer = new ResizeObserver(measure)
@@ -196,12 +210,13 @@ function closed(held: boolean | undefined): void {
 const said = ref('')
 let untold = false
 let telling: ReturnType<typeof setTimeout> | undefined
-watch(() => [shown.value?.id, name.value, whereabouts.value, refused.value] as const, ([id], before) => {
+const trouble = computed(() => (refused.value === 'not-found' ? props.gone ?? t('ui.notFound') : refused.value === 'no-access' ? t('ui.forbidden') : undefined))
+watch(() => [shown.value?.id, name.value, whereabouts.value, refused.value] as const, ([id, , , now], before) => {
   clearTimeout(telling)
-  untold = isOpen.value && (untold || (before !== undefined && id !== before[0]))
+  untold = isOpen.value && (untold || (before !== undefined && (id !== before[0] || (now !== undefined && now !== before[3]))))
   if (untold && (name.value || refused.value)) telling = setTimeout(() => {
     untold = false
-    said.value = [name.value, whereabouts.value].filter(Boolean).join(', ')
+    said.value = [name.value, trouble.value ?? whereabouts.value].filter(Boolean).join(', ')
   }, 400)
 })
 onBeforeUnmount(() => clearTimeout(telling))
@@ -248,8 +263,8 @@ if (props.syncQuery) {
       <template #header>
         <div ref="tools" class="ui-detail-drawer__tools" @keydown="onArrow">
           <template v-if="steps && (steps.at !== undefined || steps.previous || steps.next)">
-            <Button variant="ghost" :label="t('ui.recordBefore')" keys="k" :disabled="!steps.previous" @click="step('previous', $event)"><template #icon><Icon name="chevron-up" /></template></Button>
-            <Button variant="ghost" :label="t('ui.recordAfter')" keys="j" :disabled="!steps.next" @click="step('next', $event)"><template #icon><Icon name="chevron-down" /></template></Button>
+            <Button variant="ghost" :label="t('ui.recordBefore')" keys="k" :disabled="!steps.previous" :loading="slow && steps.coming === 'previous'" @click="step('previous', $event)"><template #icon><Icon name="chevron-up" /></template></Button>
+            <Button variant="ghost" :label="t('ui.recordAfter')" keys="j" :disabled="!steps.next" :loading="slow && steps.coming === 'next'" @click="step('next', $event)"><template #icon><Icon name="chevron-down" /></template></Button>
           </template>
           <p class="ui-detail-drawer__line"><Transition name="ui-swap"><strong v-if="away && name" aria-hidden="true">{{ name }}</strong><bdi v-else>{{ whereabouts }}</bdi></Transition></p>
           <Button v-if="link" variant="ghost" :label="t('ui.openAsPage')" :to="link"><template #icon><Icon name="maximize" /></template></Button>
@@ -257,7 +272,8 @@ if (props.syncQuery) {
       </template>
       <template #default>
         <p class="ui-visually-hidden" role="status">{{ said }}</p>
-        <div class="ui-detail-drawer__way" :style="least > 0 ? { minHeight: `${least}px` } : undefined"><div v-if="shown" :key="shown.id" ref="record" class="ui-detail-drawer__record ui-turn" :data-turn="turn">
+        <div v-if="steps?.again" class="ui-detail-drawer__missed" role="alert"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.stepFailed') }}</span><Button size="sm" @click="steps.again()">{{ t('ui.retry') }}</Button></div>
+        <div class="ui-detail-drawer__way" :style="least > 0 ? { minHeight: `${least}px` } : undefined"><div v-if="shown" :key="shown.id" ref="record" class="ui-detail-drawer__record ui-turn" :data-turn="turn" @focusout="nextTick(measure)">
           <header v-if="name || !refused" class="ui-detail-drawer__head">
             <!-- It is there before the name is: opened by a link, the focus would go to a button beside it. -->
             <h2 ref="heading" class="ui-detail-drawer__name" tabindex="-1" :autofocus="(!beside && !inline) || undefined" @keydown="onArrow"><template v-if="name">{{ name }}</template><Skeleton v-else width="12ch" /></h2>
@@ -298,6 +314,9 @@ if (props.syncQuery) {
 .ui-detail-drawer__line > * { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-detail-drawer__line > strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 
+/* Over the list the reason would lie behind the sheet. */
+.ui-detail-drawer__missed { display: flex; align-items: center; gap: var(--ui-space-2); margin-block-end: var(--ui-space-4); color: var(--ui-danger); font-size: var(--ui-text-sm); }
+.ui-detail-drawer__missed > span { flex: 1; min-width: 0; color: var(--ui-ink); }
 /* A record that comes from its side is cut at the edge of the panel, not at that of the text. */
 .ui-detail-drawer__way { margin-inline: calc(-1 * var(--ui-card-p)); padding-inline: var(--ui-card-p); overflow-x: clip; }
 .ui-detail-drawer__record { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }

@@ -9,6 +9,12 @@ export interface Walk {
   of: number | undefined
   /** It stood in the list and does no longer. */
   left?: boolean | undefined
+  /** It is none of the rows on the screen, and nobody knows its place: they are those of another search. */
+  elsewhere?: boolean | undefined
+  /** The one before or after is still read: until it is there, what is open is the one that is left. */
+  coming?: 'previous' | 'next' | undefined
+  /** It did not come: asks for it again. */
+  again?: (() => void) | undefined
   previous: (() => void) | undefined
   next: (() => void) | undefined
   /** The focus goes to its row. */

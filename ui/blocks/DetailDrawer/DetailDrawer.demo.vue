@@ -26,7 +26,7 @@ const facts = (customer: Customer): Description[] => [
   { key: 'address', label: 'Address', value: `${customer.street}, ${customer.postalCode} ${customer.city}` },
   { key: 'owner', label: 'Looked after by', value: users.items.value.find(({ id }) => id === customer.owner)?.name },
   { key: 'lastOrderAt', label: 'Last order', value: day(customer.lastOrderAt), empty: 'None yet' },
-  { key: 'note', label: 'Note', value: customer.note, empty: 'Nothing to know', edit: { multiline: true } },
+  { key: 'note', label: 'Note', value: customer.note, empty: 'No note yet', edit: { multiline: true } },
 ]
 const change = (customer: Customer, changes: Partial<Customer>) => connection.value.call(calls.updateCustomer, { id: customer.id }, changes)
 const { change: turn } = provideUndo()
@@ -35,8 +35,8 @@ const hold = (customer: Customer, on: boolean) => turn({
   do: () => change(customer, { status: on ? 'onHold' : 'active' }), undo: () => change(customer, { status: customer.status }),
 })
 const figures = (customer: Customer) => [
-  { label: 'Paid so far', value: customer.revenue, format: euros },
   { label: 'Still to pay', value: customer.waiting, format: euros, note: customer.late ? 'One order is past its date' : undefined },
+  { label: 'Paid so far', value: customer.revenue, format: euros },
 ]
 
 const list = useTemplateRef('list')
@@ -63,7 +63,9 @@ const quoteColumns: TableColumn[] = [{ key: 'customer', label: 'Customer' }, { k
 const quote = ref<TableKey | null>(null)
 const opened = computed(() => quotes.find(({ id }) => id === quote.value))
 
-const lost = ref<TableKey | null>('customer-nobody')
+// One of a list the page has had for a while: somebody else has deleted it since.
+const visits = [{ id: 'customer-gone', name: 'Hofladen Auerberg' }, ...engine.store.tables.customers.slice(0, 2)]
+const visit = ref<TableKey | null>('customer-gone')
 </script>
 
 <template>
@@ -76,7 +78,7 @@ const lost = ref<TableKey | null>('customer-nobody')
         </SearchTable>
       </template>
       <template #status="{ item }"><Badge v-if="item.status === 'onHold'" variant="warning">On hold</Badge></template>
-      <template #default="{ item }"><DescriptionList :items="facts(item)" :record="item.id" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
+      <template #default="{ item }"><DescriptionList :items="facts(item)" :record="item.id" :of="item.name" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
       <template #actions="{ item }">
         <Button v-if="item.status === 'onHold'" data-action="updateCustomer" @click="hold(item, false)">Deliver again</Button>
         <Button v-else data-action="updateCustomer" @click="hold(item, true)">Put on hold</Button>
@@ -96,7 +98,9 @@ const lost = ref<TableKey | null>('customer-nobody')
   </section>
   <section>
     <h2>One that somebody deleted</h2>
-    <DetailDrawer v-model="lost" :target="live['customers.item']" :title="(customer) => customer.name" gone="This customer has been deleted" inline />
+    <DetailDrawer v-model="visit" :ids="visits.map(({ id }) => id)" :target="live['customers.item']" :title="visits.find(({ id }) => id === visit)?.name" gone="This customer has been deleted" inline>
+      <template #default="{ item }"><DescriptionList :items="facts(item).slice(0, 3)" :columns="1" /></template>
+    </DetailDrawer>
   </section>
 </template>
 
