@@ -1,7 +1,7 @@
 // One application, not six views: every link leads to something, what is counted in two places agrees after
 // every action, Undo works from wherever one is, and what comes by itself is said where it is not seen.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { settle } from '../../../../scripts/test/mount'
+import { settle, unmountAll } from '../../../../scripts/test/mount'
 import { openSample } from '../testing'
 import { linkTo } from './routes'
 import { costsOf } from './rules/costs'
@@ -47,6 +47,21 @@ describe('every link', () => {
       }
       expect(kinds.size).toBeGreaterThan(12)
     }, 60_000)
+  }
+})
+
+describe('every state', () => {
+  const views = [...areas, '/?item=A-322', '/fleet?view=rules', '/runs/R-2418', '/runs/R-2418/trace', '/chat/T-1', '/agents/refunds', '/tests/refund-cases', '/runs/none', '/chat/none', '/agents/none', '/tests/none']
+  for (const show of ['loading', 'empty', 'error', 'offline', 'slow'] as const) {
+    test(`has one heading and whole sentences on every view: ${show}`, async () => {
+      for (const path of views) {
+        const { root } = await openSample('agents', path, { show, locale: 'de' })
+        const main = root.querySelector('main')!
+        const open = [/undefined/, /NaN/, /\bagents\.[a-z]+\./, /Invalid Date/, /\{\w+\}/].filter((each) => each.test(text(main)))
+        expect({ path, headings: all(main, 'h1').length, open, says: text(main).length > 5 }).toEqual({ path, headings: 1, open: [], says: true })
+        unmountAll()
+      }
+    }, 30_000)
   }
 })
 

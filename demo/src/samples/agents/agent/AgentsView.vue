@@ -79,10 +79,10 @@ useShortcuts(() => t('agents.nav.agents'), () => (known.value ? [
     </EmptyState>
     <Panes v-else v-model="pane" :list="{ label: t('agents.nav.agents'), size: 18, min: 15, max: 24, folds: true }" :main="{ label: t('agents.agent.one'), of: id }" covers="opened" remember="agents.agents">
       <template #list>
-        <PaneHead :title="t('agents.nav.agents')" :count="agents.length" :level="id === undefined ? 1 : 2">
+        <PaneHead :title="t('agents.nav.agents')" v-bind="loading ? {} : { count: agents.length }" :level="known ? 2 : 1">
           <template #actions><Button variant="ghost" :label="t('agents.agent.create.open')" @click="creating = true"><template #icon><Icon name="plus" /></template></Button></template>
         </PaneHead>
-        <ItemList :model-value="id ?? null" :label="t('agents.nav.agents')" :items="items" :follow="wide" @update:model-value="(to) => { if (to && wide) void router.push(toAgent(to)) }" />
+        <ItemList :model-value="id ?? null" :label="t('agents.nav.agents')" :items="loading ? [] : items" :loading="loading" :loading-rows="8" :follow="wide" @update:model-value="(to) => { if (to && wide) void router.push(toAgent(to)) }" />
         <NewAgent v-model="creating" />
       </template>
       <template #main>
