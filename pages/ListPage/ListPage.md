@@ -117,8 +117,8 @@ No filter may be keyed like one of the others.
 | no customer at all | FirstCustomer alone: what will stand here and one Button. Tabs, tools and the other actions come with the first row. It is known only once the counts have answered for no filter |
 | the read failed | a sentence and Retry under the head; rows that were there stay (SearchTable) |
 
-On a phone a row has two lines: the name, and under it the last order, the status if it is not as usual, and what is to be paid
-at the end of the line. In a view of one status that column goes, and beside an open preview the menus of the rows go: the names get the room.
+On a phone a row has two lines: the name and what they brought in, and under it the last order, the status if it is not as usual,
+and what is to be paid. In a view of one status that column goes, and beside an open preview the menus of the rows go: the names get the room.
 
 ## Keys
 

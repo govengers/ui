@@ -42,7 +42,7 @@ export function columns(t: Translate): CustomerColumn[] {
     { key: 'activeAt', label: t('customers.list.fields.activeAt'), sortable: 'desc', kind: 'date', phone: 'detail' },
     { key: 'status', label: t('customers.list.fields.status'), sortable: true, phone: 'detail' },
     { key: 'waiting', label: t('customers.list.fields.waiting'), sortable: 'desc', align: 'end', phone: 'detail' },
-    { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: 'desc', align: 'end', from: 46 },
+    { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: 'desc', align: 'end', from: 46, phone: 'figure' },
     { key: 'createdAt', label: t('customers.list.fields.createdAt'), figures: true, sortable: 'desc', kind: 'date', optional: true },
   ]
 }

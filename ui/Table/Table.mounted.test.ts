@@ -285,6 +285,18 @@ test('a column with a width of its own to be there leaves a narrower table, with
   expect(await wide(400)).toEqual(['Name', 'City', 'Owed'])
 })
 
+test('the figure of a narrow row is there in two lines, though it had to leave the columns', async () => {
+  const { all, view } = show({ columns: [columns[0], columns[1], { ...columns[2], from: 42, phone: 'figure' }] })
+  const table = view.root.querySelector<HTMLElement>('.ui-table')!
+  const wide = async (px: number): Promise<(string | null)[]> => {
+    Object.defineProperty(table, 'clientWidth', { configurable: true, value: px })
+    TestResizeObserver.last!.report()
+    await nextTick()
+    return [...all('.ui-table__row')[0]!.querySelectorAll<HTMLElement>('.ui-table__cell')].map((cell) => cell.getAttribute('data-label'))
+  }
+  expect([await wide(700), await wide(640), await wide(390)]).toEqual([['Name', 'City', 'Owed'], ['Name', 'City'], ['Name', 'City', 'Owed']])
+})
+
 test('it knows its room before the first frame, so a column that has none is never drawn', async () => {
   const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 320 })
