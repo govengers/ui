@@ -43,7 +43,33 @@ test('folding hides the read ones, keeps what is unread and says what waits in t
   await settle()
   expect(head(root).getAttribute('aria-expanded')).toBe('false')
   expect(away(root)).toEqual(['workshop', 'lunch'])
-  expect(root.querySelector('.ui-nav-list__waiting')?.textContent).toBe('5')
+  expect([...root.querySelector('.ui-nav-list__waiting')!.children].map(each => each.textContent)).toEqual(['+5', '5 more'])
+})
+
+test('one that failed stays in sight in a folded group, read or not', async () => {
+  const jobs = { label: 'Jobs', folded: true, items: [
+    { label: 'labels', to: '/j/labels', unread: false, mark: { icon: 'circle-exclamation-point', label: 'Failed', tone: 'danger' } },
+    { label: 'count', to: '/j/count', unread: false, mark: { icon: 'clock', label: 'Still working' } },
+  ] } satisfies NavEntry
+  expect(away(await list('/files', { entries: [jobs] }))).toEqual(['count'])
+})
+
+test('entries made anew keep the chosen one: it is told by its key, not by its object', async () => {
+  const root = await list('/', { entries: [{ label: 'Rope', id: 'a', to: '/x' }, { label: 'Rope', id: 'b', to: '/y' }], current: { label: 'Rope', id: 'b', to: '/y' } })
+  expect([...root.querySelectorAll('a')].map(link => link.getAttribute('aria-current'))).toEqual([null, 'page'])
+})
+
+test('what an entry stands for is said on it, and its panel has the slots and attributes of the list', async () => {
+  const group = { label: 'Channels', items: [
+    { label: 'general', to: '/c/general', unread: true, count: 2 },
+    { label: 'gate', to: '/c/gate', count: 1, mark: { icon: 'triangle-exclamation-point', label: 'One is late', tone: 'warning' } },
+  ] } satisfies NavEntry
+  const Host = defineComponent({ setup: () => () => h(NavList as Component, { entries: [group], shape: 'rail', rowAttrs: () => ({ 'data-drag-item': '' }) }, { lead: ({ item }: { item: { label: string } }) => h('i', item.label[0]) }) })
+  view = mount(Host)
+  await settle()
+  const [head, ...inside] = [...view.root.querySelectorAll<HTMLElement>('.ui-nav-entry')]
+  expect([head!.querySelector('.ui-nav-entry__count')?.textContent, [...head!.querySelectorAll('.ui-visually-hidden')].map(each => each.textContent)]).toEqual(['3', ['Unread', 'One is late']])
+  expect(inside.map(each => [each.querySelector('i')?.textContent, each.hasAttribute('data-drag-item')])).toEqual([['g', true], ['g', true]])
 })
 
 test('the page one is on stays in sight in a folded group', async () => {

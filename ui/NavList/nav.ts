@@ -42,8 +42,29 @@ export const isGroup = (entry: NavEntry): entry is NavGroup => 'items' in entry
 export const keyOf = (entry: NavEntry): string => ('id' in entry && entry.id) || entry.label
 export const itemsOf = (entries: readonly NavEntry[]): NavItem[] => entries.flatMap(entry => isGroup(entry) ? entry.items : [entry])
 
+/** Something is wrong or late there. */
+export const isToned = (item: NavItem): boolean => item.mark?.tone !== undefined
+
+/** What an entry that stands for others says for them, so that nothing waits unseen: how much, whether something is new, the most pressing sign. */
+export function waitsIn(entries: readonly NavEntry[]): { count: number | undefined; unread: true | undefined; mark: NavMark | undefined } {
+  const items = itemsOf(entries)
+  const signOf = (tone: NavMark['tone']): NavMark | undefined => items.find(item => item.mark?.tone === tone)?.mark
+  return {
+    count: items.reduce((sum, item) => sum + (item.count ?? 0), 0) || undefined,
+    unread: items.some(item => item.unread) || undefined,
+    mark: signOf('danger') ?? signOf('warning'),
+  }
+}
+
 /** The entry the page belongs to. `exact`: it is the page itself, not one above it. */
 export interface Current { item: NavItem; exact: boolean }
+
+type QueryValue = RouteLocationNormalizedLoaded['query'][string] | undefined
+/** `?view` and `?view=` are the same, a name that is not there is another thing. A name may stand in the address more than once. */
+const sameValue = (one: QueryValue, other: QueryValue): boolean => {
+  const [a, b] = [one, other].map(value => value === undefined ? [] : [value].flat().map(each => each ?? ''))
+  return a!.length === b!.length && a!.every((each, at) => each === b![at])
+}
 
 /**
  * The entry whose path is the route's, or the longest one above it: a record at /customers/42 keeps
@@ -59,7 +80,7 @@ export function currentOf(items: readonly NavItem[], route: Pick<RouteLocationNo
   for (const item of items) {
     const target = router.resolve(item.to)
     const query = Object.entries(target.query)
-    if (query.some(([name, value]) => String(route.query[name] ?? '') !== String(value ?? ''))) continue
+    if (query.some(([name, value]) => !sameValue(route.query[name], value))) continue
     if (target.hash && target.hash !== route.hash) continue
     const paths = item.match === undefined ? [] : typeof item.match === 'string' ? [item.match] : item.match
     for (const path of [target.path, ...paths]) {
@@ -77,3 +98,6 @@ export function currentOf(items: readonly NavItem[], route: Pick<RouteLocationNo
 
 /** 1200 is "999+": a count says that something waits, not how much to the digit. */
 export const countText = (count: number, most = 999): string => count > most ? `${most}+` : String(count)
+
+/** A press on a link that opens it here: what the entries stood in closes. With a key held it opens a tab or a window, and the person stays. */
+export const leadsAway = (event: MouseEvent): boolean => !!(event.target as Element).closest('a[href]') && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey

@@ -33,6 +33,11 @@ test('an entry with a query wants its values in the address, and goes before the
   expect(at('/timeline?project=other')).toBe('Timeline')
 })
 
+test('a value that is not in the address is not an empty one; one that stands there twice wants both', () => {
+  const views: NavItem[] = [{ label: 'All', to: '/list' }, { label: 'Without a tag', to: '/list?tag=' }, { label: 'Two', to: '/list?tag=a&tag=b' }]
+  expect([at('/list', views), at('/list?tag', views), at('/list?tag=a', views), at('/list?tag=a&tag=b', views)]).toEqual(['All', 'Without a tag', 'All', 'Two'])
+})
+
 test('match names paths that lie elsewhere; a named route works as a target', () => {
   const orders: NavItem = { label: 'Orders', to: '/orders', match: ['/so', '/returns'] }
   expect(at('/so/10298', [home, orders])).toBe('Orders above')

@@ -4,9 +4,10 @@
 // sections of a settings page. What is current is read from the address (nav.ts), the mark on it
 // travels to the next one (travel.ts).
 import { computed, nextTick, reactive, ref, useId } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
-import { currentOf, isGroup, itemsOf, keyOf, type NavEntry as Entry, type NavGroup, type NavItem } from './nav'
+import { countText, currentOf, isGroup, isToned, itemsOf, keyOf, type NavEntry as Entry, type NavGroup, type NavItem } from './nav'
 import NavEntry from './NavEntry.vue'
 import NavFlyout from './NavFlyout.vue'
 import { useTravel } from './travel'
@@ -38,13 +39,16 @@ defineSlots<{
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const id = useId()
 const root = ref<HTMLElement | null>(null)
 
 const found = computed(() => props.current === undefined
   ? currentOf(itemsOf(props.entries), route, router)
   : props.current ? { item: props.current, exact: true } : undefined)
-const stateOf = (item: NavItem): 'page' | 'true' | undefined => item === found.value?.item ? (found.value.exact ? 'page' : 'true') : undefined
+/** A `current` from outside is the same entry when it has the same key: entries are made anew with every count. */
+const isIt = (item: NavItem): boolean => props.current ? keyOf(item) === keyOf(props.current) : item === found.value?.item
+const stateOf = (item: NavItem): 'page' | 'true' | undefined => isIt(item) ? (found.value!.exact ? 'page' : 'true') : undefined
 useTravel(root, () => found.value && keyOf(found.value.item), () => props.shape)
 
 /** Loose entries that follow one another share a list; a group has its own. On the rail a group whose entries have no icons is one entry. */
@@ -64,8 +68,8 @@ const entryShape = computed(() => ({ list: 'row', rail: 'stack', tiles: 'tile' }
 // ---- folding ----
 const folded = reactive(new Map<string, boolean>(Object.entries(read())))
 const isFolded = (group: NavGroup): boolean => props.shape === 'list' && (folded.get(keyOf(group)) ?? group.folded ?? false)
-/** Folded away, but never the page one is on, nor something new. */
-const away = (part: Part, item: NavItem): boolean => !!part.group && isFolded(part.group) && !stateOf(item) && !item.unread
+/** Folded away, but never the page one is on, nor something new, nor one that failed or is late. */
+const away = (part: Part, item: NavItem): boolean => !!part.group && isFolded(part.group) && !stateOf(item) && !item.unread && !isToned(item)
 /** What waits in the entries that are folded away. */
 const waiting = (part: Part): number => part.items.reduce((sum, item) => sum + (away(part, item) ? item.count ?? 0 : 0), 0)
 /** The group on its way: only then its entries are clipped, or their rings and shadows would be cut. */
@@ -105,13 +109,16 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <component :is="label ? 'nav' : 'div'" ref="root" class="ui-nav-list" :aria-label="label" :data-shape="shape" :data-size="size" @keydown="onKeydown">
     <template v-for="(part, nth) in parts" :key="part.key">
-      <NavFlyout v-if="part.flyout" :label="part.group!.label" :icon="part.group!.icon ?? 'layers'" :entries="part.items" :current="part.items.some(item => stateOf(item))" :shape="entryShape" :at="current" :remember="remember" />
+      <NavFlyout v-if="part.flyout" :label="part.group!.label" :icon="part.group!.icon ?? 'layers'" :entries="part.items" :current="part.items.some(item => stateOf(item))" :shape="entryShape" :at="current" :remember="remember" :row-attrs="rowAttrs">
+        <template v-if="$slots.lead" #lead="{ item }"><slot name="lead" :item="item" /></template>
+        <template v-if="$slots.trail" #trail="{ item }"><slot name="trail" :item="item" /></template>
+      </NavFlyout>
       <div v-else :class="part.group ? 'ui-nav-list__group' : 'ui-nav-list__loose'" :data-moving="moving === part.key || undefined">
         <div v-if="part.group && shape === 'list'" class="ui-nav-list__title">
           <button type="button" class="ui-nav-list__head" :aria-expanded="!isFolded(part.group)" :aria-controls="`${id}-${nth}`" @click="fold(part, $event)">
             <span class="ui-nav-list__name">{{ part.group.label }}</span>
             <Icon name="chevron-down" size="sm" class="ui-nav-list__chevron" />
-            <span v-if="waiting(part)" class="ui-nav-list__waiting">{{ waiting(part) }}</span>
+            <span v-if="waiting(part)" class="ui-nav-list__waiting"><span aria-hidden="true">+{{ countText(waiting(part)) }}</span><span class="ui-visually-hidden">{{ t('ui.andMore', { n: countText(waiting(part)) }) }}</span></span>
           </button>
           <slot name="groupEnd" :group="part.group" />
         </div>
@@ -176,7 +183,7 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-nav-list__chevron { transition: rotate var(--ui-duration-move) var(--ui-ease); }
 .ui-nav-list__head[aria-expanded="false"] > .ui-nav-list__chevron { rotate: -90deg; }
 [dir="rtl"] .ui-nav-list__head[aria-expanded="false"] > .ui-nav-list__chevron { rotate: 90deg; }
-/* The number of an entry, for those that are folded away. */
+/* What waits in those that are folded away: a sum, so it has a plus. */
 .ui-nav-list__waiting { flex: none; min-width: 1.25rem; margin-inline-start: auto; padding: 0 0.375rem; border-radius: min(var(--ui-radius-pill), calc(var(--ui-radius-badge) * 999)); background: var(--ui-nav-list-count, var(--ui-surface-2)); color: var(--ui-nav-list-on-count, var(--ui-muted)); line-height: 1.25rem; text-align: center; }
 
 /* The name under the icon: groups are parted by a line, their heading has no room. */

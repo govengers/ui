@@ -35,7 +35,10 @@ const talks: Record<string, string[]> = {
   pallets: ['Who owes us pallets?', 'Four carriers, 126 pallets together. The oldest are from October.'],
 }
 /** The one that is open: as the address says, at first the stock count. */
-const open = computed(() => itemsOf(history).find(item => item.id === (route.query['chat'] ?? 'count'))!)
+const open = computed(() => {
+  const all = itemsOf(history)
+  return all.find(item => item.id === route.query['chat']) ?? all.find(item => item.id === 'count')!
+})
 
 const sections: NavEntry[] = [
   { label: 'Company', icon: 'building-complex', to: { query: { section: 'company' } } },

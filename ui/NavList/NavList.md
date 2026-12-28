@@ -54,11 +54,14 @@ Do not load:
 | `size` | `'md' \| 'sm'` | `'md'` | `sm` for long lists; 44 px on touch either way |
 | `shape` | `'list' \| 'rail' \| 'tiles'` | `'list'` | the last two put the name under the icon, as AppShell does on tablets and in `tiles` |
 | `remember` | `string` | - | the key under which this browser keeps which groups are folded |
-| `current` | `NavItem \| null` | from the address | for a list that is not the address, such as a chosen view |
+| `current` | `NavItem \| null` | from the address | for a list that is not the address, such as a chosen view. The entry with its `id`, else its label, is the current one, so entries may be made anew |
 | `rowAttrs` | `(item) => attributes` | - | on the link of an entry: what [`useDrag`](../drag.md) binds, `item(id, { keys: true })`, for an order people make themselves |
 
+A folded group keeps in sight the page one is on, what is `unread` and what has a `mark` with a `tone`; its heading
+says what the counts of the others come to: "+4".
+
 Current is the entry whose path the address has, or the longest one above it: at `/customers/42` it is
-`/customers`. `/` counts only for itself. An entry with a query needs the same values in the address, one with
+`/customers`. `/` counts only for itself. An entry with a query needs the same values in the address (`?view=` is not the same as no `view`), one with
 a hash (`/settings#people`, a section of a page) the same hash.
 `match` names paths that belong to an entry without lying under it. `mark` is a sign with a name:
 `{ icon: 'circle-exclamation-point', label: 'Failed', tone: 'danger' }`.
@@ -94,7 +97,8 @@ reduced motion nothing travels.
 
 ## Texts
 
-`ui.unread`, read with the name of an entry in strong ink; all other words come from the entries.
+`ui.unread`, read with the name of an entry in strong ink, and `ui.andMore` for what waits in a folded group; all other
+words come from the entries.
 
 ## Agent
 
@@ -120,7 +124,9 @@ and `-mark-h` are the size of the mark where it is not that of the entry, `-mark
 - Two entries of one list with the same label need an `id`; so does a group with `remember` whose label is
   translated, or it opens again with the other language.
 - `count` is what waits for the person, not how many there are.
-- On the rail a group whose entries have no icons is one entry that opens beside it: give the group an `icon`.
+- On the rail a group whose entries have no icons is one entry that opens beside it: give the group an `icon`. It says for
+  them what waits, whether something is new, and the most pressing sign; the slots and `rowAttrs` reach its panel.
+- Under a finger, where no tooltip comes, a long name in a list has two lines.
 - A list scrolls to its current entry, once. In a preview whose page scrolls in a box the page stays: a box with a `main`
   in it is no list.
 - Under an icon a sign and a number hang at its two corners. A sign without a `tone` is easily missed there.

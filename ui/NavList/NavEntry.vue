@@ -137,6 +137,8 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
 
 .ui-nav-entry__lead { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--ui-icon-md); }
 .ui-nav-entry__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* No tooltip comes under a finger: in a list a long name gets a second line there. */
+@media (pointer: coarse) { :where(.ui-nav-list) .ui-nav-entry[data-shape="row"] > .ui-nav-entry__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; padding-block: var(--ui-space-1); white-space: normal; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); } }
 .ui-nav-entry__label::after { content: attr(data-text) / ""; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: var(--ui-nav-weight); }
 .ui-nav-entry__sign { flex: none; display: inline-flex; color: var(--ui-nav-list-muted, var(--ui-muted)); }
 .ui-nav-entry__sign[data-tone="warning"] { color: var(--ui-nav-list-sign, var(--ui-warning-ink)); }
