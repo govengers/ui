@@ -67,7 +67,7 @@ below the last one, as the frame they lie in; a short page is a short page. The 
 | `Card`, `DetailForm`, `Table`, `SearchTable` | one pane; the toolbar and the pages of a table stay on the edge of the text |
 | a box or a list with nothing in it but Cards, forms and `section`s | a row of panes in the columns that box has |
 | a box with `data-panes` | the same for a mixed row: what is no Card in it gets the padding of one, a box of Cards is a column, a `BrandPanel` fills its pane. May stand in another one |
-| `DetailDrawer` with a list | two panes: the list, and the record as high as the screen |
+| `DetailDrawer` with a list | two panes: the list, and the record as high as the screen. What stands over the table in the list, tabs or a search, stays on the edge of the text, when it is right in the slot |
 | everything else | stands in the margin, with the room of the page around it |
 
 ## Motion
