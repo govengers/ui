@@ -45,7 +45,7 @@ const moving = () => {
 describe('what stands there', () => {
   test('sums with what is too much, in words; who is away; each period with its total', () => {
     const { root, sum, cell } = show()
-    expect([sum('tom', 'w6'), sum('jonas', 'w6'), sum('leyla', 'w7')]).toEqual(['6 of 42 d over', '2 of 4', ''])
+    expect([sum('tom', 'w6'), sum('jonas', 'w6'), sum('leyla', 'w7')]).toEqual(['6 of 42 d over', '2 of 4', 'Away'])
     expect(cell('leyla', 'w7').textContent).toBe('Away')
     expect([...root.querySelectorAll('.ui-load__total')].map((each) => each.textContent!.replace(/\s/g, ' '))).toEqual(['8 of 12 d', '0 of 8 d'])
     expect([...root.querySelectorAll('.ui-load__group')].map((each) => each.textContent)).toEqual(['Workshop', 'Fitting'])
@@ -139,7 +139,7 @@ describe('without a drag', () => {
     const then = () => [...root.querySelectorAll('.ui-load-plan__then p')].map((each) => each.textContent!.replace(/\s/g, ' '))
     expect(then()).toEqual(['Tomasz, This week: 6 of 4 d'])
     // Where the system draws the list, what is left stands in the name.
-    expect([...root.querySelectorAll('select[name="row"] option')].map((each) => each.textContent!.replace(/\s/g, ' '))).toEqual(['Tomasz, full', 'Leyla, 4 d free', 'Jonas, 2 d free'])
+    expect([...root.querySelectorAll('select[name="row"] option')].map((each) => each.textContent!.replace(/\s/g, ' '))).toEqual(['Tomasz, here now', 'Leyla, 4 d free', 'Jonas, 2 d free'])
   })
 })
 

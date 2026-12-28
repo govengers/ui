@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { cellKey, cellsOf, reachOf, roomFor, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
+import { cellKey, cellsOf, reachOf, roomFor, scaleOf, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
 
 const periods: LoadPeriod[] = [{ key: 'w6', label: 'This week', now: true }, { key: 'w7', label: 'Next week' }]
 const rows: LoadRow[] = [{ id: 'tom', label: 'Tomasz', capacity: 4 }, { id: 'leyla', label: 'Leyla', capacity: { w6: 4, w7: 0 } }, { id: 'jonas', label: 'Jonas', capacity: 4 }]
@@ -21,7 +21,15 @@ describe('what stands in a cell', () => {
   test('a move that is not made yet: gone here, there it comes, and both sums say it', () => {
     const cells = cellsOf({ rows, periods, items, moves: [{ id: 'c', from: { row: 'tom', period: 'w6' }, to: { row: 'jonas', period: 'w6' } }] })
     expect(at(cells, 'tom', 'w6')).toMatchObject({ load: 4, was: 6, goes: [{ id: 'c' }] })
-    expect(at(cells, 'jonas', 'w6')).toMatchObject({ load: 4, was: 2, parts: [{ comes: true, at: 0 }, { comes: false, at: 2 }] })
+    expect(at(cells, 'jonas', 'w6')).toMatchObject({ load: 4, was: 2, parts: [{ comes: false, at: 0 }, { comes: true, at: 2 }] })
+  })
+  test('what was put there stands behind what was there: it is the one that is too much', () => {
+    const more: LoadItem[] = [{ id: 'x', label: 'X', amount: 3, row: 'jonas', period: 'w6' }, ...items]
+    const order = (arrived?: ReadonlyMap<string, string>) => at(cellsOf({ rows, periods, items: more, ...(arrived ? { arrived } : {}) }), 'jonas', 'w6').parts.map(({ item, over }) => [item.id, over])
+    expect(order()).toEqual([['x', 0], ['e', 1]])
+    expect(order(new Map([['x', cellKey('jonas', 'w6')]]))).toEqual([['e', 0], ['x', 1]])
+    // Since then it went elsewhere and came back by itself: it has the place the list gives it.
+    expect(order(new Map([['x', cellKey('tom', 'w7')]]))).toEqual([['x', 0], ['e', 1]])
   })
   test('back to where it was is no move; out of the plan it stands with what is not planned', () => {
     const home = { row: 'tom', period: 'w6' }
@@ -41,6 +49,13 @@ test('one scale for all: room behind the line, and one far too full cell does no
   expect(reachOf(cellsOf({ rows, periods, items: [{ id: 'x', label: '', amount: 8, row: 'tom', period: 'w6' }] }).values())).toBe(8)
   expect(reachOf(cellsOf({ rows, periods, items: [{ id: 'x', label: '', amount: 40, row: 'tom', period: 'w6' }] }).values())).toBe(10)
   expect(reachOf(cellsOf({ rows: [{ id: 'x', label: '', capacity: 0 }], periods, items: [] }).values())).toBe(1)
+})
+test('up to the line always to scale; what goes beyond the strip is pressed together behind it', () => {
+  const fits = scaleOf(8, 4, 7)
+  expect([0, 4, 6].map(fits)).toEqual([0, 0.5, 0.75])
+  const full = scaleOf(8, 4, 20)
+  expect([0, 4, 12, 20].map(full)).toEqual([0, 0.5, 0.75, 1])
+  expect([0, 10].map(scaleOf(10, 0, 10))).toEqual([0, 1])
 })
 test('sums, and what is left for a thing where it stands and elsewhere', () => {
   const cells = cellsOf({ rows, periods, items })

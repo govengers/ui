@@ -13,11 +13,12 @@ laws: [law-of-continuity, law-of-common-region, von-restorff-effect]
 # LoadGrid
 
 Rows that can do so much, a person, a machine, a room, and periods beside each other, a day, a week, a
-sprint. In each cell a strip: every thing in it is as long as the time it takes, a grey trough and a line say
-what fits, and what goes beyond the line is hatched and written as "1.5 d over". All strips have one scale,
-so a long day looks longer than a short one in every row. A thing moves to another row or period with the
-mouse, a finger, the keys or a small dialog, and while it is in the hand every row of that period says what
-it would have with it: that is the answer to "who has time for this?".
+sprint. Each cell has its sum and under it a strip: every thing in it is as long as the time it takes and has its
+name on it, a grey trough and a line say what fits, and what goes beyond the line is hatched and written as
+"1.5 d over". All strips have one scale, so a long day looks longer than a short one in every row. A thing moves
+to another row or period with the mouse, a finger, the keys or a small dialog, and while it is in the hand every
+row of that period says what it would have with it, and who may not have it steps back: that is the answer to
+"who has time for this?".
 
 ## When to use it
 
@@ -42,6 +43,7 @@ it would have with it: that is the answer to "who has time for this?".
 | `LoadGrid.demo.vue` | to use it | people by weeks with a tray and a rule, machines by days with a proposal |
 | `load.ts`, `load.test.ts` | to count the same on a server | what stands in a cell and what is over, pure |
 | `LoadCell.vue`, `LoadPiece.vue`, `LoadCard.vue`, `LoadPlan.vue` | to change one of these parts | none of them is used alone |
+| `moving.ts`, `card.ts` | to change what a move does, or when a card opens | the hand and the card, without markup |
 | [`drag`](../../drag.md) | to change how a thing is lifted | pointer, keys, focus, the copy at the pointer |
 
 Do not load:
@@ -57,24 +59,25 @@ Do not load:
 |------|------|---------|-------|
 | `rows` | `LoadRow[]` | required | `{ id, label, capacity, note?, group?, away?, error? }`; `capacity` is a number for every period or one per period key, `away` says by period key why there is none |
 | `periods` | `LoadPeriod[]` | required | `{ key, label, note?, now? }`, in their order; `now` is the one we are in |
-| `items` | `LoadItem[]` | required | see below; those of one cell stand in the order given, done ones first |
+| `items` | `LoadItem[]` | required | see below; those of one cell stand in the order given, done ones first, and what came into the cell since the page was opened last |
 | `label` | `string` | required | what it is, for a screen reader: "Work of the team" |
 | `heading` | `string` | none | what the rows are: "Person"; also the name of the field in the dialog |
 | `unit` | `string` | none | behind an amount: "d", "h", "points" |
 | `format` | `(amount: number) => string` | the figures of the language | an amount as text, without the unit |
 | `move` | `(move: LoadMove) => unknown` | none | saves a move; a promise is waited for, a rejection puts it back and says why. Without it nothing moves |
-| `refuse` | `(move: LoadMove) => string \| undefined` | none | why this may not be, in a sentence for the person; asked at every step, so it answers from what is loaded |
+| `refuse` | `(move: LoadMove) => string \| undefined` | none | why this may not be, in a sentence for the person; asked for every row of the period something is held over, so it answers from what is loaded and at once |
 | `tray` | `boolean` | `false` | what has no place yet stands under the rows, and things can be put back there |
 | `suggested` | `LoadMove[]` | none | moves somebody or something proposes: drawn in both cells, not made |
 | `selected` | `string` | none | the id of the thing that is open beside it |
 | `marked` | `string[]` | none | only these things stand out: what a search found |
 | `height` | `string` | none | a CSS length: the rows scroll in it and the head stays |
-| `loading` | `boolean` | `false` | strips that are not there yet, in the rows there are or in five |
+| `loading` | `boolean` | `false` | placeholders for the strips, in the rows there are or in five; things that are there already stay while they are read again |
 | `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
 | `v-model:period` | `string` | the one with `now` | where there is room for one period only, its key |
 
-A thing is `{ id, label, amount, row?, period?, text?, state?, fixed?, problem?, note?, icon? }`. `text` is what
-is written on it, a number or a short name; where not even that fits nothing is, never half of it. `state` is
+A thing is `{ id, label, amount, row?, period?, text?, state?, fixed?, problem?, note?, icon? }`. From 4.5 rem on
+its `label` stands on it, cut with an ellipsis, so let it begin with what tells it apart; on a shorter one stands
+`text`, a number or a short name, and where not even that fits nothing, never half of it. `state` is
 `planned` (hollow), `running` (the colour of work in progress) or `done` (filled). `fixed` is true, or why:
 "The hotel is closed only in that week". What is fixed or done cannot be moved. Without a `row` or a `period`
 it is not planned yet.
@@ -101,6 +104,10 @@ for what goes out of the plan.
 
 ## Moving
 
+- While something is held over a period, the other rows show there what they would have: "3 → 5 of 5" and its place
+  hatched. The rows `refuse` says no for fade back. No card lies over the sums; one opens only with a refusal.
+- What is moved stands last in its cell, so what lies beyond the line is the thing that was added and not one that
+  was there. Taken back, it has its old place. Save the order if it has to survive a reload.
 - Too much is no error: it is shown and said, and dropping is allowed. Only `refuse` forbids: "Yusuf Demir is
   away next week." The reason stands at the thing while it is in the hand and after it went back.
 - A press opens a card with the three ways on: "Plan", a dialog with who and when, each with what is left
@@ -143,12 +150,13 @@ step of a move and its outcome are said in an assertive live region.
 - Capacity and amounts have the same unit. Nothing is converted: 1 d is not 8 h here.
 - Under 40 rem of its own width there is one period at a time, with two buttons in the head. A finger moves
   things between rows there; into another period they go with the card.
-- Under 17 rem for a period the sum goes over its strip. Under 9 rem it does not get: then it scrolls sideways
-  and the names stay.
-- The width of a thing says how much it is, so a small one is a small target: 24 px for half a day of five
+- A period does not get narrower than 9 rem: then it scrolls sideways and the names stay.
+- One scale has an end. What goes beyond 2.5 times the largest capacity is pressed together behind the line, so that
+  each thing can still be seen and taken; up to the line it is always to scale, and the sum is always right.
+- The width of a thing says how much it is, so a small one is a small target: 20 px for half a day of five
   on a phone, 44 high. That is meant; do not stretch it.
 - On a phone the lists of the dialog are the system's. They cannot draw what is left behind a name, so it is
   written into the name there: "Lena Aldermann, 1 d free".
 - A thing of one row and one period is one thing. Work over two weeks is two of them, each with its amount.
-- 60 rows by 6 periods with 1080 things: there in 190 ms, a step of a drag 0.4 ms, 22 ms when the period
-  changes (dev build on a laptop). For hundreds of rows give it a `height` and a part of them.
+- 60 rows by 6 periods with 1080 things: there in 190 ms, a step of a drag 0.5 ms, the next row 7 ms, the next
+  period 28 ms (dev build on a busy laptop). For hundreds of rows give it a `height` and a part of them.

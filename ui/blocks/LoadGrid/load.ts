@@ -81,8 +81,19 @@ export const samePlace = (left: LoadPlace | null | undefined, right: LoadPlace |
 export const capacityOf = ({ capacity }: LoadRow, period: string): number => (typeof capacity === 'number' ? capacity : capacity[period] ?? 0)
 export const cellKey = (row: string, period: string): string => JSON.stringify([row, period])
 
-/** Every cell with what stands in it: what is done first, then in the order it came, also what would come. */
-export function cellsOf({ rows, periods, items, moves = [] }: { rows: readonly LoadRow[]; periods: readonly LoadPeriod[]; items: readonly LoadItem[]; moves?: readonly LoadMove[] }): Map<string, Cell> {
+export interface CellsOptions {
+  rows: readonly LoadRow[]
+  periods: readonly LoadPeriod[]
+  items: readonly LoadItem[]
+  moves?: readonly LoadMove[]
+  /** Things that were put into a cell here, by the key of that cell, the last one last. */
+  arrived?: ReadonlyMap<string, string>
+}
+/**
+ * Every cell with what stands in it: what is done first, then in the order given, then what was put there, then
+ * what would come. So it is the one that was just added that lies beyond the line, not one that was there.
+ */
+export function cellsOf({ rows, periods, items, moves = [], arrived = new Map() }: CellsOptions): Map<string, Cell> {
   const going = new Map(moves.map((move) => [move.id, move]))
   const cells = new Map<string, Cell>()
   for (const row of rows) for (const { key } of periods) cells.set(cellKey(row.id, key), { row: row.id, period: key, capacity: capacityOf(row, key), parts: [], goes: [], load: 0, was: 0 })
@@ -99,8 +110,13 @@ export function cellsOf({ rows, periods, items, moves = [] }: { rows: readonly L
       if (to) stays.push([to, item, true])
     }
   }
-  const first = ([, item]: [Cell, LoadItem, boolean]): number => (item.state === 'done' ? 0 : 1)
-  for (const [cell, item, comes] of [...stays].sort((left, right) => first(left) - first(right))) {
+  const added = new Map([...arrived.keys()].map((id, index) => [id, index]))
+  const turn = ([cell, item, comes]: [Cell, LoadItem, boolean]): number => {
+    if (comes) return Infinity
+    if (item.state === 'done') return 0
+    return arrived.get(item.id) === cellKey(cell.row, cell.period) ? 2 + added.get(item.id)! : 1
+  }
+  for (const [cell, item, comes] of stays.map((each) => [turn(each), each] as const).sort(([left], [right]) => (left === right ? 0 : left - right)).map(([, each]) => each)) {
     const at = cell.load
     cell.load = exact(at + item.amount)
     cell.parts.push({ item, at, size: item.amount, over: exact(Math.min(item.amount, Math.max(0, cell.load - cell.capacity))), comes })
@@ -117,7 +133,7 @@ export function unplanned(items: readonly LoadItem[], moves: readonly LoadMove[]
 /**
  * The amount a strip is as long as, one for all of them, so that a day is as long here as there. There is room
  * behind the largest capacity to see what is too much; one cell with ten times as much does not press the
- * others flat, it is cut. In steps, so that not every move draws all strips a little longer or shorter.
+ * others flat (`scaleOf`). In steps, so that not every move draws all strips a little longer or shorter.
  */
 export function reachOf(cells: Iterable<Cell>): number {
   let most = 0
@@ -127,6 +143,15 @@ export function reachOf(cells: Iterable<Cell>): number {
     load = Math.max(load, cell.was)
   }
   return most === 0 ? Math.max(1, load) : most * ([1.25, 1.5, 2].find((times) => load <= most * times) ?? 2.5)
+}
+
+/**
+ * Where an amount lies in a strip, 0 to 1. Up to the capacity always to the one scale; what goes beyond the end of
+ * the strip is pressed together behind the line, so that every thing can still be seen and taken.
+ */
+export function scaleOf(reach: number, capacity: number, total: number): (amount: number) => number {
+  const press = total > reach && total > capacity ? Math.max(0, reach - capacity) / (total - capacity) : 1
+  return (amount) => (amount <= capacity ? amount : capacity + (amount - capacity) * press) / reach
 }
 
 export function sumOf(cells: Iterable<Cell>, belongs: (cell: Cell) => boolean): Sum {

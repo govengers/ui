@@ -23,6 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; move: [id: string, to: LoadPlace | null] }>()
 const { t } = useI18n()
 
+const from = computed(() => (props.item ? placeOf(props.item) : null))
 const row = ref('')
 const period = ref('')
 watch(() => props.item, (item) => {
@@ -32,10 +33,11 @@ watch(() => props.item, (item) => {
   period.value = place?.period ?? (props.periods.find((each) => each.now) ?? props.periods[0])?.key ?? ''
 }, { immediate: true })
 
-/** "2 d free", "full", "1 d over": with this thing not counted. */
+/** "2 d free", "full", "1 d over", with this thing not counted; where it stands already that. */
 function left(rowId: string, periodKey: string): string {
   const cell = props.cells.get(cellKey(rowId, periodKey))
   if (!cell || !props.item) return ''
+  if (samePlace(cell, from.value)) return t('ui.loadHere')
   if (cell.capacity === 0) return props.rows.find((each) => each.id === rowId)?.away?.[periodKey] ?? t('ui.loadFull')
   const room = roomFor(props.item, cell)
   return room === 0 ? t('ui.loadFull') : room > 0 ? t('ui.loadFree', { n: props.say(room, true) }) : t('ui.amountOver', { n: props.say(-room, true) })
@@ -46,7 +48,6 @@ const option = (value: string, label: string, hint: string) => (drawn || hint ==
 const rowOptions = computed(() => props.rows.map((each) => ({ ...option(each.id, each.label, left(each.id, period.value)), ...(each.group === undefined ? {} : { group: each.group }) })))
 const periodOptions = computed(() => props.periods.map((each) => option(each.key, each.label, row.value === '' ? each.note ?? '' : left(row.value, each.key))))
 const spot = computed((): LoadPlace | undefined => (row.value !== '' && period.value !== '' ? { row: row.value, period: period.value } : undefined))
-const from = computed(() => (props.item ? placeOf(props.item) : null))
 const same = computed(() => samePlace(spot.value, from.value))
 const refused = computed(() => (props.item && spot.value && !same.value ? props.refuse(props.item.id, spot.value) : undefined))
 /** Both sides after it, the one that gets it first; where it stands already, how that is. */
@@ -93,5 +94,5 @@ function save(to: LoadPlace | null): void {
 .ui-load-plan__then { min-block-size: 2lh; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-load-plan__then > [data-problem] { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }
 .ui-load-plan__then :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
-.ui-load-plan__out { justify-self: start; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+.ui-load-plan__out { justify-self: start; margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
 </style>

@@ -1,0 +1,126 @@
+// LoadGrid by hand: who has time while something is held over a period, where it then stands, the focus after a
+// drop with the mouse, one period at a time, and what stays while it is read again. Boxes are given by hand.
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { reactive } from 'vue'
+import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from './load'
+import LoadGrid from './LoadGrid.vue'
+
+const box = (left: number, top: number, width: number, height: number): DOMRect => ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => null })
+const boxes = Element.prototype.getBoundingClientRect
+let wide = 1000
+let view: Mounted | undefined
+beforeEach(() => {
+  wide = 1000
+  // Rows of 40 px, the names 200 px wide, every period 200.
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    const row = this.closest('tr[data-load-row]')
+    const at = [...document.querySelectorAll('tr[data-load-row]')].indexOf(row!)
+    if (!row || !['TR', 'TD', 'TH'].includes(this.tagName)) return boxes.call(this)
+    return this === row ? box(0, at * 40, 1000, 40) : box([...row.children].indexOf(this) * 200, at * 40, 200, 40)
+  }
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => wide })
+})
+afterEach(async () => {
+  view?.unmount()
+  view = undefined
+  Element.prototype.getBoundingClientRect = boxes
+  delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
+  // A release swallows the click that comes with it, until the next task.
+  await settle(1)
+})
+
+const periods: LoadPeriod[] = [{ key: 'w6', label: 'This week', now: true }, { key: 'w7', label: 'Next week' }]
+const rows: LoadRow[] = [{ id: 'tom', label: 'Tomasz', capacity: 4 }, { id: 'leyla', label: 'Leyla', capacity: 4 }, { id: 'jonas', label: 'Jonas', capacity: 4 }]
+const items = (): LoadItem[] => [
+  { id: 'a', label: '214 Stairs', text: '214', amount: 3, row: 'tom', period: 'w6' }, { id: 'b', label: '219 Table', text: '219', amount: 2, row: 'tom', period: 'w6' },
+  { id: 'c', label: '206 Doors', text: '206', amount: 3, row: 'jonas', period: 'w6' }, { id: 'd', label: '180 Bench', text: '180', amount: 1, row: 'jonas', period: 'w6' },
+]
+function show(more: Record<string, unknown> = {}) {
+  const props = reactive<Record<string, unknown>>({ rows, periods, items: items(), label: 'Work', unit: 'd', ...more })
+  props['move'] ??= ({ id, to }: LoadMove) => { props['items'] = (props['items'] as LoadItem[]).map((item) => (item.id === id ? { ...item, row: to!.row, period: to!.period } : item)) }
+  view = mount(LoadGrid, () => ({ ...props }))
+  const { root } = view
+  const cell = (row: string, period = 'w6') => root.querySelector<HTMLElement>(`td[data-load-row="${row}"][data-load-period="${period}"]`)!
+  return {
+    root, props, cell,
+    piece: (id: string) => root.querySelector<HTMLElement>(`button[data-load-item="${id}"]`)!,
+    card: () => root.querySelector('.ui-load__card')?.textContent ?? '',
+    /** The things of a cell in the order they stand, those with something beyond the line marked. */
+    order: (row: string, period = 'w6') => [...cell(row, period).querySelectorAll<HTMLElement>('button[data-load-item]')].map((each) => `${each.dataset['loadItem']}${each.dataset['over'] === undefined ? '' : '!'}`).join(' '),
+  }
+}
+async function point(target: EventTarget, type: string, x: number, y: number): Promise<void> {
+  target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y }))
+  await settle(1)
+}
+async function pull(piece: HTMLElement, x: number, y: number): Promise<void> {
+  await point(piece, 'pointerdown', 250, 20)
+  await point(window, 'pointermove', 260, 24)
+  await point(window, 'pointermove', x, y)
+}
+
+describe('who has time for it', () => {
+  test('every row of that period says what it would have, and who may not have it steps back', async () => {
+    const { piece, cell, card } = show({ refuse: ({ to }: LoadMove) => (to?.row === 'leyla' ? 'Leyla has no key.' : undefined) })
+    await pull(piece('b'), 300, 100)
+    expect(cell('jonas').dataset['target']).toBe('true')
+    expect([cell('leyla').dataset['barred'], cell('leyla').querySelector('.ui-load__sum')!.textContent, cell('jonas').dataset['barred']]).toEqual(['true', '0 of 4', undefined])
+    // The cells say all of it: no card lies over the sums somebody compares.
+    expect(card()).toBe('')
+    await point(window, 'pointermove', 300, 60)
+    expect(card()).toContain('Leyla has no key.')
+    await point(window, 'pointerup', 300, 60)
+  })
+})
+
+describe('where it then stands', () => {
+  test('at the end of its cell, so that it is the one beyond the line, in the hand and after the drop; the focus goes along', async () => {
+    const { piece, cell, order } = show()
+    expect(order('jonas')).toBe('c d')
+    piece('b').focus()
+    await pull(piece('b'), 300, 100)
+    expect([...cell('jonas').querySelectorAll('.ui-load__place')].at(-1)!.querySelector('[data-way="comes"]')).not.toBeNull()
+    await point(window, 'pointerup', 300, 100)
+    expect([order('jonas'), document.activeElement === piece('b')]).toEqual(['c d b!', true])
+  })
+  test('what the page moved, a proposal that was applied, stands last too; taken back, it has its old place', async () => {
+    const { props, order } = show()
+    props['items'] = items().map((item) => (item.id === 'a' ? { ...item, row: 'jonas' } : item))
+    await settle(1)
+    expect([order('jonas'), order('tom')]).toEqual(['c d a!', 'b'])
+    props['items'] = items()
+    await settle(1)
+    expect(order('tom')).toBe('a b!')
+  })
+})
+
+describe('one period at a time', () => {
+  test('the button that turns the page keeps the focus, also at the last one', async () => {
+    wide = 360
+    const { root } = show()
+    await settle(1)
+    const turn = (label: string) => root.querySelector<HTMLButtonElement>(`thead button[aria-label="${label}"]`)!
+    turn('Next').focus()
+    turn('Next').click()
+    await settle(1)
+    expect([root.querySelector('.ui-load__when')!.textContent, turn('Next').getAttribute('aria-disabled'), document.activeElement === turn('Next')]).toEqual(['Next week', 'true', true])
+  })
+})
+
+describe('what stays', () => {
+  test('while it is read again the things are there; the first time there are placeholders', async () => {
+    const { root, props } = show({ loading: true })
+    expect([root.querySelectorAll('button[data-load-item]').length, root.querySelectorAll('.ui-load__waiting').length, root.querySelector('.ui-load')!.getAttribute('aria-busy')]).toEqual([4, 0, 'true'])
+    props['items'] = []
+    await settle(1)
+    expect(root.querySelectorAll('.ui-load__waiting').length).toBe(6)
+  })
+  test('one with ten times too much does not press the others flat, and all of it can be reached', () => {
+    const { cell } = show({ items: Array.from({ length: 20 }, (_, n) => ({ id: `x${n}`, label: `Job ${n}`, amount: 2, row: 'tom', period: 'w6' })) })
+    const places = [...cell('tom').querySelectorAll<HTMLElement>('.ui-load__place')].map((each) => [Number(each.style.getPropertyValue('--at')), Number(each.style.getPropertyValue('--size'))])
+    expect(places.slice(0, 2)).toEqual([[0, 0.2], [0.2, 0.2]])
+    expect(places.every(([, size]) => size! > 0.02)).toBe(true)
+    expect(places.at(-1)![0]! + places.at(-1)![1]!).toBeCloseTo(1)
+  })
+})

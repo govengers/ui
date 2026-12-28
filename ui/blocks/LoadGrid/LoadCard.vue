@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // LoadCard: the small card at a thing. At rest what it is; pressed, also what can be done with it; in the
-// hand what it would do there; and when it went back, why.
+// hand, and when it went back, why it may not stand there.
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
@@ -13,9 +13,6 @@ const props = defineProps<{
   mode: 'rest' | 'pressed' | 'hand' | 'refused'
   /** What it says under the name: the amount and the state, or the place it would have. */
   line: string
-  /** Where it stands or would stand: "6 of 4 d", and by how much that is too much. */
-  sum?: string | undefined
-  over?: string | undefined
   refused?: string | undefined
   /** The next period: the one move that needs no choice. */
   onward?: string | undefined
@@ -61,7 +58,7 @@ function act(what: 'open' | 'plan' | 'onward'): void {
     :aria-label="mode === 'pressed' ? item.label : undefined" :aria-hidden="mode === 'rest' || mode === 'hand' || undefined" @toggle="onToggle"
   >
     <p class="ui-load__card-name">{{ item.label }}</p>
-    <p v-if="mode !== 'refused'" class="ui-load__card-line">{{ line }}<span v-if="sum" class="ui-load__card-sum" :data-over="over !== undefined || undefined">{{ sum }}<template v-if="over">, {{ over }}</template></span></p>
+    <p v-if="mode !== 'refused'" class="ui-load__card-line">{{ line }}</p>
     <p v-if="refused !== undefined" class="ui-load__card-problem"><Icon name="ban" size="sm" />{{ refused }}</p>
     <template v-if="mode === 'rest' || mode === 'pressed'">
       <p v-if="item.note" class="ui-load__card-line">{{ item.note }}</p>
@@ -81,11 +78,11 @@ function act(what: 'open' | 'plan' | 'onward'): void {
 .ui-load__card { position: fixed; inset: auto; max-inline-size: min(22rem, calc(100vw - var(--ui-space-4))); margin: 0; padding: var(--ui-space-2) var(--ui-space-3); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-control); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); font-size: var(--ui-text-sm); line-height: var(--ui-leading); }
 .ui-load__card[aria-hidden] { pointer-events: none; }
 .ui-load__card[data-mode="pressed"] { padding: var(--ui-space-3); }
+/* A name keeps its order where the page runs the other way. */
+.ui-load__card > p { unicode-bidi: plaintext; text-align: start; }
 .ui-load__card-name { font-weight: var(--ui-weight-semibold); }
-.ui-load__card-line { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); color: var(--ui-ink-2); }
-.ui-load__card-sum { color: var(--ui-ink); font-weight: var(--ui-weight-medium); white-space: nowrap; }
-.ui-load__card-sum[data-over], .ui-load__card-problem { color: var(--ui-danger); }
-.ui-load__card-problem { display: flex; gap: var(--ui-space-2); }
+.ui-load__card-line { color: var(--ui-ink-2); }
+.ui-load__card-problem { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }
 .ui-load__card-problem > :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .ui-load__card-acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }
 </style>

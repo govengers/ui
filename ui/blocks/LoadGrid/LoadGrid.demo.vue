@@ -3,7 +3,9 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
+import { own } from '../../changed'
 import { formatDay, plus, startOf, today } from '../../dates'
+import EmptyState from '../../EmptyState/EmptyState.vue'
 import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from './load'
 import LoadGrid from './LoadGrid.vue'
 
@@ -49,7 +51,7 @@ function mayNot({ id, to }: LoadMove): string | undefined {
 // Four machines and the working days of a week, in hours, with a proposal that evens them out.
 const days = computed((): LoadPeriod[] => [0, 1, 2, 3, 4].map((index) => { const day = plus(monday, { days: index }); return { key: `d${index}`, label: formatDay(day, locale.value, { weekday: 'long' }), now: day === today() } }))
 const machines: LoadRow[] = [{ id: 'saw', label: 'Panel saw', capacity: 8 }, { id: 'cnc', label: 'Router', capacity: 16 }, { id: 'edge', label: 'Edge bander', capacity: 8 }, { id: 'press', label: 'Veneer press', capacity: { d0: 8, d1: 8, d2: 0, d3: 8, d4: 8 }, away: { d2: 'Service' } }]
-const run = (id: string, amount: number, row: string, day: number): LoadItem => ({ id: `${row}${id}`, label: `Order ${id}`, text: id, amount, row, period: `d${day}` })
+const run = (id: string, amount: number, row: string, day: number): LoadItem => ({ id: `${row}${id}`, label: jobs.value.find((each) => each.id === id)!.label, text: id, amount, row, period: `d${day}` })
 const runs = ref<LoadItem[]>([
   run('412', 3, 'saw', 0), run('416', 4, 'saw', 0), run('419', 5, 'saw', 1), run('424', 2.5, 'saw', 1), run('427', 6, 'saw', 1), run('431', 3, 'saw', 2), run('433', 2, 'saw', 3), run('436', 7, 'saw', 4),
   run('412', 6, 'cnc', 0), run('416', 9, 'cnc', 0), run('419', 7, 'cnc', 1), run('427', 12, 'cnc', 2), run('424', 5, 'cnc', 2), run('431', 6, 'cnc', 3), run('436', 11, 'cnc', 4),
@@ -61,9 +63,17 @@ const proposal: LoadMove[] = [
   { id: 'cnc424', from: { row: 'cnc', period: 'd2' }, to: { row: 'cnc', period: 'd3' } }, { id: 'edge431', from: { row: 'edge', period: 'd3' }, to: { row: 'edge', period: 'd4' } },
 ]
 const suggested = ref<LoadMove[]>()
-function apply(): void {
-  runs.value = moved(runs.value, suggested.value ?? [])
+const before = ref<LoadItem[]>()
+/** One button that goes on: suggest, apply, take back. The focus stays on it. */
+const step = computed((): [text: string, act: () => void] => {
+  if (suggested.value) return [`Apply ${suggested.value.length} moves`, () => { [before.value, runs.value, suggested.value] = [runs.value, moved(runs.value, proposal), undefined] }]
+  if (before.value) return ['Take it back', () => { [runs.value, before.value] = [before.value!, undefined] }]
+  return ['Suggest', () => { suggested.value = proposal }]
+})
+const main = ref<InstanceType<typeof Button>>()
+function discard(): void {
   suggested.value = undefined
+  ;(main.value?.$el as HTMLElement).focus()
 }
 const failed = ref(true)
 </script>
@@ -78,8 +88,7 @@ const failed = ref(true)
   <section>
     <h2>Four machines this week, and a way to even them out</h2>
     <div class="acts">
-      <template v-if="suggested"><Button variant="primary" size="sm" @click="apply">Apply {{ suggested.length }} moves</Button><Button size="sm" @click="suggested = undefined">Discard</Button></template>
-      <Button v-else size="sm" @click="suggested = proposal">Suggest</Button>
+      <Button ref="main" size="sm" :variant="suggested ? 'primary' : 'secondary'" @click="own(step[1])">{{ step[0] }}</Button><Button v-if="suggested" size="sm" @click="discard">Discard</Button>
     </div>
     <LoadGrid :rows="machines" :periods="days" :items="runs" label="Machines this week" heading="Machine" unit="h" :suggested="suggested" :move="(move: LoadMove) => { runs = moved(runs, [move]) }" />
   </section>
@@ -88,7 +97,7 @@ const failed = ref(true)
     <div class="stack">
       <LoadGrid :rows="people.slice(0, 3)" :periods="weeks" :items="[]" label="Work, loading" heading="Person" unit="d" loading />
       <LoadGrid :rows="machines.map((row, index) => (index === 1 && failed ? { ...row, error: 'The router does not answer.' } : row))" :periods="days.slice(0, 3)" :items="runs" label="Machines, one failed" heading="Machine" unit="h" @retry="failed = false" />
-      <LoadGrid :rows="[]" :periods="weeks" :items="[]" label="Nobody yet" />
+      <LoadGrid :rows="[]" :periods="weeks" :items="[]" label="Nobody yet"><template #empty><EmptyState kind="first-use" title="Nobody works here yet" description="Add the people and the days they have, then their jobs can be planned."><template #action><Button>Add a person</Button></template></EmptyState></template></LoadGrid>
     </div>
   </section>
 </template>

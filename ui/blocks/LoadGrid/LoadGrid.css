@@ -1,7 +1,6 @@
 /* The table of LoadGrid, what stands under it, and the measures its parts share. */
 .ui-load {
   --_strip: 1.5rem;
-  --_pad: max(0.375rem, calc((var(--ui-table-row-min) - var(--_strip)) / 2));
   --_name: 14rem;
   min-inline-size: 0;
 }
@@ -25,13 +24,13 @@ tbody:last-child > .ui-load__row:last-child > * { border-block-end: 0; }
 .ui-load__row > :deep(td) { border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 tbody:last-child > .ui-load__row:last-child > :deep(td) { border-block-end: 0; }
 
-thead th { position: sticky; z-index: 2; inset-block-start: 0; background: var(--ui-table-head); border-block-end-color: var(--ui-border); color: var(--ui-on-table-head); font-size: var(--ui-text-sm); --ui-button-ghost-ink: var(--ui-on-table-head); }
+thead th { vertical-align: baseline; position: sticky; z-index: 2; inset-block-start: 0; background: var(--ui-table-head); border-block-end-color: var(--ui-border); color: var(--ui-on-table-head); font-size: var(--ui-text-sm); --ui-button-ghost-ink: var(--ui-on-table-head); }
 .ui-load__name { position: sticky; z-index: 1; inset-inline-start: 0; inline-size: var(--_name); padding-inline: var(--ui-space-3) var(--ui-space-2); background: var(--ui-table-ground); }
 thead .ui-load__name { z-index: 3; background: var(--ui-table-head); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
-.ui-load__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3); }
+.ui-load__head { display: grid; padding: var(--ui-space-2) var(--ui-space-3); }
 .ui-load__when { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); min-inline-size: 0; font-weight: var(--ui-weight-medium); }
 .ui-load__period[data-now] .ui-load__when { color: var(--ui-on-table-head-active); font-weight: var(--ui-weight-semibold); }
-.ui-load__total { font-family: var(--ui-font-figures); white-space: nowrap; }
+.ui-load__total { justify-self: start; font-family: var(--ui-font-figures); white-space: nowrap; }
 .ui-load__total, .ui-load__quiet { unicode-bidi: plaintext; }
 .ui-load__quiet { color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 thead .ui-load__quiet { color: var(--ui-on-table-head); }
@@ -52,12 +51,6 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 .ui-load__tray ul { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
 .ui-load__tray li { max-inline-size: min(100%, 20rem); }
 
-[data-stacked] .ui-load__head { display: grid; gap: 0; }
-[data-stacked] thead .ui-load__name { padding-block: var(--ui-space-2); vertical-align: top; }
-[data-stacked] :deep(.ui-load__inner) { grid-template-columns: minmax(0, 1fr); padding-block: var(--ui-space-2); }
-[data-stacked] :deep(.ui-load__sum) { display: flex; grid-row: 1; align-items: baseline; justify-content: space-between; column-gap: var(--ui-space-2); min-block-size: 1lh; }
-[data-stacked] :deep(.ui-load__strip) { margin-block: var(--ui-space-1) 0; }
-
 @media (pointer: coarse) { .ui-load { --_strip: var(--ui-touch-min); } }
 
 /* Where there is no room for a second period: the name and the sum over a strip as wide as the screen. */
@@ -66,11 +59,11 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 [data-narrow] thead { position: sticky; z-index: 3; inset-block-start: 0; }
 [data-narrow] thead .ui-load__name { display: none; }
 [data-narrow] thead th { display: block; border-inline-start: 0; }
-[data-narrow] .ui-load__head { align-items: center; padding-inline: var(--ui-space-1); }
+[data-narrow] .ui-load__head { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-1); }
 [data-narrow] .ui-load__when { margin-inline-end: auto; }
 [data-narrow] .ui-load__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ui-space-3); padding: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 [data-narrow] tbody:last-child > .ui-load__row:last-child { border-block-end: 0; }
 [data-narrow] .ui-load__row > .ui-load__name { position: static; inline-size: auto; padding: 0; border: 0; }
 [data-narrow] .ui-load__row > :deep(td), [data-narrow] .ui-load__row > :deep(td) > .ui-load__inner { display: contents; }
 [data-narrow] .ui-load__row :deep(.ui-load__strip) { grid-area: 2 / 1 / auto / -1; margin-block: var(--ui-space-2) 0; }
-[data-narrow] .ui-load__row :deep(.ui-load__sum) { grid-area: 1 / 2; }
+[data-narrow] .ui-load__row :deep(.ui-load__sum) { grid-area: 1 / 2; flex-direction: row-reverse; }
