@@ -96,6 +96,7 @@ it when the focus is in the element it stands in, too.
 | Event | Payload | When |
 |-------|---------|------|
 | `uploaded` | `Response` | one file is there; the server's answer |
+| `removed` | `string` | one that was there is gone, by its `id`: its X, or the next one took its place. A form that keeps the ids itself adds with `uploaded` and takes away with this |
 | `busy` | `boolean` | the first one started, the last one ended: a form waits with Send |
 | `open` | `Row` | a file that is there was pressed. Without a listener a file with a `url` is a link to it |
 
@@ -160,19 +161,23 @@ moves the focus to the line that counts them.
   and offers no Retry: the same bytes would be refused again.
 - X asks only for a file that was there before. What is on its way, was refused or came in this visit goes at once: the
   person still has it, and a press meant for Cancel is no other answer when the file has just arrived. A file that is
-  picked again, and that the server answers with the `id` it had, was there before.
+  picked again, and that the server answers with the `id` it had, was there before; so may be any that was picked while
+  the live read had not answered, so that one asks, too.
 - A file that was refused stays in the list, and in the count, until X takes it away or one of the same name comes with
   another ending: the photograph as a JPG. So does one of a dropped folder that the browser could not open.
+- Files there was no room for are named above the list and count as missing until somebody closes that line or picks them again.
 - With `maxFiles` 1 the last choice counts: an earlier one that failed or waits for the connection goes from the list.
-- More than 13 files show the first twelve and "Show 188 more".
+- More than 13 files show the first twelve and "Show 188 more". A live read answers at most the resource's MaximumLimit; how
+  many lie behind that is said under the list. For more give the page a [SearchTable](../SearchTable/SearchTable.md).
 - With `maxFiles` 1 the old file goes only once the new one is there, through `remove` when given, else only from the list.
+  Only the one it was picked for: what a colleague has put there meanwhile stays, and Retry says so.
 - A retry starts from byte 0, and a file that waits for one stays in memory.
 - A file goes on when the person moves to another page of the application, waits there for a lost connection too, and the
-  browser asks before the tab is closed. One that fails there says so in a toast with Retry, so the application needs the
+  browser asks before the tab is closed. One that fails there says so in a toast with Retry, a toast for each place, so the application needs the
   [Toast](../../Toast/Toast.md) host. Only a list from the server shows the files when the person comes back.
 - `filter` is read once and rows of another record are not told from its own: give the block a `:key` with the record.
 - A file of this visit goes from the list when it has been in `files` and is not any more: a colleague removed it.
 - A multipart part is held in the server's memory up to the upload's `MaximumBytes`: fine for papers and pictures, not for films.
 - Several places on one page: a file dropped on one goes there, a file dropped beside them to the one with `anywhere`,
-  and to none without it. A place that takes none of the dragged types does not offer itself. Under an open dialog only places in that dialog take files.
+  and to none without it. A place is its zone and its list. One that is turned off or full takes nothing, and passes nothing on to another. A place that takes none of the dragged types does not offer itself. Under an open dialog only places in that dialog take files.
 - On touch screens nobody drops: the place is a button, and one beside it opens the camera when pictures are taken.

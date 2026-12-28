@@ -33,9 +33,13 @@ export interface UploadsOptions<Params extends object, Response> {
   maxFiles?: number | undefined
   /** The server's rows, when the page shows them in the same list. */
   rows?: readonly UploadRow[] | undefined
+  /** The server has not said yet what is there, or could not: what it answers may have been there before. */
+  unknown?: boolean | undefined
   done?: ((response: Response) => void) | undefined
   /** Takes a file away that is there. */
   remove?: ((id: string) => Promise<unknown>) | undefined
+  /** One that was there is not there any more: taken away, or replaced by the next one. */
+  removed?: ((id: string) => void) | undefined
 }
 
 export interface Uploads {
@@ -45,7 +49,7 @@ export interface Uploads {
   all: ComputedRef<Sum>
   /** At least one is on its way. */
   busy: ComputedRef<boolean>
-  /** What was not taken because there is no room for more; empty otherwise. */
+  /** Why something could not be done, and which files were not taken because there is no room for more; empty otherwise. Emptied by hand, it is read. */
   full: Ref<string>
   /** Who has just come up, for a moment, by the `own` of their entry: their tick. */
   arrived: ReadonlySet<number>
@@ -66,6 +70,9 @@ export interface Uploads {
 /** A name without its ending. */
 const bare = (name: string): string => name.replace(/\.[^.]+$/, '').toLowerCase()
 
+/** Each list of files that is somewhere has toasts of its own: Retry in one of them is for its files. */
+let places = 0
+
 /** At the same time: more would only share the line, and a browser opens six connections to a server. */
 const atOnce = 3
 /** How long a file that has just come up keeps its tick, in ms. */
@@ -75,7 +82,19 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
   const { t, locale } = useI18n()
   const pair = typeof options().upload === 'function' ? undefined : useLivePair()
   const uploads = reactive<Upload[]>([])
-  const full = ref('')
+  const place = ++places
+  const problem = ref('')
+  /** The names of those there was no room for. They are missing until somebody has read it, or picks them again. */
+  const over = ref<string[]>([])
+  const full = computed({
+    get: () => {
+      const [names, max] = [over.value, options().maxFiles ?? 0]
+      if (problem.value || names.length === 0) return problem.value
+      const said = names.length > 4 ? [...names.slice(0, 3), t('ui.filesOverMore', { n: names.length - 3 })] : names
+      return t('ui.filesOver', { max, names: new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(said) }, names.length)
+    },
+    set: (text) => { problem.value = text; if (text === '') over.value = [] },
+  })
   const arrived = shallowReactive(new Set<number>())
   /** Rows dropped from the list without a call: a replaced one. */
   const hidden = reactive(new Set<string>())
@@ -96,7 +115,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     }
   }, { immediate: true, deep: 1 })
   const entries = computed(() => entriesOf(uploads as Upload[], options().rows).filter(({ id }) => id === undefined || !hidden.has(id)))
-  const all = computed(() => sum(uploads as Upload[]))
+  const all = computed((): Sum => { const now = sum(uploads as Upload[]); return { ...now, refused: now.refused + over.value.length } })
   const busy = computed(() => uploads.some((upload) => onItsWay(upload as Upload)))
   const bytes = (size: number): string => formatBytes(size, locale.value)
 
@@ -116,7 +135,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     // One file only: a new pick replaces the finished one, which goes once the new one is in.
     const replacing = replaceable(entries.value, maxFiles)
     let left = room(entries.value, maxFiles, replacing)
-    let over = 0
+    const [picked, without]: [Set<string>, string[]] = [new Set(unread), []]
     const fresh: Upload[] = []
     const put = ({ name, size, type }: Pick<File, 'name' | 'size' | 'type'>, error: string | undefined, file?: File): void => {
       fresh.push({
@@ -126,7 +145,8 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     }
     for (const file of files) {
       const error = refusal(file)
-      if (error === undefined && left <= 0) { over += 1; continue }
+      picked.add(file.name)
+      if (error === undefined && left <= 0) { without.push(file.name); continue }
       if (error === undefined) left -= 1
       put(file, error, error === undefined ? file : undefined)
     }
@@ -137,7 +157,8 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     for (const old of [...uploads]) {
       if (maxFiles === 1 ? fresh.length > 0 && (old.state === 'refused' || (old.state === 'failed' && taken.size > 0)) : old.state === 'refused' && taken.has(bare(old.name))) uploads.splice(uploads.indexOf(old), 1)
     }
-    full.value = over === 0 ? '' : t('ui.filesOver', { max: maxFiles ?? 0, n: over }, over)
+    problem.value = ''
+    over.value = [...over.value.filter((name) => !picked.has(name)), ...without]
     uploads.unshift(...fresh)
     next()
   }
@@ -154,6 +175,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     const { upload: target, done } = options()
     const { file, params } = upload
     if (file === undefined) return
+    upload.unsure ??= options().unknown === true
     const signal = start(upload, (options().rows ?? []).map(({ id }) => id))
     const onProgress = (sent: number, total: number | null): void => {
       // An answer that a stopped try still gets says nothing about this one.
@@ -177,7 +199,8 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
       done?.(response)
       // The same file again, and a server that knows it by its bytes: its answer is the one that was there.
       if (replaced !== undefined && replaced.id !== undefined && replaced.id === upload.id) forget(replaced.upload)
-      else if (replaced !== undefined) await remove(replaced)
+      // Only what is still there: one that a colleague has put in its place stays.
+      else if (replaced !== undefined && still(replaced)) await remove(replaced)
     } catch (failure) {
       if (signal.aborted) return
       const at = share(upload)
@@ -191,6 +214,8 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
       next()
     }
   }
+  /** The same file in the list as it is now. */
+  const still = (entry: Entry): Entry | undefined => entries.value.find((one) => isFile(one) && (entry.id === undefined ? one.upload !== undefined && one.upload.key === entry.upload?.key : one.id === entry.id))
   /** Out of the list, without a call. */
   function forget(upload: Upload | undefined): void {
     const at = uploads.findIndex(({ key }) => key === upload?.key)
@@ -201,14 +226,16 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
   function retry(upload: Upload): void {
     if (upload.state !== 'failed') return
     const { maxFiles } = options()
-    const replacing = replaceable(entries.value, maxFiles)
+    // What it was picked for, and nothing that has come there since.
+    const replacing = upload.replaces && still(upload.replaces)
     if (room(entries.value, maxFiles, replacing) <= 0) {
       // It waits for room now, and no longer for the connection.
       upload.offline = false
-      full.value = t('ui.tooManyFiles', { max: maxFiles ?? 0 })
+      problem.value = maxFiles === 1 ? t('ui.fileTaken') : t('ui.tooManyFiles', { max: maxFiles ?? 0 })
+      if (gone) tellFailed(upload, problem.value)
       return
     }
-    full.value = ''
+    problem.value = ''
     upload.replaces = replacing
     upload.error = undefined
     upload.state = 'waiting'
@@ -223,11 +250,11 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     // What is on the screen may be older than the upload: a retry that started in the same moment.
     const upload = entry.upload && uploads.find(({ key }) => key === entry.upload!.key)
     if (entry.upload && upload && onItsWay(upload as Upload) && entry.status !== 'sending' && entry.status !== 'waiting') return
-    full.value = ''
+    problem.value = ''
     try {
       await take(entry)
     } catch (failure) {
-      full.value = `${t('ui.removeFailed', { name: entry.name })} ${errorText(failure, t)}`
+      problem.value = `${t('ui.removeFailed', { name: entry.name })} ${errorText(failure, t)}`
     }
   }
   async function take(entry: Entry): Promise<void> {
@@ -241,6 +268,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
       uploads[at]!.stop?.abort()
       uploads.splice(at, 1)
     }
+    if (isFile(entry) && entry.id !== undefined) options().removed?.(entry.id)
     next()
   }
   const back = (id: string): void => void hidden.delete(id)
@@ -248,9 +276,9 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
   // Whoever goes on to another page has not taken the files back: they go up, wait for the connection, and hold the tab until the last one is there.
   let gone = false
   /** Nobody sees the list any more: a file that did not make it is said where one is now. */
-  function tellFailed({ name, error }: Upload): void {
+  function tellFailed({ name, error }: Upload, why = error): void {
     const n = uploads.filter(({ state, retryable, offline }) => state === 'failed' && retryable && !offline).length
-    toast({ key: 'ui:uploads', message: n > 1 ? t('ui.filesNotUploaded', { n }) : t('ui.fileNotUploaded', { name }), detail: error, variant: 'danger', action: n > 0 ? { label: t('ui.retry'), run: retryAll } : undefined })
+    toast({ key: `ui:uploads:${place}`, message: n > 1 ? t('ui.filesNotUploaded', { n }) : t('ui.fileNotUploaded', { name }), detail: why, variant: 'danger', action: n > 0 ? { label: t('ui.retry'), run: retryAll } : undefined })
   }
   function onOnline(): void {
     for (const upload of [...uploads].filter(({ state, offline }) => state === 'failed' && offline).sort((a, b) => a.key - b.key)) retry(upload as Upload)

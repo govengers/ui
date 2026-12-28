@@ -31,6 +31,8 @@ export interface Upload {
   before: ReadonlySet<string>
   /** The same at the first try. An answer with one of these is a file that was there before: the server knew it by its bytes. */
   earlier?: ReadonlySet<string> | undefined
+  /** Nobody knew then what the list held: whatever it is answered with may have been there. */
+  unsure?: boolean | undefined
   /** The id of the answer, once there is one. */
   id: string | undefined
   /** Why it is not there, in a sentence. */
@@ -165,7 +167,7 @@ export function entriesOf(uploads: readonly Upload[], rows: readonly UploadRow[]
   const shown = (row: UploadRow, own?: number, earlier = true): Entry => ({
     key: own === undefined ? `row-${row.id}` : `upload-${own}`, name: row.name, size: row.size, type: row.type ?? '', status: row.status ?? 'ready', progress: undefined, error: undefined, id: row.id, upload: undefined, own, earlier, row,
   })
-  const isEarlier = ({ id, earlier }: Upload): boolean => id !== undefined && (earlier?.has(id) ?? false)
+  const isEarlier = ({ id, earlier, unsure }: Upload): boolean => id !== undefined && (unsure || (earlier?.has(id) ?? false))
   const placed = new Set<string>()
   const own = uploads.flatMap((upload): Entry[] => {
     const row = upload.id === undefined ? undefined : byId.get(upload.id)

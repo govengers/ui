@@ -6,7 +6,6 @@ import type { UploadRow } from './uploads'
 import type { SendOptions } from './useUploads'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
-import Icon from '../../Icon/Icon.vue'
 import Switch from '../../Switch/Switch.vue'
 import Toast from '../../Toast/Toast.vue'
 import { provideUndo } from '../../undo'
@@ -115,11 +114,8 @@ const dropped = ref<string[]>([])
   </section>
 
   <section>
-    <h2>Import and export</h2>
-    <div class="row">
-      <FileUpload name="import" shape="button" label="Import price list" :upload="slow" :accept="['text/csv', '.xlsx']" :max-files="1" />
-      <Button>Export<template #icon><Icon name="download" /></template></Button>
-    </div>
+    <h2>In a toolbar</h2>
+    <FileUpload name="import" shape="button" label="Import price list" :upload="slow" :accept="['text/csv', '.xlsx']" :max-files="1" />
   </section>
 
   <section>
@@ -140,7 +136,6 @@ const dropped = ref<string[]>([])
 
 <style scoped>
 .narrow { max-width: 38rem; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 .anywhere { display: grid; justify-items: start; gap: var(--ui-space-2); }
 .below { margin-block-start: var(--ui-space-3); }
 .note { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }

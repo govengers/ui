@@ -7,7 +7,7 @@ import { topModal } from '../../modal'
 export interface FileTarget {
   /** Called with the files; folders are opened and their files taken one by one. `unread` are the names of those the browser could not open. */
   take: (files: File[], unread: readonly string[]) => void
-  /** What a file has to be dropped on. Without it, or with `anywhere`, the whole window takes it. */
+  /** What a file has to be dropped on, or beside it in its `data-file-place`. Without it, or with `anywhere`, the whole window takes it. */
   zone?: MaybeRefOrGetter<HTMLElement | null>
   anywhere?: MaybeRefOrGetter<boolean | undefined>
   /** Pasted files come here: when the focus is in it, when it takes them anywhere, or when it is the only place on the page. */
@@ -41,11 +41,16 @@ function ready({ target, root }: Entry): boolean {
   return !modal || (root() !== null && modal.contains(root()))
 }
 
-/** The place under the pointer, else the last one that came which takes them anywhere. */
+/**
+ * The place under the pointer, else the last one that came which takes them anywhere. A place is also its
+ * list; where one takes nothing now, turned off or full, they go nowhere: not to another one that was not meant.
+ */
 function find(element: EventTarget | null): Entry | undefined {
-  const open = targets.filter(ready).reverse()
-  const on = element instanceof Node ? open.find(({ target }) => toValue(target.zone)?.contains(element)) : undefined
-  return on ?? open.find(({ target }) => toValue(target.anywhere))
+  const all = [...targets].reverse()
+  const on = element instanceof Element ? all.find(({ target }) => toValue(target.zone)?.contains(element)) : undefined
+  if (on) return ready(on) ? on : undefined
+  const place = element instanceof Element ? element.closest<HTMLElement>('[data-file-place]') : null
+  return all.find((one) => ready(one) && (place ? one.root() === place : toValue(one.target.anywhere)))
 }
 
 /** The element entered last: only when that one is left are the files off the window. */

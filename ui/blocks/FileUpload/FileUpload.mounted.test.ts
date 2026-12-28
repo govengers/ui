@@ -306,6 +306,20 @@ test('two hundred files are twelve rows and a press for the others', async () =>
   expect(names()).toHaveLength(200)
 })
 
+test('what a live read does not answer any more is said', async () => {
+  const mounted = await mountUpload({ files: live.files })
+  view = mounted.view
+  const { engine } = view
+  const [like] = engine.store.tables.files
+  engine.step(() => { for (let n = 0; n < 120; n++) engine.context.insert('files', { ...like!, id: `more-${n}`, name: `more-${n}.pdf` }) })
+  await settle()
+  const beyond = (): string | undefined => view!.root.querySelector('.ui-file-upload__beyond')?.textContent ?? undefined
+  expect(beyond()).toBeUndefined()
+  ;[...view.root.querySelectorAll('button')].find((each) => each.textContent?.startsWith('Show '))!.click()
+  await settle(1)
+  expect(beyond()).toBe(`${engine.store.tables.files.length - 100} more files are not shown here.`)
+})
+
 test('more than there is room for: those that fit go, the others are counted; a retry without room stays failed', async () => {
   const mounted = await mountUpload({ maxFiles: 2 })
   view = mounted.view
@@ -316,7 +330,7 @@ test('more than there is room for: those that fit go, the others are counted; a 
   mounted.addAll(['c.pdf', 'd.pdf', 'e.pdf', 'f.pdf'])
   await answered()
   expect(names()).toEqual(['c.pdf', 'd.pdf', 'b.pdf'])
-  expect(full()).toBe('2 files were not added: the limit is 2.')
+  expect(full()).toBe('e.pdf and f.pdf were not added: the limit is 2.')
   retryOf('b.pdf')?.click()
   await answered()
   expect(full()).toBe('At most 2 files.')
@@ -530,7 +544,7 @@ test('on another page the files go on: the tab asks before it closes, and one th
   hand.sent[1]!.refuse(new TypeError('Failed to fetch'))
   await settle(2)
   expect(asks()).toBe(false)
-  const said = toasts.find(({ key }) => key === 'ui:uploads')
+  const said = toasts.find(({ key }) => key?.startsWith('ui:uploads:'))
   expect(said?.message).toBe('b.pdf was not uploaded')
   said!.action!.run()
   await settle(1)
@@ -681,6 +695,135 @@ test('with room for one: what was picked last without a connection goes up, not 
   window.dispatchEvent(new Event('online'))
   await settle(1)
   expect(hand.sent.map(({ name }) => name)).toEqual(['rev-A.pdf', 'rev-B.pdf', 'rev-B.pdf'])
+})
+
+/** FileUpload with rows that a test changes under it. */
+async function overRows(props: Record<string, unknown>, first: { id: string; name: string; size: number }[]) {
+  const state = reactive({ files: first })
+  let exposed: Uploader | undefined
+  view = mount(FileUpload as Component, () => ({ ref: (value: unknown) => { exposed = value as Uploader }, name: 'files', files: state.files, ...props }))
+  await settle()
+  return { state, add: (...picked: string[]) => exposed!.add(picked.map((name) => new File(['%PDF'], name, { type: 'application/pdf' }))) }
+}
+
+test('with room for one: what a colleague has put there meanwhile is not replaced by a retry, nor by one on its way', async () => {
+  const removed: string[] = []
+  const hand = byHand()
+  const { state, add } = await overRows({ upload: hand.upload, maxFiles: 1, remove: async (id: string) => { removed.push(id) } }, [{ id: 'a', name: 'a.pdf', size: 1 }])
+  add('b.pdf')
+  await settle(1)
+  hand.sent[0]!.refuse(new TypeError('Failed to fetch'))
+  await answered()
+  state.files = [{ id: 'c', name: 'c.pdf', size: 1 }]
+  await settle(1)
+  retryOf('b.pdf')!.click()
+  await settle(1)
+  expect([hand.sent.length, full()]).toEqual([1, 'There is another file here now. Remove it first to upload this one.'])
+  removeOf('b.pdf')!.click()
+  await settle(1)
+  add('d.pdf')
+  await settle(1)
+  state.files = [{ id: 'e', name: 'e.pdf', size: 1 }]
+  await settle(1)
+  hand.sent[1]!.answer('d')
+  await answered()
+  expect(removed).toEqual([])
+  expect(names()).toEqual(['d.pdf', 'e.pdf'])
+})
+
+test('picked before the list was there, nobody knows whether it is new: it does not go without a question', async () => {
+  const hand = byHand()
+  const removed: string[] = []
+  const mounted = await mountUpload({ upload: hand.upload, files: live.files, remove: async (id: string) => { removed.push(id) } })
+  view = mounted.view
+  view.engine.show('error')
+  await settle()
+  mounted.add('lease.pdf')
+  await settle(1)
+  hand.sent[0]!.answer('file-7')
+  await answered()
+  removeOf('lease.pdf')!.click()
+  await settle()
+  expect([removed, asked()?.textContent?.includes('Remove lease.pdf?')]).toEqual([[], true])
+  answer('Cancel')
+  await settle()
+})
+
+test('there was no room for one: it is named and counted as missing until somebody has read it', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload, maxFiles: 3 })
+  view = mounted.view
+  mounted.addAll(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf'])
+  await settle(1)
+  for (const { name, answer } of [...hand.sent]) answer(name)
+  await answered()
+  expect(full()).toBe('d.pdf was not added: the limit is 3.')
+  expect(line()).toBe('3 of 4 uploaded, 1 not added')
+  expect(view.root.querySelector('[role="status"].ui-visually-hidden')?.textContent).toBe('3 of 4 uploaded, 1 not added')
+  // Making room for it does not bring it.
+  removeOf('a.pdf')!.click()
+  await settle(1)
+  expect(full()).toBe('d.pdf was not added: the limit is 3.')
+  button('Close')!.click()
+  await settle(1)
+  expect([full(), line()]).toEqual(['', '2 files uploaded'])
+})
+
+test('a form that keeps the ids hears of one that goes', async () => {
+  const hand = byHand()
+  const ids: string[] = []
+  const mounted = await mountUpload({ upload: hand.upload, maxFiles: 1, onUploaded: ({ id }: { id: string }) => ids.push(id), onRemoved: (id: string) => ids.splice(ids.indexOf(id), 1) })
+  view = mounted.view
+  mounted.add('a.pdf')
+  await settle(1)
+  hand.sent[0]!.answer('a')
+  await answered()
+  mounted.add('b.pdf')
+  await settle(1)
+  hand.sent[1]!.answer('b')
+  await answered()
+  expect(ids).toEqual(['b'])
+  removeOf('b.pdf')!.click()
+  await settle(1)
+  expect(ids).toEqual([])
+})
+
+test('two pages that were left each say what failed there, and try their own again', async () => {
+  const [one, two] = [byHand(), byHand()]
+  for (const [hand, name] of [[one, 'a.pdf'], [two, 'b.pdf']] as const) {
+    const mounted = await mountUpload({ upload: hand.upload })
+    mounted.add(name)
+    await settle(1)
+    mounted.view.unmount()
+  }
+  one.sent[0]!.refuse(new TypeError('Failed to fetch'))
+  two.sent[0]!.refuse(new TypeError('Failed to fetch'))
+  await settle(2)
+  expect(toasts.map(({ message }) => message)).toEqual(['a.pdf was not uploaded', 'b.pdf was not uploaded'])
+  toasts[0]!.action!.run()
+  await settle(1)
+  expect([one.sent.length, two.sent.length]).toEqual([2, 1])
+})
+
+test('let go on a place that takes nothing now, turned off or full, a file goes nowhere else', async () => {
+  const [page, off, few] = [byHand(), byHand(), byHand()]
+  view = mount(defineComponent({ render: () => h('div', [
+    h(FileUpload as Component, { name: 'page', upload: page.upload, anywhere: true }),
+    h(FileUpload as Component, { name: 'off', upload: off.upload, disabled: true }),
+    h(FileUpload as Component, { name: 'few', upload: few.upload, maxFiles: 2, files: [{ id: '1', name: '1.pdf', size: 1 }, { id: '2', name: '2.pdf', size: 1 }] }),
+    h('p', 'The page'),
+  ]) }) as Component, () => ({}))
+  await settle()
+  const places = view.root.querySelectorAll<HTMLElement>('.ui-file-upload')
+  for (const at of [places[1]!.querySelector<HTMLElement>('.ui-file-dropzone__zone')!, places[2]!.querySelector<HTMLElement>('li')!]) {
+    drag('dragenter', at, [pdf])
+    drag('drop', at, [pdf])
+    await settle(2)
+  }
+  expect([page.sent.length, off.sent.length, few.sent.length]).toEqual([0, 0, 0])
+  drag('drop', view.root.querySelector('p')!, [pdf])
+  await settle(2)
+  expect(page.sent).toHaveLength(1)
 })
 
 test('files that did not load are not none: it says so, and asks again', async () => {

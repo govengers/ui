@@ -58,6 +58,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   /** One file is there; the answer of the server. */
   uploaded: [response: Response]
+  /** One that was there is gone, by its X or because the next one took its place: for a form that keeps the ids. */
+  removed: [id: string]
   /** At least one is on its way, or none any more: a form waits with Send. */
   busy: [busy: boolean]
 }>()
@@ -84,7 +86,8 @@ async function readAgain(): Promise<void> {
 
 const { entries, all, busy, full, arrived, accept, add, retry, retryAll, remove, take: takeAway, back: bringBack } = useUploads<Params, Response>(() => ({
   upload: props.upload, params: props.params, accept: props.accept, maxSize: props.maxSize, maxFiles: props.maxFiles,
-  rows: rows.value as readonly UploadRow[] | undefined, remove: removeRow.value, done: (response) => emit('uploaded', response),
+  rows: rows.value as readonly UploadRow[] | undefined, unknown: waits.value || Boolean(lost.value),
+  remove: removeRow.value, done: (response) => emit('uploaded', response), removed: (id) => emit('removed', id),
 }))
 watch(busy, (runs) => emit('busy', runs))
 const pictureOf = usePictures(() => entries.value.flatMap(({ key, upload }) => (upload?.file ? [[key, upload.file] as const] : [])), () => entries.value.map(({ key }) => key))
@@ -118,6 +121,8 @@ const retryable = computed(() => entries.value.filter(({ status, upload }) => st
 /** Twelve can be looked over; two hundred are a page of their own, that comes when somebody wants it. */
 const most = 12
 const allShown = ref(false)
+/** A live read answers so many and no more; what lies behind them is said, not kept quiet. */
+const beyond = computed(() => Math.max(0, (live?.total.value ?? 0) - (live?.items.value.length ?? 0)))
 const shown = computed(() => (allShown.value || entries.value.length <= most + 1 ? entries.value : entries.value.slice(0, most)))
 
 const settled = (entry: Entry): boolean => !['waiting', 'sending', 'failed', 'refused'].includes(entry.status)
@@ -192,7 +197,7 @@ defineExpose({ add: take })
 </script>
 
 <template>
-  <div class="ui-file-upload" v-bind="{ class: $attrs['class'], style: $attrs['style'] as string }">
+  <div class="ui-file-upload" data-file-place v-bind="{ class: $attrs['class'], style: $attrs['style'] as string }">
     <FileDropzone
       v-if="!isFull"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
@@ -250,6 +255,7 @@ defineExpose({ add: take })
       </li>
     </TransitionGroup>
     <Button v-if="shown.length < entries.length" class="ui-file-upload__more" variant="ghost" size="sm" @click="allShown = true">{{ t('ui.showMore', { n: entries.length - shown.length }) }}</Button>
+    <p v-if="beyond > 0 && shown.length === entries.length" class="ui-file-upload__beyond">{{ t('ui.filesBeyond', { n: beyond }, beyond) }}</p>
     <p class="ui-visually-hidden" role="status">{{ news }}</p>
   </div>
 </template>
@@ -267,6 +273,7 @@ defineExpose({ add: take })
 .ui-file-upload__all[data-state="done"] > .ui-icon { color: var(--ui-success-ink); }
 .ui-file-upload__all[data-state="failed"] > .ui-icon { color: var(--ui-danger); }
 .ui-file-upload__more { justify-self: start; }
+.ui-file-upload__beyond { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
 .ui-file-upload__full { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .ui-file-upload__full > p { flex: 1; }
