@@ -17,7 +17,7 @@ const id = useId()
   <div class="looks" :data-rail="rail || undefined" role="radiogroup" :aria-label="label">
     <label v-for="look in looks" :key="look.preset" class="look" :data-chosen="wanted === look.preset || undefined">
       <input type="radio" :name="id" :value="look.preset" :checked="wanted === look.preset" class="ui-visually-hidden" @change="choose({ look: look.preset })">
-      <span class="picture"><LookMark :look="look.preset" /></span>
+      <span class="picture"><LookMark :look="look" /></span>
       <span class="name">{{ titleOf(look.preset) }}</span>
     </label>
   </div>

@@ -82,6 +82,10 @@ export interface SampleContext<Tables = any, Shown = any> {
   entry: SampleEntry
   /** The look on screen, with the shell, the sign-in pattern and the page recipes that suit it. */
   look: ComputedRef<Look>
+  /** Every look there is, for an application whose people may choose. */
+  looks: readonly Look[]
+  /** Puts another look on. It is on screen a moment later, when its files are here. */
+  wear(preset: string): void
   theme: Ref<Theme>
   density: Ref<Density>
   /** The state the visitor wants to see. `loading`, `empty` and `error` come with a fresh document, the others while it runs. */

@@ -57,7 +57,9 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   const all = [...brandLooks, ...looks]
   const context = {
     entry, theme, density, show, clock,
+    looks: all,
     look: computed(() => all.find((look) => look.preset === preset.value) ?? looks[0]!),
+    wear: (name: string) => { preset.value = name },
     shortcutsOpen: ref(false),
     startOver: () => restart('/', {}, true),
   } as unknown as SampleContext

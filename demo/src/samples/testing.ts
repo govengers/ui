@@ -28,9 +28,10 @@ export async function openSample<Tables = any, Shown = any>(id: string, path = '
   if (entry === undefined) throw new Error(`no sample ${id}`)
   const clock = createClock(() => momentOf(entry.now))
   const restore = installClock(clock)
+  const worn = ref(look ?? entry.look)
   const context = {
     entry, clock, theme: ref('light'), density: ref(entry.density ?? 'comfortable'), show: ref(show),
-    look: computed(() => looks.find(({ preset }) => preset === (look ?? entry.look))!), shortcutsOpen: ref(false), startOver: () => undefined,
+    looks, look: computed(() => looks.find(({ preset }) => preset === worn.value)!), wear: (name: string) => { worn.value = name }, shortcutsOpen: ref(false), startOver: () => undefined,
   } as unknown as SampleContext<Tables, Shown>
   provideSample(context)
   const { default: sample } = await entry.load()
