@@ -11,7 +11,6 @@ import { releases } from './changelog'
 import AppShell, { type Account, type NavEntry } from './ui/AppShell/AppShell.vue'
 import Button from './ui/Button/Button.vue'
 import Icon from './ui/Icon/Icon.vue'
-import Kbd from './ui/Kbd/Kbd.vue'
 import Toast from './ui/Toast/Toast.vue'
 import CommandPalette from './ui/blocks/CommandPalette/CommandPalette.vue'
 import type { PaletteGroup } from './ui/blocks/CommandPalette/palette'
@@ -22,7 +21,6 @@ import NotificationInbox from './ui/blocks/NotificationInbox/NotificationInbox.v
 import UpdateHint from './ui/blocks/UpdateHint/UpdateHint.vue'
 import WhatsNew from './ui/blocks/WhatsNew/WhatsNew.vue'
 import { usePhone } from './ui/media'
-import { ariaKeys } from './ui/shortcuts'
 import { useTheme } from './ui/theme'
 import { provideUndo } from './ui/undo'
 import { logout, signOutState } from './router'
@@ -100,9 +98,9 @@ const paletteOpen = ref(false)
            every page when it ends. `jobs` are the last ones of this person, a live read here in the frame:
            <JobTray :jobs="jobs" :title="nameOfJob" :target="live['jobs.item']" :cancel="calls.cancelJob" :retry="calls.retryJob" /> -->
       <!-- CommandPalette's opener: the shortcut is named for assistive technology and shown where there is a keyboard. -->
-      <Button variant="ghost" :label="t('ui.paletteOpen')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="paletteOpen = true">
+      <Button variant="ghost" :label="t('ui.paletteOpen')" keys="mod+k" @click="paletteOpen = true">
         <template #icon><Icon name="search" /></template>
-        <template v-if="!phone" #default>{{ t('ui.paletteOpen') }} <Kbd keys="mod+k" hint /></template>
+        <template v-if="!phone" #default>{{ t('ui.paletteOpen') }}</template>
       </Button>
       <!-- NotificationInbox: needs live.notifications, live.notificationCount and the two mark calls. `needs-you` says which
            of them wait for an answer, `signs` who or what they are about, `mark-unread` takes a mark back. -->
