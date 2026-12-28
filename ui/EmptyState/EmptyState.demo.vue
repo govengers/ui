@@ -114,7 +114,7 @@ function tryAgain(): void {
 .example small { display: block; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .search { display: grid; gap: var(--ui-space-5); }
 .narrowing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
-.narrowing > :first-child { flex: 0 1 20rem; margin-inline-end: var(--ui-space-1); }
+.narrowing > :first-child { flex: 0 1 20rem; }
 .rows { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
 .rows td { padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .rows td:last-child { text-align: end; }

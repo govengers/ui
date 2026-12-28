@@ -85,7 +85,9 @@ watch(() => props.loading, (loading) => {
 .ui-skeleton__fill { display: block; height: 100%; border-radius: inherit; }
 
 /* A bar is as thick as small letters and holds the line of the text around it: n bars are exactly n
-   lines high, in a title as in a note. */
+   lines high, in a title as in a note. In a grid, because between blocks the room above one and below the
+   other would fall together, and four lines be as high as three. */
+.ui-skeleton[data-shape="text"], .ui-skeleton__words, .ui-skeleton__figure { display: grid; }
 .ui-skeleton__line { display: block; height: 0.7em; margin-block: calc((1lh - 0.7em) / 2); border-radius: min(var(--ui-radius-sm), 0.35em); }
 /* Words do not end at one edge, and a paragraph does not end at the end of its line. */
 .ui-skeleton__line:nth-child(3n + 2):not(:last-child) { width: 94%; }
@@ -95,7 +97,7 @@ watch(() => props.loading, (loading) => {
 .ui-skeleton__row { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-row-py); }
 .ui-skeleton__lead { flex: none; width: var(--ui-control-h); aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
 .ui-skeleton__lead[data-lead="square"] { border-radius: var(--ui-radius-control); }
-.ui-skeleton__words { flex: 1; min-width: 0; display: block; font-size: var(--ui-text-sm); }
+.ui-skeleton__words { flex: 1; min-width: 0; font-size: var(--ui-text-sm); }
 .ui-skeleton__end { flex: none; width: 4.5rem; font-size: var(--ui-text-sm); }
 .ui-skeleton__row { --_words: 9rem; }
 .ui-skeleton__row:nth-child(4n + 2) { --_words: 12.5rem; }
@@ -114,7 +116,7 @@ watch(() => props.loading, (loading) => {
 .ui-skeleton[data-shape="figure"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: var(--ui-space-4); }
 .ui-skeleton__line[data-part="label"] { width: 5.5rem; font-size: var(--ui-text-sm); }
 .ui-skeleton__line[data-part="value"]:nth-child(n) { width: min(8.5rem, 90%); font-size: var(--ui-text-2xl); line-height: var(--ui-leading-tight); }
-.ui-skeleton__line[data-part="note"]:nth-child(n) { width: min(7rem, 80%); font-size: var(--ui-text-xs); }
+.ui-skeleton__line[data-part="note"]:nth-child(n) { width: min(7rem, 80%); font-size: var(--ui-text-sm); }
 
 /* Mixed from the ink of the place it stands in, so it shows on a card, in the navigation, on paper.
    The outline is for forced colours, which take every ground away. */

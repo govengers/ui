@@ -54,7 +54,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `shape` | `text \| circle \| rect \| row \| card \| figure` | `text` | `row`: a list row with a picture, words and a value at its end. `card`: a [Card](../Card/Card.md) with title and words. `figure`: label, value, comparison |
+| `shape` | `text \| circle \| rect \| row \| card \| figure` | `text` | `row`: a list row with a picture, words and a value at its end. `card`: a [Card](../Card/Card.md) with title and words. `figure`: a [Figure](../Figure/Figure.md) with label, value and comparison |
 | `lines` | `number` | by shape | lines of words: 1 in a `text`, 2 in a `row`, 3 in a `card` |
 | `count` | `number` | `1` | how many of a `row`, a `card` or a `figure`. Cards fill a grid of columns of at least 16rem |
 | `lead` | `circle \| square \| none` | `circle` | what stands before the words of a `row`: a person, a file, nothing |

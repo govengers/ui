@@ -32,7 +32,7 @@ const grounds = [
   <section>
     <h2>A page while its data is on the way</h2>
     <div class="panel" aria-busy="true">
-      <Skeleton shape="figure" :count="3" />
+      <Skeleton shape="figure" :count="4" />
       <div class="list">
         <h3>Deliveries today</h3>
         <Skeleton shape="row" :count="4" />
