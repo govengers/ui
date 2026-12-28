@@ -15,6 +15,8 @@ export const iconGroups: readonly IconGroup[] = [
     'search': ['search', 'find magnifier lookup'],
     'command': ['the Cmd key', 'shortcut palette mac'],
     'layout-grid': ['all areas, tiles', 'grid gallery apps dashboard'],
+    'panel-left': ['put a list away, get it back', 'sidebar pane split'],
+    'panel-right': ['put details away, get them back', 'sidebar pane split'],
     'list': ['rows, list view', 'bullets lines orders'],
     'arrow-left': ['back', 'previous return'],
     'arrow-right': ['go there', 'next forward continue'],
