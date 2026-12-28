@@ -68,7 +68,7 @@
 [data-open] > * > * > .ui-table__chevron { rotate: 90deg; }
 @media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
 .ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
-.ui-table__row[data-open]:has(+ .ui-table__inside) > * { border-block-end-color: transparent; }
+.ui-table__row[data-open]:has(+ .ui-table__inside) > * { border-block-end-color: transparent; border-image: none; }
 .ui-table__inside > td { animation: ui-table-open var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-table-open { from { opacity: 0; } }
 
@@ -88,6 +88,17 @@
 .ui-table__foot > tr { background: var(--ui-table-ground); }
 .ui-table__foot > tr > * { background: inherit; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); font-weight: var(--ui-weight-semibold); }
 .ui-table__foot .ui-table__name { padding-inline-start: var(--_name); }
+
+/* ---- Lines that end where the text ends, while the ground of a row reaches past it. As an image of the border: a
+   line has no other way to be shorter than its cell. Their colour is the one the border has ---- */
+@container style(--ui-table-rule-out: 0) {
+  tr > :first-child { --_from: var(--_bleed); }
+  tr > :last-child { --_to: var(--_bleed); }
+  tr > :is(:first-child, :last-child) { border-image: linear-gradient(var(--_way, 90deg), transparent var(--_from, 0px), var(--_rule, var(--ui-table-rule)) 0 calc(100% - var(--_to, 0px)), transparent 0) 1; }
+  .ui-table__foot > tr { --_rule: var(--ui-table-total-ink); }
+  [dir="rtl"] tr { --_way: -90deg; }
+  @media (forced-colors: active) { tr > :is(:first-child, :last-child) { border-image: none; } }
+}
 
 /* ---- Names stay while the other columns pass by ---- */
 [data-wide] :is(.ui-table__row, .ui-table__group, .ui-table__foot > tr) > .ui-table__select, [data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener, [data-wide] .ui-table__row > [data-first], [data-wide] .ui-table__name { position: sticky; inset-inline-start: 0; z-index: 1; background: inherit; }
