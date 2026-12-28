@@ -44,8 +44,23 @@ export function rowsOf(groups: readonly CellGroup[], fitting: number): Row[] {
   })
 }
 
-/** The cell a key leads to, or undefined when there is none that way or the key is not one of ours. */
-export function stepFrom(rows: readonly Row[], from: string, key: string, all = false): Cell | undefined {
+/** How full, without the dust of a division; undefined for what is no number. */
+export function levelOf({ level }: Pick<Cell, 'level'>): number | undefined {
+  return Number.isFinite(level) ? Math.round(level! * 1e6) / 1e6 : undefined
+}
+
+/** A share in words: a little is never "0%", and nearly all never "100%". */
+export function shareText(share: number, format: (fraction: number) => string): string {
+  const text = format(share)
+  if (share > 0 && text === format(0)) return `<${format(0.01)}`
+  return share < 1 && text === format(1) ? `>${format(0.99)}` : text
+}
+
+/**
+ * The cell a key leads to, or undefined when there is none that way or the key is not one of ours. Up and
+ * down stay in a rack (a group with `columns`): the next one stands beside it as well as below it.
+ */
+export function stepFrom(rows: readonly Row[], from: string, key: string, all = false, racks: readonly boolean[] = []): Cell | undefined {
   const row = rows.findIndex(({ cells }) => cells.some(cell => cell?.key === from))
   if (row < 0) return undefined
   const column = rows[row]!.cells.findIndex(cell => cell?.key === from)
@@ -58,11 +73,12 @@ export function stepFrom(rows: readonly Row[], from: string, key: string, all = 
   const inOrder = cellsOf(rows)
   const at = inOrder.findIndex(cell => cell.key === from)
   const own = rows[row]!.group
+  const near = (list: readonly Row[]): readonly Row[] => (racks[own] ? list.filter(({ group }) => group === own) : list)
   switch (key) {
     case 'ArrowRight': return inOrder[at + 1]
     case 'ArrowLeft': return inOrder[at - 1]
-    case 'ArrowDown': return nearest(rows.slice(row + 1))
-    case 'ArrowUp': return nearest(rows.slice(0, row).reverse())
+    case 'ArrowDown': return nearest(near(rows.slice(row + 1)))
+    case 'ArrowUp': return nearest([...near(rows.slice(0, row))].reverse())
     case 'Home': return all ? inOrder[0] : cellsOf([rows[row]!])[0]
     case 'End': return all ? inOrder.at(-1) : cellsOf([rows[row]!]).at(-1)
     case 'PageDown': return cellsOf(rows.filter(({ group }) => group > own))[0]

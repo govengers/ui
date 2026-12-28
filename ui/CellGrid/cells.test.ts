@@ -24,6 +24,11 @@ test('up and down stay in the column, or go to the nearest cell of that row', ()
   expect([step('h', 'ArrowUp'), step('f', 'ArrowUp'), step('a', 'ArrowUp')]).toEqual(['g', 'd', undefined])
 })
 
+test('in a rack up and down stay there: the next one stands beside it', () => {
+  const down = (from: string, key: string) => stepFrom(rows, from, key, false, [false, true, false])?.key
+  expect([down('f', 'ArrowDown'), down('g', 'ArrowDown'), down('f', 'ArrowUp'), down('d', 'ArrowDown'), down('g', 'ArrowRight')]).toEqual(['g', undefined, undefined, 'f', 'h'])
+})
+
 test('Home and End for the row, with Ctrl for all; Page keys from group to group', () => {
   expect([step('e', 'Home'), step('a', 'End'), step('e', 'Home', true), step('a', 'End', true)]).toEqual(['d', 'c', 'a', 'h'])
   expect([step('b', 'PageDown'), step('g', 'PageDown'), step('h', 'PageDown'), step('h', 'PageUp'), step('g', 'PageUp'), step('b', 'PageUp')]).toEqual(['f', 'h', undefined, 'f', 'a', undefined])

@@ -13,13 +13,13 @@ function show(given: Record<string, unknown> = {}, slots = {}) {
   for (const model of ['modelValue', 'state']) if (model in given) props[`onUpdate:${model}`] = (chosen: unknown) => { props[model] = chosen }
   const { root } = mount(CellGrid as Component, () => ({ ...props }), slots)
   const all = () => [...root.querySelectorAll<HTMLElement>('[data-key]')]
-  return { root, props, all, at: (name: string) => root.querySelector<HTMLElement>(`[data-key="${name}"]`)!, stops: () => all().filter(each => each.tabIndex === 0).map(each => each.dataset['key']), reading: () => root.querySelector('.ui-cell-grid__foot')!.textContent!.trim() }
+  return { root, props, all, at: (name: string) => root.querySelector<HTMLElement>(`[data-key="${name}"]`)!, stops: () => all().filter(each => each.tabIndex === 0).map(each => each.dataset['key']), reading: () => root.querySelector('.ui-cell-grid__reading')?.textContent!.trim() ?? '', resting: () => [...root.querySelectorAll('.ui-cell-grid__rest:not([data-away]) li')].map(each => each.textContent!.trim()) }
 }
 
 test('every cell says its name and its state, one without a state is not taken for the normal case', () => {
   const { root, all } = show()
   expect(all().map(each => each.getAttribute('aria-label'))).toEqual(['Case 1, Right as before', 'Case 2, Newly wrong', 'Case 3, Not known yet', 'Case 4, Right as before'])
-  expect([...root.querySelectorAll('li')].map(each => each.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Newly wrong 1', 'Right as before 2', 'Not known yet 1'])
+  expect([...root.querySelectorAll('.ui-cell-grid__legend li')].map(each => each.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Newly wrong 1', 'Right as before 2', 'Not known yet 1'])
   expect([...root.querySelectorAll('[role=rowgroup]')].map(each => each.getAttribute('aria-label'))).toEqual(['Refunds', null])
   expect([...root.querySelectorAll('[role=columnheader], [role=rowheader]')].map(each => each.textContent)).toEqual(['1', '2', 'A'])
   expect(root.querySelector('button')).toBeNull()
@@ -83,6 +83,75 @@ test('what a search found is marked and counted; nothing found is said too', asy
   props['found'] = null
   await settle()
   expect(status()).toBe('')
+})
+
+test('at rest the line names what is wrong, or the few that are asked for; the keys go from one of these to the next', async () => {
+  const many: CellGroup[] = [{ key: 'rows', cells: Array.from({ length: 40 }, (_, index) => cell(String(index + 1), [3, 12, 13, 30, 39].includes(index + 1) ? 'broken' : 'right')) }]
+  const { at, props, resting, stops, reading } = show({ groups: many, state: null })
+  await settle()
+  expect(resting()).toEqual(['Newly wrong', 'Case 3', 'Case 12', 'Case 13', '2 more'])
+  props['state'] = 'broken'
+  await settle()
+  expect([resting(), stops()]).toEqual([['Case 3', 'Case 12', 'Case 13', '2 more'], ['3']])
+  at('3').focus()
+  key(at('3'), 'ArrowRight')
+  await settle()
+  // While a cell speaks the names keep their room and are not seen.
+  expect([document.activeElement, reading(), resting()]).toEqual([at('12'), 'Case 12Newly wrong', []])
+  key(at('12'), 'End', { ctrlKey: true })
+  expect(document.activeElement).toBe(at('39'))
+  // Thirty-five names say nothing.
+  props['state'] = 'right'
+  ;(document.activeElement as HTMLElement).blur()
+  await settle()
+  expect(resting()).toEqual([])
+})
+
+test('the open cell speaks at rest, but not for a search that did not find it', async () => {
+  const { props, reading, resting } = show({ modelValue: '4', found: null })
+  await settle()
+  expect([reading(), resting()]).toEqual(['Case 4Right as before', []])
+  props['found'] = ['2']
+  await settle()
+  expect([reading(), resting()]).toEqual(['', ['Case 2']])
+})
+
+test('a state nobody has told the grid of is not known, also for its filter, which stays until it is taken off', async () => {
+  const { root, props, all } = show({ state: '', groups: [{ key: 'one', cells: [cell('1', 'pending'), cell('2', 'right')] }] })
+  const lit = () => all().filter(each => !('off' in each.dataset)).map(each => each.dataset['key'])
+  const entry = () => [...root.querySelectorAll('.ui-cell-grid__legend button')].at(-1)!.textContent!.replace(/\s+/g, ' ').trim()
+  await settle()
+  expect([lit(), entry()]).toEqual([['1'], 'Not known yet 1'])
+  props['groups'] = [{ key: 'one', cells: [cell('1', 'right'), cell('2', 'right')] }]
+  await settle()
+  expect([lit(), entry()]).toEqual([[], 'Not known yet 0'])
+})
+
+test('a press beside the cells opens nothing, also in a row that has a key of its own', async () => {
+  const { root, props } = show({ modelValue: null })
+  const row = document.createElement('div')
+  row.dataset['key'] = 'order-42'
+  root.replaceWith(row)
+  row.append(root)
+  await settle()
+  root.querySelector<HTMLElement>('.ui-cell-grid__title')!.click()
+  root.querySelector<HTMLElement>('[role=gridcell]:not([data-key])')!.click()
+  await settle()
+  expect(props['modelValue']).toBeNull()
+})
+
+test('nearly full is not full, a little too much is not nothing, and a number that is none is not drawn', () => {
+  const { all } = show({ states: [], groups: [{ key: 'bins', cells: [cell('a', undefined, 0.999), cell('b', undefined, 1.004), cell('c', undefined, (0.1 + 0.2) / 0.3), cell('d', undefined, 0.001), cell('e', undefined, Number.NaN)] }] })
+  expect(all().map(each => each.getAttribute('aria-label'))).toEqual(['Case a, >99% full', 'Case b, <1% over', 'Case c, 100% full', 'Case d, <1% full', 'Case e'])
+  expect(all().at(-1)!.querySelector('.ui-cell-grid__level')).toBeNull()
+})
+
+test('for a table: what could not be read is said, not an empty strip', async () => {
+  const { root, props } = show({ show: 'cells', groups: [], error: 'The runs could not be read.' })
+  expect(root.textContent!.trim()).toBe('The runs could not be read.')
+  Object.assign(props, { error: undefined, loading: true })
+  await settle()
+  expect([root.textContent!.trim(), root.querySelector('[aria-busy=true] .ui-skeleton') !== null]).toEqual(['', true])
 })
 
 test('for a table: one picture with its counts as its name', () => {

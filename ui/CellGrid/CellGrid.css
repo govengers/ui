@@ -12,9 +12,10 @@
 .ui-cell-grid__entry { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-size: inherit; }
 .ui-cell-grid__entry b { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .ui-cell-grid__key { display: inline-grid; place-items: center; width: var(--ui-space-5); height: var(--ui-space-5); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); }
-button.ui-cell-grid__entry { min-height: var(--ui-control-h-sm); margin: 0; padding: 0 var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
-.ui-cell-grid__legend:has(button) { gap: var(--ui-space-1); margin-inline: calc(-1 * var(--ui-space-2)); }
-button.ui-cell-grid__entry[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* A filter: its edge says that it can be pressed. */
+button.ui-cell-grid__entry { min-height: var(--ui-control-h-sm); margin: 0; padding: 0 var(--ui-space-3) 0 var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: none; color: inherit; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-cell-grid__legend:has(button) { gap: var(--ui-space-2); }
+button.ui-cell-grid__entry[aria-pressed="true"] { border-color: var(--ui-accent); background: var(--ui-selected); color: var(--ui-on-selected); }
 button.ui-cell-grid__entry:active { background: var(--ui-surface-3); }
 @media (hover: hover) { button.ui-cell-grid__entry[aria-pressed="false"]:hover:not(:active) { background: var(--ui-surface-2); } }
 
@@ -48,7 +49,8 @@ button.ui-cell-grid__cell { cursor: pointer; }
 /* How full: a bar on the ground of the cell, below its number. What is beyond the limit stands behind a line. */
 :where(.ui-cell-grid[data-levels]) .ui-cell-grid__cell { padding-block-end: 0.375rem; }
 :where(.ui-cell-grid[data-levels]) .ui-cell-grid__cell:where(:not([data-tone="danger"])) { color: var(--ui-ink); }
-:where(.ui-cell-grid[data-levels]) [data-tone="neutral"] { background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-border); }
+/* Every place has the same edge, as the rack has; it is all there is of an empty one. */
+:where(.ui-cell-grid[data-levels]) [data-tone="neutral"] { background: var(--ui-surface); box-shadow: inset 0 0 0 1px var(--ui-border-strong); }
 :where(.ui-cell-grid[data-levels]) [data-vacant][data-tone="neutral"] { background: none; }
 .ui-cell-grid__key { position: relative; }
 .ui-cell-grid__key > i { position: absolute; inset-inline: 0.1875rem; inset-block-end: 0.1875rem; height: 0.1875rem; border-radius: 1px; background: var(--ui-chart); }
@@ -65,10 +67,12 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid[data-ready] .ui-cell-grid__mark { transition: opacity var(--ui-duration) var(--ui-ease-out); }
 @starting-style { .ui-cell-grid[data-ready] .ui-cell-grid__mark { opacity: 0; } }
 
-@media (hover: hover) { .ui-cell-grid__cell:hover { box-shadow: inset 0 0 0 1px var(--ui-border-strong); } }
+@media (hover: hover) { .ui-cell-grid__cell:hover { box-shadow: inset 0 0 0 1px var(--ui-ink-2); } }
 /* Also where a finger put it: the cell that the line below speaks of. */
 .ui-cell-grid__cell:focus { box-shadow: inset 0 0 0 2px var(--ui-border-strong); }
-.ui-cell-grid__cell[data-off]:not(:focus, [aria-selected="true"]) { opacity: 0.3; }
+.ui-cell-grid__cell[data-off]:not(:focus) { opacity: 0.3; }
+/* The open one keeps its ring, but it is not one of those that were asked for. */
+.ui-cell-grid__cell[data-off][aria-selected="true"]:not(:focus) { opacity: 0.6; }
 /* Rings around the state, which keeps its colour; a rim of the ground parts the two. */
 .ui-cell-grid__cell[data-found] { box-shadow: inset 0 0 0 2px var(--ui-ink), inset 0 0 0 0.1875rem var(--ui-surface); font-weight: var(--ui-weight-semibold); }
 .ui-cell-grid__cell[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ui-accent), inset 0 0 0 0.1875rem var(--ui-surface); }
@@ -76,9 +80,13 @@ button.ui-cell-grid__cell { cursor: pointer; }
 
 /* What the pointer or the focus is on, in line with that cell; else the open cell. Its room is there before it speaks,
    so nothing moves, and while it speaks it stays on the screen, however high the grid is. */
-.ui-cell-grid__foot { min-height: calc(1lh + 0.5rem); margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); pointer-events: none; }
+.ui-cell-grid__foot { display: grid; align-content: start; min-height: calc(1lh + 0.5rem); margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); pointer-events: none; }
 .ui-cell-grid__foot[data-now] { position: sticky; inset-block-end: calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-2)); z-index: 2; }
-.ui-cell-grid__reading { position: relative; inset-inline-start: calc(var(--at) * 100%); translate: calc(var(--at) * -100%); display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); width: fit-content; max-width: 100%; margin: 0; padding: 0.1875rem var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-muted); }
+.ui-cell-grid__foot > * { grid-area: 1 / 1; align-self: start; }
+.ui-cell-grid__rest { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-5); margin: 0; padding: 0.25rem 0; list-style: none; color: var(--ui-ink); }
+.ui-cell-grid__rest > :is([data-what], [data-more]) { color: var(--ui-muted); }
+.ui-cell-grid__rest[data-away] { visibility: hidden; }
+.ui-cell-grid__reading { position: relative; inset-inline-start: calc(var(--at) * 100%); translate: calc(var(--at) * -100%); display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); width: fit-content; max-width: 100%; margin: 0; padding: 0.1875rem var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: min(var(--ui-radius-control), var(--ui-space-3)); background: var(--ui-surface); color: var(--ui-muted); }
 [dir="rtl"] .ui-cell-grid__reading { translate: calc(var(--at) * 100%); }
 @container (max-width: 30rem) { .ui-cell-grid__foot { min-height: calc(2lh + 0.5rem); } }
 .ui-cell-grid__reading b { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
@@ -91,6 +99,7 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid__waiting span { height: var(--_h); border-radius: min(var(--ui-radius-control), var(--ui-space-2)); background: var(--ui-skeleton); }
 @keyframes ui-cell-grid-wait { from { opacity: 0; } }
 
+.ui-cell-strip__instead { margin: 0; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 /* In a table: marks as high as they are bad, so the row reads without its colours. */
 .ui-cell-strip { display: flex; align-items: center; gap: 2px; width: fit-content; max-width: 100%; height: var(--ui-space-5); }
 .ui-cell-strip__mark { flex: 0 1 auto; width: var(--ui-space-1); min-width: 2px; height: 40%; border-radius: min(var(--ui-radius-sm), 2px); background: color-mix(in srgb, var(--ui-ink) 48%, var(--ui-surface)); }

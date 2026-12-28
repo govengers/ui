@@ -17,11 +17,15 @@ const outcomes: CellState[] = [
 ]
 const first: Record<number, string> = { 4: 'fixed', 9: 'fixed', 22: 'fixed', 12: 'broken', 31: 'broken', 35: 'wrong' }
 const second: Record<number, string> = { 4: 'fixed', 9: 'fixed', 22: 'fixed', 35: 'wrong' }
+/** What is wrong with a price stands in the name of its cell, where the line below the grid says it. */
+const prices: Record<number, string> = { 12: '€38 instead of €96', 31: '€112 instead of €148', 35: '€64 instead of €71' }
 const results = shallowRef(first)
 const done = ref(40)
 const quotes = computed<CellGroup[]>(() => [{ key: 'quotes', cells: Array.from({ length: 40 }, (_, index): Cell => {
   const number = index + 1
-  return { key: String(number), text: String(number), label: `Quote ${4100 + number}, ${customers[(index * 7) % 10]}, ${loads[(index * 3) % 5]}`, state: number <= done.value ? (results.value[number] ?? 'right') : undefined }
+  const state = number <= done.value ? results.value[number] ?? 'right' : undefined
+  const price = state === 'broken' || state === 'wrong' ? `, ${prices[number]}` : ''
+  return { key: String(number), text: String(number), label: `Quote ${4100 + number}, ${customers[(index * 7) % 10]}, ${loads[(index * 3) % 5]}${price}`, state }
 }) }])
 const archive: CellGroup[] = [{ key: 'archive', cells: Array.from({ length: 14 }, (_, index) => ({ key: `a${index}`, text: String(index + 1), label: `Quote ${3981 + index}, ${customers[index % 10]}`, state: index === 5 ? 'broken' : index === 9 ? 'fixed' : 'right' })) }]
 let run: ReturnType<typeof setInterval> | undefined
@@ -75,7 +79,12 @@ function stateOfRow(index: number): string {
   const roll = (index * 7919 + (index * index * 31) % 977) % 1000
   return roll < 11 ? 'refused' : roll < 95 ? 'changed' : 'new'
 }
-const imported: CellGroup[] = [{ key: 'rows', cells: Array.from({ length: 480 }, (_, index) => ({ key: `r${index + 1}`, label: `Row ${index + 1}`, state: stateOfRow(index) })) }]
+const reasons = ['no item number', 'the amount is no number', 'no such supplier', 'the date is in 2062']
+let refused = 0
+const imported: CellGroup[] = [{ key: 'rows', cells: Array.from({ length: 480 }, (_, index): Cell => {
+  const state = stateOfRow(index)
+  return { key: `r${index + 1}`, label: state === 'refused' ? `Row ${index + 1}, ${reasons[refused++ % 4]}` : `Row ${index + 1}`, state }
+}) }]
 const rowState = ref<string | null>(null)
 
 const runStates: CellState[] = [{ key: 'done', label: 'Done' }, { key: 'stopped', label: 'Stopped', tone: 'warning' }, { key: 'failed', label: 'Failed', tone: 'danger' }]

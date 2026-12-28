@@ -5,15 +5,17 @@ export type { Cell, CellGroup, CellState } from './cells'
 <script setup lang="ts">
 // CellGrid: many small things at once, one cell each, with its state in shape and colour: test cases,
 // bins of a rack, imported rows. One tab stop with arrow keys; the name of the cell under the pointer
-// or the focus stands below. With v-model a cell can be opened, with v-model:state a state filters.
+// or the focus stands below; at rest the names of the few that are asked for or wrong. With v-model a
+// cell can be opened, with v-model:state a state filters.
 import { computed, ref, useTemplateRef, watch, type FunctionalComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
+import Skeleton from '../Skeleton/Skeleton.vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
 import { useKeptFocus } from '../focus'
 import { formatNumber, formatPercent } from '../format'
-import { rowsOf, stepFrom, type Cell, type CellGroup, type CellState } from './cells'
+import { levelOf, rowsOf, shareText, stepFrom, type Cell, type CellGroup, type CellState } from './cells'
 
 const props = withDefaults(defineProps<{
   /** What the cells are, "Refund cases": names the grid, not shown. */
@@ -70,33 +72,48 @@ const states = computed(() => new Map(props.states.map(state => [state.key, stat
 const stateOf = (cell: Cell): CellState | undefined => states.value.get(cell.state ?? '')
 /** States are given and this cell has none of them: drawn and said, never taken for the normal case. */
 const unknown = (cell: Cell): boolean => props.states.length > 0 && stateOf(cell) === undefined
+/** What the legend filters by: '' for all that have no state of ours. */
+const keyOfState = (cell: Cell): string => stateOf(cell)?.key ?? ''
 /** Nothing in it: a place to put something, drawn without a ground. */
-const vacant = (cell: Cell): boolean => cell.level !== undefined && cell.level <= 0
+const vacant = (cell: Cell): boolean => (levelOf(cell) ?? 1) <= 0
 /** The states that only empty cells have: their name says already what `level` would. */
 const vacancies = computed(() => new Set(props.states.map(({ key }) => key).filter((key) => { const own = cells.value.filter(({ state }) => state === key); return own.length > 0 && own.every(vacant) })))
-function fillOf({ level, state }: Cell): string | undefined {
+function fillOf(cell: Cell): string | undefined {
+  const level = levelOf(cell)
   if (level === undefined) return undefined
-  if (level <= 0) return vacancies.value.has(state ?? '') ? undefined : t('ui.cellEmpty')
-  return level > 1 ? t('ui.amountOver', { n: formatPercent(level - 1, locale.value) }) : t('ui.cellFull', { n: formatPercent(level, locale.value) })
+  if (level <= 0) return vacancies.value.has(cell.state ?? '') ? undefined : t('ui.cellEmpty')
+  const n = shareText(level > 1 ? level - 1 : level, fraction => formatPercent(fraction, locale.value))
+  return t(level > 1 ? 'ui.amountOver' : 'ui.cellFull', { n })
 }
 /** What a cell says after its label. */
 const factsOf = (cell: Cell): string[] => [fillOf(cell), unknown(cell) ? t('ui.notKnown') : stateOf(cell)?.label].filter(text => text !== undefined)
 const nameOf = (cell: Cell): string => [cell.label, ...factsOf(cell)].join(', ')
 const counts = computed(() => {
   const missing = cells.value.filter(unknown).length
-  return [...props.states.map(state => ({ ...state, count: cells.value.filter(cell => cell.state === state.key).length })), ...(missing > 0 ? [{ key: '', label: t('ui.notKnown'), icon: undefined, tone: undefined, count: missing }] : [])]
+  // The one that filters stays when its last cell got a state: else nothing could take the filter off.
+  return [...props.states.map(state => ({ ...state, count: cells.value.filter(cell => cell.state === state.key).length })), ...(missing > 0 || props.state === '' ? [{ key: '', label: t('ui.notKnown'), icon: undefined, tone: undefined, count: missing }] : [])]
 })
 
 /** In the legend the normal case shows a bar where its cells have one. */
-const levelled = computed(() => new Set(cells.value.filter(({ level }) => level !== undefined && level > 0).map(({ state }) => state ?? '')))
+const levelled = computed(() => new Set(cells.value.filter(cell => (levelOf(cell) ?? 0) > 0).map(({ state }) => state ?? '')))
 
 const matches = computed(() => (props.found === null ? undefined : new Set(props.found)))
-const off = (cell: Cell): boolean => (matches.value !== undefined && !matches.value.has(cell.key)) || (props.state != null && (cell.state ?? '') !== props.state)
+const off = (cell: Cell): boolean => (matches.value !== undefined && !matches.value.has(cell.key)) || (props.state != null && keyOfState(cell) !== props.state)
 const opens = computed(() => props.modelValue !== undefined)
+/** A search or the legend asks for some of them. */
+const asked = computed(() => props.state != null || matches.value !== undefined)
+const lit = computed(() => (asked.value ? cells.value.filter(cell => !off(cell)) : cells.value))
+/** What the line below says while no cell speaks: a few that were asked for, else a few that are wrong. */
+const named = 3
+const resting = computed(() => {
+  const own = asked.value ? lit.value : cells.value.filter(cell => stateOf(cell)?.tone === 'danger')
+  const wrong = asked.value ? [] : props.states.filter(state => own.some(cell => cell.state === state.key))
+  return own.length > named * 4 ? undefined : { what: wrong.length === 1 ? wrong[0]!.label : undefined, cells: own.length > named + 1 ? own.slice(0, named) : own, more: own.length > named + 1 ? own.length - named : 0 }
+})
 
 /** The cell of the one tab stop, the one under the pointer and the one with the focus. */
 const last = ref<string>()
-const stop = computed(() => [last.value, props.modelValue].find(key => key != null && byKey.value.has(key)) ?? cells.value[0]?.key)
+const stop = computed(() => [last.value, props.modelValue].find(key => key != null && lit.value.some(cell => cell.key === key)) ?? (lit.value[0] ?? cells.value[0])?.key)
 const under = ref<string>()
 const focused = ref<string>()
 const elementOf = (key: string): HTMLElement | null => root.value?.querySelector(`[data-key="${CSS.escape(key)}"]`) ?? null
@@ -107,8 +124,8 @@ function focus(key: string): void {
 }
 defineExpose({ focus })
 const turned = (): boolean => getComputedStyle(root.value!).direction === 'rtl'
-/** One listener for all: the cell an event belongs to. */
-const keyOf = (event: Event): string | undefined => (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset['key']
+/** One listener for all: the cell an event belongs to. Not any `data-key`: the grid may stand in a row or a card that has one. */
+const keyOf = (event: Event): string | undefined => (event.target as Element).closest<HTMLElement>('.ui-cell-grid__cell')?.dataset['key']
 /** Whichever came last speaks: the arrow keys also while the pointer rests on another cell. */
 function onFocus(event: Event): void {
   last.value = focused.value = keyOf(event)
@@ -120,7 +137,9 @@ function onKey(event: KeyboardEvent): void {
   if (!/^(Arrow|Home$|End$|Page)/.test(event.key)) return
   event.preventDefault()
   const mirrored = turned() ? { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[event.key] : undefined
-  const next = stepFrom(rows.value, from, mirrored ?? event.key, event.ctrlKey || event.metaKey)
+  // While some are asked for, the keys go from one of them to the next: four refused rows of 480 are four steps.
+  const open = asked.value ? rows.value.map(row => ({ ...row, cells: row.cells.map(cell => (cell && (cell.key === from || !off(cell)) ? cell : null)) })) : rows.value
+  const next = stepFrom(open, from, mirrored ?? event.key, event.ctrlKey || event.metaKey, props.groups.map(group => group.columns !== undefined))
   if (next) focus(next.key)
 }
 /** Where a cell stands from the start to the end of the grid, 0 to 1. */
@@ -134,14 +153,15 @@ watch(cells, () => { if (under.value !== undefined && !byKey.value.has(under.val
 /** Its own component, so that the pointer on its way over 500 cells renders this line and not the grid. */
 const Reading: FunctionalComponent<object, [], { default(props: { cell: Cell | undefined; at: number | undefined }): unknown }> = (_, { slots }) => {
   const now = under.value ?? focused.value
-  return slots.default({ cell: byKey.value.get(now ?? props.modelValue ?? ''), at: now === undefined ? undefined : placeOf(now) })
+  return slots.default({ cell: byKey.value.get(now ?? (asked.value ? '' : props.modelValue) ?? ''), at: now === undefined ? undefined : placeOf(now) })
 }
 const summary = computed(() => `${props.label}: ${counts.value.filter(({ count }) => count > 0).map(({ label, count }) => `${label} ${formatNumber(count, locale.value)}`).join(', ')}`)
 const heading = (group: CellGroup, index: number): string | undefined => group.down?.[index]
 </script>
 
 <template>
-  <div v-if="show === 'cells'" class="ui-cell-strip" role="img" :aria-label="summary">
+  <p v-if="show === 'cells' && cells.length === 0" class="ui-cell-strip__instead" :aria-busy="loading || undefined"><Skeleton v-if="loading && !error" width="6rem" /><template v-else>{{ error ?? t('ui.chartEmpty') }}</template></p>
+  <div v-else-if="show === 'cells'" class="ui-cell-strip" role="img" :aria-label="summary">
     <span v-for="cell in cells" :key="cell.key" class="ui-cell-strip__mark" :data-tone="stateOf(cell)?.tone" :data-unknown="unknown(cell) || undefined" />
     <Tooltip kind="label" :text="summary" />
   </div>
@@ -186,7 +206,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
                 >
                   <span v-if="cell.text">{{ cell.text }}</span>
                   <Icon v-if="stateOf(cell)?.icon" :key="cell.state ?? ''" class="ui-cell-grid__mark" :name="stateOf(cell)!.icon!" size="sm" />
-                  <span v-if="cell.level !== undefined && cell.level > 0" class="ui-cell-grid__level" :data-over="cell.level > 1 || undefined"><i :style="{ '--level': Math.min(1, cell.level), '--limit': cell.level > 1 ? 1 / cell.level : undefined }" /></span>
+                  <span v-if="!vacant(cell) && levelOf(cell) !== undefined" class="ui-cell-grid__level" :data-over="levelOf(cell)! > 1 || undefined"><i :style="{ '--level': Math.min(1, levelOf(cell)!), '--limit': levelOf(cell)! > 1 ? 1 / levelOf(cell)! : undefined }" /></span>
                 </component>
               </template>
             </div>
@@ -196,6 +216,12 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
       <p v-if="error" class="ui-cell-grid__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
       <Reading v-slot="{ cell, at }">
         <div class="ui-cell-grid__foot" :data-now="at === undefined ? undefined : ''" :style="{ '--at': at ?? 0 }" aria-hidden="true">
+          <!-- It keeps its room while a cell speaks, so nothing below moves. -->
+          <ul v-if="resting && resting.cells.length > 0 && (asked || !modelValue)" class="ui-cell-grid__rest" :data-away="cell ? '' : undefined">
+            <li v-if="resting.what" data-what>{{ resting.what }}</li>
+            <li v-for="one in resting.cells" :key="one.key">{{ one.label }}</li>
+            <li v-if="resting.more > 0" data-more>{{ t('ui.andMore', { n: formatNumber(resting.more, locale) }) }}</li>
+          </ul>
           <p v-if="cell" class="ui-cell-grid__reading"><b>{{ cell.label }}</b><span v-for="fact in factsOf(cell)" :key="fact">{{ fact }}</span></p>
         </div>
       </Reading>

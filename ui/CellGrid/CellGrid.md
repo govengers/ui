@@ -14,7 +14,7 @@ laws: [von-restorff-effect, law-of-similarity]
 
 One small cell per thing: test cases, bins of a rack, rows of an import. The normal case is plain, every other state
 has a colour and an icon, and `danger` is a solid cell, so the three that matter stand out of four hundred. The name of the cell under the pointer
-or the focus stands below, in line with it.
+or the focus stands below, in line with it; at rest that line names the few that are wrong, or the few somebody asked for.
 
 ## When to use it
 
@@ -94,10 +94,12 @@ the legend is an outline too.
 |------|------|
 | `Tab` | to the grid and out of it: one stop, at the cell where you were last |
 | `Left`, `Right` | from cell to cell in reading order, also from group to group |
-| `Up`, `Down` | the row above or below, at the nearest cell |
+| `Up`, `Down` | the row above or below, at the nearest cell; in a rack (`columns`) not beyond it |
 | `Home`, `End` | the first and the last cell of the row, with `Ctrl` of all |
 | `Page Up`, `Page Down` | the first cell of the group before or after |
 | `Enter`, `Space` | opens the cell, with `v-model` |
+
+While a state is chosen or something was found, the keys go only to these cells: four refused rows of 480 are four steps.
 
 ## Motion
 
@@ -115,6 +117,7 @@ button beside it is `data-action="retry"`, and the focus stays in the grid when 
 
 - 500 cells at most; it draws them all. More: groups that open one by one, or a [Table](../Table/Table.md) with a filter.
 - Ask for what somebody can take or fill as a state of its own ("Free place"): the legend then counts it and filters by it.
+- `show="cells"` writes `error` in place of its marks when there are none; when some are there, let the table say it.
 - Give the states that matter an icon of their own shape; two states with the same icon differ by colour alone.
 - Keep the object of a cell that has not changed: only new objects are drawn again.
 - What a cell opens stands beside the grid or in a [Dialog](../Dialog/Dialog.md), not in the cell.
