@@ -2,9 +2,9 @@
 name: Tabs
 tier: primitive
 group: Frame
-line: Row of tabs with optional counts, as buttons or as router links
-intent: [sub navigation, segmented navigation, counted tabs, tabs, tab list, list tabs, CountedTabs]
-uses: [Badge]
+line: Row of tabs with icons and counts, as buttons or as router links, with its panel and its place in the address
+intent: [sub navigation, segmented navigation, counted tabs, tabs, tab list, tab panel, list tabs, CountedTabs, tab in the url]
+uses: [Button, Icon, Menu, format]
 livewire: false
 status: ready
 laws: [law-of-similarity, law-of-uniform-connectedness, working-memory]
@@ -12,10 +12,11 @@ laws: [law-of-similarity, law-of-uniform-connectedness, working-memory]
 
 # Tabs
 
-A row of tabs with an accent line under the active one and an optional count per tab; the line slides
-to a newly chosen tab (D119). Plain
-items make a keyboard-operable tab list; items with `to` make a nav of router links, the counted
-tabs of a list page.
+A row of tabs with an accent line under the active one, and for each an icon and a count where they help.
+The line slides to a newly chosen tab, what the tab shows is there at once (D119). Plain items make a tab
+list for the keyboard, with a `TabPanel` under it; items with `to` make a nav of router links, the counted
+views of a list page. More tabs than there is room for fade at the end where they go on, the active one is
+scrolled in with a piece of its neighbour, and for a mouse a menu of all of them stands at the end.
 
 ## When to use it
 
@@ -36,8 +37,8 @@ tabs of a list page.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Tabs.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Badge` | when their props show up here | what the composed pieces do |
+| `Tabs.vue`, `TabPanel.vue`, `tabs.ts` | to use it: skim; to change it: read | the behaviour |
+| the card of `Menu` | only when changing the menu of all tabs | what the composed piece does |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -47,18 +48,39 @@ Do not load:
 | `Tabs.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<script setup lang="ts">
+const tab = useTab('tab', ['orders', 'invoices'])
+</script>
+
+<Tabs id="customer" v-model="tab" :label="customer.name" :items="[{ value: 'orders', label: 'Orders', count }, { value: 'invoices', label: 'Invoices' }]" />
+<TabPanel tabs="customer" :value="tab">
+  <OrderList v-if="tab === 'orders'" />
+  <InvoiceList v-else />
+</TabPanel>
+```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `items` | `TabItem[]` | required | `{ value, label, count?, to?, disabled? }`; all items carry `to` or none do |
+| `items` | `readonly TabItem[]` | required | `{ value, label, icon?, count?, to?, disabled? }`; all items carry `to` or none do |
 | `modelValue` | `string` | none | the active `value`, in both forms |
-| `size` | `sm \| md` | `md` | |
+| `size` | `sm \| md` | `md` | `sm` is lower and closer, for tabs in a card or a panel; the words keep their size |
 | `label` | `string` | none | `aria-label` of the tab list or nav; set it when a page has more than one |
+| `id` | `string` | none | ties the tabs to the `TabPanel` whose `tabs` is the same |
 
-`TabItem` is exported from `Tabs.vue`. `count` renders as a small pill Badge after the label,
-`accent` on the active tab, `neutral` on the others.
+`TabItem` is exported from `Tabs.vue`. `count` stands after the label as a plain number of the language,
+muted, in the accent colour on the active tab. 0 is shown: it is an answer.
+
+`TabPanel.vue`: `tabs`, the `id` of the Tabs, and `value`, the active tab; the content is its default slot.
+One panel for all tabs, its content changes. It is a stop for Tab, so that a text without a control can be
+reached and scrolled.
+
+`tabs.ts`: `useTab(name, values)` is a ref to bind with `v-model`, kept in the address as `?name=value`. The
+first value is the plain address, and what is none of them counts as the first. Choosing one replaces the
+address: the way back leaves the page instead of going through every tab somebody looked at. `values` may
+be a getter.
 
 ## Events
 
@@ -66,11 +88,25 @@ Do not load:
 |-------|---------|------|
 | `update:modelValue` | `string` | a tab of the tab list is clicked or reached by arrow, Home or End |
 
+## Keys
+
+| Key | What |
+|-----|------|
+| Tab | to the active tab, and on into the panel. In a nav of links every link is a stop |
+| ArrowLeft, ArrowRight | the tab on that side, selected at once, round at the ends, over disabled ones |
+| Home, End | the first, the last |
+
+## Motion
+
+The line slides to the tab a person chose, `--ui-duration-move`. The content, counts that arrive and the
+first render do not move. A strip that has to scroll for the new tab glides there, not under reduced motion.
+
 ## Agent
 
 The tab list form is `role="tablist"` with `role="tab"` buttons and `aria-selected`; the routed
 form is a `nav` of links with `aria-current="page"` on the active one. Either way the agent finds a
-tab by its label and the count is part of its name ("Open 12").
+tab by its label and the count is part of its name ("Open 12"). All tabs are in the page, also those out of
+sight; the menu of all tabs is a second way for a mouse.
 
 ## Gotchas
 
@@ -82,20 +118,15 @@ tab by its label and the count is part of its name ("Open 12").
 - The line is measured (`offsetLeft`, `offsetWidth`), not laid out: a strip in a panel that is not
   shown gets it when it shows. A writing direction switched under a mounted Tabs moves the tabs
   without a size change, so remount it (`:key="locale"`).
-- Panels are not part of this component: the page renders the content for `modelValue` right
-  below the tabs. `aria-controls` is optional in the tab pattern and left out here, since the panel
-  belongs to the page.
+- Tabs are not steps: whoever can only go on in one direction needs a Stepper, and nobody has to visit every
+  tab to find what is missing. An error in a form over several tabs belongs above them, with a link to its field.
 - In the routed form `modelValue` decides the active tab, not the router: vue-router ignores the
   query when it marks links active, so `?status=open` and `?status=closed` would both count as the
   current route. Derive `modelValue` from the route on the page; the routed form never emits.
-- Keyboard in the tab list: Tab enters at the active tab (or the first enabled one when none
-  is active), ArrowLeft and ArrowRight move and select with wrap-around, Home and End jump to the
-  ends, disabled tabs are skipped.
-- A disabled routed item is an `a` without `href`: shown, not focusable, not followed.
-- Tabs wider than their box scroll sideways inside the strip (in a `PageHeader` too). The active
-  tab is scrolled into the strip on mount and whenever `modelValue` changes; a change of the items
-  (counts that arrive later widen the tabs, also when changed in place) or of the strip's size (a
-  rotation, a narrower window) places it again unless the user has scrolled the strip since the
-  active tab last changed: a wheel, a swipe, a press on the strip itself (its scrollbar), or the
-  arrow, Home and End keys in a nav of links. A tap on a tab or the Tab key is no scroll. Only the
-  strip scrolls, never the page. Nothing but the tab cut at the edge shows that more follow.
+- Leave out a tab nobody can open, or say in its panel what is missing. `disabled` gives no reason; a
+  disabled routed item is an `a` without `href`.
+- The strip scrolls, never the page (in a `PageHeader` too). The active tab is scrolled in on mount and for
+  every new `modelValue`; for items or a size that changed only if nobody has moved the strip since: a wheel,
+  a swipe, or in a nav of links the arrow, Home and End keys. A tap on a tab or the Tab key is no scroll.
+- `class` lands on the row around strip and menu, `ui-tabs-row`, which draws the base line. The strip itself
+  is `ui-tabs` and fades with everything in it.

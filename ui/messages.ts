@@ -673,6 +673,8 @@ export const messages = {
       cellsFound: '{n} of {total} found',
       cellFull: '{n} full',
       cellEmpty: 'empty',
+      // Tabs
+      allTabs: 'All tabs',
     },
   },
   de: {
@@ -1346,6 +1348,8 @@ export const messages = {
       cellsFound: '{n} von {total} gefunden',
       cellFull: 'zu {n} voll',
       cellEmpty: 'leer',
+      // Tabs
+      allTabs: 'Alle Reiter',
     },
   },
 } as const

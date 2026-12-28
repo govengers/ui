@@ -5,10 +5,16 @@
 // jsdom has no layout: the strip (150 px) and its tabs (100 px each) get their boxes from the
 // stand-ins below, and the harness's ResizeObserver is a stand-in whose `report()` is the browser's notice.
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { nextTick, reactive, type Component } from 'vue'
-import { key, mount } from '../../scripts/test/mount'
+import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
+import { useRouter, type Router } from 'vue-router'
+import { key, mount, settle as answer } from '../../scripts/test/mount'
+import { usePopovers } from '../../scripts/test/popover'
 import { TestResizeObserver } from '../../scripts/test/resize'
+import TabPanel from './TabPanel.vue'
+import { useTab } from './tabs'
 import Tabs from './Tabs.vue'
+
+usePopovers()
 
 const strips = new WeakMap<Element, number>()
 const isStrip = (element: Element): boolean => element.classList.contains('ui-tabs')
@@ -61,7 +67,7 @@ test('the active tab is placed on mount and on every new active tab; items and s
   // The user scrolls the strip: new counts and a new size leave it where the user put it.
   state.value = 'c'
   await settle()
-  expect(strip.scrollLeft).toBe(150)
+  expect(strip.scrollLeft).toBe(175) // "c" at 200..300, as much of each neighbour as there is room for
   strip.dispatchEvent(new Event('wheel'))
   strip.scrollLeft = 0
   state.items = state.items.map(item => ({ ...item, count: 12 }))
@@ -75,14 +81,14 @@ test('the active tab is placed on mount and on every new active tab; items and s
   await settle()
   state.value = 'c'
   await settle()
-  expect(strip.scrollLeft).toBe(150)
+  expect(strip.scrollLeft).toBe(175)
   strip.scrollLeft = 100
   state.items = state.items.map(item => ({ ...item, count: 13 }))
   await settle()
-  expect(strip.scrollLeft).toBe(150)
+  expect(strip.scrollLeft).toBe(175)
   strip.scrollLeft = 0
   TestResizeObserver.last!.report()
-  expect(strip.scrollLeft).toBe(150)
+  expect(strip.scrollLeft).toBe(175)
 
   // A tap on a tab and the Tab key scroll nothing (the next size change places the active tab
   // again); a press on the strip itself (its scrollbar) is the user's scroll.
@@ -91,7 +97,7 @@ test('the active tab is placed on mount and on every new active tab; items and s
   key(active, 'Tab')
   strip.scrollLeft = 0
   TestResizeObserver.last!.report()
-  expect(strip.scrollLeft).toBe(150)
+  expect(strip.scrollLeft).toBe(175)
   strip.dispatchEvent(new Event('pointerdown', { bubbles: true }))
   strip.scrollLeft = 0
   TestResizeObserver.last!.report()
@@ -105,12 +111,12 @@ test('in a nav of links the arrow, Home and End keys are the user\'s scroll, the
   await nextTick()
   await nextTick()
   const strip = view.root.querySelector<HTMLElement>('nav.ui-tabs')!
-  expect(strip.scrollLeft).toBe(150)
+  expect(strip.scrollLeft).toBe(175)
   const link = strip.querySelector<HTMLElement>('[aria-current="page"]')!
   key(link, 'Tab')
   strip.scrollLeft = 0
   TestResizeObserver.last!.report()
-  expect(strip.scrollLeft).toBe(150)
+  expect(strip.scrollLeft).toBe(175)
   key(link, 'ArrowRight')
   strip.scrollLeft = 0
   TestResizeObserver.last!.report()
@@ -174,4 +180,89 @@ test('a strip in a panel that is not shown has no mark until its size is reporte
     expect([strip.style.getPropertyValue('--ui-tabs-x'), strip.dataset.slide]).toEqual(['100px', undefined])
     view.unmount()
   } finally { tabWidth = 100 }
+})
+
+const letters = ['a', 'b', 'c', 'd'].map(value => ({ value, label: value }))
+
+test('the arrows go the way the words go, over what is disabled and round at the ends', async () => {
+  const state = reactive({ value: 'a' })
+  const items = letters.map(item => ({ ...item, disabled: item.value === 'b' }))
+  const view = mount(Tabs as Component, () => ({ items, modelValue: state.value, label: 'Views', 'onUpdate:modelValue': (value: string) => { state.value = value } }))
+  const strip = view.root.querySelector<HTMLElement>('.ui-tabs')!
+  const press = async (name: string) => {
+    key(strip.querySelector('[aria-selected="true"]')!, name)
+    await nextTick()
+    return [state.value, document.activeElement?.textContent]
+  }
+  expect(await press('ArrowRight')).toEqual(['c', 'c'])
+  expect(await press('ArrowLeft')).toEqual(['a', 'a'])
+  strip.style.direction = 'rtl'
+  expect(await press('ArrowRight')).toEqual(['d', 'd'])
+  expect(await press('ArrowRight')).toEqual(['c', 'c'])
+  view.unmount()
+})
+
+test('a count is a plain number of its language, also in the name of the tab', async () => {
+  const view = mount(Tabs as Component, () => ({ items: [{ value: 'a', label: 'Orders', count: 12847 }, { value: 'b', label: 'Files', count: 0 }], modelValue: 'a' }))
+  expect([...view.root.querySelectorAll('[role="tab"]')].map(tab => tab.textContent?.trim())).toEqual(['Orders 12,847', 'Files 0'])
+  view.unmount()
+})
+
+test('a strip that goes on has a menu of all tabs, with the active one ticked', async () => {
+  const state = reactive({ value: 'a' })
+  const view = mount(Tabs as Component, () => ({ items: letters, modelValue: state.value, label: 'Views', 'onUpdate:modelValue': (value: string) => { state.value = value } }))
+  await nextTick()
+  await nextTick()
+  const all = view.root.querySelector<HTMLButtonElement>('button[aria-label="All tabs"]')!
+  all.click()
+  await nextTick()
+  const rows = [...view.root.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
+  expect(rows.map(row => row.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
+  rows[2]!.click()
+  await nextTick()
+  expect(state.value).toBe('c')
+  view.unmount()
+})
+
+test('a TabPanel carries the name of the active tab, and that tab points at it', async () => {
+  const state = reactive({ value: 'a' })
+  const view = mount(defineComponent({ render: () => [
+    h(Tabs, { id: 'customer', items: letters, modelValue: state.value }),
+    h(TabPanel, { tabs: 'customer', value: state.value }, { default: () => `about ${state.value}` }),
+  ] }))
+  const wired = () => {
+    const panel = view.root.querySelector('[role="tabpanel"]')!
+    return [document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent, view.root.querySelector(`[aria-controls="${panel.id}"]`)?.textContent, panel.textContent]
+  }
+  expect(wired()).toEqual(['a', 'a', 'about a'])
+  state.value = 'b'
+  await nextTick()
+  expect(wired()).toEqual(['b', 'b', 'about b'])
+  view.unmount()
+})
+
+test('useTab: the address names the tab, the first one needs no word, and leaving the page keeps it', async () => {
+  let router!: Router
+  let tab!: ReturnType<typeof useTab<'orders' | 'files'>>
+  const view = mount(defineComponent({ setup() { router = useRouter(); tab = useTab('tab', ['orders', 'files']); return () => tab.value } }))
+  const now = (): string => tab.value
+  await router.push('/customers/3?page=2')
+  tab.value = 'files'
+  // At once, before the router is through.
+  expect(now()).toBe('files')
+  await answer()
+  expect(router.currentRoute.value.fullPath).toBe('/customers/3?page=2&tab=files')
+  tab.value = 'orders'
+  await answer()
+  expect(router.currentRoute.value.fullPath).toBe('/customers/3?page=2')
+  await router.push('/customers/3?tab=nonsense')
+  expect(now()).toBe('orders')
+  await router.push('/customers/3?tab=files')
+  await nextTick()
+  expect(now()).toBe('files')
+  router.addRoute({ path: '/elsewhere', component: { render: () => null } })
+  await router.push('/elsewhere')
+  await nextTick()
+  expect(now()).toBe('files')
+  view.unmount()
 })

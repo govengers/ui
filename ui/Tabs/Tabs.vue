@@ -1,51 +1,80 @@
 <script setup lang="ts">
-// Tabs: a tab list or, when the items carry `to`, a nav of router links (counted list tabs).
-// modelValue names the active tab in both forms. The tab list uses a roving tabindex: arrows,
-// Home and End move focus and select at once (automatic activation). Panels belong to the page.
-import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+// Tabs: a tab list or, when the items carry `to`, a nav of router links (the counted views of a
+// list). modelValue names the active tab in both forms. The tab list uses a roving tabindex: arrows,
+// Home and End move focus and select at once (automatic activation). What a tab shows belongs to the
+// page, in a TabPanel; useTab in tabs.ts keeps the tab in the address. A strip wider than its box
+// scrolls, fades where it goes on and, for a mouse, has a menu of all tabs at its end.
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import Badge from '../Badge/Badge.vue'
+import Button from '../Button/Button.vue'
+import { formatNumber } from '../format'
+import Icon from '../Icon/Icon.vue'
+import type { IconName } from '../Icon/icons'
+import Menu from '../Menu/Menu.vue'
 
 export interface TabItem {
   value: string
   label: string
-  count?: number
-  to?: RouteLocationRaw
-  disabled?: boolean
+  icon?: IconName | undefined
+  count?: number | undefined
+  to?: RouteLocationRaw | undefined
+  disabled?: boolean | undefined
 }
 
 const props = withDefaults(defineProps<{
-  items: TabItem[]
+  items: readonly TabItem[]
   modelValue?: string | undefined
   size?: 'sm' | 'md' | undefined
   /** Accessible name of the tab list or nav, needed when a page has more than one. */
   label?: string | undefined
+  /** Ties the tabs to the `TabPanel` with the same name in `tabs`. */
+  id?: string | undefined
 }>(), { size: 'md' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-const routed = computed(() => props.items.every(item => item.to !== undefined))
-// The one tab reachable by Tab: the active one, else the first enabled one.
-const tabbable = computed(() => props.items.find(item => item.value === props.modelValue && !item.disabled)?.value
-  ?? props.items.find(item => !item.disabled)?.value)
+const { t, locale } = useI18n()
 
-// A strip wider than its box scrolls sideways: the active tab is scrolled into it, the page never
-// moves. A new active tab is always placed; a change of the items (counts arrive later and widen the
-// tabs) or of the strip's size (a rotation) places it again unless the user has scrolled the strip
-// since the active tab last changed: a wheel, a swipe, a press on the strip itself (its scrollbar),
-// or the arrow, Home and End keys in a nav of links (in a tab list they change the tab).
+const routed = computed(() => props.items.every(item => item.to !== undefined))
+const isActive = (item: TabItem): boolean => item.value === props.modelValue
+// The one tab reachable by Tab: the active one, else the first enabled one.
+const tabbable = computed(() => (props.items.find(item => isActive(item) && !item.disabled) ?? props.items.find(item => !item.disabled))?.value)
+
+const all = computed(() => [{
+  single: true,
+  items: props.items.map(({ value, label, icon, count, to, disabled }) => ({ label, icon, detail: count, disabled, to, checked: value === props.modelValue, run: to ? undefined : () => emit('update:modelValue', value) })),
+}])
+
+// A strip wider than its box scrolls sideways: the active tab is scrolled into it with a piece of its
+// neighbour, so that one sees where it goes on; the page never moves. A new active tab is always
+// placed; a change of the items (counts arrive later and widen the tabs) or of the strip's size (a
+// rotation) places it again unless the user has scrolled the strip since the active tab last changed:
+// a wheel, a swipe, a press on the strip itself, or the arrow, Home and End keys in a nav of links
+// (in a tab list they change the tab).
+const row = useTemplateRef<HTMLElement>('row')
 const strip = useTemplateRef<HTMLElement>('strip')
+/** px of the next tab that stay in sight beside the active one. */
+const neighbour = 48
 let moved = false
 const touched = (): void => { moved = true }
 const activeTab = () => strip.value?.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]')
-function reveal(): void {
+function reveal(smooth: boolean): void {
   const box = strip.value
   const active = activeTab()
   if (!box || !active || box.scrollWidth <= box.clientWidth) return
   const outer = box.getBoundingClientRect()
   const inner = active.getBoundingClientRect()
-  if (inner.left < outer.left) box.scrollLeft -= outer.left - inner.left
-  else if (inner.right > outer.right) box.scrollLeft += inner.right - outer.right
+  const edge = Math.max(0, Math.min(neighbour, (outer.width - inner.width) / 2))
+  box.toggleAttribute('data-smooth', smooth)
+  if (inner.left - edge < outer.left) box.scrollLeft -= outer.left - inner.left + edge
+  else if (inner.right + edge > outer.right) box.scrollLeft += inner.right + edge - outer.right
+}
+
+// Measured against the whole row, so that the menu, which takes some of it, does not decide about itself.
+const overflows = ref(false)
+function measure(): void {
+  overflows.value = strip.value !== null && row.value !== null && strip.value.scrollWidth > row.value.clientWidth + 1
 }
 
 // The mark under the active tab is one line, placed by measure so it can slide from tab to tab (D119).
@@ -70,8 +99,10 @@ function point(slide: boolean): void {
 }
 const markStyle = computed(() => mark.value && { '--ui-tabs-x': `${mark.value.x}px`, '--ui-tabs-w': `${mark.value.w}px` })
 
-const follow = (): void => { point(false); if (!moved) reveal() }
-watch(() => props.modelValue, () => { moved = false; point(true); reveal() }, { flush: 'post' })
+const follow = (): void => { measure(); point(false); if (!moved) reveal(false) }
+watch(() => props.modelValue, () => { moved = false; point(true); reveal(true) }, { flush: 'post' })
+// The menu came or went, and the strip with it.
+watch(overflows, () => { if (!moved) reveal(false) }, { flush: 'post' })
 watch(() => props.items, follow, { flush: 'post', deep: true })
 watch(strip, (element, _, onCleanup) => {
   if (!element) return
@@ -80,74 +111,102 @@ watch(strip, (element, _, onCleanup) => {
     observer.observe(element)
     onCleanup(() => { observer?.disconnect(); observer = observed = undefined })
   }
+  measure()
   point(false)
-  reveal()
+  reveal(false)
 }, { flush: 'post' })
 
 function onKeydown(event: KeyboardEvent) {
   const tabs = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')]
   const index = tabs.indexOf(event.target as HTMLButtonElement)
-  const moves: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }
+  const right = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1
+  const moves: Record<string, number> = { ArrowLeft: index - right, ArrowRight: index + right, Home: 0, End: tabs.length - 1 }
   const next = moves[event.key]
   if (index < 0 || next === undefined) return
   event.preventDefault()
   const tab = tabs[(next + tabs.length) % tabs.length]!
-  tab.focus()
+  // Scrolled by `reveal`, with its neighbour.
+  tab.focus({ preventScroll: true })
   tab.click()
 }
 </script>
 
 <template>
-  <nav v-if="routed" ref="strip" class="ui-tabs" :data-size="size" :data-slide="mark?.slide || undefined" :style="markStyle" :aria-label="label" @wheel.passive="touched" @touchmove.passive="touched"
-    @pointerdown.self="touched" @keydown.left="touched" @keydown.right="touched" @keydown.home="touched" @keydown.end="touched">
-    <RouterLink v-for="item in items" :key="item.value" v-slot="{ href, navigate }" :to="item.to!" custom>
-      <a
+  <div ref="row" class="ui-tabs-row" :data-size="size">
+    <nav v-if="routed" :id="id" ref="strip" class="ui-tabs ui-fade-x" :data-slide="mark?.slide || undefined" :style="markStyle" :aria-label="label" @wheel.passive="touched" @touchmove.passive="touched"
+      @pointerdown.self="touched" @keydown.left="touched" @keydown.right="touched" @keydown.home="touched" @keydown.end="touched">
+      <RouterLink v-for="item in items" :key="item.value" v-slot="{ href, navigate }" :to="item.to!" custom>
+        <a
+          class="ui-tabs__tab"
+          :href="item.disabled ? undefined : href"
+          :aria-current="isActive(item) ? 'page' : undefined"
+          :aria-disabled="item.disabled || undefined"
+          @click="!item.disabled && navigate($event)"
+        >
+          <Icon v-if="item.icon" :name="item.icon" size="sm" class="ui-tabs__icon" />
+          <span>{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
+        </a>
+      </RouterLink>
+    </nav>
+    <div v-else :id="id" ref="strip" class="ui-tabs ui-fade-x" :data-slide="mark?.slide || undefined" :style="markStyle" role="tablist" :aria-label="label" @wheel.passive="touched" @touchmove.passive="touched"
+      @pointerdown.self="touched" @keydown="onKeydown">
+      <button
+        v-for="item in items"
+        :id="id && `${id}-tab-${item.value}`"
+        :key="item.value"
+        type="button"
+        role="tab"
         class="ui-tabs__tab"
-        :href="item.disabled ? undefined : href"
-        :aria-current="item.value === modelValue ? 'page' : undefined"
-        :aria-disabled="item.disabled || undefined"
-        @click="!item.disabled && navigate($event)"
+        :aria-selected="isActive(item)"
+        :aria-controls="id && isActive(item) ? `${id}-panel` : undefined"
+        :tabindex="item.value === tabbable ? 0 : -1"
+        :disabled="item.disabled"
+        @click="emit('update:modelValue', item.value)"
       >
-        {{ item.label }}
-        <Badge v-if="item.count !== undefined" size="sm" pill :variant="item.value === modelValue ? 'accent' : 'neutral'">{{ item.count }}</Badge>
-      </a>
-    </RouterLink>
-  </nav>
-  <div v-else ref="strip" class="ui-tabs" :data-size="size" :data-slide="mark?.slide || undefined" :style="markStyle" role="tablist" :aria-label="label" @wheel.passive="touched" @touchmove.passive="touched"
-    @pointerdown.self="touched" @keydown="onKeydown">
-    <button
-      v-for="item in items"
-      :key="item.value"
-      type="button"
-      role="tab"
-      class="ui-tabs__tab"
-      :aria-selected="item.value === modelValue"
-      :tabindex="item.value === tabbable ? 0 : -1"
-      :disabled="item.disabled"
-      @click="emit('update:modelValue', item.value)"
-    >
-      {{ item.label }}
-      <Badge v-if="item.count !== undefined" size="sm" pill :variant="item.value === modelValue ? 'accent' : 'neutral'">{{ item.count }}</Badge>
-    </button>
+        <Icon v-if="item.icon" :name="item.icon" size="sm" class="ui-tabs__icon" />
+        <span>{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
+      </button>
+    </div>
+    <div v-if="overflows" class="ui-tabs__all">
+      <Menu :items="all" :label="t('ui.allTabs')">
+        <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" variant="ghost" size="sm" :label="t('ui.allTabs')" @click="toggle"><template #icon><Icon name="chevron-down" /></template></Button></template>
+      </Menu>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* The line under all of it stands still while the strip scrolls and fades above it. */
+.ui-tabs-row {
+  /* The mark is thicker than the line it stands on, in a look with strong lines too. */
+  --_mark: max(2px, 2 * var(--ui-border-width));
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  box-shadow: inset 0 calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
+}
 .ui-tabs {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   gap: var(--ui-space-1);
   overflow-x: auto;
-  box-shadow: inset 0 calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
+  /* The fade says that it goes on, and a finger, a wheel, the keys or the menu take one there. */
+  scrollbar-width: none;
 }
+.ui-tabs[data-smooth] { scroll-behavior: smooth; }
 .ui-tabs__tab {
+  position: relative;
+  isolation: isolate;
   /* Never narrower than its label: the strip scrolls instead. */
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-2);
   min-height: var(--ui-control-h);
-  padding: 0 var(--ui-space-3) 2px; /* the mark's room */
+  padding: 0 var(--ui-space-3) var(--_mark);
   background: none;
   border: 0;
   color: var(--ui-muted);
@@ -157,17 +216,27 @@ function onKeydown(event: KeyboardEvent) {
   white-space: nowrap;
   transition: color var(--ui-duration-fast) var(--ui-ease);
 }
-.ui-tabs[data-size="sm"] .ui-tabs__tab { min-height: var(--ui-control-h-sm); padding: 0 var(--ui-space-2) 2px; font-size: var(--ui-text-xs); }
+.ui-tabs-row[data-size="sm"] .ui-tabs__tab { min-height: var(--ui-control-h-sm); padding-inline: var(--ui-space-2); }
 /* The list scrolls sideways, which clips an outside ring; draw it inside. */
 .ui-tabs__tab:focus-visible { outline-offset: -0.125rem; }
+/* A figure beside its word, on one line with it. */
+.ui-tabs__count { margin-inline-start: 0.5em; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+
+/* What the pointer is over, apart from the line below. */
+.ui-tabs__tab::before { content: ""; position: absolute; z-index: -1; inset: var(--ui-space-1) 0 calc(var(--ui-space-1) + var(--_mark)); border-radius: var(--ui-radius-sm); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
 
 /* A short label ("All") alone is narrower than the touch floor. */
 @media (pointer: coarse) { .ui-tabs__tab { min-width: var(--ui-touch-min); justify-content: center; } }
 @media (hover: hover) {
   .ui-tabs__tab:hover:not(:disabled, [aria-disabled]) { color: var(--ui-ink); }
+  .ui-tabs__tab:hover:not(:disabled, [aria-disabled])::before { background: var(--ui-surface-2); }
 }
+/* Pressed, in the first frame: the ground, and the words give way, never the box. */
+.ui-tabs__tab:active:not(:disabled, [aria-disabled])::before { background: var(--ui-surface-3); transition: none; }
+.ui-tabs__tab:active:not(:disabled, [aria-disabled]) > * { translate: 0 calc(var(--ui-moves) * 1px); }
 .ui-tabs__tab[aria-selected="true"],
 .ui-tabs__tab[aria-current="page"] { color: var(--ui-ink); }
+:is(.ui-tabs__tab[aria-selected="true"], .ui-tabs__tab[aria-current="page"]) .ui-tabs__count { color: var(--ui-accent); }
 .ui-tabs__tab:disabled,
 .ui-tabs__tab[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
 
@@ -180,8 +249,12 @@ function onKeydown(event: KeyboardEvent) {
   left: 0;
   width: var(--ui-tabs-w, 0);
   translate: var(--ui-tabs-x, 0) 0;
-  border-block-end: 2px solid var(--ui-accent);
+  border-block-end: var(--_mark) solid var(--ui-accent);
   pointer-events: none;
 }
 .ui-tabs[data-slide]::after { transition: translate var(--ui-duration-move) var(--ui-ease), width var(--ui-duration-move) var(--ui-ease); }
+
+/* A finger pushes the strip; a mouse has no way along it but this. */
+.ui-tabs__all { flex: none; display: flex; }
+@media (pointer: coarse) { .ui-tabs__all { display: none; } }
 </style>

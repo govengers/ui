@@ -6,7 +6,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 `grep -ril "<word>" ui pages patterns --include="*.md"`, then the last list.
 
 ## Frame
-- ui/Tabs: Row of tabs with optional counts, as buttons or as router links (sub navigation)
+- ui/Tabs: Row of tabs with icons and counts, as buttons or as router links, with its panel and its place in the address (sub navigation)
 - ui/AppShell: The frame of an application: brand, areas, its own list, the person, banners, the page and a dock (sidebar, navbar)
 - ui/Breadcrumb: Where a page stands, from the top down, in one line at every width (breadcrumbs, path)
 - ui/NavList: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels (side navigation)
