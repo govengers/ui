@@ -73,7 +73,7 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     return [
       { does: `It reads the page of ${name.value}: when to take it, props, slots, events, and what goes wrong without care.`, file: `${choice.value}.md` },
       { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${name.value}`, file: 'copy.mjs' },
-      { does: `That writes ${files.length} files, ${formatBytes(files.reduce((sum, { bytes }) => sum + bytes, 0), 'en')}: ${name.value}${along > 0 ? ` and the ${along === 1 ? 'one piece' : `${along} pieces`} it needs` : ''}. What is there already stays.`, file: `r/${name.value}.json` },
+      { does: `That writes ${files.length} files, ${formatBytes(files.reduce((sum, { bytes }) => sum + bytes, 0), 'en')}: ${name.value}${along > 0 ? ` and the ${along === 1 ? 'one piece' : `${along} pieces`} it needs` : ''}. The first piece also brings the tokens and the texts. What is there already stays.`, file: `r/${name.value}.json` },
     ]
   })
   return { prompt, steps }
