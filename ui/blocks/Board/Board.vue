@@ -180,18 +180,19 @@ const lifted = computed(() => (drag.lift.value === null ? undefined : lookUp(dra
 const where = (spot: Spot, id: string): string => t('ui.cardPosition', { column: columnName(spot.column), n: spot.index + 1, total: without(cardsOf(spot.column), id).length + 1 })
 
 const columnBox = (key: string): HTMLElement | null => strip.value?.querySelector<HTMLElement>(`[data-board-column="${CSS.escape(key)}"]`) ?? null
-/** So far above or below the board still counts, in px. */
+/** So far beside the board still counts, in px; further away a card is let go of, and stays where it was. */
 const reach = 48
 /** The column by its place across alone: a card dropped under a short column belongs to it. */
 function spotAt(x: number, y: number, id: string): Target | undefined {
   // On a phone the names above the columns take a card, too.
-  const jump = document.elementFromPoint?.(x, y)?.closest<HTMLElement>('[data-board-jump]')?.dataset['boardJump']
+  const name = document.elementFromPoint?.(x, y)?.closest<HTMLElement>('[data-board-jump]')
+  const jump = root.value?.contains(name ?? null) ? name?.dataset['boardJump'] : undefined
   if (jump !== undefined) {
     goTo(jump)
     return aim(cardsOf(jump), id, spotIn(id, { column: jump, index: 0 }))
   }
   const box = strip.value?.getBoundingClientRect()
-  if (!box || y < box.top - reach || y > box.bottom + reach) return undefined
+  if (!box || y < box.top - reach || y > box.bottom + reach || x < box.left - reach || x > box.right + reach) return undefined
   const away = (column: HTMLElement): number => {
     const { left, right } = column.getBoundingClientRect()
     return Math.max(left - x, x - right, 0)
