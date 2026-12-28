@@ -133,7 +133,8 @@ const known = ['place', 'AppShell', 'Breadcrumb', 'AgentDock', 'Page', 'PageHead
  * offer and needs one from outside. The same is true for a block that is built on one.
  */
 function wideOnes(root: string, contracts: readonly Contract[]): Set<string> {
-  const contained = ({ files }: Contract): boolean => files.some(file => /container-type:\s*inline-size/.test(readFileSync(join(root, file), 'utf8')))
+  // A FilterBar measures itself and shows more where it has room: in a box as wide as its content the one would drive the other.
+  const contained = ({ name, files, uses }: Contract): boolean => name === 'FilterBar' || uses.includes('FilterBar') || files.some(file => /container-type:\s*inline-size/.test(readFileSync(join(root, file), 'utf8')))
   const out = new Set([...known, ...contracts.filter(contract => contract.tier === 'page' || (contract.group !== 'Overlays' && contained(contract))).map(({ name }) => name)])
   for (const { name, uses, tier, group } of contracts) if (tier === 'block' && group === 'Lists' && uses.includes('Table')) out.add(name)
   return out

@@ -51,3 +51,4 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 28.12.2026 design review, dashboards: figures without a comparison; "Largest customers" is all time beside a twelve-month total.
 - 28.12.2026 design review, DetailPage: two solid red and two solid primary Buttons on one page, against rule 4 of the contract; dark danger is salmon beside a pink primary (orchard).
 - 28.12.2026 design review, small: BrandPanel lines run through the headline, the rail cuts a navFooter Button, compact rows are 44.5 px.
+- 29.12.2026 FilterBar: in a box as wide as its content (`width: fit-content`) its narrow and its wide form each make the box so wide that the other one is right, and it goes round without end (`Maximum recursive updates`, a frozen tab in a build); the site gives every piece built on it a width.
