@@ -14,7 +14,7 @@ laws: [law-of-uniform-connectedness]
 
 A panel anchored to its trigger, on the native `popover` attribute: a press outside or Escape closes it and
 the focus returns to the trigger. It stands below the trigger, above when only that fits, else on the roomier
-side with content that scrolls, and it follows the trigger while it is open. `Menu` and every block with a
+side with content that scrolls, or over the trigger where neither side has room; it follows the trigger while it is open. `Menu` and every block with a
 custom dropdown (filters, pickers) are built on it.
 
 ## When to use it
@@ -49,7 +49,7 @@ Do not load:
 ```vue
 <Popover v-model="open" title="Move the delivery">
   <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">Move</Button></template>
-  <form id="move-delivery" v-bind="form"><Field label="Day"><Input v-model="day" name="day" type="date" /></Field></form>
+  <form id="move-delivery" v-bind="form"><Field label="Day"><DateField v-model="day" name="day" /></Field></form>
   <template #actions="{ close }">
     <Button variant="ghost" @click="close">Cancel</Button>
     <Button type="submit" form="move-delivery" variant="primary" data-action="moveDelivery" :loading="busy">Move delivery</Button>
@@ -120,11 +120,15 @@ found by role and name. Buttons inside that change data carry their own `data-ac
 - The first focus goes to the element with `autofocus`, else to the first control. On a touch screen a text
   field does not get it, or its keyboard would cover what just opened; the panel itself has it then.
 - A submit button in `actions` stands outside the form: give it `form="<id of the form>"`.
-- Content higher than the room scrolls between title and actions and fades at its foot while there is more.
+- Content higher than the room scrolls between title and actions and fades where it goes on, at its head only under
+  the Popover's own `title`: a head of yours may be `sticky`.
   A long list sets a limit: `--ui-popover-h: 24rem` on the Popover, by a class or a style.
 - `top`, `left`, `max-height`, `min-width` (with `matchWidth`) and `data-placement` on the panel
   belong to `ui/place.ts`; style the content, not the panel's position. It keeps 8 px to every edge of the
   screen, and `align="start"` is the right edge in a right-to-left page.
+- On a phone it stays at its trigger, also with a form in it. With the keyboard up, on its side or with large text it
+  goes over the trigger, and all of it scrolls if even that is not enough. Something long that wants the whole
+  width there is a [Sheet](../Sheet/Sheet.md) from the bottom, chosen by the page as `RangePicker` does.
 - A trigger that is scrolled out of its box or removed takes the panel along (it closes after 300 ms),
   unless somebody types in it.
 - If the action removes the row the trigger stands in, call `close()` first: the focus then goes to the same

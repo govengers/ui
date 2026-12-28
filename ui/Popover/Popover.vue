@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Popover: a panel anchored to its trigger, on the native popover attribute (D9): light dismiss and
-// Escape come from the platform. place.ts puts it below its trigger (above if only that fits, else on
-// the roomier side, scrolling) and keeps it there while it is open. Menu and every block with a
+// Escape come from the platform. place.ts puts it below its trigger (above if only that fits, over it
+// where neither side has room to work in) and keeps it there while it is open. Menu and every block with a
 // custom dropdown (filters, pickers) build on it.
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { controlsIn, firstStop, rememberFocus } from '../focus'
@@ -125,7 +125,7 @@ function stay(element: HTMLElement): void {
   giveBack = rememberFocus(nowhere() && trigger ? controlsIn(boxed(trigger))[0] : undefined)
   element.showPopover()
   leave()
-  const end = follow(place, element, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth }), hide)
+  const end = follow(place, element, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth, cover: props.autofocus || props.role === 'menu' }), hide)
   if (props.at) window.addEventListener('pointerdown', onPressBeside, true)
   leave = () => {
     end()
@@ -160,7 +160,7 @@ defineExpose({ open: show, close: hide, toggle, panel })
     <!-- tabindex: a press on a label or on text keeps the focus in the panel, or it would leave and close it. -->
     <div :id="id" ref="panel" :popover="at ? 'manual' : 'auto'" tabindex="-1" class="ui-popover__panel ui-panel" :role="role" :aria-label="title ? undefined : label" :aria-labelledby="title ? `${id}-title` : undefined" @toggle="onToggle">
       <h2 v-if="title" :id="`${id}-title`" class="ui-popover__title">{{ title }}</h2>
-      <div class="ui-popover__body ui-fade-end" :data-padded="title || $slots.actions ? '' : undefined"><slot :close="hide" /></div>
+      <div class="ui-popover__middle"><div class="ui-popover__body" :class="title || role === 'menu' ? 'ui-fade-y' : 'ui-fade-end'" :data-padded="title || $slots.actions ? '' : undefined"><slot :close="hide" /></div></div>
       <div v-if="$slots.actions" class="ui-popover__actions"><slot name="actions" :close="hide" /></div>
     </div>
   </div>
@@ -181,7 +181,9 @@ defineExpose({ open: show, close: hide, toggle, panel })
   max-width: calc(100% - 2 * var(--ui-space-2));
   margin: 0;
   padding: 0;
-  overflow: clip;
+  /* Mostly it is the middle that scrolls. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   background: var(--ui-raised);
   color: var(--ui-ink);
   border: var(--ui-border-width) solid var(--ui-raised-line);
@@ -193,11 +195,15 @@ defineExpose({ open: show, close: hide, toggle, panel })
 /* The panel itself has the focus when nothing in it wants it; it has just come, that says enough. */
 .ui-popover__panel:focus-visible { outline: none; }
 
-/* What is too long scrolls between the heading and the actions, and fades where it goes on. A
-   long list sets --ui-popover-h on the Popover, so that it does not hide the page it belongs to. */
+/* What is too long scrolls between the heading and the actions, and fades where it goes on; at its head
+   only under a title of ours, for a head of its own that sticks there would fade with it. A
+   long list sets --ui-popover-h on the Popover, so that it does not hide the page it belongs to. The
+   middle gives way, but to no less than 8rem: its height is not used as one, it only limits the least
+   height of a flex item. Below that (a phone on its side, large text) all of the panel scrolls. */
+.ui-popover__middle { flex: 0 1 content; height: 8rem; display: flex; flex-direction: column; min-width: 0; }
 .ui-popover__body { flex: 0 1 auto; min-height: 0; max-height: var(--ui-popover-h, none); overflow: auto; overscroll-behavior: contain; }
 .ui-popover__title { padding: var(--ui-space-4) var(--ui-space-4) 0; font-size: var(--ui-text-md); }
 .ui-popover__body[data-padded] { max-width: 24rem; padding: var(--ui-space-4); }
-.ui-popover__title + .ui-popover__body[data-padded] { padding-block-start: var(--ui-space-1); }
+.ui-popover__title + .ui-popover__middle > .ui-popover__body[data-padded] { padding-block-start: var(--ui-space-1); }
 .ui-popover__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); padding: 0 var(--ui-space-4) var(--ui-space-4); }
 </style>

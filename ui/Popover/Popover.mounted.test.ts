@@ -105,3 +105,20 @@ test('Escape in the panel, with the focus lost to nowhere before it opened, ends
   await settle()
   expect(document.activeElement?.id).toBe('trigger')
 })
+
+test('where neither side has room it goes over its trigger, but a panel under a field somebody types in does not', () => {
+  Object.defineProperty(document.documentElement, 'clientHeight', { value: 390, configurable: true })
+  const side = (props: Record<string, unknown>): string | undefined => {
+    show(props)
+    button().getBoundingClientRect = () => ({ left: 16, top: 170, width: 80, height: 44, right: 96, bottom: 214, x: 16, y: 170, toJSON: () => '' })
+    Object.defineProperty(panel(), 'offsetHeight', { value: 380, configurable: true })
+    press(button())
+    return panel().dataset['placement']
+  }
+  expect(side({ title: 'Move the delivery' })).toBe('over')
+  view!.unmount()
+  expect(side({ autofocus: false })).toBe('bottom')
+  view!.unmount()
+  expect(side({ autofocus: false, role: 'menu' })).toBe('over')
+  delete (document.documentElement as unknown as Record<string, unknown>)['clientHeight']
+})

@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import Checkbox from '../Checkbox/Checkbox.vue'
+import DateField from '../DateField/DateField.vue'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
-import Input from '../Input/Input.vue'
 import RadioGroup from '../RadioGroup/RadioGroup.vue'
 import { formatDate } from '../format'
 import { useSubmit } from '../submit'
 import Popover from './Popover.vue'
 
+const { locale } = useI18n()
 const wait = (time: number) => new Promise((done) => setTimeout(done, time))
 
 // A delivery that is moved from where its date stands. Open from the start, so the page shows it.
@@ -45,12 +47,12 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
       <div>
         <dt>Delivery</dt>
         <dd>
-          {{ formatDate(delivery.date, 'en-GB') }}, {{ windowOf(delivery.window) }}
+          {{ formatDate(delivery.date, locale) }}, {{ windowOf(delivery.window) }}
           <Popover v-model="moving" title="Move the delivery">
             <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle">Move</Button></template>
             <form id="move-delivery" v-bind="form" class="form">
               <p class="quiet">Elbe Kurier confirms the new day by email.</p>
-              <Field label="Day" :error="errors.date" required><Input v-model="wanted.date" name="date" type="date" min="2027-01-04" /></Field>
+              <Field label="Day" :error="errors.date" required><DateField v-model="wanted.date" name="date" min="2027-01-04" /></Field>
               <Field label="Between" group><RadioGroup v-model="wanted.window" name="window" :options="windows" /></Field>
               <p v-if="error" role="alert">{{ error }}</p>
             </form>
