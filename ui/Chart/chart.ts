@@ -36,6 +36,9 @@ export interface ChartSeries {
 /** `at` marks a category ("Today"), `value` a height ("Minimum"). */
 export type ChartMark = { at: string; label: string } | { value: number; label: string }
 
+/** What is missing between two series at one category, in words: "16 days stay open". `from` and `to` are their keys. */
+export interface ChartGap { at: string; from: string; to: string; label: string }
+
 /** A series with everything decided. */
 export interface DrawnSeries extends ChartSeries { draw: ChartType; tone: ChartTone; dashed: boolean }
 

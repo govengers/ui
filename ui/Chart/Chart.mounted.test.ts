@@ -372,3 +372,22 @@ test('a page that drops the error at once keeps the focus in the chart, not on t
   await nextTick()
   expect(document.activeElement).toBe(root.querySelector('.ui-chart'))
 })
+
+test('a gap is the distance between two series at a category, in words, and goes when there is none', async () => {
+  const scope: ChartSeries = { key: 'scope', label: 'Planned', values: [8, 8, 8], draw: 'step' }
+  const pace: ChartSeries = { key: 'pace', label: 'At this pace', values: [null, 4, 6] }
+  const gap = { at: 'd3', from: 'pace', to: 'scope', label: '2 days stay open' }
+  const { root, plot, set } = chart({ series: [pace, scope], gap })
+  const bracket = () => root.querySelector<HTMLElement>('.ui-chart__gap')
+  expect(bracket()?.textContent).toBe('2 days stay open')
+  expect([bracket()!.style.bottom, bracket()!.style.height].map(parseFloat)).toEqual([75, 25])
+  expect(text(plot)).toBe('Day 3: At this pace 6 pcs, Planned 8 pcs, 2 days stay open')
+  key(plot, 'ArrowLeft')
+  await nextTick()
+  expect(text(plot)).not.toContain('stay open')
+  await set({ series: [{ ...pace, values: [null, 4, 8] }, scope] })
+  expect(bracket()).toBeNull()
+  // A category without one of the values has no distance.
+  await set({ series: [pace, scope], gap: { ...gap, at: 'd1' } })
+  expect(bracket()).toBeNull()
+})

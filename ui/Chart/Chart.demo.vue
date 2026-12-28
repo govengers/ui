@@ -64,7 +64,7 @@ const sprint = daysFrom(new Date(2027, 1, 1), 12)
 const pace: ChartSeries[] = [
   { key: 'done', label: 'Done', values: [4, 9, 13, 20, 26, 26, 26, 31, 38, null, null, null], tone: 1 },
   { key: 'scope', label: 'Planned', values: [64, 65, 67, 69, 70, 70, 70, 70, 70, 70, 70, 70], draw: 'step', tone: 'neutral' },
-  { key: 'even', label: 'Even pace', values: [6, 13, 19, 25, 32, 32, 32, 45, 51, 57, 64, 70], compare: 'line' },
+  { key: 'forecast', label: 'At this pace', values: [null, null, null, null, null, null, null, null, 38, 43, 49, 54], tone: 1, dashed: true },
 ]
 
 const weeks: ChartCategory[] = Array.from({ length: 10 }, (_, index) => ({ key: `w${index + 32}`, label: `Week ${index + 32}`, short: `W${index + 32}` }))
@@ -133,7 +133,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
   <section>
     <h2>Where a cycle stands today</h2>
     <Card title="Days of work, cycle 29">
-      <Chart label="Days of work in cycle 29" type="line" by="Day" :categories="sprint" :series="pace" :format="count" whole :marks="[{ at: '2027-02-09', label: 'Today' }]" />
+      <Chart label="Days of work in cycle 29" type="line" by="Day" :categories="sprint" :series="pace" :format="count" whole :marks="[{ at: '2027-02-09', label: 'Today' }]" :gap="{ at: '2027-02-12', from: 'forecast', to: 'scope', label: '16 days stay open' }" />
     </Card>
   </section>
 

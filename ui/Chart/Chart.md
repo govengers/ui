@@ -73,6 +73,7 @@ Do not load:
 | `height` | `string` | by `size` | the plot's height, a CSS length; reading, axis and table come on top |
 | `rest` | `{ label, value }` | none | what stands above the plot while nobody reads: the total of the period |
 | `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category; "Minimum" at a value, which the scale then includes |
+| `gap` | `{ at, from, to, label }` | none | what is missing between two series at a category, "16 days stay open": `from` and `to` are their keys. It glides with them and goes when both are the same |
 | `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark`, the other bars turn grey |
 | `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it and the other bars turn grey |
 | `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total |

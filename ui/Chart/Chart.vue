@@ -10,7 +10,7 @@ import { useKeptFocus } from '../focus'
 import ChartMarks from './ChartMarks.vue'
 import ChartReading, { type ReadLine } from './ChartReading.vue'
 import ChartTable from './ChartTable.vue'
-import { apart, drawnSeries, fitting, labelled, placeName, segmentsOf, stacksOf, ticks, valueAt, type ChartCategory, type ChartMark, type ChartSeries, type ChartType } from './chart'
+import { apart, drawnSeries, fitting, labelled, placeName, segmentsOf, stacksOf, ticks, valueAt, type ChartCategory, type ChartGap, type ChartMark, type ChartSeries, type ChartType } from './chart'
 import { useGlide } from './glide'
 import { useReading } from './reading'
 
@@ -37,6 +37,8 @@ const props = withDefaults(defineProps<{
   values?: boolean | undefined
   /** "Today" at a category, "Minimum" at a value. */
   marks?: ChartMark[] | undefined
+  /** The distance between two series at a category, drawn as a bracket with its words. */
+  gap?: ChartGap | undefined
   /** The key of the one category that counts; the other bars step back. */
   highlight?: string | undefined
   /** `v-model:picked`: a press or Enter chooses a category; `null` for none yet. */
@@ -109,6 +111,14 @@ const moments = computed(() => (props.marks ?? []).flatMap((mark) => {
   // Where every course is a step, a day begins at the left of its band, and that is where it steps.
   return index < 0 ? [] : [{ index, label: mark.label, left: own.value.every(entry => entry.draw === 'step') ? (index / count.value) * 100 : across(index) }]
 }))
+/** From one series to the other; it glides along with them. Nothing where one of them has no value, or both the same. */
+const bracket = computed(() => {
+  if (!props.gap) return undefined
+  const { at, from, to, label } = props.gap
+  const index = props.categories.findIndex(category => category.key === at)
+  const [low, high] = [from, to].map(key => places.value.get(placeName(key, at))).sort((a, b) => (a ?? 0) - (b ?? 0))
+  return index < 0 || low === undefined || high === undefined || high === low ? undefined : { index, label, left: across(index), low, height: high - low }
+})
 
 // Reading. It rests on what was picked, else on the latest category the first series knows.
 const rest = computed(() => {
@@ -134,6 +144,7 @@ const reads = (at: number): ReadLine[] => [
 const valueText = computed(() => [
   `${props.categories[index.value]?.label}: ${reads(index.value).map(entry => `${entry.label} ${entry.text}`).join(', ')}`,
   ...moments.value.filter(moment => moment.index === index.value).map(moment => moment.label),
+  ...(bracket.value?.index === index.value ? [bracket.value.label] : []),
 ].join(', '))
 const resting = computed(() => (open.value ? undefined : props.rest))
 /** Bars that say their values need no line above them; the bar being read always says its own. */
@@ -211,6 +222,7 @@ const steps = computed(() => (props.values ? [] : scale.value))
           :key="scene" class="ui-chart__marks" :data-fresh="scene > 0 || undefined" :style="behind === 0 ? undefined : { transform: `translateX(${behind * (across(1) - across(0))}%)` }"
           :categories="categories" :series="drawn" :places="places" :zero="zero" :across="across" :grouped="grouped" :reading="open ? index : undefined" :highlight="picked ?? highlight" :followed="followed" :values="texts"
         />
+        <span v-if="bracket" class="ui-chart__gap" :data-side="bracket.left > 60 ? 'before' : 'after'" :style="{ left: `${bracket.left}%`, bottom: `${bracket.low}%`, height: `${bracket.height}%` }"><span>{{ bracket.label }}</span></span>
         <span v-for="mark in levels" :key="mark.label" class="ui-chart__at" :style="{ bottom: `${up(mark.value)}%` }" />
       </div>
       <div v-if="ends.length > 0" class="ui-chart__ends" aria-hidden="true">
