@@ -93,7 +93,7 @@ are functions or undefined, `focus` gives the focus to the row. `walkOf(ids, ope
 |------|-------|---------|
 | `status` | `{ item }` | a `Badge` beside the name; only for what is not the normal case |
 | default | `{ item }` | what is known: a [DescriptionList](../../DescriptionList/DescriptionList.md) with `:columns="1"`, whose `edit` and `save` change a value where it stands |
-| `actions` | `{ item }` | the foot. With nothing in it for this record there is no foot |
+| `actions` | `{ item }` | the foot, in sight also where the panel beside the list ends below the window. With nothing in it for this record there is no foot |
 | `list` | `{ beside }` | the list, with its toolbar and its pager. `beside`: from 56rem of its own width a record stands beside it |
 
 The slots of the record are asked only while there is a record: loading, failed, refused and gone are the drawer's.

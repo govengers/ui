@@ -52,13 +52,17 @@ watch(open, async (now, before) => {
   flex-direction: column;
   min-width: 0;
   max-height: calc(100dvh - var(--_top) - var(--ui-sticky-bottom) - var(--ui-space-4));
-  overflow: hidden;
+  /* Not `hidden`, which would keep its foot from standing at the edge of the window. */
+  overflow: clip;
   border: var(--ui-border-width) solid var(--ui-card-line);
   border-radius: var(--ui-radius-card);
   background: var(--ui-card-ground);
   box-shadow: var(--ui-card-shadow);
   transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration) var(--ui-ease-out);
 }
+/* Until the page has scrolled the panel begins below the header and ends below the window. What can be done
+   with the record is in sight all the same, over the record, whose text ends at a line. */
+.ui-detail-beside :deep(.ui-dialog__foot) { position: sticky; inset-block-end: var(--ui-sticky-bottom); border-block-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-card-ground); }
 .ui-detail-beside-enter-from { opacity: 0; translate: var(--ui-travel-lg) 0; }
 [dir="rtl"] .ui-detail-beside-enter-from { translate: calc(-1 * var(--ui-travel-lg)) 0; }
 .ui-detail-beside-leave-active { transition-duration: var(--ui-duration-fast); pointer-events: none; }
