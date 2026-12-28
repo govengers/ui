@@ -1,40 +1,32 @@
 # Workbooks
 
-Staged instructions for the recurring tasks of this collection and of the projects built from it,
-after the Interpretable Context Methodology (ICM, arxiv 2603.16021): folder structure as agent
-architecture, numbered stages, explicit load and do-not-load tables, one Input, Process, Output,
-Completion contract per stage.
+What to do, step by step, for the tasks that come back: in this collection and in the projects made from it. Each is a folder of short texts for an
+agent, after the Interpretable Context Methodology (ICM, arxiv 2603.16021): it says what to read, what not to read, and
+what each stage hands to the next.
 
 ```
 workbooks/<task>/
-  CONTEXT.md              L1: goal, what to load (Resource | When | Why), what NOT to load, stages
+  CONTEXT.md              goal, what to load (Resource | When | Why), what not to load, the stages
   stages/NN-<name>/
-    CONTEXT.md            L2: Input, Process, Output, Completion; under 80 lines
+    CONTEXT.md            Input, Process, Output, Completion; under 80 lines
 ```
 
-Routing (L0) is the table in the root `CLAUDE.md`. Layering: root `CLAUDE.md` (always) ->
-workbook `CONTEXT.md` (on entry) -> current stage `CONTEXT.md` (per step) -> the cards, knowledge
-notes and scripts the stage names (per step). Nothing else.
+`CLAUDE.md` at the root says which task is which workbook. Then only the workbook's `CONTEXT.md`, the current stage, and what that stage names are read. Nothing else.
 
-| Workbook | Runs in | Task shape |
-|----------|---------|------------|
-| `start-project` | a target project | set the project up: tokens, shell, DESIGN.md, lint, skills |
-| `design-direction` | a target project | the full brief to a direction, a preset and a written contract |
-| `derive-brand` | this repository, for a target project | a website or CI document to a blended preset and a filled contract |
-| `copy-piece` | a target project | bring a component, block or recipe (and its closure) into the project |
-| `build-page` | a target project | one new page from a recipe, against the contract |
-| `review-ui` | a target project | review UI changes against the contract, the laws and the gates |
-| `maintain-collection` | this repository | add or change a piece, token, preset, message or pattern |
-| `groom` | both | compile the run reports into workbook, card and skill improvements |
+| Workbook | Runs in | Task |
+|----------|---------|------|
+| `start-project` | a project | set it up in one look: frame, letters, contract, rules |
+| `design-direction` | a project | from a brief to a direction and a look of its own |
+| `derive-brand` | this repository, for a project | from a website or a brand guide to a look |
+| `copy-piece` | a project | bring a piece with all it needs, or bring copies up to date |
+| `build-page` | a project | one new page, from a recipe or after a sample application |
+| `review-ui` | a project | judge pages: picture, scripts, `checklist.md`, verdict |
+| `maintain-collection` | this repository | add or change a piece, token, look, text, pattern |
+| `groom` | both | turn the reports of past runs into better workbooks, cards and scripts |
 
-Conventions:
-- Stages run in order and hand over a few lines of structured facts, not prose. A human may stop
-  after any stage.
-- Every workbook except `groom` ends with the shared, mandatory `learn` stage
-  (`_shared/learn/CONTEXT.md`): a run report in `journal/runs/`. `groom` compiles those.
-- A stage that mutates something outside the repository it runs in (a push, a PR, a deploy) names
-  it and waits for a yes.
-- The project-side workbooks (`start-project`, `design-direction`, `copy-piece`, `build-page`,
-  `review-ui`) and `knowledge/` are copied into a target project under `docs/ui/` by
-  `start-project`; the project's `CLAUDE.md` gets the matching L0 table (D55).
-- The skills in `skills/` are thin entry points: they name the workbook and its entry stage.
+- Stages run in order and hand over a few lines of facts. A person may stop after any of them.
+- The last stage of all but `groom` is `_shared/learn`: a report when something was wrong or missing, one line in the journal otherwise.
+- What changes something outside the repository (a push, a pull request, a deploy) waits for a yes.
+- `copy.mjs start` puts `copy-piece`, `build-page`, `review-ui`, `design-direction`, `groom` and `knowledge/` into a project's `docs/ui/`. There the paths of the
+  collection (`ui/<Name>/<Name>.md`, `patterns/<name>.md`) are found in a checkout, or published under https://govengers.github.io/ui/.
+- The skills in `skills/` lead here: each names a workbook and where to begin. `skills/govengers-ui` is the one for a project without any of this.

@@ -1,31 +1,29 @@
 # Stage 03: compose
 
 ## Input
-The recipe copied under `src/pages/<Recipe>/`; the descriptors; the blocks' cards; the laws
-the recipe's card names.
+The shape, the reads and calls.
 
 ## Process
-1. Move and rename: `src/pages/<Area>/<Page>.vue` from the recipe file; `data-page="<area>.<page>"`
-   on the `Page` root; `PageHeader` first with one `variant="primary"` action at most (Hick's
-   Law, DESIGN.md rule 4).
-2. Entity config: a list gets `<entity>.list.ts` (columns, facets, tabs, row and bulk actions,
-   D32); a detail or settings page gets its field list in the page. Facet keys never collide
-   with `search`, `sort`, `page`, `item`, `t` (the URL keys the blocks own).
-3. Wire livewire through props only: `target`, `call`, `upload` descriptors from `@/api/api`;
-   never fetch in the page.
-4. `messages.ts` in the page folder, mounted with `useI18n({ useScope: 'global', messages })`
-   (the convention on every recipe card); no hard-coded user-facing string.
-5. The route: named, typed params as props, `meta: { title, intent, page: '<area>.<page>' }`.
-6. A `<style>` block holds grid and gap with tokens only (D47); no new component in the page.
-7. Before moving on, read the laws the recipe's card names and the three review questions of
-   each; adjust what they catch (target sizes, choice count, grouping, feedback timing).
+1. `copy ListPage --as invoice,invoices` puts the recipe with all it needs into `src/pages/Invoices/`, names and texts changed from customer to invoice.
+   "When copying" on the recipe's page lists every place that still has a customer's fields. Work through it from top to bottom:
+   - `invoices.list.ts`: columns, what is shown first, facets, tabs, row and bulk actions;
+   - `messages.ts`: every language, every key; the words the people use, a verb and an object on every button;
+   - `ListPage.vue`: the cells, the drawer, the form;
+   - `actions.ts`: what an agent may call, with the parameters of the call.
+   Take out what these records do not have. Leave how it works: the watch on `item`, the undo, the order of loading and error.
+2. A page after an application: write `<Page>.vue` with `Page` and `PageHeader` first, then its parts in the order of the original. Every part
+   that is a piece is copied (`copy <Name...>`) and used as its card says. A part with its own logic goes into its own file beside the page.
+3. Reads and calls go into the pieces as props. The page fetches nothing itself.
+4. The route in `src/router.ts`: `path`, `name: '<area>.<page>'`, the component loaded when it is opened, `meta: { page, title, intent }`. The area in `nav` of
+   `src/App.vue` when it is a new one.
+5. `<style scoped>` holds grid, gap and widths, from tokens. A look that needs more is a question for `DESIGN.md`, not for the page.
+6. One `variant="primary"`, in `PageHeader`.
 
 ## Output
 ```
-files: <paths>
-primary action: <name>   mutating actions: <names>
-laws checked: <names>
+files: <paths>   primary: <verb object|none>
+calls on the page: <names>
 ```
 
 ## Completion
-Proceed to `04-states-agent`.
+Proceed to `04-states`.

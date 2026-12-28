@@ -1,26 +1,24 @@
 # Stage 01: place
 
 ## Input
-The request: a new piece, a change to one, a token, a preset, a message, a pattern, a note.
+The request: a new piece, a change to one, a token, a look, a text, an icon, a pattern, a note.
 
 ## Process
-1. `INDEX.md`, then `grep -ril "<word>" ui pages patterns --include='*.md'`: a piece that answers
-   the intent already is extended, not duplicated (P2, one way per job). A new piece takes its entry
-   out of `scripts/not-here.ts`.
-2. Tier and directory: primitive or layout `ui/<Name>/`, block `ui/blocks/<Name>/`, recipe
-   `pages/<Name>/`, module `ui/<name>.ts` with `ui/<name>.md`, pattern `patterns/<slug>.md`,
-   knowledge `knowledge/<area>/<slug>.md`.
-3. Tokens: never rename or remove (projects copied them); add, keep the old as an alias with a
-   comment and a decision. Presets change tokens only (D6). Messages: a key in `en` and `de`.
-   Icons: paste the Lucide path (D43). A new dependency needs a decision line (D3).
-4. Name the decisions that apply (D41, D42, D44, D49 for a piece; D6, D36 for tokens; D5, D50 for
-   a block's livewire wiring) and whether this change needs a new decision.
+1. `INDEX.md`, then `bun scripts/copy.ts list <word>`. A piece that answers the need is extended, not doubled: one way for one job. A new piece takes
+   its entry out of `scripts/not-here.ts`.
+2. The place: primitive or layout piece `ui/<Name>/`, block with live data `ui/blocks/<Name>/`, page recipe `pages/<Name>/`, module `ui/<name>.ts` beside `ui/<name>.md`
+   (one with several files `ui/<name>/`), pattern `patterns/<slug>.md`, knowledge `knowledge/<area>/<slug>.md`. A new pattern, note or recipe folder is
+   found by itself.
+3. What projects have copied stays compatible. A token is never renamed or removed: add one, keep the old as an alias. A prop changes its
+   meaning only with its name. Texts are added in `en` and `de`.
+4. A new token needs two uses, or one use that every look answers differently. A new icon is pasted from Lucide into `ui/Icon/icons.ts`, in the
+   alphabet, with its meaning in `names.ts`. A new npm package needs a decision with its reason.
+5. A convention changes: a new numbered entry at the end of `docs/design.md`, never an edit of an old one.
 
 ## Output
 ```
-kind: piece | token | preset | message | pattern | knowledge
-target: <path>   extends: <Name|none>
-decisions: <Dnn...>   new decision needed: <yes: why|no>
+kind: piece | recipe | module | token | look | text | icon | pattern | knowledge
+target: <path>   extends: <Name|none>   decision: <new: why|none>
 ```
 
 ## Completion

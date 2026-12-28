@@ -1,0 +1,25 @@
+# Stage 02: data
+
+## Input
+The records the page shows and what happens to them.
+
+## Process
+1. List what the page needs: the reads (`live.invoices`, `live['invoices.item']`), the calls (`calls.sendInvoice`), uploads, exports. `src/api/api.ts`
+   has them: go to stage 03. A server is there and one is missing: that is a task for the server; name it and stop.
+2. Without a server they are written in `src/mock/data.ts`, as the example in the pattern does it: the record's interface, its rows, its
+   fields, its calls, the exported types (`Invoice`, `InvoiceStatus`, `InvoicesFilter`, `CreateInvoice`). `ListPage --as invoice,invoices` asks for exactly these
+   names. Keep `me` and `users`, the frame and the names of people read them.
+3. States are named after what happened, not after a colour: `draft`, `sent`, `paid`. What follows from other fields is computed when it is
+   read, never stored: an invoice is overdue because its due date has passed.
+4. Rows somebody can believe: twenty to sixty, names and amounts of the trade, dates counted from `now`, states that fit their dates, sums
+   that add up. One long name, one empty optional field, one large amount, two umlauts.
+5. `bun run check`: clean before the page starts.
+
+## Output
+```
+reads: <names>   calls: <names>   missing on the server: <none|names>
+rows: <n> <records>
+```
+
+## Completion
+Proceed to `03-compose`.

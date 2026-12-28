@@ -1,37 +1,35 @@
 # review-ui (L1)
 
-Review UI changes in a project against the design contract, the mechanical rules, the
-accessibility floor, measured contrast, the livewire screen gotchas, the agent attributes and the
-Laws of UX. Produces findings with severity and a verdict an agent can act on. The UI leg of a
-dual review, or a review on its own.
+Judge changed or whole pages of a project: seen as a person sees them first, then by script, then against
+`checklist.md` and the project's `DESIGN.md`. It ends with a level, findings somebody can act on, and what was not looked at. On its own
+or as the interface part of a larger review.
 
 ## Load
 
 | Resource | When | Why |
 |----------|------|-----|
 | `stages/<current>/CONTEXT.md` | always | contract |
-| `workbooks/_shared/learn/CONTEXT.md` | last stage | the run report contract |
-| the diff (PR, branch, or since a ref), limited to `src/pages/`, `src/ui/`, `src/App.vue`, `src/main.ts`, `messages.ts` | stage 01 | the scope |
-| the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 01 | the contract, what exists |
-| `scripts/ui-lint.ts` output, `scripts/contrast.ts` when tokens changed | stage 02 | the mechanical facts |
-| the running project, each changed page at two widths in both themes | stage 01 | what a user sees |
-| the recipe card of each changed page; a sibling page | stage 03 | the comparison |
-| `knowledge/laws-of-ux/README.md` and the laws the recipe card names | stage 03 | the review questions |
-| `patterns/showing-live-data.md` | stage 03 | the livewire gotchas |
-| `<source>/INDEX.md` | stage 03 | duplicates of pieces that exist in the collection |
+| the running project, each page at two widths in both themes | stage 01, before any code | the first impression comes once |
+| `checklist.md` (12 KB) | after the first look | what is judged, and how a verdict is written |
+| the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 03 | the contract, which wins over the checklist |
+| the diff, limited to `src/pages/`, `src/ui/`, `src/App.vue`, `src/main.ts` | stage 03 | the code behind what was seen |
+| the page of the recipe a view follows, its "Gotchas" and the laws it names | stage 03 | what the shape promises |
+| `docs/ui/knowledge/laws-of-ux/<law>.md` | stage 03, when a law it names is in doubt | the questions to ask |
+| `patterns/showing-figures.md` | stage 03, a page with a chart or a sum | its review questions |
+| `workbooks/_shared/learn/CONTEXT.md` | last stage | what to write down |
 
 ## Do not load
 
 | Resource | Why |
 |----------|-----|
-| the whole `src/` tree | review the diff and what it touches, not the product |
-| backend code | the review is UI; a missing descriptor is reported, not fixed |
-| `demo/` | not the project's data |
+| the source of the pieces | they are judged in their own repository; a copy that was changed here is part of the diff |
+| server code | a missing read is a finding, not a repair |
+| pages the change does not touch | one sibling page is enough to compare with |
 
 ## Stages
 
-1. `01-scope`: the changed files, the pages and pieces they belong to, a first look at each rendered page
-2. `02-mechanical`: `ui-lint`, type-check, contrast when tokens changed
-3. `03-contract-and-laws`: recipe or exception, sibling comparison, pieces, accessibility floor, livewire gotchas, agent surface, words, what the rendered page shows, i18n, the laws' review questions
-4. `04-verdict`: findings by severity, APPROVE or REJECT
-5. `05-learn`: mandatory run report
+1. `01-look`: every page before its code, three sentences each
+2. `02-scripts`: types, lint, colours
+3. `03-checklist`: picture, craft, interaction, content, code
+4. `04-verdict`: levels, findings, what nobody looked at
+5. `05-learn`: what the next run should know

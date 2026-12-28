@@ -1,7 +1,7 @@
 # Stage 04: contract
 
 ## Input
-The direction sentences, the preset block, `templates/project/DESIGN.md`.
+The direction sentences, the preset block, the project's `DESIGN.md`.
 
 ## Process
 1. Fill the Direction section with the brief's four lines and the eight sentences; the Preset

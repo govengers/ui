@@ -1,26 +1,26 @@
 # Stage 01: preflight
 
 ## Input
-The human's request (project path, `--quick` or `--full`; quick when unspecified and the human
-wants to get going).
+The human's request: which product, for whom, in which folder; perhaps a look.
 
 ## Process
-1. Source: `$GOVENGERS_UI`, else `~/github.com/govengers/ui`, else
-   `git clone --depth 1 https://github.com/govengers/ui` into a temporary directory. Record
-   `git -C <source> rev-parse --short HEAD`.
-2. Target: the project root with `package.json`, `src/`, Vite with `@` resolving to `src`. No
-   frontend yet: `bun create vite ui --template vue-ts`, then that directory is the target.
-3. Already set up (a `DESIGN.md` or `src/ui/tokens.css` exists): stop, tell the human, point at
-   `copy-piece` and `build-page`.
-4. Note the project's generated livewire client path (`src/api/` from `generate.Write`) or its
-   absence; blocks need it, the shell does not.
+1. The folder. It has a `DESIGN.md` or `src/ui/tokens.css`: it is set up already. Stop, say so, name `copy-piece` and
+   `build-page`. An empty folder is fine; so is a Vite project, its files stay.
+   An app with its own frame that wants a few pieces and no new look: `patterns/adding-to-an-app-that-exists.md`, not this workbook.
+2. The look. The human named one: take it. A website or a brand guide is there: `derive-brand` comes first and its
+   preset is the look. Otherwise read the table of looks, set aside those of the last projects, take the row whose "Suits"
+   fits the people who use the product, and say which and why in one sentence. All eight stand in https://govengers.github.io/ui/looks
+   to look at. Never mix two.
+3. The data. A govengers/livewire server exists, or is built at the same time: `--livewire`, with sign-in, session and the
+   generated client. Anything else: without it, the data lives in the browser until there is a server.
+4. The product's name as the frame shows it. None yet: ask once, or use a plain word for the job ("Invoices").
 
 ## Output
 ```
-source: <path> @ <commit>
-target: <path>, vite: <yes|no>, @ -> src: <yes|no>, livewire client: <path|none>
-mode: quick | full
+folder: <path>, <empty|has files>
+look: <name>, because <one sentence>   data: <in the browser|livewire>
+name: <name>
 ```
 
 ## Completion
-Proceed to `02-foundation`.
+Proceed to `02-start`.

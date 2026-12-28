@@ -1,6 +1,6 @@
 # Stage 05: learn
 
-Run `workbooks/_shared/learn/CONTEXT.md`. Name the brand "a customer brand" in the report (D82).
+Run `workbooks/_shared/learn/CONTEXT.md`. Name the brand "a customer brand" in the report.
 
 Workbook-specific prompts for the report:
 - Which role did the draft get wrong, and what on the page misled it? (`scripts/brand/measure.ts`)

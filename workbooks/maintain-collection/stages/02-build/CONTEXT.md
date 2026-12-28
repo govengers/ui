@@ -1,29 +1,27 @@
 # Stage 02: build
 
 ## Input
-The place block; the closest existing piece as the pattern.
+The place; the closest existing piece as the pattern.
 
 ## Process
-1. `<Name>.vue`: `<script setup lang="ts">` with a two-line comment saying what it is; typed
-   props with `withDefaults`, every optional `x?: T | undefined`, booleans default false (D44,
-   D49); typed emits; named slots; root class `ui-<name>`, parts `ui-<name>__part`, variants
-   `data-variant`, sizes `data-size` (D41); `<style scoped>` with `var(--ui-*)` only, hairlines
-   0, 1px, 2px (D42); native element first (D9); attributes land on the native control
-   (`inheritAttrs: false` where there is a wrapper); under about 200 lines or split into a
-   sibling file.
-2. A block: imports only from `@/api/runtime` and `@/api/vue`; descriptors as props (D5);
-   descriptors kept in `shallowReactive`/`shallowRef`; loading is `!error && loading`.
-3. Logic with branches (a model, a parser, a step engine) in a `.ts` next to the component with
-   a bun test; the component stays a view. Behaviour a user meets through events (focus after an
-   action, keyboard paths, emitted events, storage, an identity switch) gets a
-   `<Name>.mounted.test.ts` on `scripts/test/mount.ts` (D69); layout and scrolling stay with a
-   local browser probe.
-4. Strings via `ui.*` keys; icons from `icons.ts`; `data-action` passes through on mutating controls.
+1. `<Name>.vue`: `<script setup lang="ts">`, two lines of comment that say what it is; typed props with `withDefaults`, every optional one
+   `x?: T | undefined`, booleans false by default; typed emits; named slots. Root class `ui-<name>`, parts `ui-<name>__part`, variants `data-variant`, sizes `data-size`.
+   The native element first. Attributes land on the native control (`inheritAttrs: false` where something lies around it). About 200 lines; a longer file is
+   split by job.
+2. `<style scoped>` reads tokens and nothing else, picked by purpose. A state changes colour, never size, weight or place. What appears or goes uses a class of
+   `ui/motion.css`, what a person does a hundred times a day does not move, and `prefers-reduced-motion` needs no line of its own: `--ui-motion` does it.
+3. Solved once already, never again in a piece: `ui/place.ts` puts what floats beside its trigger, `ui/modal.ts` holds what covers the page, `ui/focus.ts` keeps focus,
+   `ui/listbox.ts` the keys of a list, `ui/fit.ts` folds what has no room, `ui/drag.ts` moves things, `ui/undo.ts` and `ui/changed.ts` what follows a change, `ui/submit.ts` a call with
+   its busy state and error, `ui/format.ts` dates and money, `ui/now.ts` the clock. Label, hint and error come from `Field`.
+4. A block imports only from `@/api/runtime` and `@/api/vue`; descriptors come as props and are kept in `shallowRef`; loading is `!error && loading`.
+5. Logic that branches goes into a `.ts` beside it with a test. What a person meets through events (focus after an action, keys, what is emitted, what is
+   remembered) goes into `<Name>.mounted.test.ts` on `scripts/test/mount.ts`.
+6. Texts are `ui.*` keys in `ui/messages.ts`, icons come from `icons.ts`, `data-action` passes through to the control that changes something. The code compiles under
+   `noUnusedLocals` and `erasableSyntaxOnly`: projects have them.
 
 ## Output
 ```
-files: <paths>   lines: <per file>
-tests: <file: n cases|none needed>
+files: <path: lines>   tests: <file: n>   tokens added: <names|none>
 ```
 
 ## Completion

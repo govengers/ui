@@ -1,34 +1,26 @@
 # Stage 03: card and demo
 
 ## Input
-The built files; `knowledge/laws-of-ux/README.md`.
+The built files.
 
 ## Process
-1. `<Name>.md` front matter: `name`, `tier`, `group` (one of `groups` in `scripts/cards.ts`: where
-   the site and `INDEX.md` list it), `line` (what it is, at most 110 characters, no `Dnn`, no
-   colon followed by a space), `intent` (words a user would say, the most telling first: `INDEX.md`
-   shows as many as fit), `uses` (every piece and module the code imports), `livewire`, `status`,
-   `laws` (the law slugs the piece embodies, 0-4). Body in this order: one-paragraph summary;
-   `## When to use it` (one to three list lines); `## Use something else when` (a condition per line
-   with a link to the better piece's card); `## Load` (what to read to use or change it: this card,
-   the code file(s), the cards of `uses`, the tokens it reads; and what not to load: the demo, the
-   tests, other pieces); Props; Slots; Events; "With livewire" for a block; Agent (the attributes
-   and names the driver uses); Gotchas (what bit a builder). `just index` fails on a missing part
-   and on a link to no card. The tables are read as data (`scripts/contract.ts`), so keep their
-   heads: `Prop | Type | Default | Notes` (Default is `required`, `none` or the value; a type of
-   `sm \| md \| lg` becomes a choice), `Event | Payload | When`, `Slot | Props | Content`. A file that
-   is not for a project stands in the card's "Do not load" table under `Skip`.
-2. `<Name>.demo.vue`: a `<section>` with an `<h2>` per state (default, variants, sizes, loading,
-   error, empty, disabled); overlays also render a static open example; a block runs against
-   `demo/src/fake/api.ts` and shows real pushes (`engine.store.tick()`); keep it under 900 px
-   tall or split sections across the page. Each section is also an example on the site and in the
-   published files, with only the script and style it uses: name it for what a reader wants to do,
-   and keep what it needs on the top level of the script.
-3. A pattern or knowledge note: front matter as its directory's README says; under 80 lines.
+1. The card `<Name>.md` is the contract, the page on the site and the row in every list. Its front matter:
+   `name`, `tier`, `group` (one of `groups` in `scripts/cards.ts`), `line` (what it is, 110 characters at most, no colon followed by a space), `intent` (the words a
+   person would say, the most telling first), `uses` (every piece and module the code imports), `livewire`, `status`, `laws` (0 to 4 slugs).
+2. Its body, in this order: one paragraph; `## When to use it`, one to three lines; `## Use something else when`, a condition per line with a link to the better
+   piece; `## Load`, with a "Do not load" table whose `Skip` column names the files a project does not get; Props; Slots; Events; "With livewire" for a block;
+   Agent; Messages; Gotchas, each something that bit somebody. The tables are read by scripts, keep their heads:
+   `Prop | Type | Default | Notes`, `Event | Payload | When`, `Slot | Props | Content`. Default is `required`, `none` or the value.
+3. `<Name>.demo.vue`: a `<section>` with an `<h2>` for each thing a reader wants to do, the most usual first. A section is published as an example with the script and
+   the style it uses, so what it needs stands at the top level of the script. Content of the trade, no "Item 1". States that have to be seen: loading, empty, error,
+   disabled, the longest text. A block runs over `demo/src/fake/api.ts`.
+4. A recipe also has `## When copying`: what is still a customer's after `copy --as` has renamed it, file by file. Its descriptor import carries the line
+   `// In a project: import ... from '@/api/api'` above it.
+5. A pattern: one task from beginning to end, 6 KB at most, with a `ts` or `vue` block somebody can paste. A knowledge note as the README of its folder says.
 
 ## Output
 ```
-card: <path> (laws: <slugs>)   demo: <path> (<n> sections)
+card: <path>   demo: <n> examples   laws: <slugs>
 ```
 
 ## Completion

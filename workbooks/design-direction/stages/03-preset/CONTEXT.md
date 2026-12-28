@@ -4,9 +4,9 @@
 The chosen direction; `ui/tokens.md` (what each token is for, what a preset must set); `ui/presets/*.css`.
 
 ## Process
-1. Pick the closest look in `patterns/choosing-a-look.md` (a shipped preset with its recipes),
-   setting aside those the last projects took. If the direction fits it unchanged: done, name it.
-2. Else copy it to `src/ui/presets/<name>.css` in the project and override tokens only (D6):
+1. Pick the closest of the eight looks (`patterns/choosing-a-look.md`, https://govengers.github.io/ui/looks), setting aside those the
+   last projects took: `copy look <name>` brings its preset and letters. If the direction fits it unchanged: done, name it.
+2. Else copy it to `src/ui/presets/<name>.css` in the project and override tokens only:
    surfaces, ink, accent and its soft pair, radius, shadows, fonts. A look that no token can express is a request for a
    token in this repository (`maintain-collection`), not a component fork.
    A shipped look brings its faces: `ui/fonts/<look>.css` and the directories it names. A face of the

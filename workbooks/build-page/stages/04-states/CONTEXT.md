@@ -1,0 +1,27 @@
+# Stage 04: states
+
+## Input
+The page with its normal case.
+
+## Process
+1. The blocks of a recipe bring their states. For every other part of the page say what it shows:
+   - loading: a `Skeleton` in the shape and size of what comes, never a spinner in an empty page;
+   - nothing there yet: an `EmptyState` that says what will stand here and has the one action that starts it;
+   - nothing found: says so and offers to clear the filter;
+   - failed: a `Banner` with what failed, what it means and Retry, decided by `error.code`; a failed read never looks empty;
+   - old while reconnecting: the data stays, the frame says it.
+2. After an action the page shows its result by itself: the row changes where it stands, a new one is seen. What cannot be undone asks
+   first; what can, happens and offers Undo for a few seconds.
+3. What an agent finds, in the application or in a browser: `data-page` on `Page`, `data-action` with the name of the call on every button that
+   changes something, a `name` on every field, every call of the page in `actions.ts`, bound with `useAgentAction`. A page that only reads exports an
+   empty list there.
+4. An action that may run without a person pressing it is written into rule 6 of `DESIGN.md`; without that, it pauses.
+
+## Output
+```
+states: loading, empty, nothing found, failed: <part: what it shows>
+actions: <names>
+```
+
+## Completion
+Proceed to `05-verify`.

@@ -4,27 +4,21 @@
 Everything from stages 02 and 03.
 
 ## Process
-1. `bun run check` (0 errors), `bun scripts/ui-lint.ts ui pages` (clean), `bun test scripts ui
-   pages demo/src` (green).
-2. Tokens or presets touched: add any new text/surface pair to `scripts/contrast.ts`, then
-   `just contrast` passes for every preset in both themes.
-3. `just index` (INDEX.md regenerated; the card's front matter validated by `scripts/cards.ts`).
-   `bun test scripts/contract.test.ts` holds the card against the code: props, events, slots, `uses`.
-4. `just look ui/<Name> --widths=1280,390 --themes=light,dark --looks=neutral,ledger,signal`, once
-   more with `--press=<css>` for every overlay; Read every picture and look at it, "nothing found"
-   in its line proves little; fix and repeat. A look changed: `just look-distance`. The local
-   Chrome hangs: `eval "$(just browser)"` first. Then `bun scripts/screenshots.ts --only=<Name>`.
-   A token change: re-render the pieces that use it. A piece with controls: `just touch-probe
-   --only=<Name>` (every target at least 44 by 44 px on touch, D87).
-5. `README.md` tier table: add the name. A changed convention: a new numbered decision in
-   `docs/design.md`, never an edit of an old one.
-6. One commit per piece: `<Name>: <what it does in one line>`; no attribution footers.
+1. `just index` writes `INDEX.md` and says what a card lacks. `bun run check`, `just lint`, `just test`: clean. `scripts/contract.test.ts` holds the card against the code.
+2. Tokens or a look: `just contrast` for every look in both themes, a new pair of colours is added there first; `just look-distance` when a look changed its structure.
+3. Pictures: `just look ui/<Name> --widths=1280,390 --themes=light,dark --looks=neutral,ledger,signal`, and with `--press=<css>` for every overlay. Without Chrome on this
+   machine `eval "$(just browser)"` first. Open every picture and judge it by `workbooks/review-ui/checklist.md`; "nothing found" in a line of the script proves little.
+   Fix and look again. A token change: the pieces that read it too.
+4. Controls: `just touch-probe --only=<Name>`, every target 44 by 44 px on touch.
+5. `bun run build` makes the site and checks every address, size and copy order in it. `just template-check` starts two projects with the copy command, copies every
+   piece into one, and type-checks, lints and builds them under stricter settings than ours: it finds an import no copy brings.
+6. `just screenshots --only=<Name>` for the pictures in the repository.
+7. One commit for each piece, `<Name>: <what it does>`, naming the paths. No attribution of any kind.
 
 ## Output
 ```
-check: 0   lint: clean   tests: <n>   contrast: <n/n|n/a>   index: current
-pictures: <looks, widths, themes, overlays> looked at   screenshots: <Name>.light.png, <Name>.dark.png
-commit: <sha>
+check, lint, test, contrast, build, template-check: <clean|what failed>
+seen: <looks, widths, themes, overlays>: <found and fixed>   commit: <sha>
 ```
 
 ## Completion
