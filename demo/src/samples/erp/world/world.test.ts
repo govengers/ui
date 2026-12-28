@@ -167,6 +167,7 @@ describe('what a change does to the others', () => {
   })
 
   test('thirty columns reach free delivery; above 5,000.00 an order waits for approval', async () => {
+    // What cannot wait stands first, however small it is.
     const [quindel, vestrup] = await read<ToOrder[]>('toOrder')
     expect([quindel, vestrup]).toMatchObject([{ supplier: 'quindel', goods: 2582.8, freight: 0 }, { supplier: 'vestrup', goods: 2368, freight: 48 }])
     await call('placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 30 }] })

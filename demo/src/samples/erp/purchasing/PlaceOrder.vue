@@ -1,0 +1,56 @@
+<script setup lang="ts">
+// The order to one supplier as it stands: one press sends it out. It stands where the sums of the items
+// stand and says what they come to with the freight; above the limit it asks for a yes instead.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import { errorText } from '../../../../../ui/submit'
+import { useCommands } from '../commands'
+import { approvalLimit } from '../data/catalogue'
+import { useWords } from '../words'
+import type { BasketOrder } from './basket'
+
+const props = defineProps<{ order: BasketOrder; /** Something of it has to go out today. */ urgent: boolean; /** What the freight costs, for where its column is not. */ freight: string }>()
+const emit = defineEmits<{ placed: [items: string[]] }>()
+const { t } = useI18n()
+const words = useWords()
+const send = useCommands()
+
+const asks = computed(() => props.order.total > approvalLimit)
+const label = computed(() => t(asks.value ? 'erp.buy.askFor' : 'erp.buy.orderItems', { n: props.order.lines.length, total: words.value.money(props.order.total) }, props.order.lines.length))
+const busy = ref(false)
+/** Why it did not go out; ticks and quantities stay. */
+const refused = ref<string>()
+async function place(): Promise<void> {
+  if (busy.value) return
+  const { supplier, lines } = props.order
+  refused.value = undefined
+  busy.value = true
+  try {
+    await send('placePurchase', { body: { supplier, lines: lines.map(({ item, quantity }) => ({ item, quantity })) }, onFailure: 'throw' })
+    emit('placed', lines.map((line) => line.item))
+  } catch (failure) {
+    refused.value = errorText(failure, t)
+  }
+  busy.value = false
+}
+</script>
+
+<template>
+  <span class="place">
+    <span v-if="refused" class="refused" role="alert">{{ refused }}</span>
+    <span class="freight">{{ freight }}</span>
+    <Button size="sm" :variant="urgent ? 'primary' : 'secondary'" data-action="placePurchase" :loading="busy" :disabled="order.lines.length === 0" :title="asks ? t('erp.buy.aboveLimit', { limit: words.money(approvalLimit) }) : undefined" @click="place">{{ label }}</Button>
+  </span>
+</template>
+
+<style scoped>
+.place { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-4); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.refused { flex-basis: 100%; color: var(--ui-danger); white-space: normal; }
+.freight { display: none; color: var(--ui-ink-2); }
+/* On a phone it has the line under the name of the supplier. */
+@container (max-width: 34rem) {
+  .place { width: calc(100cqi - 2 * var(--ui-table-inset)); justify-content: space-between; padding-block-end: var(--ui-space-2); white-space: normal; text-align: start; }
+  .freight { display: inline; }
+}
+</style>

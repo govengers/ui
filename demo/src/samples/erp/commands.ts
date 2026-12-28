@@ -47,7 +47,9 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
     const orders = (ids: readonly string[]): string => (ids.length > 2 ? t('erp.done.orders', { n: ids.length }) : list(ids))
     // A command of several steps has the facts of all of them; the first one is what it is about.
     const others = Object.assign({}, ...done.slice(1).reverse().map((each) => each.data)) as Facts
-    const sentences = [say(`erp.done.${says}`, { ...others, ...(id === undefined ? {} : { order: id }), ...done[0]?.data, ...facts }, count)]
+    // Above the limit an order is not placed: somebody is asked first.
+    const what = done[0]?.kind === 'asked' ? 'askApproval' : says
+    const sentences = [say(`erp.done.${what}`, { ...others, ...(id === undefined ? {} : { order: id }), ...done[0]?.data, ...facts }, count)]
     if (effect.onTime.length > 0) {
       const { late } = await connection.value.query(live.overview, {})
       sentences.push(late.orders === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: orders(effect.onTime) }, effect.onTime.length))

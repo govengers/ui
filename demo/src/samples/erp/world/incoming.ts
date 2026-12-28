@@ -102,8 +102,14 @@ export function purchase({ tables }: Context, { id }: { id: string }): Purchase 
   }
 }
 
+/** Everything that waits for a yes, what has to be decided first on top: whoever goes through them waits for nothing. */
+export function approvals(context: Context): Purchase[] {
+  return context.tables.purchases.filter((order) => order.status === 'approval').map(({ id }) => purchase(context, { id })).sort((left, right) => (left.order.decideBy ?? '9').localeCompare(right.order.decideBy ?? '9') || left.order.id.localeCompare(right.order.id))
+}
+
 export interface Buying {
-  toOrder: { items: number; total: number; first: string | null }
+  /** `today`: how many cannot wait until tomorrow. */
+  toOrder: { items: number; total: number; today: number; first: string | null }
   toApprove: { orders: number; total: number; first: string | null }
   open: { orders: number; total: number; overdue: number }
   suppliers: { all: number; worst: { name: string; onTime: number } }
@@ -117,7 +123,7 @@ export function buying({ tables }: Context): Buying {
   const until = asked.flatMap((each) => show(each).decideBy ?? []).sort()
   const worst = [...tables.suppliers].map((each) => ({ name: each.name, onTime: Math.round((1 - each.lateDeliveries / each.deliveries) * 100) })).sort((left, right) => left.onTime - right.onTime)[0]!
   return {
-    toOrder: { items: wanted.length, total: sum(wanted, (each) => each.amount), first: wanted.length === 0 ? null : dateOf(Math.min(...wanted.map((each) => each.orderBy))) },
+    toOrder: { items: wanted.length, total: sum(wanted, (each) => each.amount), today: wanted.filter((each) => each.orderBy === 0).length, first: wanted.length === 0 ? null : dateOf(Math.min(...wanted.map((each) => each.orderBy))) },
     toApprove: { orders: asked.length, total: sum(asked, totalOf), first: until[0] ?? null },
     open: { orders: sent.length, total: sum(sent, totalOf), overdue: sent.filter((each) => show(each).overdue > 0).length },
     suppliers: { all: tables.suppliers.length, worst },

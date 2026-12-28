@@ -6,7 +6,7 @@ import type { LiveTarget } from '@/api/runtime'
 import { worldOf } from '../../../fake/world'
 import { calls as commands, type Context, type Shown } from './calls'
 import { board, making, moves } from './hall'
-import { buying, deliveries, purchase } from './incoming'
+import { approvals, buying, deliveries, purchase } from './incoming'
 import { chain, wouldShip } from './orderReads'
 import { stock, stockCard } from './stockReads'
 import { offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
@@ -77,8 +77,9 @@ export const erp = define({
     stockCard: read((context, parameters: { item: string }) => stockCard(context, parameters)),
     board: read((context) => board(context)),
     deliveries: read((context) => deliveries(context)),
-    /** What stands behind each tab of purchasing, and one purchase order with what it does to the stock. */
+    /** What stands behind each tab of purchasing, what waits for a yes, and one purchase order with what it does to the stock. */
     buying: read((context) => buying(context)),
+    approvals: read((context) => approvals(context)),
     purchase: read((context, parameters: { id: string }) => purchase(context, parameters)),
     /** One production order for whoever stands at the machine: null when there is none of that number. */
     making: read((context, parameters: { id: string }) => making(context, parameters)),

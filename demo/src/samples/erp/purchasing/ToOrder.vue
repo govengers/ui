@@ -1,0 +1,79 @@
+<script setup lang="ts">
+// What runs low, by supplier: everything is ticked and rounded to whole packs, so most mornings one
+// press per supplier is all there is to do. Whoever changes a quantity sees at once what it costs.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLive } from '@/api/vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import Checkbox from '../../../../../ui/Checkbox/Checkbox.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Field from '../../../../../ui/Field/Field.vue'
+import NumberField from '../../../../../ui/NumberField/NumberField.vue'
+import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
+import RecordLink from '../RecordLink.vue'
+import { useWords } from '../words'
+import { live } from '../world'
+import { useBasket, type ProposalLine } from './basket'
+import PlaceOrder from './PlaceOrder.vue'
+
+defineOptions({ name: 'ToOrder' })
+const { t } = useI18n()
+const words = useWords()
+const read = useLive(live.toOrder)
+const { pickOf, set, forget, orderOf } = useBasket()
+
+const all = computed(() => read.data.value ?? [])
+const rows = computed(() => all.value.flatMap(({ supplier, lines }) => lines.map((line) => ({ ...line, supplier, id: line.item }))))
+type Row = ProposalLine & { supplier: string; id: string }
+const orders = computed(() => new Map(all.value.map((each) => [each.supplier, orderOf(each)])))
+const groups = computed(() => all.value.map(({ supplier, name }) => ({ key: supplier, label: name })))
+const columns = computed((): TableColumn[] => [
+  { key: 'name', label: t('erp.buy.item') },
+  { key: 'missing', label: t('erp.buy.reason'), wrap: true },
+  { key: 'orderBy', label: t('erp.buy.orderBy'), from: 54 },
+  { key: 'quantity', label: t('erp.buy.quantity'), align: 'end', edit: true, width: '9rem' },
+  { key: 'price', label: t('erp.buy.price'), align: 'end', hideOnPhone: true, from: 58 },
+  { key: 'sum', label: t('erp.buy.sum'), align: 'end' },
+])
+
+/** Something of it has to go out today. */
+const isUrgent = (supplier: string): boolean => rows.value.some((line) => line.supplier === supplier && line.today)
+const reason = (line: Row): string => (line.reason === 'short' ? t('erp.shortages.on', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }) : t('erp.buy.belowSafety', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }))
+const when = (line: Row): string => (line.today ? t('erp.buy.today') : t('erp.buy.by', { day: words.value.day(line.orderBy) }))
+const sumOf = (line: Row): string => { const { quantity, take } = pickOf(line); return take && quantity !== null ? words.value.money(quantity * line.price) : '' }
+/** Freight, and how near one is to going without. */
+function freightOf(supplier: string): string {
+  const { goods, freight, missing } = orders.value.get(supplier)!
+  if (goods === 0) return ''
+  return freight === 0 ? t('erp.buy.freeFreight') : t('erp.buy.freight', { freight: words.value.money(freight), missing: words.value.money(missing) })
+}
+</script>
+
+<template>
+  <EmptyState v-if="read.error.value && !read.data.value" kind="failed" :title="t('erp.buy.failed')" :description="t('erp.shortages.failedText')"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+  <EmptyState v-else-if="read.data.value && rows.length === 0" kind="all-clear" :title="t('erp.buy.nothingRunsLow')" :description="t('erp.buy.nothingRunsLowText')" />
+  <Table v-else :columns="columns" :rows="rows" row-key="id" group-by="supplier" :groups="groups" group-totals-only :loading="read.data.value === undefined" :loading-rows="6" :caption="t('erp.buy.tab.order')">
+    <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" /></template>
+    <template #total-missing="{ group }"><span class="freight">{{ freightOf(String(group!.key)) }}</span></template>
+    <template #cell-name="{ row }"><span class="item"><Checkbox :model-value="pickOf(row).take" :name="`take-${row.item}`" :label="row.name" @update:model-value="set(row.item, { take: $event === true })" /><small><RecordLink :id="row.item" /></small></span></template>
+    <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span> <span class="when" :data-today="row.today || undefined">{{ when(row) }}</span></template>
+    <template #cell-orderBy="{ row }"><span :data-today="row.today || undefined">{{ when(row) }}</span></template>
+    <template #cell-quantity="{ row }">
+      <Field :label="t('erp.buy.quantityOf', { name: row.name })" hide-label class="quantity"><NumberField :model-value="pickOf(row).quantity" size="sm" block :name="`quantity-${row.item}`" :unit="row.unit" :min="row.least" :pack="row.multiple > 1 ? row.multiple : undefined" :disabled="!pickOf(row).take" @update:model-value="set(row.item, { quantity: $event })" /></Field>
+    </template>
+    <template #cell-price="{ row }">{{ words.money(row.price) }}</template>
+    <template #cell-sum="{ row }">{{ sumOf(row) }}</template>
+  </Table>
+</template>
+
+<style scoped>
+.freight { white-space: normal; color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.quantity { min-width: 11rem; }
+.item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }
+small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+[data-short], [data-today] { color: var(--ui-warning-ink); }
+[data-today] { font-weight: var(--ui-weight-medium); }
+/* Until when to order has a column of its own where there is room for one. */
+.when { margin-inline-start: var(--ui-space-2); white-space: nowrap; }
+@container (min-width: 54rem) { .when { display: none; } .quantity { min-width: 9rem; } }
+</style>

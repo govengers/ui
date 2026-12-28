@@ -60,17 +60,16 @@ async function run(work: () => Promise<boolean>): Promise<void> {
   if (document.activeElement === document.body) root.value?.focus({ preventScroll: true })
 }
 const apply = (keys: readonly FixKind[]): Promise<void> => run(() => send('applyFixes', { body: { item: props.detail.item, fixes: keys.map((key) => ({ key })) }, facts: { name: props.detail.name }, count: keys.length }))
-const approve = (): Promise<void> => run(() => send('approvePurchase', { id: String(props.detail.cause!.data['order']) }))
 
 const promising = ref(false)
 
 interface Step { label: string; /** The command it sends; without one nothing is changed yet. */ action?: string; run?: () => void; /** Where it is settled, when that is not here. */ to?: string }
 /** The one thing to do next. It stays the same button, so the focus stays on it from pick to apply. */
 const main = computed<Step | undefined>(() => {
-  const { cause, cheapest, asked } = props.detail
+  const { cause, cheapest } = props.detail
   if (picks.value.length > 0) return { label: t('erp.shortages.apply', { n: picks.value.length }, picks.value.length), action: 'applyFixes', run: () => void apply(picks.value) }
   if (cause?.kind === 'arrived') return { label: t('erp.act.openDelivery'), to: `/receiving/${cause.data['order']}` }
-  if (cause?.kind === 'approval') return { label: words.value.say('erp.act.approve', { order: cause.data['order'], amount: asked ?? 0 }), action: 'approvePurchase', run: () => void approve() }
+  if (cause?.kind === 'approval') return { label: t('erp.act.openApproval'), to: `/purchasing?tab=approve&item=${cause.data['order']}` }
   return cheapest.length === 0 ? undefined : { label: t('erp.shortages.pick'), run: () => { picks.value = [...cheapest] } }
 })
 const other = computed<Step | undefined>(() => {

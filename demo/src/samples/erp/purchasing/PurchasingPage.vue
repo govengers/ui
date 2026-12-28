@@ -1,0 +1,57 @@
+<script setup lang="ts">
+// Buying in four questions: what runs low, what costs so much that somebody has to agree, what is on
+// its way, and who keeps their dates. Each is a tab with its number; the sentence says what is due.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { useLive } from '@/api/vue'
+import Page from '../../../../../ui/Page/Page.vue'
+import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import Tabs from '../../../../../ui/Tabs/Tabs.vue'
+import { useWords } from '../words'
+import { live } from '../world'
+import OpenOrders from './OpenOrders.vue'
+import Suppliers from './Suppliers.vue'
+import ToApprove from './ToApprove.vue'
+import ToOrder from './ToOrder.vue'
+
+const { t } = useI18n()
+const route = useRoute()
+const words = useWords()
+const buying = useLive(live.buying)
+
+const views = { order: ToOrder, approve: ToApprove, open: OpenOrders, suppliers: Suppliers } as const
+type Tab = keyof typeof views
+const tabs = Object.keys(views) as Tab[]
+const tab = computed<Tab>(() => tabs.find((key) => key === route.query['tab']) ?? 'order')
+const counts = computed((): Partial<Record<Tab, number>> => {
+  const now = buying.data.value
+  return now === undefined ? {} : { order: now.toOrder.items, approve: now.toApprove.orders, open: now.open.orders, suppliers: now.suppliers.all }
+})
+const items = computed(() => tabs.map((key) => {
+  const count = counts.value[key]
+  return { value: key, label: t(`erp.buy.tab.${key}`), to: { path: '/purchasing', query: key === 'order' ? {} : { tab: key } }, ...(count === undefined ? {} : { count }) }
+}))
+
+const line = computed((): string | undefined => {
+  const now = buying.data.value
+  if (now === undefined) return undefined
+  const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.buy.line.${key}`, facts, count)
+  if (tab.value === 'order') return now.toOrder.items === 0 ? say('nothingLow') : [say('order', { total: now.toOrder.total }, now.toOrder.items), now.toOrder.today > 0 ? say('orderToday', {}, now.toOrder.today) : say('orderBy', { day: now.toOrder.first ?? '' })].join(' ')
+  if (tab.value === 'approve') return now.toApprove.orders === 0 ? say('nothingWaits') : [say('approve', { total: now.toApprove.total }, now.toApprove.orders), now.toApprove.first === null ? '' : say('approveFirst', { day: now.toApprove.first })].join(' ')
+  if (tab.value === 'open') return [say('open', { total: now.open.total }, now.open.orders), now.open.overdue === 0 ? '' : say('overdue', {}, now.open.overdue)].join(' ')
+  return say('suppliers', { name: now.suppliers.worst.name, percent: now.suppliers.worst.onTime })
+})
+</script>
+
+<template>
+  <Page :width="tab === 'approve' ? 'fill' : 'page'" data-page="purchasing">
+    <PageHeader :title="t('erp.nav.purchasing')">
+      <template v-if="line || !buying.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+      <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.nav.purchasing')" /></template>
+    </PageHeader>
+    <!-- Quantities somebody has typed are still there after a look at another tab. -->
+    <KeepAlive include="ToOrder"><component :is="views[tab]" :key="tab" /></KeepAlive>
+  </Page>
+</template>

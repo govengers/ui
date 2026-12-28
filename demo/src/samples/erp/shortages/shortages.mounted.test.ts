@@ -94,14 +94,18 @@ describe('the morning', () => {
   })
 
   test('a lot inside its limits is released, an order that waits is approved', async () => {
-    const { root, go } = await open('/?part=TU-6060')
+    const { root, go, router } = await open('/?part=TU-6060')
     await press(root.querySelector<HTMLInputElement>('[name="fix-release"]'))
     expect(text(root, '.sum')).toBe('The gap is closed. No extra cost.')
     await press(main(root))
     expect(text(root, '.covered p')).toBe('Production can go on as planned.')
     await go('/?part=TP-1500')
-    expect(read(main(root))).toStartWith('Approve PO-3324, €')
+    // Whoever approves wants the prices and what hangs on it: the way there is the button here.
+    expect(read(main(root))).toBe('Open the approval')
     await press(main(root))
+    expect(router.currentRoute.value.fullPath).toBe('/purchasing?tab=approve&item=PO-3324')
+    await press(root.querySelector<HTMLElement>('[data-answer="approve"]'))
+    await go('/')
     expect(root.querySelector('[data-part="TP-1500"]') === null).toBe(true)
   })
 })

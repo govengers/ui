@@ -26,7 +26,7 @@ export function placePurchase(state: State, { supplier, lines, by }: { supplier:
   const id = nextId('PO', state.purchases)
   const amount = totalOf(order)
   const status = amount > approvalLimit ? 'approval' : 'ordered'
-  return new Draft(state).add({ table: 'purchases', insert: { id, status, ...order } }).note(status === 'approval' ? 'asked' : 'ordered', [id, ...lines.map((line) => line.item)], { supplier, amount })
+  return new Draft(state).add({ table: 'purchases', insert: { id, status, ...order } }).note(status === 'approval' ? 'asked' : 'ordered', [id, ...lines.map((line) => line.item)], { order: id, supplier, amount })
 }
 
 export function approvePurchase(state: State, { id }: { id: string }): Draft {
