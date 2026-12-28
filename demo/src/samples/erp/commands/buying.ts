@@ -1,0 +1,51 @@
+// Purchase orders: placed, approved, sent back, asked about.
+import { approvalLimit, itemOf } from '../data/catalogue'
+import type { PurchaseOrder, State } from '../data/model'
+import { freightFor, inPacks, totalOf } from '../rules/buying'
+import { Draft, nextId } from '../rules/changes'
+import { sum } from '../rules/plan'
+import { Refused } from '../rules/refused'
+
+const orderOf = (state: State, id: string): PurchaseOrder => {
+  const order = state.purchases.find((each) => each.id === id)
+  if (order === undefined) throw new Refused('gone', { order: id })
+  return order
+}
+
+/** One order to one supplier; above the limit it waits for approval instead of going out. */
+export function placePurchase(state: State, { supplier, lines, by }: { supplier: string; lines: readonly { item: string; quantity: number }[]; by: string }): Draft {
+  if (lines.length === 0) throw new Refused('noLines')
+  for (const { item, quantity } of lines) {
+    const { multiple = 1, moq = 1, unit } = itemOf(item)
+    if (itemOf(item).supplier !== supplier) throw new Refused('otherSupplier', { item })
+    if (inPacks(item, quantity) !== quantity) throw new Refused('pack', { item, quantity: multiple, least: moq, unit })
+  }
+  const goods = sum(lines, (line) => line.quantity * itemOf(line.item).cost)
+  const freight = freightFor(supplier, goods)
+  const order = { supplier, by, charges: freight === 0 ? [] : [{ text: 'Freight', amount: freight }], lines: lines.map(({ item, quantity }) => ({ item, quantity, price: itemOf(item).cost, due: itemOf(item).lead ?? 0 })) }
+  const id = nextId('PO', state.purchases)
+  const amount = totalOf(order)
+  const status = amount > approvalLimit ? 'approval' : 'ordered'
+  return new Draft(state).add({ table: 'purchases', insert: { id, status, ...order } }).note(status === 'approval' ? 'asked' : 'ordered', [id, ...lines.map((line) => line.item)], { supplier, amount })
+}
+
+export function approvePurchase(state: State, { id }: { id: string }): Draft {
+  const order = orderOf(state, id)
+  if (order.status !== 'approval') throw new Refused('decided', { order: id })
+  return new Draft(state).add({ table: 'purchases', id, set: { status: 'ordered' } }).note('approved', [id, ...order.lines.map((line) => line.item)], { supplier: order.supplier, amount: totalOf(order) })
+}
+
+/** Back to whoever asked, with a sentence that says why. */
+export function returnPurchase(state: State, { id, reason }: { id: string; reason: string }): Draft {
+  const order = orderOf(state, id)
+  if (order.status !== 'approval') throw new Refused('decided', { order: id })
+  if (reason.trim() === '') throw new Refused('reasonMissing')
+  return new Draft(state).add({ table: 'purchases', id, set: { status: 'returned', returned: reason.trim() } }).note('returned', [id], { reason: reason.trim() })
+}
+
+/** Only a question: the plan stays as it is until the supplier answers. */
+export function askEarlierDate(state: State, { id }: { id: string }): Draft {
+  const order = orderOf(state, id)
+  if (order.status !== 'ordered') throw new Refused('notOnTheWay', { order: id })
+  return new Draft(state).note('askedEarlier', [id], { supplier: order.supplier })
+}

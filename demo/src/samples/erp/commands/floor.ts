@@ -1,0 +1,84 @@
+// What the people at the machines say: started, so many good, so many scrap, paused.
+import { bomOf, itemOf } from '../data/catalogue'
+import { ops, type Op, type ProductionOrder, type State } from '../data/model'
+import { Draft } from '../rules/changes'
+import { coverage, currentOp, round } from '../rules/plan'
+import { Refused } from '../rules/refused'
+import { placeFor, put, take } from '../rules/stock'
+
+/** Pieces of an operation the parts at hand are enough for, those already made included, and the part that sets the limit. */
+export function buildable(state: State, order: ProductionOrder, op: Op): { pieces: number; short?: string } {
+  if (order.day[op] <= 0) return { pieces: order.quantity } // the parts of today's work are at the machine
+  let result: { pieces: number; short?: string } = { pieces: order.quantity }
+  for (const line of bomOf(order.item).filter((each) => each.op === op)) {
+    const { stock, demands } = coverage(state, line.part)
+    const before = demands.slice(0, demands.findIndex((demand) => demand.order === order.id && demand.op === op)).reduce((total, demand) => total + demand.quantity, 0)
+    const pieces = order.made[op] + Math.floor(round(Math.max(0, stock - before) / line.per))
+    if (pieces < result.pieces) result = { pieces, short: line.part }
+  }
+  return result
+}
+
+function current(state: State, id: string): { order: ProductionOrder; op: Op } {
+  const order = state.production.find((each) => each.id === id)
+  if (order === undefined) throw new Refused('gone', { order: id })
+  const op = currentOp(order)
+  if (op === undefined) throw new Refused('finished', { order: id })
+  return { order, op }
+}
+
+/** Begins the operation that is next, or goes on after a pause. */
+export function startOperation(state: State, { id }: { id: string }, now: string): Draft {
+  const { order, op } = current(state, id)
+  if (order.running?.op === op && order.running.paused === undefined) throw new Refused('runs', { order: id, op })
+  const { pieces, short } = buildable(state, order, op)
+  if (pieces <= order.made[op]) throw new Refused('partsMissing', { order: id, item: short ?? order.item })
+  const since = order.running?.op === op ? order.running.since : now
+  return new Draft(state).add({ table: 'production', id, set: { running: { op, since }, released: true } }).note('started', [id], { op })
+}
+
+export function pauseOperation(state: State, { id, reason }: { id: string; reason: string }, now: string): Draft {
+  const { order, op } = current(state, id)
+  if (order.running?.op !== op) throw new Refused('notRunning', { order: id, op })
+  const at = order.running.paused?.at ?? now // a reason that comes later does not move the pause
+  return new Draft(state).add({ table: 'production', id, set: { running: { ...order.running, paused: { at, reason } } } }).note('paused', [id], { op, reason })
+}
+
+/** Good pieces count; scrapped ones are made again, so their material leaves the racks a second time. */
+export function reportPieces(state: State, { id, good, scrap, reason }: { id: string; good: number; scrap: number; reason: string }, now: string): Draft {
+  const { order, op } = current(state, id)
+  const open = order.quantity - order.made[op]
+  if (good + scrap < 1) throw new Refused('nothingCounted')
+  if (good > open) throw new Refused('tooMany', { order: id, quantity: open })
+  if (scrap > 0 && reason.trim() === '') throw new Refused('reasonMissing')
+  const { pieces, short } = buildable(state, order, op)
+  if (order.made[op] + good > pieces) throw new Refused('partsMissing', { order: id, item: short ?? order.item, quantity: pieces - order.made[op] })
+
+  const draft = new Draft(state)
+  const parts = bomOf(order.item)
+  // Work done ahead of its day takes its parts now; what is planned for today has them already.
+  if (order.day[op] > 0) for (const line of parts.filter((each) => each.op === op)) take(draft, line.part, round(line.per * good))
+  if (scrap > 0) for (const line of parts.filter((each) => ops.indexOf(each.op) <= ops.indexOf(op))) take(draft, line.part, round(line.per * scrap))
+  const made = { ...order.made, [op]: order.made[op] + good }
+  const done = made[op] === order.quantity
+  draft.add({ table: 'production', id, set: { made, released: true, running: done ? undefined : { op, since: order.running?.op === op ? order.running.since : now } } })
+  draft.note('reported', [id, ...(order.order ? [order.order] : [])], { op, good, scrap, reason })
+  if (done && op === 'pack') {
+    draft.note('finished', [id, ...(order.order ? [order.order] : [])], { quantity: order.quantity, item: order.item })
+    if (order.order === undefined) store(draft, order)
+  }
+  return draft
+}
+
+/** What was made for stock goes over to Dockside, a place at a time. */
+function store(draft: Draft, order: ProductionOrder): void {
+  const { perBin } = itemOf(order.item)
+  for (let left = order.quantity; left > 0;) {
+    const own = draft.state.bins.find((bin) => bin.item === order.item && bin.warehouse === 'dockside' && bin.quantity < bin.capacity)
+    const quantity = Math.min(left, own === undefined ? perBin : own.capacity - own.quantity)
+    const place = own?.id ?? placeFor(draft.state.bins, order.item, quantity, 'dockside')
+    if (place === undefined) throw new Refused('noRoom', { bin: 'Dockside', quantity: 0, unit: 'pcs' })
+    put(draft, place, order.item, quantity, { lot: order.id })
+    left -= quantity
+  }
+}

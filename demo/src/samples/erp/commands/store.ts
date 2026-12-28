@@ -1,0 +1,68 @@
+// Goods in and the racks: a delivery booked in, a lot released, stock moved and corrected.
+import { itemOf } from '../data/catalogue'
+import type { PurchaseLine, State } from '../data/model'
+import { inHall, warehouseOf } from '../data/places'
+import { Draft, nextId } from '../rules/changes'
+import { round, sum } from '../rules/plan'
+import { Refused } from '../rules/refused'
+import { put, takeFrom } from '../rules/stock'
+
+export interface Counted { item: string; bin: string; quantity: number; damaged: boolean }
+/** What was counted goes into the racks. `rest`: what is missing comes later, or never. */
+export function bookReceipt(state: State, { id, counted, rest }: { id: string; counted: readonly Counted[]; rest: 'later' | 'close' }): Draft {
+  const order = state.purchases.find((each) => each.id === id)
+  if (order === undefined) throw new Refused('gone', { order: id })
+  if (order.status !== 'arrived' && !(order.status === 'ordered' && order.lines.some((line) => line.due <= 0))) throw new Refused('notHere', { order: id })
+  const lines = counted.filter((line) => line.quantity > 0)
+  if (lines.length === 0) throw new Refused('nothingCounted')
+  const draft = new Draft(state)
+  for (const line of lines) {
+    if (!order.lines.some((each) => each.item === line.item)) throw new Refused('notInDelivery', { item: line.item, order: id })
+    put(draft, line.bin, line.item, line.quantity, { lot: id, ...(line.damaged ? { state: 'inspection' } : {}) })
+    draft.note('booked', [id, line.item, line.bin], { quantity: line.quantity, unit: itemOf(line.item).unit, item: line.item, bin: line.bin })
+  }
+  const after = order.lines.map((line): PurchaseLine => {
+    const received = round((line.received ?? 0) + sum(lines.filter((each) => each.item === line.item), (each) => each.quantity))
+    const open = received < line.quantity
+    return { ...line, received, ...(open && rest === 'later' ? { due: itemOf(line.item).lead ?? 1 } : {}) }
+  })
+  const later = rest === 'later' && after.some((line) => (line.received ?? 0) < line.quantity)
+  return draft.add({ table: 'purchases', id, set: { status: later ? 'ordered' : 'received', lines: after } })
+}
+
+/** A lot that measured well is free for production. */
+export function releaseInspection(state: State, { bin: place }: { bin: string }): Draft {
+  const bin = state.bins.find((each) => each.id === place)
+  if (bin?.state !== 'inspection') throw new Refused('notInspected', { bin: place })
+  const measured = state.inspections.find((each) => each.bin === place)
+  if (measured && (measured.measured < measured.lower || measured.measured > measured.upper)) throw new Refused('outOfLimits', { bin: place, lot: measured.id })
+  const data = { quantity: bin.quantity, unit: itemOf(bin.item).unit, bin: place, lot: bin.lot }
+  return new Draft(state).add({ table: 'bins', id: place, set: { state: 'free' } }).note('fix.release', [place, bin.item], data)
+}
+
+/** Within a building at once; between the two the truck takes it, and it is there tomorrow. */
+export function moveStock(state: State, { from, to, quantity }: { from: string; to: string; quantity: number }): Draft {
+  if (from === to) throw new Refused('samePlace')
+  if (quantity <= 0) throw new Refused('nothingCounted')
+  const draft = new Draft(state)
+  const bin = takeFrom(draft, from, quantity)
+  const data = { quantity, unit: itemOf(bin.item).unit, item: bin.item, from, bin: to }
+  if (warehouseOf(from) !== warehouseOf(to)) {
+    if (warehouseOf(to) === undefined) throw new Refused('noPlace', { bin: to })
+    const id = nextId('TR', state.transfers)
+    draft.add({ table: 'transfers', insert: { id, item: bin.item, quantity, due: 1, from, to, done: false } })
+    return draft.note(inHall(to) ? 'fix.transfer' : 'sentAway', [from, to, bin.item, id], { ...data, order: id, bin: from, day: 1 })
+  }
+  put(draft, to, bin.item, quantity, { lot: bin.lot, state: bin.state })
+  return draft.note('movedStock', [from, to, bin.item], data)
+}
+
+export function correctStock(state: State, { bin: place, quantity, reason }: { bin: string; quantity: number; reason: string }): Draft {
+  const bin = state.bins.find((each) => each.id === place)
+  if (bin === undefined) throw new Refused('gone', { order: place })
+  if (reason.trim() === '') throw new Refused('reasonMissing')
+  if (quantity > bin.capacity) throw new Refused('noRoom', { bin: place, quantity: round(bin.capacity - bin.quantity), unit: itemOf(bin.item).unit })
+  if (quantity === bin.quantity) throw new Refused('sameCount', { bin: place })
+  return new Draft(state).add(quantity === 0 ? { table: 'bins', remove: place } : { table: 'bins', id: place, set: { quantity } })
+    .note('corrected', [place, bin.item], { item: bin.item, bin: place, before: bin.quantity, quantity, unit: itemOf(bin.item).unit, reason: reason.trim() })
+}

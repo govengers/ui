@@ -1,0 +1,173 @@
+// The commands over the wire: what each does, why it is refused, and that the way back leads to
+// exactly the state before it.
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+import { createClock } from '../../../fake/clock'
+import { createFakeEngine, type FakeEngine } from '../../../fake/engine'
+import type { Tables } from '../data/model'
+import { momentOf, provideSample, type SampleContext } from '../../sample'
+import { erp } from '.'
+import type { Done, Shown } from './calls'
+import type { Overview, ShortageDetail, ShortageRow, ShownOffers, ToOrder } from './reads'
+
+const now = '2027-01-12T08:10'
+let engine: FakeEngine<Tables, Shown>
+beforeEach(() => {
+  provideSample({ entry: { now } } as unknown as SampleContext)
+  engine = createFakeEngine(erp, { clock: createClock(() => momentOf(now)), latency: 0 })
+})
+afterAll(() => provideSample(undefined))
+
+async function ask(path: string, init?: RequestInit): Promise<{ status: number; body: any }> {
+  const answer = await engine.fetch(`/api/v1${path}`, init)
+  return { status: answer.status, body: answer.status === 204 ? undefined : await answer.json() }
+}
+const read = async <Data>(name: string, parameters: Record<string, string> = {}): Promise<Data> => (await ask(`/reads/${name}?${new URLSearchParams(parameters)}`)).body as Data
+async function call(name: string, body?: object, id?: string): Promise<{ status: number; body: Done & { undo: string; code?: string; fields?: Record<string, string> } }> {
+  return ask(`/calls/${name}${id === undefined ? '' : `?id=${id}`}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+}
+const day = (date: string): string => new Date(`2027-${date}T12:00`).toISOString()
+const state = (): Tables => structuredClone(engine.store.tables)
+
+const commands: [name: string, body: object | undefined, id: string | undefined, kinds: string[]][] = [
+  ['applyFixes', { item: 'AC-650', fixes: [{ key: 'transfer' }, { key: 'express' }, { key: 'later' }] }, undefined, ['fix.transfer', 'fix.express', 'fix.later']],
+  ['applyFixes', { item: 'AC-650', fixes: [{ key: 'second' }] }, undefined, ['fix.second']],
+  ['applyFixes', { item: 'CB-2', fixes: [{ key: 'order' }] }, undefined, ['fix.order']],
+  ['promiseNewDates', { orders: [{ id: 'SO-4121', promised: day('01-28') }, { id: 'SO-4125', promised: day('01-29') }] }, undefined, ['promised', 'promised']],
+  ['moveOperation', { op: 'assemble', day: day('01-27') }, 'MO-2216', ['moved']],
+  ['releaseProduction', undefined, 'MO-2209', ['released']],
+  ['startOperation', undefined, 'MO-2209', ['started']],
+  ['pauseOperation', { reason: 'blade' }, 'MO-2207', ['paused']],
+  ['reportPieces', { good: 3, scrap: 0 }, 'MO-2207', ['reported']],
+  ['reportPieces', { good: 2, scrap: 1, reason: 'cut wrong' }, 'MO-2207', ['reported']],
+  ['placePurchase', { supplier: 'quindel', lines: [{ item: 'CB-2', quantity: 24 }, { item: 'HS-4', quantity: 24 }, { item: 'LL-12', quantity: 10 }] }, undefined, ['ordered']],
+  ['approvePurchase', undefined, 'PO-3324', ['approved']],
+  ['returnPurchase', { reason: 'Two weeks is early enough.' }, 'PO-3325', ['returned']],
+  ['askEarlierDate', undefined, 'PO-3321', ['askedEarlier']],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], rest: 'close' }, 'PO-3318', ['booked']],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }], rest: 'later' }, 'PO-3318', ['booked', 'booked']],
+  ['releaseInspection', { bin: 'C-03-1' }, undefined, ['fix.release']],
+  ['moveStock', { from: 'E-01-1', to: 'A-03-3', quantity: 10 }, undefined, ['fix.transfer']],
+  ['moveStock', { from: 'A-03-2', to: 'A-03-1', quantity: 5 }, undefined, ['movedStock']],
+  ['correctStock', { bin: 'A-04-2', quantity: 30, reason: 'Counted twice' }, undefined, ['corrected']],
+  ['correctStock', { bin: 'A-04-2', quantity: 0, reason: 'Not there' }, undefined, ['corrected']],
+  ['saveSalesOrder', { customer: 'pellwitz', wanted: day('02-05'), lines: [{ item: 'PT-1800', quantity: 3 }] }, undefined, ['drafted']],
+  ['saveSalesOrder', { id: 'SO-4139', customer: 'kettwich', wanted: null, lines: [{ item: 'WB-1500', quantity: 10 }] }, undefined, ['changed']],
+  ['confirmSalesOrder', { choice: 'split' }, 'SO-4140', ['confirmed', 'planned', 'planned']],
+  ['shipSalesOrder', undefined, 'SO-4141', ['shipped']],
+  ['cancelSalesOrder', undefined, 'SO-4121', ['cancelled', 'forStock']],
+  ['cancelSalesOrder', undefined, 'SO-4140', []],
+]
+
+describe('every command', () => {
+  test.each(commands)('%s %j %s: undone, it leaves nothing behind, and redo does it again', async (name, body, id, kinds) => {
+    const before = state()
+    const answer = await call(name, body, id)
+    expect([answer.status, answer.body.fields]).toEqual([200, undefined])
+    expect(answer.body.done.map((each) => each.kind)).toEqual(kinds)
+    const after = state()
+    expect(after).not.toEqual(before)
+    const back = await call('undo', { undo: answer.body.undo })
+    expect(state()).toEqual(before)
+    await call('undo', { undo: back.body.undo })
+    expect(state()).toEqual(after)
+  })
+
+  test('a whole morning, taken back step by step, is the morning before it began', async () => {
+    const before = state()
+    const undo: string[] = []
+    // Each on top of the ones before it; what does not go any more is refused and changes nothing.
+    for (const [name, body, id] of commands) {
+      const answer = await call(name, body, id)
+      if (answer.status === 200) undo.push(answer.body.undo)
+    }
+    expect(undo.length).toBeGreaterThan(18)
+    for (const token of undo.reverse()) expect((await call('undo', { undo: token })).status).toBe(200)
+    expect(state()).toEqual(before)
+  })
+})
+
+test.each([
+  ['moveOperation', { op: 'assemble', day: day('01-22') }, 'MO-2215', { reason: 'before', order: 'MO-2215', op: 'assemble', before: 'coat', until: day('01-22'), day: day('01-25') }],
+  ['moveOperation', { op: 'pack', day: day('01-23') }, 'MO-2215', { reason: 'weekend' }],
+  ['moveOperation', { op: 'saw', day: day('01-14') }, 'MO-2207', { reason: 'started' }],
+  ['releaseProduction', undefined, 'MO-2212', { reason: 'tooSoon', day: day('01-18') }],
+  ['promiseNewDates', { orders: [{ id: 'SO-4121', promised: day('01-25') }] }, undefined, { reason: 'tooEarly', order: 'SO-4121', day: day('01-28') }],
+  ['placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 23 }] }, undefined, { reason: 'pack', quantity: '10', least: '20' }],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 95, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'noRoom', bin: 'A-05-1', quantity: '90' }],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-03-2', quantity: 5, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'otherItem', item: 'AC-650' }],
+  ['shipSalesOrder', undefined, 'SO-4116', { reason: 'notReady', day: day('01-13') }],
+  ['reportPieces', { good: 1, scrap: 1 }, 'MO-2207', { reason: 'reasonMissing' }],
+  ['reportPieces', { good: 4, scrap: 0 }, 'MO-2207', { reason: 'tooMany', quantity: '3' }],
+  ['applyFixes', { item: 'CS-125', fixes: [{ key: 'transfer' }] }, undefined, { reason: 'fixGone' }],
+  ['approvePurchase', undefined, 'PO-3307', { reason: 'decided' }],
+] as const)('%s is refused with its reason', async (name, body, id, fields) => {
+  const before = state()
+  const answer = await call(name, body, id)
+  expect(answer.status).toBe(409)
+  expect(answer.body.fields).toMatchObject(fields)
+  expect(state()).toEqual(before)
+})
+
+describe('what a change does to the others', () => {
+  test('the overview, the list and the detail agree, before the fix and after it', async () => {
+    expect(await read<Overview>('overview')).toMatchObject({ late: { orders: 5, total: 46_333 }, open: { orders: 13, total: 110_952 }, holdUps: 4, soon: 3, atGate: 2, toApprove: 3 })
+    const detail = await read<ShortageDetail>('shortage', { item: 'AC-650', fixes: 'transfer,express,later' })
+    expect(detail).toMatchObject({ whereabouts: { hall: 18, dockside: 10, inspection: 0, onOrder: 80 }, cheapest: ['transfer', 'express', 'later'], cause: { kind: 'moved', data: { supplierName: 'Vestrup Motion', from: day('01-14'), day: day('01-26') } } })
+    expect(detail.draft).toMatchObject({ cost: 186, short: 0, late: 0, lateTotal: 0, overload: [{ op: 'assemble', day: day('01-26'), hours: 26.8, capacity: 24 }, { op: 'pack', day: day('01-27'), hours: 9, capacity: 8 }] })
+    expect(detail.orders.map((order) => [order.id, order.late, order.then.late])).toEqual([['SO-4121', 7, 0], ['SO-4125', 5, 0], ['SO-4130', 2, 0], ['SO-4127', 2, 0]])
+    expect((await read<ShortageDetail>('shortage', { item: 'AC-650' })).orders.reduce((total, order) => total + order.total, 0)).toBe(40_353)
+
+    const { body } = await call('applyFixes', { item: 'AC-650', fixes: [{ key: 'transfer' }, { key: 'express' }, { key: 'later' }] })
+    expect(body.effect).toEqual({ onTime: ['SO-4121', 'SO-4125', 'SO-4127', 'SO-4130'], late: [], covered: ['AC-650'], short: [] })
+    expect(await read<Overview>('overview')).toMatchObject({ late: { orders: 1, total: 5980 }, holdUps: 3 })
+    expect((await read<ShortageRow[]>('shortages')).map((each) => each.item)).not.toContain('AC-650')
+    const { purchases, transfers, production } = engine.store.tables
+    expect(purchases.find((order) => order.id === 'PO-3307')).toMatchObject({ lines: [{ quantity: 30, due: 4 }, { quantity: 10, due: 10 }], charges: [{ amount: 186 }] })
+    expect(transfers.at(-1)).toMatchObject({ id: 'TR-0187', quantity: 10, due: 1 })
+    expect(production.find((order) => order.id === 'MO-2215')!.day).toMatchObject({ assemble: 10, pack: 11 })
+  })
+
+  test('castors booked in free the test tables, and the last late order is on time', async () => {
+    const { body } = await call('bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], rest: 'close' }, 'PO-3318')
+    expect(body.effect).toMatchObject({ onTime: ['SO-4124'], covered: ['CS-125'] })
+    expect(engine.context.shown('bins', 'A-05-1').quantity).toBe(90)
+    expect(await read<Overview>('overview')).toMatchObject({ atGate: 1 })
+  })
+
+  test('scrap takes its tube from the rack once more; the last pieces hand the order on', async () => {
+    await call('reportPieces', { good: 0, scrap: 2, reason: 'cut wrong' }, 'MO-2207')
+    expect(engine.context.shown('items', 'TU-6060').hall).toBe(307.6)
+    await call('reportPieces', { good: 3, scrap: 0 }, 'MO-2207')
+    expect(engine.context.shown('production', 'MO-2207')).toMatchObject({ op: 'weld', steps: [{ state: 'done', made: 8 }, { state: 'next' }, {}, { waitsFor: [{ item: 'AC-650' }] }, {}] })
+  })
+
+  test('the last step makes the order ready to ship', async () => {
+    expect(engine.context.shown('sales', 'SO-4116').state).toBe('inProduction')
+    await call('reportPieces', { good: 7, scrap: 0 }, 'MO-2202')
+    expect(engine.context.shown('sales', 'SO-4116')).toMatchObject({ state: 'ready', daysLate: 0 })
+    expect((await call('shipSalesOrder', undefined, 'SO-4116')).status).toBe(200)
+  })
+
+  test('an order called off gives its columns to the ones behind it', async () => {
+    const { body } = await call('cancelSalesOrder', undefined, 'SO-4121')
+    expect(body.effect.onTime).toEqual(['SO-4127'])
+    expect(engine.store.tables.production.find((order) => order.id === 'MO-2207')!.order).toBeUndefined()
+  })
+
+  test('thirty columns reach free delivery; above 5,000.00 an order waits for approval', async () => {
+    const [quindel, vestrup] = await read<ToOrder[]>('toOrder')
+    expect([quindel, vestrup]).toMatchObject([{ supplier: 'quindel', goods: 2582.8, freight: 0 }, { supplier: 'vestrup', goods: 2368, freight: 48 }])
+    await call('placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 30 }] })
+    await call('placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 50 }] })
+    expect(engine.context.rows('purchases').slice(-2)).toMatchObject([{ id: 'PO-3327', status: 'ordered', total: 3552 }, { id: 'PO-3328', status: 'approval', total: 5920 }])
+    expect(engine.context.shown('purchases', 'PO-3324').approveBy).toBe(day('01-19'))
+  })
+
+  test('the earliest date of a new order', async () => {
+    expect(await read<ShownOffers>('offers', { lines: 'WB-2000:6,PS-6:6', wanted: day('02-01') })).toMatchObject({
+      ship: day('02-04'), waitsFor: [{ part: 'AC-650', day: day('02-02') }, { part: 'CB-2', day: day('01-28') }, {}, {}, {}, {}, {}, {}],
+      offers: [{ choice: 'all' }, { choice: 'split', deliveries: [{ day: day('02-01'), pieces: 3 }, { day: day('02-04'), pieces: 3 }] }, { choice: 'wish' }],
+    })
+    expect(await read<ShownOffers | null>('offers')).toBeNull()
+  })
+})

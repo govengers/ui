@@ -1,0 +1,74 @@
+// The server of this sample: its tables, what a list may filter and sort by, its reads and its calls.
+// Views import `live` and `calls` from here, as they would from the generated api.ts of a project.
+import { ops, type Tables } from '../data/model'
+import { seedTables } from '../data/seed'
+import { worldOf } from '../../../fake/world'
+import { calls as commands, type Context, type Shown } from './calls'
+import { board, offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
+import { showBin, showHistory, showItem, showProduction, showPurchase, showSales } from './rows'
+
+const { read, define } = worldOf<Tables, Shown>()
+
+/** Somebody else works too: Dörte finishes a test table now and then. It is a push, so nothing of it moves. */
+function assembling(context: Context): void {
+  context.after(150_000, () => {
+    const order = context.tables.production.find((each) => each.id === 'MO-2203')
+    if (order?.running?.op !== 'assemble' || order.made.assemble >= order.quantity - 1) return
+    context.update('production', order.id, { made: { ...order.made, assemble: order.made.assemble + 1 } })
+    assembling(context)
+  })
+}
+
+export const erp = define({
+  name: 'erp',
+  user: { table: 'people', id: 'marit' },
+  keep: ['items', 'suppliers', 'customers', 'people'],
+  seed: ({ now }) => seedTables(now),
+  start: assembling,
+  tables: {
+    sales: {
+      fields: {
+        customer: 'string', customerName: { type: 'string', search: true }, contents: { type: 'string', search: true }, items: 'stringArray', state: { type: 'enum', enum: ['late', 'inProduction', 'planned', 'ready', 'draft', 'shipped', 'cancelled'] },
+        status: { type: 'enum', enum: ['draft', 'confirmed', 'shipped', 'cancelled'] }, promised: 'time', wanted: 'time', ships: 'time', daysLate: 'int', total: 'float', id: { type: 'string', search: true },
+      },
+      sort: ['promised'], facets: ['customerName', 'items', 'state'], show: showSales,
+    },
+    production: {
+      fields: {
+        id: { type: 'string', search: true }, item: 'string', name: { type: 'string', search: true }, order: { type: 'string', search: true }, customerName: { type: 'string', search: true }, quantity: 'int',
+        state: { type: 'enum', enum: ['running', 'paused', 'waits', 'released', 'planned', 'finished'] }, op: { type: 'enum', enum: ops }, starts: 'time', ships: 'time', promised: 'time', waitsFor: 'stringArray', hours: 'float',
+      },
+      sort: ['starts'], facets: ['state', 'item', 'op'], show: showProduction,
+    },
+    purchases: {
+      fields: {
+        id: { type: 'string', search: true }, supplier: 'string', supplierName: { type: 'string', search: true }, contents: { type: 'string', search: true }, items: 'stringArray',
+        status: { type: 'enum', enum: ['approval', 'ordered', 'arrived', 'received', 'returned'] }, overdue: 'int', due: 'time', approveBy: 'time', total: 'float',
+      },
+      sort: ['due'], facets: ['supplierName', 'status', 'items'], show: showPurchase,
+    },
+    items: {
+      fields: { id: { type: 'string', search: true }, name: { type: 'string', search: true }, unit: 'string', inStock: 'float', reserved: 'float', free: 'float', onOrder: 'float', inspection: 'float', lastsUntil: 'time', value: 'float', made: 'bool' },
+      sort: ['name'], show: showItem,
+    },
+    bins: { fields: { id: { type: 'string', search: true }, warehouse: { type: 'enum', enum: ['hall2', 'dockside'] }, item: { type: 'string', search: true }, name: { type: 'string', search: true }, lot: { type: 'string', search: true }, quantity: 'float', state: { type: 'enum', enum: ['free', 'inspection'] }, since: 'time' }, sort: ['id'], show: showBin },
+    suppliers: { fields: { name: { type: 'string', search: true }, city: 'string' }, sort: ['name'] },
+    customers: { fields: { name: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: 'string' }, sort: ['name'] },
+    /** Who did what: filter with `{ field: 'records', op: 'has', value: 'SO-4121' }`. */
+    history: { fields: { at: 'time', by: 'string', kind: 'string', records: 'stringArray' }, sort: ['-at'], show: showHistory },
+    notices: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'] },
+  },
+  reads: {
+    overview: read((context) => overview(context)),
+    shortages: read((context) => shortageRows(context)),
+    shortage: read((context, parameters: { item: string; fixes?: string }) => shortageDetail(context, parameters)),
+    toOrder: read((context) => toOrder(context)),
+    offers: read((context, parameters: { lines?: string; wanted?: string }) => offers(context, parameters)),
+    board: read((context) => board(context)),
+    noticeCount: read((context) => ({ unread: context.tables.notices.filter((notice) => notice.readAt === null).length })),
+    me: read((context) => context.get('people', context.user)),
+  },
+  calls: commands,
+})
+
+export const { live, calls } = erp

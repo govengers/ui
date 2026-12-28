@@ -1,0 +1,105 @@
+// The commands as calls: dates in, dates out, the command's changes written into the tables. Every
+// answer names what was done (for the message about it) and what that did to the promises; the undo
+// token comes from the engine, which notes each row that a call touches.
+import { customers, items, suppliers } from '../data/catalogue'
+import { ops, type Entry, type Tables } from '../data/model'
+import * as buying from '../commands/buying'
+import * as floor from '../commands/floor'
+import * as planning from '../commands/planning'
+import * as selling from '../commands/selling'
+import * as store from '../commands/store'
+import type { Draft } from '../rules/changes'
+import { plan } from '../rules/plan'
+import { Refused } from '../rules/refused'
+import { effectOf, type Effect } from '../rules/shortages'
+import type { FixKind } from '../rules/fixes'
+import { Refusal } from '../../../fake/query'
+import { amount, count, flag, listOf, nonEmpty, nullable, oneOf, optional, text, time } from '../../../fake/rules'
+import { worldOf, type Context as ContextOf } from '../../../fake/world'
+import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type ProductionRow, type PurchaseRow, type SalesRow } from './rows'
+
+export interface Shown { sales: SalesRow; production: ProductionRow; purchases: PurchaseRow; items: ItemRow; bins: BinRow; history: HistoryRow }
+export type Context = ContextOf<Tables, Shown>
+const { call } = worldOf<Tables, Shown>()
+
+export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: Effect }
+
+/** Runs a command against the tables and writes what it answers; a refusal says its reason and the facts of it. */
+function carryOut(context: Context, command: () => Draft): Done {
+  try {
+    const before = plan(context.tables)
+    const { changes } = command()
+    const done: Done['done'] = []
+    for (const change of changes) {
+      if (change.table === 'history' && 'insert' in change) {
+        const entry = { ...change.insert, id: context.id(), at: context.now(), by: context.user }
+        context.insert('history', entry)
+        done.push({ kind: entry.kind, data: spoken(entry.data, visitCalendar()) })
+      } else if ('insert' in change) context.insert(change.table, change.insert as never)
+      else if ('remove' in change) context.remove(change.table, change.remove)
+      else context.update(change.table, change.id, change.set as never)
+    }
+    return { done, effect: effectOf(before, plan(context.tables)) }
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error
+    throw new Refusal('conflict', { reason: error.reason, ...Object.fromEntries(Object.entries(spoken(error.data, visitCalendar())).map(([key, value]) => [key, String(value)])) })
+  }
+}
+const day = (date: string): number => visitCalendar().dayOf(date)
+const itemRule = oneOf(items.map((item) => item.id))
+type Id = { id: string }
+
+export const calls = {
+  applyFixes: call({
+    body: { item: itemRule, fixes: listOf({ key: oneOf(['release', 'transfer', 'express', 'second', 'later', 'order'] satisfies FixKind[]) }) },
+    run: (context, _, { item, fixes }) => carryOut(context, () => planning.applyFixes(context.tables, { item, fixes: fixes.map((fix) => fix.key) })),
+  }),
+  promiseNewDates: call({
+    body: { orders: listOf({ id: nonEmpty, promised: time }) },
+    run: (context, _, { orders }) => carryOut(context, () => planning.promiseNewDates(context.tables, { orders: orders.map(({ id, promised }) => ({ id, day: day(promised) })) })),
+  }),
+  moveOperation: call({
+    body: { op: oneOf(ops), day: time },
+    run: (context, { id }: Id, body) => carryOut(context, () => planning.moveOperation(context.tables, { id, op: body.op, day: day(body.day) })),
+  }),
+  releaseProduction: call({ run: (context, { id }: Id) => carryOut(context, () => planning.releaseProduction(context.tables, { id })) }),
+
+  startOperation: call({ run: (context, { id }: Id) => carryOut(context, () => floor.startOperation(context.tables, { id }, context.now())) }),
+  pauseOperation: call({ body: { reason: optional(text) }, run: (context, { id }: Id, { reason = '' }) => carryOut(context, () => floor.pauseOperation(context.tables, { id, reason }, context.now())) }),
+  reportPieces: call({
+    body: { good: amount, scrap: amount, reason: optional(text) },
+    run: (context, { id }: Id, { good, scrap, reason = '' }) => carryOut(context, () => floor.reportPieces(context.tables, { id, good, scrap, reason }, context.now())),
+  }),
+
+  placePurchase: call({
+    body: { supplier: oneOf(suppliers.map((supplier) => supplier.id)), lines: listOf({ item: itemRule, quantity: amount }) },
+    run: (context, _, { supplier, lines }) => carryOut(context, () => buying.placePurchase(context.tables, { supplier, lines, by: context.user })),
+  }),
+  approvePurchase: call({ run: (context, { id }: Id) => carryOut(context, () => buying.approvePurchase(context.tables, { id })) }),
+  returnPurchase: call({ body: { reason: text }, run: (context, { id }: Id, { reason }) => carryOut(context, () => buying.returnPurchase(context.tables, { id, reason })) }),
+  askEarlierDate: call({ run: (context, { id }: Id) => carryOut(context, () => buying.askEarlierDate(context.tables, { id })) }),
+
+  bookReceipt: call({
+    body: { counted: listOf({ item: itemRule, bin: nonEmpty, quantity: amount, damaged: flag }), rest: oneOf(['later', 'close']) },
+    run: (context, { id }: Id, { counted, rest }) => carryOut(context, () => store.bookReceipt(context.tables, { id, counted, rest })),
+  }),
+  releaseInspection: call({ body: { bin: nonEmpty }, run: (context, _, { bin }) => carryOut(context, () => store.releaseInspection(context.tables, { bin })) }),
+  moveStock: call({ body: { from: nonEmpty, to: nonEmpty, quantity: amount }, run: (context, _, body) => carryOut(context, () => store.moveStock(context.tables, body)) }),
+  correctStock: call({ body: { bin: nonEmpty, quantity: amount, reason: text }, run: (context, _, body) => carryOut(context, () => store.correctStock(context.tables, body)) }),
+
+  /** A new draft without an `id`; its number is in `done`. */
+  saveSalesOrder: call({
+    body: { id: optional(nonEmpty), customer: oneOf(customers.map((customer) => customer.id)), wanted: nullable(time), lines: listOf({ item: itemRule, quantity: count }) },
+    run: (context, _, { id, customer, wanted, lines }) => carryOut(context, () => selling.saveSalesOrder(context.tables, { id, customer, wanted: wanted === null ? null : day(wanted), lines, by: context.user })),
+  }),
+  confirmSalesOrder: call({ body: { choice: oneOf(['all', 'split', 'wish']) }, run: (context, { id }: Id, { choice }) => carryOut(context, () => selling.confirmSalesOrder(context.tables, { id, choice })) }),
+  shipSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.shipSalesOrder(context.tables, { id })) }),
+  cancelSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.cancelSalesOrder(context.tables, { id })) }),
+
+  markNoticeRead: call({ upserts: 'notices', run: (context, { id }: Id) => context.update('notices', id, { readAt: context.get('notices', id).readAt ?? context.now() }) ?? context.get('notices', id) }),
+  markAllNoticesRead: call({
+    run(context) {
+      for (const { id } of context.tables.notices.filter((notice) => notice.readAt === null)) context.update('notices', id, { readAt: context.now() })
+    },
+  }),
+}
