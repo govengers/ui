@@ -363,6 +363,22 @@ test('it stands above the buttons that rest at the end of a form, not above a ba
   expect(rest()).toBe('44px')
 })
 
+test('buttons that come under it while it stands there, with another page, are not covered', async () => {
+  const box = (top: number) => ({ left: 16, right: 374, top, bottom: top + 64, width: 358, height: 64 }) as DOMRect
+  const rest = () => parseFloat(host().style.getPropertyValue('--ui-toast-rest'))
+  await said({ message: 'A', variant: 'danger' })
+  host().getBoundingClientRect = () => box(680 - rest())
+  const bar = document.createElement('div')
+  bar.className = 'ui-action-bar'
+  bar.getBoundingClientRect = () => box(700)
+  view.root.append(bar)
+  await pass(50)
+  expect(rest()).toBe(44)
+  bar.dataset['state'] = 'saved'
+  await pass(50)
+  expect(rest()).toBe(0)
+})
+
 test('a dialog that is taken off the page takes no toast with it', async () => {
   const there = ref(true)
   mount(() => (there.value ? h(Dialog, { modelValue: true, title: 'Invoice' }) : null))

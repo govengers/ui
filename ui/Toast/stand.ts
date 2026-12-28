@@ -48,6 +48,8 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
     if (up) box.hidePopover?.()
     up = shown.value.length > 0
     if (up) box.showPopover?.()
+    page.disconnect()
+    if (up) page.observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-state', 'data-over'] })
   }
 
   function go(to: Spot): void {
@@ -69,9 +71,10 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
   }
 
   /**
-   * The Buttons at the end of a form, where they rest in the page, and those at the foot of a pane. An ActionBar that floats is known to
-   * the styles; where this one stands changes with every scroll, so it is measured when a toast comes
-   * and when the page has come to rest.
+   * The Buttons at the end of a form, where they rest in the page, and those at the foot of a pane. An
+   * ActionBar that floats is known to the styles; where this one stands changes with every scroll, so it
+   * is measured when a toast comes, when the page has come to rest, and when another page or other
+   * Buttons came under the toast.
    */
   function makeWay(): void {
     const box = host.value
@@ -88,6 +91,12 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
     }
     box.style.setProperty('--ui-toast-rest', `${rest}px`)
   }
+  let frame = 0
+  const page = new MutationObserver(() => {
+    cancelAnimationFrame(frame)
+    // On its way it is not yet where it will stand; it asks again when it has arrived.
+    frame = requestAnimationFrame(() => { if (!host.value?.getAnimations?.().length) makeWay() })
+  })
   /** Its own way there has ended. */
   const onArrived = (event: TransitionEvent): void => { if (event.target === host.value && event.propertyName === 'translate') makeWay() }
 
@@ -115,6 +124,8 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
   onBeforeUnmount(() => {
     document.removeEventListener('scrollend', makeWay, true)
     sizes.disconnect()
+    page.disconnect()
+    cancelAnimationFrame(frame)
     offKeyboard()
   })
   return { modal, spot, moved, lower: () => { if (up && shown.value.length === 0) raise() } }
