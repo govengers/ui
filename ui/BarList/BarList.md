@@ -35,7 +35,7 @@ line, in a narrow one the bar goes under it. Bar and amount stand on the first l
 | this card | always | the contract |
 | `BarList.vue`, `BarList.css` | to use it: skim; to change it: read | the behaviour and the two forms of a row |
 | `ui/ShareBar/shares.ts` | when changing it | how shares are rounded |
-| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-chart-quiet` |
+| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-chart-quiet`, `--ui-font-figures` |
 
 Do not load:
 
