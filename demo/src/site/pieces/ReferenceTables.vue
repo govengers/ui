@@ -53,8 +53,8 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
       <table class="site-words">
         <thead><tr><th scope="col">Event</th><th scope="col">Carries</th><th scope="col">When</th></tr></thead>
         <tbody>
-          <tr v-for="event in piece.events" :key="event.name">
-            <th scope="row"><code>{{ event.name }}</code></th>
+          <tr v-for="event in piece.events" :key="`${event.of}:${event.name}`">
+            <th scope="row"><code>{{ event.name }}</code><small v-if="event.of" class="of">{{ event.of }}</small></th>
             <td class="type"><code v-if="event.payload && event.payload !== 'none'">{{ event.payload }}</code></td>
             <td class="words" v-html="event.when" />
           </tr>
@@ -72,8 +72,8 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
       <table class="site-words">
         <thead><tr><th scope="col">Slot</th><th v-if="gives" scope="col">Gives</th><th scope="col">What goes in</th></tr></thead>
         <tbody>
-          <tr v-for="slot in piece.slots" :key="slot.name">
-            <th scope="row"><code>{{ slot.name }}</code></th>
+          <tr v-for="slot in piece.slots" :key="`${slot.of}:${slot.name}`">
+            <th scope="row"><code>{{ slot.name }}</code><small v-if="slot.of" class="of">{{ slot.of }}</small></th>
             <td v-if="gives" class="type"><code v-if="handed(slot.scope)">{{ slot.scope }}</code></td>
             <td class="words" v-html="slot.content" />
           </tr>
@@ -112,6 +112,7 @@ table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
 thead th { padding-block: 0 var(--ui-space-2); border-color: var(--ui-border-strong); color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
 tbody th { font-weight: var(--ui-weight-semibold); white-space: nowrap; }
 tbody th code { font-weight: inherit; }
+.of { display: block; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .type { min-width: 7rem; max-width: 15rem; }
 .type code { display: inline-block; max-width: 100%; color: var(--ui-ink-2); }
 .or { margin-inline: 0.4em; color: var(--ui-border-strong); }

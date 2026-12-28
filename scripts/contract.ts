@@ -7,7 +7,7 @@ import { basename, dirname, join, posix, relative } from 'node:path'
 import { messages } from '../ui/messages'
 import type { Card } from './cards'
 import { picture, readExamples, type Example } from './examples'
-import { bullets, links, plain, sections, table } from './markdown'
+import { bullets, links, plain, sections, table, tables } from './markdown'
 
 export interface Prop {
   name: string
@@ -24,8 +24,9 @@ export interface Prop {
   default?: string
   meaning: string
 }
-export interface Event { name: string; payload: string; when: string }
-export interface Slot { name: string; scope: string; content: string }
+/** `of`: as with a prop. */
+export interface Event { name: string; of?: string; payload: string; when: string }
+export interface Slot { name: string; of?: string; scope: string; content: string }
 export interface Key { keys: string; does: string }
 /** One line of "Use something else when", with the pieces it links. */
 export interface Alternative { text: string; pieces: string[] }
@@ -76,8 +77,8 @@ export function readContract(root: string, card: Card, cards: readonly Card[]): 
     when: bullets(parts.get('When to use it')),
     instead: bullets(parts.get('Use something else when')).map(line => ({ text: line, pieces: links(line).flatMap(({ to }) => names.get(posix.join(posix.dirname(card.path), to)) ?? []) })),
     props: propsOf(parts),
-    events: eventsOf(parts.get('Events')),
-    slots: slotsOf(parts.get('Slots')),
+    events: eventsOf(parts, files),
+    slots: slotsOf(parts, files),
     keys: keysOf(parts),
     gotchas: bullets(parts.get('Gotchas')),
     usual: (parts.get('Load') ?? '').replace(/^[\s\S]*\n\|[^\n]*(?:\n|$)/, '').trim(),
@@ -132,7 +133,7 @@ export function besides({ order }: Contract, code: string, contracts: readonly C
 /** What a file imports, statically or on demand, styles included. A field called "from" in a template is no import. */
 export function importsOf(code: string): string[] {
   // A space or a bracket stands before the name: `['import', 'report']` and `v-if="from" class="..."` import nothing.
-  return [...code.matchAll(/(?:(?<=[\s}])from\s+|\bimport(?:\s+|\s*\(\s*))['"]([^'"\n]+)['"]|<(?:style|script)[^>]*\bsrc="([^"]+)"|@import\s+(?:url\()?['"]([^'"]+)['"]/g)].map(([, script, block, style]) => (script ?? block ?? style)!)
+  return [...code.matchAll(/(?:(?<=[\s}])from\s+|\bimport(?:\s+|\s*\(\s*))['"]([^'"\n]+)['"]|<(?:style|script)[^>]*\bsrc=["']([^"']+)["']|@import\s+(?:url\()?['"]([^'"]+)['"]/g)].map(([, script, block, style]) => (script ?? block ?? style)!)
 }
 
 function propsOf(parts: ReadonlyMap<string, string>): Prop[] {
@@ -172,17 +173,24 @@ function namesIn(cell: string): string[] {
   return quoted.length > 0 ? quoted : [cell]
 }
 
-function eventsOf(text = ''): Event[] {
-  const rows = table(text)
-  if (rows.length > 0) return rows.flatMap(row => namesIn(row['Event'] ?? '').map(name => ({ name, payload: plain(row['Payload']), when: row['When'] ?? '' })))
+/** The rows of the tables headed `head`: of the section named after them, and of the sections named after another component of the folder. */
+function rowsOf(parts: ReadonlyMap<string, string>, files: readonly string[], head: 'Event' | 'Slot'): { row: Record<string, string>; name: string; of?: string }[] {
+  return [...parts].filter(([title]) => title === `${head}s` || files.some(file => file.endsWith(`/${title}.vue`)))
+    .flatMap(([title, text]) => tables(text).filter(rows => rows[0] && head in rows[0]).flat().flatMap(row => namesIn(row[head]!).map(name => ({ row, name, ...(title === `${head}s` ? {} : { of: title }) }))))
+}
+
+function eventsOf(parts: ReadonlyMap<string, string>, files: readonly string[]): Event[] {
+  const rows = rowsOf(parts, files, 'Event')
+  if (rows.length > 0) return rows.map(({ row, ...event }) => ({ ...event, payload: plain(row['Payload']), when: row['When'] ?? '' }))
+  const text = parts.get('Events') ?? ''
   // A short card says it in a sentence: `update:modelValue` with a `string`.
   if (text === '' || /^None\b/.test(text)) return []
   const name = /^`([\w:-]+)`\s*(?:with (?:an? )?)?([\s\S]*)$/.exec(text)
   return name ? [{ name: name[1]!, payload: '', when: name[2]!.replace(/\s+/g, ' ').replace(/^\.$/, '') }] : []
 }
 
-function slotsOf(text = ''): Slot[] {
-  return table(text).flatMap(row => namesIn(row['Slot'] ?? '').map(name => ({ name, scope: plain(row['Props'] ?? row['Scope']), content: row['Content'] ?? '' })))
+function slotsOf(parts: ReadonlyMap<string, string>, files: readonly string[]): Slot[] {
+  return rowsOf(parts, files, 'Slot').map(({ row, ...slot }) => ({ ...slot, scope: plain(row['Props'] ?? row['Scope']), content: row['Content'] ?? '' }))
 }
 
 /** The table of `## Keys`; a second column of its own (list open, list closed) goes into the sentence. */

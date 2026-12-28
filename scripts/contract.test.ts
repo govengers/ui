@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
+import { Glob } from 'bun'
 import { describe, expect, test } from 'bun:test'
 import typescript from 'typescript'
 import { babelParse, compileScript, parse, registerTS } from 'vue/compiler-sfc'
+import { messages } from '../ui/messages'
 import { readCards, type Card } from './cards'
 import { filesOf, foundation, importsOf, readContract, type Contract } from './contract'
 import { forProject, readExamples, source } from './examples'
@@ -255,10 +257,10 @@ describe('card and code', () => {
   const owners = new Map(pieces.flatMap(card => filesOf(root, card).map(file => [file, card.name] as const)))
 
   /** What the .vue file itself declares: props, events and slots by name, read from the options the compiler makes of it. */
-  function declared({ component: path }: Pick<Card, 'component'>): { props: string[]; models: string[]; events: string[]; slots: string[] } {
+  function declared({ component: path }: Pick<Card, 'component'>): { props: string[]; models: string[]; events: string[]; slots: string[]; usual: Map<string, string> } {
     const { descriptor } = parse(read(path!), { filename: join(root, path!) })
     const slots = [...(descriptor.template?.content ?? '').matchAll(/<slot\b([^>]*)>/g)].flatMap(([, attributes]) => (/\s:name=|\sv-bind:name=/.test(attributes!) ? [] : [/\sname="([^"]+)"/.exec(attributes!)?.[1] ?? 'default']))
-    if (!descriptor.scriptSetup) return { props: [], models: [], events: [], slots }
+    if (!descriptor.scriptSetup) return { props: [], models: [], events: [], slots, usual: new Map() }
     const { program } = babelParse(compileScript(descriptor, { id: 'x', fs: files }).content, { sourceType: 'module', plugins: ['typescript'] })
     const options = JSON.parse(JSON.stringify(program.body.find(({ type }) => type === 'ExportDefaultDeclaration'))) as Syntax
     const component = options.declaration!.arguments?.[0] ?? options.declaration!
@@ -267,22 +269,35 @@ describe('card and code', () => {
       return (value?.type === 'CallExpression' ? value.arguments! : value ? [value] : []).flatMap(part => part.elements?.map(({ value }) => String(value)) ?? part.properties?.map(({ key }) => key!.name ?? String(key!.value)) ?? [])
     }
     const all = names('props')
+    // The defaults that are a plain word, number or yes and no: `{ type: String, default: 'md' }`.
+    const given = component.properties!.find(({ key }) => key?.name === 'props')?.value
+    const usual = new Map((given?.type === 'CallExpression' ? given.arguments! : given ? [given] : []).flatMap(part => part.properties ?? []).flatMap(({ key, value }) => {
+      const said = value?.properties?.find(each => each.key?.name === 'default')?.value
+      return said && /^(String|Numeric|Boolean)Literal$/.test(said.type) ? [[key!.name ?? String(key!.value), String(said.value)] as const] : []
+    }))
     const modifiers = (model: string): string => (model === 'modelValue' ? 'modelModifiers' : `${model}Modifiers`)
     const models = all.filter(name => all.includes(modifiers(name)))
     const props = all.filter(name => !models.some(model => name === model || name === modifiers(model)))
     // A listener declared as a prop is an event to its user.
     const listeners = props.filter(name => /^on[A-Z]/.test(name)).map(name => name.slice(2).replace(/[A-Z]/g, (letter, index: number) => `${index > 0 ? '-' : ''}${letter.toLowerCase()}`))
-    return { props: props.filter(name => !/^on[A-Z]/.test(name)), models, events: [...names('emits').filter(name => !models.some(model => name === `update:${model}`)), ...listeners], slots }
+    return { props: props.filter(name => !/^on[A-Z]/.test(name)), models, events: [...names('emits').filter(name => !models.some(model => name === `update:${model}`)), ...listeners], slots, usual }
   }
 
-  test('the card names every prop, event and slot of the code, and none that is gone', () => {
-    const problems = contracts.filter(({ component }) => component).flatMap(card => {
-      const code = declared(card)
-      const props = card.props.filter(({ of }) => of === undefined || of === card.name)
-      const events = card.events.map(({ name }) => name)
-      const slots = card.slots.map(({ name }) => name).filter(name => !name.includes('<'))
-      const lacks = (part: string, wanted: string[], said: string[]): string[] => [...new Set(wanted)].filter(name => !said.includes(name)).map(name => `${card.path}: ${part} lack ${name}, which the code has`)
-      const extra = (part: string, said: string[], real: string[]): string[] => said.filter(name => !real.includes(name)).map(name => `${card.path}: ${part} name ${name}, which the code does not have`)
+  /** The components a card has tables for: the one it is named after, and the others of its folder. */
+  const described = contracts.flatMap(card => [...new Set([...card.component ? [card.name] : [], ...[...card.props, ...card.events, ...card.slots].flatMap(({ of }) => of ?? [])])]
+    .map(name => ({ card, name, component: name === card.name ? card.component : card.files.find(file => file.endsWith(`/${name}.vue`)) })))
+
+  test('the card names every prop, event and slot of each of its components, and none that is gone', () => {
+    expect(described.map(({ name }) => name)).toEqual(expect.arrayContaining(['Button', 'MarkdownView', 'MarkdownEditor', 'OptionPanel']))
+    const problems = described.flatMap(({ card, name: owner, component }) => {
+      if (!component) return [`${card.path}: ${owner} is no component of it`]
+      const code = declared({ component })
+      const own = <Said extends { of?: string }>(said: readonly Said[]): Said[] => said.filter(({ of = card.name }) => of === owner)
+      const props = own(card.props)
+      const events = own(card.events).map(({ name }) => name)
+      const slots = own(card.slots).map(({ name }) => name).filter(name => !name.includes('<'))
+      const lacks = (part: string, wanted: string[], said: string[]): string[] => [...new Set(wanted)].filter(name => !said.includes(name)).map(name => `${card.path}: ${part} of ${owner} lack ${name}, which the code has`)
+      const extra = (part: string, said: string[], real: string[]): string[] => said.filter(name => !real.includes(name)).map(name => `${card.path}: ${part} of ${owner} name ${name}, which the code does not have`)
       return [
         ...lacks('props', code.props, props.map(({ name }) => name)),
         // A v-model stands among the props or as its event.
@@ -292,22 +307,24 @@ describe('card and code', () => {
         ...extra('events', events, [...code.events, ...code.models.map(name => `update:${name}`)]),
         ...lacks('slots', code.slots, slots),
         ...extra('slots', slots, code.slots),
+        ...props.flatMap(({ name, default: said, required }) => {
+          const real = code.usual.get(name)
+          if (real === undefined) return []
+          if (required) return [`${card.path}: ${name} of ${owner} is required on the card and has the default ${real}`]
+          // "`6`, `sm` 2", or two props in one row: it is among what stands there.
+          return said === undefined || [said, ...said.split(/[,;:]? /)].some(part => part.replace(/['"`]/g, '') === real) ? [] : [`${card.path}: ${name} of ${owner} is ${real} in the code and ${said} on the card`]
+        }),
       ]
     })
     expect(problems).toEqual([])
   })
 
-  test('a card of several components names the props of each', () => {
-    const several = contracts.filter(({ component, props }) => !component && props.length > 0)
-    expect(several.map(({ name }) => name)).toContain('Markdown')
-    const problems = several.flatMap(({ path, files, props }) => [...new Set(props.flatMap(({ of }) => of ?? []))].flatMap(of => {
-      const component = files.find(file => file.endsWith(`/${of}.vue`))
-      if (!component) return [`${path}: ${of} is no component of it`]
-      const code = declared({ component })
-      const [real, said] = [[...code.props, ...code.models], props.filter(prop => prop.of === of).map(({ name }) => name)]
-      return [...real.filter(name => !said.includes(name)).map(name => `${path}: ${of} lacks ${name}`), ...said.filter(name => !real.includes(name)).map(name => `${path}: ${of} has no ${name}`)]
-    }))
-    expect(problems).toEqual([])
+  test('every text the code asks for is one there is, in the pieces, the pages, the templates and the demo', () => {
+    const known = new Set(Object.keys(messages.en.ui))
+    const asked = ['ui', 'pages', 'templates', 'demo/src'].flatMap(folder => [...new Glob('**/*.{vue,ts}').scanSync(join(root, folder))].filter(file => !/\.test\.ts$/.test(file)).flatMap(file =>
+      [...read(join(folder, file)).matchAll(/(?:\bt\(\s*|\bkeypath=")['"`]?ui\.(\w+)['"`]/g)].map(([, key]) => ({ file: join(folder, file), key: key! }))))
+    expect(asked.length).toBeGreaterThan(500)
+    expect(asked.filter(({ key }) => !known.has(key))).toEqual([])
   })
 
   test('uses names every piece whose files the code imports, so a copy is complete', () => {
@@ -325,6 +342,7 @@ describe('card and code', () => {
     const { dependencies } = JSON.parse(read('package.json')) as { dependencies: Record<string, string> }
     expect(contracts.flatMap(({ name, packages }) => packages.filter(each => !(each in dependencies)).map(each => `${name}: "${each}"`))).toEqual([])
     expect(importsOf(`import a from 'a'\nimport 'b'\nconst c = import('c')\nconst d = ['import', 'd']\nconst e = { import: 'e' }`)).toEqual(['a', 'b', 'c'])
+    expect(importsOf(`<style scoped src='../A/a.css'></style><script src="./b.ts"></script>`)).toEqual(['../A/a.css', './b.ts'])
   })
 
   test('the order holds every used piece before the piece that uses it', () => {

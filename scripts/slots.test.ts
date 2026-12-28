@@ -1,10 +1,12 @@
 // Every `<template #name>` in a piece, a page or the demo has a slot of that name to go to. Vue drops one
 // that has none without a word, and vue-tsc says nothing: a Dialog whose slot was renamed asked a question and
 // offered no answer.
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parse } from 'vue/compiler-sfc'
+import { readCards } from './cards'
+import { readContract } from './contract'
 
 const root = join(import.meta.dir, '..')
 
@@ -19,9 +21,13 @@ const each = (node: Node, visit: (node: Node) => void): void => {
   for (const child of node.children ?? []) each(child, visit)
 }
 
-const known = new Map<string, Set<string> | undefined>()
-/** The names a component offers; undefined where it works them out (`<slot :name>`, slots handed on). */
-function slotsOf(file: string): Set<string> | undefined {
+const cards = readCards(root)
+/** What the card says of a component that works its slots out: fixed names, and `cell-<key>` for those made from a key. */
+const described = new Map(cards.filter(({ tier, component }) => tier !== 'pattern' && component).map(card => [join(root, card.component!), () => readContract(root, card, cards).slots.filter(({ of }) => of === undefined).map(({ name }) => name)]))
+
+const known = new Map<string, readonly string[] | undefined>()
+/** The names a component offers. One that works them out (`<slot :name>`, slots handed on) is asked by its card; undefined where it has none. */
+function slotsOf(file: string): readonly string[] | undefined {
   if (known.has(file)) return known.get(file)
   const { ast, code } = read(file)
   let open = /\bh\(|\$slots\[|slots\[/.test(code)
@@ -31,9 +37,18 @@ function slotsOf(file: string): Set<string> | undefined {
     if (props.some(({ type, name, arg }) => type === 7 && name === 'bind' && arg?.content === 'name')) open = true
     names.add(props.find(({ type, name }) => type === 6 && name === 'name')?.value?.content ?? 'default')
   })
-  known.set(file, open ? undefined : names)
+  known.set(file, open ? described.get(file)?.() : [...names])
   return known.get(file)
 }
+/** Whether `name` is one of them, `cell-total` as `cell-<key>`. */
+const has = (slots: readonly string[], name: string): boolean => slots.some(slot => slot === name || (slot.includes('<') && new RegExp(`^${slot.replace(/<[^>]*>/g, '.+')}$`).test(name)))
+
+describe('a component that works some of its slots out', () => {
+  const table = slotsOf(join(root, 'ui/Table/Table.vue'))!
+  test('still has the names its card gives, those made from a key, and no other', () => {
+    expect(['toolbar', 'cell-total', 'toolabr', 'cell'].map(name => has(table, name))).toEqual([true, true, false, false])
+  })
+})
 
 test('what is put into a slot has one', () => {
   const lost: string[] = []
@@ -49,7 +64,7 @@ test('what is put into a slot has one', () => {
       if (!slots) return
       for (const { arg, loc } of [...props, ...children.filter(child => child.tag === 'template').flatMap(child => child.props ?? [])].filter(prop => prop.type === 7 && prop.name === 'slot')) {
         if (arg && !arg.isStatic) continue
-        if (!slots.has(arg?.content ?? 'default')) lost.push(`${folder}/${name}:${loc.start.line} <${tag}> has no slot "${arg?.content ?? 'default'}"; it has ${[...slots].join(', ')}`)
+        if (!has(slots, arg?.content ?? 'default')) lost.push(`${folder}/${name}:${loc.start.line} <${tag}> has no slot "${arg?.content ?? 'default'}"; it has ${[...slots].join(', ')}`)
       }
     })
   }

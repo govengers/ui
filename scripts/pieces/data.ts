@@ -60,10 +60,10 @@ export interface Piece extends Entry {
   when: Html[]
   instead: { reason: Html; pieces: string[] }[]
   props: PageProp[]
-  events: { name: string; payload: string; when: Html }[]
+  events: { name: string; of?: string; payload: string; when: Html }[]
   /** What the card says about events where it has no table of them. */
   noEvents?: Html
-  slots: { name: string; scope: string; content: Html }[]
+  slots: { name: string; of?: string; scope: string; content: Html }[]
   keys: { keys: Html; does: Html }[]
   /** What the card says around the table of a section: the shape of a type, an example, what the component exposes. */
   notes: Record<'props' | 'events' | 'slots' | 'keys', { before: Html; after: Html } | undefined>

@@ -54,6 +54,13 @@ export function table(text: string | undefined): Record<string, string>[] {
   return rows.map(row => Object.fromEntries((head ?? []).map((title, index) => [title, row[index] ?? ''])))
 }
 
+/** Every table of a text. */
+export function tables(text: string | undefined): Record<string, string>[][] {
+  const lines = (text ?? '').split('\n')
+  const place = firstTable(lines)
+  return place ? [table(text), ...tables(lines.slice(place[1]).join('\n'))] : []
+}
+
 /** What stands before and behind the first table of a text: what its rows leave open. */
 export function around(text: string | undefined): { before: string; after: string } {
   const lines = (text ?? '').split('\n')

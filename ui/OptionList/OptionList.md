@@ -128,6 +128,10 @@ It exposes `focus()`, `select()` and `status`, the sentence for a `role="status"
 | `opened` | none | it stands, the focus may go in |
 | `gone` | none | it is off the screen: call `list.gone()` |
 
+| Slot | Content |
+|------|---------|
+| default | the `OptionList`, or what else is picked from |
+
 `OptionFace` draws what stands before the words, in a row and in a closed field alike.
 
 | Prop | Type | Default | Notes |
