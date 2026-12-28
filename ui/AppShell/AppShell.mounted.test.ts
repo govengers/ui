@@ -196,6 +196,7 @@ test('the keyboard keeps its place when the size changes: the same entry, else t
 
 test('a banner that stays is measured for the page, and only a shell that is the page tells <html>', async () => {
   const banners = () => h('div', { 'data-stays': '' }, 'Acting as Bo Li')
+  const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return 40 } })
   try {
     view = mount(AppShell as Component, () => ({ title: 'Harlow Freight' }), { banners })
@@ -210,7 +211,7 @@ test('a banner that stays is measured for the page, and only a shell that is the
     expect(shellOf(view.root).dataset['whole']).toBeUndefined()
     expect(document.documentElement.style.getPropertyValue('--ui-shell-banner')).toBe('')
   } finally {
-    delete (HTMLElement.prototype as unknown as Record<string, unknown>)['offsetHeight']
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height)
   }
 })
 
