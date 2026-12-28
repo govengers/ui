@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import Button from '../Button/Button.vue'
+import Icon from '../Icon/Icon.vue'
 import ReactionBar from './ReactionBar.vue'
 import ReactionPicker from './ReactionPicker.vue'
 import type { Reaction, ReactionMark } from './reactions'
@@ -15,7 +16,7 @@ function pressed(reactions: Reaction[], mark: string): Reaction[] {
 const notice = ref<Reaction[]>([
   { mark: 'agree', names: ['Leyla Sandkamp', 'Tomasz Wrona', 'Bo Li'], mine: true },
   { mark: 'onIt', names: ['Bo Li'] },
-  { mark: 'with sugar', names: ['Tomasz Wrona'] },
+  { mark: 'moved mine', names: ['Tomasz Wrona'] },
 ])
 function colleague() {
   notice.value = notice.value.map((reaction) => (reaction.mark === 'onIt' ? { ...reaction, names: [...reaction.names, 'Amira Tolan'] } : reaction))
@@ -49,7 +50,9 @@ const closed: readonly Reaction[] = [{ mark: 'thanks', names: ['Leyla Sandkamp',
     <article class="note">
       <p>The new price list is in the folder, valid from 01.02.</p>
       <ReactionBar v-if="none.length > 0" :reactions="none" action="toggleReaction" @toggle="none = pressed(none, $event)" />
-      <ReactionPicker v-else action="toggleReaction" @pick="none = pressed(none, $event)" />
+      <ReactionPicker v-else action="toggleReaction" @pick="none = pressed(none, $event)">
+        <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="face-slightly-smiling-plus" /></template>React</Button></template>
+      </ReactionPicker>
     </article>
   </section>
 

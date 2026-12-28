@@ -4,7 +4,7 @@ tier: primitive
 group: Conversation
 line: Marks and short words under a message, with who and how many
 intent: [emoji reactions, reactions, reaction picker, like button, thumbs up, upvote, quick vote, acknowledge]
-uses: [Button, Icon, Popover, Tooltip, listbox]
+uses: [Button, Icon, Popover, Tooltip, focus, listbox]
 livewire: false
 status: ready
 laws: [jakobs-law, cognitive-load]
@@ -13,8 +13,8 @@ laws: [jakobs-law, cognitive-load]
 # ReactionBar
 
 What people say to a message without writing one: each mark once, with how many and who. The reader's own is
-pressed, a press takes it back. Behind the marks a button opens eight more and a field for a word of up to 16
-characters. The marks are line icons with a word each (Agree, On it, Done, Looking, Thanks, Question, Well done, No):
+pressed, a press takes it back. Behind the marks a button opens eight more, each with its word, and a field for one
+of up to 16 characters. The marks are line icons with a word each (Agree, On it, Done, Looking, Thanks, Question, Well done, No):
 they take the ink of every look and say what they mean at work, which an emoji does not.
 
 ## When to use it
@@ -75,16 +75,16 @@ Do not load:
 
 | Slot | Scope | For |
 |------|-------|-----|
-| `mark` | `{ mark }` | draws a mark another way: an emoji, a picture. Both parts have it |
+| `mark` | `{ mark }` | draws a mark another way: an emoji, a picture. Both parts have it; in the picker the word stays beside it |
 
-`ReactionPicker` also has a slot `trigger` with `{ toggle, expanded }` for another button: put `v-bind="expanded"` on it. It exposes `open()`, for a key such as R on a message.
+`ReactionPicker` also has a slot `trigger` with `{ toggle, expanded }` for another button: put `v-bind="expanded"` on it, and `foot` for what stands under the marks. It exposes `open()`, for a key such as R on a message.
 
 ## Keys
 
 | Keys | What |
 |------|------|
 | `Tab` | through the marks, then the button behind them |
-| Arrows, `Home`, `End` | through the marks on offer, up and down by rows of four |
+| Arrows, `Home`, `End` | through the marks on offer, up and down by rows of two |
 | `Escape` | closes the marks on offer |
 
 ## Motion
@@ -107,4 +107,6 @@ they carry it; the word goes into the field `reactionWord`.
 
 - The bar changes nothing itself: change `reactions` at once in `toggle`, and put it back when the call is refused.
 - On a touch screen a mark is 32 px high to look at and 44 px to hit.
-- The names stand in a tooltip, which a finger does not get. Where they matter on a phone, list them in the message's details.
+- The names stand in a tooltip, and on a touch screen in the panel of the button behind the marks. `readonly` has no such button: there a finger
+  does not get them.
+- One's own mark that nobody shares goes with the press; the focus goes to the next one.

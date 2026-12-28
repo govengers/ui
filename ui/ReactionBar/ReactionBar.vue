@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // ReactionBar: who said what to a message without writing one. Each mark once, with a count and the
 // names; the reader's own is pressed, and a press takes it back. A mark of one's own arrives with a
-// small movement, one of somebody else's changes the number only.
-import { computed, ref, watch } from 'vue'
+// small movement, one of somebody else's changes the number only. A finger gets no tooltip: for it the
+// names stand in the panel of the picker.
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
+import { rememberFocus } from '../focus'
 import ReactionPicker from './ReactionPicker.vue'
 import { standardMarks, type Reaction, type ReactionMark } from './reactions'
 
@@ -37,16 +39,19 @@ const shown = computed(() => props.reactions.map((reaction) => {
   const mark = markOf(reaction.mark)
   const count = reaction.names.length + (reaction.mine ? 1 : 0)
   const names = new Intl.ListFormat(locale.value).format([...reaction.names, ...(reaction.mine ? [t('ui.reactionYou')] : [])])
-  // A word says itself; an icon needs its word in front of the names.
-  return { reaction, mark, count, names: mark.icon || props.marks ? `${mark.label}: ${names}` : names, isWord: !mark.icon && mark.label === mark.value }
+  return { reaction, mark, count, names: `${mark.label}: ${names}` }
 }).filter(({ count }) => count > 0))
 
 /** The mark the reader set last, for the moment of its movement. */
 const landed = ref<string>()
 let pressed: string | undefined
-function toggle(mark: string): void {
+async function toggle(mark: string): Promise<void> {
+  const back = rememberFocus()
   pressed = mark
   emit('toggle', mark)
+  // One's own that nobody shares is gone with the press.
+  await nextTick()
+  back()
 }
 const mine = computed(() => props.reactions.filter((reaction) => reaction.mine).map((reaction) => reaction.mark))
 watch(mine, (now, before) => {
@@ -58,17 +63,20 @@ watch(mine, (now, before) => {
 
 <template>
   <div v-if="shown.length > 0" class="ui-reactions" role="group" :aria-label="t('ui.reactions')">
-    <Tooltip v-for="{ reaction, mark, count, names, isWord } in shown" :key="reaction.mark" :text="names" kind="label">
+    <Tooltip v-for="{ reaction, mark, count, names } in shown" :key="reaction.mark" :text="names" kind="label">
       <component
         :is="readonly ? 'span' : 'button'" :type="readonly ? undefined : 'button'" class="ui-reactions__mark" :data-mine="reaction.mine || undefined" :data-action="readonly ? undefined : action"
-        :role="readonly ? 'img' : undefined" :aria-pressed="readonly ? undefined : reaction.mine === true" :aria-label="isWord ? `${mark.label}, ${names}` : names" :data-landed="landed === reaction.mark || undefined"
+        :role="readonly ? 'img' : undefined" :aria-pressed="readonly ? undefined : reaction.mine === true" :aria-label="names" :data-landed="landed === reaction.mark || undefined"
         @click="readonly || toggle(reaction.mark)" @animationend="landed = undefined"
       >
         <slot name="mark" :mark="mark"><Icon v-if="mark.icon" :name="mark.icon" size="sm" class="ui-reactions__icon" /><span v-else class="ui-reactions__word">{{ mark.label }}</span></slot>
         <span class="ui-reactions__count">{{ count }}</span>
       </component>
     </Tooltip>
-    <ReactionPicker v-if="!readonly" :marks="marks" :words="words" :chosen="mine" :action="action" @pick="toggle"><template #mark="scope"><slot name="mark" v-bind="scope"><Icon v-if="scope.mark.icon" :name="scope.mark.icon" /><template v-else>{{ scope.mark.label }}</template></slot></template></ReactionPicker>
+    <ReactionPicker v-if="!readonly" :marks="marks" :words="words" :chosen="mine" :action="action" @pick="toggle">
+      <template #mark="scope"><slot name="mark" v-bind="scope"><Icon v-if="scope.mark.icon" :name="scope.mark.icon" /></slot></template>
+      <template #foot><ul class="ui-reactions__who" role="list"><li v-for="{ reaction, names } in shown" :key="reaction.mark">{{ names }}</li></ul></template>
+    </ReactionPicker>
   </div>
 </template>
 
@@ -77,7 +85,18 @@ watch(mine, (now, before) => {
 .ui-reactions__mark { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: 1.75rem; padding: 0 var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink-2); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: 1; transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-reactions__mark[data-mine] { border-color: var(--ui-accent); background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-reactions__word { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-reactions__count { min-width: 1ch; text-align: center; }
+/* A number beside a word is set apart from it: "Monday", and two of them. */
+.ui-reactions__count { min-width: 1ch; font-weight: var(--ui-weight-normal); text-align: center; }
+.ui-reactions__word + .ui-reactions__count { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); }
+.ui-reactions__mark[data-mine] > .ui-reactions__count { color: inherit; }
+.ui-reactions__who { margin: var(--ui-space-2) 0 0; padding: var(--ui-space-2) var(--ui-space-2) 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); list-style: none; }
+.ui-reactions__who > li { padding-block: var(--ui-space-1); overflow-wrap: anywhere; }
+@media (hover: hover) {
+  .ui-reactions__who { display: none; }
+}
+@media (forced-colors: active) {
+  .ui-reactions__mark[data-mine] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+}
 @media (hover: hover) {
   button.ui-reactions__mark:hover { border-color: var(--ui-border-strong); background: var(--ui-surface-2); }
   button.ui-reactions__mark[data-mine]:hover { border-color: var(--ui-accent); background: var(--ui-selected); }
