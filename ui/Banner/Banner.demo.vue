@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
-import CopyButton from '../CopyButton/CopyButton.vue'
 import Field from '../Field/Field.vue'
 import Input from '../Input/Input.vue'
 import Banner from './Banner.vue'
@@ -14,19 +13,30 @@ const invoices = [
 ]
 const failed = ref(true)
 const trying = ref(false)
+let timer: ReturnType<typeof setTimeout> | undefined
 function tryAgain(): void {
   trying.value = true
-  setTimeout(() => { trying.value = false; failed.value = false }, 900)
+  timer = setTimeout(() => { trying.value = false; failed.value = false }, 900)
+}
+onBeforeUnmount(() => clearTimeout(timer))
+
+// Refused for a reason that belongs to no field: the limit of the day. What is left of it can be paid.
+const left = 1400
+const amount = ref('4218.60')
+const over = ref(true)
+const paid = ref('')
+const euro = (value: number) => value.toLocaleString('en', { style: 'currency', currency: 'EUR' })
+function pay(): void {
+  over.value = Number(amount.value) > left
+  paid.value = over.value ? '' : `${euro(Number(amount.value))} is on its way to Halvorsen Timber.`
+}
+function payPart(): void {
+  amount.value = String(left)
+  pay()
 }
 
-const refused = ref(false)
-const iban = ref('DE02 1203 0000 0000 2020 52')
-async function pay(): Promise<void> {
-  refused.value = false
-  await nextTick()
-  refused.value = true
-}
-
+const version = ref(3)
+const exported = ref(true)
 const maintenance = ref(true)
 const variants = [
   { variant: 'info', title: 'December is still open', text: 'Bookings up to Dec 31 go into this period.' },
@@ -38,7 +48,7 @@ const variants = [
 
 <template>
   <section>
-    <h2>A read that failed: the last data stays</h2>
+    <h2>A list that could not be read again</h2>
     <Card title="Open invoices">
       <div class="stack">
         <Banner :open="failed" variant="danger" title="The list is not up to date">
@@ -52,24 +62,25 @@ const variants = [
     </Card>
   </section>
   <section>
-    <h2>What it says: news, done, watch out, stopped</h2>
+    <h2>News, done, watch out, stopped</h2>
     <div class="stack">
       <Banner v-for="{ variant, title, text } in variants" :key="variant" :variant="variant" :title="title" live="off">{{ text }}</Banner>
     </div>
   </section>
   <section>
-    <h2>Above the Button that was refused</h2>
+    <h2>A payment that was refused, and what is possible</h2>
     <form class="form" @submit.prevent="pay">
-      <Field label="Account"><Input v-model="iban" name="iban" /></Field>
-      <Banner :open="refused" variant="danger" title="The bank does not know this account">
-        Check the last four digits. If they are right, tell us the reference 7F3A-21C9.
-        <template #action><CopyButton value="7F3A-21C9" label="Copy reference" variant="secondary" /></template>
+      <Field label="To Halvorsen Timber, in euros"><Input v-model="amount" name="amount" inputmode="decimal" /></Field>
+      <Banner :open="over" variant="danger" title="The limit for today is reached">
+        {{ euro(left) }} are left until midnight. Pay a part now, or the whole invoice tomorrow.
+        <template #action><Button size="sm" data-action="payInvoice" @click="payPart">Pay {{ euro(left) }} now</Button></template>
       </Banner>
-      <Button type="submit" variant="primary" data-action="payInvoice">Pay €4,218.60</Button>
+      <Banner :open="paid !== ''" variant="success">{{ paid }}</Banner>
+      <Button type="submit" variant="primary" data-action="payInvoice">Pay</Button>
     </form>
   </section>
   <section>
-    <h2>In the shell, from edge to edge, until it is closed</h2>
+    <h2>Under the top bar, from edge to edge</h2>
     <div class="shell">
       <Banner v-model:open="maintenance" wide variant="warning" title="Maintenance tonight from 22:00 to 23:00" dismissible>
         Save what you are working on before. Reading works all the time.
@@ -84,8 +95,9 @@ const variants = [
   <section>
     <h2>One line</h2>
     <div class="stack">
-      <Banner live="off">You see version 3 of 4, not the current one.<template #action><Button size="sm">Open version 4</Button></template></Banner>
-      <Banner live="off" variant="success" dismissible>Export finished: 1,284 rows.</Banner>
+      <Banner :open="version < 4" live="off">You see version 3 of 4, not the current one.<template #action><Button size="sm" @click="version = 4">Open version 4</Button></template></Banner>
+      <Banner v-model:open="exported" live="off" variant="success" dismissible>Export finished: 1,284 rows.</Banner>
+      <div v-if="version === 4"><Button size="sm" @click="version = 3">Back to version 3</Button></div>
     </div>
   </section>
 </template>

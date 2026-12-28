@@ -98,8 +98,8 @@ function dismiss(): void {
    a grey or a beige page that is the colour of the page. */
 .ui-banner[data-variant="info"] { --_sign: var(--ui-info-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-info) calc(12% * var(--_tint)), transparent), color-mix(in srgb, var(--ui-info) calc(20% * var(--_tint)), transparent)); }
 .ui-banner[data-variant="success"] { --_sign: var(--ui-success-ink); --_ground: light-dark(color-mix(in srgb, var(--ui-success) calc(15% * var(--_tint)), transparent), color-mix(in srgb, var(--ui-success) calc(18% * var(--_tint)), transparent)); }
-.ui-banner[data-variant="warning"] { --_sign: var(--ui-warning-ink); --_ground: color-mix(in srgb, var(--ui-warning) calc(18% * var(--_tint)), transparent); }
-.ui-banner[data-variant="danger"] { --_sign: var(--ui-danger); --_ground: light-dark(color-mix(in srgb, var(--ui-danger) calc(12% * var(--_tint)), transparent), color-mix(in srgb, var(--ui-danger) calc(18% * var(--_tint)), transparent)); }
+.ui-banner[data-variant="warning"] { --_sign: var(--ui-warning-ink); --_ground: color-mix(in srgb, var(--ui-banner-warning) calc(100% * var(--_tint)), transparent); }
+.ui-banner[data-variant="danger"] { --_sign: var(--ui-danger); --_ground: color-mix(in srgb, var(--ui-banner-danger) calc(100% * var(--_tint)), transparent); }
 
 .ui-banner__box {
   color-scheme: var(--ui-banner-scheme);
@@ -132,6 +132,8 @@ function dismiss(): void {
 .ui-banner__text { flex: 1 1 clamp(12rem, var(--_narrow), 100%); min-width: 0; max-width: 46rem; overflow-wrap: break-word; text-wrap: pretty; }
 .ui-banner__title { display: block; color: color-mix(in srgb, var(--_sign) calc(100% * var(--ui-banner-lit)), var(--ui-ink)); font-weight: var(--ui-weight-semibold); }
 .ui-banner__action { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block: var(--_raise) clamp(var(--_raise), var(--_narrow), 0px); }
+/* A long word in another language takes a second line, it does not run out of the block. */
+.ui-banner__action > :slotted(.ui-button) { flex-shrink: 1; min-width: 0; padding-block: calc(var(--ui-space-1) / 2); white-space: normal; }
 .ui-banner__close {
   --ui-button-ghost-ink: var(--ui-ink-2);
   --ui-surface-2: color-mix(in srgb, var(--ui-ink) 10%, transparent);

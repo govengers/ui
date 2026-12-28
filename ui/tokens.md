@@ -113,6 +113,7 @@ Each state has the same parts. A state is never colour alone: a word or an icon 
 | `--ui-danger-fill`, `--ui-danger-fill-hover`, `--ui-danger-fill-active`, `--ui-on-danger-fill` | the filled Delete button and a count that needs somebody |
 | `--ui-banner-ground`, `--ui-banner-scheme` | under the tint of a Banner; without one it is mixed into the page. `dark`: also by day |
 | `--ui-banner-lit` | 1: no tint, sign and title in the state's colour |
+| `--ui-banner-warning`, `--ui-banner-danger` | the tint of these two, laid over the page: amber and red also on a green or a beige one |
 
 `info` is work in progress, apart from the accent, so that "running" never looks like "chosen". The inks and
 softs are mixed from the mark.

@@ -49,10 +49,17 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
-<Banner :open="orders.stale.value" variant="danger" title="The list is not up to date">
-  {{ errorText(orders.error.value, t) }}
-  <template #action><Button size="sm" @click="orders.retry()">Try again</Button></template>
-</Banner>
+<script setup lang="ts">
+// The last failure, until a read went through: while "Try again" is on its way the rows are no newer than before.
+const failure = shallowRef(orders.error.value)
+watch([orders.error, orders.stale], ([error, stale]) => { if (error || !stale) failure.value = error })
+</script>
+<template>
+  <Banner :open="failure !== undefined && orders.items.value.length > 0" variant="danger" title="The list is not up to date">
+    {{ errorText(failure, t) }}
+    <template #action><Button size="sm" :loading="!orders.error.value" @click="orders.retry()">Try again</Button></template>
+  </Banner>
+</template>
 ```
 
 ## Props
@@ -72,7 +79,7 @@ Do not load:
 | Slot | Content |
 |------|---------|
 | default | what it means and what to do, one or two sentences |
-| `action` | one `Button` with `size="sm"`, beside the middle of the words. Under 28rem it stands below them |
+| `action` | one `Button` with `size="sm"`, beside the middle of the words. Under 28rem it stands below them, and a long label takes two lines |
 
 ## Events
 
@@ -98,6 +105,7 @@ A `role="alert"` or `role="status"` region. The Button carries `data-action` whe
   stick over the page. A look may make it a dark board with a lit title (`--ui-banner-lit`, `signal`): what you put into
   the slots then takes the night half of every token, so use tokens there and no colour of your own.
 - When it goes with the focus in it (on its X, on "Try again"), the next control of the page takes the focus.
+- `danger` means that something failed. While a first read is on its way nothing has: that is a [Skeleton](../Skeleton/Skeleton.md).
 - One at a time in one place. Two causes at once: show the worse one.
 - Say what to do, not only what is wrong: "Check the last four digits", not "Invalid input".
 - In a parent with `display: grid` and a `gap` the gap goes in one frame; in a flex column it slides along.
