@@ -156,7 +156,7 @@ test('what is owed leads to the one order it is about, and to all that wait wher
   const owing = () => view.root.querySelector<HTMLAnchorElement>('.figures a')
   const waiting = view.engine.store.tables.orders.filter((order) => order.customerId === 'cus-009' && order.status === 'open')
   expect(waiting).toHaveLength(1)
-  expect([owing()!.textContent, owing()!.getAttribute('href'), 'late' in owing()!.dataset]).toEqual([expect.stringMatching(/^One order, \d+ days late$/), `/orders/${waiting[0]!.id}`, true])
+  expect([owing()!.textContent, owing()!.getAttribute('href'), owing()!.closest('p')!.dataset['tone']]).toEqual([expect.stringMatching(/^One order, \d+ days late$/), `/orders/${waiting[0]!.id}`, 'danger'])
   const draft = await view.connection.call(calls.createOrder, {}, { customerId: 'cus-009', lines: [{ article: waiting[0]!.lines[0]!.article, quantity: 2 }] })
   await view.connection.call(calls.confirmOrder, { id: draft.id }, undefined)
   await until(() => owing()!.getAttribute('href') === '/orders?customerId=cus-009&tab=open')

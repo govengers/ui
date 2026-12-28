@@ -49,8 +49,8 @@ const course = computed(() => {
 <template>
   <Card class="figures">
     <div v-if="data || !error" class="row">
-      <Figure :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="exact" :note="data && owed" :loading="loading">
-        <template v-if="owing" #note><RouterLink class="owing" :to="owing" :data-late="data!.lateDays > 0 || undefined">{{ owed }}</RouterLink></template>
+      <Figure :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="exact" :note="data && owed" :note-tone="data?.lateDays ? 'danger' : undefined" :loading="loading">
+        <template v-if="owing" #note><RouterLink class="owing" :to="owing">{{ owed }}</RouterLink></template>
       </Figure>
       <Figure :label="t('customers.detail.figures.revenue')" :value="data?.revenue ?? null" :format="money" :note="data && earned" :loading="loading" />
       <!-- Nothing earned yet is said by the figure: there are no months to draw. -->
@@ -67,9 +67,7 @@ const course = computed(() => {
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-6); }
 .row > .ui-figure { container-type: inline-size; }
 .row :deep(.ui-figure__value) { line-height: calc(var(--_size) * var(--ui-leading-tight)); }
-.owing { color: inherit; text-decoration-color: var(--ui-border-strong); }
-/* What is late is seen before it is read. */
-.owing[data-late] { color: var(--ui-danger); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.owing { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 @media (hover: hover) { .owing:hover { text-decoration-color: currentColor; } }
 /* A finger gets the whole figure. */
 @media (pointer: coarse) { .owing::after { content: ""; position: absolute; inset: 0; } }

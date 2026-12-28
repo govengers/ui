@@ -89,8 +89,9 @@ test('the note keeps its room while the difference stands in its place', async (
 })
 
 test('a note can lead on: what stands in the slot has the place and the manners of the note', async () => {
-  const { props, root, text } = show({ value: 100, still: true }, { note: () => h('a', { href: '#late' }, '2 orders, the oldest 7 days late') })
+  const { props, root, text } = show({ value: 100, still: true, noteTone: 'danger' }, { note: () => h('a', { href: '#late' }, '2 orders, the oldest 7 days late') })
   expect(root.querySelector('.ui-figure__rest a')?.textContent).toBe('2 orders, the oldest 7 days late')
+  expect(root.querySelector<HTMLElement>('.ui-figure__rest')!.dataset['tone']).toBe('danger')
   Object.assign(props, { compare: { value: 90, label: 'in October' } })
   await nextTick()
   await nextTick()

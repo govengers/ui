@@ -59,6 +59,7 @@ Do not load:
 | `better` | `more \| less` | none | which way is good: colours the comparison. Left out it is neither |
 | `formatDifference` | `(value: number) => string` | `format` | for a difference that is written another way: "1.3 points" between two percentages. Without a plus: the piece adds it |
 | `note` | `string` | none | a sentence where nothing is compared; with a `compare` that has an answer the comparison stands there |
+| `noteTone` | `danger` | none | the note says that something is wrong: "7 days late" is seen before it is read |
 | `still` | `boolean` | `false` | never shows a difference and keeps no line free for it |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
 | `loading` | `boolean` | `false` | the name stays, a placeholder stands for the number. For the first answer: while a known number is read again leave it out, and it stays |

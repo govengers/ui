@@ -29,6 +29,8 @@ const props = withDefaults(defineProps<{
   formatDifference?: ((value: number) => string) | undefined
   /** A sentence in place of the comparison. */
   note?: string | undefined
+  /** The note says that something is wrong. */
+  noteTone?: 'danger' | undefined
   /** Never shows what the person changed, and keeps no line for it. */
   still?: boolean | undefined
   /** Why there is no value, in place of "Not known yet". */
@@ -84,7 +86,7 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
     <div v-if="!still || compared || note || $slots.note" class="ui-figure__foot">
       <!-- It keeps its room while the difference stands in its place: a note of two lines would move the page twice. -->
       <p v-if="compared" class="ui-figure__rest ui-figure__compared" :data-judged="judged" :data-away="changeText ? '' : undefined"><Icon v-if="difference" :name="difference > 0 ? 'arrow-up' : 'arrow-down'" size="sm" />{{ compared }}</p>
-      <p v-else-if="note || $slots.note" class="ui-figure__rest" :data-away="changeText ? '' : undefined"><slot name="note">{{ note }}</slot></p>
+      <p v-else-if="note || $slots.note" class="ui-figure__rest" :data-tone="noteTone" :data-away="changeText ? '' : undefined"><slot name="note">{{ note }}</slot></p>
       <Transition name="ui-swap"><p v-if="changeText" class="ui-figure__change" aria-hidden="true"><bdi>{{ changeText }}</bdi></p></Transition>
     </div>
     <span v-if="!still" class="ui-visually-hidden" role="status">{{ said }}</span>
@@ -114,6 +116,7 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
 .ui-figure__foot > * { grid-area: 1 / 1; }
 .ui-figure__rest { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), visibility var(--ui-duration-fast); }
 .ui-figure__rest[data-away] { opacity: 0; visibility: hidden; }
+.ui-figure__rest[data-tone="danger"] { color: var(--ui-danger); }
 .ui-figure__change { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
 .ui-figure__compared { display: flex; gap: var(--ui-space-1); }
 .ui-figure__compared :deep(svg) { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
