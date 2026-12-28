@@ -3,6 +3,9 @@
    over a field. Scoped to TableRows.vue. */
 @container (max-width: 34rem) {
   tbody, tfoot { display: block; }
+  /* Under a large corner the first name keeps clear of it, and the last one, too. */
+  tbody:first-of-type:not(:has(> .ui-table__group:first-child)) { padding-block-start: max(0px, calc(0.5 * var(--ui-table-radius) - var(--ui-space-2))); }
+  tbody:last-of-type:not(:has(~ tfoot)) { padding-block-end: max(0px, calc(0.5 * var(--ui-table-radius) - var(--ui-space-2))); }
   tr { display: flex; }
   .ui-table__row, .ui-table__waiting, .ui-table__foot > tr {
     position: relative;
