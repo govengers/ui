@@ -1,5 +1,6 @@
 // The model of Board: grouping one live list into columns, ordering by rank, the lift a pointer
 // or keyboard move carries, where a drop lands, and the rank sent to the move mutation. No DOM.
+import { withGap } from '../../drag'
 
 export interface BoardColumn {
   /** The value of the item's column field, e.g. a status. */
@@ -29,8 +30,6 @@ export interface Lift {
   to: Target
   /** pointer: the card follows the pointer and a placeholder marks the spot; keyboard: the card itself moves. */
   mode: 'pointer' | 'keyboard'
-  /** Not moved yet: the target is wherever the list has the card, so a push leaves it a cancel. */
-  home?: boolean
 }
 
 /** Where a drop lands: the column, the index, its neighbours and a rank between them. */
@@ -127,36 +126,12 @@ export function step(columns: readonly string[], counts: ReadonlyMap<string, num
   }
 }
 
-/** The index a pointer at `y` points to: the number of cards whose middle is above it. */
-export function indexAt(middles: readonly number[], y: number): number {
-  let index = 0
-  while (index < middles.length && (middles[index] as number) < y) index++
-  return index
-}
-
 /**
  * What a column renders while a card is lifted (`lift.to` resolved against `cards`). Keyboard: the
  * card itself at its target spot. Pointer: the placeholder at the target spot, and the card kept
  * hidden where the list has it (`origin`), so the element the pointer went down on stays mounted.
  */
 export function entries<Item extends Keyed>(cards: readonly Item[], column: string, lift: Lift | null, lifted: Item | undefined): Entry<Item>[] {
-  if (lift === null || lifted === undefined) return cards.map((item) => ({ kind: 'card', item, origin: false }))
-  const pointer = lift.mode === 'pointer'
-  const out: Entry<Item>[] = cards.filter((item) => pointer || item.id !== lift.id).map((item) => ({ kind: 'card', item, origin: item.id === lift.id }))
-  if (lift.to.column === column) {
-    out.splice(cardPosition(out, lift.to.index), 0, pointer ? { kind: 'placeholder' } : { kind: 'card', item: lifted, origin: false })
-  }
-  return out
-}
-
-/** The array position before the `index`-th card entry (placeholders and the origin do not count). */
-function cardPosition<Item>(list: readonly Entry<Item>[], index: number): number {
-  let seen = 0
-  for (let position = 0; position < list.length; position++) {
-    const entry = list[position] as Entry<Item>
-    if (entry.kind !== 'card' || entry.origin) continue
-    if (seen === index) return position
-    seen++
-  }
-  return list.length
+  const drawn = lift && lifted ? withGap(cards, { ids: [lift.id], by: lift.mode }, lift.to.column === column ? lift.to.index : undefined, [lifted]) : withGap(cards, null, undefined, [])
+  return drawn.map((entry) => (entry.kind === 'gap' ? { kind: 'placeholder' } : { kind: 'card', item: entry.item, origin: entry.hidden }))
 }

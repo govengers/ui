@@ -168,7 +168,6 @@ export const messages = {
       cardMoved: '{card} moved to {where}',
       moveCancelled: 'Move of {card} cancelled',
       moveFailed: 'Could not move {card}; it is back in its place.',
-      boardHelp: 'Space or Enter lifts the card, arrow keys move it, Space or Enter drops it, Escape cancels.',
       commandPalette: 'Command palette',
       paletteOpen: 'Search',
       paletteSearch: 'Search or run a command',
@@ -324,6 +323,9 @@ export const messages = {
       shortcutsEverywhere: 'Everywhere',
       singleKeys: 'Letters and signs on their own',
       singleKeysHint: 'Turn this off if speech input or a slip of the hand sets them off. Keys with {key} keep working.',
+      // drag (the words of a move, cardLifted to moveFailed, stand with Board)
+      dragHelp: 'Space lifts it, the arrow keys move it, Space puts it down, Escape puts it back.',
+      dragPosition: 'position {n} of {total}',
       // undo
       undo: 'Undo',
       redo: 'Redo',
@@ -502,7 +504,6 @@ export const messages = {
       cardMoved: '{card} verschoben nach {where}',
       moveCancelled: 'Verschieben von {card} abgebrochen',
       moveFailed: '{card} konnte nicht verschoben werden und ist zurück an seinem Platz.',
-      boardHelp: 'Leertaste oder Enter hebt die Karte an, Pfeiltasten verschieben sie, Leertaste oder Enter legt sie ab, Escape bricht ab.',
       commandPalette: 'Befehlspalette',
       paletteOpen: 'Suchen',
       paletteSearch: 'Suchen oder Befehl ausführen',
@@ -658,6 +659,9 @@ export const messages = {
       shortcutsEverywhere: 'Überall',
       singleKeys: 'Buchstaben und Zeichen allein',
       singleKeysHint: 'Schalte das aus, wenn Spracheingabe oder ein Versehen sie auslöst. Tasten mit {key} gehen weiter.',
+      // drag (die Worte für das Verschieben, cardLifted bis moveFailed, stehen bei Board)
+      dragHelp: 'Leertaste hebt an, Pfeiltasten verschieben, Leertaste legt ab, Escape legt zurück.',
+      dragPosition: 'Position {n} von {total}',
       // undo
       undo: 'Rückgängig',
       redo: 'Wiederholen',

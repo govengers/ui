@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Kanban board whose cards move by mouse, touch, keyboard or menu
 intent: [trello board, task board, drag and drop cards, kanban board, board with columns, move card, reorder cards, work in progress limit, status columns]
-uses: [Badge, Banner, Button, Icon, Menu, Skeleton]
+uses: [Badge, Banner, Button, Icon, Menu, Skeleton, drag]
 livewire: true
 status: ready
 laws: [jakobs-law, law-of-common-region, fittss-law, doherty-threshold]
@@ -13,10 +13,10 @@ laws: [jakobs-law, law-of-common-region, fittss-law, doherty-threshold]
 # Board
 
 A kanban board over ONE board-wide livewire list read: columns and their order are computed on
-the client from a column field and a numeric rank field. Cards move by pointer drag (mouse and
-pen anywhere on the card, touch on the grip so the board still scrolls), by keyboard on the grip
-(Space, Enter or a click lifts, arrows move, Space, Enter or a click drops, Escape cancels) and by the card menu ("Move to <column>",
-up, down). A move calls the page's move mutation with the moved card as the optimistic item.
+the client from a column field and a numeric rank field. Cards move by pointer (mouse and pen
+anywhere on the card, a finger on the grip at once or resting on the card), by keyboard on the grip
+(Space, Enter or a click lifts, arrows move, Space, Enter or a click drops, Escape cancels) and by the
+card menu ("Move to <column>", up, down); the lifting is [drag](../../drag.md). A move calls the page's move mutation with the moved card as the optimistic item.
 Column headers count their cards against an optional limit; empty, loading, refused, stale and
 cut states are built in; on phones each column takes most of the screen and swipes sideways.
 
@@ -36,7 +36,8 @@ cut states are built in; on phones each column takes most of the screen and swip
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Board.vue`, `board.ts`, `drag.ts` | to use it: skim; to change it: read | wiring, model, pointer drag |
+| `Board.vue`, `board.ts` | to use it: skim; to change it: read | wiring, model |
+| [`drag`](../../drag.md) | to change how a card is lifted | pointer, keys, focus, the copy at the pointer |
 | the cards of `Badge`, `Banner`, `Button`, `Icon`, `Menu`, `Skeleton` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
@@ -69,7 +70,7 @@ Do not load:
 
 | Slot | Scope | Content |
 |------|-------|---------|
-| `card` | `{ item, column }` | the card's body (default: `itemLabel`); rendered twice while dragging (the ghost) |
+| `card` | `{ item, column }` | the card's body (default: `itemLabel`) |
 | `column-actions` | `{ column }` | the header's end: an add button, a column menu |
 | `empty` | `{ column }` | a column without cards (default `ui.noCards`) |
 
@@ -111,16 +112,16 @@ move never cancels the lift.
 
 ## Gotchas
 
-- Cards select no text (`user-select: none`), so a mouse drag never starts a selection; links and
-  buttons inside a card do not start a drag.
-- A pointer drag hides the original card (`data-origin`) instead of unmounting it: touch keeps
-  its implicit capture on the element the finger went down on.
-- Auto-scroll runs only while the pointer moves near the board's left or right edge; scroll
-  snapping is off while a card is lifted, or it would pull every step back.
+- Cards select no text (`user-select: none`), so a mouse drag never starts a selection; buttons and
+  fields inside a card do not start a drag, a link does and is not followed then.
+- A pointer drag hides the original card (`data-origin`) instead of unmounting it: a finger's events
+  end with the element it went down on.
+- The column is chosen by the pointer's place across alone: under a short column's last card is still
+  that column. More than 48 px above or below the board is nowhere, and a drop there puts the card back.
+- The board scrolls sideways, and the page up and down, for as long as the pointer is within 48 px of an edge.
 - A keyboard lift ends when focus leaves its grip (Tab, a click elsewhere), and when a push
   removes the lifted card. While a card is lifted by keyboard no other card lifts by keyboard; a
-  pointer drag takes over a lift a click or short press on a grip began (touch drags only by the
-  grip, so a tap must not block them).
+  pointer drag takes over a lift a click or a tap on a grip began.
 - Cards stay on screen while a new `filter`, `sort` or `limit` loads, and under the danger banner
   when it is refused (livewire D76: its first page never arrives); they stay movable then. Never
   across the end of the connection or a new pair: after a logout, an ended session (4401) or an account switch the board

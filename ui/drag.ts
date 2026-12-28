@@ -1,0 +1,587 @@
+// drag: picks things up and puts them somewhere else, with the mouse, a pen, a finger or the keyboard,
+// one or a whole selection. The module does the lifting: when a press becomes a drag, what hangs at the
+// pointer, scrolling at the edges, the arrow keys, Escape, the focus, and what a screen reader hears. The
+// piece says what a place is: an index, a column and an index, a folder, a day.
+import { computed, h, nextTick, onScopeDispose, onUpdated, ref, shallowReadonly, shallowRef, useId, watch, type FunctionalComponent, type ShallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { own } from './changed'
+
+export type StepKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End' | 'PageUp' | 'PageDown'
+
+export interface Lift<Spot> {
+  /** What is in the hand; the one that was pressed comes first. */
+  ids: readonly [string, ...string[]]
+  by: 'pointer' | 'keyboard'
+  /** Where it would land now; undefined over nothing, where a drop puts it back. */
+  spot: Spot | undefined
+  /** It has left the place it came from. Until then a push may still move it. */
+  moved: boolean
+  /** Ctrl or Cmd is held: another kind of move, where the piece has one. */
+  mod: boolean
+  /** The size of the pressed one, for a gap of the same size. */
+  size: { width: number; height: number }
+}
+
+export interface DragOptions<Spot> {
+  /**
+   * The place something has now, counted without everything in `ids` (all that is lifted with it). Undefined when it is
+   * gone or must stay: it cannot be lifted, or falls out of the hand.
+   */
+  from: (id: string, ids: readonly string[]) => Spot | undefined
+  /** The place under the pointer, in px of the window; undefined: none. `elementOf` finds the element of a thing. */
+  at: (x: number, y: number, lift: Lift<Spot>, elementOf: (id: string) => HTMLElement | null) => Spot | undefined
+  /** The place a key leads to from `lift.spot`; undefined: the key is not for this. */
+  step: (key: StepKey, lift: Lift<Spot>) => Spot | undefined
+  /**
+   * Puts it there, on the page at once and on the server behind it. A promise is waited for: a rejection,
+   * or `false`, is said as "could not be moved". `false` at once: it stands there already.
+   */
+  drop: (lift: { ids: Lift<Spot>['ids']; spot: Spot; mod: boolean }) => unknown
+  /** What it is called: "Wall paint", "3 invoices". */
+  name: (ids: readonly string[]) => string
+  /** A place in words: "Doing, position 2 of 4". */
+  where: (spot: Spot, ids: readonly string[]) => string
+  /** The whole selection when a selected one is lifted. */
+  along?: (id: string) => readonly string[]
+  /** What hangs at the pointer: a copy with a count (default), only the name, or nothing where the thing itself moves. */
+  ghost?: 'copy' | 'label' | 'none'
+}
+
+const threshold = 4
+/** A finger that rests this long lifts; one that moves before scrolls. In ms. */
+const longPress = 400
+const edge = 48
+const stepKeys: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'] satisfies StepKey[]
+const controls = 'button, input, textarea, select, label, summary, [contenteditable]:not([contenteditable="false"]), [role="menu"]'
+
+interface Press { id: string; pointer: number; touch: boolean; startX: number; startY: number; x: number; y: number; box: DOMRect; timer?: ReturnType<typeof setTimeout> }
+
+/**
+ * Bind `item(id)` to every thing that can be moved and `grip(id)` to its handle, render `<Words />` once
+ * beside them, and draw the place from `lift`. While a pointer drags, leave the lifted element where it is
+ * in the page (`withGap` does): a finger's events end with the element they began on.
+ */
+export function useDrag<Spot>(options: DragOptions<Spot>) {
+  const { t } = useI18n()
+  const uid = useId()
+  const lift: ShallowRef<Lift<Spot> | null> = shallowRef(null)
+  const said = ref('')
+  const ghost = createGhost()
+  let press: Press | undefined
+  /** Counts up when everything is forgotten: an answer from before says nothing any more. */
+  let era = 0
+
+  const same = (a: Spot | undefined, b: Spot | undefined): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
+  const itemOf = (id: string): HTMLElement | null => document.querySelector(`[data-drag="${uid}"][data-drag-item="${CSS.escape(id)}"]`)
+  const gripOf = (id: string): HTMLElement | null => itemOf(id)?.querySelector<HTMLElement>('[data-drag-grip]') ?? itemOf(id)
+
+  const home = (ids: Lift<Spot>['ids']): Spot | undefined => options.from(ids[0], ids)
+
+  // ---- Up, along, down ----
+
+  function pickUp(id: string, by: Lift<Spot>['by']): boolean {
+    const ids: Lift<Spot>['ids'] = [id, ...(options.along?.(id) ?? []).filter((other) => other !== id)]
+    const spot = options.from(id, ids)
+    if (spot === undefined) return false
+    const { width = 0, height = 0 } = press?.box ?? {}
+    lift.value = { ids, by, spot, moved: false, mod: false, size: { width, height } }
+    said.value = t('ui.cardLifted', { card: options.name(ids), where: options.where(spot, ids) })
+    return true
+  }
+
+  function aim(spot: Spot | undefined): void {
+    const current = lift.value
+    if (!current) return
+    const moved = current.moved || !same(spot, home(current.ids))
+    if (moved !== current.moved || !same(spot, current.spot)) lift.value = { ...current, spot, moved }
+  }
+
+  /** `there`: where it was aimed; else back where it came from. The focus goes along with a lift by keyboard. */
+  function putDown(there: boolean, refocus = true): void {
+    const current = lift.value
+    if (!current) return
+    const { ids, by, spot, moved, mod } = current
+    const back = !there || spot === undefined || !moved || (ids.length === 1 && same(spot, home(ids)))
+    lift.value = null
+    if (back) stay(ids, refocus && by === 'keyboard')
+    else deliver(ids, spot, mod, refocus && by === 'keyboard')
+  }
+
+  function stay(ids: Lift<Spot>['ids'], refocus: boolean): void {
+    said.value = t('ui.moveCancelled', { card: options.name(ids) })
+    if (refocus) keepFocus(ids[0])
+  }
+
+  function deliver(ids: Lift<Spot>['ids'], spot: Spot, mod: boolean, refocus: boolean): void {
+    // In words before it is done: after it, the places have moved on.
+    const words = { card: options.name(ids), where: options.where(spot, ids) }
+    const answer = own(() => options.drop({ ids, spot, mod }))
+    if (answer === false) return stay(ids, refocus)
+    said.value = t('ui.cardMoved', words)
+    const mine = era
+    const settled = Promise.resolve(answer).then((went) => went !== false, () => false).then((went) => {
+      if (!went && mine === era) said.value = t('ui.moveFailed', words)
+    })
+    if (refocus) keepFocus(ids[0], settled)
+  }
+
+  /** The same without a drag, for a menu (WCAG 2.5.7): the focus goes to the grip. */
+  function move(id: string, spot: Spot): void {
+    if (same(spot, home([id]))) stay([id], true)
+    else deliver([id], spot, false, true)
+  }
+
+  /** Forgets everything without a word: another account, another list. */
+  function stop(): void {
+    era += 1
+    lift.value = null
+    said.value = ''
+    kept = undefined
+    letGo()
+    ghost.remove()
+  }
+
+  // What was taken away by somebody else falls out of the hand.
+  watch(() => lift.value !== null && home(lift.value.ids) === undefined, (gone) => {
+    if (gone) stop()
+  })
+
+  // ---- The focus ----
+
+  // A move takes the grip out of the page and puts it back elsewhere, and the focus is lost with it. It
+  // returns after each render until the move was answered, never later: a push after that must not pull it
+  // or scroll. A press anywhere, or a focus the person puts elsewhere, ends that at once.
+  let kept: { id: string } | undefined
+  function restoreFocus(): void {
+    const id = kept?.id ?? (lift.value?.by === 'keyboard' ? lift.value.ids[0] : undefined)
+    const grip = id === undefined ? null : gripOf(id)
+    const focused = document.activeElement
+    if (!grip || focused === grip) return
+    // The closed menu the move was chosen from gives the focus to its trigger; that is still the move's.
+    const trigger = kept !== undefined && focused?.matches('[aria-haspopup]') && focused.closest('[data-drag-item]') === itemOf(kept.id)
+    if (focused === null || focused === document.body || trigger) grip.focus()
+    else kept = undefined
+  }
+  function keepFocus(id: string, until: Promise<unknown> = Promise.resolve()): void {
+    const mine = { id }
+    kept = mine
+    void nextTick(restoreFocus)
+    void until.then(() => nextTick(() => {
+      restoreFocus()
+      if (kept === mine) kept = undefined
+    }))
+  }
+  onUpdated(restoreFocus)
+  const letFocusGo = (): void => {
+    kept = undefined
+  }
+
+  // ---- By keyboard ----
+
+  function toggle(id: string): void {
+    if (lift.value === null) pickUp(id, 'keyboard')
+    else if (lift.value.ids[0] === id) putDown(true)
+  }
+
+  function onKeydown(event: KeyboardEvent, id: string, button: boolean): void {
+    const current = lift.value
+    if (event.isComposing || (current && current.ids[0] !== id)) return
+    setMod(event)
+    // Enter on a thing that is its own grip opens it; it drops one that is lifted.
+    if (event.key === ' ' || (event.key === 'Enter' && (button || current))) {
+      event.preventDefault()
+      if (!event.repeat) toggle(id)
+      return
+    }
+    if (!current) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      return putDown(false)
+    }
+    if (!stepKeys.includes(event.key)) return
+    const spot = options.step(event.key as StepKey, current)
+    if (spot === undefined) return
+    event.preventDefault()
+    // A piece that listens for the arrows itself (a list, a grid) does not move on as well.
+    event.stopPropagation()
+    aim(spot)
+    said.value = options.where(spot, current.ids)
+    keepFocus(id)
+    void nextTick(() => itemOf(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
+  }
+  // Firefox presses a button when Space comes up, whatever happened when it went down.
+  function onKeyup(event: KeyboardEvent): void {
+    if (event.key === ' ') event.preventDefault()
+  }
+  // A screen reader activates with a click; Safari does not focus what was clicked.
+  function onClick(event: MouseEvent, id: string): void {
+    toggle(id)
+    if (lift.value) (event.currentTarget as HTMLElement).focus()
+  }
+  /** A lift by keyboard lives while its grip has the focus, or gets it back with the next render. */
+  function onFocusout(id: string): void {
+    const current = lift.value
+    if (current?.by !== 'keyboard' || current.ids[0] !== id) return
+    void nextTick(() => {
+      if (lift.value?.by === 'keyboard' && lift.value.ids[0] === id && document.activeElement !== gripOf(id)) putDown(false, false)
+    })
+  }
+
+  // ---- By pointer ----
+
+  function onPointerdown(event: PointerEvent, id: string): void {
+    const target = event.target as Element
+    if (press || event.button !== 0 || !event.isPrimary || target.closest('[data-drag-item]') !== event.currentTarget) return
+    const onGrip = target.closest('[data-drag-grip]') !== null
+    if (!onGrip && target.closest(controls)) return
+    const { pointerId, clientX: x, clientY: y } = event
+    press = { id, pointer: pointerId, touch: event.pointerType === 'touch', startX: x, startY: y, x, y, box: (event.currentTarget as HTMLElement).getBoundingClientRect() }
+    // On a finger's way over the list; the grip has `touch-action: none` and needs no wait.
+    if (press.touch && !onGrip) press.timer = setTimeout(startDrag, longPress)
+    listen(true)
+  }
+
+  function startDrag(): void {
+    if (!press) return
+    if (press.timer !== undefined) navigator.vibrate?.(10)
+    clearTimeout(press.timer)
+    delete press.timer
+    // A tap on a grip lifted something by keyboard: the drag takes over.
+    putDown(false, false)
+    if (!pickUp(press.id, 'pointer')) return letGo()
+    const { ids } = lift.value!
+    const item = itemOf(press.id)
+    if (item && options.ghost !== 'none') ghost.show(item, press, ids.length, options.ghost === 'label' || item.matches('tr') ? options.name(ids) : undefined)
+    frame = requestAnimationFrame(follow)
+  }
+
+  const dragging = (): boolean => lift.value?.by === 'pointer'
+
+  function onMove(event: PointerEvent): void {
+    if (!press || event.pointerId !== press.pointer) return
+    press.x = event.clientX
+    press.y = event.clientY
+    const far = Math.hypot(press.x - press.startX, press.y - press.startY)
+    if (press.timer !== undefined) {
+      if (far > 2 * threshold) letGo()
+      return
+    }
+    if (!dragging()) {
+      if (far < threshold) return
+      startDrag()
+      if (!dragging()) return
+    }
+    // The button came up where nobody told us: over another window, in a dialog of the browser.
+    if (event.isTrusted && event.pointerType === 'mouse' && event.buttons === 0) return onCancel()
+    event.preventDefault()
+    ghost.move(press.x, press.y)
+    look()
+    setMod(event)
+  }
+
+  function look(): void {
+    if (!press || !lift.value) return
+    aim(options.at(press.x, press.y, lift.value, itemOf))
+    ghost.nowhere(lift.value.spot === undefined)
+  }
+
+  function setMod(event: PointerEvent | KeyboardEvent): void {
+    const mod = event.ctrlKey || event.metaKey
+    if (lift.value && lift.value.mod !== mod) lift.value = { ...lift.value, mod }
+  }
+
+  function onUp(event: PointerEvent): void {
+    if (!press || event.pointerId !== press.pointer) return
+    if (dragging()) {
+      // The release ends a drag; it is not a click on what lies under it.
+      const swallow = (click: Event): void => {
+        click.stopPropagation()
+        click.preventDefault()
+      }
+      window.addEventListener('click', swallow, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', swallow, true))
+      endDrag(true)
+    }
+    letGo()
+  }
+  function onCancel(): void {
+    if (dragging()) endDrag(false)
+    letGo()
+  }
+  function endDrag(there: boolean): void {
+    const id = lift.value!.ids[0]
+    putDown(there)
+    void nextTick(() => ghost.land(itemOf(id)))
+  }
+
+  function onKey(event: KeyboardEvent): void {
+    if (!dragging()) return
+    if (event.key === 'Escape' && event.type === 'keydown') {
+      event.preventDefault()
+      event.stopPropagation()
+      onCancel()
+    } else setMod(event)
+  }
+  /** While something is pressed the browser neither selects text, nor drags a link, nor opens its menu for a finger that rests, nor scrolls under a drag. */
+  function onNative(event: Event): void {
+    if (event.type === 'touchmove' ? dragging() : event.type !== 'contextmenu' || press?.touch) event.preventDefault()
+  }
+
+  const events = { pointermove: onMove, pointerup: onUp, pointercancel: onCancel, keydown: onKey, keyup: onKey, touchmove: onNative, selectstart: onNative, dragstart: onNative, contextmenu: onNative } as Record<string, (event: never) => void>
+  function listen(on: boolean): void {
+    for (const [type, handler] of Object.entries(events)) {
+      if (on) window.addEventListener(type, handler as EventListener, { capture: true, passive: false })
+      else window.removeEventListener(type, handler as EventListener, true)
+    }
+  }
+  function letGo(): void {
+    snapAgain()
+    clearTimeout(press?.timer)
+    press = undefined
+    cancelAnimationFrame(frame)
+    listen(false)
+  }
+
+  // ---- At the edges ----
+
+  let frame = 0
+  let last = 0
+  /** Holding still near an edge scrolls on, and what lies under the pointer changes. */
+  function follow(time: number): void {
+    if (!press || !dragging()) return
+    // Only the way the pointer went: what was picked up at the edge does not run off at once.
+    if (scrollNear(press.x, press.y, press.x - press.startX, press.y - press.startY, Math.min(3, (time - last) / 16.7))) look()
+    last = time
+    frame = requestAnimationFrame(follow)
+  }
+
+  window.addEventListener('pointerdown', letFocusGo, true)
+  // iOS only lets a later listener stop the scrolling when there was one before the finger came down.
+  const noop = (): void => undefined
+  window.addEventListener('touchmove', noop, { passive: false })
+  onScopeDispose(() => {
+    stop()
+    window.removeEventListener('pointerdown', letFocusGo, true)
+    window.removeEventListener('touchmove', noop)
+  })
+
+  // ---- What the piece binds ----
+
+  const held = computed(() => new Set(lift.value?.ids))
+  const help = `${uid}-help`
+  const keys = (id: string, button: boolean) => ({
+    'aria-describedby': help,
+    onKeydown: (event: KeyboardEvent) => onKeydown(event, id, button),
+    onKeyup,
+    onFocusout: () => onFocusout(id),
+  })
+  return {
+    /** What is in the hand, or null. */
+    lift: shallowReadonly(lift),
+    /** For the element of a thing. `keys`: it takes the focus itself and is lifted with Space; without a grip button. */
+    item: (id: string, { keys: withKeys = false } = {}) => ({
+      'data-drag': uid,
+      'data-drag-item': id,
+      'data-lifted': held.value.has(id) ? lift.value!.by : undefined,
+      style: { WebkitTouchCallout: 'none' } as const,
+      onPointerdown: (event: PointerEvent) => onPointerdown(event, id),
+      ...(withKeys ? keys(id, false) : {}),
+    }),
+    /** For its handle, a `<button type="button">` with an icon in it. It brings its name along. */
+    grip: (id: string) => ({
+      'data-drag-grip': '',
+      'aria-label': t('ui.moveCard', { card: options.name([id]) }),
+      'aria-pressed': lift.value?.ids[0] === id,
+      style: { touchAction: 'none' } as const,
+      onClick: (event: MouseEvent) => onClick(event, id),
+      ...keys(id, true),
+    }),
+    /** What a screen reader hears, and how the keys work: once, beside the things. */
+    Words: (() => h('div', { class: 'ui-visually-hidden' }, [h('p', { id: help }, t('ui.dragHelp')), h('p', { 'aria-live': 'assertive' }, said.value)])) as FunctionalComponent,
+    move,
+    stop,
+  }
+}
+
+export type Drag<Spot> = ReturnType<typeof useDrag<Spot>>
+
+// ---- What hangs at the pointer ----
+
+/** In the top layer, so that no scroller cuts it and no dialog covers it; inside the list, so that it keeps its look. */
+function createGhost() {
+  let box: HTMLElement | undefined
+  let at = { x: 0, y: 0 }
+  let hidden: Animation | undefined
+
+  function remove(): void {
+    hidden?.cancel()
+    hidden = undefined
+    box?.remove()
+    box = undefined
+  }
+
+  function show(item: HTMLElement, press: Press, count: number, label: string | undefined): void {
+    remove()
+    box = document.createElement('div')
+    box.dataset['dragGhost'] = label === undefined ? 'copy' : 'label'
+    box.setAttribute('aria-hidden', 'true')
+    box.popover = 'manual'
+    Object.assign(box.style, { position: 'fixed', inset: '0 auto auto 0', zIndex: 'var(--ui-z-overlay)', margin: '0', padding: '0', border: '0', overflow: 'visible', background: 'none', color: 'inherit', pointerEvents: 'none' })
+    if (label === undefined) {
+      at = { x: press.box.left - press.startX, y: press.box.top - press.startY }
+      Object.assign(box.style, { width: `${press.box.width}px`, height: `${press.box.height}px` })
+      box.append(copyOf(item), ...(count > 1 ? [badge(count)] : []))
+    } else {
+      at = { x: 12, y: 12 }
+      const name = document.createElement('div')
+      name.textContent = label
+      Object.assign(name.style, { ...raised, maxWidth: '20rem', overflow: 'hidden', padding: 'var(--ui-space-2) var(--ui-space-3)', fontSize: 'var(--ui-text-sm)', fontWeight: 'var(--ui-weight-medium)', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })
+      box.append(name)
+    }
+    // A table takes no other element into its rows.
+    (item.closest('table')?.parentElement ?? item.parentElement ?? document.body).append(box)
+    box.showPopover?.()
+    move(press.x, press.y)
+  }
+
+  function move(x: number, y: number): void {
+    if (box) box.style.transform = `translate(${x + at.x}px, ${y + at.y}px)`
+  }
+
+  /** It flies into its place, new or old, and the thing itself appears when it is there. */
+  async function land(item: HTMLElement | null): Promise<void> {
+    const flying = box
+    if (!flying) return
+    const copy = flying.dataset['dragGhost'] === 'copy'
+    if (copy && item && item.getClientRects().length > 0) {
+      // The list may slide the thing to the same place; it is not seen meanwhile and must not be measured on its way.
+      for (const animation of item.getAnimations?.() ?? []) animation.finish()
+      const { left, top, width } = item.getBoundingClientRect()
+      hidden = item.animate?.({ opacity: [0, 0] }, 60_000)
+      Object.assign(flying.style, { transition: 'transform calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring), width calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease)', transform: `translate(${left}px, ${top}px)`, width: `${width}px` })
+    } else Object.assign(flying.style, { transition: 'opacity var(--ui-duration-fast) var(--ui-ease-out)', opacity: '0' })
+    await Promise.allSettled((flying.getAnimations?.() ?? []).map((animation) => animation.finished))
+    if (box === flying) remove()
+  }
+
+  return { show, move, land, remove, nowhere: (yes: boolean): void => void (box && (box.style.opacity = yes ? '0.6' : '')) }
+}
+
+const raised = { border: 'var(--ui-border-width) solid var(--ui-raised-line)', borderRadius: 'var(--ui-radius-control)', background: 'var(--ui-raised)', color: 'var(--ui-ink)', boxShadow: 'var(--ui-shadow-lg)' }
+
+function copyOf(item: HTMLElement): HTMLElement {
+  const copy = item.cloneNode(true) as HTMLElement
+  // Not twice in the page: ids, and names, which would untick the original of a radio.
+  for (const element of [copy, ...copy.querySelectorAll('*')]) for (const name of ['id', 'name', 'data-drag-item', 'data-drag']) element.removeAttribute(name)
+  Object.assign(copy.style, { width: '100%', height: '100%', margin: '0', boxSizing: 'border-box', listStyle: 'none', boxShadow: 'var(--ui-shadow-lg)' })
+  // A row without a ground of its own gets one, a little larger than itself.
+  if (/^(transparent|rgba\(.*, 0\))?$/.test(getComputedStyle(item).backgroundColor)) {
+    Object.assign(copy.style, { borderColor: 'transparent', borderRadius: 'var(--ui-radius-sm)', background: 'var(--ui-raised)', boxShadow: '0 0 0 var(--ui-space-2) var(--ui-raised), 0 0 0 calc(var(--ui-space-2) + var(--ui-border-width)) var(--ui-raised-line), var(--ui-shadow-lg)' })
+  }
+  return copy
+}
+
+function badge(count: number): HTMLElement {
+  const mark = document.createElement('span')
+  mark.textContent = String(count)
+  Object.assign(mark.style, { position: 'absolute', insetBlockStart: 'calc(-1 * var(--ui-space-3))', insetInlineEnd: 'calc(-1 * var(--ui-space-3))', display: 'grid', placeItems: 'center', minWidth: 'var(--ui-space-6)', height: 'var(--ui-space-6)', paddingInline: 'var(--ui-space-1)', borderRadius: 'var(--ui-radius-pill)', background: 'var(--ui-accent)', color: 'var(--ui-on-accent)', fontSize: 'var(--ui-text-xs)', fontWeight: 'var(--ui-weight-semibold)' })
+  return mark
+}
+
+// ---- Scrolling ----
+
+/** Scrolls what lies under the pointer near its edge, the innermost first, faster towards the edge. True when something moved. */
+function scrollNear(x: number, y: number, wentX: number, wentY: number, frames: number): boolean {
+  const page = document.scrollingElement ?? document.documentElement
+  const inside = (value: number, size: number): number => Math.min(size - 1, Math.max(0, value))
+  let across = false
+  let down = false
+  for (let box = document.elementFromPoint(inside(x, innerWidth), inside(y, innerHeight)); box && !(across && down); box = box.parentElement) {
+    const whole = box === page
+    if (box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight) continue
+    const style = getComputedStyle(box)
+    const scrolls = (overflow: string): boolean => whole || /auto|scroll/.test(overflow)
+    const { left, right, top, bottom } = whole ? { left: 0, right: innerWidth, top: 0, bottom: innerHeight } : box.getBoundingClientRect()
+    if (!across && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left), Math.min(innerWidth, right), wentX) * frames)
+    if (!down && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top), Math.min(innerHeight, bottom), wentY) * frames)
+  }
+  return across || down
+}
+
+/** Px per frame: 4 at the inner end of the zone, 16 at the edge and beyond it. */
+function speed(at: number, start: number, end: number, went: number): number {
+  const zone = Math.min(edge, (end - start) / 4)
+  const depth = at < start + zone ? at - start - zone : at > end - zone ? at - end + zone : 0
+  if (depth === 0 || Math.sign(depth) !== Math.sign(went) || Math.abs(went) < 2 * threshold) return 0
+  return Math.sign(depth) * (4 + 12 * Math.min(1, Math.abs(depth) / zone))
+}
+
+const unsnapped = new Map<HTMLElement, string>()
+function snapAgain(): void {
+  for (const [box, type] of unsnapped) box.style.scrollSnapType = type
+  unsnapped.clear()
+}
+
+function scroll(box: Element, side: 'scrollLeft' | 'scrollTop', by: number): boolean {
+  if (by === 0) return false
+  // Snapping would pull every small step back.
+  if (box instanceof HTMLElement && !unsnapped.has(box) && getComputedStyle(box).scrollSnapType !== 'none') {
+    unsnapped.set(box, box.style.scrollSnapType)
+    box.style.scrollSnapType = 'none'
+  }
+  const before = box[side]
+  box.scrollTo({ [side === 'scrollLeft' ? 'left' : 'top']: before + by, behavior: 'instant' })
+  return box[side] !== before
+}
+
+// ---- Places in a list ----
+
+/** How many of these have their middle before the point: the index something dropped there gets. Where they rest, not where they are sliding. */
+export function indexAmong(elements: Iterable<Element>, at: number, axis: 'x' | 'y' = 'y'): number {
+  let index = 0
+  for (const element of elements) {
+    const box = element.getBoundingClientRect()
+    // matrix(a, b, c, d, x, y) while it slides, or none.
+    const [, , , , x = 0, y = 0] = (getComputedStyle(element).transform.match(/-?[\d.]+(e-?\d+)?/g) ?? []).map(Number)
+    const middle = axis === 'y' ? box.top + box.height / 2 - y : box.left + box.width / 2 - x
+    if (middle >= at) break
+    index += 1
+  }
+  return index
+}
+
+/** One thing to draw in a list something is moved in. */
+export type Placed<Item> = { kind: 'item'; item: Item; /** It is in the hand: keep it, unseen. */ hidden: boolean } | { kind: 'gap' }
+
+/**
+ * A list as it is to be drawn while something is lifted, `index` being the place among the others or
+ * undefined when it is not in this list. By pointer: a gap there, and the lifted ones unseen where they
+ * were. By keyboard: the lifted ones themselves, there.
+ */
+export function withGap<Item extends { id: string }>(items: readonly Item[], lift: { ids: readonly string[]; by: 'pointer' | 'keyboard' } | null, index: number | undefined, lifted: readonly Item[]): Placed<Item>[] {
+  const pointer = lift?.by === 'pointer'
+  const drawn = items.filter((item) => pointer || !lift?.ids.includes(item.id)).map((item): Placed<Item> => ({ kind: 'item', item, hidden: lift?.ids.includes(item.id) ?? false }))
+  if (!lift || index === undefined) return drawn
+  const others = drawn.flatMap((entry, at) => (entry.kind === 'item' && !entry.hidden ? [at] : []))
+  drawn.splice(others[index] ?? drawn.length, 0, ...(pointer ? [{ kind: 'gap' } as const] : lifted.map((item): Placed<Item> => ({ kind: 'item', item, hidden: false }))))
+  return drawn
+}
+
+/** The places of a plain list, for `useDrag`: a place is an index, the arrows go up and down (`axis: 'x'`: left and right). */
+export function inOrder(ids: () => readonly string[], axis: 'x' | 'y' = 'y'): Pick<DragOptions<number>, 'from' | 'at' | 'step'> {
+  const others = (lifted: readonly string[]): string[] => ids().filter((id) => !lifted.includes(id))
+  const [back, on] = axis === 'y' ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight']
+  return {
+    from: (id, lifted) => {
+      const all = ids()
+      return all.includes(id) ? others(lifted).filter((other) => all.indexOf(other) < all.indexOf(id)).length : undefined
+    },
+    at: (x, y, lift, elementOf) => indexAmong(others(lift.ids).flatMap((id) => elementOf(id) ?? []), axis === 'y' ? y : x, axis),
+    step: (key, { spot = 0, ids: lifted }) => {
+      const last = others(lifted).length
+      const to = { [back!]: spot - 1, [on!]: spot + 1, Home: 0, End: last }[key]
+      return to === undefined ? undefined : Math.min(last, Math.max(0, to))
+    },
+  }
+}

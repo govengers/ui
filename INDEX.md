@@ -101,6 +101,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 ## Modules
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (highlight change, value changed, changed total)
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes, version history, parse changelog)
+- ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines (drag and drop, reorder, sortable list, move rows)
 - ui/fit.ts: How many things of a row have room, measured, so the rest can stand behind a More (overflow, overflow menu, priority plus)
 - ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus after delete, focus return, focus lost)
 - ui/format.ts: Dates, relative times, numbers, money and file sizes in the app's language (currency, percent, duration, bytes, intl)

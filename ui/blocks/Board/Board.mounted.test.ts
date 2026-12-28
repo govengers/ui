@@ -244,7 +244,7 @@ describe('Board pointer path', () => {
       press(grip(root, id), 'pointerdown', 0)
       press(window, 'pointermove', 10)
       await settle(1)
-      expect(document.querySelector('.ui-board__ghost')).not.toBeNull()
+      expect(document.querySelector('[data-drag-ghost]')).not.toBeNull()
       expect(grip(root, id).getAttribute('aria-pressed')).toBe('true')
       press(window, 'pointercancel', 10)
       await settle(1)

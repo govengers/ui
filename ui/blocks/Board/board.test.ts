@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { aim, entries, group, indexAt, place, rankBetween, rankStep, resolve, sameSpot, step, type Lift } from './board'
+import { aim, entries, group, place, rankBetween, rankStep, resolve, sameSpot, step, type Lift } from './board'
 
 interface Task { id: string; status: string; rank: number }
 const task = (id: string, status: string, rank: number): Task => ({ id, status, rank })
@@ -75,13 +75,6 @@ describe('step', () => {
     expect(step(keys, counts, lift('todo', 0), 'x')).toBeUndefined()
     expect(sameSpot({ column: 'a', index: 1 }, { column: 'a', index: 1 })).toBe(true)
   })
-})
-
-test('indexAt counts the middles above the pointer', () => {
-  expect(indexAt([10, 30, 50], 5)).toBe(0)
-  expect(indexAt([10, 30, 50], 31)).toBe(2)
-  expect(indexAt([10, 30, 50], 99)).toBe(3)
-  expect(indexAt([], 99)).toBe(0)
 })
 
 describe('entries', () => {
