@@ -65,6 +65,23 @@ export function findElsewhere(all: readonly Elsewhere[], wish: string): Hit<Else
   }).sort((a, b) => b.score - a.score).slice(0, 2)
 }
 
+/** A row of the search dialog: the page it leads to, its name, and what tells it from the others. */
+interface Row { id: string; label: string; hint: string }
+
+/**
+ * What to take for something that is not here, one row for each piece the advice names, so every row
+ * leads somewhere: to the piece, to the tokens where the advice is one of them, else to the gallery.
+ */
+export function insteadOf(all: readonly Elsewhere[], pieces: readonly Piece[], wish: string): Row[] {
+  return findElsewhere(all, wish).flatMap(({ thing, by }) => {
+    const word = by!.charAt(0).toUpperCase() + by!.slice(1)
+    const named = thing.pieces.flatMap((name) => pieces.filter((piece) => piece.name === name))
+    if (named.length > 0) return named.map((piece) => ({ id: piece.to, label: piece.name, hint: `For ${by}: ${thing.use}` }))
+    const why = /^none, (.*)$/.exec(thing.use)?.[1]
+    return [{ id: thing.use.includes('--ui-') ? '/foundations' : '/components', label: word, hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : `Take ${thing.use}` }]
+  })
+}
+
 /** Changes from one word to another: a letter more, less or other. */
 function distance(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, index) => index)
@@ -79,6 +96,10 @@ function distance(a: string, b: string): number {
 /** The pieces a mistyped or old name may have meant: "Buton", "DatePicker". */
 export function nearest(word: string, pieces: readonly Piece[], limit: number): Piece[] {
   if (bare(word).length < 2) return []
-  const typed = pieces.map((piece) => ({ piece, off: distance(bare(word), bare(piece.name)) })).filter(({ piece, off }) => off <= Math.max(1, Math.floor(bare(piece.name).length / 3))).sort((a, b) => a.off - b.off).map(({ piece }) => piece)
-  return [...new Set([...typed, ...findPieces(pieces, word, limit).map((hit) => hit.thing)])].slice(0, limit)
+  const typed = pieces.map((piece) => ({ piece, off: distance(bare(word), bare(piece.name)) })).filter(({ piece, off }) => off <= Math.max(1, Math.floor(bare(piece.name).length / 3))).sort((a, b) => a.off - b.off)
+  // A slip of the finger first. Then who is called that by others: a DatePicker is a DateField, not
+  // the RangePicker that is spelled alike. Then what is spelled alike, then the rest that was found.
+  const said = findPieces(pieces, word, pieces.length)
+  const by = (from: { piece: Piece; off: number }[]): Piece[] => from.map(({ piece }) => piece)
+  return [...new Set([...by(typed.filter(({ off }) => off <= 1)), ...said.filter(({ score }) => score >= 50).map(({ thing }) => thing), ...by(typed), ...said.map(({ thing }) => thing)])].slice(0, limit)
 }

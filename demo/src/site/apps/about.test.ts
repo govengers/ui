@@ -21,9 +21,9 @@ test('the pieces named are pieces', () => {
 
 test('says of an application only pieces that its code imports', () => {
   for (const { id } of samples) {
-    const { names, more } = carriedBy(id)
+    const { names, rest } = carriedBy(id)
     expect(names.length).toBeGreaterThan(0)
     expect(madeWith[id]).toEqual(expect.arrayContaining(names))
-    expect(more).toBe(madeWith[id]!.length - names.length)
+    expect([...names, ...rest].sort()).toEqual([...madeWith[id]!].sort())
   }
 })

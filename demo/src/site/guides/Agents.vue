@@ -61,7 +61,7 @@ const never = [
       <p>Give your agent one text. It reads the rest here, copies what it needs into your project and asks when something is yours to decide.</p>
     </header>
 
-    <section class="ask" aria-label="The text for your agent">
+    <section class="ask" aria-label="The prompt for your agent">
       <div class="what">
         <Field group label="What should it do?"><RadioGroup :model-value="kind" name="task" :options="[...kinds]" @update:model-value="ask($event as Kind)" /></Field>
         <Field v-if="of" :key="kind" :label="of">
@@ -70,13 +70,13 @@ const never = [
         </Field>
       </div>
       <div class="text">
-        <CopyButton class="copy" :value="prompt" label="Copy the text" size="md" variant="secondary" />
-        <pre tabindex="0" aria-label="The text">{{ prompt }}</pre>
+        <CopyButton class="copy" :value="prompt" label="Copy the prompt" size="md" variant="primary" />
+        <pre tabindex="0" aria-label="The prompt">{{ prompt }}</pre>
       </div>
     </section>
 
     <section>
-      <h2>What it does with it</h2>
+      <h2>What it reads and runs</h2>
       <div class="then">
         <ol>
           <li v-for="step in steps" :key="step.does">
@@ -93,7 +93,7 @@ const never = [
 
     <section class="skill">
       <div>
-        <h2>For every session</h2>
+        <h2>Kept for every session</h2>
         <p>A skill carries the way to work with the collection from one session to the next: set up, add, build, check. One page<template v-if="size(skill)">, {{ size(skill) }}</template>.</p>
       </div>
       <div class="install">
@@ -117,8 +117,9 @@ header p { max-width: var(--ui-measure); margin-block-start: var(--ui-space-2); 
 .ask { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--ui-space-8); }
 .what { display: grid; align-content: start; gap: var(--ui-space-5); }
 .text { display: grid; align-self: start; border-radius: min(var(--ui-radius-card), 0.75rem); background: var(--ui-sunk); }
-.copy { order: 1; justify-self: start; margin: 0 var(--ui-space-5) var(--ui-space-5); }
-.text pre { margin: 0; padding: var(--ui-space-5); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; white-space: pre-wrap; }
+/* What one comes for stands above what one may read. */
+.copy { justify-self: start; margin: var(--ui-space-5) var(--ui-space-5) 0; }
+.text pre { max-width: calc(80ch + 2 * var(--ui-space-5)); margin: 0; padding: var(--ui-space-5); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; white-space: pre-wrap; }
 .then { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--ui-space-8); margin-block-start: var(--ui-space-5); }
 ol { display: grid; align-content: start; gap: var(--ui-space-6); margin: 0; padding-inline-start: var(--ui-space-5); }
 li::marker { color: var(--ui-muted); font-weight: var(--ui-weight-semibold); }
@@ -141,6 +142,9 @@ dt { font-weight: var(--ui-weight-semibold); }
 dd { margin: 0; color: var(--ui-ink-2); }
 @media (max-width: 48rem) {
   .ask, .then, .skill, dl > div { grid-template-columns: minmax(0, 1fr); }
+  .ask { gap: var(--ui-space-5); }
+  .copy { justify-self: stretch; }
+  .line code { overflow-wrap: anywhere; white-space: normal; }
   .skill { gap: var(--ui-space-3); }
   .here { margin-block-start: var(--ui-space-3); margin-inline-start: calc(-1 * var(--ui-space-5)); }
 }

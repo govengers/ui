@@ -1,9 +1,10 @@
 // What the site looks like, for every page of it: the look, theme, density and motion on the screen,
 // and how a person changes them. The address names them (addressKeys), so a link, a reload and Back
 // bring the same picture; the router never sees these keys.
+import { computed } from 'vue'
 import { looks as shipped, type Look } from '../looks'
 import { applications } from '../first'
-import { brandLooks, chosen, density, densityChosen, preset, theme, themeChosen, wanted } from '../presets'
+import { brandLooks, chosen, density, densityChosen, missed, preset, theme, themeChosen, wanted } from '../presets'
 import { samples } from '../samples'
 import type { Theme } from '../../../ui/theme'
 import { clean, differing, dressed, type Settings } from '../samples/address'
@@ -14,6 +15,9 @@ export { choose, chosen, density, missed, motion, preset as look, theme, themeCh
 /** Looks derived from a brand (scripts/brand) come first. */
 export const looks: readonly Look[] = [...brandLooks, ...shipped]
 export const titleOf = (look: string): string => look.charAt(0).toUpperCase() + look.slice(1)
+
+/** For the person who pressed a look and sees the one before. */
+export const missedText = computed(() => (missed.value ? `${titleOf(missed.value)} could not be loaded. Press it again.` : ''))
 
 /** The applications the site shows, in its order. */
 export const apps = applications(samples)

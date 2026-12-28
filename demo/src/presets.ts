@@ -79,8 +79,10 @@ function sheet(href: string, media: string): Promise<HTMLLinkElement> {
 async function faces(name: string): Promise<void> {
   const href = fontsOf(name)
   if (!href) return
-  // Without its faces a look falls back to a face of the system.
-  const rules = [...(await sheet(href, 'all').catch(() => undefined))?.sheet?.cssRules ?? []].filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule)
+  const file = await sheet(href, 'all').catch(() => undefined)
+  let rules: CSSFontFaceRule[] = []
+  // Without its faces a look falls back to a face of the system. The rules of a file that did not come cannot be read.
+  try { rules = [...file?.sheet?.cssRules ?? []].filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule) } catch { return }
   const wanted = new Set(rules.map(rule => rule.style.fontFamily).filter(family => !family.includes('Fallback')))
   await Promise.all([...wanted].map(family => document.fonts.load(`1em ${family}`, 'Aa0').catch(() => [])))
 }

@@ -23,6 +23,7 @@ describe('prompts', () => {
     expect(copy).toContain(`${home}ui/CopyButton.md`)
     expect(copy).toContain('node copy.mjs CopyButton`')
     expect(copy).toContain('and what it needs (')
+    expect(piecePrompt({ name: 'CopyButton', path: 'ui/CopyButton/CopyButton.md' })).toContain('It writes CopyButton and what it needs to src/ui')
     const list = piecePrompt(contract('ListPage'))
     expect(list).toContain('from the recipe "ListPage"')
     expect(list).toMatch(/ListPage and the \d+ pieces it needs to src\/pages and src\/ui/)

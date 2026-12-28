@@ -23,4 +23,17 @@ export function read(file: string): Promise<string | undefined> {
   return text
 }
 
+/** Markdown as it is read: a sentence that the file breaks at 120 letters runs on to the edge of the box. Code, lists, tables and headings keep their lines. */
+export function flowing(markdown: string): string {
+  let code = false
+  return markdown.split('\n').reduce<string[]>((out, line) => {
+    const last = out.at(-1)
+    if (/^\s*```/.test(line)) code = !code
+    const goesOn = !code && last !== undefined && last.trim() !== '' && !/^\s*(#|\||```|---)/.test(last) && /^\s*[^\s#>|`*+-]/.test(line) && !/^\s*\d+\. /.test(line)
+    if (goesOn) out[out.length - 1] = `${last} ${line.trim()}`
+    else out.push(line)
+    return out
+  }, []).join('\n')
+}
+
 export const bytes = (text: string): number => new TextEncoder().encode(text).length

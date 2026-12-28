@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { elsewhere, pieces } from 'virtual:catalog'
-import { findElsewhere, findPieces, nearest } from './find'
+import { findElsewhere, findPieces, insteadOf, nearest } from './find'
 
 const top = (wish: string, among = 3): string[] => findPieces(pieces, wish, among).map(({ thing }) => thing.name)
 
@@ -49,8 +49,23 @@ test('what is not in the collection is answered with what stands in for it', () 
   expect(findElsewhere(elsewhere, 'st')).toEqual([])
 })
 
+test('every row of what is not here leads to a page: the piece to take, the tokens, or the gallery', () => {
+  const rows = elsewhere.flatMap(({ words }) => words.flatMap((word: string) => insteadOf(elsewhere, pieces, word)))
+  expect(rows.length).toBeGreaterThan(5)
+  for (const { id, hint } of rows) {
+    expect([id, ['/foundations', '/components'].includes(id) || pieces.some(({ to }) => to === id)]).toEqual([id, true])
+    expect(hint).not.toContain('none')
+  }
+  expect(insteadOf(elsewhere, pieces, 'carousel').map(({ label }) => label)).toEqual(['Card', 'Pagination'])
+  expect(insteadOf(elsewhere, pieces, 'pricing table')).toEqual([{ id: '/components', label: 'Pricing table', hint: 'The collection has no marketing pages' }])
+})
+
 test('a mistyped or old name leads to the nearest', () => {
   expect(nearest('Buton', pieces, 3).map(({ name }) => name)).toContain('Button')
   expect(nearest('Dialogue', pieces, 3).map(({ name }) => name)).toContain('Dialog')
   expect(nearest('x', pieces, 3)).toEqual([])
+  // What others call it comes before what is spelled alike.
+  const dates = nearest('DatePicker', pieces, 3).map(({ name }) => name)
+  expect(dates).toContain('DateField')
+  expect(dates).not.toContain('ValuePicker')
 })

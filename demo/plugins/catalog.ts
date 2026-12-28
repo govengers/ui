@@ -42,7 +42,7 @@ export function madeWith(root: string): Record<string, string[]> {
 
 const parts = { ground: '--ui-bg', surface: '--ui-surface', line: '--ui-border', ink: '--ui-ink', muted: '--ui-muted', accent: '--ui-accent', nav: '--ui-nav', current: '--ui-nav-current', here: '--ui-on-nav-current', chrome: '--ui-chrome' } as const
 
-/** The colours of a look as `light-dark()` pairs, so a picture of it is right in both themes. */
+/** The colours of a look as `light-dark()` pairs, so a picture of it is right in both themes, and its corners. */
 export function lookColours(root: string): Record<string, LookColours> {
   const directory = join(root, 'ui', 'presets')
   const base = readFileSync(join(root, 'ui', 'tokens.css'), 'utf8')
@@ -51,7 +51,9 @@ export function lookColours(root: string): Record<string, LookColours> {
     const tokens = readTokens(`${base}\n${readFileSync(join(directory, file), 'utf8')}`)
     // The plate of the current entry lies on the navigation; without one it has the colour of that.
     const pair = (name: string): string => `light-dark(${(['light', 'dark'] as const).map(scheme => hex(resolve(tokens, name, scheme, resolve(tokens, name === parts.current ? '--ui-nav' : '--ui-bg', scheme)))).join(', ')})`
-    return [file.replace('.css', ''), Object.fromEntries(Object.entries(parts).map(([part, name]) => [part, pair(name)])) as unknown as LookColours]
+    // A card of 28px at three tenths: enough to tell the round looks from the square ones.
+    const round = `${Number((Number.parseFloat(tokens.get('--ui-radius-card') ?? '0') * 0.3).toFixed(1))}px`
+    return [file.replace('.css', ''), { round, ...Object.fromEntries(Object.entries(parts).map(([part, name]) => [part, pair(name)])) } as unknown as LookColours]
   }))
 }
 

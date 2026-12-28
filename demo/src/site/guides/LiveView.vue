@@ -3,6 +3,9 @@
 // look, theme, density, view or a set of tokens goes to the running application as a message: the
 // frame is loaded once and the browser's history gets no entry of it.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
+import Button from '../../../../ui/Button/Button.vue'
+import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import type { Theme } from '../../../../ui/theme'
 import { dressed } from '../../samples/address'
 import { hear, say, type Asked, type Told } from '../../samples/bridge'
@@ -43,6 +46,8 @@ const style = computed(() => ({ width: `${wide.value}px`, height: `${Math.ceil(r
 
 const src = ref<string>()
 const stands = ref(false)
+/** It did not answer in eight seconds. It may still come. */
+const silent = ref(false)
 let done: (() => void) | undefined
 let gone = false
 let patience: ReturnType<typeof setTimeout> | undefined
@@ -50,9 +55,16 @@ async function load(): Promise<void> {
   const free = await turn()
   if (gone) return free()
   done = free
-  // An application that does not answer does not hold up the others.
-  patience = setTimeout(free, 8000)
+  // An application that does not answer does not hold up the others, and whoever wants to use it hears of it.
+  patience = setTimeout(() => { free(); silent.value = true }, 8000)
   src.value = dressed(`${base}app/${props.app}${props.path}`, { look: props.look, theme: props.theme, density: props.density, bare: '1', ...(props.still ? { still: '1' } : {}), ...(props.show === 'normal' ? {} : { show: props.show }) })
+}
+
+async function again(): Promise<void> {
+  silent.value = false
+  src.value = undefined
+  await nextTick()
+  await load()
 }
 
 const ask = (change: Omit<Asked, 'kind'>): void => say(frame.value?.contentWindow, { kind: 'asked', ...change })
@@ -62,6 +74,7 @@ const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   told = message
   emit('told', message)
   if (!first) return
+  silent.value = false
   const inner = frame.value?.contentWindow as (Window & typeof globalThis) | null | undefined
   if (props.title === undefined && inner) inner.HTMLElement.prototype.focus = () => undefined
   giveBack()
@@ -127,8 +140,13 @@ defineExpose({ ask, inside, scale })
   <div ref="box" class="view" :style="{ background: ground }" :aria-busy="(title !== undefined && !stands) || undefined">
     <iframe
       v-if="src" ref="frame" :src="src" :style="style" :data-stands="stands || undefined"
-      :title="title ?? ''" :inert="title === undefined" :aria-hidden="title === undefined || undefined" :tabindex="title === undefined ? -1 : undefined" :scrolling="title === undefined ? 'no' : undefined"
+      :title="title ?? ''" :inert="title === undefined || !stands" :aria-hidden="title === undefined || undefined" :tabindex="title === undefined ? -1 : undefined" :scrolling="title === undefined ? 'no' : undefined"
     />
+    <!-- Only where somebody is to use it: a picture stands beside a text that says what it shows. -->
+    <template v-if="title !== undefined && !stands">
+      <EmptyState v-if="silent" class="silent" kind="failed" title="The application did not start" description="The connection may be slow."><template #action><Button @click="again">Try again</Button></template></EmptyState>
+      <div v-else class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="5" :lines="2" /></div>
+    </template>
   </div>
 </template>
 
@@ -139,4 +157,6 @@ iframe { position: absolute; inset-block-start: 0; left: 0; display: block; bord
    leaves the page behind them unpainted. */
 iframe[data-stands] { opacity: 0.999; }
 iframe[inert] { pointer-events: none; }
+.waits, .silent { position: absolute; inset: 0; padding: var(--ui-space-8) var(--ui-space-6); }
+.waits { display: grid; align-content: start; gap: var(--ui-space-8); }
 </style>

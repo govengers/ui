@@ -17,11 +17,11 @@ const copyWith = (what: string): string => `Fetch ${home}copy.mjs (one readable 
 /** "Icon, Popover and Tooltip" */
 const named = (names: readonly string[]): string => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
-/** For a piece or a page recipe. `order` is the copy order of its contract: what it needs first, itself last. */
-export function piecePrompt(piece: { name: string; path: string; order: readonly string[] }): string {
+/** For a piece or a page recipe. `order` is the copy order of its contract: what it needs first, itself last; without it the text says that there may be more. */
+export function piecePrompt(piece: { name: string; path: string; order?: readonly string[] | undefined }): string {
   const page = piece.path.startsWith('pages/')
-  const others = piece.order.filter(name => name !== piece.name)
-  const along = others.length === 0 ? piece.name : others.length > 8 ? `${piece.name} and the ${others.length} pieces it needs` : `${piece.name} and what it needs (${named(others)})`
+  const others = piece.order?.filter(name => name !== piece.name) ?? []
+  const along = !piece.order ? `${piece.name} and what it needs` : others.length === 0 ? piece.name : others.length > 8 ? `${piece.name} and the ${others.length} pieces it needs` : `${piece.name} and what it needs (${named(others)})`
   return [
     page
       ? `Build a page in this project from the recipe "${piece.name}" of govengers/ui.`

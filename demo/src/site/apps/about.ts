@@ -24,31 +24,31 @@ export const about: Readonly<Record<string, About>> = {
   erp: {
     kind: 'ERP',
     scene: 'Five customer orders worth €46,333.00 would ship late, four of them because one supplier moved a delivery.',
-    attempt: 'Pick the cheapest fix: €186.00 bring all four back to the date they were promised for.',
+    attempt: 'Pick the cheapest fix for the lifting column: €186.00 bring four late orders back on time.',
     pieces: ['Table', 'Chart', 'Board', 'DetailDrawer', 'FacetFilter', 'ActionBar', 'SearchTable', 'AppShell'],
   },
   documents: {
     kind: 'Documents',
     scene: 'Nine documents wait on the desk. The first is an invoice, €288.00 above the offer it was ordered on.',
-    attempt: 'See the offer beside it: line 4 charges 22 hours, 19 were offered. Then send the invoice back.',
+    attempt: 'Send the first invoice back: it charges 22 hours of labour, and 19 were offered.',
     pieces: ['FileUpload', 'ApprovalRoute', 'DecisionCard', 'FacetFilter', 'Combobox', 'DateField', 'ActionBar', 'Sheet', 'CommandPalette', 'AppShell'],
   },
   projects: {
     kind: 'Projects',
     scene: 'Three working days before the cycle ends, four things wait for the firmware lead.',
-    attempt: 'Approve the first one: the next question takes its place, and Undo is in reach.',
+    attempt: 'Approve what Leyla asks for: the next question takes its place, and Undo is in reach.',
     pieces: ['Board', 'Lanes', 'LoadGrid', 'Avatar', 'DateField', 'Combobox', 'Activity', 'NotificationInbox', 'CommandPalette', 'AppShell'],
   },
   chat: {
     kind: 'Team chat',
     scene: 'A glass panel arrived cracked, and a purchase of 1,840.00 EUR needs a yes by 10:00.',
-    attempt: 'Approve it: the answer stands in the thread, with your name and the time.',
+    attempt: 'Approve the new pane for showcase 7: the answer stands in the thread, with your name and the time.',
     pieces: ['MessageList', 'Composer', 'DecisionCard', 'ReactionBar', 'AvatarGroup', 'HoverCard', 'CommandPalette', 'AppShell'],
   },
   agents: {
     kind: 'Agents',
     scene: 'Agents did the work, six decisions are left to a person. The first: pay 14 refunds, €763.90, before 10:00.',
-    attempt: 'Leave out Erik Sand, who travelled after all: 14 become 13, and €702.60 go out.',
+    attempt: 'Leave out Erik Sand, who travelled after all: 14 refunds become 13, and €702.60 go out.',
     pieces: ['AgentDock', 'JobProgress', 'Activity', 'BarList', 'RadioGroup', 'CommandPalette', 'AppShell', 'Checkbox', 'Dialog'],
   },
   starter: {
@@ -64,9 +64,9 @@ export const aboutOf = (id: string): About => about[id] ?? about['starter']!
 /** In every application, and no reason to look at one. */
 const everyday = new Set(['Banner', 'Button', 'EmptyState', 'Field', 'Icon', 'Input', 'Page', 'PageHeader', 'Skeleton'])
 
-/** Six pieces that carry the application, and how many more it uses. */
-export function carriedBy(id: string): { names: string[]; more: number } {
+/** Six pieces that carry the application, and what else it uses, by name. */
+export function carriedBy(id: string): { names: string[]; rest: string[] } {
   const used = madeWith[id] ?? []
   const names = [...new Set([...aboutOf(id).pieces.filter((name) => used.includes(name)), ...used.filter((name) => !everyday.has(name)), ...used])].slice(0, 6)
-  return { names, more: used.length - names.length }
+  return { names, rest: used.filter((name) => !names.includes(name)).sort((a, b) => a.localeCompare(b)) }
 }

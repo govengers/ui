@@ -33,15 +33,24 @@ export const choices: Record<Kind, ListOption[]> = {
 }
 export const firsts: Record<Kind, string> = { collection: '', look: 'ledger', page: 'pages/ListPage', piece: 'ui/blocks/FileUpload', app: samples[0]!.id }
 
+/** "12 files, 40 kB: Table and the 9 pieces it needs", as soon as the list of them is here. */
+export function written(name: string, copy: readonly CopyStep[] | undefined): string {
+  if (!copy) return `${name} and what it needs`
+  const files = copy.flatMap((step) => step.files)
+  const along = copy.length - 1
+  return `${files.length} files, ${formatBytes(files.reduce((sum, { bytes }) => sum + bytes, 0), 'en')}: ${name}${along > 0 ? ` and the ${along === 1 ? 'one piece' : `${along} pieces`} it needs` : ''}`
+}
+
 export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: ComputedRef<string>; steps: ComputedRef<Step[]> } {
   // The copy order of a piece comes with its page, which is loaded once somebody asks for the piece.
   const order = ref<{ of: string; copy: CopyStep[] }>()
   watch([kind, choice], async ([wanted, path]) => {
     if (wanted !== 'piece' && wanted !== 'page') return
-    const found = await pages[path]?.()
+    // Without it both texts say less, and stay true.
+    const found = await pages[path]?.().catch(() => undefined)
     if (found && choice.value === path) order.value = { of: path, copy: found.piece.copy }
   }, { immediate: true })
-  const copy = computed(() => (order.value?.of === choice.value ? order.value.copy : []))
+  const copy = computed(() => (order.value?.of === choice.value ? order.value.copy : undefined))
   const name = computed(() => choice.value.split('/').at(-1)!)
   const sample = computed(() => samples.find(({ id }) => id === choice.value) ?? samples[0]!)
 
@@ -49,7 +58,7 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     if (kind.value === 'collection') return startPrompt()
     if (kind.value === 'look') return lookPrompt(choice.value)
     if (kind.value === 'app') return applicationPrompt(sample.value)
-    return piecePrompt({ name: name.value, path: choice.value, order: copy.value.map((step) => step.name) })
+    return piecePrompt({ name: name.value, path: choice.value, order: copy.value?.map((step) => step.name) })
   })
   const steps = computed<Step[]>(() => {
     const start = (preset: string): Step => ({ does: 'It fetches one readable file without dependencies and sets the project up with it.', run: `node copy.mjs start ${preset}`, file: 'copy.mjs' })
@@ -68,12 +77,10 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
       start(sample.value.look),
       { does: 'It asks what your product is called and who uses it. Then it builds one view after the other.', file: '.well-known/agent-skills/govengers-ui/SKILL.md' },
     ]
-    const files = copy.value.flatMap((step) => step.files)
-    const along = copy.value.length - 1
     return [
       { does: `It reads the page of ${name.value}: when to take it, props, slots, events, and what goes wrong without care.`, file: `${choice.value}.md` },
       { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${name.value}`, file: 'copy.mjs' },
-      { does: `That writes ${files.length} files, ${formatBytes(files.reduce((sum, { bytes }) => sum + bytes, 0), 'en')}: ${name.value}${along > 0 ? ` and the ${along === 1 ? 'one piece' : `${along} pieces`} it needs` : ''}. The first piece also brings the tokens and the texts. What is there already stays.`, file: `r/${name.value}.json` },
+      { does: `That writes ${written(name.value, copy.value)}. The first piece also brings the tokens and the texts. What is there already stays.`, file: `r/${name.value}.json` },
     ]
   })
   return { prompt, steps }

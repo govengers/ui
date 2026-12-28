@@ -8,14 +8,14 @@ import type { Kind } from './tasks'
 
 // The pages of the pieces, which Vite makes (scripts/pieces/plugin.ts).
 const all = collect(join(import.meta.dir, '..', '..', '..', '..'))
-await mock.module('virtual:previews', () => ({ previews: {}, pages: Object.fromEntries(all.entries.map(({ path }) => [path, () => Promise.resolve({ piece: all.piece(path) })])) }))
+await mock.module('virtual:previews', () => ({ previews: {}, pages: { ...Object.fromEntries(all.entries.map(({ path }) => [path, () => Promise.resolve({ piece: all.piece(path) })])), 'ui/Lost': () => Promise.reject(new Error('gone')) } }))
 const { askedFor, choices, firsts, kinds, useTask } = await import('./tasks')
 
 /** What the page shows once the copy order of the piece is there. */
 async function told(kind: Kind, choice: string) {
   const scope = effectScope()
   const task = scope.run(() => useTask(ref(kind), ref(choice)))!
-  for (let turn = 0; turn < 50 && task.steps.value.some(({ does }) => does.includes(' 0 files')); turn += 1) await Bun.sleep(20)
+  for (let turn = 0; turn < 50 && task.steps.value.some(({ does }) => does.includes('and what it needs')); turn += 1) await Bun.sleep(20)
   await nextTick()
   const said = { prompt: task.prompt.value, steps: task.steps.value }
   scope.stop()
@@ -36,6 +36,14 @@ describe('what an agent is asked for', () => {
     expect(steps[1]!.run).toBe('node copy.mjs Button')
     expect(steps[2]!.does).toMatch(/^That writes [1-9]\d* files, [\d.]+ kB: Button/)
     expect(prompt).toContain('node copy.mjs Button')
+  })
+  test('until its files are known, and when they cannot be read, both texts say so instead of counting none', async () => {
+    const scope = effectScope()
+    const { steps, prompt } = scope.run(() => useTask(ref('piece'), ref('ui/Lost')))!
+    await Bun.sleep(5)
+    expect(steps.value[2]!.does).toStartWith('That writes Lost and what it needs.')
+    expect(prompt.value).toContain('It writes Lost and what it needs to src/ui')
+    scope.stop()
   })
   test('an address with something unknown falls back to what can be shown', () => {
     expect(askedFor({ for: 'piece', with: 'ui/Nothing' }, 'slate')).toEqual({ kind: 'piece', choice: firsts.piece })

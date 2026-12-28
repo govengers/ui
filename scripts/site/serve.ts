@@ -14,7 +14,10 @@ const server = Bun.serve({
   fetch(request) {
     const { pathname, search } = new URL(request.url)
     if (`${pathname}/` === base || pathname === '/') return Response.redirect(`${base}${search}`, 302)
-    const path = join(dist, decodeURIComponent(pathname.startsWith(base) ? pathname.slice(base.length) : 'nowhere'))
+    let wanted: string
+    // "/100%" is no address: GitHub answers it with 400 before anybody looks for a file.
+    try { wanted = decodeURIComponent(pathname.startsWith(base) ? pathname.slice(base.length) : 'nowhere') } catch { return new Response('no', { status: 400 }) }
+    const path = join(dist, wanted)
     if (!path.startsWith(dist)) return new Response('no', { status: 400 })
     const found = [path, `${path}.html`, ...(pathname.endsWith('/') ? [join(path, 'index.html')] : [])].find(isFile)
     if (found) return new Response(Bun.file(found), { headers: found.endsWith('.md') ? { 'content-type': 'text/markdown; charset=utf-8' } : {} })

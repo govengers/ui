@@ -5,31 +5,40 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { elsewhere, pieces } from 'virtual:catalog'
+import type { Piece } from '../catalog-types'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
-import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
+import type { PaletteAnswer, PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
 import { looks, titleOf } from '../appearance'
 import { useReach } from '../frame/reach'
 import { commandsOf } from './commands'
-import { find, findElsewhere, findPieces } from './find'
+import { find, findPieces, insteadOf } from './find'
 import { query, searching } from './open'
 import SearchPreview from './SearchPreview.vue'
 
 const router = useRouter()
 const reach = useReach()
 const there = pieces.filter((piece) => reach(piece.to))
-const group = (key: string, label: string, search: (text: string) => PaletteResult[]): PaletteGroup => ({ key, label, search: (_connection, text) => search(text) })
+/** What a page of the site is about, from what the gallery shows. */
+const [guides, parts] = [there.filter((piece) => piece.group === 'Patterns'), there.filter((piece) => piece.group !== 'Patterns')]
+const group = (key: string, label: string, search: (text: string) => PaletteResult[] | PaletteAnswer, all?: PaletteGroup['all']): PaletteGroup => ({ key, label, search: (_connection, text) => search(text), all })
+/** The best few, and how many there are. */
+function few(among: readonly Piece[], text: string, limit: number): PaletteAnswer {
+  const found = findPieces(among, text, among.length)
+  return { total: found.length, results: found.slice(0, limit).map(({ thing, by }) => ({ id: thing.to, label: thing.name, hint: by ? `${thing.line} (${by})` : thing.line })) }
+}
 
 const groups: PaletteGroup[] = [
-  group('pieces', 'Pieces', (text) => findPieces(there, text).map(({ thing, by }) => ({ id: thing.to, label: thing.name, hint: by ? `${thing.line} (${by})` : thing.line }))),
-  group('elsewhere', 'Not in the collection', (text) => findElsewhere(elsewhere, text).map(({ thing, by }) => ({ id: `${thing.pieces[0] ?? ''}:${by}`, label: by!.charAt(0).toUpperCase() + by!.slice(1), hint: `Take instead: ${thing.use}` }))),
+  group('pieces', 'Pieces', (text) => few(parts, text, 7), (text) => ({ path: '/components', query: { find: text } })),
+  group('guides', 'Guides', (text) => few(guides, text, 3)),
+  group('elsewhere', 'Not in the collection', (text) => insteadOf(elsewhere, there, text)),
   group('looks', 'Looks', (text) => find(looks, (look) => ({ name: look.preset, words: [], line: look.suits }), text, 3).map(({ thing }) => ({ id: reach(`/looks/${thing.preset}`) ? `/looks/${thing.preset}` : '/looks', label: titleOf(thing.preset), hint: thing.suits }))),
 ]
 
 const commands = computed(() => commandsOf(reach))
 
-function go(pick: { group: string; id: string }): void {
-  const to = pick.group === 'elsewhere' ? pieces.find((piece) => piece.name === pick.id.split(':')[0])?.to : pick.id
-  if (to) void router.push(to)
+/** Every row leads to a page; what is kept from an earlier visit may be the name of something else. */
+function go({ id }: { id: string }): void {
+  if (id.startsWith('/')) void router.push(id)
 }
 </script>
 

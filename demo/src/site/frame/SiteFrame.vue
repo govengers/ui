@@ -16,7 +16,10 @@ const reach = useReach()
 const ShortcutSheet = defineAsyncComponent(() => import('../../../../ui/ShortcutSheet/ShortcutSheet.vue'))
 /** Nothing until somebody asks: the sheet is loaded then, and answers to its keys itself from there on. */
 const keys = ref<boolean>()
-useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined ? [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: () => (keys.value = true) }] : []))
+const show = (): void => { keys.value = true }
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined ? [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: show }] : []))
+// As the sheet has it once it is there: with Ctrl or Cmd also out of a field.
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined ? [{ keys: 'mod+/', label: t('ui.shortcutsShow'), run: show, inFields: true }] : []), { listed: false })
 </script>
 
 <template>
@@ -29,7 +32,7 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
       <RouterLink v-if="reach(foundations.to)" :to="foundations.to">{{ foundations.label }}</RouterLink>
       <a href="https://github.com/govengers/ui">Source on GitHub</a>
       <a href="https://github.com/govengers/ui/issues">Report a fault</a>
-      <button type="button" class="keys" aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('?')" @click="keys = true">Keys <Kbd keys="?" hint /></button>
+      <button type="button" class="keys" aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('?')" @click="show">Keys <Kbd keys="?" hint /></button>
     </nav>
   </footer>
   <SearchHost />
@@ -44,14 +47,15 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
 .page:focus { outline: none; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-6); padding: var(--ui-space-5) var(--site-edge); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .foot nav { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-5); }
-.foot a { color: inherit; }
+.foot :is(a, .keys) { min-height: 1.5rem; color: inherit; }
+.foot a { display: inline-flex; align-items: center; }
 /* Only where there may be a keyboard. */
 .keys { display: none; align-items: center; gap: var(--ui-space-2); padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }
 @media (hover: hover) {
   .foot :is(a, .keys):hover { color: var(--ui-ink); }
   .keys { display: inline-flex; }
 }
-@media (max-width: 48rem) { .page { padding-block-start: var(--ui-space-5); } .foot a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+@media (max-width: 48rem) { .page { padding-block-start: var(--ui-space-5); } .foot a { min-height: var(--ui-touch-min); } }
 </style>
 
 <style>

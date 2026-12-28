@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import Popover from '../../../../ui/Popover/Popover.vue'
 import Sheet from '../../../../ui/Sheet/Sheet.vue'
+import { lookColours } from 'virtual:catalog'
 import { look, looks, titleOf } from '../appearance'
 import { phone } from '../screen'
 import AppearanceForm from './AppearanceForm.vue'
@@ -14,12 +15,12 @@ const worn = computed(() => looks.find(({ preset }) => preset === look.value) ??
 
 <template>
   <template v-if="phone">
-    <button type="button" class="site-tool" aria-haspopup="dialog" :aria-expanded="sheet" :aria-label="`Appearance, now ${titleOf(look)}`" @click="sheet = true"><span class="picture"><LookMark :look="worn" /></span></button>
+    <button type="button" class="site-tool" aria-haspopup="dialog" :aria-expanded="sheet" :aria-label="`Appearance, now ${titleOf(look)}`" @click="sheet = true"><span class="picture" :style="{ borderRadius: lookColours[look]?.round }"><LookMark :look="worn" /></span></button>
     <Sheet v-model="sheet" title="Appearance"><AppearanceForm /></Sheet>
   </template>
   <Popover v-else align="end" label="Appearance">
     <template #trigger="{ toggle, expanded }">
-      <button type="button" class="site-tool" v-bind="expanded" :aria-label="`Appearance, now ${titleOf(look)}`" @click="toggle"><span class="picture"><LookMark :look="worn" /></span><span>{{ titleOf(look) }}</span></button>
+      <button type="button" class="site-tool" v-bind="expanded" :aria-label="`Appearance, now ${titleOf(look)}`" @click="toggle"><span class="picture" :style="{ borderRadius: lookColours[look]?.round }"><LookMark :look="worn" /></span><span>{{ titleOf(look) }}</span></button>
     </template>
     <div class="panel"><AppearanceForm /></div>
   </Popover>

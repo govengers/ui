@@ -1,34 +1,38 @@
 <script setup lang="ts">
 // A file of this site as an agent gets it: its address, its size, its text.
-import { ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
-import { read } from './published'
+import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
+import { flowing, read } from './published'
 
 const props = defineProps<{ file: string }>()
-const text = ref<string>()
-const failed = ref(false)
+/** The file whose text stands here. Its name changes with its text: until the next one is read, both are the last one's. */
+const shown = ref<{ file: string; text?: string | undefined }>()
 const box = ref<HTMLElement>()
 /** Longer than anybody reads here; the link has the rest. */
 const most = 60_000
 async function load(): Promise<void> {
   const file = props.file
-  failed.value = false
   const got = await read(file)
   if (file !== props.file) return
-  failed.value = got === undefined
-  text.value = got && file.endsWith('.json') ? JSON.stringify(JSON.parse(got), null, 2) : got
+  shown.value = { file, text: got && (file.endsWith('.json') ? JSON.stringify(JSON.parse(got), null, 2) : /\.(md|txt)$/.test(file) ? flowing(got) : got) }
+  await nextTick()
   box.value?.scrollTo({ top: 0 })
 }
 watch(() => props.file, load, { immediate: true })
+const name = computed(() => shown.value?.file ?? props.file)
+const text = computed(() => shown.value?.text)
+const busy = computed(() => shown.value?.file !== props.file)
 const address = (file: string): string => `${import.meta.env.BASE_URL}${file}`
 </script>
 
 <template>
-  <figure class="reader">
-    <figcaption><code>{{ file }}</code><a :href="address(file)" target="_blank">Open the file</a></figcaption>
-    <Banner v-if="failed" variant="warning">This file is written when the site is built, or it could not be read.<template #action><Button size="sm" @click="load">Try again</Button></template></Banner>
-    <pre v-else ref="box" tabindex="0" :aria-label="`Text of ${file}`" :aria-busy="text === undefined || undefined">{{ text?.slice(0, most) }}{{ (text?.length ?? 0) > most ? '\n\nThe file goes on. Open it to read the rest.' : '' }}</pre>
+  <figure class="reader" :aria-busy="busy || undefined">
+    <figcaption><code>{{ name }}</code><a :href="address(name)" target="_blank">Open the file</a></figcaption>
+    <Banner v-if="shown && text === undefined" variant="warning">This file is written when the site is built, or it could not be read.<template #action><Button size="sm" @click="load">Try again</Button></template></Banner>
+    <Skeleton v-else-if="!shown" class="waits" :lines="8" />
+    <pre v-else ref="box" tabindex="0" :aria-label="`Text of ${name}`">{{ text?.slice(0, most) }}{{ (text?.length ?? 0) > most ? '\n\nThe file goes on. Open it to read the rest.' : '' }}</pre>
   </figure>
 </template>
 
@@ -37,7 +41,8 @@ const address = (file: string): string => `${import.meta.env.BASE_URL}${file}`
 figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); padding: var(--ui-space-2) var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 figcaption code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 figcaption a { flex: none; }
+.waits { height: 27rem; padding: var(--ui-space-4); }
 pre { height: 27rem; margin: 0; padding: var(--ui-space-4); overflow: auto; font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; white-space: pre-wrap; }
-@media (pointer: coarse) { figcaption a { padding-block: var(--ui-space-2); } }
-@media (max-width: 48rem) { pre { height: 20rem; } }
+@media (pointer: coarse) { figcaption a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+@media (max-width: 48rem) { pre, .waits { height: 20rem; } }
 </style>

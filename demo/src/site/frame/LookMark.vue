@@ -6,7 +6,7 @@ import { lookColours } from 'virtual:catalog'
 import type { Look } from '../../looks'
 
 const props = defineProps<{ look: Pick<Look, 'preset' | 'shell'> }>()
-const colours = computed(() => lookColours[props.look.preset] ?? { ground: 'var(--ui-bg)', surface: 'var(--ui-surface)', line: 'var(--ui-border)', ink: 'var(--ui-ink)', muted: 'var(--ui-muted)', accent: 'var(--ui-accent)', nav: 'var(--ui-nav)', current: 'var(--ui-nav-current)', here: 'var(--ui-on-nav-current)', chrome: 'var(--ui-chrome)' })
+const colours = computed(() => lookColours[props.look.preset] ?? { round: '0', ground: 'var(--ui-bg)', surface: 'var(--ui-surface)', line: 'var(--ui-border)', ink: 'var(--ui-ink)', muted: 'var(--ui-muted)', accent: 'var(--ui-accent)', nav: 'var(--ui-nav)', current: 'var(--ui-nav-current)', here: 'var(--ui-on-nav-current)', chrome: 'var(--ui-chrome)' })
 /** Where the page begins beside or under the navigation. */
 const page = computed(() => ({ sidebar: { x: 13, y: 0 }, bar: { x: 11, y: 5 }, top: { x: 0, y: 8 }, tiles: { x: 0, y: 14 } })[props.look.shell])
 </script>
