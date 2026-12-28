@@ -2,8 +2,8 @@
 name: Input
 tier: primitive
 group: Input
-line: One-line field for text, email, password, number, date, time or search
-intent: [text field, search box, email, date input, text input, password, number input, time input]
+line: One line of text, an email, a password, a date or a search, as high as the Button beside it
+intent: [text field, search box, email, date input, text input, password, time input, clear button, character limit]
 uses: [Icon, Field]
 livewire: false
 status: ready
@@ -12,16 +12,19 @@ laws: [jakobs-law, postels-law]
 
 # Input
 
-The one text-like input over the native types. A password gets a reveal toggle; a number emits a
-number or `null`. Put it inside a `Field` for label, hint and error.
+The one text-like input over the native types. A password can be looked at, a search has its icon and
+a button that clears it. Put it inside a `Field` for label, hint, error and count.
 
 ## When to use it
 
-- One line of free text, a quantity, a date or a time, with the browser's own keyboard and picker.
-- Codes and postal codes are `type="text"` with `inputmode="numeric"`, never `number`.
+- One line of free text, a date or a time, with the browser's own keyboard and picker.
+- Codes and postal codes are `type="text"` with `inputmode="numeric"`: leading zeros stay.
 
 ## Use something else when
 
+- A quantity, hours, a percentage: NumberField. An amount of money:
+  MoneyInput. Input has no `type="number"`: the wheel changes such a
+  field unseen, and it cannot show 1.234,50.
 - More than one line: [Textarea](../Textarea/Textarea.md), or
   [Markdown](../blocks/Markdown/Markdown.md) with formatting.
 - One of a fixed set: [RadioGroup](../RadioGroup/RadioGroup.md), [Select](../Select/Select.md), or
@@ -34,7 +37,7 @@ number or `null`. Put it inside a `Field` for label, hint and error.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Input.vue` | to use it: skim; to change it: read | the behaviour |
+| `Input.vue` | to use it: skim; to change it: read | the behaviour; its box and states are `field.css` of Field |
 | the cards of `Icon`, `Field` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -50,44 +53,62 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `string \| number \| null` | `''` | number for `type="number"` |
-| `type` | `text \| email \| password \| number \| search \| url \| tel \| date \| time \| datetime-local` | `text` | native types only |
+| `modelValue` | `string \| null` | `''` | a date is `2026-11-02`, as `<input type="date">` has it |
+| `type` | `text \| email \| password \| search \| url \| tel \| date \| time \| datetime-local` | `text` | native types only |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
+| `size` | `sm \| md \| lg` | `md` | the height of the Button of the same size |
+| `align` | `start \| end` | `start` | `end` for figures that stand under each other |
+| `limit` | `number` | none | most characters. The Field counts, nothing is cut off, and a longer text is refused with how much is too much |
+| `clearable` | `boolean` | `false` | an X that empties it while there is text; a search has one anyway |
+| `loading` | `boolean` | `false` | what was typed is being looked up or checked: a turning mark at the end, after `--ui-loading-delay` |
 | `placeholder`, `disabled`, `readonly`, `autocomplete`, `min`, `max`, `step` | native | | passed through |
-| `size` | `sm \| md \| lg` | `md` | |
 | `inputmode`, `enterkeyhint`, `pattern`, `minlength`, `maxlength`, `autocapitalize`, `spellcheck` | native attributes | | not props: they land on the `<input>` like every attribute (D49) |
 
-A one-time code and a new password:
+A one-time code, a new password, a search:
 
 ```vue
 <Input v-model="code" name="code" inputmode="numeric" autocomplete="one-time-code" />
-<Input v-model="password" type="password" name="password" autocomplete="new-password" />
+<Input v-model="password" type="password" name="password" autocomplete="new-password" minlength="12" />
+<Input v-model="search" type="search" name="suppliers" aria-label="Search suppliers" :loading="searching" />
 ```
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
-| `prefix` | an `Icon` before the text (search) |
-| `suffix` | an `Icon` or unit after the text; not shown for passwords (the reveal toggle sits there) |
+| `prefix` | what stands before the text: an `Icon`, `https://`. A search has its icon without it |
+| `suffix` | a unit after the text. It is read out with the field |
+
+A press on either puts the cursor into the field.
 
 ## Events
 
-`update:modelValue` with a `string`, or a `number | null` for `type="number"`.
+| Event | Payload |
+|-------|---------|
+| `update:modelValue` | `string`, on every input |
 
 ## Exposes
 
-`focus()`.
+`focus()`, `select()`, and `input`, the native element, for `setCustomValidity`.
+
+## States
+
+Hover darkens the line, focus puts a ring on it. Wrong: a red line, and the sentence in the Field.
+Read only: a faint line and no ground, the value in full ink. Disabled: a filled box, the value muted
+but readable. Filled in by the browser: a tint of the accent instead of the browser's blue.
+
+## Motion
+
+The X and the loading mark fade in and out. Everything else is there at once: it happens while typing.
 
 ## Gotchas
 
-- Attributes you pass (`aria-label`, `data-action`, `autofocus`) land on the `<input>`; `class`
-  and `style` on the wrapper.
-- Dates are strings in the `<input type="date">` format (`2026-11-02`); convert with `date-fns`
-  `parseISO` at the edge, never in the component.
-- A number input emits `null` for an empty field, not `NaN`.
-- Codes, postal codes and ids are `type="text"` with `inputmode="numeric"` (the phone shows
-  digits, leading zeros stay); `type="number"` is for quantities only: it accepts `e`, emits
-  `00123` as `123` and changes its value when the wheel turns over it while it has focus.
+- Attributes you pass (`aria-label`, `data-action`, `autofocus`, `id`) land on the `<input>`; `class`
+  and `style` on the box. In a Field the id is the Field's.
+- `maxlength` cuts silently: only for codes of a fixed length. For anything somebody writes, `limit`.
+- Dates are strings; convert with `date-fns` `parseISO` at the edge, never in the component.
+- The X is not a stop for the Tab key: Escape clears a search in Chrome and Safari, and everybody can
+  select and delete.
+- A password that is shown is hidden again when the form is sent, so the browser offers to remember it.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the `size`
   or density: phone browsers zoom the page when a focused field's text is smaller.
