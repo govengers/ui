@@ -1,5 +1,7 @@
-// What every list driven from a text field shares (CommandPalette, MarkdownEditor's mentions,
-// Combobox): the active option under the keys, the match of typed text, the marked words.
+// What every list to choose from shares (Select, Combobox, TokenField, ValuePicker, CommandPalette,
+// the mentions of MarkdownEditor): what an option is, the active one under the keys, the match of
+// typed text, the marked words, the groups.
+import type { IconName } from './Icon/icons'
 
 /**
  * The active option after a key. Arrows wrap, Home and End jump, options that are not `enabled`
@@ -44,28 +46,78 @@ export function matchOptions<Option extends { label: string; hint?: string | und
   return [...first, ...rest]
 }
 
+/** One thing to choose, for Select, Combobox, TokenField and ValuePicker alike. */
+export interface ListOption {
+  value: string | number
+  label: string
+  /** Muted at the end of the row, and matched too: a town, a number, a date. */
+  hint?: string | undefined
+  /** A second line under the label: what it means, or why it cannot be chosen. */
+  note?: string | undefined
+  icon?: IconName | undefined
+  /** Colours the icon, for a state. */
+  tone?: 'info' | 'success' | 'warning' | 'danger' | undefined
+  /** A person instead of an icon: the address of the picture, or `true` for the initials. */
+  avatar?: string | boolean | undefined
+  /** Options of one group stand together under this heading, the groups in the order they first appear. */
+  group?: string | undefined
+  disabled?: boolean | undefined
+}
+
+/** The options by group, those without one first, each with its place in the whole list; read out flat, they are in the order they are drawn. */
+export function grouped<Option extends { group?: string | undefined }>(options: readonly Option[]): { name: string | undefined; rows: { option: Option; index: number }[] }[] {
+  const groups = new Map<string | undefined, Option[]>([[undefined, []]])
+  for (const option of options) {
+    const group = option.group || undefined
+    if (!groups.has(group)) groups.set(group, [])
+    groups.get(group)!.push(option)
+  }
+  let index = 0
+  return [...groups].filter(([, rows]) => rows.length > 0).map(([name, rows]) => ({ name, rows: rows.map((option) => ({ option, index: index++ })) }))
+}
+
 /**
- * The label in runs, `match` on every case-insensitive occurrence of each typed word; overlapping
- * occurrences merge into one run. Text, never HTML: render the runs as text nodes.
+ * The option that typed letters jump to in a list without a text field, or -1: the next label that
+ * starts with them after `active`, around the end. The same letter again goes on to the next one.
+ */
+export function typeAhead(labels: readonly string[], typed: string, active: number, enabled: (index: number) => boolean = () => true): number {
+  const letters = fold(typed)
+  if (!letters.trim()) return -1
+  const repeated = [...letters].every((letter) => letter === letters[0])
+  const looked = repeated ? letters[0]! : letters
+  // More letters of a word may still mean the option they already found.
+  const start = looked.length === 1 ? active + 1 : Math.max(0, active)
+  for (let step = 0; step < labels.length; step++) {
+    const index = (start + step) % labels.length
+    if (enabled(index) && fold(labels[index]!).startsWith(looked)) return index
+  }
+  return -1
+}
+
+/**
+ * The label in runs, `match` on every occurrence of each typed word, compared like `matchOptions`
+ * does (`fold`), so what was found is what is marked; overlapping occurrences merge into one run.
+ * Text, never HTML: render the runs as text nodes.
  */
 export function highlight(label: string, query: string): { text: string; match: boolean }[] {
-  const marked = new Array<boolean>(label.length).fill(false)
-  for (const word of query.split(/\s+/).filter(Boolean)) {
-    const pattern = new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
-    // A search from every position, so overlapping hits count ("aa" marks all of "aaa"); `at` only
-    // grows, so the loop ends whatever index the engine answers.
-    for (let at = 0; at < label.length; at++) {
-      pattern.lastIndex = at
-      const hit = pattern.exec(label)
-      if (hit === null) break
-      marked.fill(true, hit.index, hit.index + hit[0].length)
-      at = Math.max(at, hit.index)
-    }
+  // Folding changes lengths (ß is ss, a mark goes): each folded letter remembers where it stood.
+  const letters = [...label]
+  let folded = ''
+  const from: number[] = []
+  letters.forEach((letter, index) => {
+    const plain = fold(letter)
+    folded += plain
+    for (let unit = 0; unit < plain.length; unit++) from.push(index)
+  })
+  const marked = new Array<boolean>(letters.length).fill(false)
+  for (const word of fold(query).split(/\s+/).filter(Boolean)) {
+    // A search from every position, so overlapping hits count ("aa" marks all of "aaa").
+    for (let at = folded.indexOf(word); at !== -1; at = folded.indexOf(word, at + 1)) marked.fill(true, from[at]!, from[at + word.length - 1]! + 1)
   }
   const runs: { text: string; match: boolean }[] = []
-  for (let start = 0, end = 0; start < label.length; start = end) {
-    while (end < label.length && marked[end] === marked[start]) end++
-    runs.push({ text: label.slice(start, end), match: marked[start] === true })
+  for (let start = 0, end = 0; start < letters.length; start = end) {
+    while (end < letters.length && marked[end] === marked[start]) end++
+    runs.push({ text: letters.slice(start, end).join(''), match: marked[start] === true })
   }
   return runs
 }

@@ -1,6 +1,6 @@
 // listbox: the keys, the folded match and the marked words every list driven from a text field shares.
 import { describe, expect, test } from 'bun:test'
-import { fold, highlight, matchOptions, moveActive } from './listbox'
+import { fold, grouped, highlight, matchOptions, moveActive, typeAhead } from './listbox'
 
 test('moveActive wraps and starts from none', () => {
   expect(moveActive(-1, 3, 'ArrowDown')).toBe(0)
@@ -75,11 +75,41 @@ describe('highlight', () => {
     ['regex characters are text', 'a.b (c) a+b', '. (c) +', 'a[.]b [(c)] a[+]b'],
     ['no hit', 'Fix login', 'zebra', 'Fix login'],
     ['empty label', '', 'fix', ''],
+    ['accents and case aside, as it was matched', 'Müller, Köln', 'muller koln', '[Müller], [Köln]'],
+    ['a letter that is two when compared', 'Weißbach', 'eiss', 'W[eiß]bach'],
+    ['half of such a letter marks all of it', 'Weiß', 'eis', 'W[eiß]'],
     ['astral characters, overlapping hits', '😀😀 a', '😀', '[😀😀] a'],
   ])('%s', (_, label, query, expected) => {
     expect(marks(label, query)).toBe(expected)
   })
   test('runs alternate and keep every character', () => {
     expect(highlight('Fix the fix', 'fix')).toEqual([{ text: 'Fix', match: true }, { text: ' the ', match: false }, { text: 'fix', match: true }])
+  })
+})
+
+test('grouped: a group stands where it first appears, places count through', () => {
+  const options = [{ label: 'a', group: 'Recent' }, { label: 'b' }, { label: 'c', group: 'All' }, { label: 'd', group: 'Recent' }]
+  expect(grouped(options).map(({ name, rows }) => [name, rows.map(({ option, index }) => `${index}${option.label}`)])).toEqual([
+    [undefined, ['0b']], ['Recent', ['1a', '2d']], ['All', ['3c']],
+  ])
+  expect(grouped([])).toEqual([])
+})
+
+describe('typeAhead', () => {
+  const labels = ['Backlog', 'To do', 'In progress', 'In review', 'Done', 'Émile']
+  test('a letter goes to the next label with it, the same one goes on and around', () => {
+    expect(typeAhead(labels, 'i', -1)).toBe(2)
+    expect(typeAhead(labels, 'i', 2)).toBe(3)
+    expect(typeAhead(labels, 'ii', 3)).toBe(2)
+    expect(typeAhead(labels, 'e', 0)).toBe(5)
+  })
+  test('more letters stay on the label they still fit', () => {
+    expect(typeAhead(labels, 'in', 2)).toBe(2)
+    expect(typeAhead(labels, 'in r', 2)).toBe(3)
+    expect(typeAhead(labels, 'x', 2)).toBe(-1)
+    expect(typeAhead(labels, ' ', 2)).toBe(-1)
+  })
+  test('a disabled option is passed over', () => {
+    expect(typeAhead(labels, 'i', -1, (index) => index !== 2)).toBe(3)
   })
 })
