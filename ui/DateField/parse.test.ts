@@ -1,0 +1,63 @@
+// What people type for a day and a time, in German, English and Swedish order. Today is Monday, 28.12.2026.
+import { describe, expect, test } from 'bun:test'
+import { parseDay, parseTime } from './parse'
+
+const today = '2026-12-28'
+const de = (text: string, more = {}) => parseDay(text, { locale: 'de', today, ...more })
+const en = (text: string, more = {}) => parseDay(text, { locale: 'en', today, ...more })
+const table = (read: (text: string) => string | undefined, rows: Record<string, string | undefined>): void => {
+  expect(Object.fromEntries(Object.keys(rows).map((text) => [text, read(text)]))).toEqual(rows)
+}
+
+describe('parseDay', () => {
+  test('digits as Germans type them', () => table(de, {
+    '28.12.2026': '2026-12-28', '28.12.26': '2026-12-28', '28.12.': '2026-12-28', '28.12': '2026-12-28', '3.2.': '2027-02-03', '2812': '2026-12-28', '281226': '2026-12-28', '28122026': '2026-12-28',
+    '1,3': '2027-03-01', '28 12 2026': '2026-12-28', '28/12/26': '2026-12-28', '2026-12-28': '2026-12-28', '20261228': '2026-12-28', '28.': '2026-12-28', '3': '2026-12-03', '12/28/2026': '2026-12-28',
+  }))
+
+  test('digits as Americans type them; points stand between day and month everywhere', () => table(en, {
+    '12/28/2026': '2026-12-28', '12/28/26': '2026-12-28', '1/3': '2027-01-03', '1228': '2026-12-28', '28.12.': '2026-12-28', '28/12/2026': '2026-12-28', '12-28': '2026-12-28', '3rd': '2026-12-03',
+  }))
+
+  test('the year first', () => {
+    for (const text of ['2026-12-28', '2026/12/28', '20261228', '261228', '12-28', '12/28']) expect(parseDay(text, { locale: 'sv', today })).toBe(today)
+  })
+
+  test('without a year the nearest day is meant, one between min and max first', () => {
+    expect([de('5.1.'), de('1.9.'), de('29.2.')]).toEqual(['2027-01-05', '2026-09-01', '2028-02-29'])
+    expect(de('5.1.', { max: today })).toBe('2026-01-05')
+    expect(de('1.9.', { min: today })).toBe('2027-09-01')
+    // Nothing fits: the nearest, so that the field can say why it may not be.
+    expect(de('1.9.', { min: '2026-12-01', max: '2026-12-31' })).toBe('2026-09-01')
+  })
+
+  test('two digits of a year: at most twenty years ahead', () => {
+    expect([de('1.5.74'), de('1.5.46'), de('1.5.47'), de('1.5.26')]).toEqual(['1974-05-01', '2046-05-01', '1947-05-01', '2026-05-01'])
+    expect(de('1.5.40', { max: today })).toBe('1940-05-01')
+  })
+
+  test('names of months', () => {
+    table(en, { '28 dec': '2026-12-28', 'dec 28': '2026-12-28', 'December 28, 2026': '2026-12-28', '4 may 25': '2025-05-04', 'may 4th': '2027-05-04', '28dec': '2026-12-28' })
+    table(de, { '28. Dezember': '2026-12-28', '28. Dez. 2026': '2026-12-28', '1. März': '2027-03-01', '1. maerz': undefined, '4 mai 2025': '2025-05-04', '28.dez': '2026-12-28' })
+    expect(parseDay('14 juillet 2026', { locale: 'fr', today })).toBe('2026-07-14')
+  })
+
+  test('words', () => {
+    table(en, { 'today': '2026-12-28', 'T': '2026-12-28', 'yesterday': '2026-12-27', 'tomorrow': '2026-12-29', 'next fri': '2027-01-01', 'fri': '2027-01-01', 'on Friday': '2027-01-01', 'mon': '2027-01-04', 'last friday': '2026-12-25', 'next week': '2027-01-04', 'eom': '2026-12-31', 'start of month': '2026-12-01' })
+    table(de, { 'heute': '2026-12-28', 'morgen': '2026-12-29', 'übermorgen': '2026-12-30', 'gestern': '2026-12-27', 'nächsten Freitag': '2027-01-01', 'letzten fr': '2026-12-25', 'mo': '2027-01-04', 'Monatsende': '2026-12-31', 'tomorrow': '2026-12-29' })
+  })
+
+  test('so many days, weeks, months from today', () => {
+    table(en, { '+14': '2027-01-11', '-3': '2026-12-25', '+2w': '2027-01-11', '+1m': '2027-01-28', '- 1 year': '2025-12-28', 'in 3 days': '2026-12-31', '3 days ago': '2026-12-25', 'in 2 weeks': '2027-01-11' })
+    table(de, { '+14': '2027-01-11', '+2w': '2027-01-11', '+3t': '2026-12-31', '+1j': '2027-12-28', 'in 3 Tagen': '2026-12-31', 'vor 2 Wochen': '2026-12-14' })
+  })
+
+  test('what is no day is nothing', () => {
+    for (const text of ['', ' ', '30.2.2026', '32.12.', '13/13/2026', '1999', 'x', 'dec', 'dec 2026', '312', '1.2.3', '28.12.202', 'this week', '99999999', 'constructor']) expect([text, en(text), de(text)]).toEqual([text, undefined, undefined])
+  })
+})
+
+test('parseTime', () => {
+  const read = (rows: Record<string, string | undefined>) => table(parseTime, rows)
+  read({ '9': '09:00', '09': '09:00', '930': '09:30', '0930': '09:30', '9:30': '09:30', '9.30': '09:30', '9,30': '09:30', '21 Uhr': '21:00', '9h30': '09:30', '9 pm': '21:00', '930p': '21:30', '12 am': '00:00', '12pm': '12:00', '24:00': undefined, '9:75': undefined, '13 pm': undefined, '': undefined, 'nine': undefined })
+})

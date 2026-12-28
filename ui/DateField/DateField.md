@@ -1,0 +1,115 @@
+---
+name: DateField
+tier: primitive
+group: Input
+line: A date typed the way people write it, or chosen in a calendar
+intent: [date field, date input, due date, birthday, date picker input, type a date, natural date, deadline, next friday]
+uses: [Button, Calendar, dates, Field, Icon, Input, listbox, now, Popover]
+livewire: false
+status: ready
+laws: [postels-law, jakobs-law, hicks-law]
+---
+
+# DateField
+
+A field for one day. It takes `28.12.`, `2812`, `28 dec`, `+14`, `tomorrow` and `next fri`, shows beside the text what
+it understood, and writes the whole date when somebody leaves. The calendar opens by its button, never by itself.
+
+## When to use it
+
+- Every date in a form: an invoice, a deadline, a birthday, the start of a contract.
+- With `blocked` where some days cannot be taken: closed months, holidays. The field says why.
+
+## Use something else when
+
+- The days are what people came for: [Calendar](../Calendar/Calendar.md) on the page itself.
+- From one day to another for a list or a report: [RangePicker](../blocks/RangePicker/RangePicker.md).
+- A time of the day: [TimeField](../TimeField/TimeField.md), beside it for a day and a time.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `DateField.vue`, `typed.ts`, `parse.ts`, `TypedProblem.vue` | to use it: skip; to change it: read | the field, typing and taking, the words, the sentence |
+| `ui/dates.md` | when days are counted or written | days as texts |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `DateField.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `modelValue` | `Day \| null` | `null` | v-model, `2026-12-28`. `null` while the field is empty or holds what cannot be taken |
+| `name` | `string` | none | always set it in a form |
+| `min`, `max` | `Day` | none | also decide which year is meant when none was typed |
+| `blocked` | `(day) => string \| undefined` | none | why a day cannot be taken, a whole sentence: "November is closed." |
+| `marks` | `(day) => DayMark \| undefined` | none | what the calendar shows about a day |
+| `choices` | `{ label, day }[]` | none | days one press away under the calendar: "In 30 days". Today needs none: an empty field opens on it |
+| `calendar` | `boolean` | `true` | `false`: only typing, for a birthday |
+| `weekNumbers`, `firstDay` | | | as in `Calendar` |
+| `placeholder` | `string` | `mm/dd/yyyy` | the order of the parts in the language of the page |
+| `disabled`, `readonly`, `size` | as `Input` | | `size` is `sm`, `md` or `lg` |
+
+```vue
+<Field label="Due" :error="errors.dueDate" required>
+  <DateField v-model="invoice.dueDate" name="dueDate" :min="invoice.date" :choices="[{ label: 'In 30 days', day: plus(invoice.date, { days: 30 }) }]" />
+</Field>
+```
+
+## What it takes
+
+| Typed on 28.12.2026 | Means |
+|---------------------|-------|
+| `28.12.26`, `28.12.`, `2812`, `281226` | 28.12.2026; in American English `12/28`, `1228` |
+| `5.1.` | 05.01.2027: without a year the nearest one, or the one between `min` and `max` |
+| `3` | the 3rd of this month |
+| `28 dec`, `28. Dezember` | months in the language of the page and in English |
+| `today`, `tomorrow`, `yesterday`, `t`; `heute`, `morgen`, `übermorgen`, `h`, `m` | German where the page is German, English everywhere |
+| `fri`, `next fri`, `last fri` | the next one that comes, the last one that was; never today |
+| `+14`, `-2w`, `+1m`, `in 3 days`, `vor 2 Wochen` | counted from today |
+| `eom`, `Monatsende` | the last day of this month |
+
+## Events
+
+`update:modelValue` with a `Day` or `null`, when somebody leaves the field, presses Enter, an arrow key or a day.
+
+## Slots
+
+None.
+
+## Exposes
+
+`focus()`, `open()`: opens the calendar.
+
+## Keys
+
+| Keys | What |
+|------|------|
+| `ArrowUp`, `ArrowDown` | a day later, a day earlier; from an empty field to today |
+| `PageUp`, `PageDown` | a month later, a month earlier |
+| `Alt+ArrowDown` | opens the calendar, whose keys are those of [Calendar](../Calendar/Calendar.md) |
+| `Enter` | takes what was typed, then sends the form |
+
+## Texts
+
+`ui.dayUnknown`, `ui.notBefore`, `ui.notAfter`, `ui.openCalendar`, `ui.chooseDay`, `ui.dateLetters`.
+
+## Agent
+
+Fill the text field by its `name` with `2026-12-28`: it is taken in every language. The button is `Open the calendar`.
+
+## Gotchas
+
+- What cannot be taken stays in the field, the value is `null`, and the reason stands under it after leaving. The browser's
+  check knows it as well (`setCustomValidity`), so `useSubmit` does not send the form and says the sentence in the `Field`.
+- "Last fri" and "3" can be read in more than one way. That is why the day it understood stands beside the text while
+  somebody types. In a field under about 15rem there is no room for it.
+- Points stand between day and month in every language: `1.3.` is the 1st of March, `1/3` the 3rd of January in American
+  English.
+- The value is a day, not a moment. See [dates](../dates.md) before you make a `Date` of it.
