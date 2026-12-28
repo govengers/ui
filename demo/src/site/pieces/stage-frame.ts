@@ -14,6 +14,8 @@ export interface StageState {
   props: Record<string, unknown>
   /** Counts up: the example starts again. */
   run: number
+  /** What is behind a button comes out by itself. */
+  open: boolean
 }
 
 export type ToStage = { to: 'stage'; state: StageState }
@@ -27,6 +29,7 @@ export function stageAddress(base: string, state: Pick<StageState, 'piece' | 'ex
   if (state.density === 'compact') query.set('density', 'compact')
   if (state.dir === 'rtl') query.set('dir', 'rtl')
   if (state.motion && state.motion !== 'system') query.set('motion', state.motion)
+  if (state.open) query.set('open', '1')
   if (state.props && Object.keys(state.props).length > 0) query.set('props', JSON.stringify(state.props))
   return `${base}${state.piece}?${query}`
 }
@@ -39,7 +42,7 @@ export function stateOf(piece: string, search: string, look: string): StageState
   let props: Record<string, unknown> = {}
   try { props = JSON.parse(query.get('props') ?? '{}') as Record<string, unknown> } catch { /* a cut address: the example as it is */ }
   return {
-    piece, look, props, run: 0,
+    piece, look, props, run: 0, open: query.has('open'),
     example: Math.max(0, Math.trunc(Number(query.get('example')) || 0)),
     theme: one(['auto', 'light', 'dark'], query.get('theme')),
     density: one(['comfortable', 'compact'], query.get('density')),

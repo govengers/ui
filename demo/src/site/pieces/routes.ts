@@ -4,6 +4,7 @@ import { pieces as all } from 'virtual:catalog'
 import { needLive } from '../live'
 
 export const pieces: RouteRecordRaw[] = [
+  { path: '/components', component: () => import('./GalleryPage.vue'), beforeEnter: needLive, meta: { title: 'Components' } },
   {
     path: '/:group(ui|ui/blocks|pages)/:name', component: () => import('../../DemoPage.vue'), props: true, meta: { title: (route) => String(route.params['name']) },
     // A name nobody has shows the page that helps to find the right one, under the address that was asked for.

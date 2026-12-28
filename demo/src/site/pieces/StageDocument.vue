@@ -8,6 +8,7 @@ import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Toast from '../../../../ui/Toast/Toast.vue'
 import { preset } from '../../presets'
 import { override } from './overrides'
+import { hush } from './quiet'
 import type { FromStage, StageState, ToStage } from './stage-frame'
 
 const props = defineProps<{ start: StageState }>()
@@ -67,17 +68,37 @@ function hear(event: MessageEvent<ToStage>): void {
 }
 
 const box = ref<HTMLElement>()
+
+/** Presses what opens the piece, as a person would, once the example stands. */
+async function open(): Promise<void> {
+  const { behind } = entry.value ?? {}
+  const { piece, run } = state
+  if (!behind || !state.open || state.example !== 0) return
+  for (let frames = 0; frames < 60 && !box.value?.querySelector('button'); frames += 1) await new Promise(requestAnimationFrame)
+  await new Promise(requestAnimationFrame)
+  if (piece !== state.piece || run !== state.run || document.querySelector(':popover-open, dialog[open]')) return
+  const button = box.value?.querySelector<HTMLElement>('[aria-haspopup]') ?? box.value?.querySelector('button')
+  hush(true)
+  if (behind === 'hover') button?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+  else button?.click()
+}
+/** From here on a person is at work in it. */
+const touches = ['pointerdown', 'keydown', 'focusin'] as const
+const speak = (): void => hush(false)
+watch(() => [state.piece, state.run, state.open], () => void open(), { flush: 'post' })
 const observer = new ResizeObserver(([entry]) => { if (entry) say({ from: 'stage', height: Math.ceil(entry.contentRect.height) }) })
 onMounted(() => {
   window.addEventListener('message', hear)
+  for (const name of touches) window.addEventListener(name, speak, true)
   observer.observe(box.value!)
   say({ from: 'stage', ready: true })
+  void open()
 })
-onBeforeUnmount(() => { window.removeEventListener('message', hear); observer.disconnect() })
+onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const name of touches) window.removeEventListener(name, speak, true); observer.disconnect() })
 </script>
 
 <template>
-  <main class="stage" :data-page="entry?.tier === 'page' ? '' : undefined" :data-wide="entry?.wide ? '' : undefined">
+  <main class="stage" :data-page="entry?.tier === 'page' ? '' : undefined" :data-wide="entry?.wide && !entry.behind ? '' : undefined" :data-behind="entry?.behind && state.example === 0 ? '' : undefined">
     <div ref="box" class="box">
       <EmptyState v-if="failed" icon="circle-alert" title="This example does not start" :description="failed" />
       <component :is="view" v-else-if="view" :key="`${state.piece} ${state.example} ${state.run}`" />
@@ -91,6 +112,8 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); observer.di
 .stage { display: grid; min-height: 100dvh; align-content: center; justify-items: center; padding: var(--ui-space-6); }
 .box { width: fit-content; min-width: min(100%, 18rem); max-width: 100%; }
 .stage[data-wide] .box { width: 100%; max-width: 70rem; }
+/* What opens under its button gets the room there. */
+.stage[data-behind] { align-content: start; padding-block-start: max(var(--ui-space-6), 16dvh); }
 /* A page brings its own margins and starts at the top. */
 .stage[data-page] { display: block; padding: 0; }
 .stage[data-page] .box { max-width: none; }

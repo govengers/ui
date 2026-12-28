@@ -1,0 +1,43 @@
+import { describe, expect, test } from 'bun:test'
+import { columnsIn, packed, span } from './gallery'
+import { stageAddress, stateOf } from './stage-frame'
+
+const tile = (name: string, more: Partial<{ wide: boolean; tier: 'primitive' | 'page'; preview: boolean }> = {}) => ({ name, wide: false, tier: 'primitive' as 'primitive' | 'page', preview: true, ...more })
+const names = (items: readonly { name: string }[]): string => items.map(({ name }) => name).join(' ')
+
+describe('the order of the tiles', () => {
+  test('a wide one that does not fit waits, and a narrow one closes the row', () => {
+    const items = [tile('a'), tile('b'), tile('Wide', { wide: true }), tile('c')]
+    expect(names(packed(items, 3))).toBe('a b c Wide')
+    expect(names(packed(items, 4))).toBe('a b Wide c')
+    expect(names(packed(items, 1))).toBe('a b Wide c')
+  })
+  test('what has no picture stands behind what has one', () => {
+    expect(names(packed([tile('words', { preview: false }), tile('a'), tile('more', { preview: false }), tile('b')], 2))).toBe('a b words more')
+  })
+  test('nothing is lost and nothing is wider than the row', () => {
+    const items = Array.from({ length: 40 }, (_, index) => tile(String(index), { wide: index % 3 === 0, tier: index % 7 === 0 ? 'page' : 'primitive' }))
+    for (const columns of [1, 2, 3, 4]) {
+      const out = packed(items, columns)
+      expect(new Set(out).size).toBe(items.length)
+      expect(Math.max(...out.map(item => span(item, columns)))).toBeLessThanOrEqual(columns * 2)
+    }
+  })
+  test('as many columns as fit, one at least', () => {
+    expect([200, 558, 564, 976, 2000].map(width => columnsIn(width, 270, 24, 4))).toEqual([1, 1, 2, 3, 4])
+  })
+})
+
+describe('the address of a stage', () => {
+  const state = { piece: 'ui/Button', example: 2, look: 'ledger', theme: 'dark', density: 'compact', dir: 'rtl', motion: 'slow', props: { variant: 'ghost', block: true }, run: 0, open: true } as const
+  test('says all of it and is read back the same', () => {
+    const url = new URL(stageAddress('/ui/', state), 'https://site.example')
+    expect(url.pathname).toBe('/ui/ui/Button')
+    expect(url.searchParams.get('bare')).toBe('1')
+    expect(stateOf('ui/Button', url.search, 'ledger')).toEqual(state)
+  })
+  test('is short for the usual, and a cut one shows the example as it is', () => {
+    expect(stageAddress('/', { piece: 'ui/Button', example: 0, theme: 'auto', density: 'comfortable', dir: 'ltr', motion: 'system', props: {}, open: false })).toBe('/ui/Button?bare=1&example=0')
+    expect(stateOf('ui/Button', '?example=x&theme=pink&props={"a', 'neutral')).toMatchObject({ example: 0, theme: 'auto', props: {}, open: false })
+  })
+})

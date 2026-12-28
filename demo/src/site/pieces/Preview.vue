@@ -1,0 +1,116 @@
+<script setup lang="ts">
+// The first example of a piece as a picture that is alive: the real component in the look on the
+// screen, made to fit, out of reach for mouse, keyboard and screen reader. It is made when it comes
+// near the screen. What opens a panel by itself gets a document of its own, or the panel would
+// leave the picture: open popovers lie over the whole page.
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef, watch } from 'vue'
+import { previews } from 'virtual:previews'
+import { density, preset, theme } from '../../presets'
+import { stageAddress } from './stage-frame'
+import type { Entry } from './types'
+import { provideOwnRouter } from './own-router'
+import { later, whenNear } from './queue'
+
+const props = withDefaults(defineProps<{
+  entry: Entry
+  /** The width the piece is laid out in before it is made to fit. */
+  width?: number | undefined
+}>(), { width: undefined })
+
+provideOwnRouter(`/${props.entry.path}`)
+
+const frame = ref<HTMLElement>()
+const inner = ref<HTMLElement>()
+const state = ref<'waiting' | 'here' | 'framed' | 'failed'>('waiting')
+const view = shallowRef<ReturnType<typeof defineAsyncComponent>>()
+/** What the picture does not show at once would jump in later: it appears when it is laid out. */
+const settled = ref(false)
+const fit = ref<{ scale: number, top: boolean, height?: string | undefined }>({ scale: 1, top: false })
+/** The box of a document in the picture, before it is made to fit. */
+const page = ref<Record<string, string>>({})
+/** The width it is laid out in: a table keeps its columns, a field is as wide as in a form, a badge as wide as it is. */
+const measured = ref<number>()
+const layout = computed(() => props.width ?? measured.value ?? (props.entry.tier === 'page' ? 1120 : props.entry.wide ? (window.innerWidth < 640 ? 420 : 840) : props.entry.group === 'Input' ? 340 : undefined))
+
+let cancel = (): void => {}
+let again = 0
+
+function measure(): void {
+  const outer = frame.value
+  const box = inner.value
+  if (!outer || !box) return
+  const whole = props.entry.tier === 'page'
+  const pad = whole ? 0 : 2 * Number.parseFloat(getComputedStyle(outer).getPropertyValue('--preview-pad') || '1.25') * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const room = { width: outer.clientWidth - pad, height: outer.clientHeight - pad }
+  const across = Math.min(1, room.width / box.offsetWidth)
+  const least = outer.clientWidth < 200 ? 0.4 : 0.66
+  // A page, a table and a chart fill the width and run out at the bottom. Anything else is shown
+  // whole, down to two thirds of its size: beyond that its upper part says more than a stamp.
+  const scale = whole || props.entry.wide ? across : Math.min(across, Math.max(room.height / box.offsetHeight, least))
+  // A page gets the height of a window, so what sticks to its lower edge does so in the picture.
+  fit.value = { scale, top: whole || box.offsetHeight * scale > room.height + 1, height: whole ? `${outer.clientHeight / scale}px` : undefined }
+}
+const sizes = new ResizeObserver(measure)
+
+async function make(): Promise<void> {
+  const load = previews[props.entry.path]
+  if (!load) return
+  if (props.entry.alone || props.entry.behind) return give()
+  try {
+    const { default: component } = await load()
+    view.value = component as typeof view.value
+    state.value = 'here'
+    await nextTick()
+    if (!frame.value || !inner.value) return
+    // What asks its container for its width has none to offer: it gets that of a form.
+    if (!layout.value && [...inner.value.querySelectorAll('*')].some(element => getComputedStyle(element).containerType === 'inline-size')) measured.value = 400
+    sizes.observe(frame.value)
+    sizes.observe(inner.value)
+    measure()
+    requestAnimationFrame(() => { settled.value = true; look() })
+    again = window.setTimeout(look, 600)
+  } catch (error) { console.error(error); state.value = 'failed' }
+}
+/** Panels that opened by themselves. */
+function look(): void {
+  if (state.value === 'here' && inner.value?.querySelector(':popover-open, dialog:modal')) give()
+}
+function give(): void {
+  view.value = undefined
+  state.value = 'framed'
+  void nextTick(() => {
+    if (!frame.value) return
+    const { clientWidth, clientHeight } = frame.value
+    const width = Math.max(clientWidth, layout.value ?? 480)
+    page.value = { width: `${width}px`, height: `${(clientHeight * width) / clientWidth}px`, scale: String(clientWidth / width) }
+  })
+}
+onErrorCaptured(error => { console.error(error); state.value = 'failed'; return false })
+onMounted(() => { cancel = whenNear(frame.value!, () => { cancel = later(() => void make()) }) })
+onBeforeUnmount(() => { cancel(); clearTimeout(again); sizes.disconnect() })
+watch([preset, density], () => nextTick(measure))
+
+const address = computed(() => stageAddress(import.meta.env.BASE_URL, { piece: props.entry.path, example: 0, look: preset.value, theme: theme.value, density: density.value, open: true }))
+</script>
+
+<template>
+  <div ref="frame" class="preview" inert aria-hidden="true" :data-top="(state === 'here' && fit.top) || undefined" :data-page="entry.tier === 'page' || undefined">
+    <iframe v-if="state === 'framed'" class="document" :src="address" :style="page" title="" loading="lazy" tabindex="-1" />
+    <div v-else-if="state === 'here'" ref="inner" class="inner" :data-settled="settled || undefined" :style="{ width: layout ? `${layout}px` : undefined, height: fit.height, '--_scale': fit.scale }">
+      <component :is="view" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.preview { --_pad: var(--preview-pad, 1.25rem); position: relative; overflow: clip; content-visibility: auto; contain-intrinsic-size: auto 15rem; }
+/* In the middle; what is taller than the picture starts at the top and runs out at the bottom. Its
+   transform also holds what is `position: fixed` inside the picture. */
+.inner { position: absolute; top: 50%; left: 50%; width: max-content; max-width: 30rem; transform: translate(-50%, -50%) scale(var(--_scale)); }
+.inner[style*="width"] { max-width: none; }
+.preview[data-top] .inner { top: var(--_pad); transform: translate(-50%, 0) scale(var(--_scale)); transform-origin: 50% 0; }
+.preview[data-page] { --_pad: 0px; }
+.preview[data-page] .inner { overflow: hidden; }
+.inner:not([data-settled]) { visibility: hidden; }
+.document { position: absolute; top: 0; left: 0; max-width: none; border: 0; transform-origin: 0 0; }
+</style>

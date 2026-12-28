@@ -1,0 +1,124 @@
+<script setup lang="ts">
+// Every piece as it looks now, by what it is for. The groups stand beside it, typing narrows it by the
+// words people use, and the address keeps both.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { groups, missing, pieces } from 'virtual:pieces'
+import Input from '../../../../ui/Input/Input.vue'
+import Icon from '../../../../ui/Icon/Icon.vue'
+import NavList from '../../../../ui/NavList/NavList.vue'
+import type { NavItem } from '../../../../ui/NavList/nav'
+import Select from '../../../../ui/Select/Select.vue'
+import Button from '../../../../ui/Button/Button.vue'
+import { find, findElsewhere } from '../search/find'
+import { phone } from '../screen'
+import { useArrival } from './arrival'
+import { columnsIn, packed, span } from './gallery'
+import { anchorOf, groupTitle } from './groups'
+import PieceTile from './PieceTile.vue'
+import { useSpy } from './spy'
+import type { Entry } from './types'
+
+const route = useRoute()
+const router = useRouter()
+
+const text = ref(String(route.query['find'] ?? ''))
+watch(text, find => { void router.replace({ query: find.trim() ? { find } : {}, hash: '' }) })
+watch(() => route.query['find'], find => { if (String(find ?? '') !== text.value.trim()) text.value = String(find ?? '') })
+
+const hits = computed(() => find(pieces, ({ name, intent, line }) => ({ name, words: intent, line }), text.value, 24))
+const elsewhere = computed(() => findElsewhere(missing.map(({ words, use }) => ({ words, use: use.replaceAll('`', ''), pieces: [] })), text.value))
+const searching = computed(() => text.value.trim() !== '')
+
+const grid = ref<HTMLElement>()
+const columns = ref(3)
+const sizes = new ResizeObserver(([entry]) => { if (entry) columns.value = columnsIn(entry.contentRect.width, 270, 24, 4) })
+onMounted(() => sizes.observe(grid.value!))
+useArrival(grid)
+onBeforeUnmount(() => sizes.disconnect())
+
+type Row = { key: string; group?: (typeof groups)[number]; entry?: Entry; by?: string | undefined }
+/** Headings and tiles in one list, so that a tile keeps its live picture while the list narrows. */
+const rows = computed<Row[]>(() => searching.value
+  ? packed(hits.value.map(({ thing, by }) => ({ ...thing, thing, by })), columns.value).map(({ thing, by }) => ({ key: thing.path, entry: thing, by }))
+  : groups.flatMap(group => [{ key: `# ${group}`, group }, ...packed(pieces.filter(piece => piece.group === group), columns.value).map(entry => ({ key: entry.path, entry }))]))
+
+const seen = useSpy(() => (searching.value ? [] : groups.map(anchorOf)))
+const entries = groups.map(group => ({ label: groupTitle(group), to: { path: '/components', hash: `#${anchorOf(group)}` }, id: anchorOf(group) }) satisfies NavItem)
+const count = new Map(groups.map(group => [anchorOf(group) as string | undefined, pieces.filter(piece => piece.group === group).length]))
+const current = computed(() => (searching.value ? null : entries.find(({ id }) => id === seen.value) ?? null))
+
+const jump = computed({
+  get: () => seen.value ?? null,
+  set: id => { if (id) { text.value = ''; void router.push({ hash: `#${id}` }) } },
+})
+/** The first one without a picture opens a row: words do not stand beside pictures. */
+const place = (row: Row, index: number): string => {
+  const across = `span ${span(row.entry!, columns.value)}`
+  return !row.entry!.preview && (rows.value[index - 1]?.entry?.preview ?? true) ? `1 / ${across}` : across
+}
+/** A press on a group while something is typed shows all pieces again. */
+function all(): void { if (searching.value) text.value = '' }
+</script>
+
+<template>
+  <article class="gallery" data-page="components">
+    <header class="head">
+      <h1>Components</h1>
+      <p>{{ pieces.length }} pieces, from a button to a whole page. Each one is a folder you copy.</p>
+    </header>
+
+    <aside class="side">
+      <div class="tools">
+        <Input v-model="text" type="search" name="find" aria-label="Find a piece" placeholder="Find a piece"><template #prefix><Icon name="search" /></template></Input>
+        <Select v-if="phone" v-model="jump" name="group" aria-label="Group" placeholder="All groups" :options="entries.map(({ id, label }) => ({ value: id, label: `${label} (${count.get(id)})` }))" />
+      </div>
+      <NavList v-if="!phone" class="groups" :entries="entries" label="Groups of pieces" size="sm" :current="current" @click="all">
+        <template #trail="{ item }"><span class="count">{{ count.get(item.id) }}</span></template>
+      </NavList>
+    </aside>
+
+    <div ref="grid" class="grid" :style="{ '--columns': columns }">
+      <p v-if="searching" class="found" role="status">
+        <template v-if="hits.length > 0">{{ hits.length }} {{ hits.length === 1 ? 'piece' : 'pieces' }} for “{{ text.trim() }}”</template>
+        <template v-else-if="elsewhere.length === 0">Nothing here is called “{{ text.trim() }}”. Try what it does: “choose a date”, “side panel”, “upload”.</template>
+      </p>
+      <div v-if="searching && elsewhere.length > 0" class="elsewhere">
+        <p v-for="{ thing, by } in elsewhere" :key="by"><strong>No {{ by }} here.</strong> Take this: {{ thing.use }}.</p>
+      </div>
+      <template v-for="(row, index) in rows" :key="row.key">
+        <h2 v-if="row.group" :id="anchorOf(row.group)" tabindex="-1">{{ groupTitle(row.group) }}</h2>
+        <PieceTile v-else-if="row.entry" :entry="row.entry" :by="row.by" :style="{ gridColumn: place(row, index) }" />
+      </template>
+      <Button v-if="searching" class="back" @click="text = ''">Show all {{ pieces.length }} pieces</Button>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.gallery { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--ui-space-8); align-items: start; }
+.head { grid-column: 2; margin-block-end: var(--ui-space-2); }
+h1 { font-size: var(--ui-text-2xl); }
+.head p { margin-block-start: var(--ui-space-2); color: var(--ui-muted); }
+.side { grid-column: 1; grid-row: 1 / span 2; position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-space-5)); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
+.groups { max-height: calc(100dvh - var(--ui-sticky-top) - 7rem); overflow-y: auto; overscroll-behavior: contain; }
+.count { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.grid { grid-column: 2; display: grid; grid-template-columns: repeat(calc(var(--columns) * 2), minmax(0, 1fr)); gap: var(--ui-space-8) var(--ui-space-6); }
+.grid > :is(h2, .found, .elsewhere) { grid-column: 1 / -1; }
+h2 { margin-block: var(--ui-space-6) calc(-1 * var(--ui-space-3)); font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4); }
+h2:focus { outline: none; }
+.found { margin-block-start: var(--ui-space-3); color: var(--ui-muted); }
+.found:empty { display: none; }
+.elsewhere { display: grid; gap: var(--ui-space-2); }
+.back { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 64rem) {
+  .gallery { grid-template-columns: 12rem minmax(0, 1fr); column-gap: var(--ui-space-6); }
+}
+@media (max-width: 48rem) {
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+  .head, .grid { grid-column: 1; }
+  .side { grid-row: auto; top: var(--ui-sticky-top); z-index: var(--ui-z-sticky); margin-inline: calc(-1 * var(--ui-page-p)); padding: var(--ui-space-2) var(--ui-page-p); background: var(--ui-bg); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+  .tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-2); }
+  .grid { --picture-h: 13rem; }
+}
+</style>
