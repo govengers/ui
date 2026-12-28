@@ -164,6 +164,27 @@ describe('what the server refuses', () => {
     await form.type('email', 'i.halvorsen@kontor.example')
     expect(form.job.errors).toEqual({})
   })
+  test('about a value that was put right while the call ran is not said at the field, but beside the button', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.field('email').value = 'ines@kontor.example'
+    await form.send()
+    form.field('email').value = 'i.halvorsen@kontor.example'
+    form.field('email').dispatchEvent(new Event('input', { bubbles: true }))
+    calls[0]!.fail(refusal({ email: 'already exists' }))
+    await settle(1)
+    expect([form.job.errors, form.job.error.value]).toEqual([{}, 'The server did not accept this. Check what you entered.'])
+  })
+  test('is said at a field that only wrote its value anew when it was left', async () => {
+    const { calls, send } = call()
+    const form = show(send)
+    form.field('email').value = 'INES@kontor.example'
+    await form.send()
+    form.field('email').value = 'ines@kontor.example'
+    calls[0]!.fail(refusal({ email: 'already exists' }))
+    await settle(1)
+    expect(form.job.errors['email']).toBe('This is taken already.')
+  })
   test('about boxes of one name goes when the box for all of them, which has no name, ticks them', async () => {
     const { calls, send } = call()
     const papers = ref<(string | number)[]>([])

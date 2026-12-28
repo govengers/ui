@@ -92,6 +92,7 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
   stays quiet until the form is sent. It goes while typing, as soon as the field is right. A
   [Field](Field/Field.md) says the same at the same moment on its own; `errors` is for the rest.
 - Refused by the server: the field says it until it holds something else.
+- Refused for a value that somebody has put right while the call ran: beside the button, for the field does not hold it any more.
 - Refused for something that is not on the screen: beside the button.
 - A sentence that goes never moves the button from under a press: it waits until the click has landed.
 

@@ -45,6 +45,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   const found = new Set<string>()
   const gone = new AbortController()
   let running: Promise<boolean> | undefined
+  /** Somebody has gone on in the form while the call runs. A field that only writes its value anew does not count. */
+  let edited = false
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function refuse(name: string, sentence: string, control: Control | undefined): void {
@@ -77,6 +79,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
       return false
     }
     const back = rememberFocus()
+    const sent = new Map(controls.map((control) => [control.name, held(control)]))
+    edited = false
     busy.value = true
     try {
       await own(() => send(gone.signal))
@@ -88,8 +92,12 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
       // Nobody is there any more, or the person stopped it: no failure.
       if (gone.signal.aborted || (failure as Error | null)?.name === 'AbortError') return false
       const fields = fieldsOf(failure)
-      for (const [name, raw] of Object.entries(fields)) refuse(name, fieldText(raw, t), controls.find((control) => control.name === name))
-      // A field that is not on the screen cannot say it.
+      for (const [name, raw] of Object.entries(fields)) {
+        const control = controls.find((each) => each.name === name)
+        // Put right while the call ran: the field does not hold any more what was refused.
+        if (!control || !edited || held(control) === sent.get(name)) refuse(name, fieldText(raw, t), control)
+      }
+      // A field that is not on the screen cannot say it, nor one that holds something else by now.
       const shown = Object.keys(fields).filter((name) => refused.has(name))
       if (shown.length === 0 || shown.length < Object.keys(fields).length) error.value = errorText(failure, t)
       return false
@@ -124,6 +132,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   })
   /** What the browser found is right again: said while typing, as a Field does it. A refusal of the server stays. */
   function onInput(event: Event): void {
+    edited = true
     const control = event.target as Control
     if (found.has(control.name) && control.validity.valid) forget(control.name)
   }
