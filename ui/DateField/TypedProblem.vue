@@ -12,6 +12,7 @@ defineProps<{ id: string; text: string | undefined; heard: string | undefined }>
 </template>
 
 <style scoped>
-.ui-typed-problem { display: flex; gap: var(--ui-space-1); align-items: flex-start; margin-block-start: var(--ui-space-1); color: var(--ui-danger); font-size: var(--ui-text-xs); }
+/* In the cell of a table, too, where nothing else wraps, the sentence can be read to its end. */
+.ui-typed-problem { display: flex; gap: var(--ui-space-1); align-items: flex-start; margin-block-start: var(--ui-space-1); color: var(--ui-danger); font-size: var(--ui-text-xs); white-space: normal; text-wrap: pretty; }
 .ui-typed-problem__sign { margin-top: calc((1lh - 1em) / 2); }
 </style>
