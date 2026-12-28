@@ -56,7 +56,10 @@ without the bar, for pictures (`bun scripts/look.ts 'app/<id>/orders?bare=1'`) a
 
 ## The story
 
-Steps of `{ target, say, path?, look?, wait?, value?, clock? }`. A step waits for a press on its target, or
-for a change of its field when it has a `value`; the button in the bubble does the same for whoever
-goes by keyboard. `look: true` only shows, `wait: true` goes on when the target has come (an answer). `clock` sets the time, for what happens "at half past
-five". It begins in a fresh document, so every figure it names is the seed's.
+Steps of `{ target, say, path?, look?, wait?, value?, until?, keys?, when?, clock? }`. A step waits for a
+press on its target, or for a change of its field when it has a `value`; the button in the bubble does the
+same for whoever goes by keyboard. `look: true` only shows, `wait: true` goes on when the target has come (an
+answer). `until` is for what has no button, a card that is moved: the step is over when that is there, however
+it got there, and the button presses `keys` on the target (`['Space', 'ArrowRight', 'Space']`). `when` leaves a
+step out, on a phone for instance. `clock` sets the time, for what happens "at half past five". It begins in a
+fresh document, so every figure it names is the seed's.

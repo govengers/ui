@@ -75,6 +75,11 @@ export interface StoryStep {
   look?: boolean
   /** Asks for nothing: the target comes by itself, the answer of a colleague, and then the story goes on. */
   wait?: boolean
+  /** For what is done by hand and has no button, a card that is moved: what is there afterwards. The step waits for that; Go presses `keys` on the target. */
+  until?: DriveTarget
+  keys?: readonly string[]
+  /** Only then it is part of the story: another way on a phone. Asked when the story begins. */
+  when?: () => boolean
   /** For a field: what Go writes into it. The step waits for a change of the field. */
   value?: string
   /** Sets the clock when the step begins, in local time. Forward only. */

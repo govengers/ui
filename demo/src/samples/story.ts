@@ -2,7 +2,8 @@
 // goes on when it was done. Pure state and steps; StoryRunner.vue draws it.
 import { computed, shallowRef, type ComputedRef, type ShallowRef } from 'vue'
 import type { Router } from 'vue-router'
-import { resolveTarget, type DrivePlan } from '../../../ui/agent/types'
+import { strike } from '../../../ui/agent/act'
+import { came, resolveTarget, type DrivePlan, type DriveStep, type DriveTarget } from '../../../ui/agent/types'
 import type { Clock } from '../fake/clock'
 import type { Story, StoryStep } from './sample'
 
@@ -28,6 +29,9 @@ export interface StoryRun {
   stop(): void
 }
 
+/** The steps that are told here and now. */
+const stepsOf = (story: Story): StoryStep[] => story.steps.filter(({ when }) => when?.() ?? true)
+
 const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
 export function createStory(story: Story, { router, clock, patience = 6000 }: { router: Pick<Router, 'push' | 'currentRoute'>; clock: Pick<Clock, 'now' | 'set'>; patience?: number }): StoryRun {
@@ -35,10 +39,11 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
   const done = shallowRef(false)
   const lost = shallowRef(false)
   let turn = 0
+  let steps: StoryStep[] = []
 
   async function enter(index: number): Promise<void> {
     const mine = ++turn
-    const step = story.steps[index]
+    const step = steps[index]
     lost.value = false
     if (step === undefined) {
       current.value = undefined
@@ -48,7 +53,7 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     if (step.clock !== undefined) clock.set(Math.max(new Date(step.clock).getTime(), clock.now()))
     if (step.path !== undefined && step.path !== router.currentRoute.value.fullPath) await router.push(step.path)
     const { say, ...rest } = step
-    const show = (): void => void (current.value = { ...rest, text: typeof say === 'string' ? say : say(), number: index + 1, total: story.steps.length })
+    const show = (): void => void (current.value = { ...rest, text: typeof say === 'string' ? say : say(), number: index + 1, total: steps.length })
     if (step.wait) show()
     // What the step before caused is on its way: the bubble waits for its target.
     const until = performance.now() + patience
@@ -57,6 +62,12 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     lost.value = resolveTarget(step.target) === null
     if (step.wait && !lost.value) return enter(index + 1)
     show()
+    if (step.until) void follow(step.until, mine, index)
+  }
+  /** Done by hand, by keys or by Go: the story comes after it. */
+  async function follow(until: DriveTarget, mine: number, index: number): Promise<void> {
+    while (mine === turn && !came(until)) await pause(50)
+    if (mine === turn) await enter(index + 1)
   }
   const next = (): Promise<void> => (current.value === undefined ? Promise.resolve() : enter(current.value.number))
 
@@ -65,12 +76,14 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     running: computed(() => current.value !== undefined),
     start() {
       done.value = false
+      steps = stepsOf(story)
       return enter(0)
     },
     async go() {
       const step = current.value
       if (step === undefined || step.wait) return
       const target = step.look ? null : resolveTarget(step.target)
+      if (step.until && target !== null) return void await strike(target, step.keys ?? [], step.until)
       if (target !== null) act(target, step.value)
       // The runner hears the click or the change like the person's own and goes on; a step that only looks goes on here.
       if (target === null) await next()
@@ -96,12 +109,14 @@ function act(target: HTMLElement, value: string | undefined): void {
 export function planOf(story: Story): DrivePlan {
   return {
     goal: story.goal,
-    steps: story.steps.flatMap((step) => {
-      const say = typeof step.say === 'string' ? step.say : step.say()
-      return [
-        ...(step.path === undefined ? [] : [{ kind: 'navigate' as const, path: step.path }]),
-        step.wait ? { kind: 'wait' as const, target: step.target, say } : step.look ? { kind: 'spotlight' as const, target: step.target, say } : step.value === undefined ? { kind: 'click' as const, target: step.target, say } : { kind: 'fill' as const, target: step.target, value: step.value, say },
-      ]
-    }),
+    steps: stepsOf(story).flatMap((step): DriveStep[] => [...(step.path === undefined ? [] : [{ kind: 'navigate' as const, path: step.path }]), stepOf(step)]),
   }
+}
+
+function stepOf({ target, say: words, wait, look, until, keys = [], value }: StoryStep): DriveStep {
+  const say = typeof words === 'string' ? words : words()
+  if (wait) return { kind: 'wait', target, say }
+  if (look) return { kind: 'spotlight', target, say }
+  if (until) return { kind: 'keys', target, keys, until, say }
+  return value === undefined ? { kind: 'click', target, say } : { kind: 'fill', target, value, say }
 }

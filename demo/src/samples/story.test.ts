@@ -47,6 +47,25 @@ test('Go does what the step asks for: a press, or a value in a field', async () 
   expect(heard).toEqual(['Closed for the winter', 'pressed'])
 })
 
+test('what has no button is over when it is there, by hand or by the keys of Go; a step may be left out', async () => {
+  const { story } = stage('<button id="card">Card</button>', [
+    { target: { selector: '#card' }, say: 'Move it', until: { selector: '#card[data-at="1"]' }, keys: ['ArrowRight'] },
+    { target: { selector: '#card' }, say: 'On a phone', when: () => false },
+    { target: { selector: '#card' }, say: 'And on', until: { selector: '#card[data-at="2"]' }, keys: ['ArrowRight'] },
+  ])
+  const card = document.querySelector<HTMLElement>('#card')!
+  const move = (): void => { card.dataset['at'] = String(Number(card.dataset['at'] ?? 0) + 1) }
+  card.addEventListener('keydown', move)
+  await story.start()
+  expect(story.current.value).toMatchObject({ text: 'Move it', total: 2 })
+  move()
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  expect(story.current.value).toMatchObject({ text: 'And on', number: 2 })
+  await story.go()
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  expect([card.dataset['at'], story.done.value]).toEqual(['2', true])
+})
+
 test('a step whose target never comes says so and can be passed; stopping ends it for good', async () => {
   const { story } = stage('', [{ target: { action: 'gone' }, say: 'Press it' }, { target: { action: 'gone' }, say: 'And this' }])
   await story.start()
@@ -59,11 +78,12 @@ test('a step whose target never comes says so and can be passed; stopping ends i
 })
 
 test('the plan for the Tour block has the same steps', () => {
-  expect(planOf({ goal: 'See it', steps: [{ target: { action: 'pay' }, say: 'Pay it', path: '/orders' }, { target: { field: 'q' }, say: 'Type', value: 'x' }, { target: { page: 'home' }, say: 'Look', look: true }] })).toEqual({
+  expect(planOf({ goal: 'See it', steps: [{ target: { action: 'pay' }, say: 'Pay it', path: '/orders' }, { target: { field: 'q' }, say: 'Type', value: 'x' }, { target: { page: 'home' }, say: 'Look', look: true }, { target: { page: 'home' }, say: 'Undo', keys: ['Mod+z'], until: { action: 'pay' } }] })).toEqual({
     goal: 'See it',
     steps: [
       { kind: 'navigate', path: '/orders' }, { kind: 'click', target: { action: 'pay' }, say: 'Pay it' },
       { kind: 'fill', target: { field: 'q' }, value: 'x', say: 'Type' }, { kind: 'spotlight', target: { page: 'home' }, say: 'Look' },
+      { kind: 'keys', target: { page: 'home' }, keys: ['Mod+z'], until: { action: 'pay' }, say: 'Undo' },
     ],
   })
 })

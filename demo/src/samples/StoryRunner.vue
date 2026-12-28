@@ -19,7 +19,7 @@ const Tour = computed(() => (props.story.steps.some((each) => each.clock !== und
 
 /** The person did what the step asks: seen before the application acts on it, gone on after. */
 function heard(event: Event): void {
-  if (step.value === undefined || step.value.look || step.value.wait || Tour.value) return
+  if (step.value === undefined || step.value.look || step.value.wait || step.value.until || Tour.value) return
   const field = step.value.value !== undefined
   if (field !== (event.type === 'change')) return
   const did = step.value

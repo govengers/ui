@@ -64,17 +64,17 @@ describe.each(samples.map(({ id }) => id))('%s', (id) => {
   })
 
   test('its story finds what it points at, to the end', async () => {
-    const { story, sample, context } = await openSample(id)
+    const { story, context } = await openSample(id)
     if (story === undefined) return
     await story.start()
-    for (let step = 1; step <= sample.story!.steps.length; step++) {
+    for (let step = 1; step <= (story.current.value?.total ?? 0); step++) {
       expect(story.current.value).toMatchObject({ number: step })
       expect([step, story.lost.value]).toEqual([step, false])
       await story.go()
       // The runner hears what Go pressed and goes on by itself, as soon as what comes of it is there: up to its patience.
       // What somebody else does comes with the time.
       for (let turn = 0; turn < 600 && story.current.value?.number === step; turn++) {
-        if (sample.story!.steps[step - 1]!.wait) context.clock.set(context.clock.now() + 1000)
+        if (story.current.value.wait) context.clock.set(context.clock.now() + 1000)
         await new Promise((resolve) => setTimeout(resolve, 10))
       }
     }
