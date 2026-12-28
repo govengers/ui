@@ -235,7 +235,7 @@
   --ui-table-edge: 0px;
   --ui-table-radius: var(--ui-radius-card);
   --ui-table-head: var(--ui-table-ground);
-  /* The same in a Card, whose ground the names of the columns may not leave. */
+  /* The same on a surface (a Card, a pane, a Dialog), whose ground the names of the columns do not leave. */
   --ui-table-head-card: var(--ui-table-head);
   --ui-on-table-head: var(--ui-muted);
   --ui-on-table-head-active: var(--ui-ink);

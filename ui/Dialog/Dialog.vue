@@ -62,6 +62,7 @@ const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefi
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   background: var(--ui-raised);
+  --ui-table-head: var(--ui-table-head-card);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
   /* Mostly it is the body that scrolls: DialogFrame.vue. */
