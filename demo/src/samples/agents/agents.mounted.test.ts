@@ -35,7 +35,7 @@ describe('the agents', () => {
     const { root, router } = await open('/agents')
     expect(router.currentRoute.value.fullPath).toBe('/agents/freight')
     expect(all(root, '[data-pane="list"] a[href^="/agents/"]')).toHaveLength(8)
-    expect(text(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]')?.parentElement)).toContain('62 refunds in November')
+    expect(text(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]')?.parentElement)).toContain('62 refunds in Nov')
     await press(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]'))
     expect(text(tool(root, 'pay'))).toContain('Asked 49 times: 41 approved, 6 changed, 2 declined')
     expect(bar(root)).toBeNull()

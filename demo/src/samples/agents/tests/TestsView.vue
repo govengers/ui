@@ -15,24 +15,25 @@ import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { get } from '../rules/tables'
 import { caseCount, compare, costOfTest, lastResult, liveOn, setupOf, workingOf } from '../rules/tests'
+import { startOfDay } from '../rules/time'
 import { useReading, useStore } from '../store'
 
 const { t } = useI18n()
 const router = useRouter()
 const { state } = useStore()
 const { act } = useAct()
-const { euro, number, when, percent } = useWords()
+const { date, euro, now, number, percent, time } = useWords()
 const { loading, failed, retry } = useReading()
 const refused = ref('')
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('agents.test.list.set'), wrap: true, phone: 'title' },
-  { key: 'cells', label: t('agents.test.list.cases'), from: 62 },
+  { key: 'cells', label: t('agents.test.list.cases'), from: 66 },
   { key: 'right', label: t('agents.test.list.right'), align: 'end', phone: 'figure' },
   { key: 'version', label: t('agents.test.list.tested'), wrap: true, phone: 'detail' },
 ])
-/** A date is not broken inside. */
-const whole = (text: string): string => text.replace(/ /g, '\u00a0')
+/** The day, of today the time; not broken inside. */
+const moment = (at: number): string => (startOfDay(at) === startOfDay(now.value.getTime()) ? time(at) : date(at)).replace(/ /g, '\u00a0')
 const rows = computed(() => state.value.sets.map((set) => {
   const agent = get(state.value, 'agents', set.agent)
   const result = lastResult(state.value, set)
@@ -42,7 +43,7 @@ const rows = computed(() => state.value.sets.map((set) => {
   return {
     id: set.id, set, agent, result, name: set.name,
     right: t('agents.desk.of', { done: number(result.right), of: number(result.of) }), share: percent(result.right / result.of, 0),
-    version: t(result.version > agent.live ? 'agents.test.list.draft' : 'agents.test.list.version', { n: result.version, time: whole(when(result.at)) }),
+    version: t(result.version > agent.live ? 'agents.test.list.draft' : 'agents.test.list.version', { n: result.version, time: moment(result.at) }),
     cells: [{ key: 'all', cells: cases.map((each) => ({ key: each.case.id, label: `${each.case.n} ${each.case.title}`, state: each.right === undefined ? undefined : each.right ? 'right' : 'wrong' })) }],
     draft: agent.draft?.version ?? agent.live, untested, price: euro(costOfTest(workingOf(setupOf(agent)), caseCount(state.value, set.id)).cost),
   }

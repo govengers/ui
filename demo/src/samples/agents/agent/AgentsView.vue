@@ -48,7 +48,7 @@ const pane = computed<'list' | 'main' | 'side'>({
 /** From agent to agent one stays on the same side: whoever compares limits looks at limits. */
 const side = computed(() => (typeof route.query['tab'] === 'string' ? { tab: route.query['tab'] } : {}))
 const results = computed(() => new Map(costsOf(state.value, now()).agents.map((each) => [each.agent.id, each.results])))
-const month = computed(() => formatDateTime(today.value, locale.value, { month: 'long' }))
+const month = computed(() => formatDateTime(today.value, locale.value, { month: 'short' }))
 const items = computed<ListItem[]>(() => agents.value.map((agent) => {
   const made = results.value.get(agent.id) ?? 0
   return {
