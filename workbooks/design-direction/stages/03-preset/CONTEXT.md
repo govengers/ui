@@ -4,8 +4,9 @@
 The chosen direction; `ui/tokens.md` (what each token is for, what a preset must set); `ui/presets/*.css`.
 
 ## Process
-1. Pick the closest of the eight looks (`patterns/choosing-a-look.md`, https://govengers.github.io/ui/looks), setting aside those the
-   last projects took: `copy look <name>` brings its preset and letters. If the direction fits it unchanged: done, name it.
+1. Pick the closest of the eight looks (`patterns/choosing-a-look.md`, https://govengers.github.io/ui/looks); of two that fit alike the one the
+   last project did not take: `copy look <name>` brings its preset and letters and says what changes in
+   `src/main.ts` (letters and preset) and `src/App.vue` (`layout`): do both. If the direction fits it unchanged, go to step 3.
 2. Else copy it to `src/ui/presets/<name>.css` in the project and override tokens only:
    surfaces, ink, accent and its soft pair, radius, shadows, fonts. A look that no token can express is a request for a
    token in this repository (`maintain-collection`), not a component fork.
@@ -25,7 +26,7 @@ The chosen direction; `ui/tokens.md` (what each token is for, what a preset must
      misnamed rule (MDN, `font-family`). Keep the licence beside the files.
    Every preset sets its own raised ground, states and chart colours (`required` in
    `scripts/contrast-core.ts`): left out, they are neutral's and the look has two palettes.
-3. Import the preset in `src/main.ts` in place of the old one, then `bun run contrast`: it measures the look that file loads. Fix every
+3. `src/main.ts` imports the letters and, after them, the preset in place of the old ones, `AppShell` has the `layout` of the look. Then `bun run contrast`: it measures the look that file loads. Fix every
    failing pair in both themes before going on.
 4. Render the shell and one `Button`, `Input`, `Table` demo with the preset enabled (the demo
    app's preset link, or the project's shell) and look at light and dark.

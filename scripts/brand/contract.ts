@@ -1,6 +1,6 @@
 // Writes the project's DESIGN.md from the template's sections, filled with what the blend decided,
 // and the plan that builds it with this collection.
-import type { Look } from '../../demo/src/looks'
+import { startPage, type Look } from '../../demo/src/looks'
 import { contrast } from '../contrast-core'
 import type { Brand } from './brand'
 import { parseHex } from './oklch'
@@ -18,6 +18,10 @@ export function designMd({ brand, look, match, blend, derived, template, date, c
   const used = blend === 'accent' ? [] : faces
   // Rules, Exceptions and the mechanical sections stay as the template has them: one source.
   const section = (title: string): string => new RegExp(`## ${title}\\n[\\s\\S]*?(?=\\n## |$)`).exec(template)?.[0].trimEnd() ?? (() => { throw new Error(`templates/project/DESIGN.md has no "## ${title}"`) })()
+  /** A place a logo stands on, with the variant it takes there. */
+  const under = (name: string): string => [['light', light(name)], ['dark', dark(name)]].map(([theme, hex]) => `${hex} in ${theme} (${contrast(parseHex(hex!), parseHex('#ffffff')) >= contrast(parseHex(hex!), parseHex('#000000')) ? 'the variant for a dark ground' : 'the variant for a light ground'})`).join(', ')
+  // As AppShell paints its bar: on the ground of the navigation where that stands at the side or at the top.
+  const bar = look.shell === 'sidebar' || look.shell === 'top' ? '--ui-nav' : '--ui-chrome'
   const role = (use: string, tokens: string, name: string, on: string, note: string): string => `| ${use} | \`${tokens}\` | ${light(name)} | ${dark(name)} | ${ratio(light(name), light(on))} / ${ratio(dark(name), dark(on))} | ${note} |`
 
   return `# Design contract
@@ -46,7 +50,7 @@ and motion stays on the website.
 - Themes: light and dark, following the system (\`useTheme\`, toggle in the user menu)
 - Density: comfortable (compact on the monitor pages, if any)
 - Token overrides (in the preset file, tokens only): all in the preset; change \`brand.json\` and derive again
-- Fonts: ${used.length ? `${used.join(', ')}. Check the licence covers web embedding in an application, then self-host the files in \`src/ui/fonts/${brand.name}.css\` (rules: the design-direction workbook, stage 03); until then the fallback shows. The other faces come` : 'the look\'s own,'} from \`src/ui/fonts/${look.preset}.css\` and the files it names (OFL)
+- Fonts: ${used.length ? `${used.join(', ')}. Check the licence covers web embedding in an application, then self-host the files in \`src/ui/fonts/${brand.name}.css\` (rules: the design-direction workbook, stage 03); until then a system face of the same kind shows. The faces the brand leaves alone come` : 'the look\'s own,'} from \`src/ui/fonts/${look.preset}.css\` and the files it names (OFL)
 
 ### Brand to interface
 
@@ -71,7 +75,7 @@ ${derived.notes.length ? derived.notes.map(note => `- ${note}`).join('\n') : '- 
 
 | Recipe | Pages |
 |--------|-------|
-| ${look.dashboard} | home.dashboard |
+| ${startPage(look)} | home.dashboard |
 | ${look.list} | <the main list> |
 | DetailPage | <its record> |
 | SettingsPage | <settings.general> |
@@ -88,7 +92,7 @@ Each step ends with something to look at; stop after any of them.
 1. [ ] Confirm "Brand to interface" with whoever owns the brand, on the preview, light and dark.
 2. [ ] \`ui-start\` with this file: it copies tokens, base, motion, the shell, \`src/ui/presets/${brand.name}.css\` and \`src/ui/fonts/${look.preset}.css\` with its files, and keeps this contract.
 ${used.length ? `3. [ ] Fonts: licence, woff2 files, \`@font-face\`, a table with digits on screen (${used.join(', ')}).` : `3. [ ] Fonts: the look's own letters show, not the system's.`}
-4. [ ] Logo into the shell's \`brand\` slot and LoginPage; it stands on ${light('--ui-chrome')} in light and ${dark('--ui-chrome')} in dark: use the variant made for a dark ground.
+4. [ ] Logo into the shell's \`brand\` slot, on ${under(bar)}, and into LoginPage${look.pattern === 'none' ? `, on the page, ${under('--ui-bg')}` : `, on its panel, ${under('--ui-chrome')}`}.
 5. [ ] LoginPage: one sentence about the product${look.pattern === 'none' ? '' : ` on the BrandPanel (${look.pattern}, from \`--ui-brand-pattern\`)`}.
 6. [ ] ${look.dashboard} with the product's own figures, then ${look.list} and DetailPage for the main record (\`ui-page\` each).
 7. [ ] SettingsPage, empty and error states in the product's words.

@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { looks, type Look } from '../../demo/src/looks'
-import { measureTokens, pairs, readTokens } from '../contrast-core'
+import { measureTokens, readTokens } from '../contrast-core'
 import { parseBrand } from './brand'
 import { designMd } from './contract'
 import { closest } from './look'
@@ -28,13 +28,14 @@ export function run(sheet: string, options: { look?: string | undefined; blend?:
 
   // The gate of the shipped presets, on the file as written.
   const tokens = readTokens(`${tokensCss}\n${css}`)
-  const failing = measureTokens(tokens).filter(result => !result.ok).map(result => `${result.scheme} ${result.fg} on ${result.bg} ${result.ratio.toFixed(2)}`)
+  const measured = measureTokens(tokens)
+  const failing = measured.filter(result => !result.ok).map(result => `${result.scheme} ${result.fg} on ${result.bg} ${result.ratio.toFixed(2)}`)
   if (failing.length > 0) throw new Error(`pairs under their minimum:\n${failing.join('\n')}`)
 
   const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim() || 'unknown'
   const date = options.date ?? new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
   const own: Look = { ...look, preset: brand.name, suits: `Derived from the brand, on the structure of ${look.preset}.`, fonts: look.preset }
-  return { brand, look, own, matches, blend, derived, css, design: designMd({ brand, look, match, blend, derived, template: read('templates', 'project', 'DESIGN.md'), date, commit }) }
+  return { brand, look, own, matches, blend, derived, css, measured: measured.length, design: designMd({ brand, look, match, blend, derived, template: read('templates', 'project', 'DESIGN.md'), date, commit }) }
 }
 
 if (import.meta.main) {
@@ -51,7 +52,7 @@ if (import.meta.main) {
     writeFileSync(join(out, 'preset.css'), result.css)
     writeFileSync(join(out, 'look.json'), `${JSON.stringify(result.own, null, 2)}\n`)
     writeFileSync(join(out, 'DESIGN.md'), result.design)
-    console.log(`look: ${result.look.preset} (${flag('look') ? 'chosen by hand' : 'closest'}), blend: ${result.blend}, ${pairs.length * 2}/${pairs.length * 2} pairs pass`)
+    console.log(`look: ${result.look.preset} (${flag('look') ? 'chosen by hand' : 'closest'}), blend: ${result.blend}, ${result.measured}/${result.measured} pairs pass`)
     for (const { preset, score, reasons } of result.matches.slice(0, 3)) console.log(`  ${preset.padEnd(8)} ${score.toFixed(2)}  ${reasons.join(', ')}`)
     for (const note of result.derived.notes) console.log(`note: ${note}`)
     console.log(`wrote ${out}/preset.css, look.json, DESIGN.md; look at it: just demo, then /looks`)

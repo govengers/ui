@@ -101,6 +101,20 @@ describe('brand derivation', () => {
     expect(css['brand']).toContain('--ui-radius-button: var(--ui-radius-pill)')
     expect(css['brand']).toContain('--ui-font-display: "Barlow Condensed"')
   })
+  test('a shape past what the pieces can carry is held back, and the notes say so', () => {
+    const wide: Partial<Brand> = { type: { display: { family: 'Nunito', category: 'rounded', weight: 900 } }, shape: { control: 999, card: 50 } }
+    const { css, derived } = run(sheet(awkward['teal']!, wide), { look: 'neutral', blend: 'brand' })
+    expect(css).toContain('--ui-radius-control: 20px')
+    expect(css).toContain('--ui-radius-card: 28px')
+    expect(css).toContain('--ui-weight-display: 800')
+    for (const part of ['stop at 20px', 'stop at 28px', 'Headings weigh 800, not 900']) expect(derived.notes.join(' ')).toContain(part)
+  })
+  test('the plan names the ground a logo stands on, as the frame of that look has it', () => {
+    const plan = (look: string): string => /^4\. \[ \] Logo.*$/m.exec(run(sheet({ ...awkward['teal']!, ground: '#eef4f4' }), { look }).design)![0]
+    const nav = light(run(sheet({ ...awkward['teal']!, ground: '#eef4f4' }), { look: 'paper' }).css, '--ui-nav')
+    expect(plan('paper')).toContain(`slot, on ${nav} in light (the variant for a light ground)`)
+    expect(plan('slate')).toMatch(/slot, on #\w{6} in light \(the variant for a dark ground\)/)
+  })
   test('the closest look follows shape and type, not hue', () => {
     expect(run(sheet({ primary: '#0050aa' }, { type: { display: { family: 'Tiempos', category: 'serif' } }, shape: { button: 0, card: 0 } })).look.preset).toBe('ledger')
     expect(run(sheet({ primary: '#0050aa', ground: '#fdf4f7' }, { type: { display: { family: 'Nunito', category: 'rounded' } }, shape: { button: 999, card: 28 } })).look.preset).toBe('orchard')

@@ -261,9 +261,12 @@ function shapes(brand: Brand, base: Map<string, string>, blend: Blend, notes: st
     if (blend === 'brand' || own >= 100 || look >= 100) return own
     return Math.round((look + own) / 2)
   }
+  const wished = blend === 'brand' ? shape.control ?? 0 : 0
   const control = Math.min(mix(px('--ui-radius-control'), shape.control ?? (shape.button !== undefined && shape.button < 100 ? shape.button : undefined)), 20)
   const card = Math.min(mix(px('--ui-radius-card'), shape.card), 28)
   const button = mix(px('--ui-radius-button'), shape.button)
+  if (wished > 20) notes.push(`Fields as round as the brand's (${wished}px) cut into what is typed: they stop at 20px. Buttons can be pills.`)
+  if (blend === 'brand' && (shape.card ?? 0) > 28) notes.push(`Cards as round as the brand's (${shape.card}px) cut into tables: they stop at 28px.`)
   out.set('--ui-radius-sm', `${Math.min(Math.round(control * 0.6), 10)}px`)
   out.set('--ui-radius-control', `${control}px`)
   out.set('--ui-radius-button', button >= 100 ? 'var(--ui-radius-pill)' : button === control ? 'var(--ui-radius-control)' : `${button}px`)
@@ -281,6 +284,7 @@ function shapes(brand: Brand, base: Map<string, string>, blend: Blend, notes: st
   out.set('--ui-font-display', display && faces ? stack(display) : base.get('--ui-font-display')!)
   const weight = display?.weight !== undefined && faces ? Math.min(Math.max(display.weight, 400), 800) : base.get('--ui-weight-display')!
   out.set('--ui-weight-display', String(weight))
+  if (display?.weight !== undefined && faces && display.weight !== weight) notes.push(`Headings weigh ${weight}, not ${display.weight}: between 400 and 800 they are read at every size.`)
   if (display && faces) out.set('--ui-font-headline', 'var(--ui-font-display)')
   for (const name of ['--ui-tracking-display', '--ui-text-xl', '--ui-text-2xl', '--ui-text-3xl']) out.set(name, base.get(name)!)
   if ((display || body) && !faces) notes.push(`The brand's faces (${[...new Set([display?.family, body?.family].filter(Boolean))].join(', ')}) are not in this blend; "balanced" brings them in.`)

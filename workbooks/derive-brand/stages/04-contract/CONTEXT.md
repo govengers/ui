@@ -14,7 +14,7 @@
 4. In the target project: copy `brands/<name>/` to `docs/brand/` (sheet, preset, no screenshots of
    other people's pages), then `start-project` with two names: the look the brand was blended from is what `copy start` gets,
    the brand is the preset its stage 03 installs with this `DESIGN.md`. A project that is set up already takes `copy look <look>`
-   for the start and goes to that stage 03, too; its pages are then looked at with `review-ui`. `design-direction` is not needed.
+   for the start and goes to that stage 03, too, which merges this `DESIGN.md` into its own; its pages are then looked at with `review-ui`. `design-direction` is not needed.
 5. Deriving again later overwrites `DESIGN.md` next to the sheet, never the project's copy: carry the
    "Brand to interface" table over by hand.
 
