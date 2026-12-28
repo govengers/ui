@@ -11,6 +11,8 @@ type Answer = Record<string, unknown>
 export interface Command<Parameters, Body> {
   /** What happened, as the toast says it. */
   text: string
+  /** What it says once that was taken back; without it the text is quoted. */
+  undone?: string | undefined
   /** Words of it that lead to where the thing is now: its folder. */
   link?: Change<unknown>['link']
   call: MutationTarget<Parameters, Body, any>
@@ -19,13 +21,13 @@ export interface Command<Parameters, Body> {
   /** What the server answered, before anything else follows: the id of a new row. */
   answered?: ((answer: Answer) => void) | undefined
   /** After it was taken back, for a view that wants to show it again. */
-  undone?: (() => void) | undefined
+  back?: (() => void) | undefined
   /** `throw` for a form that says it beside its button (useSubmit); else a toast does. */
   onFailure?: 'toast' | 'throw'
 }
 
 /** Something that is no call and can be taken back all the same: an upload. */
-export interface Act extends Pick<Command<never, never>, 'text' | 'link' | 'answered' | 'undone' | 'onFailure'> { do: () => Promise<unknown> }
+export interface Act extends Pick<Command<never, never>, 'text' | 'undone' | 'link' | 'answered' | 'back' | 'onFailure'> { do: () => Promise<unknown> }
 
 export interface Commands {
   run<Parameters extends object, Body>(command: Command<Parameters, Body>): Promise<boolean>
@@ -58,8 +60,8 @@ export function useCommand(): Commands {
       throw explain(failure)
     }
   }
-  const act = ({ text, link, do: go, answered, undone, onFailure = 'toast' }: Act): Promise<boolean> => change({
-    text, link, onFailure,
+  const act = ({ text, undone, link, do: go, answered, back, onFailure = 'toast' }: Act): Promise<boolean> => change({
+    text, undone, link, onFailure,
     async do() {
       const answer = await go() as Answer
       answered?.(answer)
@@ -67,7 +69,7 @@ export function useCommand(): Commands {
     },
     async undo({ undo }) {
       await send(calls.undo, {}, { undo: String(undo) })
-      undone?.()
+      back?.()
     },
   })
   return {

@@ -31,9 +31,9 @@ export function useDecisions({ decided, undone }: { decided: (id: Id) => void; u
   const { t } = useI18n()
   const words = useWords()
   const { run } = useCommand()
-  async function decide<Parameters extends object, Body>(item: DeskItem, command: Omit<Command<Parameters, Body>, 'undone' | 'onFailure'>): Promise<boolean> {
-    const { id } = item.document
-    const done = await run({ ...command, onFailure: 'throw', undone: () => undone(id) })
+  async function decide<Parameters extends object, Body>(item: DeskItem, command: Omit<Command<Parameters, Body>, 'undone' | 'back' | 'onFailure'>): Promise<boolean> {
+    const { id, title } = item.document
+    const done = await run({ ...command, undone: t('documents.desk.again', { title }), onFailure: 'throw', back: () => undone(id) })
     if (done) decided(id)
     return done
   }

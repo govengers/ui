@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The decision about the document on the screen, in its two forms: approve or file. Beside the page
-// it is a pane whose buttons never scroll away; under a narrow page it is a bar, and the rest of it
-// a panel that opens from there.
+// it is what stands in a pane, its buttons at the foot; under a narrow page it is a bar, and the rest
+// of it a panel that opens from there.
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
@@ -9,6 +9,8 @@ import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
+import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
@@ -74,20 +76,20 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 </script>
 
 <template>
-  <component :is="narrow ? 'div' : 'aside'" class="decision" :data-narrow="narrow || undefined" :aria-label="narrow ? undefined : title">
+  <div class="decision">
+    <PaneHead v-if="!narrow" :title="title" />
     <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, 'onUpdate:modelValue': (now: boolean) => { details = now } } : { class: 'body' }">
-      <h2 v-if="!narrow" class="title">{{ title }}</h2>
-      <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" class="spin" />{{ t('documents.parts.reading') }}</p>
+      <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>
       <ApprovePane v-else-if="kind === 'approve'" :item="item" @open="openOther" @shown="details = false" />
       <DuplicatePane v-else-if="kind === 'duplicate'" :item="item" @compare="openOther(item.document.duplicateOf!)" />
       <FileForm v-else ref="form" :item="item" :customers="customers" :file="decisions.file" :clips="narrow" />
       <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>
     </component>
 
-    <div v-if="kind !== 'reading'" class="foot documents-foot">
+    <component :is="narrow ? 'div' : PaneFoot" v-if="kind !== 'reading'" :class="{ 'documents-bar': narrow, bar: narrow }">
       <Banner v-if="refusal || gone" :variant="gone ? 'info' : 'danger'">{{ refusal || t('documents.desk.gone') }}<template v-if="gone" #action><Button size="sm" @click="$emit('next')">{{ t('documents.desk.goNext') }}</Button></template></Banner>
       <button v-if="narrow && finding && !gone" type="button" class="finding" @click="details = true"><Icon :name="finding.icon" :class="{ warns: finding.warns }" /><span>{{ finding.text }}</span><Icon name="chevron-up" /></button>
-      <ActionBar v-if="!gone" :sticky="false" class="bar">
+      <ActionBar v-if="!gone" :sticky="false" class="actions">
         <template v-if="kind !== 'duplicate'" #danger>
           <Menu :items="more" align="start" :label="t('documents.desk.more')" />
         </template>
@@ -102,33 +104,28 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
         <Button v-else-if="narrow" variant="primary" @click="details = true">{{ t('documents.desk.fileTitle') }}</Button>
         <Button v-else type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button>
       </ActionBar>
-    </div>
+    </component>
 
     <template v-if="item.route">
       <SendBackDialog v-model="sendingBack" :item="item" :send-back="decisions.sendBack" />
       <HandOverDialog v-if="item.route" v-model="handingOver" :route="item.route" :from="personOf(me)" :hand-over="(to, reason) => decisions.handOver(item, to, reason)" />
     </template>
     <OtherDocument v-if="other" v-model="beside" :id="other.id" :title="other.title" :marked="other.marked" :against="item.document" />
-  </component>
+  </div>
 </template>
 
 <style>
-/* The toast that offers Undo stands above the buttons for the next document, not on them. */
-:root:has(.documents-foot) { --ui-toast-lift: calc(var(--ui-control-h) + 2 * var(--ui-space-3)); }
-:root:has([data-narrow] > .documents-foot) { --ui-toast-lift: calc(2 * var(--ui-control-h) + 3 * var(--ui-space-3)); }
+/* The toast that offers Undo stands above the finding and the buttons for the next document, not on them. The
+   document lies over the tabs of the phone, whose height it would keep free as well. */
+:root:has(.documents-bar) { --ui-toast-lift: calc(2 * var(--ui-control-h) + 3 * var(--ui-space-3) - var(--ui-tabbar-h)); }
 </style>
 
 <style scoped>
-.decision { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; background: var(--ui-surface); }
-.body { position: relative; flex: 1; font-size: var(--ui-text-sm); min-block-size: 0; overflow: auto; padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-5); }
-.title { margin: 0 0 var(--ui-space-3); font-size: var(--ui-text-lg); }
-.reading { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); }
-.foot { display: grid; padding: 0 var(--ui-space-5); border-block-start: 1px solid var(--ui-divider); }
-.finding { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-2); min-block-size: var(--ui-control-h); margin-block-end: calc(-1 * var(--ui-space-2)); padding: 0; border: 0; background: none; color: var(--ui-ink); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.decision { display: contents; }
+.body { font-size: var(--ui-text-sm); }
+.reading { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; color: var(--ui-ink-2); }
+.actions { flex: 1; margin: 0; padding: 0; }
+.bar { flex: none; display: grid; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-page-p) max(var(--ui-space-3), env(safe-area-inset-bottom, 0px)); border-block-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
+.finding { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-2); min-block-size: var(--ui-control-h); padding: 0; border: 0; background: none; color: var(--ui-ink); font: inherit; font-weight: var(--ui-weight-semibold); text-align: start; cursor: pointer; }
 .finding .warns { color: var(--ui-warning); }
-[data-narrow] .foot { padding-inline: var(--ui-page-p); }
-.foot > :not(.bar) { margin-block-start: var(--ui-space-3); }
-.spin { animation: spin 1s linear infinite; }
-@keyframes spin { to { rotate: 1turn; } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 </style>

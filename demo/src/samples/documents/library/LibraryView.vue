@@ -17,19 +17,18 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import { toast } from '../../../../../ui/Toast/toast'
 import DropOverlay from '../../../../../ui/blocks/FileUpload/DropOverlay.vue'
-import { useUploads } from '../../../../../ui/blocks/FileUpload/useUploads'
 import { useLive } from '@/api/vue'
 import { pathText } from '../model/folders'
 import type { Id } from '../model/types'
+import { takes, useFiles } from '../parts/files'
 import { useWidth } from '../parts/panes'
 import PickFor from '../parts/PickFor.vue'
 import { useStep } from '../parts/step'
-import { accepted } from '../parts/useUpload'
+import UploadRows from '../parts/UploadRows.vue'
 import { documentAt } from '../document/address'
 import ShareDialog from '../sharing/ShareDialog.vue'
 import { useWords } from '../words'
-import { live, uploads as targets, type ShownDocument } from '../world'
-import { acceptedTypes, largestFile } from '../world/calls/post'
+import { live, type ShownDocument } from '../world'
 import { folderPlace } from './address'
 import DocumentList from './DocumentList.vue'
 import DocumentPreview from './DocumentPreview.vue'
@@ -38,7 +37,6 @@ import FolderRows from './FolderRows.vue'
 import FolderTree from './FolderTree.vue'
 import LockedFolder from './LockedFolder.vue'
 import PreviewWait from './PreviewWait.vue'
-import UploadRows from './UploadRows.vue'
 import { useCarry } from './useCarry'
 import { useLibrary } from './useLibrary'
 import { useShelf } from './useShelf'
@@ -154,21 +152,12 @@ const carry = useCarry({ rows: () => rows.value, selected: () => selected.value,
 const rowAttrs = computed(() => (narrow.value || trash.value ? undefined : (document: ShownDocument) => carry.item(document.id)))
 
 // ---- Files ----
-const uploads = useUploads(() => ({
-  upload: targets.uploadDocument, params: id.value === null || trash.value ? {} : { folder: id.value }, accept: acceptedTypes, maxSize: largestFile,
-  done(answer) {
-    const { id: made, title } = answer as { id: Id; title: string }
-    if (id.value === null) return void toast({ message: t('documents.library.uploadedDesk', { title }), action: { label: t('documents.shell.nav.desk'), run: () => void router.push({ name: 'desk', query: { doc: made } }) } })
-    current.value = made
-  },
-}))
-const coming = computed(() => uploads.entries.value.filter(({ status }) => status !== 'ready'))
-const takes = computed(() => !trash.value && !gone.value && folder.value?.locked !== true)
-function pick(): void {
-  const input = Object.assign(window.document.createElement('input'), { type: 'file', multiple: true, accept: accepted })
-  input.addEventListener('change', () => uploads.add(input.files ?? []))
-  input.click()
-}
+const { uploads, coming, pick } = useFiles(() => (id.value === null || trash.value ? undefined : id.value), ({ id: made, title }) => {
+  if (id.value !== null) current.value = made
+  else toast({ message: t('documents.library.uploadedDesk', { title }), action: { label: t('documents.shell.nav.desk'), run: () => void router.push({ name: 'desk', query: { doc: made } }) } })
+})
+/** Files and folders can go into it. */
+const accepting = computed(() => !trash.value && !gone.value && folder.value?.locked !== true)
 function addFolder(): void {
   if (narrow.value) jumping.value = true
   tree.value?.add()
@@ -177,7 +166,7 @@ function addFolder(): void {
 
 const view = computed({ get: () => (textIn(query.value, 'view') === 'pages' ? 'pages' : 'list'), set: (to) => write({ view: to === 'pages' ? to : undefined }) })
 const actions = computed<PageAction[]>(() => [
-  ...(takes.value ? [{ label: t('documents.library.upload'), icon: 'upload', action: 'uploadDocument', loading: uploads.busy.value, run: pick } satisfies PageAction, { label: t('documents.library.newFolder'), icon: 'plus', action: 'createFolder', run: addFolder } satisfies PageAction] : []),
+  ...(accepting.value ? [{ label: t('documents.library.upload'), icon: 'upload', action: 'uploadDocument', loading: uploads.busy.value, run: pick } satisfies PageAction, { label: t('documents.library.newFolder'), icon: 'plus', action: 'createFolder', run: addFolder } satisfies PageAction] : []),
   ...(narrow.value ? [{ label: t('documents.library.folders'), icon: 'folder', run: () => { jumping.value = true } } satisfies PageAction] : []),
 ])
 
@@ -189,8 +178,8 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
   { keys: 't', label: t('documents.library.keys.tag'), run: () => askTags(chosen()), when: chosen().length > 0 && !trash.value },
   { keys: ['delete', 'backspace'], label: t('documents.library.keys.trash'), run: () => void shelf.trash(chosen()), when: chosen().length > 0 && !trash.value },
   { keys: 'v', label: t('documents.library.keys.pages'), run: () => { view.value = view.value === 'list' ? 'pages' : 'list' }, when: !trash.value },
-  { keys: 'n', label: t('documents.library.keys.newFolder'), run: addFolder, when: takes.value },
-  { keys: 'u', label: t('documents.library.keys.upload'), run: pick, when: takes.value },
+  { keys: 'n', label: t('documents.library.keys.newFolder'), run: addFolder, when: accepting.value },
+  { keys: 'u', label: t('documents.library.keys.upload'), run: pick, when: accepting.value },
 ])
 </script>
 
@@ -201,7 +190,7 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
       <PickFor ref="mover" :label="t('documents.library.move')" :options="places" shortcut="m" @take="(to) => void shelf.move(about, to)" />
       <PickFor ref="tagger" several :label="t('documents.library.tagWith')" :options="tagOptions" :create="(text) => ({ value: text, label: text })" shortcut="t" @change="(add, remove) => void shelf.tag(about, add, remove)" />
       <ShareDialog v-model="sharing" :documents="shared" />
-      <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" :accept="acceptedTypes" :max-size="largestFile" :disabled="!takes" @files="uploads.add($event)" />
+      <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" v-bind="takes" :disabled="!accepting" @files="uploads.add($event)" />
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
     <!-- On a phone the folders are rows of the list: there the library itself is the page at the top. -->

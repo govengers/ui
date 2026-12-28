@@ -9,8 +9,8 @@ let unsized: () => void
 beforeAll(() => { unsized = sized() })
 afterAll(() => unsized())
 
-const rows = (root: ParentNode): string[] => [...root.querySelectorAll('.queue li:not([inert]) .title')].map(text)
-const current = (root: ParentNode): string => text(root.querySelector('.queue li:not([inert]) [aria-current] .title'))
+const rows = (root: ParentNode): string[] => [...root.querySelectorAll('.ui-item__title')].map(text)
+const current = (root: ParentNode): string => text(root.querySelector('.ui-item [aria-current] .ui-item__title'))
 /** The next document is meant only after a moment: a second press was for the one before. */
 const settled = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 420))
 
@@ -22,7 +22,7 @@ test('nine wait, the most urgent one lies open with what was found out about it'
   expect(text(root.querySelector('.ui-checklist'))).toContain('€288.00 more than the offer, net')
   expect(text(root.querySelector('.ui-checklist'))).toContain('Labour: 22 h billed, 19 h offered.')
   expect(marked(root)).toEqual(['line-4'])
-  expect(text(root.querySelector('.decision [aria-current="step"]'))).toContain('Ines Kollmar')
+  expect(text(root.querySelector('[data-pane="side"] [aria-current="step"]'))).toContain('Ines Kollmar')
 })
 
 describe('a decision', () => {
@@ -71,8 +71,8 @@ describe('a decision', () => {
     await engine.fetch('/api/v1/calls/markAllNotificationsRead', { method: 'POST' })
     await settle(12)
     expect(rows(root)).toHaveLength(8)
-    expect(text(root.querySelector('.decision'))).toContain('This no longer waits for you.')
-    await press(button('Next document', root.querySelector('.decision')!))
+    expect(text(root.querySelector('[data-pane="side"]'))).toContain('This no longer waits for you.')
+    await press(button('Next document', root.querySelector('[data-pane="side"]')!))
     expect(current(root)).toBe('Forklift lease January 2027')
   })
 })
@@ -111,7 +111,7 @@ describe('the post', () => {
 
   test('the second scan of a paper is thrown away with one press', async () => {
     const { root, engine } = await open('/desk?doc=DOC-1193')
-    expect(text(root.querySelector('.decision h2'))).toBe('The same content is here already')
+    expect(text(root.querySelector('[data-pane="side"] h2'))).toBe('The same content is here already')
     await press(button('Discard scan'))
     expect(engine.context.tables.documents.find(({ id }) => id === 'DOC-1193')?.trashedAt).not.toBeNull()
     expect(rows(root)).toHaveLength(8)
@@ -141,7 +141,7 @@ test('nothing to do reads as done, and an error is no empty desk', async () => {
 test('all of it in German', async () => {
   const { root } = await open('/desk', { locale: 'de' })
   expect(text(root.querySelector('.ui-checklist'))).toContain('288,00 € mehr als im Angebot, netto')
-  expect(text(root.querySelector('.decision'))).toContain('Freigeben')
+  expect(text(root.querySelector('[data-pane="side"]'))).toContain('Freigeben')
 })
 
 test('what a notification leads to is a view that exists', async () => {

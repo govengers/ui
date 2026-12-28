@@ -1,9 +1,11 @@
 // The state of the desk: what waits, what of it is open, what comes next when it is dealt with. What
 // is open is in the address (address.ts); the rows come from the server.
-import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef, type WritableComputedRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, type LiveRead } from '@/api/vue'
+import { heirOf } from '../../../../../ui/ItemList/items'
 import type { Id } from '../model/types'
+import { cameFromList } from '../parts/step'
 import { live, type DeskData, type DeskItem } from '../world'
 import { addressOf, docOf, halfOf, type Half } from './address'
 
@@ -15,11 +17,15 @@ export interface Desk {
   /** Of the half on screen. */
   items: ComputedRef<DeskItem[]>
   current: ShallowRef<DeskItem | undefined>
+  /** Its row, for the list; none once it is gone. */
+  row: WritableComputedRef<Id | null>
   /** From 1; 0 when nothing is open. */
   position: ComputedRef<number>
   /** What is open was dealt with by somebody else, while it was read. */
   gone: Ref<boolean>
   open(id: Id | undefined): void
+  /** Back to the pile, where a document has the screen for itself. */
+  close(): void
   /** Goes on by one, or back; stops at both ends. */
   step(by: 1 | -1): void
   /** It left the desk through this person: the next one opens. */
@@ -48,9 +54,9 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
   const position = computed(() => at(current.value?.document.id) + 1)
   let here = true
   onScopeDispose(() => { here = false })
-  /** An undo may come from another page: then nothing here opens. */
+  /** An undo may come from another page: then nothing here opens. From a pile that is a page of its own it is a step, and Back leads to it. */
   function open(id: Id | undefined): void {
-    if (here) void router.replace(addressOf(route, { doc: id }))
+    if (here) void router[alone() && current.value === undefined ? 'push' : 'replace'](addressOf(route, { doc: id }))
   }
 
   watch([items, () => docOf(route), alone], ([rows, wanted], before) => {
@@ -75,16 +81,20 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
 
   return {
     read, all, half, items, current, position, gone, open,
+    row: computed({ get: () => (gone.value ? null : current.value?.document.id ?? null), set: (id) => open(id ?? undefined) }),
+    close() {
+      if (cameFromList(route.path, 'doc')) router.back()
+      else open(undefined)
+    },
     step(by) {
       const next = items.value[position.value === 0 ? place : position.value - 1 + by]
       if (next !== undefined) open(next.document.id)
     },
     decided(id) {
-      const rows = items.value
-      const index = rows.findIndex(({ document }) => document.id === id)
-      const next = rows[index + 1] ?? rows[index - 1]
+      // One half is worked through before the other, as the list does it.
+      const next = heirOf(id, (['approve', 'file'] as const).map((task) => ({ items: items.value.filter((item) => item.task === task).map(({ document }) => document) })), () => true)
       left.value = new Set([...left.value, id])
-      open(next?.document.id)
+      open(next)
       void nextTick(arrived)
     },
     undone(id) {
