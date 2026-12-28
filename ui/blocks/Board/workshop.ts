@@ -27,7 +27,7 @@ export interface Repair {
   /** Somebody rode it after the repair. */
   ridden: boolean
 }
-type Row = [number: number, bike: string, stage: Stage, hours: number | null, due: number, mechanic: string | null, waits?: string]
+type Row = [number: number, bike: string, stage: Stage, hours: number | null, due: number, mechanic: string | null, waits?: string | undefined]
 
 const [jonna, emre, pelle] = ['Jonna Krüger', 'Emre Aksoy', 'Pelle Nyström']
 const rows: readonly Row[] = [
