@@ -54,7 +54,7 @@ async function login({ identifier, password, code, backupCode }: LoginCredential
     <p class="note" role="status">
       <template v-if="elsewhere">{{ elsewhere }}</template>
       <template v-else-if="signedIn">Signed in as {{ signedIn }}.</template>
-      <template v-else>Try <code>ada</code> with <code>secret</code>. <code>bo</code> is asked for a code (<code>123456</code>), <code>mirela</code> is locked.</template>
+      <template v-else>Try <code>ada</code> with <code>secret</code>. <code>bo</code> is asked for a code (<code>123456</code>, or the backup code <code>abcd-1234</code>), <code>mirela</code> is locked.</template>
     </p>
   </section>
   <section>

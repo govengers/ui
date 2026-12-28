@@ -94,6 +94,36 @@ test('what is found before sending replaces the last refusal, and a way back dro
   expect(view!.root.querySelectorAll('[role="alert"]').length).toBe(0)
 })
 
+test('locked is said of the one it is about, and not of the next name', async () => {
+  show(async () => { throw refused('account_locked') })
+  fill('identifier', 'mirela')
+  fill('password', 'x')
+  await send()
+  expect(view!.root.querySelector('.ui-banner')).not.toBeNull()
+  fill('identifier', 'ada')
+  await settle(1)
+  expect(view!.root.querySelector('.ui-banner')).toBeNull()
+})
+
+test('one way in at a time: the providers wait for the password, the password for the provider', async () => {
+  let answer = (): void => {}
+  let calls = 0
+  show(() => { calls++; return new Promise((_, reject) => { answer = () => reject(refused('invalid_credentials')) }) }, { providers: [{ name: 'github', label: 'GitHub', href: '#github' }] })
+  fill('identifier', 'ada')
+  fill('password', 'x')
+  await send()
+  const github = view!.root.querySelector<HTMLAnchorElement>('[data-provider="github"]')!
+  expect(github.getAttribute('aria-disabled')).toBe('true')
+  answer()
+  await settle(5)
+  expect(github.getAttribute('aria-disabled')).toBeNull()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  github.click()
+  await settle(1)
+  expect(button('Sign in').disabled).toBe(true)
+  expect(calls).toBe(1)
+})
+
 test('what a password manager wrote without an event is sent', async () => {
   let got: LoginCredentials | undefined
   show(async (credentials) => void (got = credentials))
@@ -153,6 +183,9 @@ test('the code is asked for whoever was sent, and while one is looked at nobody 
   fill('code', '123456')
   await settle(5)
   expect([button('Not you?').disabled, button('Use a backup code').disabled]).toEqual([true, true])
+  // A second code would go nowhere, and the answer about the first would stand under it.
+  fill('code', '654321')
+  expect(field('code').value).toBe('123456')
 })
 
 test('the code has a place for every digit: six, eight for a server that wants eight, none for a backup code', async () => {

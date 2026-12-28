@@ -99,7 +99,7 @@ None. `login` does the work; navigate from inside it once it succeeded.
 The second step comes from its side, going back from the other (`.ui-turn`, `--ui-duration`). A
 refusal stands in the line under the password, beside "Forgot password?", and in the second step in place of
 the hint: the button stays where it was. It stays until the next answer is there, also while the next password
-is typed; the same sentence a second time is read out again (`role="status"`).
+is typed, but not for another name; the same sentence a second time is read out again (`role="status"`).
 
 ## With livewire
 
@@ -143,7 +143,8 @@ each provider button is `data-action="loginSso"` with `data-provider="<name>"`. 
   too many adds nothing. Pasted or filled in as a whole it is sent at once; typed, the person decides. A backup
   code has no pattern. A server whose `TOTP.Digits` is 8 says so in `digits`, or nobody gets in.
 - The second step belongs to the name and password that were sent, not to what stands in the fields by then.
-  While a code is checked, "Not you?" and the way over a backup code wait.
+  While a code is checked, "Not you?", the way over a backup code and another code wait.
+- One way in at a time: the providers wait while a password is checked, "Sign in" while a provider opens.
 - "Last used" is one key in `localStorage`, `ui.login-last`, with the provider's `name`; a sign-in
   with the password removes it. It shows only where there is more than one way in.
 - A pressed provider stays busy for 10 s, or until the page comes back.

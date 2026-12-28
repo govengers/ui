@@ -8,7 +8,7 @@ import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
 import { codePattern, digitsOf, isCode, putIn } from './login'
 
-const { digits } = defineProps<{
+const { digits, busy } = defineProps<{
   identifier: string
   /** How many the code has. */
   digits: number
@@ -30,6 +30,12 @@ const focus = async (): Promise<void> => {
 onMounted(focus)
 watch(backup, focus)
 
+/** The input says what the code is, also where it had taken something else. */
+function put(value: string): void {
+  const element = input.value?.input
+  if (element && element.value !== value) element.value = value
+}
+
 let pasted = false
 /** One that differs from the last in a single digit looks like a key that was pressed. */
 function paste(): void {
@@ -37,6 +43,8 @@ function paste(): void {
   setTimeout(() => (pasted = false))
 }
 function take(value: string): void {
+  // One is on its way: a second one would go nowhere, and the answer about the first would stand under it.
+  if (busy) return put(code.value)
   let next = backup.value ? value.trim() : digitsOf(value)
   // A phone fills it in without a paste: several at once.
   const together = pasted || putIn(code.value, next) > 1
@@ -45,8 +53,7 @@ function take(value: string): void {
   // As a whole: there is nothing left to do. Typed by hand, the person decides.
   const whole = !backup.value && together && isCode(next, digits)
   code.value = next
-  const element = input.value?.input
-  if (element && element.value !== next) element.value = next
+  put(next)
   if (whole) void nextTick(() => emit('complete'))
 }
 defineExpose({ select: () => input.value?.select() })

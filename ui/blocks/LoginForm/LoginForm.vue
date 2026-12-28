@@ -136,8 +136,10 @@ function forget(): void {
   clear()
   refusal.value = nothing
 }
+// What was said, "locked" or "wrong", was about somebody else.
+watch(identifier, () => { if (!busy.value && refusal.value !== nothing) forget() }, { flush: 'sync' })
 
-// ---- The way out to a provider takes a moment: the pressed one says so, the others wait ----
+// ---- The way out to a provider takes a moment: the pressed one says so, the others wait, and so does the password. One way in at a time ----
 const leaving = ref<string>()
 const last = ref(lastProvider())
 const settle = (): void => void (leaving.value = undefined)
@@ -190,7 +192,7 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
           :variant="at === 0 && !passwordShown ? 'primary' : 'secondary'"
           :href="provider.href"
           :loading="leaving === provider.name"
-          :disabled="leaving !== undefined && leaving !== provider.name"
+          :disabled="busy || (leaving !== undefined && leaving !== provider.name)"
           data-action="loginSso"
           :data-provider="provider.name"
           @click="leave(provider, $event)"
@@ -217,7 +219,7 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
           </Field>
         </template>
         <LoginCode v-else ref="codeStep" v-model="code" v-model:backup="backup" :identifier="identifier" :digits="digits" :busy="busy" :error="shown.code" @back="back" @complete="formElement?.requestSubmit()" />
-        <Button type="submit" variant="primary" block data-action="login" :loading="busy" :done="done && through">{{ t('ui.signIn') }}</Button>
+        <Button type="submit" variant="primary" block data-action="login" :loading="busy" :disabled="leaving !== undefined" :done="done && through">{{ t('ui.signIn') }}</Button>
         <Button v-if="step === 'code'" variant="ghost" block :disabled="busy" @click="switchCode">{{ backup ? t('ui.useAuthenticator') : t('ui.useBackupCode') }}</Button>
         <Banner v-if="shown.form" variant="danger">{{ shown.form }}</Banner>
         <p class="ui-visually-hidden" role="status">{{ again }}</p>
