@@ -1,0 +1,58 @@
+// The guided minute by script, with the figures it promises, on a desk and on a phone.
+import { afterEach, expect, test } from 'bun:test'
+import { recordOf } from './papers'
+import { all, openView, text, wide, type Open } from './acting'
+
+let restore: (() => void) | undefined
+afterEach(() => restore?.())
+
+const said = (): string => text(document.querySelector('.ui-toast__message'))
+/** The number beside an area of the frame. */
+const count = (root: ParentNode, name: string): string => text(all('nav a', root).find((each) => text(each).startsWith(name)))
+
+/** Does what a step asks for and waits for the next one. */
+async function walk({ story, sample }: Open, seen: Record<number, () => void>): Promise<void> {
+  const { length } = sample.story!.steps
+  await story!.start()
+  for (let step = 1; step <= length; step += 1) {
+    expect([step, story!.lost.value]).toEqual([step, false])
+    seen[step]?.()
+    // Vue drops an event of the millisecond its listener was attached in.
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await story!.go()
+    for (let turn = 0; turn < 800 && story!.current.value?.number === step; turn += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  expect(story!.done.value).toBe(true)
+}
+
+test('from an invoice that asks for too much to the record of what was destroyed', async () => {
+  restore = wide(1440)
+  const view = await openView('/retention')
+  const { root, router, engine } = view
+  const change = (): string => text(root.querySelector('.ui-diff__change[data-current]'))
+  await walk(view, {
+    1: () => { expect(text(root.querySelector('.ui-check[data-state="warning"]'))).toContain('€288.00 more than the offer'); expect(count(root, 'Desk')).toBe('Desk9') },
+    4: () => expect(document.querySelector<HTMLTextAreaElement>('dialog[open] [name="reason"]')!.value).toBe('Offer overhaul compressor 2 says 19 h for Labour, the invoice 22 h. Please clear up the €288.00.'),
+    5: () => { expect(text(root.querySelector('.decision, .asked'))).toContain('5 changes since version 3'); expect(count(root, 'Desk')).toBe('Desk8') },
+    6: () => expect(change()).toMatch(/18,400.*19,136/),
+    7: () => expect(change()).toContain('2032'),
+    8: () => expect(change()).toMatch(/twelve.*six/),
+    9: () => { expect(count(root, 'Desk')).toBe('Desk7'); expect(said()).toContain('Marta') },
+    10: () => expect(root.querySelector<HTMLInputElement>('#desk-file [name="nextInspection"]')!.value).toContain('2029'),
+    11: () => expect(said()).toBe('Filed in Sites / Nordhafen'),
+    12: () => expect(text(root.querySelector('.ui-tree [aria-current], [aria-selected="true"]'))).toContain('41'),
+    14: () => expect(text(root.querySelector('.ui-page-header'))).toContain('2 of them are on hold'),
+    16: () => expect(document.querySelector<HTMLInputElement>('dialog[open] [name="confirm"]')!.value).toBe('53'),
+  })
+  const made = engine.context.rows('documents').filter(({ type }) => type === 'record').at(-1)!
+  expect(router.currentRoute.value.params['id']).toBe(made.id)
+  expect(recordOf(made.paper)!.documents).toHaveLength(53)
+  for (let turn = 0; turn < 100 && !text(root.querySelector('h1')).includes('2027-01'); turn += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+  expect(text(root.querySelector('h1'))).toBe('Record of destruction 2027-01')
+}, 40_000)
+
+test('on a phone, where what belongs to a document covers its page', async () => {
+  restore = wide(390)
+  const view = await openView('/')
+  await walk(view, {})
+}, 40_000)

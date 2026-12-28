@@ -5,11 +5,11 @@ import type { Sample } from '../sample'
 import { company } from './model/people'
 import { messages } from './messages'
 import DocumentsShell from './shell/DocumentsShell.vue'
+import { story } from './story'
 import { archive } from './world'
 
 const sample: Sample = {
   company: company.name,
-  // A view stands here once it is built: the six areas are Desk, Library, Search, Approvals, Retention, Sharing.
   navigation: (t) => [
     { name: 'desk', label: t('documents.shell.nav.desk'), icon: 'inbox' },
     { name: 'library', label: t('documents.shell.nav.library'), icon: 'folder' },
@@ -34,5 +34,6 @@ const sample: Sample = {
   messages,
   world: archive,
   shell: DocumentsShell,
+  story,
 }
 export default sample
