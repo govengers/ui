@@ -122,3 +122,15 @@ test('where neither side has room it goes over its trigger, but a panel under a 
   expect(side({ autofocus: false, role: 'menu' })).toBe('over')
   delete (document.documentElement as unknown as Record<string, unknown>)['clientHeight']
 })
+
+test('what is built only while it is open gets the focus, too, unless somebody took it elsewhere', async () => {
+  const open = ref(false)
+  view = mount(defineComponent({ render: () => h(Popover, { 'modelValue': open.value, 'onUpdate:modelValue': (now: boolean) => { open.value = now } }, {
+    trigger: ({ toggle, expanded }: Scope) => h('button', { id: 'trigger', ...expanded, onClick: toggle }, 'Columns'),
+    default: () => (open.value ? h('button', { id: 'late' }, 'Late') : undefined),
+  }) }))
+  const late = (): HTMLElement => document.querySelector('#late')!
+  press(document.querySelector<HTMLElement>('#trigger')!)
+  await settle()
+  expect(document.activeElement).toBe(late())
+})

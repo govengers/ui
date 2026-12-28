@@ -3,7 +3,7 @@
 // Escape come from the platform. place.ts puts it below its trigger (above if only that fits, over it
 // where neither side has room to work in) and keeps it there while it is open. Menu and every block with a
 // custom dropdown (filters, pickers) build on it.
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { controlsIn, firstStop, rememberFocus } from '../focus'
 import { boxed, follow, type Box } from '../place'
 
@@ -72,7 +72,12 @@ function show(): void {
   const element = panel.value
   if (!element || isOpen()) return
   stay(element)
-  if (props.autofocus) (element.querySelector<HTMLElement>('[autofocus]') ?? firstStop(element) ?? element).focus({ preventScroll: true })
+  if (!props.autofocus) return
+  const first = (): HTMLElement | undefined => element.querySelector<HTMLElement>('[autofocus]') ?? firstStop(element)
+  const there = first()
+  ;(there ?? element).focus({ preventScroll: true })
+  // A panel that is built only while it is open (`v-if="open"`) has its controls a moment later.
+  if (!there) void nextTick(() => { if (document.activeElement === element) first()?.focus({ preventScroll: true }) })
 }
 
 /** Closes it and gives the focus back; if what opened it goes away with the action, its neighbour gets it. */
