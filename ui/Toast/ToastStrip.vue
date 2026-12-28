@@ -66,9 +66,9 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
 .ui-toast__sign { fill: var(--_tone); stroke: var(--_board); }
 /* Large text on a phone: the words have the room of the mark, which says nothing they do not. */
 @container (max-width: 14rem) { .ui-toast__mark { display: none; } }
-/* The action stands under the words where one line does not hold both. */
+/* The action stands beside the words as long as they keep 10rem of width: under them a toast is twice as high, and covers what one works at. */
 .ui-toast__body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-1) var(--ui-space-3); }
-.ui-toast__text { flex: 1 1 auto; max-width: 100%; min-width: 0; padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); text-wrap: pretty; }
+.ui-toast__text { flex: 1 1 min(10rem, 100%); min-width: 0; padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); text-wrap: pretty; }
 .ui-toast__text[data-again] { animation: ui-toast-said var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-toast-said { from { opacity: 0; } }
 .ui-toast__message { font-weight: var(--ui-weight-medium); }
