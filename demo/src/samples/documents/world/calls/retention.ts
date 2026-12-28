@@ -1,5 +1,5 @@
 // The yearly decision: destroy, keep longer, put on hold, release. Destroying is the one thing here
-// that has no way back; it runs document by document and leaves a record.
+// that has no way back; it runs document by document and leaves a record, also of a run that was stopped.
 import { nonEmpty } from '../../../../fake/rules'
 import type { Destruction, Id } from '../../model/types'
 import { classOf, isDue } from '../../rules/retention'
@@ -22,11 +22,12 @@ function goOn(context: Context, id: Id): void {
     const job = context.tables.destructions.find((each) => each.id === id)
     if (job?.status !== 'running') return
     const next = job.documents.slice(job.done, job.done + Math.ceil(job.documents.length / steps))
-    for (const document of next) destroy(context, id, document)
+    // Somebody may have put it on hold since.
+    for (const document of next) if (context.tables.documents.some((each) => each.id === document && each.hold === null)) destroy(context, id, document)
     const done = job.done + next.length
     context.update('destructions', id, { done })
     if (done < job.documents.length) goOn(context, id)
-    else finish(context, id)
+    else finish(context, id, 'completed')
   })
 }
 function destroy(context: Context, job: Id, id: Id): void {
@@ -36,7 +37,8 @@ function destroy(context: Context, job: Id, id: Id): void {
   for (const table of ['versions', 'routes', 'notes', 'activity'] as const) for (const row of context.tables[table].filter((each) => each.document === id)) context.remove(table, row.id)
   for (const share of context.tables.shares.filter(({ documents }) => documents.some((shared) => shared.id === id))) context.update('shares', share.id, { documents: share.documents.filter((shared) => shared.id !== id) })
 }
-function finish(context: Context, id: Id): void {
+function finish(context: Context, id: Id, status: 'completed' | 'stopped'): Destruction {
+  if (!gone.has(id)) return context.update('destructions', id, { status })!
   const day = today(context)
   const year = day.slice(0, 4)
   const number = context.tables.documents.filter(({ type, date }) => type === 'record' && date?.startsWith(year)).length + 1
@@ -46,7 +48,7 @@ function finish(context: Context, id: Id): void {
     paper: recordKey({ number: `V-${year}-${String(number).padStart(2, '0')}`, date: day, by: nameOf(context.user), reason: `End of the retention period on 31 December ${Number(year) - 1}`, documents }),
   })
   gone.delete(id)
-  context.update('destructions', id, { status: 'completed', record: record.id })
+  return context.update('destructions', id, { status, record: record.id })!
 }
 
 export const retentionCalls = {
@@ -99,13 +101,11 @@ export const retentionCalls = {
       return job
     },
   }),
-  /** What is destroyed is destroyed; the rest stays until somebody goes on. */
-  stopDestruction: call({ run: (context, { id }: { id: string }) => context.update('destructions', context.get('destructions', id).id, { status: 'stopped' })! }),
-  continueDestruction: call({
+  /** What is destroyed is destroyed and has its record; the rest is still due and can be chosen again. */
+  stopDestruction: call({
     run(context, { id }: { id: string }) {
-      const job = context.update('destructions', context.get('destructions', id).id, { status: 'running' })!
-      goOn(context, id)
-      return job
+      const job = context.get('destructions', id)
+      return job.status === 'running' ? finish(context, id, 'stopped') : job
     },
   }),
 }

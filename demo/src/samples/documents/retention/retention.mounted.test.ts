@@ -1,0 +1,111 @@
+// The January of Ines: she looks through what may go, keeps one or two, has the rest destroyed, and what
+// remains is a record. Nothing of it can be undone, so it is asked for in full.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { button, key, openView, press, said, submit, text, wide, write } from '../acting'
+
+let narrow: () => void
+beforeEach(() => { narrow = wide() })
+afterEach(() => narrow())
+
+const rows = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.ui-table__row')]
+const row = (root: ParentNode, title: string): HTMLElement => rows(root).find((each) => text(each).includes(title))!
+const tabs = (root: ParentNode): string[] => [...root.querySelectorAll('.ui-tabs a')].map(text)
+const record = (root: ParentNode): string => text(root.querySelector('.ui-detail-beside:not(.ui-detail-beside-leave-active) h2'))
+const dialog = (): HTMLElement => [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)!
+/** The clock of the application runs by itself; three seconds and a bit are enough for all of them. */
+async function until(there: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 80 && !there(); turn += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    await settle(4)
+  }
+  expect(there()).toBe(true)
+}
+
+test('53 to decide, the kinds with the fewest first; what is on hold is not among them', async () => {
+  const { root } = await openView('/retention')
+  expect(tabs(root)).toEqual(['To decide 53', 'On hold 2', 'Rules', 'Records 1'])
+  expect(text(root.querySelector('.ui-page-header'))).toContain('55 documents had to be kept until Dec 31, 2026. 2 of them are on hold and stay.')
+  expect(rows(root)).toHaveLength(53)
+  expect(text(rows(root)[0])).toContain('Annual accounts 2015')
+  expect(row(root, 'Water damage Ostertor')).toBeUndefined()
+  expect(text(root.querySelector('.ui-action-bar button'))).toBe('Destroy 53…')
+})
+
+test('put on hold beside its page: the next one follows, and Undo brings it back', async () => {
+  const { root, engine } = await openView('/retention?item=DOC-0201')
+  expect(record(root)).toBe('Delivery of 4 May 2020: goods too warm')
+  await key('h')
+  await submit('dialog[open] form')
+  expect(dialog().querySelector('[aria-invalid="true"]')).toBeTruthy()
+  await write('reason', 'Claim of the customer, still open', dialog())
+  await submit('dialog[open] form')
+  expect(said()).toContain('Delivery of 4 May 2020: goods too warm is on hold')
+  expect(record(root)).toBe('Your letter on the delivery of 7 May 2020')
+  expect(tabs(root).slice(0, 2)).toEqual(['To decide 52', 'On hold 3'])
+  expect(engine.context.shown('documents', 'DOC-0201').hold).toMatchObject({ reason: 'Claim of the customer, still open', by: 'ines' })
+  await press(button('Undo'))
+  expect(tabs(root).slice(0, 2)).toEqual(['To decide 53', 'On hold 2'])
+})
+
+test('two are kept longer, to the end of a year; the ticks go with them', async () => {
+  const { root } = await openView('/retention')
+  for (const title of ['Way across the yard', 'Alarm of 12 August']) await press(row(root, title).querySelector<HTMLElement>('input'))
+  expect(root.querySelector('.ui-action-bar')).toBeNull()
+  expect(button('Destroy 2…', root)).toBeTruthy()
+  await press(root.querySelector<HTMLElement>('[data-action="extendRetention"]'))
+  await write('reason', 'The audit has asked for them', dialog())
+  await submit('dialog[open] form')
+  expect(said()).toContain('2 documents are kept until Dec 31, 2027')
+  expect(tabs(root)[0]).toBe('To decide 51')
+  expect(text(root.querySelector('.ui-action-bar button'))).toBe('Destroy 51…')
+})
+
+test('a hold is released with a reason, and the document is to be decided again', async () => {
+  const { root } = await openView('/retention?tab=hold')
+  expect(text(row(root, 'first report'))).toContain('Insurance claim water damage Ostertor 2020, still open')
+  await press(row(root, 'first report').querySelector<HTMLElement>('[data-action="releaseHold"]'))
+  expect(text(dialog())).toContain('Its time is over')
+  await write('reason', 'Settled', dialog())
+  await submit('dialog[open] form')
+  expect(tabs(root).slice(0, 2)).toEqual(['To decide 54', 'On hold 1'])
+})
+
+test('destroying wants the number, cannot be undone, and leaves a record that opens', async () => {
+  const { root, engine } = await openView('/retention')
+  await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
+  expect(text(dialog())).toContain('This cannot be undone.')
+  expect(text(dialog())).toContain('Shred the paper, too: Annual accounts 2015 in binder A, tab 1')
+  expect((document.activeElement as HTMLElement).getAttribute('name')).toBe('confirm')
+  await write('confirm', '35', dialog())
+  await submit('dialog[open] form')
+  expect(engine.context.tables.destructions).toHaveLength(0)
+  await write('confirm', '53', dialog())
+  await submit('dialog[open] form')
+  expect(text(root.querySelector('.running'))).toContain('Destroying 53 documents')
+  await until(() => root.querySelector('.after') !== null)
+  expect(text(root.querySelector('.after'))).toContain('53 documents are destroyed')
+  expect(text(root)).toContain('Nothing to decide until Dec 31, 2027')
+  expect(tabs(root)).toEqual(['To decide 0', 'On hold 2', 'Rules', 'Records 2'])
+  expect(button('Undo')).toBeUndefined()
+  await press(button('Open the record', root))
+  expect(text(dialog())).toContain('Record of destruction 2027-01')
+}, 15_000)
+
+test('stopped, what is gone has its record and the rest is still there to decide', async () => {
+  const { root, engine } = await openView('/retention')
+  await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
+  await write('confirm', '53', dialog())
+  await submit('dialog[open] form')
+  await until(() => (engine.context.tables.destructions[0]?.done ?? 0) >= 4)
+  await press(button('Stop', root))
+  const { done } = engine.context.tables.destructions[0]!
+  expect(text(root.querySelector('.after .words h2'))).toBe(`Stopped: ${done} are destroyed, ${53 - done} are still here`)
+  expect(rows(root)).toHaveLength(53 - done)
+}, 15_000)
+
+test('the rules say what is kept how long and when the next ones come up', async () => {
+  const { root } = await openView('/retention?tab=rules')
+  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statements8 yearsEnd of the year on the document42448 on Dec 31, 2027')
+  expect(text(root)).toContain('Set by Velbrink Cold Storage GmbH, not legal advice.')
+})

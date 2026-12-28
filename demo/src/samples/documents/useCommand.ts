@@ -25,11 +25,19 @@ export interface Command<Parameters, Body> {
 /** Something that is no call and can be taken back all the same: an upload. */
 export interface Act extends Pick<Command<never, never>, 'text' | 'answered' | 'undone' | 'onFailure'> { do: () => Promise<unknown> }
 
-export function useCommand(): { run<Parameters extends object, Body>(command: Command<Parameters, Body>): Promise<boolean>; act(act: Act): Promise<boolean>; explain(failure: unknown): unknown } {
+export interface Commands {
+  run<Parameters extends object, Body>(command: Command<Parameters, Body>): Promise<boolean>
+  act(act: Act): Promise<boolean>
+  /** For what nobody can take back: asked before, never offered as Undo. What was done before it cannot be undone any more. */
+  runForGood<Parameters extends object, Body>(call: MutationTarget<Parameters, Body, any>, params: Parameters, body: Body): Promise<void>
+  explain(failure: unknown): unknown
+}
+
+export function useCommand(): Commands {
   const { t, te } = useI18n()
   const connection = useLiveConnection()
   const words = useWords()
-  const { change } = useUndo()
+  const { change, clear } = useUndo()
 
   /** The refusal with our sentence as its message: whatever shows an error quotes it. */
   function explain(failure: unknown): unknown {
@@ -60,5 +68,13 @@ export function useCommand(): { run<Parameters extends object, Body>(command: Co
       undone?.()
     },
   })
-  return { explain, act, run: ({ call, params, body, ...said }) => act({ ...said, do: () => send(call, params, body) }) }
+  return {
+    explain,
+    act,
+    run: ({ call, params, body, ...said }) => act({ ...said, do: () => send(call, params, body) }),
+    async runForGood(call, params, body) {
+      await send(call, params, body)
+      clear()
+    },
+  }
 }

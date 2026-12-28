@@ -18,6 +18,7 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `desk/` | the first view, and the pattern for the others | |
 | `document/` | one document: pages, details, versions, approval, activity | `documentAt(id, { tab, version, note, find })` in `address.ts`: the way to it, or to a place in it |
 | `compare/` | two versions against each other | the route `compare` with `from` and `to` |
+| `retention/` | what may go, what stays, the proof; `useCommand().runForGood()` for what has no way back |
 | `approvals/` | who has what and since when | `AskDialog.vue`: asking for an approval, of one `document` or of one that is chosen in it |
 
 ## State and commands

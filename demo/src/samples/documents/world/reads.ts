@@ -9,7 +9,7 @@ import { isOpen, waitingFor } from '../rules/approval'
 import { checksOf, type Check } from '../rules/checks'
 import { changesBetween, type Change } from '../rules/compare'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
-import { sheetsOf } from '../papers'
+import { recordOf, sheetsOf } from '../papers'
 import { hasWords, matches, passagesOf, wordsOf, type Passage } from '../rules/search'
 import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
@@ -63,7 +63,10 @@ export interface SearchHit {
 export interface RetentionGroup {
   id: string
   years: number | null
+  /** Whose time is over, those on hold among them. */
   documents: ShownDocument[]
+  /** All of this kind that are filed. */
+  filed: number
   next: { day: Day; count: number } | null
 }
 /** Another version of a document held against this one, or against the one before it. */
@@ -182,11 +185,24 @@ export const reads = {
     const groups = retentionClasses.flatMap(({ id, years }): RetentionGroup[] => {
       const ofClass = all.filter(({ type }) => classOf(type)?.id === id)
       const documents = ofClass.filter((document) => isDue(document, day)).sort((one, other) => (one.date ?? '').localeCompare(other.date ?? ''))
-      return [{ id, years, documents, next: nextDue(ofClass, day) }]
+      return [{ id, years, documents, filed: ofClass.length, next: nextDue(ofClass, day) }]
     })
-    return { groups, due: due.length, held: due.filter(({ hold }) => hold !== null).length, onHold: all.filter(({ hold }) => hold !== null), next: nextDue(all, day), records: all.filter(({ type }) => type === 'record'), periodEnded: due.map((document) => keepUntil(document, day)!).sort().at(-1) ?? null }
+    const free = due.filter(({ hold }) => hold === null)
+    const [size, name] = [(document: ShownDocument): number => free.filter(({ retention }) => retention === document.retention).length, (document: ShownDocument): string => `${document.retention} ${document.from} ${document.date}`]
+    return {
+      groups, due: due.length, held: due.length - free.length, next: nextDue(all, day), periodEnded: due.map((document) => keepUntil(document, day)!).sort().at(-1) ?? null,
+      // The small classes first, where no document is like the other; what comes every month stands together, by sender.
+      decide: free.sort((one, other) => size(one) - size(other) || name(one).localeCompare(name(other))),
+      onHold: all.filter(({ hold }) => hold !== null).sort((one, other) => other.hold!.at.localeCompare(one.hold!.at)).map((document) => ({ ...document, heldBy: personOf(document.hold!.by) })),
+      records: all.filter(({ type }) => type === 'record').sort((one, other) => (other.date ?? '').localeCompare(one.date ?? '')).map((record) => ({ ...record, destroyed: recordOf(record.paper)?.documents.length ?? 0, by: recordOf(record.paper)?.by ?? '' })),
+    }
   }),
-  destruction: read(({ tables }) => ({ running: tables.destructions.find(({ status }) => status !== 'completed') ?? null, last: tables.destructions.filter(({ status }) => status === 'completed').at(-1) ?? null })),
+  /** The run that goes on, and the last one that ended with the record it left. */
+  destruction: read((context) => {
+    const { destructions } = context.tables
+    const last = destructions.filter(({ status }) => status !== 'running').at(-1)
+    return { running: destructions.find(({ status }) => status === 'running') ?? null, last: last === undefined ? null : { ...last, left: last.documents.length - last.done, paper: last.record === null ? null : context.shown('documents', last.record) } }
+  }),
   /** The names for a folder's path, from the top. */
   path: read(({ tables }, { id }: { id: string }) => pathOf(tables.folders, id)),
   unread: read(({ tables }) => ({ unread: tables.notifications.filter(({ readAt }) => readAt === null).length })),
@@ -204,3 +220,5 @@ export function searchIn(context: Context, { query, where }: Pick<SavedSearch, '
     .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words) }))
     .sort((one, other) => other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
 }
+export type RetentionData = ReturnType<(typeof reads)['retention']>
+export type DestructionData = ReturnType<(typeof reads)['destruction']>

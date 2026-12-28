@@ -5,9 +5,10 @@ import { desk } from './desk'
 import { document } from './document'
 import { parts } from './parts'
 import { refused } from './refused'
+import { retention } from './retention'
 import { shell } from './shell'
 import { words } from './words'
 
-const files = { shell, words, parts, refused, desk, approvals, document, compare }
+const files = { shell, words, parts, refused, desk, document, compare, approvals, retention }
 const of = (language: 'en' | 'de'): Record<string, unknown> => ({ documents: Object.fromEntries(Object.entries(files).map(([name, texts]) => [name, texts[language]])) })
 export const messages = { en: of('en'), de: of('de') }

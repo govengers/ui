@@ -216,13 +216,15 @@ export interface Notification {
   readAt: Moment | null
 }
 
-/** The destruction that is running, one row while it does. */
+/** One run of the destruction, and what it left. */
 export interface Destruction {
   id: Id
+  /** What was to go. */
   documents: Id[]
   done: number
+  /** Stopped: what was gone by then has its record, the rest is where it was. */
   status: 'running' | 'stopped' | 'completed'
-  /** The record it leaves. */
+  /** The record it leaves; null while it runs, and when it was stopped before the first one. */
   record: Id | null
   startedAt: Moment
 }
