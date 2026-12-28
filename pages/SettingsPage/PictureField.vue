@@ -62,7 +62,7 @@ onBeforeUnmount(forget)
       <Button :loading="busy" data-action="uploadFile" @click="input?.click()">{{ t(src ? 'settings.profile.pictureChange' : 'settings.profile.pictureAdd') }}</Button>
       <Button v-if="src && !busy" variant="ghost" data-action="updateMe" @click="send(null)">{{ t('ui.remove') }}</Button>
     </div>
-    <input ref="input" type="file" name="avatar" class="ui-visually-hidden" tabindex="-1" aria-hidden="true" :accept="accept.join(',')" @change="choose">
+    <input ref="input" type="file" name="avatar" hidden :accept="accept.join(',')" @change="choose">
     <p v-if="error" class="picture__error" role="alert">{{ error }}</p>
   </div>
 </template>
