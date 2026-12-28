@@ -286,7 +286,15 @@ async function attempt<T>(run: () => T): Promise<Awaited<T>> {
 
 /** Only a part of `together` went through: there, some that went through could not be taken back after a refusal; back, some were refused. `left` are those that stand. */
 class Partly extends Error {
-  constructor(readonly reason: unknown, readonly left: unknown[], readonly all: number) { super('done in part') }
+  readonly reason: unknown
+  readonly left: unknown[]
+  readonly all: number
+  constructor(reason: unknown, left: unknown[], all: number) {
+    super('done in part')
+    this.reason = reason
+    this.left = left
+    this.all = all
+  }
 }
 
 /**
