@@ -52,15 +52,15 @@
   .ui-bar-list__bar[data-both]::before { inset-block: calc(-1 * var(--ui-space-1)); }
 }
 
-/* The whole row is the link. */
+/* The whole row is the link: as in a Table and an ItemList, its line comes with the pointer. */
 .ui-bar-list__row[data-link] { min-height: var(--_least); }
-.ui-bar-list__row a { color: inherit; text-decoration-color: var(--ui-border-strong); outline: none; }
+.ui-bar-list__row a { color: inherit; text-decoration: none; outline: none; }
 .ui-bar-list__row a::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-sm); }
 .ui-bar-list__row a:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) {
   .ui-bar-list__row[data-link]:hover::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-space-2)); z-index: -1; border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
   .ui-bar-list__rows { isolation: isolate; }
-  .ui-bar-list__row a:hover { text-decoration-color: currentColor; }
+  .ui-bar-list__row a:hover { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
 }
 
 .ui-bar-list__instead { color: var(--ui-muted); }

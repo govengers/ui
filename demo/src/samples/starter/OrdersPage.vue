@@ -162,6 +162,8 @@ watch(() => route.fullPath, (address) => { if (route.name === 'orders.list') rem
 <style scoped>
 .quiet { color: var(--ui-muted); }
 .late { margin-inline-start: var(--ui-space-2); color: var(--ui-danger); white-space: nowrap; }
-/* A link in every row: in the ink of the row, the line under it says that it leads on. */
+/* A link in every row, in the ink of the row: a line under it says that it leads on. A column of such lines is a grid, so
+   with a mouse it waits for the pointer, as the one of the row does. */
 .customer { color: inherit; text-decoration-color: var(--ui-border-strong); }
+@media (hover: hover) { .customer:not(:hover) { text-decoration-line: none; } }
 </style>
