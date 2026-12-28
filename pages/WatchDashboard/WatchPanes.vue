@@ -93,6 +93,8 @@ const panes = computed<Pane[]>(() => {
 @container ui-item-list (max-width: 26rem) { .amount { display: none; } }
 /* The amounts stand under each other, however long the wait beside them is. */
 time { display: inline-block; min-width: 4.75rem; text-align: end; }
+/* One thing under the other, all of them begin on one edge. */
+@container ui-item-list (max-width: 16rem) { time { min-width: 0; text-align: start; } }
 .amount, time { font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); }
 [data-late] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 /* Why it stands here is what the page is read for: it is whole, on two lines if it has to be. */

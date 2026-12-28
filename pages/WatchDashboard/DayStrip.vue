@@ -158,9 +158,9 @@ function onKey(event: KeyboardEvent): void {
 
 /* A finger needs its height. */
 @media (pointer: coarse) { .day { --_lane: 2.75rem; --_reach: 2.75rem; } }
-@media (max-width: 48rem) {
-  .day { --_name: 5.5rem; }
-  .day__hours > [data-minor] { display: none; }
-}
+@media (max-width: 48rem) { .day { --_name: 5.5rem; } }
+/* As many hours as have room beside each other, also when the letters are twice the size. */
+@container (max-width: 42rem) { .day__hours > [data-minor] { display: none; } }
+@container (max-width: 16rem) { .day__hours > :not(.day__now) { display: none; } }
 @media print { .day { position: static; } }
 </style>
