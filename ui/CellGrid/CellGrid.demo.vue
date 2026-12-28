@@ -43,14 +43,14 @@ const outcome = ref<string | null>(null)
 const quote = ref<string | null>(null)
 
 /** Hall 2: the racks as they stand, the top level first. */
-interface Place { item: string; amount: string; level: number; state?: string }
+interface Place { item: string; number: string; amount: string; level: number; state?: string }
 const steel = 'Steel tube 60 x 60 x 3'
 const stock: Record<string, Place> = {
-  'A-03-3': { item: 'Control box', amount: '6', level: 0.3 }, 'A-04-3': { item: 'Castor with brake, 100 mm', amount: '52', level: 0.65 },
-  'A-01-2': { item: 'Drawer runner, 500 mm', amount: '60', level: 0.5 }, 'A-03-2': { item: 'Lifting column, 650 mm', amount: '12', level: 0.6 }, 'A-04-2': { item: 'Castor, 100 mm', amount: '36', level: 0.45 }, 'A-06-2': { item: 'Hand switch', amount: '19', level: 0.2 },
-  'A-01-1': { item: 'Angle bracket', amount: '190', level: 0.95 }, 'A-05-1': { item: 'Table foot, height-adjustable', amount: '30', level: 0.4 }, 'A-06-1': { item: 'Lifting column, 650 mm', amount: '24', level: 1.2 },
-  'B-01-1': { item: 'Oak top 1800 x 800', amount: '5', level: 0.25 }, 'B-02-1': { item: 'Oak top 1500 x 750', amount: '9', level: 0.45 }, 'B-03-1': { item: 'Beech top 1500 x 750', amount: '18', level: 0.9 }, 'B-04-1': { item: 'Laminate top, grey', amount: '25', level: 1 }, 'B-05-1': { item: 'Laminate top, white', amount: '22', level: 0.88 },
-  'C-01-1': { item: steel, amount: '180 m', level: 0.9 }, 'C-02-1': { item: 'Steel tube 40 x 40 x 2', amount: '140 m', level: 0.7 }, 'C-03-1': { item: steel, amount: '96 m', level: 0.48, state: 'check' },
+  'A-03-3': { item: 'Control box', number: 'CB-2', amount: '6', level: 0.3 }, 'A-04-3': { item: 'Castor with brake, 100 mm', number: 'CS-100B', amount: '52', level: 0.65 },
+  'A-01-2': { item: 'Drawer runner, 500 mm', number: 'DR-500', amount: '60', level: 0.5 }, 'A-03-2': { item: 'Lifting column, 650 mm', number: 'AC-650', amount: '12', level: 0.6 }, 'A-04-2': { item: 'Castor, 100 mm', number: 'CS-100', amount: '36', level: 0.45 }, 'A-06-2': { item: 'Hand switch', number: 'HS-4', amount: '19', level: 0.2 },
+  'A-01-1': { item: 'Angle bracket', number: 'AB-40', amount: '190', level: 0.95 }, 'A-05-1': { item: 'Table foot, height-adjustable', number: 'TF-H', amount: '30', level: 0.4 }, 'A-06-1': { item: 'Lifting column, 650 mm', number: 'AC-650', amount: '24', level: 1.2 },
+  'B-01-1': { item: 'Oak top 1800 x 800', number: 'TO-1800', amount: '5', level: 0.25 }, 'B-02-1': { item: 'Oak top 1500 x 750', number: 'TO-1500', amount: '9', level: 0.45 }, 'B-03-1': { item: 'Beech top 1500 x 750', number: 'TB-1500', amount: '18', level: 0.9 }, 'B-04-1': { item: 'Laminate top, grey', number: 'TL-G', amount: '25', level: 1 }, 'B-05-1': { item: 'Laminate top, white', number: 'TL-W', amount: '22', level: 0.88 },
+  'C-01-1': { item: steel, number: 'TU-6060', amount: '180 m', level: 0.9 }, 'C-02-1': { item: 'Steel tube 40 x 40 x 2', number: 'TU-4040', amount: '140 m', level: 0.7 }, 'C-03-1': { item: steel, number: 'TU-6060', amount: '96 m', level: 0.48, state: 'check' },
 }
 const holds: CellState[] = [{ key: 'stock', label: 'Can be taken' }, { key: 'check', label: 'In inspection', icon: 'search', tone: 'warning' }, { key: 'free', label: 'Free place' }]
 const rack = (aisle: string, bays: number, levels: number): CellGroup => ({
@@ -58,7 +58,7 @@ const rack = (aisle: string, bays: number, levels: number): CellGroup => ({
   cells: Array.from({ length: bays * levels }, (_, index): Cell => {
     const key = `${aisle}-0${(index % bays) + 1}-${levels - Math.floor(index / bays)}`
     const place = stock[key]
-    return { key, label: place ? `${key}: ${place.item}, ${place.amount}` : key, text: place?.amount, level: place?.level ?? 0, state: place ? place.state ?? 'stock' : 'free' }
+    return { key, label: place ? `${key}: ${place.item}, ${place.amount}` : key, text: place?.amount, note: place?.number, level: place?.level ?? 0, state: place ? place.state ?? 'stock' : 'free' }
   }),
 })
 const hall = [rack('A', 6, 3), rack('B', 5, 2), rack('C', 4, 1)]
