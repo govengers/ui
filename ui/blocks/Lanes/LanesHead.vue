@@ -99,6 +99,12 @@ const range = computed(() => words.range())
   .ui-lanes__today { grid-area: 2 / 1 / auto / -1; justify-self: start; min-block-size: 2rem; block-size: 2rem; margin: 0; }
   .ui-lanes__tools:has(.ui-lanes__today) + .ui-lanes__heading { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
 }
+/* So for a finger where the bars have two lines: their days need the room more than the names do. */
+@media (pointer: coarse) and (min-width: 40.0625rem) {
+  .ui-lanes[data-tall] .ui-lanes__tools { flex-wrap: wrap; }
+  .ui-lanes[data-tall] .ui-lanes__today { order: 1; min-block-size: 2rem; block-size: 2rem; }
+  .ui-lanes[data-tall] .ui-lanes__tools:has(.ui-lanes__today) + .ui-lanes__heading { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
+}
 .ui-lanes__heading { overflow: hidden; font-weight: var(--ui-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
 .ui-lanes__scale { position: relative; flex: none; inline-size: calc(var(--u) * var(--units)); min-block-size: 4rem; }
 .ui-lanes__group, .ui-lanes__tick { position: absolute; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); white-space: nowrap; }

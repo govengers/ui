@@ -47,6 +47,10 @@
   .ui-lanes { --_name: min(var(--ui-lanes-name, 12rem), 15rem); }
   .ui-lanes[data-tall] { --_name: 10rem; }
 }
+/* For a finger three buttons and the way back to now need this much over the names. With two lines on the bars, and on a phone, they stand on two. */
+@media (pointer: coarse) and (min-width: 40.0625rem) {
+  .ui-lanes:not([data-tall]) { --_name: max(12.5rem, var(--ui-lanes-name, 12.5rem)); }
+}
 @media (max-width: 40rem) {
   .ui-lanes { --_name: 9rem; --_value: 4.5rem; }
 }

@@ -262,6 +262,8 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 .ui-lanes__sum[data-over]::after { --_fits: calc(var(--fits) * 100%); background: linear-gradient(to right, var(--ui-muted) 0 calc(var(--_fits) - 1px), var(--ui-table-ground) calc(var(--_fits) - 1px) calc(var(--_fits) + 1px), var(--ui-danger) calc(var(--_fits) + 1px)); }
 [dir="rtl"] .ui-lanes__sum[data-over]::after { scale: -1 1; }
 @media (hover: hover) { button.ui-lanes__sum:hover { color: var(--ui-ink); } button.ui-lanes__sum[data-over]:hover { color: var(--ui-danger); text-decoration: underline; text-underline-offset: 0.2em; } }
+/* A finger has no pointer to find out with that it can be pressed. */
+@media (hover: none) { button.ui-lanes__sum { text-decoration: underline dotted var(--ui-border-strong); text-underline-offset: 0.2em; } }
 
 /* ---- Behind and beside ---- */
 /* How far its end may go before it runs into something fixed: along the foot of the bar, up to a stop. */

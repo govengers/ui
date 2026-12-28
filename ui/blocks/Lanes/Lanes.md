@@ -94,6 +94,7 @@ Do not load:
 | `v-model:view` | `'lanes' \| 'table'` | by the room | under 40 rem a table, until somebody asks for the lanes |
 
 `--ui-lanes-name` on it or around it sets the width of the names, 15rem; under 64 rem of window it is 12, and 15 at most.
+For a finger it is 12.5, or what you set above that, except on a phone: the buttons over the names need that much.
 
 A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on a whole day it stands for its end, with
 `early` for its beginning, like a delivery whose parts are used the same day. Both take `state` (`planned`, `running`,
