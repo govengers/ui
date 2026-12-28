@@ -1,0 +1,70 @@
+<script setup lang="ts">
+// The proof over the list: what the books say, plus what has no place yet, is what the bank says.
+// It holds after every press; only what moved from the middle to the left is shown for a moment.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Skeleton from '../../../../../../ui/Skeleton/Skeleton.vue'
+import { useChanged } from '../../../../../../ui/changed'
+import { useWords } from '../../parts/words'
+import { bank } from '../../state/derived'
+
+defineProps<{
+  /** How many lines are not placed, and how many of them wait for an answer. */
+  open: number
+  waiting: number
+  /** The day of the newest line. */
+  asOf: string
+  loading: boolean
+}>()
+const { t } = useI18n()
+const { money, shortDate } = useWords()
+const { before } = useChanged(() => bank.value.ledger)
+const moved = computed(() => (before.value === undefined ? undefined : bank.value.ledger - before.value))
+</script>
+
+<template>
+  <div class="equation" role="group" :aria-label="t('accounting.bank.sum.label')" :aria-busy="loading || undefined">
+    <p class="term">
+      <span class="name">{{ t('accounting.bank.sum.ledger') }}</span>
+      <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
+      <output v-else class="value ui-display">{{ money(bank.ledger) }}<span v-if="moved" class="moved" aria-hidden="true">{{ money(moved, { signed: true }) }}</span></output>
+    </p>
+    <span class="sign" role="img" :aria-label="t('accounting.bank.sum.plus')">+</span>
+    <p class="term" :data-done="bank.agrees || undefined">
+      <span class="name">{{ loading ? t('accounting.bank.sum.unknown') : open === 0 ? t('accounting.bank.sum.nothing') : waiting > 0 ? t('accounting.bank.sum.someWait', { n: open, waiting }, open) : t('accounting.bank.sum.toPlace', { n: open }, open) }}</span>
+      <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
+      <span v-else class="value ui-display">{{ money(bank.open) }}</span>
+    </p>
+    <span class="sign" role="img" :aria-label="t('accounting.bank.sum.equals')">=</span>
+    <p class="term">
+      <span class="name">{{ t('accounting.bank.sum.statement', { date: shortDate(asOf) }) }}</span>
+      <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
+      <span v-else class="value ui-display sum">{{ money(bank.statement) }}</span>
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.equation { display: flex; align-items: last baseline; column-gap: var(--ui-space-6); }
+.term { margin: 0; display: grid; gap: var(--ui-space-1); position: relative; }
+.name { font-size: var(--ui-text-sm); color: var(--ui-muted); white-space: nowrap; }
+.value { position: relative; font-size: var(--ui-text-2xl); line-height: var(--ui-leading-tight); white-space: nowrap; }
+.sign { font-size: var(--ui-text-xl); color: var(--ui-muted); }
+/* The line keeps its height, so nothing moves when the figure comes. */
+.wait > :deep(*) { position: absolute; inset-block: 0; inset-inline-start: 0; }
+.wait { min-width: 7ch; }
+/* The total of a page in a ledger: closed with two lines. */
+.sum { justify-self: start; border-block-end: 3px double currentColor; }
+.moved { position: absolute; inset-block-start: 100%; inset-inline-end: 0; font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink-2); animation: moved var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes moved { from { opacity: 0; translate: var(--ui-travel-lg) 0; } }
+[data-done] .value { color: var(--ui-muted); }
+/* On a phone it is added up the way it is on paper: one under the other, the line, the sum. */
+@container view (max-width: 40rem) {
+  .equation { display: grid; row-gap: var(--ui-space-2); }
+  .sign { display: none; }
+  .term { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  .value { font-size: var(--ui-text-xl); }
+  .term:last-child { padding-block-start: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-ink); }
+  .moved { inset-block-start: auto; inset-block-end: 100%; }
+}
+</style>

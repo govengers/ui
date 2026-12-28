@@ -1,0 +1,33 @@
+// The eight views of Strazze and their addresses. A view that is not built yet has no `view`: then it
+// has no route, no area and no link anywhere, and with it all of them appear.
+import type { RouteLocationRaw, RouteRecordRaw } from 'vue-router'
+import type { SampleNavItem } from '../sample'
+import { areaIcons } from './marks'
+
+type View = () => Promise<unknown>
+export type ViewName = 'bank' | 'invoices' | 'invoices.detail' | 'bills' | 'bills.pay' | 'vat' | 'reports' | 'reports.accounts' | 'reports.account'
+
+export const views: Record<ViewName, { path: string; title?: string; view?: View }> = {
+  bank: { path: '/', title: 'accounting.title.bank', view: () => import('./views/Bank.vue') },
+  invoices: { path: '/invoices', title: 'accounting.title.invoices' },
+  // A draft has the id `draft-1`, an issued invoice its number.
+  'invoices.detail': { path: '/invoices/:id' },
+  bills: { path: '/bills', title: 'accounting.title.bills' },
+  'bills.pay': { path: '/bills/pay', title: 'accounting.title.pay' },
+  // /vat/2026-11; without a month the one that is due.
+  vat: { path: '/vat/:month?', title: 'accounting.title.vat' },
+  reports: { path: '/reports', title: 'accounting.title.reports' },
+  'reports.accounts': { path: '/reports/accounts', title: 'accounting.title.accounts' },
+  // ?month=2026-11
+  'reports.account': { path: '/reports/accounts/:no' },
+}
+
+export const routes: RouteRecordRaw[] = Object.entries(views).flatMap(([name, { path, title, view }]) => (view ? [{ path, name, component: view, ...(title ? { meta: { title } } : {}) } as RouteRecordRaw] : []))
+
+/** Where a view is, or undefined while it does not exist: then the text stands without a link. */
+export function linkTo(name: ViewName, params?: Record<string, string>, query?: Record<string, string>): RouteLocationRaw | undefined {
+  return views[name].view && { name, ...(params ? { params } : {}), ...(query ? { query } : {}) }
+}
+
+export const areas = ['bank', 'invoices', 'bills', 'vat', 'reports'] as const
+export const navigation = (t: (key: string) => string): SampleNavItem[] => areas.filter((name) => views[name].view).map((name) => ({ name, label: t(`accounting.nav.${name}`), icon: areaIcons[name] }))

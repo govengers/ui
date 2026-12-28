@@ -108,6 +108,13 @@ export function askAboutLine(id: string, to: Person, text: string): Back {
   })
 }
 
+/** Nobody has answered yet: the question goes and the line is back in the list. */
+export function withdrawQuestion(id: string): Back {
+  const last = notesOn('lines', id).at(-1)
+  if (last?.from !== 'nele') throw new Refused('gone')
+  return write((to) => to.drop('notes', last.id))
+}
+
 /** What a colleague knows about the line arrives: the words, and the proposal that follows from them. */
 export function hearAboutLine(id: string): Back {
   const answer = answers[id]
@@ -147,7 +154,8 @@ export function fetchLines(): Back {
   })
 }
 
-/** The bank may be asked for another 180 days. */
+/** A bank lets us ask for 180 days, then it wants to be asked again. */
+export const renewedUntil = (): string => addDays(today(), 180)
 export function renewBank(): Back {
-  return write((to) => to.patch('connections', 'bank', { until: addDays(today(), 180) }))
+  return write((to) => to.patch('connections', 'bank', { until: renewedUntil() }))
 }
