@@ -5,21 +5,23 @@ import AppShell, { type NavEntry } from '../AppShell/AppShell.vue'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import DescriptionList from '../DescriptionList/DescriptionList.vue'
-import EmptyState from '../EmptyState/EmptyState.vue'
 import Icon from '../Icon/Icon.vue'
 import ItemList, { type ItemGroup, type ListItem } from '../ItemList/ItemList.vue'
+import Menu, { type MenuEntry } from '../Menu/Menu.vue'
 import Page from '../Page/Page.vue'
 import PageHeader from '../PageHeader/PageHeader.vue'
+import Toast from '../Toast/Toast.vue'
 import Composer from '../blocks/Composer/Composer.vue'
 import MessageList from '../blocks/MessageList/MessageList.vue'
 import type { ListMessage } from '../blocks/MessageList/rows'
-import { own } from '../changed'
 import { formatCurrency } from '../format'
+import { provideUndo } from '../undo'
 import PaneFoot from './PaneFoot.vue'
 import PaneHead from './PaneHead.vue'
 import Panes, { type PaneName } from './Panes.vue'
 
 const { locale } = useI18n()
+const { change } = provideUndo()
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR')
 
 // A bicycle workshop on a Tuesday.
@@ -32,7 +34,8 @@ const jobs = ref<Job[]>([
   { id: '2033', group: 'ready', who: 'Tom Hallström', tell: 'Tom', bike: 'Road bike', title: 'Tom Hallström', end: 'Fri', text: 'Road bike, yearly service', came: 'last Wednesday', said: 'Only the service, please. The bar tape is new, leave it on.', work: [['Yearly service', 89], ['Brake cable, rear', 6.5]], phone: '0160 555 0129', frame: 'RR 58 11904', bought: 'here, May 2021', before: [['3 May 2026', 'New bar tape'], ['28 Nov 2025', 'Yearly service']] },
 ])
 const groupNames = { stand: 'In the stand', parts: 'Waiting for parts', ready: 'To be collected' }
-const groups = computed<ItemGroup<Job>[]>(() => (['stand', 'parts', 'ready'] as const).map((id) => ({ id, label: groupNames[id], items: jobs.value.filter(({ group }) => group === id) })))
+const groupsOf = (list: readonly Job[]): ItemGroup<Job>[] => (['stand', 'parts', 'ready'] as const).map((id) => ({ id, label: groupNames[id], items: list.filter(({ group }) => group === id) }))
+const groups = computed(() => groupsOf(jobs.value))
 const total = ({ work }: Job): number => work.reduce((sum, [, price]) => sum + price, 0)
 
 const desk = reactive<{ pane: PaneName; chosen: string }>({ pane: 'list', chosen: '2041' })
@@ -40,12 +43,20 @@ const frames = reactive<{ width: string; pane: PaneName; chosen: string }[]>([{ 
 const jobOf = (id: string): Job => jobs.value.find((job) => job.id === id)!
 const job = computed(() => jobOf(desk.chosen))
 const list = useTemplateRef<{ next: () => void }>('list')
+const put = (now: Job): void => { jobs.value = jobs.value.map((each) => (each.id === now.id ? now : each)) }
 /** The next one opens first, so what stands beside the list never empties. */
 function ready(): void {
-  const { id } = job.value
+  const was = job.value
   list.value?.next()
-  own(() => { jobs.value = jobs.value.map((each) => (each.id === id ? { ...each, group: 'ready', end: 'now', note: undefined } : each)) })
+  void change({ text: `${was.who} knows: the ${was.bike.toLowerCase()} is ready`, do: () => put({ ...was, group: 'ready', end: 'now', note: undefined }), undo: () => put(was) })
 }
+const usual: Job['work'] = [['Wash and grease, 20 min', 24], ['New bell', 9.5], ['Lights, look and adjust', 12]]
+const more = computed((): MenuEntry[] => usual.map(([what, price]) => ({
+  label: what, detail: money(price), action: 'addWork', disabled: job.value.work.some(([each]) => each === what), hint: job.value.work.some(([each]) => each === what) ? 'Stands on the job already' : undefined,
+  run: () => { const was = job.value; void change({ text: `${what} added for ${was.who}`, do: () => put({ ...was, work: [...was.work, [what, price]] }), undo: () => put(was) }) },
+})))
+const only = ref(false)
+const listed = computed(() => (only.value ? groupsOf(jobs.value.filter(({ end }) => end?.includes(':'))) : groups.value))
 
 // Where the text needs the room, the list lies over it.
 const chapters = [
@@ -70,15 +81,24 @@ const clauses = ref<{ id: string; text: string; notes: ListMessage[] }[]>([
 const clause = ref<string | undefined>('p2')
 const place = ref<PaneName>('main')
 const thread = computed(() => clauses.value.find(({ id }) => id === clause.value))
-function send({ text }: { text: string }): void {
-  if (thread.value) thread.value.notes = [...thread.value.notes, note(`n${thread.value.notes.length}-mine`, 'me', new Date().toISOString(), text)]
+/** To the clause it was written about, whichever is open when it goes out. */
+function send(id: string, { text }: { text: string }): void {
+  const about = clauses.value.find((each) => each.id === id)!
+  about.notes = [...about.notes, note(`${id}-mine-${about.notes.length}`, 'me', new Date().toISOString(), text)]
 }
 
 // The areas change the address of this page only.
 const nav: NavEntry[] = [{ label: 'Jobs', icon: 'wrench', count: 5, to: { query: { area: 'jobs' } } }, { label: 'Customers', icon: 'users', to: { query: { area: 'customers' } } }, { label: 'Stock', icon: 'package', to: { query: { area: 'stock' } } }, { label: 'Settings', icon: 'settings', to: { query: {} } }]
 const pages = ref<PaneName>('list')
 const area = ref('general')
-const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesday to Saturday' }, { id: 'prices', title: 'Prices', text: '34 kinds of work' }, { id: 'texts', title: 'Messages to customers', text: '3 texts, 2 languages' }]
+const prices: [what: string, price: number][] = [['Yearly service', 89], ['Change a tube', 12], ['Bleed a brake', 36], ['Adjust the gears', 18], ['True a wheel', 28]]
+const texts = [{ key: 'in', label: 'When it is taken in', value: 'Your bicycle is with us. We call before we do more than was agreed.' }, { key: 'part', label: 'When a part is missing', value: 'We are waiting for a part and write as soon as it is here.' }, { key: 'ready', label: 'When it is ready', value: 'Your bicycle is ready. We are here until 18:30.' }]
+const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesday to Saturday' }, { id: 'prices', title: 'Prices', text: `${prices.length} kinds of work` }, { id: 'texts', title: 'Messages to customers', text: `${texts.length} texts` }]
+const facts = computed(() => ({
+  general: [{ key: 'week', label: 'Tuesday to Friday', value: '9:00 to 18:30' }, { key: 'sat', label: 'Saturday', value: '10:00 to 14:00' }, { key: 'closed', label: 'Closed', value: '24 December to 3 January' }],
+  prices: prices.map(([label, price]) => ({ key: label, label, value: money(price) })),
+  texts,
+})[area.value] ?? [])
 </script>
 
 <template>
@@ -87,8 +107,8 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
     <div class="frame">
       <Panes v-model="desk.pane" :list="{ label: 'Jobs', folds: true }" :main="{ label: 'Job', of: desk.chosen }" :side="{ label: 'Customer', size: 19, folds: true }" remember="ui-demo.panes">
         <template #list>
-          <PaneHead title="Jobs" :count="jobs.length"><template #actions><Button variant="ghost" label="Take in a bicycle"><template #icon><Icon name="plus" /></template></Button></template></PaneHead>
-          <ItemList ref="list" v-model="desk.chosen" label="Jobs" :groups="groups" @open="desk.pane = 'main'" />
+          <PaneHead title="Jobs" :count="listed.flatMap(({ items }) => items).length"><template #actions><Button variant="ghost" label="Only what is due today" :aria-pressed="only" @click="only = !only"><template #icon><Icon name="calendar" /></template></Button></template></PaneHead>
+          <ItemList ref="list" v-model="desk.chosen" label="Jobs" :groups="listed" :of="only ? 'today' : 'all'" @open="desk.pane = 'main'" />
         </template>
         <template #main>
           <PaneHead :title="job.bike" :subtitle="`Job ${job.id}, since ${job.came}`"><template #actions><Badge v-if="job.group === 'ready'" tone="success">Ready</Badge></template></PaneHead>
@@ -99,7 +119,7 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
               <div class="total"><dt>Together</dt><dd>{{ money(total(job)) }}</dd></div>
             </dl>
           </div>
-          <PaneFoot v-if="job.group !== 'ready'"><Button variant="primary" @click="ready">Ready, tell {{ job.tell }}</Button><Button>Add work</Button></PaneFoot>
+          <PaneFoot v-if="job.group !== 'ready'"><Button variant="primary" data-action="finishJob" @click="ready">Ready, tell {{ job.tell }}</Button><Menu :items="more" align="start" label="Add work"><template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">Add work</Button></template></Menu></PaneFoot>
         </template>
         <template #side>
           <PaneHead :title="job.who" />
@@ -131,7 +151,7 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
                 <div class="total"><dt>Together</dt><dd>{{ money(total(jobOf(frame.chosen))) }}</dd></div>
               </dl>
             </div>
-            <PaneFoot><Button><template #icon><Icon name="phone" /></template>Call {{ jobOf(frame.chosen).tell }}</Button></PaneFoot>
+            <PaneFoot><Button :href="`tel:${jobOf(frame.chosen).phone.replaceAll(' ', '')}`"><template #icon><Icon name="phone" /></template>Call {{ jobOf(frame.chosen).tell }}</Button></PaneFoot>
           </template>
           <template #side>
             <PaneHead :title="jobOf(frame.chosen).who" />
@@ -172,9 +192,9 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
           </ol>
         </template>
         <template v-if="thread" #side>
-          <PaneHead title="Comments" :count="thread.notes.length" />
+          <PaneHead title="Comments" :count="thread.notes.length" :subtitle="`${clauses.indexOf(thread) + 1}. ${thread.text}`" />
           <MessageList :key="thread.id" class="notes" :messages="thread.notes" :author-of="(from) => ({ name: people[from] ?? from })" me="me" label="Comments on the clause" />
-          <PaneFoot><Composer class="answer" label="Your comment" :send="send" /></PaneFoot>
+          <PaneFoot><Composer class="answer" label="Your comment" :draft-key="`lease-${thread.id}`" :send="(message) => send(thread!.id, message)" /></PaneFoot>
         </template>
       </Panes>
     </div>
@@ -190,14 +210,15 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
             <template #list><ItemList v-model="area" label="Settings" :items="areas" @open="pages = 'main'" /></template>
             <template #main>
               <PaneHead :title="areas.find(({ id }) => id === area)!.title" />
-              <DescriptionList v-if="area === 'general'" :columns="1" :items="[{ key: 'week', label: 'Tuesday to Friday', value: '9:00 to 18:30' }, { key: 'sat', label: 'Saturday', value: '10:00 to 14:00' }, { key: 'closed', label: 'Closed', value: '24 December to 3 January' }]" />
-              <EmptyState v-else title="Nothing to see here yet" description="Only the opening hours are filled in for this example." />
+              <DescriptionList :columns="1" :items="facts" />
             </template>
           </Panes>
         </Page>
       </AppShell>
     </div>
   </section>
+
+  <Toast />
 </template>
 
 <style scoped>
@@ -221,6 +242,9 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
 .visits time { color: var(--ui-muted); }
 .prose { margin: 0; max-width: var(--ui-measure); }
 .lease { margin: 0; padding: 0; padding-inline-start: 1.2em; display: grid; gap: var(--ui-space-5); max-width: var(--ui-measure); }
+/* What the comments beside it are about is marked like the row of a list, out into the margin, so that the text stays where it is. */
+.lease li { position: relative; }
+.lease li[data-open]::before { content: ""; position: absolute; z-index: -1; inset-block: calc(-1 * var(--ui-space-2)); inset-inline: calc(-1.2em - var(--ui-space-2)) calc(-1 * var(--ui-space-2)); border-radius: var(--ui-radius-control); background: var(--ui-selected); }
 .lease p { margin: 0 0 var(--ui-space-1); }
 .lease .ui-button { margin-inline-start: calc(-1 * var(--ui-space-3)); }
 /* On one edge with the head and the field. */

@@ -25,17 +25,31 @@ watch(() => props.pane.of, () => { had = root.value?.contains(document.activeEle
 watch(() => props.pane.of, () => {
   if (root.value) root.value.scrollTop = 0
   if (had && document.activeElement === document.body) void focus()
+  changed = performance.now()
 }, { flush: 'post' })
+/** "Ready" opens the next one, and its button stands where the first press was: the second half of a double click is not about that one. */
+let changed = -1000
+function onSecond(event: MouseEvent): void {
+  if (event.detail < 2 || performance.now() - changed > 400) return
+  event.preventDefault()
+  event.stopPropagation()
+}
 
 let last: HTMLElement | undefined
 function visit(event: FocusEvent): void { last = event.target as HTMLElement }
-/** To its title, or to what asks for the focus itself. `back`: to where the person was in it, to the way to the pane that just `left`, or to its current row. */
+/**
+ * To its title, or to what asks for the focus itself. `back`: to where the person was in it, to the way to the pane that just `left`, or to its
+ * current row; in a list that went on meanwhile (J, "Ready") the current row comes first.
+ */
 async function focus(back = false, left?: PaneName): Promise<void> {
   await nextTick()
   const box = root.value
   if (!box) return
   const find = (what: string): HTMLElement | null => box.querySelector<HTMLElement>(what)
-  const was = back ? [last, left && find(`[data-opens="${left}"]`), find('[aria-current]:not([aria-current="false"])')].find((control) => control && box.contains(control) && controlsIn(control).includes(control)) : undefined
+  const current = find('[aria-current]:not([aria-current="false"])')
+  const row = last?.closest('[data-row]')
+  const went = row && current && !row.contains(current) ? current : undefined
+  const was = back ? [went, last, left && find(`[data-opens="${left}"]`), current].find((control) => control && box.contains(control) && controlsIn(control).includes(control)) : undefined
   const target = was || controlsIn(box).find((control) => control.matches('[autofocus]')) || find('.ui-pane-head__title') || box
   target.focus({ preventScroll: true })
 }
@@ -43,7 +57,7 @@ defineExpose({ focus, holds: (element: Element | null) => root.value?.contains(e
 </script>
 
 <template>
-  <section ref="root" class="ui-pane" :aria-label="pane.label" tabindex="-1" :data-pane="name" :data-place="place" :data-bare="pane.bare || undefined" :inert="!seen || undefined" @focusin="visit">
+  <section ref="root" class="ui-pane" :aria-label="pane.label" tabindex="-1" :data-pane="name" :data-place="place" :data-bare="pane.bare || undefined" :inert="!seen || undefined" @focusin="visit" @mousedown.capture="onSecond" @click.capture="onSecond">
     <div class="ui-pane__inner">
       <PaneHead v-if="lent" :title="pane.label" />
       <slot />

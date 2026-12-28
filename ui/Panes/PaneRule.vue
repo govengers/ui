@@ -92,7 +92,9 @@ function key(event: KeyboardEvent): void {
 <style scoped>
 /* The line itself is the edge of the pane; this is what one gets hold of, and the line when it is held. */
 .ui-pane-rule {
-  --_w: var(--ui-space-3);
+  --_w: var(--ui-space-4);
+  /* How much of it lies before the line: hardly any, there the pane before it has its scrollbar; after it there is only margin. */
+  --_off: calc(var(--ui-space-1) - 1px);
   position: absolute;
   z-index: 3;
   inset-block: 0;
@@ -103,14 +105,14 @@ function key(event: KeyboardEvent): void {
   -webkit-user-select: none;
   outline: none;
 }
-.ui-pane-rule[data-side="list"] { inset-inline-start: calc(var(--_list) - var(--_w) / 2); }
-.ui-pane-rule[data-side="side"] { inset-inline-end: calc(var(--_side) - var(--_w) / 2); }
-.ui-pane-rule::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(50% - 1px); border-inline-start: 2px solid var(--ui-border-strong); opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-pane-rule[data-side="list"] { inset-inline-start: calc(var(--_list) - var(--_off)); }
+.ui-pane-rule[data-side="side"] { inset-inline-end: calc(var(--_side) + var(--_off) - var(--_w)); }
+.ui-pane-rule::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--_off) - 1px); border-inline-start: 2px solid var(--ui-border-strong); opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 @media (hover: hover) { .ui-pane-rule:hover::before { opacity: 1; transition-delay: var(--ui-duration-fast); } }
 .ui-pane-rule:is(:focus-visible, [data-dragging])::before { opacity: 1; border-color: var(--ui-focus); transition-delay: 0s; }
 /* A finger sees where to take it, in the middle; above and below it the panes scroll. */
 @media (pointer: coarse) {
-  .ui-pane-rule { --_w: var(--ui-touch-min); inset-block: calc(50% - var(--ui-space-8)) auto; height: var(--ui-space-16); }
+  .ui-pane-rule { --_w: var(--ui-touch-min); --_off: calc(var(--_w) / 2); inset-block: calc(50% - var(--ui-space-8)) auto; height: var(--ui-space-16); }
   .ui-pane-rule::before { inset-block: var(--ui-space-3); inset-inline-start: calc(50% - var(--ui-space-1) / 2); width: var(--ui-space-1); border: 0; border-radius: var(--ui-radius-pill); background: var(--ui-border-strong); opacity: 1; }
   .ui-pane-rule:is(:focus-visible, [data-dragging])::before { background: var(--ui-focus); }
 }

@@ -162,6 +162,53 @@ test('Escape goes to the list beside, the arrow key to what is open', async () =
   expect(at()).toBe('One')
 })
 
+test('a list that was put away is no way back: Escape is left to others then', async () => {
+  const { root, press, button, at } = await panes()
+  await press(button('Hide Jobs'))
+  root.querySelector<HTMLElement>('#act')!.focus()
+  expect(key(document.activeElement!, 'Escape').defaultPrevented).toBe(false)
+  await settle()
+  expect(at()).toBe('act')
+})
+
+test('Escape goes to the row that is open now, not to the one that was pressed before J', async () => {
+  const now = reactive({ current: 'a' })
+  const { root } = mount(defineComponent(() => () => h(Panes as Component, { list: { label: 'Jobs' }, main: { label: 'Job', of: now.current } }, {
+    list: () => ['a', 'b', 'c'].map((id) => h('div', { 'key': id, 'data-row': id }, h('button', { 'id': id, 'aria-current': now.current === id }, id))),
+    main: () => h('button', { id: 'act' }, 'Act'),
+  })))
+  TestResizeObserver.last!.report()
+  await settle()
+  root.querySelector<HTMLElement>('#a')!.focus()
+  root.querySelector<HTMLElement>('#act')!.focus()
+  now.current = 'c'; await settle()
+  key(document.activeElement!, 'Escape'); await settle()
+  expect(document.activeElement!.id).toBe('c')
+})
+
+test('a side pane that was put away does not come back over the main one when there is less room', async () => {
+  const { now, press, button, seen, room } = await panes()
+  await press(button('Hide Customer'))
+  await press(button('Customer'))
+  expect([now.at, seen()]).toEqual(['side', ['list', 'main', 'side']])
+  await press(button('Hide Customer'))
+  expect(now.at).toBe('main')
+  await resize(800)
+  expect([room(), seen()]).toEqual(['medium', ['list', 'main']])
+})
+
+test('the second half of a double press is not about the one that opened with the first', async () => {
+  const { now, root } = await panes()
+  const done: string[] = []
+  const act = root.querySelector<HTMLElement>('#act')!
+  act.addEventListener('click', () => { done.push(now.of); now.of = 'b' })
+  const click = async (detail: number) => { act.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail })); await settle() }
+  await click(1); await click(2)
+  expect(done).toEqual(['a'])
+  await click(1)
+  expect(done).toEqual(['a', 'b'])
+})
+
 test('the line says what it sets, and arrow keys, Home, End and Enter move it', async () => {
   const { lines, pane, away, button, at, press } = await panes({ props: { remember: 'work' } })
   const [line, other] = lines() as [HTMLElement, HTMLElement]

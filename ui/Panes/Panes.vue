@@ -78,6 +78,8 @@ function keep(change: Kept): void {
 }
 const isAway = (name: Side): boolean => props[name]?.folds === true && (kept.value.away?.includes(name) ?? false)
 function putAway(name: Side, away: boolean): void {
+  // Out of the person's hands: with less room it must not come back over the main one by itself.
+  if (away && at.value === name) at.value = 'main'
   if (away !== isAway(name)) keep({ away: [...(kept.value.away ?? []).filter((each) => each !== name), ...(away ? [name] : [])] })
 }
 
@@ -227,8 +229,10 @@ const rtl = (): boolean => root.value !== null && getComputedStyle(root.value).d
 useShortcuts(() => t('ui.panes'), () => {
   const name = inside.value
   const back = name === undefined ? undefined : places.value[name] === 'over' ? 'main' : before(name)
+  // Put away or not on the screen it is no way back, and Escape belongs to whoever else wants it.
+  const goes = back !== undefined && (room.value === 'narrow' || isSeen(back))
   return [
-    ...(back === undefined || name === undefined ? [] : [{ keys: 'escape', label: t('ui.paneBack', { pane: labelOf(back) }), run: () => {
+    ...(!goes || name === undefined ? [] : [{ keys: 'escape', label: t('ui.paneBack', { pane: labelOf(back) }), run: () => {
       if (places.value[name] === 'beside' && !(name === 'side' && props.side?.closes)) void parts.get(back)?.focus(true)
       else close(name)
     } }] satisfies Shortcut[]),

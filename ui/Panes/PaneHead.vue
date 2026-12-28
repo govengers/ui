@@ -76,7 +76,7 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
 .ui-pane-head__title { margin: 0; font-size: var(--_pane-title); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--ui-radius-sm); }
 /* The head is as high as in the pane beside it: two lines fit, of the title or with the second one. */
 .ui-pane-head__title[data-alone] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
-.ui-pane-head__title:focus-visible { outline-offset: 2px; overflow: visible; }
+.ui-pane-head__title:focus-visible { outline-offset: 2px; }
 /* The second line begins right under it: the ring must not run through its letters. */
 .ui-pane-head__title:not([data-alone]):focus-visible { outline-offset: 0; }
 /* On its own, so that it stands behind the title in Arabic, too. */

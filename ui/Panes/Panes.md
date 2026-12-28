@@ -65,7 +65,7 @@ Do not load:
 | `size`, `min`, `max` | in rem. List 20, 14, 32; side 22, 16, 36; the main one has `min` alone, 28 |
 | `folds` | not `main`: people can put it away and get it back |
 | `closes` | `side` alone: it was opened and is closed for good, like a thread |
-| `of` | what it shows, the id: with another one it starts at its top |
+| `of` | what it shows, the id: with another one it starts at its top, and the second half of the double press that opened it does nothing in it |
 | `bare` | no padding and no scrolling, what stands in it brings both: a [MessageList](../blocks/MessageList/MessageList.md) with a Composer |
 
 With 70rem of its own all three stand side by side. With less one lies over the main one, and the two that are left
@@ -123,7 +123,7 @@ Buttons or a field in the default slot; it stays at the bottom while the pane sc
 | Key | What |
 |-----|------|
 | J, K | with an [ItemList](../ItemList/ItemList.md) as the list: the next one, the one before it, also while one reads what is open |
-| Escape | closes what lies over the main one; else back to the list, to the row one was at |
+| Escape | closes what lies over the main one; else back to the list, to the row that is open. Where the list was put away it is left to others |
 | Right, in the list | to what is open |
 | Left, Right on the line | a rem; four with Shift |
 | Home, End on the line | as narrow, as wide as it gets |
@@ -162,4 +162,7 @@ Each pane is a region with its `label` and `data-pane`; those out of sight are `
   the open one needs: `room` says how many are there.
 - Set the model together with what opens a `side` that `closes`, or on a phone nothing is seen to happen, and
   the focus stays behind.
+- What is written in a pane belongs to what is open in it: give a [Composer](../blocks/Composer/Composer.md) a `draft-key` with the
+  id, or half an answer goes to the next one.
+- A button that goes on to the next one ("Ready") needs a way back: `change` of [undo](../undo.md).
 - Panes in Panes: no.
