@@ -1,15 +1,19 @@
-// The list FileUpload shows: the uploads of this page the server's live list does not show yet,
-// then the server's rows; and the steps of one upload. Free of the view, so both are tested
-// without a browser.
-import { ApiError } from '@/api/runtime'
+// The list FileUpload shows: the uploads of this page the server's list does not show yet, then the
+// server's rows; and the steps of one upload. Free of the view, so both are tested without a browser.
 
-/** A row of the live list of files: what the list needs of it. */
+/** A row of the list of files: what the list needs of it. */
 export interface UploadRow {
   id: string
   name: string
   size: number
-  /** 'ready' (or none) shows a success badge, another word (`scanning`) shows as is. */
-  status?: string
+  /** 'ready' (or none) is the normal case and is not mentioned; any other word is said, by `statusLabels`. */
+  status?: string | undefined
+  type?: string | undefined
+  createdAt?: string | undefined
+  /** Where it opens or downloads. */
+  url?: string | null | undefined
+  /** A small picture of it. */
+  thumbnail?: string | null | undefined
 }
 
 /** One file this page sends. */
@@ -17,114 +21,144 @@ export interface Upload {
   key: number
   name: string
   size: number
-  state: 'uploading' | 'done' | 'failed'
-  /** 0..100 of the body sent (Client.upload's onProgress); undefined while the platform cannot tell. */
-  progress: number | undefined
-  /** The ids the live list held when the upload started: a row not among them may be this upload's. */
+  type: string
+  /** `waiting`: for its turn, or for the connection. `refused`: never sent, the field does not take it. */
+  state: 'waiting' | 'sending' | 'done' | 'failed' | 'refused'
+  /** Bytes sent (Client.upload's onProgress), of `total`, which counts the envelope too. Undefined while the platform cannot tell. */
+  sent: number | undefined
+  total: number | undefined
+  /** The ids the list held when the upload started: a row not among them may be this upload's. */
   before: ReadonlySet<string>
   /** The id of the answer, once there is one. */
   id: string | undefined
+  /** Why it is not there, in a sentence. */
   error: string | undefined
   /** The picked file, held only while a retry is possible: let go once it is in or refused. */
   file: File | undefined
   /** False when the server refused the file with field errors: sending it again cannot succeed. */
   retryable: boolean
+  /** The connection was gone: it goes on by itself when that is back. */
+  offline: boolean
   /** The row a single-file upload replaces once it succeeds. */
   replaces: Entry | undefined
   /** Sent with every try, so a file whose answer was lost is not stored twice. */
   idempotencyKey: string
+  /** Stops the running try. */
+  stop: AbortController | undefined
 }
 
 export interface Entry {
   key: string
   name: string
   size: number
+  type: string
+  /** `waiting`, `sending`, `failed`, `refused`, `ready`, or the server's own word. */
   status: string
-  /** 0..100; undefined while uploading is an indeterminate bar. */
+  /** 0 to 1; undefined while sending is a bar that knows no share. */
   progress: number | undefined
   error: string | undefined
   id: string | undefined
   /** The page's own upload behind the entry, which remove() drops. */
   upload: Upload | undefined
+  /** The server's row, once it is there. */
+  row: UploadRow | undefined
 }
 
-/** The percent of an upload's body sent, undefined when its total is unknown. */
-export function percent(loaded: number, total: number | null): number | undefined {
-  return total === null || total <= 0 ? undefined : Math.min(100, Math.round((loaded / total) * 100))
+/** Refused ones and failed ones are no files of the field: they take no slot. */
+export const isFile = (entry: Entry): boolean => entry.status !== 'failed' && entry.status !== 'refused'
+export const onItsWay = (upload: Upload): boolean => upload.state === 'waiting' || upload.state === 'sending'
+
+export function share(upload: Upload): number | undefined {
+  return upload.sent === undefined || !upload.total ? undefined : Math.min(1, upload.sent / upload.total)
 }
 
 /**
- * The entry a new pick replaces: with `maxFiles` 1, the one finished file in the list. None while
- * it still uploads (an upload cannot be cancelled), and none when the list holds more than one
- * file, so a list that is not this field's alone is never emptied.
+ * The entry a new pick replaces: with `maxFiles` 1, the one finished file in the list. None while it is
+ * still on its way, and none when the list holds more than one file, so a list that is not this field's
+ * alone is never emptied.
  */
 export function replaceable(entries: readonly Entry[], maxFiles: number | undefined): Entry | undefined {
-  const kept = entries.filter((entry) => entry.status !== 'failed')
-  return maxFiles === 1 && kept.length === 1 && kept[0]?.status !== 'uploading' ? kept[0] : undefined
+  const kept = entries.filter(isFile)
+  return maxFiles === 1 && kept.length === 1 && kept[0]?.status !== 'sending' && kept[0]?.status !== 'waiting' ? kept[0] : undefined
 }
 
-/** How many more files fit: failed rows take no slot, the row a pick replaces gives its slot back. */
+/** How many more files fit; the row a pick replaces gives its slot back. */
 export function room(entries: readonly Entry[], maxFiles: number | undefined, replacing: Entry | undefined): number {
   if (maxFiles === undefined) return Infinity
-  return maxFiles - entries.filter((entry) => entry.status !== 'failed').length + (replacing === undefined ? 0 : 1)
+  return maxFiles - entries.filter(isFile).length + (replacing === undefined ? 0 : 1)
 }
 
-/** Sends an upload (again) from byte 0; `listed` are the live rows already there, which never hide behind it. */
-export function restart(upload: Upload, listed: Iterable<string>): void {
-  upload.state = 'uploading'
-  upload.progress = undefined
+/** Sends an upload (again) from byte 0; `listed` are the rows already there, which never hide behind it. */
+export function start(upload: Upload, listed: Iterable<string>): AbortSignal {
+  upload.state = 'sending'
+  upload.sent = undefined
   upload.error = undefined
+  upload.offline = false
   upload.before = new Set(listed)
+  upload.stop = new AbortController()
+  return upload.stop.signal
 }
 
-/**
- * The server took the file: done under the answer's id. The bytes and the replaced row are let
- * go; the caller removes the row it read before.
- */
+/** The server took the file: done under the answer's id. The bytes and the replaced row are let go. */
 export function succeed(upload: Upload, response: unknown): void {
   const id = (response as { id?: unknown } | null)?.id
   upload.state = 'done'
   upload.id = typeof id === 'string' || typeof id === 'number' ? String(id) : undefined
   upload.file = undefined
   upload.replaces = undefined
+  upload.stop = undefined
 }
 
 /**
- * The upload failed. A refusal with field errors shows its first and cannot be retried into
- * acceptance, so its bytes go; anything else (no answer, a server error) keeps them for Retry.
+ * The upload failed. A refusal with field errors cannot be retried into acceptance, so its bytes go;
+ * anything else (no answer, a server error) keeps them for Retry. `why` makes the sentence.
  */
-export function fail(upload: Upload, failure: unknown): void {
-  const refused = failure instanceof ApiError && Object.keys(failure.fields).length > 0
+export function fail(upload: Upload, failure: unknown, why: (failure: unknown, field: string | undefined) => string, offline = false): void {
+  const fields = (failure as { fields?: Record<string, string> } | null)?.fields
+  const field = fields && Object.values(fields)[0]
+  upload.error = why(failure, field)
   upload.state = 'failed'
-  upload.error = failure instanceof ApiError ? (Object.values(failure.fields)[0] ?? failure.message) : undefined
-  upload.retryable = !refused && upload.file !== undefined
-  if (refused) upload.file = undefined
+  upload.stop = undefined
+  upload.retryable = field === undefined && upload.file !== undefined
+  upload.offline = offline && upload.retryable
+  if (!upload.retryable) upload.file = undefined
+}
+
+/** What runs, as one: for the line above several of them. Sizes, because three files of ten may be most of it. */
+export function sum(uploads: readonly Upload[]): { files: number; there: number; left: number; share: number | undefined } {
+  const files = uploads.filter((upload) => onItsWay(upload) || upload.state === 'done')
+  const there = files.filter((upload) => upload.state === 'done')
+  const sentOf = (upload: Upload): number => (upload.state === 'done' ? 1 : (share(upload) ?? 0)) * upload.size
+  const size = files.reduce((all, { size }) => all + size, 0)
+  const sent = files.reduce((all, upload) => all + sentOf(upload), 0)
+  const known = files.every((upload) => upload.state !== 'sending' || share(upload) !== undefined)
+  return { files: files.length, there: there.length, left: size - sent, share: known && size > 0 ? sent / size : undefined }
 }
 
 /**
- * Merges the page's uploads with the live rows (none without a live list). The page's uploads
- * come first, newest pick on top, each in its place for the life of the piece: an answered one
- * shows the server's row of its id there, under the upload's key, so its element never moves (a
- * moved element loses focus) and no push shifts it under the pointer. The other rows follow in the
- * server's order, which a reload applies to all. The server pushes an upload's row before its
- * answer arrives, so until the answer a new row of an uploading file's name and size is hidden
- * behind the upload. A failed upload has no row and always shows.
+ * Merges the page's uploads with the server's rows (none without a list). The page's uploads come first,
+ * the newest pick on top, each in its place for the life of the piece: an answered one shows the server's
+ * row of its id there, under the upload's key, so its element never moves (a moved element loses focus)
+ * and no push shifts it under the pointer. The other rows follow in the server's order, which a reload
+ * applies to all. The server pushes an upload's row before its answer arrives, so until the answer a new
+ * row of a sending file's name and size is hidden behind the upload. A failed upload has no row and
+ * always shows.
  */
 export function entriesOf(uploads: readonly Upload[], rows: readonly UploadRow[] | undefined): Entry[] {
   const byId = new Map((rows ?? []).map((row) => [row.id, row] as const))
   const answered = new Set(uploads.map((upload) => upload.id))
-  const pending = uploads.filter((upload) => upload.state === 'uploading')
-  const behind = (row: UploadRow): boolean => pending.some((upload) => !upload.before.has(row.id) && row.name === upload.name && row.size === upload.size)
+  const sending = uploads.filter((upload) => upload.state === 'sending')
+  const behind = (row: UploadRow): boolean => sending.some((upload) => !upload.before.has(row.id) && row.name === upload.name && row.size === upload.size)
   const shown = (row: UploadRow, key: string): Entry => ({
-    key, name: row.name, size: row.size, status: row.status ?? 'ready', progress: undefined, error: undefined, id: row.id, upload: undefined,
+    key, name: row.name, size: row.size, type: row.type ?? '', status: row.status ?? 'ready', progress: undefined, error: undefined, id: row.id, upload: undefined, row,
   })
   const placed = new Set<string>()
   const own = uploads.flatMap((upload): Entry[] => {
     const row = upload.id === undefined ? undefined : byId.get(upload.id)
     if (row === undefined) {
       return [{
-        key: `upload-${upload.key}`, name: upload.name, size: upload.size, status: upload.state === 'done' ? 'ready' : upload.state,
-        progress: upload.state === 'uploading' ? upload.progress : undefined, error: upload.error, id: upload.id, upload,
+        key: `upload-${upload.key}`, name: upload.name, size: upload.size, type: upload.type, status: upload.state === 'done' ? 'ready' : upload.state,
+        progress: upload.state === 'sending' ? share(upload) : undefined, error: upload.error, id: upload.id, upload, row: undefined,
       }]
     }
     // Two uploads the server answered with one id (it deduplicated the file): one row, the newer place.

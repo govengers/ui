@@ -1,25 +1,26 @@
 import { describe, expect, test } from 'bun:test'
 import { ApiError } from '@/api/runtime'
-import { entriesOf, fail, percent, replaceable, restart, room, succeed, type Upload, type UploadRow } from './fileUpload'
+import { entriesOf, fail, replaceable, room, share, start, succeed, sum, type Upload, type UploadRow } from './uploads'
 
 const upload = (patch: Partial<Upload>): Upload => ({
-  key: 1, name: 'a.pdf', size: 10, state: 'uploading', progress: undefined, before: new Set(), id: undefined, error: undefined,
-  file: undefined, retryable: false, replaces: undefined, idempotencyKey: 'k1', ...patch,
+  key: 1, name: 'a.pdf', size: 10, type: 'application/pdf', state: 'sending', sent: undefined, total: undefined, before: new Set(), id: undefined, error: undefined,
+  file: undefined, retryable: false, offline: false, replaces: undefined, idempotencyKey: 'k1', stop: undefined, ...patch,
 })
 const row = (patch: Partial<UploadRow>): UploadRow => ({ id: 'f1', name: 'a.pdf', size: 10, status: 'ready', ...patch })
 const shown = (uploads: Upload[], rows: UploadRow[] | undefined) => entriesOf(uploads, rows).map((entry) => [entry.key, entry.status, entry.progress])
+const why = (failure: unknown, field: string | undefined): string => field ?? (failure as Error).message
 
 describe('entriesOf', () => {
-  test('without a live list every upload shows, with its progress while uploading', () => {
-    expect(shown([upload({ progress: 40 }), upload({ key: 2, state: 'done', id: 'f2', progress: 100 })], undefined))
-      .toEqual([['upload-1', 'uploading', 40], ['upload-2', 'ready', undefined]])
-    expect(shown([upload({})], undefined)).toEqual([['upload-1', 'uploading', undefined]])
+  test('without a list every upload shows, with its share while it is sent', () => {
+    expect(shown([upload({ sent: 4, total: 10 }), upload({ key: 2, state: 'done', id: 'f2' }), upload({ key: 3, state: 'waiting' })], undefined))
+      .toEqual([['upload-1', 'sending', 0.4], ['upload-2', 'ready', undefined], ['upload-3', 'waiting', undefined]])
+    expect(shown([upload({})], undefined)).toEqual([['upload-1', 'sending', undefined]])
   })
 
   test('the row pushed before the answer hides behind the upload; a row there before does not', () => {
-    expect(shown([upload({ progress: 100 })], [row({})])).toEqual([['upload-1', 'uploading', 100]])
-    expect(shown([upload({ before: new Set(['f1']) })], [row({})])).toEqual([['upload-1', 'uploading', undefined], ['f1', 'ready', undefined]])
-    expect(shown([upload({})], [row({ size: 11 })])).toEqual([['upload-1', 'uploading', undefined], ['f1', 'ready', undefined]])
+    expect(shown([upload({ sent: 10, total: 10 })], [row({})])).toEqual([['upload-1', 'sending', 1]])
+    expect(shown([upload({ before: new Set(['f1']) })], [row({})])).toEqual([['upload-1', 'sending', undefined], ['f1', 'ready', undefined]])
+    expect(shown([upload({})], [row({ size: 11 })])).toEqual([['upload-1', 'sending', undefined], ['f1', 'ready', undefined]])
   })
 
   test('an answered upload gives way to the row of its id only, which keeps the upload\'s key', () => {
@@ -28,69 +29,59 @@ describe('entriesOf', () => {
   })
 
   test('two uploads of one name and size: the answered one shows its row, the other hides only new rows', () => {
-    const answered = upload({ state: 'done', id: 'f1' })
-    const sending = upload({ key: 2 })
-    expect(shown([sending, answered], [row({ id: 'f2' }), row({})])).toEqual([['upload-2', 'uploading', undefined], ['upload-1', 'ready', undefined]])
+    expect(shown([upload({ key: 2 }), upload({ state: 'done', id: 'f1' })], [row({ id: 'f2' }), row({})])).toEqual([['upload-2', 'sending', undefined], ['upload-1', 'ready', undefined]])
   })
 
-  test('the page\'s uploads keep their place, newest pick first, answered or not; other rows follow in the server\'s order', () => {
+  test('the page\'s uploads keep their place, answered or not; other rows follow in the server\'s order', () => {
     const retried = upload({ key: 3, state: 'done', id: 'fA' })
-    const failed = [upload({ key: 2, state: 'failed' }), upload({ key: 1, state: 'failed' })]
+    const failed = [upload({ key: 2, state: 'failed' }), upload({ key: 1, state: 'refused' })]
     expect(shown([retried, ...failed], [row({ id: 'fX' }), row({ id: 'fA', status: 'scanning' }), row({ id: 'fY' })]))
-      .toEqual([['upload-3', 'scanning', undefined], ['upload-2', 'failed', undefined], ['upload-1', 'failed', undefined], ['fX', 'ready', undefined], ['fY', 'ready', undefined]])
+      .toEqual([['upload-3', 'scanning', undefined], ['upload-2', 'failed', undefined], ['upload-1', 'refused', undefined], ['fX', 'ready', undefined], ['fY', 'ready', undefined]])
   })
 
   test('two uploads the server answered with one id show one row, in the newer place', () => {
     expect(shown([upload({ key: 2, state: 'done', id: 'f1' }), upload({ key: 1, state: 'done', id: 'f1' })], [row({})])).toEqual([['upload-2', 'ready', undefined]])
   })
 
-  test('a failed upload always shows and hides nothing', () => {
-    expect(shown([upload({ state: 'failed', error: 'too big' })], [row({})])).toEqual([['upload-1', 'failed', undefined], ['f1', 'ready', undefined]])
-  })
-
-  test('with maxFiles 1 a new pick replaces the one finished file, never an uploading one or one of several', () => {
-    const entries = (rows: UploadRow[]) => entriesOf([], rows)
-    expect(replaceable(entries([row({})]), 1)?.key).toBe('f1')
-    expect(replaceable(entriesOf([upload({ state: 'done', id: 'f2' })], undefined), 1)?.key).toBe('upload-1')
-    expect(replaceable(entriesOf([upload({ state: 'failed' })], [row({})]), 1)?.key).toBe('f1')
-    expect(replaceable(entriesOf([upload({})], undefined), 1)).toBeUndefined()
-    expect(replaceable(entries([row({}), row({ id: 'f2' })]), 1)).toBeUndefined()
-    expect(replaceable(entries([row({})]), 2)).toBeUndefined()
-    expect(replaceable(entries([]), 1)).toBeUndefined()
-  })
-
-  test('a row without status is ready, another status shows as is', () => {
+  test('a row without a status is ready, another status is passed on', () => {
     expect(shown([], [{ id: 'f1', name: 'a', size: 1 }, row({ id: 'f2', status: 'scanning' })])).toEqual([['f1', 'ready', undefined], ['f2', 'scanning', undefined]])
   })
 })
 
-test('percent: of a known total, rounded and capped; none without one', () => {
-  expect(percent(1, 3)).toBe(33)
-  expect(percent(5, 4)).toBe(100)
-  expect(percent(5, null)).toBeUndefined()
-  expect(percent(0, 0)).toBeUndefined()
+test('share: of a known total, never above everything; none without one', () => {
+  expect(share(upload({ sent: 1, total: 4 }))).toBe(0.25)
+  expect(share(upload({ sent: 5, total: 4 }))).toBe(1)
+  expect(share(upload({ sent: 5 }))).toBeUndefined()
+  expect(share(upload({ sent: 0, total: 0 }))).toBeUndefined()
 })
 
-describe('room', () => {
-  const rows = (...ids: string[]) => entriesOf([], ids.map((id) => row({ id })))
+test('with maxFiles 1 a new pick replaces the one finished file, never one on its way or one of several', () => {
+  expect(replaceable(entriesOf([], [row({})]), 1)?.key).toBe('f1')
+  expect(replaceable(entriesOf([upload({ state: 'done', id: 'f2' })], undefined), 1)?.key).toBe('upload-1')
+  expect(replaceable(entriesOf([upload({ state: 'failed' })], [row({})]), 1)?.key).toBe('f1')
+  expect(replaceable(entriesOf([upload({})], undefined), 1)).toBeUndefined()
+  expect(replaceable(entriesOf([upload({ state: 'waiting' })], undefined), 1)).toBeUndefined()
+  expect(replaceable(entriesOf([], [row({}), row({ id: 'f2' })]), 1)).toBeUndefined()
+  expect(replaceable(entriesOf([], [row({})]), 2)).toBeUndefined()
+})
 
-  test('failed rows take no slot; the replaced row gives its slot back; no limit is endless', () => {
-    const failed = entriesOf([upload({ state: 'failed' })], [row({})])
-    expect(room(failed, 2, undefined)).toBe(1)
-    expect(room(failed, 1, undefined)).toBe(0)
-    expect(room(failed, 1, failed[1])).toBe(1)
-    expect(room(rows('f1', 'f2'), 2, undefined)).toBe(0)
-    expect(room(rows('f1', 'f2'), undefined, undefined)).toBe(Infinity)
-  })
+test('room: failed and refused rows take no slot, the replaced row gives its slot back, no limit is endless', () => {
+  const some = entriesOf([upload({ state: 'failed' }), upload({ key: 2, state: 'refused' })], [row({})])
+  expect(room(some, 2, undefined)).toBe(1)
+  expect(room(some, 1, undefined)).toBe(0)
+  expect(room(some, 1, some[2])).toBe(1)
+  expect(room(some, undefined, undefined)).toBe(Infinity)
 })
 
 describe('the steps of one upload', () => {
   const file = new File(['x'], 'a.pdf', { type: 'application/pdf' })
 
-  test('a restart sends from byte 0 and hides only rows that arrive after it', () => {
-    const again = upload({ state: 'failed', progress: 60, error: 'gone', before: new Set(['f0']), file })
-    restart(again, ['f1', 'f2'])
-    expect([again.state, again.progress, again.error, [...again.before], again.file]).toEqual(['uploading', undefined, undefined, ['f1', 'f2'], file])
+  test('a start sends from byte 0 and hides only rows that arrive after it', () => {
+    const again = upload({ state: 'failed', sent: 6, total: 10, error: 'gone', before: new Set(['f0']), file })
+    const signal = start(again, ['f1', 'f2'])
+    expect([again.state, again.sent, again.error, [...again.before], again.file]).toEqual(['sending', undefined, undefined, ['f1', 'f2'], file])
+    again.stop!.abort()
+    expect(signal.aborted).toBe(true)
   })
 
   test('a success keeps the answer\'s id and lets the bytes and the replaced row go', () => {
@@ -102,21 +93,24 @@ describe('the steps of one upload', () => {
   })
 
   test('no answer or a server error can be retried and keeps the bytes; a refusal with field errors cannot', () => {
-    const offline = upload({ file })
-    fail(offline, new TypeError('no answer'))
-    expect([offline.state, offline.error, offline.retryable, offline.file]).toEqual(['failed', undefined, true, file])
+    const gone = upload({ file })
+    fail(gone, new TypeError('no answer'), why, true)
+    expect([gone.state, gone.error, gone.retryable, gone.offline, gone.file]).toEqual(['failed', 'no answer', true, true, file])
     const broken = upload({ file })
-    fail(broken, new ApiError(500, { code: 'internal', message: 'internal error' }))
+    fail(broken, new ApiError(500, { code: 'internal', message: 'internal error' }), why)
     expect([broken.error, broken.retryable, broken.file]).toEqual(['internal error', true, file])
     const refused = upload({ file })
-    fail(refused, new ApiError(400, { code: 'invalid_request', message: 'invalid', fields: { file: 'must be one of application/pdf' } }))
+    fail(refused, new ApiError(400, { code: 'invalid_request', message: 'invalid', fields: { file: 'must be one of application/pdf' } }), why)
     expect([refused.error, refused.retryable, refused.file]).toEqual(['must be one of application/pdf', false, undefined])
   })
+})
 
-  test('an upload whose bytes are gone (it was in when a later step threw) cannot be retried', () => {
-    const stored = upload({ file })
-    succeed(stored, { id: 'f1' })
-    fail(stored, new Error('a listener threw'))
-    expect([stored.state, stored.retryable]).toEqual(['failed', false])
+describe('sum', () => {
+  test('counts by size, not by files, and leaves out what is not on its way', () => {
+    const all = sum([upload({ size: 100, state: 'done' }), upload({ size: 300, sent: 150, total: 300 }), upload({ size: 600, state: 'waiting' }), upload({ size: 5000, state: 'failed' })])
+    expect(all).toEqual({ files: 3, there: 1, left: 750, share: 0.25 })
+  })
+  test('says no share when one of them cannot tell', () => {
+    expect(sum([upload({ size: 100, state: 'done' }), upload({ size: 300 })]).share).toBeUndefined()
   })
 })

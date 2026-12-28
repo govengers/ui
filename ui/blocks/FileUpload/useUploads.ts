@@ -1,0 +1,219 @@
+// useUploads: what happens to files between the moment they are picked and the moment the server has
+// them. Checks them, sends three at a time, counts the bytes, stops, tries again, goes on when the
+// connection is back. FileUpload draws it; a message box or a page with a list of its own can use it alone.
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowReactive, watch, type ComputedRef, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { idempotencyKey, type UploadTarget } from '@/api/runtime'
+import { useLivePair } from '@/api/vue'
+import { own } from '../../changed'
+import { accepts, typeNames } from '../../FileTile/file'
+import { formatBytes, formatPercent } from '../../format'
+import { errorText, fieldText } from '../../submit'
+import { entriesOf, fail, isFile, onItsWay, replaceable, room, share, start, succeed, sum, type Entry, type Upload, type UploadRow } from './uploads'
+
+export interface SendOptions {
+  /** Aborts when the person stops it. */
+  signal: AbortSignal
+  /** The same for every try of one file. */
+  idempotencyKey: string
+  /** Tells how far it is, in bytes. Leave it out and the bar shows no share. */
+  onProgress: (sent: number, total: number | null) => void
+}
+/** Sends one file another way than through livewire: to a signed address of a bucket, into a store of a test. */
+export type SendFile<Response> = (file: File, options: SendOptions) => Promise<Response>
+
+export interface UploadsOptions<Params extends object, Response> {
+  upload: UploadTarget<Params, Response, string> | SendFile<Response>
+  params?: Params | undefined
+  /** Types that are taken, as in `accept` of an input. Those of the target without it. */
+  accept?: readonly string[] | undefined
+  /** Bytes per file. */
+  maxSize?: number | undefined
+  maxFiles?: number | undefined
+  /** The server's rows, when the page shows them in the same list. */
+  rows?: readonly UploadRow[] | undefined
+  done?: ((response: Response) => void) | undefined
+  /** Takes a file away that is there. */
+  remove?: ((id: string) => Promise<unknown>) | undefined
+}
+
+export interface Uploads {
+  /** Everything to show, this page's own on top. */
+  entries: ComputedRef<Entry[]>
+  /** What the files of this page do, together. */
+  all: ComputedRef<ReturnType<typeof sum>>
+  /** At least one is on its way. */
+  busy: ComputedRef<boolean>
+  /** What was not taken because there is no room for more; empty otherwise. */
+  full: Ref<string>
+  /** Who has just come up, for a moment: their tick. */
+  arrived: ReadonlySet<number>
+  accept: ComputedRef<readonly string[]>
+  add(files: Iterable<File>): void
+  retry(upload: Upload): void
+  /** Stops it, takes the note about it away, or removes the file from the server. */
+  remove(entry: Entry): Promise<void>
+}
+
+/** At the same time: more would only share the line, and a browser opens six connections to a server. */
+const atOnce = 3
+/** How long a file that has just come up keeps its tick, in ms. */
+const tickFor = 2000
+
+export function useUploads<Params extends object, Response>(options: () => UploadsOptions<Params, Response>): Uploads {
+  const { t, locale } = useI18n()
+  const pair = typeof options().upload === 'function' ? undefined : useLivePair()
+  const uploads = reactive<Upload[]>([])
+  const full = ref('')
+  const arrived = shallowReactive(new Set<number>())
+  /** Rows dropped from the list without a call: a replaced one. */
+  const hidden = reactive(new Set<string>())
+  const timers = new Set<ReturnType<typeof setTimeout>>()
+  let last = 0
+
+  const accept = computed(() => {
+    const { accept: given, upload } = options()
+    return given ?? (typeof upload === 'function' ? [] : upload.contentTypes)
+  })
+  const entries = computed(() => entriesOf(uploads as Upload[], options().rows).filter(({ id }) => id === undefined || !hidden.has(id)))
+  const all = computed(() => sum(uploads as Upload[]))
+  const busy = computed(() => uploads.some((upload) => onItsWay(upload as Upload)))
+  const bytes = (size: number): string => formatBytes(size, locale.value)
+
+  function refusal(file: File): string | undefined {
+    const { maxSize } = options()
+    if (!accepts(file, accept.value)) return t('ui.fileWrongType', { types: listed(accept.value) })
+    if (maxSize !== undefined && file.size > maxSize) return t('ui.fileLarger', { max: bytes(maxSize) })
+    return undefined
+  }
+  function listed(types: readonly string[]): string {
+    return new Intl.ListFormat(locale.value, { type: 'disjunction' }).format(typeNames(types, families(t)))
+  }
+
+  /** Those that fit go on their way in the order they came; the others say in their row why not. */
+  function add(files: Iterable<File>): void {
+    const { maxFiles } = options()
+    // One file only: a new pick replaces the finished one, which goes once the new one is in.
+    const replacing = replaceable(entries.value, maxFiles)
+    // Notes about an earlier choice have been read by the time of the next.
+    for (const old of uploads.filter(({ state }) => state === 'refused')) uploads.splice(uploads.indexOf(old), 1)
+    let left = room(entries.value, maxFiles, replacing)
+    let over = 0
+    const fresh: Upload[] = []
+    for (const file of files) {
+      const error = refusal(file)
+      if (error === undefined && left <= 0) { over += 1; continue }
+      if (error === undefined) left -= 1
+      fresh.push({
+        key: ++last, name: file.name, size: file.size, type: file.type, state: error === undefined ? 'waiting' : 'refused', sent: undefined, total: undefined, before: new Set(),
+        id: undefined, error, file: error === undefined ? file : undefined, retryable: false, offline: false, replaces: replacing, idempotencyKey: idempotencyKey(), stop: undefined,
+      })
+    }
+    full.value = over === 0 ? '' : t('ui.filesOver', { max: maxFiles ?? 0, n: over }, over)
+    uploads.unshift(...fresh)
+    next()
+  }
+
+  /** The next ones in line, the first of a pick first. */
+  function next(): void {
+    const free = atOnce - uploads.filter(({ state }) => state === 'sending').length
+    const line = uploads.filter(({ state }) => state === 'waiting').sort((a, b) => a.key - b.key)
+    for (const upload of line.slice(0, Math.max(0, free))) void send(upload as Upload)
+  }
+
+  /** One try. The row it replaces goes only once the file is in. */
+  async function send(upload: Upload): Promise<void> {
+    const { upload: target, params, done } = options()
+    const file = upload.file
+    if (file === undefined) return
+    const signal = start(upload, (options().rows ?? []).map(({ id }) => id))
+    const onProgress = (sent: number, total: number | null): void => {
+      // An answer that a stopped try still gets says nothing about this one.
+      if (signal.aborted) return
+      upload.sent = total === null ? undefined : sent
+      upload.total = total ?? undefined
+    }
+    const { idempotencyKey: key } = upload
+    try {
+      const response = await own(() => (typeof target === 'function'
+        ? target(file, { signal, idempotencyKey: key, onProgress })
+        : pair!.value.client.upload(target, params ?? ({} as Params), file, { multipart: true, filename: file.name, idempotencyKey: key, signal, onProgress })))
+      if (signal.aborted) return
+      const replaced = upload.replaces
+      succeed(upload, response)
+      arrived.add(upload.key)
+      const timer = setTimeout(() => { arrived.delete(upload.key); timers.delete(timer) }, tickFor)
+      timers.add(timer)
+      done?.(response)
+      if (replaced !== undefined) await remove(replaced)
+    } catch (failure) {
+      if (signal.aborted) return
+      const at = share(upload)
+      fail(upload, failure, (error, field) => {
+        if (field !== undefined) return fieldText(field, t)
+        const answered = typeof (error as { status?: unknown } | null)?.status === 'number'
+        return !answered && at !== undefined && at < 1 ? t('ui.uploadBroke', { percent: formatPercent(Math.floor(at * 100) / 100, locale.value) }) : errorText(error, t)
+      }, navigator.onLine === false)
+    } finally {
+      next()
+    }
+  }
+
+  /** From byte 0, when it still fits: a failed row takes no slot, and the list may have filled up since. */
+  function retry(upload: Upload): void {
+    if (upload.state !== 'failed') return
+    const { maxFiles } = options()
+    const replacing = replaceable(entries.value, maxFiles)
+    if (room(entries.value, maxFiles, replacing) <= 0) {
+      full.value = t('ui.tooManyFiles', { max: maxFiles ?? 0 })
+      return
+    }
+    full.value = ''
+    upload.replaces = replacing
+    upload.error = undefined
+    upload.state = 'waiting'
+    next()
+  }
+
+  async function remove(entry: Entry): Promise<void> {
+    // What is on the screen may be older than the upload: a retry that started in the same moment.
+    const upload = entry.upload && uploads.find(({ key }) => key === entry.upload!.key)
+    if (entry.upload && upload && onItsWay(upload as Upload) && entry.status !== 'sending' && entry.status !== 'waiting') return
+    full.value = ''
+    if (isFile(entry) && entry.id !== undefined) {
+      const call = options().remove
+      if (call) {
+        try {
+          await own(() => call(entry.id!))
+        } catch (failure) {
+          full.value = `${t('ui.removeFailed', { name: entry.name })} ${errorText(failure, t)}`
+          return
+        }
+      }
+      hidden.add(entry.id)
+    }
+    upload?.stop?.abort()
+    const at = uploads.findIndex(({ key, id }) => key === entry.upload?.key || (id !== undefined && id === entry.id))
+    if (at >= 0) uploads.splice(at, 1)
+    next()
+  }
+
+  function onOnline(): void {
+    for (const upload of uploads.filter(({ state, offline }) => state === 'failed' && offline)) retry(upload as Upload)
+  }
+  // The page is closed or reloaded while files are on their way: the browser asks.
+  function onLeave(event: BeforeUnloadEvent): void {
+    event.preventDefault()
+  }
+  watch(busy, (runs) => window[runs ? 'addEventListener' : 'removeEventListener']('beforeunload', onLeave as EventListener))
+  onMounted(() => window.addEventListener('online', onOnline))
+  onBeforeUnmount(() => {
+    window.removeEventListener('online', onOnline)
+    window.removeEventListener('beforeunload', onLeave as EventListener)
+    for (const timer of timers) clearTimeout(timer)
+  })
+
+  return { entries, all, busy, full, arrived, accept, add, retry, remove }
+}
+
+export const families = (t: (key: string) => string): Record<string, string> => ({ image: t('ui.filePictures'), video: t('ui.fileVideos'), audio: t('ui.fileSounds'), text: t('ui.fileTexts') })

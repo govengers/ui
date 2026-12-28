@@ -1,0 +1,142 @@
+// fileDrop: files that are dragged in from the computer or pasted. One set of listeners for the whole
+// page: every place that takes files knows when some are over the window, not only over itself, and a file
+// let go beside all of them is caught, where the browser would otherwise leave the page and open it.
+import { computed, onBeforeUnmount, onMounted, readonly, ref, shallowReactive, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
+import { topModal } from '../../modal'
+
+export interface FileTarget {
+  /** Called with the files; folders are opened and their files taken one by one. */
+  take: (files: File[]) => void
+  /** What a file has to be dropped on. Without it, or with `anywhere`, the whole window takes it. */
+  zone?: MaybeRefOrGetter<HTMLElement | null>
+  anywhere?: MaybeRefOrGetter<boolean | undefined>
+  /** Pasted files come here, wherever the focus is, unless a field of the page took them itself. */
+  paste?: MaybeRefOrGetter<boolean | undefined>
+  disabled?: MaybeRefOrGetter<boolean | undefined>
+}
+
+export interface FileDrop {
+  /** Files are over the window and this place would take them. */
+  near: ComputedRef<boolean>
+  /** They are over this place: let go now, they are here. */
+  over: ComputedRef<boolean>
+  /** How many, and of which types, as far as the browser says so before they are let go; Safari does not. */
+  dragged: Readonly<Ref<Dragged | undefined>>
+}
+export interface Dragged { count: number; types: readonly string[] }
+
+interface Entry { target: FileTarget; root: () => HTMLElement | null }
+const targets = shallowReactive<Entry[]>([])
+const dragged = shallowRef<Dragged>()
+const under = shallowRef<Entry>()
+
+const carries = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') ?? false
+
+/** Under an open dialog nothing of the page takes files. */
+function ready({ target, root }: Entry): boolean {
+  if (toValue(target.disabled)) return false
+  const modal = topModal.value
+  return !modal || (root() !== null && modal.contains(root()))
+}
+
+/** The place under the pointer, else the last one that came which takes them anywhere. */
+function find(element: EventTarget | null): Entry | undefined {
+  const open = targets.filter(ready).reverse()
+  const on = element instanceof Node ? open.find(({ target }) => toValue(target.zone)?.contains(element)) : undefined
+  return on ?? open.find(({ target }) => toValue(target.anywhere))
+}
+
+/** The element entered last: only when that one is left are the files off the window. */
+let last: EventTarget | null = null
+
+function onEnter(event: DragEvent): void {
+  if (!carries(event)) return
+  event.preventDefault()
+  last = event.target
+  const items = [...(event.dataTransfer?.items ?? [])].filter(({ kind }) => kind === 'file')
+  dragged.value ??= { count: items.length, types: items.map(({ type }) => type) }
+  under.value = find(event.target)
+}
+function onOver(event: DragEvent): void {
+  // A place of the page that takes files itself, and says so, is left alone.
+  if (!carries(event) || event.defaultPrevented) return
+  event.preventDefault()
+  event.dataTransfer!.dropEffect = under.value ? 'copy' : 'none'
+}
+function onLeave(event: DragEvent): void {
+  if (event.target === last) gone()
+}
+function onDrop(event: DragEvent): void {
+  if (!carries(event)) return
+  const to = event.defaultPrevented ? undefined : find(event.target)
+  event.preventDefault()
+  gone()
+  if (to) void filesOf(event.dataTransfer!).then((files) => { if (files.length > 0) to.target.take(files) })
+}
+function gone(): void {
+  last = null
+  dragged.value = undefined
+  under.value = undefined
+}
+function onPaste(event: ClipboardEvent): void {
+  const files = [...(event.clipboardData?.files ?? [])]
+  // Copied cells bring a picture of themselves along with their text: in a field the text is what is meant.
+  const typing = event.target instanceof Element && event.target.closest('input:not([type="file"]), textarea, [contenteditable]') !== null
+  if (files.length === 0 || event.defaultPrevented || (typing && event.clipboardData!.types.includes('text/plain'))) return
+  const to = targets.filter(ready).reverse().find(({ target }) => toValue(target.paste))
+  if (!to) return
+  event.preventDefault()
+  to.target.take(files.map(named))
+}
+
+/** Every picture from the clipboard is called "image.png": by its time one can be told from the next. */
+function named(file: File): File {
+  if (!/^image\.\w+$/.test(file.name)) return file
+  const now = new Date()
+  const two = (part: number): string => String(part).padStart(2, '0')
+  const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}.${two(now.getMinutes())}.${two(now.getSeconds())}`
+  return new File([file], file.name.replace('image', `Screenshot ${stamp}`), { type: file.type, lastModified: file.lastModified })
+}
+
+/** The files of a drop, those in folders too. Asked in the same moment: afterwards the browser has forgotten them. */
+export async function filesOf(transfer: DataTransfer): Promise<File[]> {
+  const entries = [...transfer.items].filter(({ kind }) => kind === 'file').map((item) => [item.webkitGetAsEntry?.() ?? null, item.getAsFile()] as const)
+  if (entries.length === 0) return [...transfer.files]
+  return (await Promise.all(entries.map(([entry, file]) => (entry?.isDirectory ? inside(entry as FileSystemDirectoryEntry) : file ? [file] : [])))).flat()
+}
+async function inside(folder: FileSystemDirectoryEntry): Promise<File[]> {
+  const reader = folder.createReader()
+  const found: FileSystemEntry[] = []
+  // It answers a hundred at a time.
+  for (;;) {
+    const some = await new Promise<FileSystemEntry[]>((resolve) => reader.readEntries(resolve, () => resolve([])))
+    if (some.length === 0) break
+    found.push(...some)
+  }
+  const files = await Promise.all(found.filter(({ name }) => !name.startsWith('.')).map((entry) => (entry.isDirectory
+    ? inside(entry as FileSystemDirectoryEntry)
+    : new Promise<File[]>((resolve) => (entry as FileSystemFileEntry).file((file) => resolve([file]), () => resolve([]))))))
+  return files.flat()
+}
+
+const listeners: readonly [string, (event: never) => void][] = [['dragenter', onEnter], ['dragover', onOver], ['dragleave', onLeave], ['drop', onDrop], ['paste', onPaste]]
+
+/** Makes a place that takes files, for as long as the component is on the page. `root` says in which dialog it stands. */
+export function useFileDrop(target: FileTarget, root: () => HTMLElement | null = () => toValue(target.zone) ?? null): FileDrop {
+  const entry: Entry = { target, root }
+  onMounted(() => {
+    if (targets.length === 0) for (const [name, listener] of listeners) window.addEventListener(name, listener as EventListener)
+    targets.push(entry)
+  })
+  onBeforeUnmount(() => {
+    const at = targets.indexOf(entry)
+    if (at >= 0) targets.splice(at, 1)
+    if (under.value === entry) under.value = undefined
+    if (targets.length === 0) for (const [name, listener] of listeners) window.removeEventListener(name, listener as EventListener)
+  })
+  return {
+    near: computed(() => dragged.value !== undefined && ready(entry)),
+    over: computed(() => dragged.value !== undefined && under.value === entry),
+    dragged: readonly(dragged) as Readonly<Ref<Dragged | undefined>>,
+  }
+}

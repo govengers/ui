@@ -110,8 +110,8 @@ so one `t` resolves the page's keys and the `ui.*` keys (`ui.cancel`, `ui.retry`
   refills the other's untouched fields.
 - The toast host is mounted once in the app shell; the page only calls `toast()`.
 - `Intl.supportedValuesOf('timeZone')` lacks `UTC` in Chrome; the page adds it.
-- `FileUpload` with `max-files="1"` counts the finished upload, so a second picture needs a
-  reload until the project wires `remove`.
+- `FileUpload` with `max-files="1"` lets a second picture take the place of the first in its list; the
+  server drops the old file only when the project wires `remove`.
 - `useTheme()` applies the theme through a watcher made by its first caller. Call it once in the
   shell (`App.vue`) so that caller never unmounts; if this page is the first, a theme chosen
   after leaving and coming back is not applied.

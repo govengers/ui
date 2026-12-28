@@ -1,5 +1,6 @@
 // FileUpload mounted (D69): the file's row, pushed before the upload's answer, never shows twice;
-// a failed upload offers Retry unless the server refused the file (D99).
+// a failed upload offers Retry unless the server refused the file (D99); it can be stopped; what cannot
+// be taken is said before anything is sent; files are dropped anywhere and pasted.
 import { afterEach, expect, test } from 'bun:test'
 import type { Component } from 'vue'
 import { createLivePair } from '../../../demo/src/api/runtime'
@@ -20,7 +21,7 @@ type Uploader = { add(files: Iterable<File>): void }
  * offline. Up, the answer reaches the client a few turns after the row's push, as over a network.
  * `keys` holds the Idempotency-Key of every upload sent, down or up.
  */
-async function mountUpload(props: Record<string, unknown>): Promise<{ view: Mounted; add(name: string): void; network: { down: boolean }; keys: string[] }> {
+async function mountUpload(props: Record<string, unknown>): Promise<{ view: Mounted; add(name: string): void; addAll(names: string[]): void; network: { down: boolean }; keys: string[] }> {
   let exposed: Uploader | undefined
   const mounted = mount(FileUpload as Component, () => ({ upload: uploads.uploadFile, name: 'files', ref: (value: unknown) => { exposed = value as Uploader }, ...props }))
   const network = { down: false }
@@ -38,22 +39,34 @@ async function mountUpload(props: Record<string, unknown>): Promise<{ view: Moun
     connection: { url: 'ws://fake/api/v1/socket', WebSocket: engine.WebSocket },
   })
   await settle()
-  const add = (name: string): void => exposed?.add([new File([`%PDF-1.4 ${name}`], name, { type: name.endsWith('.gif') ? 'image/gif' : 'application/pdf' })])
-  return { view: mounted, add, network, keys }
+  const addAll = (names: string[]): void => exposed?.add(names.map((name) => new File([`%PDF-1.4 ${name}`], name, { type: name.endsWith('.gif') ? 'image/gif' : 'application/pdf' })))
+  return { view: mounted, add: (name) => addAll([name]), addAll, network, keys }
 }
 
-const rowsNamed = (name: string): Element[] => [...view!.root.querySelectorAll('.ui-file-upload__row')].filter((row) => row.querySelector('.ui-file-upload__name')?.textContent === name)
-const names = (): string[] => [...view!.root.querySelectorAll('.ui-file-upload__name')].map((name) => name.textContent ?? '')
-const retryOf = (name: string): HTMLButtonElement | null => view!.root.querySelector(`button[aria-label="Retry ${name}"]`)
-const removeOf = (name: string): HTMLButtonElement | null => view!.root.querySelector(`button[aria-label="Remove ${name}"]`)
-const problems = (): string => view!.root.querySelector('.ui-file-upload__problems')?.textContent ?? ''
-/** Waits until no upload runs (its bar shows while it does): answered over the slow network of mountUpload, or failed. */
+const rowsNamed = (name: string): HTMLElement[] => [...view!.root.querySelectorAll<HTMLElement>('.ui-file-upload__row')].filter((row) => nameOf(row) === name)
+const nameOf = (row: Element): string => { const name = row.querySelector('.ui-file__name')!; return (name.querySelector('.ui-visually-hidden') ?? name).textContent ?? '' }
+/** Without those on their way out. */
+const names = (): string[] => [...view!.root.querySelectorAll('.ui-file-upload__row:not([inert])')].map(nameOf)
+const button = (label: string): HTMLButtonElement | null => view!.root.querySelector(`button[aria-label="${label}"]`)
+const retryOf = (name: string): HTMLButtonElement | null => button(`Retry ${name}`)
+const removeOf = (name: string): HTMLButtonElement | null => button(`Remove ${name}`)
+const full = (): string => view!.root.querySelector('.ui-file-upload__full')?.textContent?.trim() ?? ''
+const running = (): boolean => view!.root.querySelector('.ui-file[data-state="sending"], .ui-file[data-state="waiting"]') !== null
+/** Waits until no upload runs: answered over the slow network of mountUpload, or failed. */
 async function answered(): Promise<void> {
   await settle(1)
-  for (let round = 0; round < 30 && view!.root.querySelector('.ui-file-upload__progress') !== null; round++) await settle(1)
+  for (let round = 0; round < 40 && running(); round++) await settle(1)
   // Vue drops a click stamped in the millisecond its button's listener was attached (Button's
   // capture listener stamps it first), so a button rendered just now needs the clock to move.
   await new Promise((resolve) => setTimeout(resolve, 2))
+}
+/** Takes the place of the client: each file waits until the test settles it. */
+function byHand(): { sent: { name: string; signal: AbortSignal; progress: (sent: number, total: number | null) => void; answer: (id: string) => void; refuse: (error: Error) => void }[]; upload: (file: File, options: { signal: AbortSignal; onProgress: (sent: number, total: number | null) => void }) => Promise<unknown> } {
+  const sent: ReturnType<typeof byHand>['sent'] = []
+  return { sent, upload: (file, { signal, onProgress }) => new Promise((resolve, reject) => {
+    sent.push({ name: file.name, signal, progress: onProgress, answer: (id) => resolve({ id }), refuse: reject })
+    signal.addEventListener('abort', () => reject(signal.reason))
+  }) }
 }
 
 test('an upload shows once: its own row, then the live row of its answer', async () => {
@@ -67,7 +80,7 @@ test('an upload shows once: its own row, then the live row of its answer', async
   }
   expect(Math.max(...counts)).toBe(1)
   expect(counts.at(-1)).toBe(1)
-  expect(view.root.querySelector('.ui-file-upload__progress')).toBeNull()
+  expect(running()).toBe(false)
 })
 
 test('no answer offers Retry: it sends the same key, the row keeps its place and focus, the file shows once', async () => {
@@ -75,12 +88,11 @@ test('no answer offers Retry: it sends the same key, the row keeps its place and
   const mounted = await mountUpload({ files: live.files, onUploaded: (response: unknown) => uploaded.push(response) })
   view = mounted.view
   mounted.network.down = true
-  // Three uploads fail (the network dropped); Retry on the top one, the newest pick.
   for (const name of ['older-1.pdf', 'older-2.pdf', 'report.pdf']) {
     mounted.add(name)
     await answered()
   }
-  expect(rowsNamed('report.pdf')[0]?.textContent).toContain('Failed')
+  expect(rowsNamed('report.pdf')[0]?.querySelector('[data-kind="error"]')).not.toBeNull()
   const retry = retryOf('report.pdf')
   expect(retry?.dataset['action']).toBe('uploadFile')
   mounted.network.down = false
@@ -94,13 +106,10 @@ test('no answer offers Retry: it sends the same key, the row keeps its place and
     counts.push(rowsNamed('report.pdf').length)
   }
   expect(Math.max(...counts)).toBe(1)
-  expect(counts.at(-1)).toBe(1)
-  expect(rowsNamed('report.pdf')[0]?.textContent).not.toContain('Failed')
+  expect(rowsNamed('report.pdf')[0]?.querySelector('[data-kind="error"]')).toBeNull()
   expect(retryOf('report.pdf')).toBeNull()
   expect(uploaded).toHaveLength(1)
-  // The server's row took the upload's place: the same element, still on top above the failed
-  // ones, never moved (a moved element loses focus in a browser; jsdom keeps it, so the place is
-  // what this test can see).
+  // The server's row took the upload's place: the same element, still on top above the failed ones.
   expect(view.root.querySelector('.ui-file-upload__row')).toBe(row!)
   expect(names().slice(0, 3)).toEqual(['report.pdf', 'older-2.pdf', 'older-1.pdf'])
   expect(document.activeElement).toBe(row!)
@@ -122,29 +131,61 @@ test('a script that clicks Retry twice and Remove in one task sends once and kee
   mounted.add('a.pdf')
   await answered()
   mounted.network.down = false
-  retryOf('a.pdf')?.click()
-  retryOf('a.pdf')?.click()
-  removeOf('a.pdf')?.click()
+  const [retry, remove] = [retryOf('a.pdf'), removeOf('a.pdf')]
+  retry?.click()
+  retry?.click()
+  remove?.click()
   await answered()
   expect(mounted.keys).toHaveLength(2)
-  expect(rowsNamed('a.pdf')[0]?.textContent).toContain('Ready')
+  expect(names()).toEqual(['a.pdf'])
   expect(uploaded).toHaveLength(1)
 })
 
-test('a refusal with field errors shows the reason and no Retry; removing it twice keeps the others', async () => {
-  const mounted = await mountUpload({})
+test('what cannot be taken is said in a row before anything is sent, and goes one by one', async () => {
+  const mounted = await mountUpload({ maxSize: 40 })
   view = mounted.view
   mounted.add('keep.pdf')
   await answered()
   mounted.add('animation.gif')
   await answered()
-  expect(rowsNamed('animation.gif')[0]?.textContent).toContain('must be one of')
+  expect(mounted.keys).toHaveLength(1)
+  expect(rowsNamed('animation.gif')[0]?.textContent).toContain('This type is not taken. Choose PDF, PNG, JPG, TXT, or CSV.')
   expect(retryOf('animation.gif')).toBeNull()
   const remove = removeOf('animation.gif')
   remove?.click()
   remove?.click()
   await settle()
   expect(names()).toEqual(['keep.pdf'])
+  mounted.add('a name that makes the file larger than forty bytes.pdf')
+  await answered()
+  expect(view.root.textContent).toContain('Larger than 40 B.')
+})
+
+test('a refusal of the server shows its reason and no Retry', async () => {
+  const mounted = await mountUpload({ accept: [] })
+  view = mounted.view
+  mounted.add('animation.gif')
+  await answered()
+  expect(mounted.keys).toHaveLength(1)
+  expect(rowsNamed('animation.gif')[0]?.querySelector('[data-kind="error"]')).not.toBeNull()
+  expect(retryOf('animation.gif')).toBeNull()
+})
+
+test('Cancel stops the upload, the row goes and the next one in line starts; three run at a time, in the order they came', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload })
+  view = mounted.view
+  mounted.addAll(['1.pdf', '2.pdf', '3.pdf', '4.pdf', '5.pdf'])
+  await settle(1)
+  expect(names()).toEqual(['1.pdf', '2.pdf', '3.pdf', '4.pdf', '5.pdf'])
+  expect(hand.sent.map(({ name }) => name)).toEqual(['1.pdf', '2.pdf', '3.pdf'])
+  expect(rowsNamed('4.pdf')[0]?.textContent).toContain('Waiting for its turn')
+  button('Cancel 2.pdf')?.click()
+  await settle(2)
+  expect(hand.sent[1]!.signal.aborted).toBe(true)
+  expect(names()).toEqual(['1.pdf', '3.pdf', '4.pdf', '5.pdf'])
+  expect(hand.sent.map(({ name }) => name)).toEqual(['1.pdf', '2.pdf', '3.pdf', '4.pdf'])
+  expect(view.root.textContent).toContain('0 of 4 uploaded')
 })
 
 test('with maxFiles 1 a failed replacement leaves the old file, and its retry replaces it', async () => {
@@ -156,79 +197,149 @@ test('with maxFiles 1 a failed replacement leaves the old file, and its retry re
   mounted.add('new.pdf')
   await answered()
   expect(names()).toEqual(['new.pdf', 'old.pdf'])
-  expect(rowsNamed('old.pdf')[0]?.textContent).toContain('Ready')
   mounted.network.down = false
   retryOf('new.pdf')?.click()
   await settle(1)
-  expect(rowsNamed('new.pdf')[0]?.textContent).toContain('Uploading')
   expect(names()).toEqual(['new.pdf', 'old.pdf'])
   await answered()
+  await settle()
   expect(names()).toEqual(['new.pdf'])
-  expect(rowsNamed('new.pdf')[0]?.textContent).toContain('Ready')
 })
 
-test('maxFiles 1: the old file removed meanwhile (after a refused try) is not removed again by the retry', async () => {
+test('a refused removal says why and the file stays; a second one takes it', async () => {
   const removed: string[] = []
-  const mounted = await mountUpload({ maxFiles: 1, remove: { name: 'deleteFile' } })
+  const mounted = await mountUpload({ files: [{ id: 'f1', name: 'old.pdf', size: 10 }], remove: async (id: string) => {
+    removed.push(id)
+    if (removed.length === 1) throw new TypeError('Failed to fetch')
+  } })
   view = mounted.view
-  // The engine has no remove call: the first refuses without an answer, the next one works.
-  mounted.view.pair.value.connection.call = (async (_target: unknown, parameters: { id: string }) => {
-    removed.push(parameters.id)
-    if (removed.length === 1) throw new TypeError('no answer')
-  }) as typeof mounted.view.pair.value.connection.call
-  mounted.add('old.pdf')
-  await answered()
-  mounted.network.down = true
-  mounted.add('new.pdf')
-  await answered()
   removeOf('old.pdf')?.click()
   await settle()
-  expect(problems()).toBe('Could not remove old.pdf. Try again.')
+  expect(full()).toContain('Could not remove old.pdf. Try again.')
+  expect(names()).toEqual(['old.pdf'])
   removeOf('old.pdf')?.click()
   await settle()
-  expect(names()).toEqual(['new.pdf'])
-  mounted.network.down = false
-  retryOf('new.pdf')?.click()
-  await answered()
-  expect(names()).toEqual(['new.pdf'])
-  expect(rowsNamed('new.pdf')[0]?.textContent).toContain('Ready')
-  expect(removed).toHaveLength(2)
+  expect([names(), full(), removed]).toEqual([[], '', ['f1', 'f1']])
 })
 
-test('a retry without room is refused with the message; the row stays failed and keeps Retry', async () => {
+test('more than there is room for: those that fit go, the others are counted; a retry without room stays failed', async () => {
   const mounted = await mountUpload({ maxFiles: 2 })
   view = mounted.view
-  mounted.add('a.pdf')
-  await answered()
   mounted.network.down = true
   mounted.add('b.pdf')
   await answered()
   mounted.network.down = false
-  mounted.add('c.pdf')
+  mounted.addAll(['c.pdf', 'd.pdf', 'e.pdf', 'f.pdf'])
   await answered()
+  expect(names()).toEqual(['c.pdf', 'd.pdf', 'b.pdf'])
+  expect(full()).toBe('2 files were not added: 2 are the most.')
   retryOf('b.pdf')?.click()
   await answered()
-  expect(problems()).toBe('At most 2 files.')
-  expect(rowsNamed('b.pdf')[0]?.textContent).toContain('Failed')
+  expect(full()).toBe('At most 2 files.')
   expect(retryOf('b.pdf')).not.toBeNull()
 })
 
-test('the row shows the percent sent while the runtime reports it, nothing while it cannot tell', async () => {
-  const mounted = await mountUpload({})
+test('the row shows the share while it is reported, none while it cannot be; a break says where; all sent is not done', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload })
   view = mounted.view
-  let report: ((loaded: number, total: number | null) => void) | undefined
-  mounted.view.pair.value.client.upload = (async (_target: unknown, _parameters: unknown, _file: Blob, options: { onProgress?: typeof report }) => {
-    report = options.onProgress
-    return new Promise(() => undefined)
-  }) as typeof mounted.view.pair.value.client.upload
   mounted.add('report.pdf')
   await settle(1)
-  const meta = (): string => view!.root.querySelector('.ui-file-upload__meta')?.textContent ?? ''
-  expect(meta()).not.toContain('%')
-  report?.(40, 100)
+  const words = (): string => rowsNamed('report.pdf')[0]?.querySelector('.ui-file__detail')?.textContent ?? ''
+  const bar = (): HTMLProgressElement => view!.root.querySelector('progress')!
+  expect(words()).toBe('Uploading')
+  expect(bar().hasAttribute('value')).toBe(false)
+  hand.sent[0]!.progress(40, 100)
   await settle(1)
-  expect(meta()).toContain('40%')
-  report?.(40, null)
+  expect(words()).toContain('40%')
+  expect(bar().value).toBe(40)
+  hand.sent[0]!.progress(100, 100)
   await settle(1)
-  expect(meta()).not.toContain('%')
+  expect(words()).toBe('All sent, being saved')
+  expect(bar().hasAttribute('value')).toBe(false)
+  hand.sent[0]!.progress(61.8, 100)
+  hand.sent[0]!.refuse(new TypeError('Failed to fetch'))
+  await settle(1)
+  expect(words()).toContain('The connection broke at 61%.')
+})
+
+test('a file whose connection was gone goes on by itself when that is back', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload })
+  view = mounted.view
+  const online = Object.getOwnPropertyDescriptor(navigator, 'onLine')
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  try {
+    mounted.add('report.pdf')
+    await settle(1)
+    hand.sent[0]!.refuse(new TypeError('Failed to fetch'))
+    await settle(1)
+    expect(retryOf('report.pdf')).not.toBeNull()
+  } finally {
+    if (online) Object.defineProperty(navigator, 'onLine', online)
+    else delete (navigator as { onLine?: boolean }).onLine
+  }
+  window.dispatchEvent(new Event('online'))
+  await settle(1)
+  expect(hand.sent).toHaveLength(2)
+})
+
+/** A drag as the browser sends it; jsdom has no DataTransfer. */
+function drag(type: string, target: Element, files: File[], extra: object = {}): Event {
+  const event = new Event(type, { bubbles: true, cancelable: true })
+  const items = files.map((file) => ({ kind: 'file', type: file.type, getAsFile: () => file }))
+  Object.assign(event, { dataTransfer: { types: ['Files'], files, items, dropEffect: 'none' }, ...extra })
+  target.dispatchEvent(event)
+  return event
+}
+const pdf = new File(['%PDF'], 'dropped.pdf', { type: 'application/pdf' })
+
+test('files over the window light the place; let go beside it they are caught and not taken', async () => {
+  const hand = byHand()
+  view = (await mountUpload({ upload: hand.upload })).view
+  const zone = view.root.querySelector<HTMLElement>('.ui-file-dropzone__zone')!
+  drag('dragenter', document.body, [pdf])
+  await settle(1)
+  expect(zone.dataset['state']).toBe('near')
+  drag('dragenter', zone, [pdf])
+  await settle(1)
+  expect(zone.dataset['state']).toBe('over')
+  expect(drag('drop', document.body, [pdf]).defaultPrevented).toBe(true)
+  await settle(1)
+  expect(zone.dataset['state']).toBeUndefined()
+  expect(hand.sent).toHaveLength(0)
+  drag('drop', zone, [pdf])
+  await settle(2)
+  expect(hand.sent.map(({ name }) => name)).toEqual(['dropped.pdf'])
+})
+
+test('anywhere: let go on any part of the page they are taken; a dragged text is none of its business', async () => {
+  const hand = byHand()
+  view = (await mountUpload({ upload: hand.upload, anywhere: 'Drop to add to job 2214' })).view
+  drag('dragenter', document.body, [pdf])
+  await settle(2)
+  expect(document.querySelector('.ui-drop-overlay')?.textContent).toContain('Drop to add to job 2214')
+  drag('drop', document.body, [pdf])
+  await settle(2)
+  expect(hand.sent).toHaveLength(1)
+  const text = new Event('dragover', { bubbles: true, cancelable: true })
+  Object.assign(text, { dataTransfer: { types: ['text/plain'], files: [], items: [] } })
+  document.body.dispatchEvent(text)
+  expect(text.defaultPrevented).toBe(false)
+})
+
+test('a pasted screenshot gets a name of its own; cells pasted into a field stay text', async () => {
+  const hand = byHand()
+  view = (await mountUpload({ upload: hand.upload })).view
+  const paste = (target: Element, types: string[]): Event => {
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.assign(event, { clipboardData: { files: [new File(['x'], 'image.png', { type: 'image/png' })], types } })
+    target.dispatchEvent(event)
+    return event
+  }
+  expect(paste(document.body, ['Files']).defaultPrevented).toBe(true)
+  await settle(1)
+  expect(hand.sent[0]!.name).toMatch(/^Screenshot \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.png$/)
+  const field = view.root.appendChild(document.createElement('input'))
+  expect(paste(field, ['text/plain', 'text/html', 'Files']).defaultPrevented).toBe(false)
 })

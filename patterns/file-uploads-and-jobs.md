@@ -3,7 +3,7 @@ name: File uploads and background jobs
 tier: pattern
 line: Uploads, background jobs and how both report back
 intent: [import, export, attachments, upload a file, background job, long-running task, progress]
-uses: [FileUpload, JobProgress, Stepper, Toast, Banner]
+uses: [FileUpload, FileTile, JobProgress, Stepper, Toast, Banner]
 livewire: true
 status: ready
 ---
@@ -15,10 +15,14 @@ file goes through a livewire upload target.
 
 ## Uploads
 
-`FileUpload` with `upload = uploads.uploadFile` and `files = live.files`: the bar counts the
-bytes sent (the runtime's `onProgress`), the server's rows follow once answered, so the list is
-live by construction. Validate size and type client
-side (the sentences are built in), the server validates again.
+`FileUpload` with `upload = uploads.uploadFile` and `files = live.files`: each file shows its share of the
+bytes sent, can be stopped and tried again, and gives way to the server's row, so the list is live by
+construction. `anywhere="Drop to add to job 2214"` lets the whole window take files; pasted screenshots and,
+on phones, the camera work without a word. Give it `accept`, `maxSize` and `maxFiles`: what does not fit is
+refused with its reason before anything is sent. The server checks again.
+
+A page that has its own list of files takes `DropOverlay` and `useUploads` alone. Files that are only
+shown, in a message or on a ticket, are `FileTile`s.
 
 ## Jobs
 

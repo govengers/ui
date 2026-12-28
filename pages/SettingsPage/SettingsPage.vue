@@ -166,7 +166,7 @@ useAgentAction(deleteWorkspace, () => { confirming.value = true })
         <div v-else-if="user.data.value" class="settings-page__stack">
           <div class="settings-page__picture">
             <Avatar :name="user.data.value.name" :src="user.data.value.avatar ?? undefined" size="lg" />
-            <FileUpload :upload="uploads.uploadFile" name="avatar" :max-files="1" :max-size="2 * 1024 * 1024" @uploaded="pictureUploaded" />
+            <FileUpload :upload="uploads.uploadFile" name="avatar" :accept="['image/png', 'image/jpeg']" shape="line" :max-files="1" :max-size="2 * 1024 * 1024" @uploaded="pictureUploaded" />
           </div>
           <Field :label="t('settings.profile.name')" :hint="t('settings.profile.readOnly')">
             <Input :model-value="user.data.value.name" name="name" readonly />

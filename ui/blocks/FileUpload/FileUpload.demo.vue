@@ -1,53 +1,124 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import DropOverlay from './DropOverlay.vue'
 import FileUpload from './FileUpload.vue'
+import type { UploadRow } from './uploads'
+import type { SendOptions } from './useUploads'
 import Button from '../../Button/Button.vue'
+import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
 import { live, uploads } from '@/fake/api'
+import bench from '@/pictures/sash-on-bench.webp'
+import before from '@/pictures/window-before.webp'
+import sill from '@/pictures/sill-rot.webp'
 
 type Uploader = { add(files: Iterable<File>): void }
-const withList = ref<Uploader>()
-const withoutList = ref<Uploader>()
-const last = ref<string>()
 
-function uploadReport(): void {
-  withList.value?.add([new File(['%PDF-1.4 quarterly report'], 'report.pdf', { type: 'application/pdf' })])
+/** A line that takes `rate` bytes a second, so that there is something to see. A file named "broken" loses it half way once. */
+let lost = false
+function sendAt(rate: number) {
+  return async (file: File, { signal, onProgress }: SendOptions): Promise<UploadRow> => {
+    for (let sent = 0; sent < file.size; sent += rate / 8) {
+      onProgress(sent, file.size)
+      await new Promise((resolve) => setTimeout(resolve, 125))
+      if (signal.aborted) throw signal.reason
+      if (file.name.startsWith('walk') && sent > file.size * 0.6 && !lost) {
+        lost = true
+        throw new TypeError('Failed to fetch')
+      }
+    }
+    onProgress(file.size, file.size)
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    return { id: `own-${file.name}`, name: file.name, size: file.size }
+  }
 }
+const slow = sendAt(260_000)
 
-// The visit starts one upload in each, so the progress and the size error show at once.
-onMounted(() => {
-  uploadReport()
-  withoutList.value?.add([
-    new File(['meeting notes'], 'notes.txt', { type: 'text/plain' }),
-    new File([new Uint8Array(4096)], 'scan.png', { type: 'image/png' }),
-    new File(['GIF89a'], 'animation.gif', { type: 'image/gif' }),
-  ])
+// A joiner adds the papers of a visit to the job.
+const there = ref<UploadRow[]>([
+  { id: 'offer', name: 'Offer 2214 box windows.pdf', size: 184_320, createdAt: '2027-03-06T10:12:00Z', url: '#offer' },
+  { id: 'before', name: 'street-side-before.jpg', size: 2_914_304, type: 'image/jpeg', thumbnail: before, createdAt: '2027-03-03T08:40:00Z', url: before },
+])
+const job = ref<Uploader>()
+const added = (file: UploadRow): void => { there.value = [file, ...there.value] }
+const dropRow = async (id: string): Promise<void> => { there.value = there.value.filter((row) => row.id !== id) }
+
+const blank = (name: string, size: number, type = 'application/pdf'): File => new File([new Uint8Array(size)], name, { type })
+async function picture(url: string, name: string, size: number): Promise<File> {
+  const bytes = await (await fetch(url)).arrayBuffer()
+  return new File([bytes, new Uint8Array(Math.max(0, size - bytes.byteLength))], name, { type: 'image/webp' })
+}
+onMounted(async () => {
+  job.value?.add([await picture(sill, 'sill-second-floor-left.jpg', 3_187_712), await picture(bench, 'sash-7-new-corner.jpg', 2_402_816), blank('Measurements all windows, second floor and attic, 2027-03-03.pdf', 1_248_128), blank('old-shutters.heic', 1_048_576, 'image/heic')])
 })
+
+const list = ref<Uploader>()
+const broken = ref<Uploader>()
+const report = (): void => list.value?.add([new File(['%PDF-1.4 quarterly report'], 'report.pdf', { type: 'application/pdf' })])
+onMounted(() => broken.value?.add([blank('walk-through second floor.pdf', 900_000)]))
+
+const dropped = ref<string[]>([])
 </script>
 
 <template>
-  <section class="narrow">
-    <h2>Rows from live.files, scanned after the upload</h2>
-    <FileUpload
-      ref="withList"
-      :upload="uploads.uploadFile"
-      :files="live.files"
-      :max-size="5 * 1024 * 1024"
-      :max-files="12"
-      name="files"
-      @uploaded="(file) => (last = file.name)"
-    />
-    <p class="row">
-      <Button @click="uploadReport">Upload report.pdf</Button>
-      <span v-if="last" role="status">Uploaded {{ last }}</span>
-    </p>
+  <section>
+    <h2>The papers of a job</h2>
+    <div class="narrow">
+      <FileUpload
+        ref="job"
+        name="papers"
+        :upload="slow"
+        :files="there"
+        :remove="dropRow"
+        :accept="['application/pdf', 'image/jpeg', 'image/png', 'image/webp']"
+        :max-size="25 * 1024 * 1024"
+        anywhere="Drop to add to job 2214"
+        @uploaded="added"
+      />
+    </div>
   </section>
-  <section class="narrow">
-    <h2>Without a live list: an indeterminate bar, limits and refusals said inline</h2>
-    <FileUpload ref="withoutList" :upload="uploads.uploadFile" :max-size="2048" :max-files="3" name="attachments" />
+
+  <section>
+    <h2>In a form, nothing there yet</h2>
+    <div class="narrow">
+      <Field label="Delivery note" hint="A photo of the signed one is enough" required>
+        <FileUpload name="deliveryNote" :upload="slow" :accept="['application/pdf', 'image/*']" :max-size="10 * 1024 * 1024" :max-files="3" />
+      </Field>
+    </div>
+  </section>
+
+  <section>
+    <h2>The line breaks, once</h2>
+    <div class="narrow"><FileUpload ref="broken" name="film" :upload="slow" :max-files="1" /></div>
+  </section>
+
+  <section>
+    <h2>A list the server keeps, with a check after the upload</h2>
+    <div class="narrow">
+      <FileUpload ref="list" name="files" :upload="uploads.uploadFile" :files="live.files" :max-size="5 * 1024 * 1024" :max-files="12" />
+      <Button class="below" @click="report">Upload report.pdf</Button>
+    </div>
+  </section>
+
+  <section>
+    <h2>One of a toolbar, and closed</h2>
+    <div class="row">
+      <FileUpload name="import" shape="button" label="Import price list" :upload="slow" :accept="['text/csv', '.xlsx']" :max-files="1" />
+      <Button>Export<template #icon><Icon name="download" /></template></Button>
+    </div>
+    <div class="narrow"><FileUpload name="closed" :upload="slow" :accept="['application/pdf']" disabled /></div>
+  </section>
+
+  <section>
+    <h2>Only the overlay, for a page with a list of its own</h2>
+    <p class="note">Drag a file from your computer over this window. {{ dropped.length > 0 ? `Dropped: ${dropped.join(', ')}` : '' }}</p>
+    <DropOverlay title="Drop to add to Contracts / Leases" :accept="['application/pdf']" :max-size="25 * 1024 * 1024" disabled @files="(files) => (dropped = files.map(({ name }) => name))" />
   </section>
 </template>
 
 <style scoped>
-.narrow { max-width: 40rem; }
-.row { display: flex; align-items: center; gap: var(--ui-space-3); margin-top: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.narrow { max-width: 38rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-block-end: var(--ui-space-4); }
+.below { margin-block-start: var(--ui-space-3); }
+.note { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 </style>

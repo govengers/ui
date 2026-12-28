@@ -2,9 +2,9 @@
 name: FileUpload
 tier: block
 group: Files
-line: Dropzone with progress, retry and the list of uploaded files
-intent: [drag and drop upload, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload]
-uses: [Badge, Button, Icon, format]
+line: Drop, paste, choose or photograph files; each shows its progress and can be stopped or tried again
+intent: [drag and drop upload, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload, drop overlay, paste screenshot, camera, cancel upload]
+uses: [Button, changed, Field, FileTile, focus, format, Icon, modal, ProgressBar, submit]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
@@ -12,29 +12,32 @@ laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
 
 # FileUpload
 
-A dropzone and the list of files being uploaded and uploaded. The dropzone is a `<label>` around
-the native file input, so a click, Enter and a drop all work. Each file shows its name, size,
-a progress bar with the percent sent, a status Badge and a remove button; a failed upload offers
-Retry. Size and count limits are said inline. Uploads go through the pair's `Client.upload`.
+A place for files and the list of them. Files are dropped, on the place or anywhere in the window, pasted, chosen, or
+photographed on a phone. What cannot be taken says why before anything is sent. Three go up at a time; each shows its
+share and can be stopped, tried again or taken away, and goes on by itself when a lost connection is back.
 
 ## When to use it
 
-- Attachments, documents or a picture, with limits for size and number.
-- With `files` the list is live: a file a colleague adds appears in it too.
+- Attachments, documents or a picture, with limits for type, size and number.
+- With `files` as a live read the list is live: a file a colleague adds appears in it too.
+- `DropOverlay` alone, for a page that has a list of its own: files dropped anywhere go where it says.
 
 ## Use something else when
 
+- Files go along with a message: [Composer](../Composer/Composer.md).
 - Images inside a text: [Markdown](../Markdown/Markdown.md).
 - What the server does with a file afterwards: [JobProgress](../JobProgress/JobProgress.md).
+- Files are only shown: [FileTile](../../FileTile/FileTile.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `FileDropzone.vue`, `FileUpload.vue`, `fileUpload.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Badge`, `Button`, `Icon`, `format` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `FileUpload.vue` | to use it: skim | the props with their reasons |
+| `useUploads.ts` | for uploads without this list: read the types | the same engine for a list of your own |
+| `uploads.ts`, `fileDrop.ts`, `FileDropzone.vue`, `DropOverlay.vue` | only to change it | the merging of both lists; drag, drop and paste; the place; the overlay |
+| the card of `FileTile` | when changing a row | what a row can show |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -44,105 +47,111 @@ Do not load:
 | `FileUpload.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<FileUpload name="papers" :upload="uploads.uploadFile" :params="{ jobId }" :files="live.files" :filter="ofJob(jobId)"
+  :remove="calls.deleteFile" :max-size="25 * 1024 * 1024" anywhere="Drop to add to job 2214" @open="(file) => (shown = file.id)" />
+```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `upload` | `UploadTarget<Params, Response, string>` | required | `uploads.uploadFile`; its `contentTypes` are the input's `accept` |
-| `params` | `Params \| undefined` | `{}` | the upload's parameters, `{ customerId }` |
-| `files` | `LiveTarget<Query, ListResponse<Row>> \| undefined` | none | the live list of files; read once |
-| `filter` | `unknown` | none | the filter document of the `files` read, e.g. one customer's files; read once |
-| `maxSize` | `number \| undefined` | none | bytes per file; shown under the dropzone |
-| `maxFiles` | `number \| undefined` | none | files in the list, failed ones excluded; `1` makes the picker single and a new pick replaces the file |
-| `remove` | `MutationTarget<{ id }, undefined, unknown> \| undefined` | none | deletes an uploaded file; without it only failed uploads can be removed |
 | `name` | `string` | required | the file input's `name` |
+| `upload` | `UploadTarget \| SendFile` | required | the descriptor `uploads.uploadFile`, or a function that sends one file, see "Without livewire" |
+| `params` | `Params` | `{}` | the upload's parameters, `{ customerId }` |
+| `files` | `LiveTarget \| readonly Row[]` | none | the files that are there: a live read, or rows the page holds. A live read is read once |
+| `filter` | `unknown` | none | the filter document of the live read; read once |
+| `accept` | `readonly string[]` | those of the descriptor | as in an input: `application/pdf`, `image/*`, `.dwg`. An empty list takes everything |
+| `maxSize` | `number` | none | bytes per file |
+| `maxFiles` | `number` | none | files in the list. `1` makes the picker single, and a new pick replaces the file. When a larger list is full, the place goes |
+| `remove` | `MutationTarget \| (id) => Promise` | none | takes a file away that is there; without it those stay |
+| `shape` | `zone \| line \| button` | by itself | `zone` while there is no file, `line` above a list; `button` for a toolbar |
+| `label` | `string` | "Choose files" | in place of it: "Import price list" |
+| `anywhere` | `boolean \| string` | `false` | the whole window takes files, and an overlay says so with this sentence |
+| `disabled` | `boolean` | `false` | shown, takes nothing |
+| `statusLabels` | `Record<string, string>` | none | the server's words for a state: `{ scanning: 'Looking for viruses' }`; else "Being checked" |
 
-`Row` is any `UploadRow` (`fileUpload.ts`): `id`, `name` and `size`, with an optional `status`
-(`'ready'`, or another word shown as is, such as `scanning`).
+`Row` is any `{ id, name, size, status?, type?, createdAt?, url?, thumbnail? }`. A `status` other than `ready` is said, the
+normal case is not. In a [Field](../../Field/Field.md) it takes the label, the hint, the error and `required` from it.
 
-The directory holds three parts: `FileUpload.vue` (limits, uploads, the list),
-`FileDropzone.vue` (the label around the file input, drag and drop) and `fileUpload.ts` (how
-local uploads and live rows merge, the room left and the steps of one upload, tested in
-`fileUpload.test.ts`).
+### DropOverlay
 
-A row: the file icon, the name, the size with the percent sent while the runtime reports it
-(nothing while the bar is indeterminate) and the server's reason of a refusal, the bar while it
-uploads, the status Badge, then Retry (a failed upload the server did not refuse) and remove.
-
-## Slots
-
-None.
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `title` | `string` | "Drop to upload 2 files" | where they go: "Drop to add to Contracts / Leases" |
+| `accept` | `readonly string[]` | none | says what is taken, and refuses other types while they are still held, where the browser tells |
+| `maxSize` | `number` | none | only said |
+| `paste` | `boolean` | `true` | pasted files too |
+| `disabled` | `boolean` | `false` | |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `uploaded` | `Response` | one file finished; the upload's JSON answer |
+| `uploaded` | `Response` | one file is there; the server's answer |
+| `busy` | `boolean` | the first one started, the last one ended: a form waits with Send |
+| `open` | `Row` | a file that is there was pressed. Without a listener a file with a `url` is a link to it |
+| `files` | `File[]` | `DropOverlay`: they were let go or pasted, not checked yet; pass them to `add` |
 
-The component exposes `add(files: Iterable<File>)`: it checks the limits and uploads, as a drop
-does. Use it for a paste handler or an agent tool.
+The component exposes `add(files)`: it checks and sends, as a drop does.
 
 ## With livewire
 
-- Every file goes up as `client.upload(upload, params, file, { multipart: true, filename })`. A
-  multipart body carries the file name to the handler (`livewire.File.Filename`); a raw body
-  would lose it.
-- The bar shows the bytes sent, from `onProgress` (livewire D79): the runtime sends through
-  XMLHttpRequest in a browser. It stays indeterminate where the runtime cannot tell: under bun or
-  Node, with `ClientOptions.credentials: 'omit'`, and with an application `ClientOptions.fetch`
-  (the demo's fake engine is one, so the demo shows the indeterminate bar).
-- A file being uploaded shows as a local row until the answer is in, then as the list's row of
-  the answer's `id`, in the same place. The server pushes that row before its answer arrives;
-  until then a row that joined the list after the upload started, with the file's name and size,
-  stays hidden behind the local row, so the file never shows twice.
-- This page's uploads stay on top, newest pick first, done or failed, for as long as the piece is
-  mounted: a row never moves under the pointer or away from focus when an answer or a push comes.
-  The other rows follow in the server's order (`files` and its sort); a reload shows every file
-  in that order.
-- `remove` runs over the socket (`connection.call(remove, { id })`), so a `Removes` effect hides
-  the row at once. A refused remove says the server's message, or `ui.removeFailed` without one.
-- Retry (D99) sends the kept file again through `Client.upload`, on the row it failed in. A
-  refusal with field errors (`ApiError.fields`, "must be one of ...") offers no Retry: the same
-  bytes would be refused again. No answer, or a refusal without field errors (a server error),
-  offers it.
-- Every try of one upload sends the same Idempotency-Key, so a file whose answer was lost is not
-  stored twice, on a server that keeps the keys of uploads (the demo's fake engine keeps none). A
-  new pick of the same file is a new upload with a new key.
+- Every file goes up as `client.upload(upload, params, file, { multipart: true, filename, idempotencyKey, signal, onProgress })`.
+  A multipart body carries the file name to the handler; a raw body would lose it.
+- The share is of the bytes sent, from `onProgress`. The runtime cannot tell under bun or Node, with `credentials: 'omit'` and
+  with a `fetch` of the application: then the bar gives no share.
+- Until its answer is in, a file shows as its own row, then as the server's row of the answer's `id`, in the same place. The
+  server pushes that row before the answer: a new row with the file's name and size is hidden until then.
+- This page's files stay on top, the last pick first, in the order they were picked. The others follow in the server's order; a
+  reload shows all in that order.
+- Every try of one file sends the same Idempotency-Key, so a file whose answer was lost is not stored twice, on a server
+  that keeps the keys. A new pick of the same file is a new upload.
+
+## Without livewire
+
+`upload` as a function sends one file and answers what the server said, with its `id`:
+
+```ts
+const send: SendFile<{ id: string }> = async (file, { signal, onProgress }) => {
+  const { id, url } = await signedAddress(file.name, file.type)
+  await put(url, file, { signal, onProgress }) // XMLHttpRequest: fetch does not report progress
+  return { id }
+}
+```
+
+## Keys
+
+| Key | What |
+|-----|------|
+| Enter, Space | on the place: opens the picker |
+| Ctrl or Cmd V | anywhere on the page: takes a copied file or a screenshot, unless a field holds the focus and text was copied |
+
+## Motion
+
+While files are over the window the place gets the accent and its sign rises by 4 px; the overlay fades in 120 ms. A row the
+person added or took away comes, goes and lets the others close up (`ui-list`); one that a colleague added is simply there.
 
 ## Agent
 
-The file input carries `name`; the visual driver sets files on it (Playwright `setInputFiles`).
-A remove button of an uploaded file carries `data-action` = the remove call's name and the
-accessible name "Remove {file}". Retry carries `data-action` = the upload's name (`uploadFile`)
-and the accessible name "Retry {file}". Retry goes while its file uploads, so a pressed Retry
-moves focus to the file's row (`tabindex="-1"`), where the Badge says how it went. The row keeps
-its element and its place when the answer comes, also when the server's row takes the upload's
-place, so focus stays on it.
+The file input carries `name`; a driver sets files on it (Playwright `setInputFiles`). Buttons name the file: "Cancel plan.pdf",
+"Retry plan.pdf" with `data-action` = the upload's name, "Remove plan.pdf" with that of the remove call. `data-state` on
+each `.ui-file` says `waiting`, `sending`, `checking` or `failed`.
 
-## Messages
+## Accessibility
 
-`ui.dropFiles`, `ui.browse`, `ui.maxFileSize`, `ui.fileTooLarge`, `ui.tooManyFiles`,
-`ui.uploading`, `ui.ready`, `ui.failed`, `ui.removeFile`, `ui.removeFailed`, `ui.retryFile`.
+A press on Cancel or Remove moves the focus to the same Button of the next row, Retry to the row itself. A polite
+line says when all are there and which one failed and why; the percentage of each is on its bar.
 
 ## Gotchas
 
-- The content type is not checked here: the picker's `accept` filters, but a drop bypasses it,
-  and the server's refusal shows on the file's row ("must be one of ...").
-- With `maxFiles` 1 a new pick replaces the finished file: the new one goes up first, and only
-  once it is in, the old one goes, through `remove` when given, else only from the list (the
-  server keeps it; an endpoint that replaces by itself needs no `remove`). A failed upload keeps
-  the old file, and its retry still replaces it: the old file goes only once the new one is in.
-  No replacement while the file still uploads, or when the list (an unfiltered `files`) holds
-  more than one file: then the pick is refused as too many.
-- Retry counts like a new pick: a failed row takes no slot, so when the list filled up since, the
-  retry is refused with `ui.tooManyFiles` and the row stays failed, with Retry.
-- A retry starts from byte 0: there is no resumable upload.
-- A failed upload keeps its bytes in memory until it is retried or removed; a refused one and a
-  finished one let them go.
-- An upload cannot be cancelled once started; its row has no remove button until it finished
-  or failed.
-- A multipart part is read into memory on the server up to the upload's `MaximumBytes`; fine for
-  documents and images, not for video.
-- While a file uploads, another new row of its name and size (a colleague uploading the same
-  file) stays hidden until the answer arrives.
+- `accept` and `maxSize` spare a person the wait; the server checks again. Its refusal with field errors shows its reason
+  and offers no Retry: the same bytes would be refused again.
+- With `maxFiles` 1 the old file goes only once the new one is there, through `remove` when given, else only from the list.
+- A retry starts from byte 0, and a file that waits for one stays in memory.
+- A file goes on when the person moves to another page of the application, and the browser asks before the tab is closed. Only
+  a list from the server shows it when they come back.
+- A multipart part is held in the server's memory up to the upload's `MaximumBytes`: fine for papers and pictures, not for films.
+- Several places on one page: a file dropped on one goes there, a file dropped beside them to the one with `anywhere`,
+  and to none without it. Under an open dialog only places in that dialog take files.
+- On touch screens nobody drops: the place is a button, and "Take a photo" opens the camera when pictures are taken.
