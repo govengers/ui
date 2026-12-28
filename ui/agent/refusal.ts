@@ -9,6 +9,8 @@ export interface Refusal {
   value?: string | undefined
   /** What the page itself says about it. */
   hint?: string | undefined
+  /** It stands beside the control already, in its form or its dialog. */
+  beside?: boolean | undefined
 }
 
 /** Of a whole step: the control refused, it was never there to try, another one stands there than the person was asked about, or trying it threw. */

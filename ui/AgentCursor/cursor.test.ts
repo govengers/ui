@@ -32,7 +32,7 @@ function screen(present: string[], answer: 'go' | 'target' = 'go', facts: Record
       log.push(`pause ${element} ${say}`)
       return answer === 'go' ? Promise.resolve('go') : new Promise(resolve => { release = () => resolve(async () => told) })
     },
-    same: () => false,
+    mark: element => now => now === element,
     bound: action => declared[action],
     ...more,
   }
@@ -130,7 +130,7 @@ describe('drive engine', () => {
     expect(await createDriver(other.effects).run({ goal: 'x', steps })).toEqual({ kind: 'error', step: 0, failure: { why: 'moved', name: '[data-action="deleteCustomer"]' } })
     expect(other.log.filter(line => line.startsWith('click'))).toEqual([])
     now = 'row 1'
-    const anew = screen([], 'go', {}, { ...moving, same: () => true })
+    const anew = screen([], 'go', {}, { ...moving, mark: () => () => true })
     expect(await createDriver(anew.effects).run({ goal: 'x', steps })).toEqual({ kind: 'done' })
     expect(anew.log).toContain('click row 2')
   })

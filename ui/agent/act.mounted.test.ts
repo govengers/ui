@@ -167,11 +167,33 @@ test('press: it is over when the page has answered, and what the server refused 
   expect(await press(slowForm(250))).toBeUndefined()
   expect(performance.now() - began).toBeGreaterThan(250)
   const button = slowForm(120, 'The year is closed.')
-  const no = { why: 'invalid' as const, name: 'Pay', hint: 'The year is closed.' }
+  const no = { why: 'invalid' as const, name: 'Pay', hint: 'The year is closed.', beside: true }
   expect(await press(button)).toEqual(no)
   // The form takes its sentence away when it is sent again; the same one once more is the same answer.
   document.querySelector('form')!.addEventListener('submit', () => document.querySelector('form [role="alert"]')?.remove(), true)
   expect(await press(button)).toEqual(no)
+})
+
+test('press: a button that was taken out of use since it was found is not pressed, and that is no success', async () => {
+  document.body.innerHTML = '<button disabled>Pay</button><button aria-disabled="true">Send</button>'
+  for (const button of document.querySelectorAll('button')) expect(await press(button)).toEqual({ why: 'disabled', name: button.textContent! })
+})
+
+test('press: what goes wrong in another part of the page is not the answer to this press', async () => {
+  document.body.innerHTML = '<section id="mail"></section><section><button type="button">Save</button><div id="own"></div></section>'
+  const button = document.querySelector('button')!
+  const says = (where: string) => { document.querySelector(where)!.innerHTML = '<p role="alert">The connection is gone.</p>' }
+  button.onclick = () => says('#mail')
+  expect(await press(button)).toBeUndefined()
+  button.onclick = () => says('#own')
+  expect(await press(button)).toEqual({ why: 'invalid', name: 'Save', hint: 'The connection is gone.', beside: false })
+})
+
+test('fill: a list of values that the page sets back was not chosen', async () => {
+  document.body.innerHTML = '<label>Country <select><option>Germany</option><option>France</option></select></label>'
+  const select = document.querySelector('select')!
+  select.addEventListener('change', () => { select.value = 'Germany' })
+  expect(await fill(select, 'France')).toEqual({ why: 'unchanged', name: 'Country', value: 'France' })
 })
 
 test('answerTo: the same for a press of the person; the button may go with its dialog', async () => {

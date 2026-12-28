@@ -52,7 +52,7 @@ const create1: DrivePlan = {
     { kind: 'fill', target: { field: 'city' }, value: 'Fulda', say: 'From the address of the letter' },
     { kind: 'fill', target: { field: 'terms' }, value: '30 days', say: 'They ask for 30 days' },
     { kind: 'fill', target: { field: 'statement' }, value: 'true', say: 'And for one invoice a month' },
-    { kind: 'click', target: { action: 'createCustomer' }, say: 'This adds Hartwig Metallbau to your customers. Is everything right?' },
+    { kind: 'click', target: { action: 'createCustomer' }, say: 'This adds Hartwig Metallbau from Fulda to your customers.' },
     { kind: 'spotlight', target: { selector: '[data-page="customers.list"] [data-key="C-1182"]' }, say: 'Hartwig Metallbau is a customer now, with the number C-1182' },
   ],
 }

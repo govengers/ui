@@ -35,15 +35,16 @@ function unsent(control: HTMLElement): Refusal | undefined {
 /** The person presses it themselves: call it while they do, the answer says what became of it. */
 export function pressed(element: HTMLElement): () => Promise<Refusal | undefined> {
   const control = controlOf(element)
-  const refusal = unsent(control)
+  const refusal = blocked(element, false) ?? unsent(control)
   return refusal ? async () => refusal : answerTo(control)
 }
 
 /** A real click, and what became of it. */
 export async function press(element: HTMLElement): Promise<Refusal | undefined> {
   const control = controlOf(element)
-  // Asked before the click, or the browser's own bubble would cover what the page says.
-  const refusal = unsent(control)
+  // Asked at the last moment: it may have been taken out of use since it was found. And before the click, or
+  // the browser's own bubble would cover what the page says.
+  const refusal = blocked(element, false) ?? unsent(control)
   if (refusal) return refusal
   const answer = answerTo(control)
   // As under a finger: a dialog that opens now knows where the focus goes back to.
@@ -116,13 +117,14 @@ const hasToken = (control: HTMLElement, value: string): boolean => [...control.p
 
 const textOf = (control: HTMLElement): string => (control.isContentEditable ? control.textContent ?? '' : (control as Texted).value)
 
-function select(control: HTMLSelectElement, value: string): Refusal | undefined {
+async function select(control: HTMLSelectElement, value: string): Promise<Refusal | undefined> {
   const options = [...control.options].filter(option => !option.disabled)
   const option = options.find(each => each.value === value) ?? options.find(each => same(each.text, value))
   if (!option) return { why: 'option', name: nameOf(control), value }
   write(control, option.value)
   control.dispatchEvent(new Event('change', { bubbles: true }))
-  return undefined
+  await settled()
+  return control.value === option.value ? undefined : { why: 'unchanged', name: nameOf(control), value }
 }
 
 async function radio(control: HTMLInputElement, value: string): Promise<Refusal | undefined> {

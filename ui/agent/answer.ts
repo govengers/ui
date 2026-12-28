@@ -15,8 +15,13 @@ export async function settled(): Promise<void> {
 const answers = 30_000
 const again = 100
 
+/** A part of the page that speaks for itself: what goes wrong in another one is not about this press. */
+const parts = 'form, dialog, section, aside, article, [role="region"], [data-page]'
+
 /** What the page reports as gone wrong right now, in its own words: a dialog's error, a Banner, a Toast. */
-const complaints = (): Map<Element, string> => new Map([...document.querySelectorAll('[role="alert"]')].filter(alert => !alert.closest('[data-agent-ui]')).map(alert => [alert, short(alert.textContent)] as const).filter(([, words]) => words !== ''))
+const complaints = (own: readonly (Element | null)[]): Map<Element, string> => new Map([...document.querySelectorAll('[role="alert"]')]
+  .filter(alert => !alert.closest('[data-agent-ui]') && (alert.closest(parts) === null || alert.closest('.ui-toast') !== null || own.includes(alert.closest(parts))))
+  .map(alert => [alert, short(alert.textContent)] as const).filter(([, words]) => words !== ''))
 
 /**
  * What becomes of a press: call it before, and the answer after. While the button, its form or its
@@ -25,9 +30,13 @@ const complaints = (): Map<Element, string> => new Map([...document.querySelecto
 export function answerTo(control: HTMLElement): () => Promise<Refusal | undefined> {
   const form = isSubmit(control) ? control.form : null
   const places = [control, form, control.closest('dialog')]
-  let before = complaints()
+  /** The parts it stands in, from the inside out; read before, for the button may go with its dialog. */
+  const own: Element[] = []
+  for (let part = control.closest(parts); part; part = part.parentElement?.closest(parts) ?? null) own.push(part)
+  if (form) own.push(form)
+  let before = complaints(own)
   // Taken away since: said a second time it is an answer again.
-  const kept = (): void => { const now = complaints(); before = new Map([...before].filter(([alert, words]) => now.get(alert) === words)) }
+  const kept = (): void => { const now = complaints(own); before = new Map([...before].filter(([alert, words]) => now.get(alert) === words)) }
   return async () => {
     await settled()
     kept()
@@ -37,8 +46,8 @@ export function answerTo(control: HTMLElement): () => Promise<Refusal | undefine
       kept()
     }
     await settled()
-    const [, wrong] = [...complaints()].find(([alert, words]) => before.get(alert) !== words) ?? []
-    return (form ? formRefusal(form) : undefined) ?? (wrong === undefined ? undefined : { why: 'invalid', name: nameOf(control), hint: wrong })
+    const [alert, wrong] = [...complaints(own)].find(([each, words]) => before.get(each) !== words) ?? []
+    return (form ? formRefusal(form) : undefined) ?? (wrong === undefined ? undefined : { why: 'invalid', name: nameOf(control), hint: wrong, beside: places.slice(1).some(place => place?.contains(alert!)) })
   }
 }
 

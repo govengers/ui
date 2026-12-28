@@ -39,9 +39,9 @@ export interface DriveEffects<Element> {
   /** Pushes the route; resolves once the new page had a frame to render. */
   navigate(path: string): Promise<void>
   /** Waits for the user: 'go' from the bubble's button; when they clicked the element themselves, what tells the page's answer to that. */
-  pause(element: Element, step: PlacedStep): Promise<'go' | (() => Promise<Answer>)>
-  /** The same control of the same record, drawn anew. */
-  same(before: Element, now: Element): boolean
+  pause(element: Element, step: PlacedStep): Promise<'go' | (() => Promise<Failure | undefined>)>
+  /** Remembers which control of which record it is, and tells it again: also when the page has drawn it anew, and not when another record has come under it. */
+  mark(element: Element): (now: Element) => boolean
   /** The action as the page bound it (findAction in the app); undefined when no page bound it. */
   bound(action: string): { mutating?: boolean | undefined } | undefined
 }
@@ -131,8 +131,8 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
     }
   }
 
-  /** One step: undefined when it went through, `halted`, or why not. */
-  async function perform(step: DriveStep): Promise<undefined | Halted | Failure> {
+  /** One step: undefined when it went through, `halted`, or why not. `again`: how often its button has slipped away. */
+  async function perform(step: DriveStep, again = 0): Promise<undefined | Halted | Failure> {
     if (step.kind === 'navigate') return (await guard(effects.navigate(step.path))) === halted ? halted : undefined
     const found = await find(step)
     if (found === halted || !('element' in found)) return found
@@ -161,13 +161,14 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
       }
       case 'click': {
         const asks = needsPause(effects.inspect(element), effects.bound, options.unattended)
+        const isIt = effects.mark(element)
         const answer = await (asks ? guard(effects.pause(element, step)) : wait(Math.max(pace.click, reading(step))))
         if (answer === halted) return halted
         if (typeof answer === 'function') return guard(answer()) // the user clicked it themselves
         // A list that moved: what is pressed is what the ring stood at. A Yes was about that one only.
         const now = effects.query(step.target)
-        if (now !== null && (now === element || effects.same(element, now))) return guard(effects.click(now, live()))
-        return asks ? { why: 'moved', name: selectorOf(step.target) } : perform(step)
+        if (now !== null && isIt(now)) return guard(effects.click(now, live()))
+        return asks || again > 2 ? { why: 'moved', name: selectorOf(step.target) } : perform(step, again + 1)
       }
     }
   }

@@ -70,6 +70,9 @@ Do not load:
 - A press is over when the page has answered. While the button, its form or its dialog says `aria-busy`
   (`loading` of Button does) nothing counts yet, for up to 30 s; what then stands in a new `role="alert"`
   was a no, in the page's own words. A mutation that shows neither looks done at once.
+- An alert counts when it stands in a part of the page the button stands in too (form, dialog, `section`, page), in no part
+  at all, or in a Toast. What goes wrong in another part is not the answer to this press.
 - `answerTo(control)` gives the same for a press of the person: call it before the press, its answer after.
+- `press` asks once more at the last moment: a button that was taken out of use meanwhile is not pressed.
 - `fill` leaves the field afterwards, as a person does, so that a rule on blur runs.
 - The browser lets no script choose a file; `fill` says so.

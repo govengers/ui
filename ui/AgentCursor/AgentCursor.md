@@ -14,8 +14,8 @@ laws: [cognitive-bias, flow, teslers-law]
 
 The assistant works on the page while the person watches: a pointer goes to each target of a `DrivePlan`
 at human pace, one line says what it does, clicks are real clicks and texts are written letter by letter.
-Before anything changes data it stops at the button and asks. The first press or key outside its own line
-stops it: the person has taken over, and Continue goes on from there.
+Before anything changes data it stops at the button and says what that does: the person presses the button
+themselves, or takes over. The first press or key outside its own line stops it, and Continue goes on from there.
 
 ## When to use it
 
@@ -71,8 +71,9 @@ None.
 ## Exposes
 
 `stop()` and `resume()`. `resume()` runs the plan from the step it stopped at; if that step's target is
-gone since, it begins at the click or the page that brings it back. A field in which the person has written
-something of their own since they took over keeps it: the plan goes on behind it.
+gone since, it begins at the click or the page that brings it back. A field the person has changed since they
+took over, emptied too, keeps what they left: the plan goes on behind it. A press that is still on its way to the
+server is waited for and never sent a second time.
 
 ## Steps
 
@@ -80,16 +81,16 @@ something of their own since they took over keeps it: the plan goes on behind it
 |------|----------------------|
 | `navigate` | emits `navigate`; the next target gets 2 s to render |
 | `spotlight` | points and shows `say` for 1.5 s |
-| `click` | points, waits, clicks; asks first on a mutating control (below) |
+| `click` | points, waits, clicks; a mutating control (below) it leaves to the person |
 | `fill` | writes a text; takes an option of a Select, a Combobox or a ValuePicker by value or by its words; `true` and `false` for a Checkbox or a Switch; a radio by value or label |
 | `wait` | up to 15 s until the target is there: the answer of a call |
-| `pause` | points and waits for the person: a press on the target, or the button in the line |
+| `pause` | points and waits for the person: a press on the target, or Continue in the line |
 
 ## Keys
 
 | Keys | What it does |
 |------|--------------|
-| Enter | while it asks, the focus is on the button that says yes |
+| Enter | while it asks, the focus is on the button it asks about: Enter is the yes |
 | Escape | takes over; a dialog under it stays open. Pressed again it takes the line away and is the page's again |
 | any other key | takes over, except a modifier, the volume, a copy and a picture of the screen |
 
@@ -110,10 +111,10 @@ What asks first is read from the element that gets the click, not from how the p
 | anything else | runs |
 | sits in `data-agent-ui` | the plan fails, a `fill` too |
 
-A press by the person on the button it waits at counts as yes, is not repeated, and is done only when the
-page took it. Where that button is filled, the answer in the line is not: one of the two leads. When another
-record has come under the ring by the time of the yes, nothing is pressed and the line says so; Retry asks
-again. A step that did nothing never counts as done: a disabled button gets 2 s, a form that refuses says which field and why,
+It asks at the button itself: the line says what the press does and "Press Create customer if that is right", and
+the press of the person is the yes, once. There is no second button for it. Only what no key can press, such as a
+row, brings its answer along in the line, and so does a `pause`. When another record comes under the ring while
+it asks, the question ends, nothing is pressed and the line says so; Retry asks again. A step that did nothing never counts as done: a disabled button gets 2 s, a form that refuses says which field and why,
 a field that did not keep its value fails. A press waits for the answer of the server, up to 30 s, and what
 the server refused stands there in its own words. Plans come from the server-side agent on the message; the
 cursor only carries them out.
@@ -121,9 +122,9 @@ cursor only carries them out.
 ## Messages
 
 `ui.positionOf`, `ui.stepOf`, `ui.takeOver`, `ui.continue`, `ui.done`, `ui.retry`, `ui.close`, `ui.confirmStep`,
-`ui.planLooking`, `ui.planStopped`, `ui.planFailed`, `ui.planOwn`, `ui.planMoved`, `ui.planDisabled`, `ui.planReadOnly`,
+`ui.planLooking`, `ui.planStopped`, `ui.planPress`, `ui.planRefused`, `ui.planFailed`, `ui.planOwn`, `ui.planMoved`, `ui.planDisabled`, `ui.planReadOnly`,
 `ui.planOption`, `ui.planUnsupported`, `ui.planUnchanged`, `ui.planInvalid`, `ui.planUnanswered`,
-`ui.planBroke`.
+`ui.planBroke`, `ui.tourWaits`.
 
 ## Gotchas
 
@@ -141,4 +142,5 @@ cursor only carries them out.
 - In an open dialog only what is in the dialog can be a target; a plan closes it before it goes on behind.
 - It can only wait for a call that shows: `loading` on the button, `aria-busy` on the form or the dialog.
 - Stopped or failed, the focus is on the control it was at, so that the person types on from there.
-- The failure stands at the field with Retry until the person closes it; show it nowhere else.
+- The failure stands at the field with Retry until the person closes it; show it nowhere else. What the form or the
+  dialog says itself is not said twice: the line then says that it did not go through, `error` carries it all.
