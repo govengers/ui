@@ -55,6 +55,11 @@ test('from an invoice that asks for too much to the record of what was destroyed
   expect(text(root.querySelector('h1'))).toBe('Record of destruction 2027-01')
 }, 40_000)
 
+test('where the pile is not beside the page', async () => {
+  restore = wide(960)
+  await walk(await openView('/'), {})
+}, 40_000)
+
 test('on a phone, where what belongs to a document covers its page', async () => {
   restore = wide(390)
   const view = await openView('/')

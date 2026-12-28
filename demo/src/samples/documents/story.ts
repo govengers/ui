@@ -1,11 +1,12 @@
 // The guided minute, from an invoice that asks for too much to the record of a destruction. Every step
-// is a press on the real control and works without the guide as well. Where the pile and a document do
-// not stand beside each other, two steps more open what covers the page there.
+// is a press on the real control and works without the guide as well. Where pile, page and decision do
+// not all stand beside each other, a step more opens what is not on the screen.
 import { useSample, type Story, type StoryStep } from '../sample'
-import { room } from './desk/panes'
+import { room as beside } from './desk/panes'
 import { story as texts } from './messages/story'
 import { dayOf } from './model/time'
 import type { Tables } from './model/types'
+import { roomIn, widthOf, type Room } from './parts/panes'
 import { isDue } from './rules/retention'
 import type { Shown } from './world/shown'
 
@@ -27,32 +28,33 @@ const receiver = '/library/nordhafen?item=DOC-1192'
 
 const step = (target: string, text: Text, more: Partial<StoryStep> = {}): StoryStep => ({ target: { selector: target }, say: told(text), ...more })
 const desk = (target: string): string => `[data-page="desk"] ${target}`
-/** The desk has no room for the decision beside the page. */
-const alone = (): boolean => (document.querySelector('main')?.clientWidth || Infinity) / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) < room.two
 
-const read = (phone: boolean): StoryStep[] => [
-  ...(phone ? [step(desk('.finding'), 'invoicePhone', { path: invoice })] : [step(desk('.ui-check[data-state="warning"]'), 'invoice', { path: invoice, look: true })]),
-  step('.asked .ui-checklist .place', 'line'),
-  step(desk('[data-action="sendBackDocument"]'), 'sendBack'),
-  step('dialog [data-action="sendBackDocument"]', 'send'),
-  ...(phone ? [step(desk('.finding'), 'changes'), step('.asked a[href*="/compare"]', 'compare')] : [step('.asked a[href*="/compare"]', 'changes')]),
-  step('[data-page="compare"] .ui-diff-steps > :last-child', 'rent', { path: lease }),
-  step('[data-page="compare"] .ui-diff-steps > :last-child', 'term'),
-  step('[data-page="compare"] [data-action="approveDocument"]', 'notice'),
-  step(desk('[data-row="DOC-1192"] .ui-item__press'), 'marta', { path: '/desk' }),
-  ...(phone ? [step(desk('.documents-bar [data-action="fileDocument"]'), 'scan')] : []),
-  step('[data-action="fileDocument"]', 'file'),
-  step('.ui-toast__message a', 'folder'),
-  step('[data-page="library"] [data-key="DOC-1192"]', 'row', { path: receiver, look: true }),
-  ...(phone ? [step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroyPhone', { path: '/retention' })] : [step('nav a[href*="/retention"]', 'retention'), step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroy', { path: '/retention' })]),
-  { ...step('dialog [name="confirm"]', 'number'), say: told('number', () => ({ n: due() })), get value() { return due() } },
-  step('dialog [data-action="destroyDocuments"]', 'sure'),
-  step('[data-page="retention"] .after', 'gone', { wait: true }),
-  step('[data-page="retention"] .after a.ui-button', 'record'),
-  step('[data-page="document"] .ui-page-header', 'end', { look: true }),
-]
+function read(place: Room): StoryStep[] {
+  const phone = place === 'narrow'
+  return [
+    ...(phone ? [step(desk('.finding'), 'invoicePhone', { path: invoice })] : [step(desk('.ui-check[data-state="warning"]'), 'invoice', { path: invoice, look: true })]),
+    step('.asked .ui-checklist .place', 'line'),
+    step(desk('[data-action="sendBackDocument"]'), 'sendBack'),
+    step('dialog [data-action="sendBackDocument"]', 'send'),
+    ...(phone ? [step(desk('.finding'), 'changes'), step('.asked a[href*="/compare"]', 'compare')] : [step('.asked a[href*="/compare"]', 'changes')]),
+    step('[data-page="compare"] .ui-diff-steps > :last-child', 'rent', { path: lease }),
+    step('[data-page="compare"] .ui-diff-steps > :last-child', 'term'),
+    step('[data-page="compare"] [data-action="approveDocument"]', 'notice'),
+    ...(place === 'medium' ? [step(desk('.ui-pane-head__actions [aria-haspopup]'), 'pile', { path: '/desk' }), step(desk('[data-row="DOC-1192"] .ui-item__press'), 'receiver')] : [step(desk('[data-row="DOC-1192"] .ui-item__press'), 'marta', { path: '/desk' })]),
+    ...(phone ? [step(desk('.documents-bar [data-action="fileDocument"]'), 'scan')] : []),
+    step('[data-action="fileDocument"]', 'file'),
+    step('.ui-toast__message a', 'folder'),
+    step('[data-page="library"] [data-key="DOC-1192"]', 'row', { path: receiver, look: true }),
+    ...(phone ? [step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroyPhone', { path: '/retention' })] : [step('nav a[href*="/retention"]', 'retention'), step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroy', { path: '/retention' })]),
+    { ...step('dialog [name="confirm"]', 'number'), say: told('number', () => ({ n: due() })), get value() { return due() } },
+    step('dialog [data-action="destroyDocuments"]', 'sure'),
+    step('[data-page="retention"] .after', 'gone', { wait: true }),
+    step('[data-page="retention"] .after a.ui-button', 'record'),
+    step('[data-page="document"] .ui-page-header', 'end', { look: true }),
+  ]
+}
 
 export const story: Story = {
   goal: texts.en.goal,
-  get steps() { return read(alone()) },
+  get steps() { return read(roomIn(widthOf(document.querySelector('main')), beside)) },
 }

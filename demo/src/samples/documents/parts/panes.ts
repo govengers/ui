@@ -2,12 +2,11 @@
 // leaves another width beside its navigation.
 import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 
+export const widthOf = (box: Element | null): number => (box?.clientWidth ?? 0) / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
 /** The width of an element in rem; 0 until it is measured. */
 export function useWidth(box: Readonly<Ref<HTMLElement | null>>): Ref<number> {
   const width = ref(0)
-  function measure(): void {
-    width.value = (box.value?.clientWidth ?? 0) / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
-  }
+  function measure(): void { width.value = widthOf(box.value) }
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
   watch(box, (element, before) => {
     if (before) observer?.unobserve(before)
@@ -19,7 +18,9 @@ export function useWidth(box: Readonly<Ref<HTMLElement | null>>): Ref<number> {
 
 /** wide: three. medium: two. narrow: one at a time. */
 export type Room = 'wide' | 'medium' | 'narrow'
-export function useRoom(box: Readonly<Ref<HTMLElement | null>>, { three, two } = { three: 72, two: 50 }): ComputedRef<Room> {
+/** What a width in rem has room for; before it is measured, for everything. */
+export const roomIn = (width: number, { three, two } = { three: 72, two: 50 }): Room => (width === 0 || width >= three ? 'wide' : width >= two ? 'medium' : 'narrow')
+export function useRoom(box: Readonly<Ref<HTMLElement | null>>, from?: { three: number; two: number }): ComputedRef<Room> {
   const width = useWidth(box)
-  return computed(() => (width.value === 0 || width.value >= three ? 'wide' : width.value >= two ? 'medium' : 'narrow'))
+  return computed(() => roomIn(width.value, from))
 }
