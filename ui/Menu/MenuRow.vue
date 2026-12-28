@@ -25,8 +25,8 @@ const id = useId()
 const link = computed(() => props.item.to !== undefined && !props.item.disabled && !props.item.items)
 const toggles = computed(() => props.item.checked !== undefined && !props.item.items)
 const role = computed(() => toggles.value ? props.single ? 'menuitemradio' : 'menuitemcheckbox' : 'menuitem')
-// The router calls every link to this path the current page, also those that differ in their query only: where one of them is chosen, `aria-checked` says which.
-const attributes = computed(() => !link.value ? { type: 'button' } : toggles.value ? { 'to': props.item.to!, 'aria-current': null } : { to: props.item.to! })
+// The router calls every link to this path the current page, also those that differ in their query only, a folder above this one: which one is chosen is said by `aria-checked`.
+const attributes = computed(() => !link.value ? { type: 'button' } : { 'to': props.item.to!, 'aria-current': null })
 /** Two keys after each other cannot be said by `aria-keyshortcuts`: they are heard after the hint. */
 const described = computed(() => [props.item.hint && `${id}-hint`, props.item.keys && worksNow(props.item.keys) && !ariaKeys(props.item.keys) && `${id}-keys`].filter(Boolean).join(' ') || undefined)
 const detail = computed(() => typeof props.item.detail === 'number' ? formatNumber(props.item.detail, locale.value) : props.item.detail)
