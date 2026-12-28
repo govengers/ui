@@ -8,11 +8,12 @@ import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Field from '../../../../ui/Field/Field.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Input from '../../../../ui/Input/Input.vue'
+import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import Select from '../../../../ui/Select/Select.vue'
+import Slider from '../../../../ui/Slider/Slider.vue'
 import { choose, density, looks } from '../appearance'
-import { inkButtons, leadingOf } from './own'
+import { inkButtons, leadingOf, settled, typedColour } from './own'
 import { presetCss, tokensOf } from './presets'
-import Segments from './Segments.vue'
 import { startColour, type Own } from './useOwn'
 import { titleOf as nameOf } from '../appearance'
 
@@ -22,11 +23,13 @@ const colour = computed(() => props.own.choice.value.colour ?? startColour(props
 const typed = ref(colour.value)
 const wrong = ref(false)
 watch(colour, (value) => { typed.value = value; wrong.value = false })
-function type(value: string | number | null): void {
+/** Six digits count while somebody types; three may be the first half of six, so they wait until the field is left. */
+function type(value: string | number | null, left = false): void {
   typed.value = String(value ?? '')
-  const hex = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(typed.value.trim())?.[1]
-  wrong.value = false
-  if (hex) props.own.set({ colour: `#${hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex}`.toLowerCase() })
+  const found = typedColour(typed.value, left)
+  wrong.value = left && found === undefined
+  if (found && found !== colour.value) props.own.set({ colour: found })
+  else if (found && left) typed.value = found
 }
 const says = computed(() => (leadingOf(props.own.look.value) === '--ui-primary'
   ? (props.own.look.value.get('--ui-link') ?? '').includes('#') ? 'The main button, the links and the frame. What is chosen keeps its own colour.' : 'The main button and where you are. Links keep their own colour.'
@@ -38,11 +41,7 @@ const own = (name: string): number => {
 }
 const radius = computed(() => props.own.choice.value.radius ?? own('--ui-radius-control'))
 
-const family = (look: string): string => {
-  const tokens = tokensOf(look)
-  const raw = tokens.get('--ui-font-display') ?? ''
-  return (raw.startsWith('var(') ? tokens.get('--ui-font-sans') ?? '' : raw).split(',')[0]!.replaceAll('"', '')
-}
+const family = (look: string): string => settled(tokensOf(look), '--ui-font-display').split(',')[0]!.replaceAll('"', '')
 const faces = computed(() => looks.map(({ preset }) => ({ value: preset, label: preset === props.look ? `${family(preset)}, as designed` : family(preset) })))
 const face = computed({ get: () => props.own.choice.value.face ?? props.look, set: (value) => props.own.set({ face: value === props.look ? undefined : value }) })
 const tight = computed({ get: () => density.value, set: (value) => choose({ density: value }) })
@@ -52,7 +51,7 @@ const changed = computed(() => props.own.css.value !== '')
 const failing = computed(() => props.own.verdict.value.failing)
 // The words a person has for the grounds and marks that can fail.
 const plain: Record<string, string> = {
-  '--ui-link': 'Links', '--ui-accent': 'What is on', '--ui-on-accent': 'Text on the colour', '--ui-on-primary': 'Text on the main button', '--ui-focus': 'The focus ring', '--ui-on-accent-soft': 'Text on its tint', '--ui-selected': 'A chosen row', '--ui-chart': 'Charts',
+  '--ui-link': 'Links', '--ui-link-hover': 'Links under the pointer', '--ui-button-word': 'Quiet buttons', '--ui-button-word-hover': 'Quiet buttons under the pointer', '--ui-accent': 'What is on', '--ui-on-accent': 'Text on the colour', '--ui-on-primary': 'Text on the main button', '--ui-focus': 'The focus ring', '--ui-on-accent-soft': 'Text on its tint', '--ui-selected': 'A chosen row', '--ui-chart': 'Charts',
   '--ui-bg': 'the page', '--ui-surface': 'a card', '--ui-raised': 'a dialog', '--ui-surface-2': 'a hovered row', '--ui-track': 'an empty bar',
 }
 const worst = computed(() => [...failing.value].sort((a, b) => a.ratio / a.min - b.ratio / b.min).slice(0, 3).map(({ fg, bg, scheme, ratio, min }) => ({
@@ -68,15 +67,12 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
     <Field label="Your colour" :hint="says" :error="wrong ? 'Six digits after the #, like #0f766e.' : undefined">
       <div class="colour">
         <input class="well" type="color" aria-label="Pick your colour" :value="colour" @input="props.own.set({ colour: ($event.target as HTMLInputElement).value })">
-        <Input :model-value="typed" name="colour" spellcheck="false" autocapitalize="off" @update:model-value="type" @blur="wrong = !/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(typed.trim())" />
+        <Input :model-value="typed" name="colour" spellcheck="false" autocapitalize="off" @update:model-value="value => type(value)" @blur="type(typed, true)" @keydown.enter="type(typed, true)" />
       </div>
     </Field>
-    <div class="row">
-      <label for="corners">Corners</label><output for="corners">{{ radius }} px</output>
-      <input id="corners" type="range" min="0" max="20" step="1" :value="radius" @input="props.own.set({ radius: Number(($event.target as HTMLInputElement).value) })">
-    </div>
+    <Field label="Corners"><Slider :model-value="radius" name="corners" :min="0" :max="20" :format="value => `${value} px`" @update:model-value="value => props.own.set({ radius: Number(value) })" /></Field>
     <Field label="Headings in"><Select v-model="face" name="face" :options="faces" /></Field>
-    <div class="row"><span>Density</span><Segments v-model="tight" class="wide" label="Density" :options="densities" /></div>
+    <Field label="Density" group><SegmentedControl v-model="tight" block :options="densities" /></Field>
 
     <div class="verdict" role="status" :data-ok="failing.length === 0 || undefined">
       <template v-if="failing.length === 0">
@@ -88,6 +84,7 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
         <div>
           <p>{{ failing.length === 1 ? 'One pair is' : `${failing.length} pairs are` }} too faint.</p>
           <ul><li v-for="each in worst" :key="each.key">{{ each.text }}</li><li v-if="failing.length > worst.length">and {{ failing.length - worst.length }} more</li></ul>
+          <p v-if="props.own.plain.value">The application and the samples show it. The page itself keeps the colour of {{ nameOf(look) }}, so you can read this.</p>
           <Button v-if="props.own.better.value" size="sm" @click="props.own.set({ colour: props.own.better.value })"><template #icon><span class="swatch" :style="{ background: props.own.better.value }" /></template>Take {{ props.own.better.value }}</Button>
         </div>
       </template>
@@ -114,11 +111,6 @@ h2 { font-size: var(--ui-text-lg); }
 .well::-webkit-color-swatch-wrapper { padding: 0; }
 .well::-webkit-color-swatch { border: 0; border-radius: max(0px, calc(var(--ui-radius-control) - 0.25rem)); }
 .well::-moz-color-swatch { border: 0; border-radius: max(0px, calc(var(--ui-radius-control) - 0.25rem)); }
-.row { display: grid; grid-template-columns: 1fr auto; gap: var(--ui-space-1) var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
-output { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-.row input, .row .wide { grid-column: 1 / -1; width: 100%; margin: 0; }
-.row input { height: 1.75rem; cursor: pointer; }
-.wide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-2); padding: var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); font-size: var(--ui-text-sm); }
 .verdict[data-ok] { background: var(--ui-success-soft); color: var(--ui-on-success-soft); }
 .verdict svg { margin-block-start: 0.15em; }
@@ -128,5 +120,4 @@ output { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .out { display: grid; gap: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 pre { max-height: 11rem; margin: 0; padding: var(--ui-space-3); overflow: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); color: var(--ui-ink); font-size: var(--ui-text-xs); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-@media (pointer: coarse) { .row input { height: var(--ui-touch-min); } }
 </style>

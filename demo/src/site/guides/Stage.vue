@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../ui/Button/Button.vue'
+import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
 import type { Told } from '../../samples/bridge'
@@ -12,7 +13,6 @@ import { phone } from '../screen'
 import { darkNow } from './dark'
 import LiveView from './LiveView.vue'
 import { groundOf } from './presets'
-import Segments from './Segments.vue'
 import { views } from './views'
 import { titleOf as nameOf } from '../appearance'
 
@@ -26,21 +26,23 @@ const view = computed({
   get: () => views.find((each) => each.path === path.value)?.value ?? '',
   set: (value: string) => { path.value = views.find((each) => each.value === value)?.path ?? '/' },
 })
-watch(view, (value) => void router.replace({ query: { ...route.query, view: value === 'home' || value === '' ? undefined : value } }))
 const follow = (told: Told): void => { path.value = told.path }
 
 const widths = [{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }] as const
-const width = ref<'desktop' | 'phone'>(phone.value ? 'phone' : 'desktop')
+const usual = phone.value ? 'phone' : 'desktop'
+const width = ref<'desktop' | 'phone'>(route.query['width'] === 'phone' || route.query['width'] === 'desktop' ? route.query['width'] : usual)
 const themes = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const
 const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (value) => choose({ theme: value }) })
 
-const other = ref('')
+const other = ref(looks.some(({ preset }) => preset === route.query['with'] && preset !== props.look) || route.query['with'] === 'theme' ? String(route.query['with']) : '')
 const others = computed(() => [
   { value: '', label: 'Nothing' },
   { value: 'theme', label: `${nameOf(props.look)}, ${darkNow.value ? 'light' : 'dark'}` },
   ...looks.filter(({ preset }) => preset !== props.look).map(({ preset }) => ({ value: preset, label: nameOf(preset) })),
 ])
 watch(() => props.look, (look) => { if (other.value === look) other.value = '' })
+// What somebody compares, on which page and how wide: a link shows a colleague the same.
+watch([view, width, other], () => void router.replace({ query: { ...route.query, view: view.value === 'home' || view.value === '' ? undefined : view.value, width: width.value === usual ? undefined : width.value, with: other.value || undefined } }))
 const beside = computed(() => (other.value === 'theme' ? { look: props.look, theme: darkNow.value ? 'light' as const : 'dark' as const } : other.value === '' ? undefined : { look: other.value, theme: theme.value }))
 
 const cut = ref(50)
@@ -64,15 +66,15 @@ const base = import.meta.env.BASE_URL
     <div class="tools">
       <Tabs v-model="view" :items="views.map(({ value, label }) => ({ value, label }))" label="View" />
       <div class="set">
-        <Segments v-model="width" label="Width" :options="widths" />
-        <Segments v-model="shade" label="Theme" :options="themes" />
+        <SegmentedControl v-model="width" label="Width" :options="widths" />
+        <SegmentedControl v-model="shade" label="Theme" :options="themes" />
       </div>
     </div>
     <div class="frame" :data-width="width">
       <div ref="box" class="box">
         <LiveView class="view" :look="look" :path="path" :theme="theme" :density="density" :tokens="tokens" :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(look)" :title="`An application in the look ${nameOf(look)}`" @told="follow" />
         <LiveView
-          v-if="beside" :key="other" class="view second" :style="{ clipPath: `inset(0 0 0 ${cut}%)` }" :look="beside.look" :path="path" :theme="beside.theme" :density="density"
+          v-if="beside" :key="other" class="view second" :style="{ clipPath: `inset(0 0 0 ${cut}%)` }" :look="beside.look" :path="path" :theme="beside.theme" :density="density" :tokens="other === 'theme' ? tokens : ''"
           :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(beside.look)" title="The same view for comparison" @told="follow"
         />
         <div
@@ -83,7 +85,7 @@ const base = import.meta.env.BASE_URL
     </div>
     <div class="foot">
       <label>Compare with <Select v-model="other" size="sm" :options="others" /></label>
-      <Button size="sm" variant="ghost" :href="`${base}app/starter${path}${path.includes('?') ? '&' : '?'}look=${look}`">Open it in the whole window</Button>
+      <Button size="sm" variant="ghost" :href="`${base}app/starter${path}${path.includes('?') ? '&' : '?'}look=${look}`">{{ tokens ? `Open ${nameOf(look)} without your changes` : 'Open it in the whole window' }}</Button>
     </div>
   </section>
 </template>
@@ -93,6 +95,8 @@ const base = import.meta.env.BASE_URL
 .tools, .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-4); }
 .tools > :first-child { min-width: 0; }
 .set { display: flex; gap: var(--ui-space-3); }
+/* Side by side they never lack room: as wide as their words, or the box around them would count too little. */
+.tools > .set > .ui-segmented { width: max-content; min-width: max-content; }
 .frame { height: clamp(26rem, calc(100dvh - 20rem), 50rem); }
 .box { position: relative; height: 100%; margin-inline: auto; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
 .frame[data-width="phone"] .box { max-width: 24.375rem; }
@@ -102,5 +106,6 @@ const base = import.meta.env.BASE_URL
 .cut span { position: absolute; inset-block-start: 50%; left: 0; width: 1.5rem; height: 2.5rem; margin-block-start: -1.25rem; border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: var(--ui-ink); }
 .cut:focus-visible { outline: none; }
 .cut:focus-visible span { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.foot > :last-child { margin-inline-start: calc(-1 * var(--ui-space-2)); }
 .foot label { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 </style>

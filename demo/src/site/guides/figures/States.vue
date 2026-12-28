@@ -2,7 +2,7 @@
 // The states every page has to show, on the running list: one frame, the state is asked for.
 import { ref } from 'vue'
 import type { Showing } from '../../../samples/sample'
-import Segments from '../Segments.vue'
+import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
 import View from './View.vue'
 
 const states: readonly { value: Showing; label: string; say: string }[] = [
@@ -17,7 +17,7 @@ const show = ref<Showing>('normal')
 
 <template>
   <figure>
-    <div class="tools"><Segments v-model="show" label="State of the list" :options="states" /><p role="status">{{ states.find(({ value }) => value === show)?.say }}</p></div>
+    <div class="tools"><SegmentedControl v-model="show" label="State of the list" :options="states" /><p role="status">{{ states.find(({ value }) => value === show)?.say }}</p></div>
     <View path="/customers" title="The list of customers" :show="show" />
   </figure>
 </template>

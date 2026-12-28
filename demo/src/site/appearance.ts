@@ -35,8 +35,10 @@ function usual(to: string): { look: string; theme: Theme } {
 /** What an address has to say so that the page looks as it does now. */
 export function settingsFor(to: string): Settings {
   const plain = usual(to)
+  // The page that compares looks is about the one that is chosen: a colleague with another one gets the same picture.
+  const said = chosen.value && new URL(to, 'http://site').pathname === '/looks'
   return {
-    ...(preset.value === plain.look ? {} : { look: preset.value }),
+    ...(preset.value === plain.look && !said ? {} : { look: preset.value }),
     ...(theme.value === plain.theme ? {} : { theme: theme.value }),
     ...(density.value === 'comfortable' ? {} : { density: density.value }),
   }

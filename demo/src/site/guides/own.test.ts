@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { hexToOklch, hueDistance } from '../../../../scripts/brand/oklch'
-import { block, hexOf, leadingOf, ownTokens, readable, verdict } from './own'
+import { block, hexOf, leadingOf, ownTokens, readable, settled, typedColour, verdict } from './own'
 
 const ui = join(import.meta.dir, '..', '..', '..', '..', 'ui')
 const defaults = readFileSync(join(ui, 'tokens.css'), 'utf8')
@@ -37,6 +37,19 @@ describe('make it yours', () => {
       return verdict(`${css}\n${own}`).failing.map(({ fg, bg, scheme, ratio, min, max }) => `${look} ${colour} ${scheme} ${fg} on ${bg} ${ratio.toFixed(2)} (${min}${max ? ` to ${max}` : ''})`)
     }))
     expect(failed).toEqual([])
+  })
+  test('the letters of another look are named, whatever its heading face stands for there', () => {
+    const ledger = readTokens(looks.find(({ look }) => look === 'ledger')!.css)
+    for (const { look, css } of looks) {
+      const tokens = readTokens(css)
+      const face = ownTokens(ledger, { face: look }, tokens).get('--ui-font-display')!
+      expect([look, face.startsWith('var('), face]).toEqual([look, false, settled(tokens, '--ui-font-display')])
+    }
+  })
+  test('six digits count while somebody types, three only when the field is left', () => {
+    const typed = [...'#e0b000'].map((_, index, all) => typedColour(all.slice(0, index + 1).join(''), false))
+    expect(typed).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, '#e0b000'])
+    expect([typedColour('e0b', true), typedColour(' #0F766E ', false), typedColour('teal', true)]).toEqual(['#ee00bb', '#0f766e', undefined])
   })
   test('a colour too faint for text is named, not repaired behind the back', () => {
     const { css } = looks.find(({ look }) => look === 'neutral')!

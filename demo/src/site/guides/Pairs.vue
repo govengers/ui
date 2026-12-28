@@ -90,7 +90,7 @@ ul { display: grid; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: n
 b { flex: none; font-weight: var(--ui-weight-semibold); }
 b[data-short] { text-decoration: underline wavy; text-underline-offset: 0.25em; }
 .names { display: grid; align-content: center; }
-.names :deep(.token) { min-height: 1.25rem; font-size: var(--ui-text-xs); }
+.names :deep(.token) { min-height: 1.5rem; }
 .to { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .chart { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--ui-space-3); padding: var(--ui-space-4) var(--ui-space-4) var(--ui-space-2); border: var(--ui-border-width) solid; border-radius: var(--ui-radius-control); }
 .chart li { display: grid; grid-template-rows: 5rem auto; align-items: end; justify-items: center; gap: var(--ui-space-1); font-size: var(--ui-text-xs); }

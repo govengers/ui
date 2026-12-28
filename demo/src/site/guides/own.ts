@@ -117,6 +117,20 @@ export function readable(tokens: Map<string, string>, colour: string): string {
   return standOff(colour, ['--ui-bg', '--ui-surface', '--ui-raised'].map((name) => hexOf(tokens, name, 'light')), 4.5, 'light') ?? colour
 }
 
+/** What a token comes down to: the name of another one is worth nothing beside the tokens of a different look. */
+export function settled(tokens: ReadonlyMap<string, string>, name: string): string {
+  const raw = tokens.get(name) ?? ''
+  const other = /^var\((--[\w-]+)\)$/.exec(raw)
+  return other ? settled(tokens, other[1]!) : raw
+}
+
+/** What somebody typed so far as a colour; three digits are one only once the field is left. */
+export function typedColour(text: string, left: boolean): string | undefined {
+  const hex = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(text.trim())?.[1]
+  if (!hex || (hex.length === 3 && !left)) return undefined
+  return `#${hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex}`.toLowerCase()
+}
+
 /** The tokens of a choice, in the order of the block. */
 export function ownTokens(tokens: Map<string, string>, choice: Choice, faceTokens?: Map<string, string>): Map<string, string> {
   const out = new Map<string, string>()
@@ -132,7 +146,7 @@ export function ownTokens(tokens: Map<string, string>, choice: Choice, faceToken
     if (radius === 0) out.set('--ui-radius-button', '0px')
     out.set('--ui-radius-badge', radius === 0 ? '0px' : 'var(--ui-radius-sm)')
   }
-  if (faceTokens) for (const name of ['--ui-font-display', '--ui-weight-display', '--ui-tracking-display']) out.set(name, faceTokens.get(name)!)
+  if (faceTokens) for (const name of ['--ui-font-display', '--ui-weight-display', '--ui-tracking-display']) out.set(name, settled(faceTokens, name))
   return out
 }
 

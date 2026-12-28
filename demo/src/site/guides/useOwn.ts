@@ -17,6 +17,8 @@ export interface Own {
   css: ComputedRef<string>
   /** The same for a document that wears it: over any preset, with the letters it needs. */
   worn: ComputedRef<string>
+  /** The page around it wears the choice, too: not a colour in which its own links could not be read. */
+  plain: ComputedRef<boolean>
   verdict: ComputedRef<Verdict>
   /** The nearest colour that can be read, when the picked one cannot. */
   better: ComputedRef<string | undefined>
@@ -41,11 +43,13 @@ export function useOwn(look: () => string): Own {
   const whole = computed(() => `${defaults}\n${presetCss(look())}\n${css.value}`)
   const tokens = computed(() => (css.value ? readTokens(whole.value) : tokensOf(look())))
   const result = computed(() => verdict(whole.value))
-  const worn = computed(() => {
-    if (!css.value) return ''
+  const dress = (tokens: string): string => {
+    if (!tokens) return ''
     const letters = choice.value.face ? fontsOf(choice.value.face) : undefined
-    return `${letters ? `@import url("${letters}");\n` : ''}${css.value.replace(':root', ':root:root')}`
-  })
+    return `${letters ? `@import url("${letters}");\n` : ''}${tokens.replace(':root', ':root:root')}`
+  }
+  const worn = computed(() => dress(css.value))
+  const plain = computed(() => choice.value.colour !== undefined && result.value.failing.length > 0)
   const better = computed(() => {
     const { colour } = choice.value
     if (!colour || result.value.failing.length === 0) return undefined
@@ -54,12 +58,15 @@ export function useOwn(look: () => string): Own {
   })
 
   const sheet = document.createElement('style')
-  watchEffect(() => { sheet.textContent = worn.value })
+  watchEffect(() => {
+    const { radius, face } = choice.value
+    sheet.textContent = plain.value ? dress(block(ownTokens(tokensOf(look()), { radius, face }, face ? tokensOf(face) : undefined))) : worn.value
+  })
   document.head.append(sheet)
   onBeforeUnmount(() => sheet.remove())
   // Another look: the corners and the face were chosen for the first one, the colour is the person's.
   watch(look, () => { if (choice.value.radius !== undefined || choice.value.face) set({ radius: undefined, face: undefined }) })
-  return { choice, set, look: computed(() => tokensOf(look())), tokens, css, worn, verdict: result, better }
+  return { choice, set, look: computed(() => tokensOf(look())), tokens, css, worn, plain, verdict: result, better }
 }
 
 export const startColour = (tokens: Map<string, string>): string => hexOf(tokens, leadingOf(tokens), 'light')

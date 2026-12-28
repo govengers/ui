@@ -1,16 +1,14 @@
 <script setup lang="ts">
 // Corners and depth of the look on screen: each corner enlarged with its number, and the four
 // heights a surface can have, one lying on the other as they do in an application.
+import { computed } from 'vue'
 import Badge from '../../../../ui/Badge/Badge.vue'
 import Button from '../../../../ui/Button/Button.vue'
+import { settled } from './own'
 import TokenName from './TokenName.vue'
 
 const props = defineProps<{ tokens: Map<string, string> }>()
-const value = (name: string): string => {
-  const raw = props.tokens.get(name) ?? ''
-  const other = /^var\((--[\w-]+)\)$/.exec(raw)
-  return other ? value(other[1]!) : raw
-}
+const value = (name: string): string => settled(props.tokens, name)
 const said = (name: string): string => (value(name) === '999px' ? 'round' : value(name).replace(/px$/, ' px'))
 const corners = [
   { token: '--ui-radius-card', use: 'card, dialog' },
@@ -19,17 +17,18 @@ const corners = [
   { token: '--ui-radius-sm', use: 'small parts' },
   { token: '--ui-radius-badge', use: 'badge' },
 ]
+/** What has the same corner is one drawing: five square ones say it once. */
+const shown = computed(() => [...Map.groupBy(corners, ({ token }) => said(token))].map(([size, same]) => ({ size, token: same[0]!.token, same })))
 const depth = (name: string): string => (value(name) === 'none' ? 'no shadow' : 'shadow')
 </script>
 
 <template>
   <div class="shapes">
     <ul class="corners">
-      <li v-for="corner in corners" :key="corner.token">
-        <span class="corner" :style="{ borderStartStartRadius: `min(4.5rem, calc(3 * var(${corner.token})))` }" />
-        <strong>{{ said(corner.token) }}</strong>
-        <span class="use">{{ corner.use }}</span>
-        <TokenName :name="corner.token" />
+      <li v-for="{ size, token, same } in shown" :key="token">
+        <span class="corner" :style="{ borderStartStartRadius: `min(4.5rem, calc(3 * var(${token})))` }" />
+        <strong>{{ size }}</strong>
+        <p v-for="corner in same" :key="corner.token" class="use"><TokenName :name="corner.token" />{{ corner.use }}</p>
       </li>
     </ul>
     <div class="depth">
@@ -43,12 +42,12 @@ const depth = (name: string): string => (value(name) === 'none' ? 'no shadow' : 
 
 <style scoped>
 .shapes { display: grid; gap: var(--ui-space-6); }
-.corners { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
-.corners li { display: grid; justify-items: start; }
+.corners { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
+.corners li { display: grid; align-content: start; justify-items: start; }
+.corners p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-3); }
 /* The upper left corner of a box, three times as large; the rest of the box fades into the page. */
-.corner { width: 100%; height: 4.5rem; margin-block-end: var(--ui-space-2); border: solid var(--ui-ink); border-width: 2px 0 0 2px; background: var(--ui-surface-2); }
+.corner { width: min(100%, 14rem); height: 4.5rem; margin-block-end: var(--ui-space-2); border: solid var(--ui-ink); border-width: 2px 0 0 2px; background: var(--ui-surface-2); }
 .use, small { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.corners :deep(.token) { font-size: var(--ui-text-xs); }
 
 .depth { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: var(--ui-space-5); border: var(--ui-border-width) solid var(--ui-border); background: var(--ui-bg); font-size: var(--ui-text-sm); }
 .depth > * { grid-row: 1; }
