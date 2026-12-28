@@ -3,7 +3,7 @@
 // field the person has changed says what stood there (LiveBefore). One that somebody else changed takes
 // the new value and is tinted for a moment. Where both did, the other value stands under the person's
 // own, with a Button for each.
-import { nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
@@ -18,6 +18,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const id = useId()
 const root = useTemplateRef<HTMLElement>('root')
 const formElement = (): HTMLFormElement | null => root.value?.closest('form') ?? null
 const current = (name: string): unknown => (props.form.fields as Record<string, unknown>)[name]
@@ -27,12 +28,14 @@ const places = shallowRef<Place[]>([])
 /** Read out when a conflict comes, not while it stands there. */
 const said = ref('')
 
+/** Not one that is folded away or taken off the page: Save stops for a question somebody has to see. */
+const seen = (field: HTMLElement | null): HTMLElement | null => (field?.checkVisibility?.() === false ? null : field)
 function placeOf(form: HTMLFormElement, conflict: LiveConflict): Place {
   const { name, theirs, by } = conflict
   const own = props.show?.[name] as ((value: unknown) => string) | undefined
   const value = own && theirs !== null && theirs !== undefined ? own(theirs) : readingOf(form, name, theirs, current(name), { t, locale: locale.value })
   const lead = t(value === undefined ? 'ui.formTheirsToo' : value === '' ? 'ui.formTheirsEmpty' : 'ui.formTheirs', { who: by ?? t('ui.formSomebody') })
-  return { ...conflict, field: fieldOf(form, name), label: labelOf(form, name), value: value ?? '', lead }
+  return { ...conflict, field: seen(fieldOf(form, name)), label: labelOf(form, name), value: value ?? '', lead }
 }
 function find(): void {
   const form = formElement()
@@ -44,6 +47,16 @@ function find(): void {
 }
 onMounted(find)
 watch(() => [props.form.conflicts.value, locale.value], find, { flush: 'post' })
+/** While a question is open its field may go, or come back: the line goes along, or stands here. */
+const watcher = new MutationObserver(() => {
+  const form = formElement()
+  if (form && places.value.some(({ name, field }) => seen(fieldOf(form, name)) !== field)) find()
+})
+watch(() => places.value.length > 0, (open) => {
+  watcher.disconnect()
+  if (open) watcher.observe(formElement()!, { childList: true, subtree: true, attributeFilter: ['hidden', 'style', 'class', 'open', 'data-folded'] })
+})
+onBeforeUnmount(() => watcher.disconnect())
 
 async function take({ name, theirs }: Place): Promise<void> {
   typeOver(formElement(), name, theirs, current(name))
@@ -77,11 +90,11 @@ watch(() => props.form.pushed.value, tint, { flush: 'post' })
       <div class="ui-live-changes__conflict" :data-conflict="place.name" role="group" :aria-label="place.label">
         <p class="ui-live-changes__theirs">
           <Icon name="users" size="sm" class="ui-live-changes__sign" />
-          <span class="ui-live-changes__text"><template v-if="!place.field">{{ place.label }}: </template>{{ place.lead }} <strong v-if="place.value" :data-long="place.value.length > 80 || undefined">{{ place.value }}</strong></span>
+          <span :id="`${id}-${place.name}`" class="ui-live-changes__text"><span class="ui-live-changes__stopped">{{ t('ui.barFailed') }}. </span><template v-if="!place.field">{{ place.label }}: </template>{{ place.lead }} <strong v-if="place.value" :data-long="place.value.length > 80 || undefined">{{ place.value }}</strong></span>
         </p>
         <div class="ui-live-changes__answers">
-          <Button size="sm" @click="take(place)">{{ t('ui.formTake') }}</Button>
-          <Button size="sm" @click="keep(place)">{{ t('ui.formKeep') }}</Button>
+          <Button size="sm" :aria-describedby="`${id}-${place.name}`" @click="take(place)">{{ t('ui.formTake') }}</Button>
+          <Button size="sm" :aria-describedby="`${id}-${place.name}`" @click="keep(place)">{{ t('ui.formKeep') }}</Button>
         </div>
       </div>
     </Teleport>
@@ -117,6 +130,8 @@ watch(() => props.form.pushed.value, tint, { flush: 'post' })
 .ui-live-changes__theirs { flex: 1 1 14rem; display: flex; align-items: flex-start; gap: var(--ui-space-2); min-width: 0; }
 .ui-live-changes__sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-warning-ink); }
 .ui-live-changes__text { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+/* Said once Save had to stop for it. */
+.ui-live-changes__conflict:not([data-asked]) .ui-live-changes__stopped { display: none; }
 .ui-live-changes__text strong { font-weight: var(--ui-weight-semibold); }
 /* A paragraph is read, not shouted, and does not push the form away. */
 .ui-live-changes__text strong[data-long] { display: block; max-height: 8lh; margin-block-start: var(--ui-space-1); overflow-y: auto; font-weight: var(--ui-weight-normal); text-wrap: pretty; }

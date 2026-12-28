@@ -66,6 +66,8 @@ export function readingOf(form: HTMLElement | null, name: string, value: unknown
 /** The focus goes there, and all of the field can be seen, with its label and clear of a bar at the bottom. */
 export function goTo(form: HTMLElement, name: string, how: ScrollBehavior = 'smooth'): void {
   const control = controlOf(form, name)
+  // Nobody can be led into a part that is turned off.
+  if (control?.closest('[inert]')) return
   control?.focus({ preventScroll: true })
   const field = control?.closest('.ui-field') ?? control ?? form.querySelector(`[data-conflict="${CSS.escape(name)}"]`)
   const box = field?.getBoundingClientRect()

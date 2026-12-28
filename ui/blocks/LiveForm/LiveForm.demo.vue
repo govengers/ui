@@ -59,7 +59,7 @@ async function toggle(on: boolean): Promise<void> {
         <LiveChanges :form="state" />
         <div class="foot">
           <Button type="submit" :variant="state.dirty.value ? 'primary' : 'secondary'" data-action="updateCustomer" :loading="state.saving.value">Save</Button>
-          <Button v-if="state.dirty.value" variant="ghost" @click="state.reset()">Discard</Button>
+          <Button v-if="state.dirty.value" variant="ghost" :disabled="state.saving.value" @click="state.reset()">Discard</Button>
           <p v-if="state.saveError.value" class="failed" role="alert">{{ errorText(state.saveError.value, t) }}</p>
           <p v-else-if="state.savedAt.value" role="status">Saved at {{ formatTime(state.savedAt.value, locale) }}</p>
         </div>

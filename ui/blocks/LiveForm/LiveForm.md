@@ -131,7 +131,8 @@ The `name` of each control is the name of its field in the patch: errors, confli
 |--------|--------------|
 | somebody saves a field you have not touched | it takes the new value, its box is tinted for a moment |
 | somebody saves a field you are changing | your text stays; under it stands who changed it to what, with "Use this" and "Keep mine" |
-| you press Save before that is settled | nothing is sent, that line lights up and its first Button has the focus |
+| you press Save before that is settled | nothing is sent, that line lights up, begins with "Not saved." and its first Button has the focus |
+| the field is folded away, or goes from the page | the line stands where `LiveChanges` is, and Save still stops for it: put it over the Buttons |
 | what they chose cannot be told in words | "changed this too", without a value: see `show` |
 | you put your old text back by hand | the question stays: Save would write it over theirs |
 | the other person comes to the same value, or takes theirs back | there is nothing left to settle |
@@ -143,6 +144,7 @@ The `name` of each control is the name of its field in the patch: errors, confli
 |-----|------|
 | Tab | goes from field to field, past "was ..." beside a label |
 | Shift and Tab | from a changed field to its "was ..."; Enter puts that back |
+| a finger on "was ..." | puts it back; where the words are cut, or have no room, the first press shows them |
 | Ctrl or Cmd and Z | in a text: what was typed, also after "Use this" or a press on "was ..." |
 
 ## Events
@@ -152,7 +154,8 @@ None; `save()` answers whether it saved, `savedAt` changes when it did.
 ## With livewire
 
 - The read is `useLive`; the save is `connection.call(call, params, patch, { idempotencyKey })`. The same
-  patch saved again, after a `NetworkError`, sends the same key, so the server runs it once.
+  patch saved again, after a `NetworkError`, sends the same key, so the server runs it once; over a value that
+  somebody else has written meanwhile it is another call.
 - A refusal with `fields` lands in `errors`. A field that is not in the form, and any other failure, goes to
   `saveError`.
 
@@ -164,7 +167,7 @@ its field once per push, never on the first load.
 
 ## Texts
 
-`ui.formTheirs`, `ui.formTheirsEmpty`, `ui.formTheirsToo`, `ui.formWas`, `ui.formWasEmpty`, `ui.formPutBack`, `ui.formSomebody`, `ui.formTake`, `ui.formKeep`, `ui.yes`, `ui.no`, `ui.leaveTitle`,
+`ui.formTheirs`, `ui.formTheirsEmpty`, `ui.formTheirsToo`, `ui.formWas`, `ui.formWasEmpty`, `ui.formPutBack`, `ui.formSomebody`, `ui.formTake`, `ui.formKeep`, `ui.barFailed`, `ui.yes`, `ui.no`, `ui.leaveTitle`,
 `ui.leaveText`, `ui.leaveDrop`, `ui.leaveSave`, `ui.keepEditing`, `ui.leaveUnsaved`.
 
 ## Agent
@@ -180,6 +183,8 @@ changed field is a button with `data-before="<name>"`, called "Put back Street. 
   line says that something changed, and not "200,000" for 2,000.00.
 - Touched means "differs from what the server has", not "was typed in": typing it back ends the edit.
 - Another record in the same form starts it anew: an answer about the one before changes nothing here.
+- Two who press Save in the same moment, before either push is here: the server keeps the later one, and the field of
+  the other person shows it, tinted. A form cannot see that before it sends.
 - `fields` is empty until `item` arrives: render the controls behind `loading`.
 - Never assign the whole record into `fields`; set fields one by one.
 - An error is about the value that was refused: it goes when the field is left with another one, when a push

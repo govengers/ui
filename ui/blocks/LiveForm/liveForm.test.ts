@@ -409,4 +409,22 @@ describe('useLiveForm', () => {
     expect(keys[2]).not.toBe(keys[0])
     stop()
   })
+
+  test('the same patch over what somebody else has written since is another call: its old answer would change nothing', async () => {
+    let lost = false
+    const { engine, form, id, calledWith, stop } = await setup((frame) => {
+      if (frame.op !== 'call' || lost) return false
+      lost = true
+      return true
+    })
+    form.fields.country = 'FR'
+    expect(await form.save()).toBe(false)
+    engine.store.update('customers', id, { country: 'IT' })
+    await eventually('somebody else has another one', () => form.conflicts.value.length === 1)
+    form.keep('country')
+    expect(await form.save()).toBe(true)
+    const keys = calledWith().map((frame) => frame.idempotencyKey)
+    expect(keys[1]).not.toBe(keys[0])
+    stop()
+  })
 })

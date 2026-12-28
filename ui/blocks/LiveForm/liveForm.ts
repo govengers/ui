@@ -256,7 +256,8 @@ export function useLiveForm<Params extends object, Item, Patch extends object>(o
     /** What the server held and what every field said when the patch went out; a push or the person may change it meanwhile. */
     const before = Object.fromEntries(Object.keys(base).map((name) => [name, known(name)]))
     const held = Object.fromEntries(Object.keys(values).map((name) => [name, json(values[name])]))
-    const key = JSON.stringify([params, patch])
+    // The same edit over another value is another call: under its old key the server would answer it with the first one, and change nothing.
+    const key = JSON.stringify([params, patch, names.map(known)])
     prepared = prepared?.key === key ? prepared : { key, call: prepareCall(options.call, patch) }
     const { body, idempotencyKey } = prepared.call
     saving.value = true

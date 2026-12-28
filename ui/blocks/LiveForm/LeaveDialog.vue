@@ -2,7 +2,7 @@
 // LeaveDialog: the question before unsaved edits are lost, in the page and with the names of the fields,
 // in place of the browser's box. Put it inside the <form>; useLiveForm's leave guard asks through it
 // while it is there.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
@@ -49,9 +49,18 @@ async function saveAndLeave(): Promise<void> {
   // Somebody may have typed on while it was saved.
   go?.(saved && !props.form.dirty.value)
 }
+/** A question is about one form. When another one stands here, that one asks here; of the last one, which is no longer on the page, the browser asks. */
+const ends = (leave: typeof props.form.leave): void => {
+  if (leave.value === ask) leave.value = undefined
+  if (open.value) reply(false)
+}
 onMounted(() => (props.form.leave.value = ask))
+watch(() => props.form.leave, (now, before) => {
+  ends(before)
+  now.value = ask
+})
 onBeforeUnmount(() => {
-  if (props.form.leave.value === ask) props.form.leave.value = undefined
+  ends(props.form.leave)
   answer?.(false)
 })
 </script>

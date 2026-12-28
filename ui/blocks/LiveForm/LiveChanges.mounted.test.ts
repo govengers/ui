@@ -1,7 +1,7 @@
 // LiveChanges mounted: a conflict stands in the Field it is about, with the other value as a person reads
 // it; Save stops there; either Button settles it and gives the focus back to the field.
-import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, type Component } from 'vue'
+import { afterEach, expect, spyOn, test } from 'bun:test'
+import { defineComponent, h, ref, type Component } from 'vue'
 import { calls, live, type Customer, type UpdateCustomer } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import Field from '../../Field/Field.vue'
@@ -97,10 +97,11 @@ test('a changed field says what stood there, and a press puts it back for this f
   expect(before('name').closest('.ui-field')?.querySelector('input')?.name).toBe('name')
   expect([before('name').textContent, before('country').textContent, before('note')]).toEqual([`was ${name}`, 'was Germany', null as never])
   expect(before('country').getAttribute('aria-label')).toBe('Put back Country. was Germany')
-  // From inside a field the Tab key goes on to the next one, not to this; coming back, it stops here.
+  // Before its control and a stop only from there: Shift and Tab reach it, the Tab key passes it.
+  expect(before('name').compareDocumentPosition(before('name').closest('.ui-field')!.querySelector('input')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   root.querySelector<HTMLInputElement>('input[name="name"]')!.focus()
   await settle(1)
-  expect([before('name').tabIndex, before('country').tabIndex]).toEqual([-1, 0])
+  expect([before('name').tabIndex, before('country').tabIndex]).toEqual([0, -1])
   await new Promise((resolve) => setTimeout(resolve, 2))
   before('name').click()
   await settle()
@@ -177,11 +178,31 @@ test('a value that came in by itself marks its Field, one that was there from th
   expect(root.querySelector('[data-pushed]')).toBeNull()
 })
 
-test('a Field that goes takes its line with it', async () => {
+test('a Field that goes leaves its question behind: Save does not write over what nobody could answer', async () => {
   const root = await open()
   form.fields.country = 'DE '
   await push({ country: 'AT' })
   shown.value = false
-  await nextTick()
-  expect(root.querySelector('[data-conflict]')).toBeNull()
+  await settle()
+  expect(root.querySelector('.ui-live-changes [data-conflict="country"]')?.textContent).toContain('country: Mirela Popescu changed this to AT')
+  expect(await form.save(root.querySelector('form'))).toBe(false)
+  expect(stored().country).toBe('AT')
+  shown.value = true
+  await settle()
+  expect(root.querySelector('.ui-field [data-conflict="country"]')).not.toBeNull()
+})
+test('under a finger words that are cut are shown first, and put back by the second press', async () => {
+  const root = await open()
+  const name = form.fields.name
+  form.fields.name = 'Mine'
+  await settle()
+  const finger = spyOn(globalThis, 'matchMedia').mockImplementation((query) => ({ matches: query === '(hover: none)' }) as MediaQueryList)
+  const before = root.querySelector<HTMLButtonElement>('[data-before="name"]')!
+  before.click()
+  await settle(1)
+  expect([before.dataset['opened'], form.fields.name]).toEqual(['true', 'Mine'])
+  before.click()
+  await settle(1)
+  expect(form.fields.name).toBe(name!)
+  finger.mockRestore()
 })
