@@ -29,7 +29,7 @@ test('a message further back is brought to the screen', () => {
 test('a thread stands there as a whole, with the message it answers first', () => {
   const talk = talkAt({ conversation: 'harbour-museum', thread: 'm7' })
   expect(talk.messages.value.map(({ id }) => id)).toEqual(['m7', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'])
-  expect([talk.count.value, talk.people.value.map(({ id }) => id)]).toEqual([5, ['ines', 'seun', 'tobias', 'petra', 'hanne']])
+  expect([talk.count.value, talk.people.value.map(({ id }) => id)]).toEqual([5, ['seun', 'tobias', 'petra', 'hanne', 'ines']])
 })
 test('a deleted message goes, one with answers leaves its place', async () => {
   const talk = talkAt({ conversation: 'harbour-museum' })

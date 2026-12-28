@@ -53,7 +53,8 @@ export function useTalk(place: () => Place) {
 
   // ---- people ----
   const people = computed<Person[]>(() => {
-    const ids = thread.value !== undefined ? thread.value.followers : conversation.value?.kind === 'channel' ? conversation.value.members : [...(conversation.value?.people ?? []), state.me]
+    // In a thread: who wrote in it, and who follows it.
+    const ids = thread.value !== undefined ? [...new Set([...messages.value.filter(({ deletedAt }) => deletedAt === undefined).map(({ from }) => from), ...thread.value.followers])] : conversation.value?.kind === 'channel' ? conversation.value.members : [...(conversation.value?.people ?? []), state.me]
     return ids.map((each) => personOf(state, each))
   })
   const count = computed(() => (thread.value === undefined && conversation.value?.kind === 'channel' ? memberCount(conversation.value) : people.value.length))

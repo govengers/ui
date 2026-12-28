@@ -136,7 +136,7 @@ defineExpose({
     <TalkHead :talk="talk" :place="place" :level="level" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <MessageList
       ref="list" :key="talk.id.value" class="messages" :messages="loading.state.value === 'ready' ? talk.messages.value : []" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
-      :new-from="newFrom" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked"
+      :new-from="newFrom" :opening="place.thread" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked"
       @update:current="current = $event" @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @retry="deliver" @recall="recall" @leave="field?.focus()"
     >
       <template #author="{ message }"><PersonName :id="message.from" /></template>
