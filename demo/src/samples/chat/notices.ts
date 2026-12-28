@@ -9,7 +9,6 @@ import { onArrival, type Arrival } from './commands/receive'
 import { rulesOf } from './commands/settings'
 import { inHours, isPaused, tellOf } from './derive/notify'
 import { addresses, placeId, placeOf } from './derive/places'
-import { firstSentence } from './derive/text'
 import { addressOf } from './places'
 import { state } from './state'
 import type { Id, Message } from './types'
@@ -17,6 +16,8 @@ import { useWords } from './words'
 
 /** Long enough to read it and to get there. */
 const stays = 8000
+/** Two lines: a short message is read here and needs no way there. */
+const beginningOf = (text: string): string => (text.length <= 110 ? text : `${text.slice(0, text.lastIndexOf(' ', 108))} …`)
 
 export function useNotices(): void {
   const { t } = useI18n()
@@ -44,7 +45,7 @@ export function useNotices(): void {
     toast({
       key: `notice ${placeId(place)}`, duration: stays,
       message: direct ? words.who(who) : t(`chat.notifications.notice.${what}`, { name: words.who(who), place: words.where(message.in) }),
-      detail: what === 'answered' ? message.decision!.title : firstSentence(message.text),
+      detail: what === 'answered' ? message.decision!.title : beginningOf(words.line(message)),
       action: { label: t('chat.notifications.notice.show'), run: () => void router.push(addressOf(place, id)) },
     })
   }

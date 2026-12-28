@@ -141,6 +141,12 @@ describe('a notice', () => {
     expect(router.currentRoute.value.path).toBe('/c/deliveries')
     expect(router.currentRoute.value.query['m']).toBeTruthy()
   })
+  test('has a short message whole, and the beginning of a long one', async () => {
+    await openAt('/channels')
+    await arrives('seun', 'seun', 'They agreed. Thursday, 16:00.')
+    await arrives('petra', 'petra', 'The carrier takes the pane back on Friday. They want the photographs of the crate and of both cracks, and the paper that Luc signed at the ramp.')
+    expect(shown().sort()).toEqual(['Petra Halloran: The carrier takes the pane back on Friday. They want the photographs of the crate and of both cracks, and …', 'Seun Adeyi: They agreed. Thursday, 16:00.'])
+  })
   test('does not come for what stands on the screen, nor while one has a pause', async () => {
     await openAt('/c/deliveries')
     await arrives('luc', 'deliveries', '@Ines, the crates are here.')
