@@ -10,6 +10,7 @@ import { areas } from '../frame/areas'
 import { useReach } from '../frame/reach'
 import { find, findElsewhere, findPieces } from './find'
 import { query, searching } from './open'
+import SearchPreview from './SearchPreview.vue'
 
 const router = useRouter()
 const reach = useReach()
@@ -32,5 +33,7 @@ function go(pick: { group: string; id: string }): void {
 </script>
 
 <template>
-  <CommandPalette v-model:open="searching" hotkey="" storage-key="site.recent" :groups="groups" placeholder="What do you need? Say it in your words" @select="go" />
+  <CommandPalette v-model:open="searching" hotkey="" storage-key="site.recent" :groups="groups" :initial-text="query" placeholder="What do you need? Say it in your words" @select="go">
+    <template #preview="{ pick }"><SearchPreview :pick="pick" /></template>
+  </CommandPalette>
 </template>

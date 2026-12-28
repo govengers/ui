@@ -4,9 +4,10 @@
 import { ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Icon from '../../../../ui/Icon/Icon.vue'
+import Kbd from '../../../../ui/Kbd/Kbd.vue'
 import Sheet from '../../../../ui/Sheet/Sheet.vue'
+import { ariaKeys } from '../../../../ui/shortcuts'
 import { warm, openSearch } from '../search/open'
-import { command } from '../screen'
 import Appearance from './Appearance.vue'
 import { areas as all, type Area } from './areas'
 import { useReach } from './reach'
@@ -26,8 +27,8 @@ const menu = ref(false)
       <RouterLink v-for="area in areas" :key="area.to" :to="area.to" class="area" :aria-current="current(area)">{{ area.label }}</RouterLink>
     </nav>
     <div class="tools">
-      <button type="button" class="site-tool search" aria-haspopup="dialog" :aria-keyshortcuts="`/ ${command === 'Ctrl' ? 'Control' : 'Meta'}+K`" @pointerenter="warm" @focus="warm" @click="openSearch()">
-        <Icon name="search" size="sm" /><span class="word">Search</span><kbd class="key" aria-hidden="true">/</kbd>
+      <button type="button" class="site-tool search" aria-haspopup="dialog" :aria-keyshortcuts="`${ariaKeys('/')} ${ariaKeys('mod+k')}`" @pointerenter="warm" @focus="warm" @click="openSearch()">
+        <Icon name="search" size="sm" /><span class="word">Search</span><Kbd class="key" keys="/" hint />
       </button>
       <Appearance />
       <button type="button" class="site-tool menu" aria-haspopup="dialog" :aria-expanded="menu" aria-label="Menu" @click="menu = true"><Icon name="menu" /></button>
@@ -62,8 +63,7 @@ const menu = ref(false)
 .tools { display: flex; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
 :is(.brand, .area):focus-visible { outline-color: var(--ui-nav-focus); }
 .search { min-width: 13rem; border: var(--ui-border-width) solid var(--ui-nav-muted); color: var(--ui-nav-muted); }
-.search .key { margin-inline-start: auto; }
-.key { padding-inline: var(--ui-space-1); border: var(--ui-border-width) solid currentcolor; border-radius: var(--ui-radius-sm); font-size: var(--ui-text-xs); line-height: 1.2; }
+.key { margin-inline-start: auto; }
 .menu { display: none; }
 @media (hover: hover) {
   .area:hover:not([aria-current]), .search:hover { background: var(--ui-nav-hover); color: var(--ui-on-nav-hover); }
@@ -72,7 +72,7 @@ const menu = ref(false)
 .list a { display: flex; align-items: center; min-height: var(--ui-touch-min); color: var(--ui-ink); font-size: var(--ui-text-lg); text-decoration: none; }
 .list a + a { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .list a[aria-current] { color: var(--ui-accent); }
-@media (max-width: 64rem) { .search { min-width: 0; } .search .key { display: none; } }
+@media (max-width: 64rem) { .search { min-width: 0; } .key { display: none; } }
 @media (max-width: 48rem) {
   .bar { gap: var(--ui-space-2); }
   .areas, .search .word { display: none; }
