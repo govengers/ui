@@ -77,9 +77,9 @@ watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now
       <template #list><ThreadList :chat="chat" :reading="reading" :alone="single && !named" /></template>
       <template #main><NewTalk v-if="beginning" :chat="chat" /><Talk v-else-if="thread" ref="talk" :key="thread.id" :thread="thread" :chat="chat" :reading="reading" /></template>
       <template v-if="opened && thread" #side>
-        <template v-if="reading.loading.value"><PaneHead :title="sideLabel" /><Skeleton :lines="6" /></template>
-        <DocumentPane v-else-if="opened.kind === 'document'" :key="opened.id" :opened="opened" :thread="thread" :chat="chat" />
-        <SourcePane v-else :opened="opened" :thread="thread" :chat="chat" />
+        <template v-if="reading.loading.value"><PaneHead :level="single ? 1 : 2" :title="sideLabel" /><Skeleton :lines="6" /></template>
+        <DocumentPane v-else-if="opened.kind === 'document'" :key="opened.id" :opened="opened" :thread="thread" :chat="chat" :alone="single" />
+        <SourcePane v-else :opened="opened" :thread="thread" :chat="chat" :alone="single" />
       </template>
     </Panes>
   </Page>

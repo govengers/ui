@@ -139,6 +139,17 @@ describe('the chat', () => {
     expect(said(root)).toHaveLength(2)
   })
 
+  test('who says that an answer was wrong is asked why, and an empty line is refused where it stands', async () => {
+    const { root } = await open('/chat/T-1')
+    await press(named(root, 'This was wrong'))
+    const why = root.querySelector<HTMLInputElement>('input[name="why"]')
+    await press(named(root, 'Say it'))
+    expect(text(why!.closest('.ui-field')!.querySelector('[role="alert"], .ui-field__error'))).toBe('Say why, the agent learns from it.')
+    await write(why, 'The 07:05 is at risk, too')
+    await press(named(root, 'Say it'))
+    expect(text(said(root).at(-1))).toContain('You said what was wrong: The 07:05 is at risk, too')
+  })
+
   test('deleting takes it off the list, and can be taken back', async () => {
     const { root } = await open('/chat/T-1')
     const rows = () => all(pane(root, 'list'), 'li a').map(text)
@@ -172,6 +183,20 @@ test('a conversation is found by what was said in it, and the row shows where', 
   expect(all(pane(root, 'list'), 'li a').map(text)).toEqual(['Unread, Fuel price since August15:26... Maren, I am calling Nordkai about the invoice that waits on the Desk.'])
 })
 
+test('on a phone one of the three stands there at a time, and it heads the page', async () => {
+  // jsdom lays nothing out: how much room the panes have is said here.
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
+  try {
+    for (const [path, title] of [['/chat', 'Chat'], ['/chat/T-1', 'Storm on Saturday'], ['/chat/T-1?open=D-1', 'Saturday, 21 Nov: sailings at risk'], ['/chat/T-1?open=manual&at=M-2.2', 'Operations manual']]) {
+      const { root } = await open(path)
+      expect(all(root, 'h1').filter((each) => each.closest('[inert]') === null).map(text)).toEqual([title!])
+    }
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientWidth', own)
+  }
+})
+
 describe('the states of the chat', () => {
   test('on its way: the frame stands, nothing can be mistaken for an answer', async () => {
     const { root } = await open('/chat/T-1', 'loading')
@@ -182,6 +207,8 @@ describe('the states of the chat', () => {
     const { root } = await open('/chat/T-1', 'error')
     expect(all(root, '[role="alert"]').map(text).filter((each) => each !== '')).toEqual(['The conversation could not be readRetry'])
     expect(field(root)).toBeNull()
+    // Nothing says that there are no conversations.
+    expect(text(pane(root, 'list'))).toBe('ChatNew')
   })
   test('nobody works here yet; a conversation that is not there', async () => {
     expect(text((await open('/chat', 'empty')).root.querySelector('main'))).toContain('Nobody to ask yet')

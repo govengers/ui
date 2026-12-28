@@ -10,7 +10,7 @@ import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
 import type { DocVersion } from '../model'
 import { markNew } from './marks'
 
-const props = defineProps<{ version: DocVersion; /** The one before, to mark what is new in this one when it comes in. */ before: DocVersion | undefined; /** Passages can be picked. */ picks: boolean }>()
+const props = defineProps<{ version: DocVersion; /** The one before, to mark what is new in this one when it comes in. */ before: DocVersion | undefined; /** Passages can be picked. */ picks: boolean; /** Of the headings in it. */ level: 2 | 3 }>()
 const emit = defineEmits<{ pick: [passage: string] }>()
 const { t } = useI18n()
 const root = useTemplateRef<HTMLElement>('root')
@@ -50,7 +50,7 @@ onBeforeUnmount(() => { document.removeEventListener('selectionchange', look); c
 </script>
 
 <template>
-  <div ref="root" class="text"><MarkdownView :source="version.markdown" :heading-level="3" /></div>
+  <div ref="root" class="text"><MarkdownView :source="version.markdown" :heading-level="level" /></div>
   <!-- pointerdown is kept from taking the selection away before the press has arrived. -->
   <div ref="panel" popover="manual" class="pick ui-panel" @pointerdown.prevent><Button size="sm" variant="ghost" @click="pick"><template #icon><Icon name="pencil" /></template>{{ t('agents.chat.document.change') }}</Button></div>
 </template>

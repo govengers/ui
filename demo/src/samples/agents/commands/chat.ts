@@ -81,9 +81,10 @@ export const chooseTry: Command<{ message: Id }> = (state, { message: id }) => {
   return done(set(state, 'threads', thread, { chosen: { ...get(state, 'threads', thread).chosen, [after ?? '']: id } }))
 }
 /** What was wrong with an answer stands in the history of its agent, for whoever looks after it. */
-export const rateAnswer: Command<{ message: Id; liked: boolean | null; why?: string }> = (state, { message: id, liked, why = '' }, at) => {
-  const rated = set(state, 'messages', id, { liked, why: why.trim() || null })
-  if (why.trim() === '') return done(rated)
+export const rateAnswer: Command<{ message: Id; liked: boolean | null; why?: string }> = (state, { message: id, liked, why }, at) => {
+  const rated = set(state, 'messages', id, { liked, why: why?.trim() ?? null })
+  if (why === undefined) return done(rated)
+  if (why.trim() === '') return refuse('reason', undefined, 'why')
   const { from, after } = get(state, 'messages', id)
   return done(log(rated, at, `Wrong answer to "${titleOf(get(state, 'messages', after!).text, 60)}": ${why.trim()}`, { agent: from }))
 }

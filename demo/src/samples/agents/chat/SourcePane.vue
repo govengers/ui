@@ -10,7 +10,7 @@ import DocumentTabs from './DocumentTabs.vue'
 import { markPassage } from './marks'
 import type { Chat, Opened } from './useChat'
 
-const props = defineProps<{ opened: Extract<Opened, { kind: 'source' }>; thread: Thread; chat: Chat }>()
+const props = defineProps<{ opened: Extract<Opened, { kind: 'source' }>; thread: Thread; chat: Chat; /** Nothing stands beside it: it heads the page. */ alone: boolean }>()
 const { t } = useI18n()
 const text = useTemplateRef<HTMLElement>('text')
 async function show(): Promise<void> {
@@ -22,10 +22,10 @@ watch(() => [props.opened.id, props.opened.cite], show)
 </script>
 
 <template>
-  <PaneHead :title="opened.source.name" :subtitle="`${opened.source.place}. ${opened.source.valid}`" />
+  <PaneHead :level="alone ? 1 : 2" :title="opened.source.name" :subtitle="`${opened.source.place}. ${opened.source.valid}`" />
   <DocumentTabs :chat="chat" :thread="thread" />
   <figure v-if="opened.claim" class="claim"><figcaption>{{ t('agents.chat.source.claim') }}</figcaption><blockquote>{{ opened.claim }}</blockquote></figure>
-  <div ref="text" class="text"><MarkdownView :source="opened.source.text" :heading-level="3" /></div>
+  <div ref="text" class="text"><MarkdownView :source="opened.source.text" :heading-level="alone ? 2 : 3" /></div>
 </template>
 
 <style scoped>

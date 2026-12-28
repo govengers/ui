@@ -67,7 +67,7 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
       <SentNote v-if="request" :request="request" />
       <template v-if="!request" #foot><Verdict :message="message" :owner="owner" /></template>
     </AgentAnswer>
-    <p v-if="message.why" class="aside"><Icon name="thumbs-down" size="sm" /><span>{{ t('agents.chat.rate.said', { why: message.why }) }}</span></p>
+    <p v-if="message.why" class="aside">{{ t('agents.chat.rate.said', { why: message.why }) }}</p>
     <AgentReplies v-if="goesOn && line.now === 'done' && message.next.length > 0" class="next" :texts="message.next" :refused="refused" @say="say" />
   </div>
 </template>

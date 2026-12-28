@@ -28,7 +28,7 @@ import DocumentText from './DocumentText.vue'
 import SentNote from './SentNote.vue'
 import type { Chat, Opened } from './useChat'
 
-const props = defineProps<{ opened: Extract<Opened, { kind: 'document' }>; thread: Thread; chat: Chat }>()
+const props = defineProps<{ opened: Extract<Opened, { kind: 'document' }>; thread: Thread; chat: Chat; /** Nothing stands beside it: it heads the page. */ alone: boolean }>()
 const { t } = useI18n()
 const router = useRouter()
 const { state, lostSince } = useStore()
@@ -87,7 +87,7 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
 </script>
 
 <template>
-  <PaneHead :title="doc.title" :subtitle="doc.versions.length > 1 ? t('agents.chat.document.by', { what: version.what, name: name(version.by), when: when(version.at) }) : `${name(version.by)}, ${when(version.at)}`">
+  <PaneHead :level="alone ? 1 : 2" :title="doc.title" :subtitle="doc.versions.length > 1 ? t('agents.chat.document.by', { what: version.what, name: name(version.by), when: when(version.at) }) : `${name(version.by)}, ${when(version.at)}`">
     <template #actions><CopyButton :value="version.markdown" :label="t('agents.chat.document.copy')" icon-only size="md" /><Menu :items="menu" :label="t('agents.chat.document.menu')" /></template>
   </PaneHead>
   <DocumentTabs :chat="chat" :thread="thread" />
@@ -100,7 +100,7 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
   <Diff v-if="opened.compare && before" :before="blocksOf(before.markdown)" :after="blocksOf(version.markdown)" :before-label="versionName(before.n)" :after-label="versionName(version.n)" layout="unified" :list="false" />
   <template v-else>
     <Chart v-if="points.length > 1" class="chart" type="line" fit :label="doc.title" :categories="points.map(({ label }) => ({ key: label, label, short: label.slice(0, 3) }))" :series="[{ key: 'price', label: t('agents.chat.document.price'), values: points.map(({ value }) => value) }]" :format="price" size="sm" :by="t('agents.chat.document.month')" />
-    <DocumentText :version="version" :before="before" :picks="mine && isNewest" @pick="pick" />
+    <DocumentText :version="version" :level="alone ? 2 : 3" :before="before" :picks="mine && isNewest" @pick="pick" />
   </template>
   <PaneFoot v-if="mine" class="foot">
     <template v-if="canSend"><Button data-action="requestSend" :disabled="answering" @click="ask">{{ t('agents.chat.document.send', { n: riskSum('bookings') }) }}</Button><span>{{ t('agents.chat.document.sendFirst') }}</span></template>
