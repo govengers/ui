@@ -89,7 +89,9 @@ const shown = computed(() => withGap(stops.value, drag.lift.value, drag.lift.val
 
 - Mouse and pen: 4 px anywhere on the thing, except on its buttons and fields. A link in it is not followed.
 - Finger: on the grip at once, on the thing after resting 400 ms; moving earlier scrolls.
-- Within 48 px of an edge whatever lies there scrolls, also while the pointer rests. A box with sticky columns says how much of it they cover with `scroll-padding`: the 48 px begin beside them.
+- Within 48 px of an edge whatever lies there scrolls, also while the pointer rests; the scrollers of the
+  lifted thing go on up to 48 px past their edge. A box with sticky columns says how much of it they cover
+  with `scroll-padding`: the 48 px begin beside them.
 - Escape, or a drop over nothing, puts it back.
 
 ## Keys

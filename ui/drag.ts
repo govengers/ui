@@ -354,7 +354,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   function follow(time: number): void {
     if (!press || !dragging()) return
     // Only the way the pointer went: what was picked up at the edge does not run off at once.
-    if (scrollNear(press.x, press.y, press.x - press.startX, press.y - press.startY, Math.min(3, (time - last) / 16.7))) look()
+    if (scrollNear(press.x, press.y, press.x - press.startX, press.y - press.startY, Math.min(3, (time - last) / 16.7), itemOf(press.id))) look()
     last = time
     frame = requestAnimationFrame(follow)
   }
@@ -493,22 +493,29 @@ function badge(count: number): HTMLElement {
 
 // ---- Scrolling ----
 
-/** Scrolls what lies under the pointer near its edge, the innermost first, faster towards the edge. True when something moved. */
-function scrollNear(x: number, y: number, wentX: number, wentY: number, frames: number): boolean {
+/**
+ * Scrolls what lies under the pointer near its edge, the innermost first, faster towards the edge. True when
+ * something moved. The scrollers of the lifted thing also go on while the pointer is a little past their edge:
+ * on a phone that is where a finger rests, in the margin beside the list.
+ */
+function scrollNear(x: number, y: number, wentX: number, wentY: number, frames: number, item: HTMLElement | null): boolean {
   const page = document.scrollingElement ?? document.documentElement
-  const inside = (value: number, size: number): number => Math.min(size - 1, Math.max(0, value))
+  const { innerWidth, innerHeight } = window
+  const [atX, atY] = [Math.min(innerWidth - 1, Math.max(0, x)), Math.min(innerHeight - 1, Math.max(0, y))]
   let across = false
   let down = false
-  for (let box = document.elementFromPoint(inside(x, innerWidth), inside(y, innerHeight)); box && !(across && down); box = box.parentElement) {
+  for (const from of [document.elementFromPoint(atX, atY), item]) for (let box = from; box && !(across && down); box = box.parentElement) {
     const whole = box === page
     if (box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight) continue
     const style = getComputedStyle(box)
     const scrolls = (overflow: string): boolean => whole || /auto|scroll/.test(overflow)
     const { left, right, top, bottom } = whole ? { left: 0, right: innerWidth, top: 0, bottom: innerHeight } : box.getBoundingClientRect()
+    const beside = atY >= top && atY <= bottom && atX >= left - edge && atX <= right + edge
+    const under = atX >= left && atX <= right && atY >= top - edge && atY <= bottom + edge
     // What sticks to an edge inside the box covers it: the zone begins beside it (`scroll-padding` says how much).
     const covered = (padding: string): number => (whole ? 0 : parseFloat(padding) || 0)
-    if (!across && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left + covered(style.scrollPaddingLeft)), Math.min(innerWidth, right - covered(style.scrollPaddingRight)), wentX) * frames)
-    if (!down && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top + covered(style.scrollPaddingTop)), Math.min(innerHeight, bottom - covered(style.scrollPaddingBottom)), wentY) * frames)
+    if (!across && beside && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left + covered(style.scrollPaddingLeft)), Math.min(innerWidth, right - covered(style.scrollPaddingRight)), wentX) * frames)
+    if (!down && under && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top + covered(style.scrollPaddingTop)), Math.min(innerHeight, bottom - covered(style.scrollPaddingBottom)), wentY) * frames)
   }
   return across || down
 }

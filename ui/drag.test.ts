@@ -204,6 +204,29 @@ describe('by finger', () => {
   })
 })
 
+describe('at the edges', () => {
+  // A finger rests in the margin beside a list that fills the width of a phone, and nothing lies under it there.
+  test('the scroller of the lifted thing goes on a little past its edge, and not further away', async () => {
+    const { row } = list()
+    const scroller = view.root.querySelector('ul')!
+    scroller.style.overflowX = 'auto'
+    scroller.getBoundingClientRect = () => rect(0, 0, 200, 160)
+    for (const [side, size] of [['scrollWidth', 600], ['clientWidth', 200]] as const) Object.defineProperty(scroller, side, { value: size })
+    scroller.scrollTo = ((to: ScrollToOptions) => { scroller.scrollLeft = to.left! }) as typeof scroller.scrollTo
+    const was = document.elementFromPoint
+    document.elementFromPoint = () => document.body
+    pointer(row('b'), 'pointerdown', 60)
+    pointer(window, 'pointermove', 60, { clientX: 300 })
+    await new Promise((done) => setTimeout(done, 80))
+    expect(scroller.scrollLeft).toBe(0)
+    pointer(window, 'pointermove', 60, { clientX: 215 })
+    await new Promise((done) => setTimeout(done, 80))
+    expect(scroller.scrollLeft).toBeGreaterThan(0)
+    pointer(window, 'pointerup', 60, { clientX: 215 })
+    document.elementFromPoint = was
+  })
+})
+
 describe('several at once', () => {
   test('go together as one, with their number at the pointer', async () => {
     const { row, order } = list({ along: () => ['a', 'c'] })
