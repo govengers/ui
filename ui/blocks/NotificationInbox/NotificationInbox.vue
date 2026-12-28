@@ -124,7 +124,11 @@ const all = (): void => void (marks.undoAll.value ?? marks.markAll)()
 const steady = useSteady(() => marks.undoAll.value !== undefined)
 
 /** What went wrong while there are rows stands below them: above them it would push every one of them down. */
-const trouble = computed(() => (sections.value.length === 0 ? undefined : marks.failure.value ? errorText(marks.failure.value, t) : list.error.value && errorText(list.error.value, t)))
+const trouble = computed(() => {
+  // The list first: "Try again" beside it reads the list, and is no way out of a mark that was refused.
+  const failure = list.error.value ?? marks.failure.value
+  return sections.value.length > 0 && failure ? errorText(failure, t) : undefined
+})
 const listed = computed(() => ({
   sections: sections.value, loading: list.loading.value, error: list.error.value && errorText(list.error.value, t), more: more.value, growing: from.value !== undefined,
   actions: { read: props.markRead.name, unread: props.markUnread?.name },
