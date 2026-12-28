@@ -1,6 +1,6 @@
 // Badge mounted (D69): a number and what a screen reader says instead, one that is taken away and who
 // has the focus then. That it never wraps and what it looks like are browser checks; the contrast of
-// the grey ground, which is mixed here and not in the tokens, is measured for every look.
+// the grounds, which are mixed here and not in the tokens, is measured for every look.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'bun:test'
@@ -44,18 +44,32 @@ test('taken away by a press or by Delete it hands the focus to the next one, the
   expect([tags.value, focused()]).toEqual([['Printing'], 'Printing'])
 })
 
-test('the grey ground holds its text at 4.5:1 on the page, a card, a hovered and a raised ground, in every look and both themes', () => {
+test('every ground has a shape on the page and holds its words at 4.5:1, also on a card, a hovered and a raised ground, in every look and both themes', () => {
   const root = join(import.meta.dir, '..')
   const base = readFileSync(join(root, 'tokens.css'), 'utf8')
-  const mix = /\[data-variant="neutral"\][^}]*background: ([^;]+);/.exec(readFileSync(join(import.meta.dir, 'Badge.vue'), 'utf8'))![1]!
+  const style = readFileSync(join(import.meta.dir, 'Badge.vue'), 'utf8')
+  const tint = /\.ui-badge \{[^}]*?  background: ([^;]+);/.exec(style)![1]!
+  const grey = /\[data-variant="neutral"\][^}]*background: ([^;]+);/.exec(style)![1]!
   const low: string[] = []
-  for (const preset of readdirSync(join(root, 'presets')).filter(file => file.endsWith('.css'))) {
-    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--ground', mix)
+  for (const preset of readdirSync(join(root, 'presets')).filter(file => file.endsWith('.css'))) for (const variant of ['neutral', 'info', 'success', 'warning', 'danger']) {
+    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--_dot', `var(--ui-${variant})`).set('--ground', variant === 'neutral' ? grey : tint)
     for (const scheme of ['light', 'dark'] as Scheme[]) for (const under of ['--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised']) {
-      const ground = resolve(tokens, '--ground', scheme, resolve(tokens, under, scheme))
-      const ratio = contrast(resolve(tokens, '--ui-ink-2', scheme), ground)
-      if (ratio < 4.5) low.push(`${preset} ${scheme} ${under} ${ratio.toFixed(2)}`)
+      const place = resolve(tokens, under, scheme)
+      const ground = resolve(tokens, '--ground', scheme, place)
+      const words = contrast(resolve(tokens, variant === 'neutral' ? '--ui-ink-2' : `--ui-on-${variant}-soft`, scheme), ground)
+      const shape = contrast(ground, place)
+      if (words < 4.5 || shape < 1.15) low.push(`${preset} ${scheme} ${variant} on ${under}: words ${words.toFixed(2)}, shape ${shape.toFixed(2)}`)
     }
   }
   expect(low).toEqual([])
+})
+
+test('told not to be plain it stands among plain ones and hangs out; without a word about it, it does not', () => {
+  const hangs = (props: Record<string, unknown>) => {
+    view?.unmount()
+    view = mount(Badge as Component, () => props, { default: () => '12 days late' })
+    const { hang, plain } = (view.root.querySelector('.ui-badge') as HTMLElement).dataset
+    return [hang, plain]
+  }
+  expect([hangs({ plain: false }), hangs({ plain: true }), hangs({})]).toEqual([['true', undefined], [undefined, 'true'], [undefined, undefined]])
 })

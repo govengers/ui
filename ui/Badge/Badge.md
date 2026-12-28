@@ -52,7 +52,7 @@ Do not load:
 |------|------|---------|-------|
 | `variant` | `neutral \| accent \| info \| success \| warning \| danger` | `neutral` | `info`: in work. `success`: good and worth knowing. `warning`: waits for someone. `danger`: late, failed, refused. `accent`: chosen, new |
 | `size` | `sm \| md` | `md` | 24 and 20px high; `sm` inside a control or a dense row |
-| `plain` | `boolean` | `false` | no ground, the size and ink of the text around it: the normal case |
+| `plain` | `boolean` | none | `true`: no ground, the size and ink of the text around it: the normal case. `false`, given on purpose, is the coloured one among plain ones: its ground hangs out of the column, so that "Paid" and "12 days late" begin at the same place and the row is as high as the others |
 | `dot` | `boolean` | `false` | a dot in the colour of the variant; with `plain`, where every row has a state |
 | `count` | `number` | none | a number instead of the slot, round, written in the reader's language |
 | `max` | `number` | none | the highest number written out: 99 shows 120 as "99+" |
@@ -76,12 +76,6 @@ Do not load:
 | Event | Payload | When |
 |-------|---------|------|
 | `remove` | none | the cross was pressed, or Delete or Backspace on it. The page takes it away, the focus goes to the cross of the next one, else to the one before |
-
-## Custom properties
-
-| Property | Default | Notes |
-|----------|---------|-------|
-| `--ui-badge-hang` | `0px` | how far the ground hangs out to the left. A column of text sets it to `var(--ui-space-2)`, so that "Paid" and "12 days late" begin at the same place |
 
 ## Keys
 
@@ -110,4 +104,8 @@ named "Remove <text>".
 - One sign is enough: a tinted ground or a dot, not both. Colour alone never carries the meaning, the word does.
 - The corners belong to the look (`--ui-radius-badge`), so there is no round variant for words.
 - `count` shows 0 as well: leave the Badge out where nothing waits.
+- In a column always write `:plain="..."`, also where it is false: that is what lines the words up. Not behind other words in
+  the same cell, which the ground would touch.
+- The grounds are tints of what is under them, so a Badge has a shape on the page as on a card. On a picture or a filled
+  bar it has none that is measured.
 - `accent` is the colour of the look, which may be yellow or green: never use it for a state of work, that is `info`.

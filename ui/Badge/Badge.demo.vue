@@ -13,6 +13,15 @@ const invoices = [
   { number: '2026-0184', customer: 'Sundpapir ApS', total: '2.808,11', state: 'Paid' },
 ]
 
+const colours = [
+  { variant: 'danger', word: '12 days late', says: 'Late, failed or refused.' },
+  { variant: 'warning', word: 'Due tomorrow', says: 'Somebody has to do something soon.' },
+  { variant: 'info', word: 'In review', says: 'Somebody is at it, or something runs.' },
+  { variant: 'success', word: 'Released', says: 'Good, and worth knowing.' },
+  { variant: 'accent', word: 'New', says: 'Chosen, or not seen before.' },
+  { variant: 'neutral', word: 'Draft', says: 'Worth knowing, without a judgement.' },
+] as const
+
 const steps = [['Draft', 'neutral'], ['In review', 'info'], ['Needs an answer', 'warning'], ['Refused', 'danger'], ['Released', 'success']] as const
 const step = ref(1)
 
@@ -39,24 +48,9 @@ const tags = ref([...all])
   </section>
   <section>
     <h2>What each colour says</h2>
-    <div class="row">
-      <Badge>Draft</Badge>
-      <Badge variant="info">In review</Badge>
-      <Badge variant="success">Released</Badge>
-      <Badge variant="warning">Due tomorrow</Badge>
-      <Badge variant="danger">12 days late</Badge>
-      <Badge variant="accent">New</Badge>
-      <Badge><template #icon><Icon name="lock" /></template>Locked</Badge>
-    </div>
-    <div class="row">
-      <Badge size="sm">Draft</Badge>
-      <Badge size="sm" variant="info">In review</Badge>
-      <Badge size="sm" variant="success">Released</Badge>
-      <Badge size="sm" variant="warning">Due tomorrow</Badge>
-      <Badge size="sm" variant="danger">12 days late</Badge>
-      <Badge size="sm" variant="accent">New</Badge>
-      <Badge size="sm"><template #icon><Icon name="lock" /></template>Locked</Badge>
-    </div>
+    <dl class="says">
+      <div v-for="{ variant, word, says } in colours" :key="variant"><dt><Badge :variant>{{ word }}</Badge></dt><dd>{{ says }}</dd></div>
+    </dl>
   </section>
   <section>
     <h2>In a list where every row has a state: a dot and the word</h2>
@@ -69,14 +63,17 @@ const tags = ref([...all])
   </section>
   <section>
     <h2>A number, read out as a sentence</h2>
+    <h3 class="head">Waiting for you <Badge :count="148" label="148 bills" /></h3>
     <div class="row">
       <Button>To check<template #trailing><Badge :count="3" label="3 bills" size="sm" /></template></Button>
       <Button>Late<template #trailing><Badge :count="12" label="12 bills" size="sm" variant="danger" /></template></Button>
       <Button>Archive<template #trailing><Badge :count="1284" :max="999" label="1,284 bills" size="sm" /></template></Button>
-      <Badge :count="7" />
-      <Badge :count="148" variant="accent" />
-      <Badge :count="1284" />
     </div>
+  </section>
+  <section>
+    <h2>Beside a title, with a sign, and small in a dense row</h2>
+    <h3 class="head">Frame contract 2027 <Badge><template #icon><Icon name="lock" /></template>Locked</Badge> <Badge variant="warning">Due tomorrow</Badge></h3>
+    <p class="dense">Offer 2026-118, version 3 <Badge size="sm" variant="info">In review</Badge> <Badge size="sm"><template #icon><Icon name="lock" /></template>Locked</Badge></p>
   </section>
   <section>
     <h2>One that can be taken away</h2>
@@ -102,16 +99,22 @@ const tags = ref([...all])
 </template>
 
 <style scoped>
-.list { max-width: 44rem; --ui-badge-hang: var(--ui-space-2); }
+.list { max-width: 44rem; }
 .list table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
 .list th { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
 .list :is(th, td) { padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-2) 0; text-align: start; }
 .list :is(th, td):last-child { padding-inline-end: 0; white-space: nowrap; }
 .list tbody tr { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .list .end { padding-inline-end: var(--ui-space-8); text-align: end; }
-tbody tr { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
 .row + .row { margin-block-start: var(--ui-space-3); }
+.says { display: grid; max-width: 32rem; margin: 0; font-size: var(--ui-text-sm); }
+.says div { display: grid; grid-template-columns: 8rem 1fr; align-items: baseline; padding-block: var(--ui-space-2); }
+.says div + div { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.says dd { margin: 0; color: var(--ui-muted); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-lg); }
+.head + .row { margin-block-start: var(--ui-space-3); }
+.dense { margin: var(--ui-space-3) 0 0; font-size: var(--ui-text-sm); }
 .row--tags { position: relative; gap: var(--ui-space-2); }
 .states { display: grid; max-width: 20rem; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 .states li { display: grid; grid-template-columns: 1fr 6rem; align-items: baseline; padding-block: var(--ui-space-2); }

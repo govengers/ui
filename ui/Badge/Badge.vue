@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Badge: a word or a number someone has to notice. Soft tokens per variant (D36), variant and size as
 // attributes (D41), the corners of the look (--ui-radius-badge), a count round. `plain` is the same
-// thing without a ground, for the normal case beside it. With `removable` it has a button that takes
+// thing without a ground, for the normal case beside it; one that is told not to be plain stands among
+// plain ones, so its ground hangs out and the words keep one line. With `removable` it has a button that takes
 // it away; the page removes it, the focus goes to its neighbour.
 import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -11,7 +12,7 @@ import Icon from '../Icon/Icon.vue'
 const props = withDefaults(defineProps<{
   variant?: 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger' | undefined
   size?: 'sm' | 'md' | undefined
-  /** No ground, the size of the text around it: the normal case. A dot keeps the variant's colour. */
+  /** No ground, the size of the text around it: the normal case. A dot keeps the variant's colour. `false`, written out, is the one among plain ones: its ground hangs out of the column. */
   plain?: boolean | undefined
   dot?: boolean | undefined
   /** A number instead of the slot. */
@@ -21,7 +22,7 @@ const props = withDefaults(defineProps<{
   /** What a screen reader says instead of the bare number: "3 bills to check". */
   label?: string | undefined
   removable?: boolean | undefined
-}>(), { variant: 'neutral', size: 'md' })
+}>(), { variant: 'neutral', size: 'md', plain: undefined })
 
 const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
@@ -47,10 +48,10 @@ function tell(): void {
 </script>
 
 <template>
-  <span class="ui-badge" :data-variant="variant" :data-size="size" :data-plain="plain || undefined" :data-count="count !== undefined || undefined" :data-removable="removable || undefined">
+  <span class="ui-badge" :data-variant="variant" :data-size="size" :data-plain="plain || undefined" :data-hang="plain === false || undefined" :data-count="count !== undefined || undefined" :data-removable="removable || undefined">
     <span v-if="dot" class="ui-badge__dot" aria-hidden="true" />
     <slot name="icon" />
-    <template v-if="count !== undefined"><span :aria-hidden="label ? 'true' : undefined">{{ number }}</span><span v-if="label" class="ui-visually-hidden">{{ label }}</span></template>
+    <template v-if="count !== undefined"><span dir="ltr" :aria-hidden="label ? 'true' : undefined">{{ number }}</span><span v-if="label" class="ui-visually-hidden">{{ label }}</span></template>
     <span v-else :id="removable ? `${id}-text` : undefined" ref="text" class="ui-badge__text" @pointerenter="tell"><slot /></span>
     <button v-if="removable" :id="id" type="button" class="ui-badge__remove" :aria-label="t('ui.remove')" :aria-labelledby="`${id} ${id}-text`" @click="remove" @keydown.delete.prevent="remove"><Icon name="x" /></button>
   </span>
@@ -59,19 +60,24 @@ function tell(): void {
 <style scoped>
 .ui-badge {
   --ui-icon-md: 0.875rem;
+  --_px: var(--ui-space-2);
+  --_gap: var(--ui-space-1);
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--ui-space-1);
+  gap: var(--_gap);
   min-height: var(--ui-space-6);
-  max-width: calc(100% + var(--ui-badge-hang, 0px));
-  /* In a column of text a surrounding lets the ground hang out, so that the words stand under each other. */
-  margin-inline-start: calc(-1 * var(--ui-badge-hang, 0px));
-  padding-inline: var(--ui-space-2);
+  max-width: 100%;
+  padding-inline: var(--_px);
   /* Without a ground (forced colours) this is its edge. */
   border: var(--ui-border-width) solid transparent;
   border-radius: var(--ui-radius-badge);
+  /* A tint of what is under it, not of a card: it has a shape of its own on the page, on a hovered row
+     and in a grey column too. The words on it are measured in the test. */
+  background: color-mix(in srgb, var(--_dot) 16%, transparent);
+  /* Its own face, also in a heading that has another one. */
+  font-family: var(--ui-font-sans);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-medium);
   line-height: 1.25;
@@ -80,21 +86,24 @@ function tell(): void {
   /* Another state: the colour goes over, so that the eye can follow it. */
   transition: background-color var(--ui-duration) var(--ui-ease), color var(--ui-duration) var(--ui-ease);
 }
-.ui-badge[data-size="sm"] { min-height: var(--ui-space-5); padding-inline: calc(var(--ui-space-1) * 1.5); }
+/* The line of its words is the line of the text around it, also with a dot or an icon before them. */
+.ui-badge::before { content: "\200b"; width: 0; margin-inline-end: calc(-1 * var(--_gap)); }
+/* Among plain ones: the words stand under theirs, and the row is as high as the others. */
+.ui-badge[data-hang] { --_out: calc(var(--_px) + var(--ui-border-width)); max-width: calc(100% + var(--_out)); margin-block: calc(-1 * var(--ui-space-1)); margin-inline-start: calc(-1 * var(--_out)); }
+.ui-badge[data-size="sm"] { --_px: calc(var(--ui-space-1) * 1.5); min-height: var(--ui-space-5); }
 /* Round, unless the look has no round parts: a badge radius of 0 stays 0. */
 .ui-badge[data-count] { justify-content: center; min-width: var(--ui-space-6); border-radius: min(var(--ui-radius-pill), calc(var(--ui-radius-badge) * 999)); }
 .ui-badge[data-count][data-size="sm"] { min-width: var(--ui-space-5); padding-inline: var(--ui-space-1); }
 .ui-badge__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* Mixed from the ink with transparency: a grey of its own on a hovered row and in a grey column too. */
 .ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) 9%, transparent); color: var(--ui-ink-2); }
 .ui-badge[data-variant="accent"] { --_dot: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
-.ui-badge[data-variant="info"] { --_dot: var(--ui-info); background: var(--ui-info-soft); color: var(--ui-on-info-soft); }
-.ui-badge[data-variant="success"] { --_dot: var(--ui-success); background: var(--ui-success-soft); color: var(--ui-on-success-soft); }
-.ui-badge[data-variant="warning"] { --_dot: var(--ui-warning); background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); }
-.ui-badge[data-variant="danger"] { --_dot: var(--ui-danger); background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
+.ui-badge[data-variant="info"] { --_dot: var(--ui-info); color: var(--ui-on-info-soft); }
+.ui-badge[data-variant="success"] { --_dot: var(--ui-success); color: var(--ui-on-success-soft); }
+.ui-badge[data-variant="warning"] { --_dot: var(--ui-warning); color: var(--ui-on-warning-soft); }
+.ui-badge[data-variant="danger"] { --_dot: var(--ui-danger); color: var(--ui-on-danger-soft); }
 
-.ui-badge[data-plain] { gap: var(--ui-space-2); min-height: 0; margin-inline-start: 0; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: inherit; vertical-align: baseline; }
+.ui-badge[data-plain] { --_gap: var(--ui-space-2); min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; vertical-align: baseline; }
 
 .ui-badge__dot { flex: none; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: var(--_dot); transition: background-color var(--ui-duration) var(--ui-ease); }
 .ui-badge[data-plain] > .ui-badge__dot { width: 0.5rem; height: 0.5rem; }
