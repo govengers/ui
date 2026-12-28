@@ -1,87 +1,262 @@
 // Look at pages the way a user sees them, from the command line: one picture per page, width, theme
-// and look, and one line each with what a picture hides (script errors, a page wider than the
-// screen, text cut without a title). For reviews by people and agents; CI does not run it.
+// and look, and one line each with what a picture hides. For reviews by people and agents; CI does
+// not run it. The checks are weak against an eye: open every picture.
 //
 //   bun scripts/look.ts ui/Button pages/Dashboard --widths=1280,390 --themes=light,dark --looks=neutral,ledger
 //
-// Paths are demo routes. `--base=<url>` uses a running server, else one is started. `--out=<dir>` is
-// where the pictures go. `--full` takes the whole page, `--only=<css>` one element, `--do=<js>` runs
-// in the page first (press a button, open a dialog), `--motion` keeps animations, `--json` prints JSON.
-import { mkdirSync } from 'node:fs'
+// Paths are the routes of the demo. The run fails (exit 1) when a picture is not of the page that was
+// asked for: an unknown route, look or element, an empty or a "not found" page, a script that threw.
+// Everything else it finds stands in the page's line; the first line says what was checked at all.
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { Browser } from '@playwright/test'
-import { launchBrowser, withDemoServer } from './screenshots'
+import type { Browser, Page } from '@playwright/test'
+import { inspect, type Inspection } from './look-inspect'
+import { launchBrowser, stillStyle, withDemoServer } from './screenshots'
+
+const root = join(import.meta.dir, '..')
 
 export interface Shot { path: string; width: number; theme: string; look: string }
-export interface Seen extends Shot { file: string; errors: string[]; overflow: number; cut: string[]; failed?: string }
-
-const flag = (name: string, fallback: string): string => process.argv.find(argument => argument.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
-const has = (name: string): boolean => process.argv.includes(`--${name}`)
-
-/** Every combination, in the order the flags name them. */
-export function plan(paths: readonly string[], widths: readonly number[], themes: readonly string[], looks: readonly string[]): Shot[] {
-  return paths.flatMap(path => looks.flatMap(look => themes.flatMap(theme => widths.map(width => ({ path: path.replace(/^\/+/, ''), width, theme, look })))))
+export interface Seen extends Shot, Partial<Omit<Inspection, 'missing'>> {
+  file: string
+  /** Script errors, Vue's warnings and failed requests. */
+  errors: string[]
+  /** Font files that did not load. */
+  fonts: string[]
+  /** A system face that stands in for the one the look asks for. */
+  standIns: string[]
+  /** What about the picture is not as asked for. */
+  notes: string[]
+  failed?: string
 }
 
-export function fileName({ path, width, theme, look }: Shot): string {
-  return `${(path || 'home').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '')}.${look}.${theme}.${width}.png`
+/** Flag, default, what it does; `''` as the default of a switch. */
+const flags = {
+  widths: ['1280', 'screen widths; under 640 a phone with touch'],
+  themes: ['light', 'light, dark'],
+  looks: ['neutral', 'names of ui/presets, or of brands/'],
+  density: ['comfortable', 'or compact'],
+  locale: ['en', 'or de'],
+  base: ['', 'a running server; without it one is started and stopped'],
+  out: [join(root, 'test-results', 'look'), 'folder for the pictures'],
+  full: ['', 'the whole page instead of the screen'],
+  only: ['', 'one element, by CSS'],
+  press: ['', 'press this element first, by CSS (opens a menu, a dialog)'],
+  hover: ['', 'put the pointer on this element, by CSS'],
+  do: ['', 'JavaScript to run in the page first'],
+  wait: ['300', 'milliseconds after the page and its fonts are there'],
+  motion: ['', 'keep animations and transitions'],
+  'missing-ok': ['', 'an empty or "not found" page is what is wanted'],
+  parallel: ['4', 'pages at the same time'],
+  json: ['', 'print JSON'],
+} as const
+type Flag = keyof typeof flags
+const switches: readonly Flag[] = ['full', 'motion', 'missing-ok', 'json']
+
+export type Options = Record<Flag, string>
+
+/** Paths and flags of a command line; a flag it does not know is an error, not a silent default. */
+export function parse(argv: readonly string[]): { paths: string[]; options: Options } {
+  const options = Object.fromEntries(Object.entries(flags).map(([name, [value]]) => [name, value])) as Options
+  const paths: string[] = []
+  for (const argument of argv) {
+    const match = /^--([a-z-]+)(?:=([\s\S]*))?$/.exec(argument)
+    if (!match) { paths.push(argument); continue }
+    const name = match[1] as Flag
+    if (!(name in flags)) throw new Error(`unknown flag --${name}; there are ${Object.keys(flags).map(known => `--${known}`).join(' ')}`)
+    if (match[2] === undefined && !switches.includes(name)) throw new Error(`--${name} needs a value: --${name}=... (${flags[name][1]})`)
+    options[name] = match[2] ?? 'yes'
+  }
+  if (paths.length === 0) throw new Error(`which page? just look ui/Button pages/Dashboard\n${Object.entries(flags).map(([name, [value, what]]) => `  --${name.padEnd(11)} ${what}${value && !value.includes('/') ? ` (${value})` : ''}`).join('\n')}`)
+  return { paths, options }
 }
 
-async function take(browser: Browser, base: string, shot: Shot, out: string): Promise<Seen> {
+/** The names `--looks` may take. */
+export function knownLooks(): string[] {
+  const presets = readdirSync(join(root, 'ui', 'presets')).filter(file => file.endsWith('.css')).map(file => file.slice(0, -4))
+  const brands = existsSync(join(root, 'brands')) ? readdirSync(join(root, 'brands')).filter(name => existsSync(join(root, 'brands', name, 'preset.css'))) : []
+  return [...presets, ...brands].sort()
+}
+
+/** Every combination, in the order the flags name them. A page whose address names its look (`app/ledger/`) is taken in that look only. */
+export function plan(paths: readonly string[], widths: readonly number[], themes: readonly string[], looks: readonly string[], known: readonly string[] = []): Shot[] {
+  return paths.flatMap(raw => {
+    const path = raw.replace(/^\/+/, '')
+    const own = known.find(look => look === /^app\/([^/?#]+)/.exec(path)?.[1])
+    return (own ? [own] : looks).flatMap(look => themes.flatMap(theme => widths.map(width => ({ path, width, theme, look }))))
+  })
+}
+
+export function fileName({ path, width, theme, look }: Shot, { density = '', locale = '' }: Partial<Options> = {}): string {
+  const more = [density === 'compact' ? density : '', locale === 'en' ? '' : locale].filter(Boolean)
+  return `${[(path || 'home').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, ''), look, theme, ...more, width].join('.')}.png`
+}
+
+/** The address of a shot: look, theme and density stand in it too, for pages that read them there. */
+export function address(base: string, { path, look, theme }: Shot, density: string): string {
+  const url = new URL(path, `${base}/`)
+  for (const [key, value, usual] of [['look', look, 'neutral'], ['theme', theme, 'light'], ['density', density, 'comfortable']] as const) {
+    if (value !== usual && !url.searchParams.has(key)) url.searchParams.set(key, value)
+  }
+  return url.href
+}
+
+const checked = 'script errors, sideways scroll, content cut by a parent or outside the screen, text cut with an ellipsis, text under 12 px, fonts'
+
+/** One line for a page: what was found, or that nothing was, among the things that were checked. */
+export function report({ file, failed, errors = [], overflow = 0, wide = [], cut = [], ellipsis = [], small = [], fonts, frames = 0, notes }: Seen): string {
+  if (failed) return `${file}  FAILED ${failed}`
+  const found = [
+    errors.length > 0 && `${errors.length} errors: ${[...new Set(errors)].slice(0, 2).join(' | ')}`,
+    overflow > 0 && `scrolls sideways by ${overflow} px: ${wide.join(', ')}`,
+    ...cut.slice(0, 4).map(({ by, side, px, count, what }) => `${by === 'the screen' ? `${count} outside the screen, ${side}` : `${count} cut by ${by}, ${side}`}, up to ${px} px: ${what.join(', ')}`),
+    cut.length > 4 && `${cut.length - 4} more places that cut`,
+    ellipsis.length > 0 && `text cut: ${ellipsis.join(' | ')}`,
+    small.length > 0 && `under 12 px: ${small.join(', ')}`,
+    ...fonts,
+  ].filter(text => typeof text === 'string')
+  return [file, found.length > 0 ? found.join('; ') : 'nothing found', ...(frames > 0 ? [`${frames} frame${frames > 1 ? 's' : ''} not looked into`] : []), ...notes].join('  ')
+}
+
+/** One line per look whose own face this browser does not have. */
+export function standIns(all: readonly Seen[]): string[] {
+  const looks = new Map<string, Set<string>>()
+  for (const seen of all) for (const face of seen.standIns) looks.set(seen.look, (looks.get(seen.look) ?? new Set()).add(face))
+  return [...looks].map(([look, faces]) => `${look}: do not judge its type here, the browser draws ${[...faces].join(', ')}`)
+}
+
+/** Wait until the page has loaded what it wants: scripts, live data, fonts. A page that never rests is taken as it is. */
+async function settle(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+}
+
+/** Font files that failed, and the face the text is really drawn in where it is not the one the look names. */
+async function faces(page: Page): Promise<Pick<Seen, 'fonts' | 'standIns'>> {
+  const fonts = await page.evaluate(() => [...document.fonts].filter(font => font.status === 'error').map(font => `font did not load: ${font.family} ${font.weight}`))
+  const cdp = await page.context().newCDPSession(page)
+  try {
+    await cdp.send('DOM.enable')
+    await cdp.send('CSS.enable')
+    const { root: { nodeId } } = await cdp.send('DOM.getDocument', { depth: 0 })
+    const standIns: string[] = []
+    for (const selector of ['h1', 'main']) {
+      const node = await cdp.send('DOM.querySelector', { nodeId, selector })
+      if (!node.nodeId) continue
+      const { fonts: used } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })
+      const drawn = used.sort((a, b) => b.glyphCount - a.glyphCount)[0]
+      const asked = await page.evaluate(css => getComputedStyle(document.querySelector(css)!).fontFamily.split(',')[0]!.replace(/["']/g, '').trim(), selector)
+      if (drawn && !drawn.isCustomFont && drawn.familyName.toLowerCase() !== asked.toLowerCase()) standIns.push(`${drawn.familyName} for ${asked} (${selector})`)
+    }
+    return { fonts, standIns }
+  } finally {
+    await cdp.detach().catch(() => {})
+  }
+}
+
+/** Open popovers and dialogs that are not part of the page's flow, the modal ones apart. */
+const overlays = (page: Page): Promise<{ open: number; modal: boolean }> => page.evaluate(() => {
+  const open = [...document.querySelectorAll('[popover], dialog[open]')].filter(element => element.matches(':popover-open, dialog:modal'))
+  return { open: open.length, modal: open.some(element => element.matches('dialog:modal')) }
+})
+
+async function picture(page: Page, options: Options, path: string): Promise<string[]> {
+  const before = await overlays(page)
+  const notes: string[] = []
+  const only = options.only ? page.locator(options.only).first() : undefined
+  if (only && await page.locator(options.only).count() === 0) throw new Error(`no element matches --only=${options.only}`)
+  if (only && !await only.isVisible()) throw new Error(`the element --only=${options.only} is there, but not visible`)
+  const behind = before.modal && (options.full !== '' || (only !== undefined && !await only.evaluate(element => element.closest('dialog:modal') !== null)))
+  if (behind) {
+    // A modal belongs to the screen: a longer picture would show it somewhere in the middle of the page.
+    notes.push('(the screen only: a modal is open)')
+    await page.screenshot({ path })
+  } else if (only) {
+    await only.screenshot({ path })
+  } else if (options.full && before.open > 0) {
+    // On a screen as high as the page every anchored panel lies beside its trigger.
+    const { width } = page.viewportSize()!
+    await page.setViewportSize({ width, height: Math.min(12000, await page.evaluate(() => document.documentElement.scrollHeight)) })
+    await page.waitForTimeout(300)
+    await page.screenshot({ path })
+  } else {
+    await page.screenshot({ path, fullPage: options.full !== '' })
+  }
+  if ((await overlays(page)).open < before.open) notes.push('(an open overlay closed while the picture was taken)')
+  return notes
+}
+
+async function take(browser: Browser, base: string, shot: Shot, options: Options): Promise<Seen> {
   const touch = shot.width < 640
-  const context = await browser.newContext({ viewport: { width: shot.width, height: touch ? 844 : 900 }, hasTouch: touch, isMobile: touch, colorScheme: shot.theme === 'dark' ? 'dark' : 'light', reducedMotion: has('motion') ? 'no-preference' : 'reduce' })
-  await context.addInitScript(([look, theme]) => {
-    localStorage.setItem('demo.preset', look!)
-    localStorage.setItem('demo.theme', theme!)
-  }, [shot.look, shot.theme])
+  const file = join(resolve(options.out), fileName(shot, options))
+  const seen: Seen = { ...shot, file, errors: [], fonts: [], standIns: [], notes: [] }
+  // What stands there from an earlier run must not pass for the result of a failed one.
+  rmSync(file, { force: true })
+  const context = await browser.newContext({ viewport: { width: shot.width, height: touch ? 844 : 900 }, hasTouch: touch, isMobile: touch, colorScheme: shot.theme === 'dark' ? 'dark' : 'light', reducedMotion: options.motion ? 'no-preference' : 'reduce' })
+  await context.addInitScript(entries => { for (const [key, value] of entries) localStorage.setItem(`demo.${key}`, value) }, Object.entries({ preset: shot.look, theme: shot.theme, density: options.density, locale: options.locale }))
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
-  const seen: Seen = { ...shot, file: join(out, fileName(shot)), errors: [], overflow: 0, cut: [] }
   page.on('pageerror', error => seen.errors.push(error.message.slice(0, 200)))
-  page.on('console', message => { if (message.type() === 'error') seen.errors.push(message.text().slice(0, 200)) })
+  page.on('console', message => { if (message.type() === 'error' || /^\[(Vue|intlify)/.test(message.text())) seen.errors.push(message.text().split('\n')[0]!.slice(0, 200)) })
   try {
-    await page.goto(`${base}/${shot.path}`, { waitUntil: 'load' })
-    await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    await page.waitForTimeout(Number(flag('wait', '700')))
-    const script = flag('do', '')
-    if (script) {
-      await page.evaluate(script)
-      await page.waitForTimeout(500)
+    const response = await page.goto(address(base, shot, options.density), { waitUntil: 'load', timeout: 20000 })
+    await settle(page)
+    if (response && response.status() >= 400) throw new Error(`the server answers ${response.status()}`)
+    // geometricPrecision: the Linux browser rounds every glyph to a whole pixel without it, which spoils letter and word spacing.
+    await page.addStyleTag({ content: `html { text-rendering: geometricPrecision; } ${options.motion ? '' : stillStyle}` })
+    await page.waitForTimeout(Number(options.wait))
+    const wanted = new URL(shot.path, `${base}/`).pathname.replace(/\/$/, '')
+    const got = new URL(page.url()).pathname.replace(/\/$/, '')
+    if (decodeURI(got) !== decodeURI(wanted)) throw new Error(`no such page: it went on to ${got || '/'}`)
+    const { missing } = await page.evaluate(inspect)
+    if (missing && !options['missing-ok']) throw new Error(`no such page: ${missing}`)
+    for (const action of ['do', 'press', 'hover'] as const) {
+      if (!options[action]) continue
+      const target = page.locator(options[action]).first()
+      if (action !== 'do' && await target.count() === 0) throw new Error(`no element matches --${action}=${options[action]}`)
+      try {
+        await (action === 'do' ? page.evaluate(options.do) : action === 'press' ? target.click({ timeout: 4000 }) : target.hover({ timeout: 4000 }))
+      } catch (error) {
+        const reason = /Timeout/.test(String(error)) ? 'the element is hidden, or something lies over it' : String(error).split('\n')[0]!.replace(/^Error: /, '')
+        throw new Error(`--${action}: ${reason}`)
+      }
+      await page.waitForTimeout(600)
     }
-    seen.overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    seen.cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('body *')]
-      .filter(element => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).textOverflow === 'ellipsis' && element.clientWidth > 0 && !element.closest('[title]'))
-      .map(element => element.textContent!.trim().slice(0, 50)).slice(0, 8))
-    const only = flag('only', '')
-    if (only) await page.locator(only).first().screenshot({ path: seen.file })
-    else await page.screenshot({ path: seen.file, fullPage: has('full') })
+    Object.assign(seen, await page.evaluate(inspect))
+    Object.assign(seen, await faces(page))
+    seen.notes = await picture(page, options, file)
   } catch (error) {
-    seen.failed = String(error).split('\n')[0]!.slice(0, 200)
+    seen.failed = String(error).replace(/^Error: /, '').split('\n')[0]!.slice(0, 200)
   }
   await context.close().catch(() => {})
   return seen
 }
 
-async function run(base: string): Promise<boolean> {
-  const paths = process.argv.slice(2).filter(argument => !argument.startsWith('--'))
-  const list = (name: string, fallback: string): string[] => flag(name, fallback).split(',').filter(Boolean)
-  const queue = plan(paths, list('widths', '1280').map(Number), list('themes', 'light'), list('looks', 'neutral'))
-  const out = resolve(flag('out', join(import.meta.dir, '..', 'test-results', 'look')))
-  mkdirSync(out, { recursive: true })
+async function run(base: string, paths: readonly string[], options: Options): Promise<boolean> {
+  const list = (value: string): string[] => value.split(',').map(item => item.trim()).filter(Boolean)
+  const known = knownLooks()
+  const unknown = list(options.looks).filter(look => !known.includes(look))
+  if (unknown.length > 0) throw new Error(`no look named ${unknown.join(', ')}; there are ${known.join(', ')}`)
+  const queue = plan(paths, list(options.widths).map(Number), list(options.themes), list(options.looks), known)
+  mkdirSync(resolve(options.out), { recursive: true })
   const browser = await launchBrowser()
   const all: Seen[] = []
-  await Promise.all(Array.from({ length: Number(flag('parallel', '4')) }, async () => {
-    for (let shot = queue.shift(); shot; shot = queue.shift()) all.push(await take(browser, base, shot, out))
+  await Promise.all(Array.from({ length: Number(options.parallel) }, async () => {
+    for (let shot = queue.shift(); shot; shot = queue.shift()) all.push(await take(browser, base, shot, options))
   }))
   await browser.close()
   all.sort((a, b) => a.file.localeCompare(b.file))
-  if (has('json')) console.log(JSON.stringify(all, null, 1))
-  else for (const { file, errors, overflow, cut, failed } of all) console.log([file, failed ? `FAILED ${failed}` : 'ok', overflow > 0 ? `${overflow} px wider than the screen` : '', errors.length ? `${errors.length} errors: ${[...new Set(errors)].slice(0, 2).join(' | ')}` : '', cut.length ? `cut: ${cut.join(' | ')}` : ''].filter(Boolean).join('  '))
+  if (options.json) console.log(JSON.stringify(all, null, 1))
+  else console.log([`checked: ${checked}`, ...all.map(report), ...standIns(all)].join('\n'))
   return all.every(({ failed }) => !failed)
 }
 
 if (import.meta.main) {
-  const base = flag('base', '')
-  const ok = base ? await run(base.replace(/\/$/, '')) : await withDemoServer(run)
-  process.exit(ok ? 0 : 1)
+  try {
+    const { paths, options } = parse(process.argv.slice(2))
+    const go = (base: string): Promise<boolean> => run(base, paths, options)
+    process.exit(await (options.base ? go(options.base.replace(/\/$/, '')) : withDemoServer(go)) ? 0 : 1)
+  } catch (error) {
+    console.error((error as Error).message)
+    process.exit(2)
+  }
 }

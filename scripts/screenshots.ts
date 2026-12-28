@@ -67,6 +67,13 @@ export async function launchBrowser(): Promise<Browser> {
   return chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch())
 }
 
+/**
+ * For every picture without motion. No loading delay, so skeletons and spinners are in it (D86).
+ * Their appear animations stop too: the capture restarts them in cells hidden on phones and would
+ * catch those placeholders still hidden.
+ */
+export const stillStyle = ':root { --ui-loading-delay: 0ms; } .ui-skeleton, .ui-skeleton__line, .ui-table__loading, .ui-table__loading td { animation: none !important; }'
+
 async function render(cards: Card[]): Promise<void> {
   mkdirSync(out, { recursive: true })
   await withDemoServer(async base => {
@@ -78,10 +85,7 @@ async function render(cards: Card[]): Promise<void> {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
         await page.goto(`${base}${route(card)}`, { waitUntil: 'networkidle' })
         await page.locator('article.demo').waitFor()
-        // No loading delay, so skeletons and spinners are in the picture (D86). Their appear
-        // animations stop too: the element capture restarts them in cells hidden on phones and
-        // would catch those placeholders still hidden.
-        await page.addStyleTag({ content: 'header.top { position: static !important; } :root { --ui-loading-delay: 0ms; } .ui-skeleton, .ui-skeleton__line, .ui-table__loading, .ui-table__loading td { animation: none !important; }' })
+        await page.addStyleTag({ content: `header.top { position: static !important; } ${stillStyle}` })
         await page.locator('article.demo').screenshot({ path: join(out, `${card.name}.${scheme}.png`) })
         console.log(`${card.name}.${scheme}.png`)
       }

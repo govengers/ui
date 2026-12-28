@@ -1,12 +1,43 @@
 import { expect, test } from 'bun:test'
-import { fileName, plan } from './look'
+import { address, fileName, knownLooks, parse, plan, report, standIns, type Seen } from './look'
+
+const seen = (more: Partial<Seen> = {}): Seen => ({ path: 'ui/Button', width: 1280, theme: 'light', look: 'neutral', file: 'ui-Button.png', errors: [], fonts: [], standIns: [], notes: [], ...more })
 
 test('plan makes every combination, fileName one safe name each', () => {
   const shots = plan(['/ui/Button', 'app/ledger/'], [1280, 390], ['light', 'dark'], ['neutral'])
   expect(shots).toHaveLength(8)
-  const names = shots.map(fileName)
+  const names = shots.map(shot => fileName(shot))
   expect(new Set(names).size).toBe(8)
   expect(names[0]).toBe('ui-Button.neutral.light.1280.png')
   expect(names.every(name => /^[\w.-]+$/.test(name))).toBe(true)
   expect(fileName({ path: '', width: 390, theme: 'dark', look: 'soft' })).toBe('home.soft.dark.390.png')
+  expect(fileName(shots[0]!, { density: 'compact', locale: 'de' })).toBe('ui-Button.neutral.light.compact.de.1280.png')
+})
+
+test('an address that names its look is taken once, in that look', () => {
+  const shots = plan(['app/ledger/orders', 'app/starter/', 'ui/Button'], [1280], ['light'], ['neutral', 'soft'], ['ledger', 'neutral', 'soft'])
+  expect(shots.map(({ path, look }) => `${path} ${look}`)).toEqual(['app/ledger/orders ledger', 'app/starter/ neutral', 'app/starter/ soft', 'ui/Button neutral', 'ui/Button soft'])
+})
+
+test('the address carries what differs from the usual and keeps what the path says', () => {
+  const shot = { path: 'app/starter/orders?page=2&theme=light', width: 1280, theme: 'dark', look: 'ledger' }
+  expect(address('http://x', shot, 'comfortable')).toBe('http://x/app/starter/orders?page=2&theme=light&look=ledger')
+  expect(address('http://x', { ...shot, path: 'ui/Button', look: 'neutral', theme: 'light' }, 'compact')).toBe('http://x/ui/Button?density=compact')
+})
+
+test('a wrong flag, a flag without its value and no page are errors', () => {
+  expect(parse(['ui/Button', '--full', '--widths=390']).options).toMatchObject({ full: 'yes', widths: '390', themes: 'light' })
+  expect(() => parse(['ui/Button', '--width=390'])).toThrow('unknown flag --width')
+  expect(() => parse(['ui/Button', '--only'])).toThrow('--only needs a value')
+  expect(() => parse([])).toThrow('which page?')
+  expect(knownLooks()).toContain('neutral')
+})
+
+test('the line says what was found, what was not looked into, and never "ok"', () => {
+  expect(report(seen())).toBe('ui-Button.png  nothing found')
+  expect(report(seen({ frames: 8, notes: ['(the screen only: a modal is open)'] }))).toBe('ui-Button.png  nothing found  8 frames not looked into  (the screen only: a modal is open)')
+  expect(report(seen({ failed: 'no such page: nothing to see in main' }))).toBe('ui-Button.png  FAILED no such page: nothing to see in main')
+  const line = report(seen({ errors: ['x is undefined', 'x is undefined'], cut: [{ by: 'main.main', side: 'right', px: 281, count: 2, what: ['"Soft"'] }, { by: 'the screen', side: 'bottom', px: 60, count: 1, what: ['"Save"'] }], small: ['"net"'] }))
+  expect(line).toBe('ui-Button.png  2 errors: x is undefined; 2 cut by main.main, right, up to 281 px: "Soft"; 1 outside the screen, bottom, up to 60 px: "Save"; under 12 px: "net"')
+  expect(standIns([seen({ standIns: ['Liberation Serif for Iowan Old Style (h1)'], look: 'ledger' }), seen({ standIns: ['Liberation Serif for Iowan Old Style (h1)'], look: 'ledger' }), seen()])).toEqual(['ledger: do not judge its type here, the browser draws Liberation Serif for Iowan Old Style (h1)'])
 })
