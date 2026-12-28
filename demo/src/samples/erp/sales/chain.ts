@@ -12,12 +12,16 @@ const states = { done: 'done', running: 'running', paused: 'waiting', next: 'pla
 
 export interface ChainText { t: Translate; words: Words }
 
-/** A part that is not all here: every delivery of it is a mark on its day, tied to the step that needs it. */
+/** A part that is not all here: every delivery of it is a mark on its day, tied to the step that needs it. `late`: this
+    part makes the order late, and of its deliveries it is the last one, or what nobody has ordered yet. */
 function partRow(part: ShownMissing, parent: string, late: boolean, { t, words }: ChainText): LaneRow {
-  const marks = part.comes.map((each): LaneItem => ({
-    id: `${parent} ${part.item} ${each.id} ${each.day}`, at: dayIn(each.day), early: true, label: `${each.id}, ${words.quantity(each.quantity, part.unit)}`, text: late ? each.id : `${words.quantity(each.quantity, part.unit)}, ${each.id}`,
-    note: each.supplier ?? undefined, ...(late ? { problem: each.was === null ? t('erp.why.tooLate') : words.say('erp.why.was', { was: each.was }) } : {}),
-  }))
+  const marks = part.comes.map((each): LaneItem => {
+    const decides = late && part.open === 0 && each.day === part.day
+    return {
+      id: `${parent} ${part.item} ${each.id} ${each.day}`, at: dayIn(each.day), early: true, label: `${each.id}, ${words.quantity(each.quantity, part.unit)}`, text: decides ? each.id : `${words.quantity(each.quantity, part.unit)}, ${each.id}`,
+      note: each.supplier ?? undefined, ...(decides ? { problem: each.was === null ? t('erp.why.tooLate') : words.say('erp.why.was', { was: each.was }) } : {}),
+    }
+  })
   if (part.open > 0) marks.push({ id: `${parent} ${part.item} open`, at: dayIn(part.day), early: true, label: `${part.name}, ${words.quantity(part.open, part.unit)}`, text: late || part.comes.some((each) => each.day === part.day) ? '' : t('erp.why.notOrdered'), ...(late ? { problem: t('erp.why.notOrdered') } : {}) })
   return { id: `${parent} ${part.item}`, parent, label: part.name, note: words.say('erp.why.short', { missing: String(part.missing), needed: String(part.needed) }), bars: marks }
 }

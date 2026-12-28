@@ -2,8 +2,8 @@
 export const sales = {
   en: {
     why: {
-      label: 'What {id} waits for', lines: 'Items', facts: 'Delivery',
-      missing: '{name}: {missing} of {needed} missing until {day}.', missingOpen: '{name}: {missing} of {needed} missing and on no order. Ordered today, they are here on {day}.', was: 'was {was}', tooLate: 'too late',
+      label: 'What {id} waits for', lines: 'Items', facts: 'Delivery', phone: 'Phone',
+      missing: '{name}: {missing} of {needed} missing until {day}.', missingOpen: '{name}: {open} of {needed} are on no order yet. Ordered today, they are here on {day}.', was: 'was {was}', tooLate: 'too late',
       moved: '{supplier} moved {id} from {was}.', atDock: '{id} stands at dock {dock} and is not booked in.',
       help: 'See what helps',
       work: 'Work and parts', truck: 'Truck', promised: 'Promised', ships: 'Ships',
@@ -33,8 +33,8 @@ export const sales = {
   },
   de: {
     why: {
-      label: 'Worauf {id} wartet', lines: 'Artikel', facts: 'Lieferung',
-      missing: '{name}: {missing} von {needed} fehlen bis {day}.', missingOpen: '{name}: {missing} von {needed} fehlen und sind nicht bestellt. Heute bestellt, sind sie am {day} da.', was: 'war {was}', tooLate: 'zu spät',
+      label: 'Worauf {id} wartet', lines: 'Artikel', facts: 'Lieferung', phone: 'Telefon',
+      missing: '{name}: {missing} von {needed} fehlen bis {day}.', missingOpen: '{name}: {open} von {needed} sind noch nicht bestellt. Heute bestellt, sind sie am {day} da.', was: 'war {was}', tooLate: 'zu spät',
       moved: '{supplier} hat {id} vom {was} verschoben.', atDock: '{id} steht an Tor {dock} und ist nicht eingebucht.',
       help: 'Was hilft',
       work: 'Arbeit und Teile', truck: 'Lkw', promised: 'Zugesagt', ships: 'Versand',

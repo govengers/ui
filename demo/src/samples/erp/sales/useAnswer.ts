@@ -26,7 +26,7 @@ export function useAnswer(order: MaybeRefOrGetter<SalesRow>, lines: MaybeRefOrGe
     const found = decisive(toValue(lines) ?? [])
     if (found === undefined) return []
     const { part } = found
-    const facts = { missing: String(part.missing), needed: String(part.needed), name: part.name, day: part.day }
+    const facts = { missing: String(part.missing), open: String(part.open), needed: String(part.needed), name: part.name, day: part.day }
     const late = [...part.comes].sort((left, right) => right.day.localeCompare(left.day))[0]
     if (part.open > 0 || late === undefined) return [words.value.say('erp.why.missingOpen', facts)]
     return [

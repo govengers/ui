@@ -13,6 +13,7 @@ import RecordNav from '../../../../../ui/blocks/RecordNav/RecordNav.vue'
 import { backTo } from '../../../../../ui/way'
 import { salesMarks } from '../marks'
 import RecordHistory from '../RecordHistory.vue'
+import RecordText from '../RecordText.vue'
 import { live } from '../world'
 import type { SalesRow } from '../world/rows'
 import { decisive } from './chain'
@@ -61,7 +62,7 @@ const actions = computed(() => menu.value(props.order))
           <template #header>
             <div class="answer" :data-tone="answer.tone">
               <h2 class="ui-display">{{ answer.lead }}</h2>
-              <p>{{ [answer.agreed, ...answer.cause].filter(Boolean).join(' ') }}</p>
+              <p><RecordText :text="[answer.agreed, ...answer.cause].filter(Boolean).join(' ')" /></p>
               <Button v-if="part" size="sm" :to="{ name: 'shortages', query: { part: part.item } }">{{ t('erp.why.help') }}</Button>
             </div>
           </template>

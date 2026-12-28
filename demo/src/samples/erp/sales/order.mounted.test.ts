@@ -28,6 +28,9 @@ describe('an order that runs', () => {
     const { root } = await open('/sales/SO-4121')
     expect(read(root.querySelector('.answer h2'))).toBe('Ships on 28 Jan, 7 days late.')
     const chain = read(root.querySelector('.ui-lanes'))
+    // The number in the sentence stands whole, as everywhere.
+    expect(texts(root, '.answer .record')).toEqual(['PO-3307'])
+    expect(root.querySelector('a[href^="tel:"]')?.getAttribute('href')).toBe('tel:+491713920064')
     for (const step of ['8 Lift bench 1500 × 750', 'Saw and laser', 'Lifting column, 650 mm', 'Assembly', 'Truck']) expect(chain).toContain(step)
     expect(texts(root, '.ui-table tbody tr, table tbody tr').some((row) => row.includes('Drawer unit, 4 drawers'))).toBe(true)
   })

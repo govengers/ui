@@ -7,6 +7,7 @@ import { useLive } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import RecordHistory from '../RecordHistory.vue'
 import RecordLink from '../RecordLink.vue'
+import RecordText from '../RecordText.vue'
 import { useWords } from '../words'
 import { live } from '../world'
 import type { SalesRow } from '../world/rows'
@@ -24,7 +25,7 @@ const part = computed(() => decisive(chain.data.value ?? [])?.part)
 
 <template>
   <div class="look">
-    <p class="answer" :data-tone="answer.tone"><strong>{{ answer.lead }}</strong> {{ [answer.agreed, ...answer.cause].filter(Boolean).join(' ') }}</p>
+    <p class="answer" :data-tone="answer.tone"><strong>{{ answer.lead }}</strong> <RecordText :text="[answer.agreed, ...answer.cause].filter(Boolean).join(' ')" /></p>
     <Button v-if="part" class="help" size="sm" :to="{ name: 'shortages', query: { part: part.item } }">{{ t('erp.why.help') }}</Button>
 
     <ul class="lines">

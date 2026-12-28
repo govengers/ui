@@ -131,7 +131,7 @@ useShortcuts(() => t('erp.order.title'), () => [
           <template #cell-promised="{ row }"><span v-if="row.promised" :class="{ same: row.ships && row.daysLate === 0 && row.state !== 'ready' }"><span class="named">{{ t('erp.order.promised') }}</span> {{ words.day(row.promised) }}</span></template>
           <template #cell-wanted="{ row }"><template v-if="row.wanted"><span class="named">{{ t('erp.order.wanted') }}</span> {{ words.day(row.wanted) }}</template></template>
           <template #cell-earliest="{ row }"><template v-if="row.earliest">{{ words.day(row.earliest) }} <span v-if="row.daysAfter > 0" class="after">{{ words.say('erp.why.after', {}, row.daysAfter) }}</span></template></template>
-          <template #cell-ships="{ row }"><ShipDate class="ship" :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template>
+          <template #cell-ships="{ row }"><span v-if="row.ships && row.daysLate === 0 && row.state !== 'ready'" class="keeps"><span class="named">{{ words.day(row.ships) }}</span> {{ t('erp.asPromised') }}</span><ShipDate v-else class="ship" :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template>
           <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
           <template #bulk="{ selected: ids }"><Button size="sm" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
           <template #empty>
@@ -153,7 +153,9 @@ useShortcuts(() => t('erp.order.title'), () => [
 
 <style scoped>
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); font-weight: var(--ui-weight-medium); }
-/* In two lines the number stands beside its customer, a date says what it is, and one that holds is not said twice. */
+/* A promise that holds is one quiet word beside its date, so that the late ones are what one sees. In two lines the
+   number stands beside its customer, a date says what it is, and one that holds is not said twice. */
+.keeps { color: var(--ui-muted); }
 .short, .named { display: none; white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 @container (max-width: 34rem) { .short, .named { display: inline; } :global(td:has(> .same)) { display: none; } }
 /* Beside an open order the contents give way, so that every line stays one. */
