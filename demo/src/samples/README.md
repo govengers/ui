@@ -13,7 +13,7 @@ phone and tablet layouts answer to the width chosen in the bar. `starter/` is th
 
 | Field | What |
 |---|---|
-| `routes` | the views. `meta.title` is the message key of the document title; without it the first `h1` is the title, which is right for a record. `meta.bare` leaves out the shell. Make a record the child of its list, then the area stays marked in the navigation |
+| `routes` | the views. `meta.title` is the message key of the document title; without it the first `h1` is the title, which is right for a record. `meta.bare` leaves out the shell. Make a record the child of its list, then the area stays marked in the navigation. A view has one root element: it fades in as a whole, and takes the focus when what was pressed is gone |
 | `navigation` | the areas as `{ name, label, icon }`, `name` being the route's |
 | `messages` | `en` and `de`, below one key of its own (`starter.*`) |
 | `company` | what stands behind the page in the document title |
