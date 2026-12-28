@@ -29,7 +29,7 @@ describe('deciding', () => {
     expect((await archive.send('sendBackDocument', 'DOC-1187', { reason: ' ' })).refused).toMatchObject({ reason: 'must not be empty' })
     await archive.send('sendBackDocument', 'DOC-1187', { reason: 'Offer A-26-341 says 19 h.' })
     expect(archive.document('DOC-1187')).toMatchObject({ state: 'sentBack', waitingFor: 'Jonas Behrends' })
-    expect(archive.read('document', { id: 'DOC-1187' }).history[0]).toMatchObject({ what: 'sentBack', to: 'Offer A-26-341 says 19 h.' })
+    expect(archive.read('document', { id: 'DOC-1187' }).history[0]).toMatchObject({ what: 'sentBack', said: 'Offer A-26-341 says 19 h.' })
   })
   test('handing over takes it from the desk; nobody decides what is not theirs, or twice', async () => {
     const archive = openArchive()
@@ -102,7 +102,24 @@ describe('versions', () => {
     const power = byTitle(archive, 'Power failure')
     expect(await archive.send('restoreVersion', power, { number: 1 })).toMatchObject({ number: 3 })
     expect(archive.document(power).version).toBe(3)
-    expect(archive.read('document', { id: power }).versions.map(({ number }) => number)).toEqual([3, 2, 1])
+    const { versions, history } = archive.read('document', { id: power })
+    expect(versions.map(({ number, copyOf }) => [number, copyOf])).toEqual([[3, 1], [2, undefined], [1, undefined]])
+    expect(history[0]).toMatchObject({ what: 'version', version: 3, copyOf: 1 })
+  })
+  test('a corrected value stands in the history with the old one, and the archive reckons with the new one', async () => {
+    const archive = openArchive()
+    const contract = archive.engine.store.tables.documents.find(({ partner, folder }) => partner === 'ruhnau' && folder === 'contracts-customers')!
+    const { id, endsOn } = contract
+    await archive.send('updateDocument', id, { owner: 'marta', fields: { term: '2024-06-30' } })
+    expect(archive.document(id)).toMatchObject({ ownerName: 'Marta Wieczorek', endsOn: '2024-06-30', keepUntil: '2030-12-31' })
+    expect(archive.read('document', { id }).history.slice(0, 2).map(({ what, field, from, to }) => [what, field, from, to])).toEqual([['changed', 'owner', 'ines', 'marta'], ['changed', 'term', endsOn!, '2024-06-30']])
+  })
+  test('each version knows what it changed, each note its clause and its number', () => {
+    const { versions, notes, history, task } = openArchive().read('document', { id: 'DOC-0412' })
+    expect(versions.map(({ number, pages, changes }) => [number, pages, changes?.list.length])).toEqual([[4, 3, 5], [3, 3, 1], [2, 3, 2], [1, 3, undefined]])
+    expect(notes.map(({ number, version, byName }) => [number, version, byName])).toEqual([[1, 3, 'Marta Wieczorek'], [2, 4, 'Henrik Aldag']])
+    expect(history.filter(({ what }) => what === 'noted').map(({ note, version }) => [note?.place, note?.open, version])).toEqual([['4 Notice', true, 4], ['7 Roof', false, 3]])
+    expect(task?.route?.askedByName).toBe('Marta Wieczorek')
   })
 })
 
@@ -162,7 +179,7 @@ test('taking back a whole morning, in the opposite order, leads to the rows of t
     ['sendBackDocument', 'DOC-1187', { reason: 'Offer A-26-341 says 19 h.' }], ['approveDocument', 'DOC-0412', {}], ['handOverStep', 'DOC-0988', { to: 'marta', reason: 'Away' }], ['approveDocument', 'DOC-1186', {}],
     ['fileDocument', 'DOC-1192', filing], ['fileDocument', 'DOC-1189', { type: 'invoice', folder: 'invoices-2026', partner: 'cityworks', date: '2026-12-31', amount: 4_185_631 }], ['trashDocuments', undefined, { documents: ['DOC-1193'] }],
     ['moveDocuments', undefined, { documents: offers, folder: 'contracts-suppliers' }], ['tagDocuments', undefined, { documents: offers, add: ['Audit 2026'], remove: ['Refrigeration'] }], ['createFolder', undefined, { name: 'Tenders', parent: 'contracts' }], ['renameFolder', 'offers', { name: 'Offers received' }],
-    ['updateDocument', power, { tags: ['Energy'], paperCopy: 'binder 3' }], ['restoreVersion', power, { number: 1 }], ['askForApproval', power, { people: ['leyla', 'marta'], due: '2027-01-20', message: 'As before' }], ['withdrawApproval', power], ['addNote', 'DOC-0412', { version: 4, page: 1, block: '2.1', text: 'Four per cent' }], ['resolveNote', 'note-1'],
+    ['updateDocument', power, { tags: ['Energy'], paperCopy: 'binder 3' }], ['restoreVersion', power, { number: 1 }], ['askForApproval', power, { people: ['leyla', 'marta'], due: '2027-01-20', message: 'As before' }], ['withdrawApproval', power], ['addNote', 'DOC-0412', { version: 4, page: 1, block: '2.1', x: 0.9, y: 0.5, text: 'Four per cent' }], ['resolveNote', 'note-1'],
     ['placeHold', undefined, { documents: offers, reason: 'Tender 2027' }], ['releaseHold', undefined, { documents: [letter], reason: 'Claim closed' }], ['extendRetention', undefined, { documents: [letter], until: '2029-12-31', reason: 'Lawsuit' }], ['restoreDocuments', undefined, { documents: ['DOC-1193'] }],
     ['createShareLink', undefined, { documents: offers, forWhom: 'Notary', ends: '2027-02-11' }], ['extendShareLink', 'logs-ostertor', { ends: '2027-02-01' }], ['revokeShareLink', 'logs-ostertor'], ['shareCurrentVersion', 'lease-v3'], ['openShare', 'accounts-2025', { password: 'Fischmarkt-22' }], ['saveSearch', undefined, { name: 'Compressor 2', query: '"compressor 2"' }], ['updateSearch', 'letters-tessmer', { notify: true }], ['deleteSearch', 'inspections-due'],
     ['remindApprover', 'DOC-0988'], ['askForAccess', 'management'], ['markNotificationRead', 'notification-1'], ['markAllNotificationsRead', undefined], ['markNotificationUnread', 'notification-3'],

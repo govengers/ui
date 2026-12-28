@@ -97,6 +97,8 @@ export interface Version {
   /** Bytes. */
   size: number
   note: string
+  /** It is an older one once more. */
+  copyOf?: number
   /** What stands on it: a key of papers/, or the sheets themselves for a document the application made. */
   paper: string | null
   /** A file somebody dropped in: it is shown as it is. */
@@ -139,6 +141,9 @@ export interface Note {
   page: number
   /** The block it points at. */
   block: string
+  /** Where its pin stands, in shares of the page from its left upper corner. */
+  x: number
+  y: number
   by: Id
   at: Moment
   text: string
@@ -192,10 +197,13 @@ export interface Activity {
   by: Id
   at: Moment
   what: ActivityKind
+  /** What was changed: a field, or one of the document's own values. The old and the new one are as they are stored. */
+  field?: ChangedValue
   from?: string
   to?: string
 }
-export type ActivityKind = 'filed' | 'moved' | 'tagged' | 'changed' | 'trashed' | 'restored' | 'held' | 'released' | 'keptLonger' | 'versionRestored' | 'withdrew' | 'reminded' | 'asked'
+export type ChangedValue = FieldKey | 'title' | 'type' | 'partner' | 'date' | 'owner' | 'paperCopy'
+export type ActivityKind = 'filed' | 'moved' | 'tagged' | 'changed' | 'trashed' | 'restored' | 'held' | 'released' | 'keptLonger' | 'withdrew' | 'reminded'
 
 export interface Notification {
   id: Id

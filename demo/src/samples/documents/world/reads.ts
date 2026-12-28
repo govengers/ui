@@ -8,6 +8,7 @@ import { isOpen, waitingFor } from '../rules/approval'
 import { checksOf, type Check } from '../rules/checks'
 import { changesBetween, type Change } from '../rules/compare'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
+import { sheetsOf } from '../papers'
 import { hasWords, matches, passagesOf, wordsOf, type Passage } from '../rules/search'
 import { historyOf, type HistoryEntry } from './history'
 import { customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
@@ -20,7 +21,7 @@ export interface DeskItem {
   route: ShownRoute | null
   checks: Check[]
   /** Against the version before, for a document the person knows. */
-  changes: { from: number; to: number; list: Change[] } | null
+  changes: Changes | null
   /** The titles behind the ids the checks and fields name. */
   names: Record<Id, string>
 }
@@ -55,12 +56,32 @@ export interface RetentionGroup {
   documents: ShownDocument[]
   next: { day: Day; count: number } | null
 }
+/** Another version of a document held against this one, or against the one before it. */
+export interface Changes {
+  from: number
+  to: number
+  list: Change[]
+}
+export interface ShownVersion extends Version {
+  byName: string
+  pages: number
+  /** Against the version before; null for the first one, and where one of the two has no text. */
+  changes: Changes | null
+}
+export interface ShownNote extends Note {
+  /** By time, through all versions: what stands in its pin. */
+  number: number
+  byName: string
+}
 export interface DocumentData {
   document: ShownDocument
-  versions: Version[]
+  /** The newest first. */
+  versions: ShownVersion[]
+  /** What the person has to decide about it, as it lies on the desk; null when it waits for nobody or for somebody else. */
+  task: DeskItem | null
   /** The newest first. */
   routes: ShownRoute[]
-  notes: Note[]
+  notes: ShownNote[]
   history: HistoryEntry[]
   shares: ShownShare[]
   names: Record<Id, string>
@@ -70,6 +91,24 @@ const titles = (context: Context, ids: (Id | undefined)[]): Record<Id, string> =
   const row = id === undefined ? undefined : context.tables.documents.find((document) => document.id === id)
   return row === undefined ? [] : [[row.id, row.title]]
 }))
+/** What `to` says differently from `from`; null where one of the two has no text. */
+function changesOf(tables: Readonly<Tables>, id: Id, from: number, to: number): Changes | null {
+  const [before, now] = [paperOf(tables, id, from), paperOf(tables, id, to)]
+  return before === null || now === null ? null : { from, to, list: changesBetween(before, now) }
+}
+/** A document as it lies on the desk, with what was found out about it. */
+function deskItem(context: Context): (id: Id, asked: Route | null) => DeskItem {
+  const { tables } = context
+  const [show, route] = [showDocument(context), showRoute(context)]
+  return (id, asked) => {
+    const document = show(context.get('documents', id))
+    const checks = asked === null ? [] : checksOf(document, tables)
+    return {
+      document, checks, task: asked === null ? 'file' : 'approve', route: asked && route(asked), changes: asked && changesOf(tables, id, document.version - 1, document.version),
+      names: titles(context, [...linked(document), ...checks.map(({ document }) => document)]),
+    }
+  }
+}
 const linked = (document: ShownDocument): Id[] => [...document.fields.filter(({ value }) => value.startsWith('DOC-')).map(({ value }) => value), ...(document.duplicateOf ? [document.duplicateOf] : [])]
 
 export const reads = {
@@ -80,13 +119,7 @@ export const reads = {
   desk: read((context): DeskData => {
     const { tables, user } = context
     const { approve, file } = deskRows(context)
-    const [show, route] = [showDocument(context), showRoute(context)]
-    const item = (id: Id, asked: Route | null): DeskItem => {
-      const document = show(context.get('documents', id))
-      const checks = asked === null ? [] : checksOf(document, tables)
-      const [before, now] = [paperOf(tables, id, document.version - 1), document.paper]
-      return { document, checks, task: asked === null ? 'file' : 'approve', route: asked && route(asked), changes: asked && before && now ? { from: document.version - 1, to: document.version, list: changesBetween(before, now) } : null, names: titles(context, [...linked(document), ...checks.map(({ document }) => document)]) }
-    }
+    const item = deskItem(context)
     const open = new Map<Id, number>()
     for (const each of tables.routes.filter(isOpen)) for (const person of waitingFor(each)) if (person !== user) open.set(person, (open.get(person) ?? 0) + 1)
     const [next] = [...open].sort(([, one], [, other]) => other - one)
@@ -103,16 +136,20 @@ export const reads = {
   /** Everything about one document. */
   document: read((context, { id }: { id: string }): DocumentData => {
     const document = context.shown('documents', id)
+    const { tables } = context
+    const versions = tables.versions.filter((version) => version.document === id).sort((one, other) => other.number - one.number)
+    const asked = tables.routes.find((route) => route.document === id && route.state === 'open' && waitingFor(route).includes(context.user))
     return {
-      document, versions: context.tables.versions.filter((version) => version.document === id).sort((one, other) => other.number - one.number),
-      routes: context.rows('routes').filter((route) => route.document === id).sort((one, other) => other.at.localeCompare(one.at)), notes: context.tables.notes.filter((note) => note.document === id),
+      document, task: asked === undefined ? null : deskItem(context)(id, asked),
+      versions: versions.map((version, index) => ({
+        ...version, byName: personOf(version.by).name, pages: version.paper === null ? 1 : sheetsOf(version.paper).length,
+        changes: versions[index + 1] === undefined ? null : changesOf(tables, id, versions[index + 1]!.number, version.number),
+      })),
+      routes: context.rows('routes').filter((route) => route.document === id).sort((one, other) => other.at.localeCompare(one.at)), notes: tables.notes.filter((note) => note.document === id).sort((one, other) => one.at.localeCompare(other.at)).map((note, index) => ({ ...note, number: index + 1, byName: personOf(note.by).name })),
       history: historyOf(context, document), shares: context.rows('shares').filter(({ documents }) => documents.some((shared) => shared.id === id)), names: titles(context, linked(document)),
     }
   }),
-  changes: read(({ tables }, { id, from, to }: { id: string; from: string; to: string }): Change[] => {
-    const [before, now] = [paperOf(tables, id, Number(from)), paperOf(tables, id, Number(to))]
-    return before === null || now === null ? [] : changesBetween(before, now)
-  }),
+  changes: read(({ tables }, { id, from, to }: { id: string; from: string; to: string }) => ({ changes: changesOf(tables, id, Number(from), Number(to)) })),
   /** `where` is a SearchWhere as JSON. */
   search: read((context, { q = '', where = '{}' }: { q?: string; where?: string }) => {
     const found = searchIn(context, { query: q, where: JSON.parse(where) })

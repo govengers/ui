@@ -81,10 +81,10 @@ describe('a decision', () => {
     const reason = document.querySelector<HTMLTextAreaElement>('[name="reason"]')!
     expect(reason.value).toBe('Offer overhaul compressor 2 says 19 h for Labour, the invoice 22 h. Please clear up the €288.00.')
     await write('reason', '')
-    await submit('#desk-send-back')
+    await submit('dialog form')
     expect(engine.context.shown('documents', 'DOC-1187').state).toBe('inApproval')
     await write('reason', 'The offer says 19 h.')
-    await submit('#desk-send-back')
+    await submit('dialog form')
     expect(engine.context.shown('documents', 'DOC-1187')).toMatchObject({ state: 'sentBack', waitingFor: 'Jonas Behrends' })
   })
 

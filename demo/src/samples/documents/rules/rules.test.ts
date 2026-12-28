@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { openArchive } from '../testing'
 import { checksOf } from './checks'
-import { changesBetween, differing } from './compare'
+import { changesBetween, differing, effectOf } from './compare'
 import { recognise } from './recognise'
 import { keepUntil } from './retention'
 import { passagesOf, wordsOf } from './search'
@@ -46,12 +46,25 @@ describe('comparing versions', () => {
     const { from, to, list } = item('DOC-0412').changes!
     expect([from, to]).toEqual([3, 4])
     expect(list.map(({ heading, kind, before, after }) => (kind === 'changed' ? `${heading}: ${before} to ${after}` : `${heading}: ${kind}`))).toEqual(['Rent: 18,400.00 to 19,136.00', 'Term: 2030 to 2032', 'Notice: twelve to six', 'Option to extend: removed', 'Roof: added'])
-    expect(19_136 - 18_400).toBe(736)
+    expect(list.map(({ effect }) => effect)).toEqual([{ kind: 'money', by: 73_600, share: 0.04, monthly: true }, { kind: 'later', months: 24 }, { kind: 'longer', months: -6 }, null, null])
   })
   test('the instruction has a new assembly point and a new number', () => expect(item('DOC-0988').changes!.list.map(({ heading, after }) => `${heading}: ${after.slice(0, 18)}`)).toEqual(['When the alarm sounds: car park at gate 2', 'Technician on duty: +49 4931 80447-99']))
   test('the same text has no changes, one word is one word', () => {
     expect(changesBetween('instruction:power', 'instruction:power')).toEqual([])
     expect(differing('until 31 March 2030.', 'until 31 March 2032.')).toEqual({ before: '2030', after: '2032', lead: '31 March', tail: '' })
+  })
+})
+
+describe('what a change comes to', () => {
+  test('one amount in place of another, a day, a length of time', () => {
+    expect(effectOf('Total EUR 1,061.48', 'Total EUR 1,248.31')).toEqual({ kind: 'money', by: 18_683, share: 18_683 / 106_148, monthly: false })
+    expect(effectOf('from 5 March 2026', 'from 5 January 2026')).toEqual({ kind: 'later', months: -2 })
+    expect(effectOf('once by five years', 'once by 3 years')).toEqual({ kind: 'longer', months: -24 })
+  })
+  test('where two of a kind differ, or the days alone, somebody has to read it', () => {
+    expect(effectOf('from 1 April 2022 until 31 March 2027', 'from 1 April 2027 until 31 March 2030')).toBeNull()
+    expect(effectOf('by 5 March 2026', 'by 9 March 2026')).toBeNull()
+    expect(effectOf('gate 1', 'gate 2')).toBeNull()
   })
 })
 

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// Back to whoever asked, with a reason. What a check found is the reason already; the person only has
-// to read it, or say it better.
+// Back to whoever asked, with a reason. What a check found, or the change on the screen, is the reason
+// already; the person only has to read it, or say it better.
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Dialog from '../../../../../ui/Dialog/Dialog.vue'
 import Field from '../../../../../ui/Field/Field.vue'
@@ -13,7 +12,7 @@ import { useWords } from '../words'
 import type { DeskItem } from '../world'
 import type { Decisions } from './useDecisions'
 
-const props = defineProps<{ item: DeskItem; sendBack: Decisions['sendBack'] }>()
+const props = defineProps<{ item: DeskItem; sendBack: Decisions['sendBack']; /** What it is about, for a reason that begins with it. */ quote?: string | undefined }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const words = useWords()
@@ -29,24 +28,17 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
 })
 watch(open, (now) => {
   if (!now) return
-  reason.value = found()
+  reason.value = props.quote ?? found()
   clear()
 }, { immediate: true })
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('documents.desk.sendBackTitle', { title: item.document.title })" :description="t('documents.desk.sendBackText', { person: item.route!.askedByName })" :busy="busy">
-    <form id="desk-send-back" class="form" v-bind="form">
-      <Banner v-if="error" variant="danger">{{ error }}</Banner>
-      <Field :label="t('documents.desk.reason')" :error="errors['reason']" required><Textarea v-model="reason" name="reason" :rows="4" autofocus /></Field>
-    </form>
-    <template #actions>
-      <Button :disabled="busy" @click="open = false">{{ t('documents.desk.cancel') }}</Button>
-      <Button type="submit" form="desk-send-back" variant="primary" data-action="sendBackDocument" :loading="busy">{{ t('documents.desk.sendBack') }}</Button>
+  <Dialog v-model="open" :title="t('documents.desk.sendBackTitle', { title: item.document.title })" :description="t('documents.desk.sendBackText', { person: item.route!.askedByName })" :form="form" :busy="busy" :error="error">
+    <Field :label="t('documents.desk.reason')" :error="errors['reason']" required><Textarea v-model="reason" name="reason" :rows="4" /></Field>
+    <template #actions="{ close }">
+      <Button @click="close">{{ t('documents.desk.cancel') }}</Button>
+      <Button type="submit" variant="primary" data-action="sendBackDocument" :loading="busy">{{ t('documents.desk.sendBack') }}</Button>
     </template>
   </Dialog>
 </template>
-
-<style scoped>
-.form { display: grid; gap: var(--ui-space-4); padding-block-end: var(--ui-space-1); }
-</style>

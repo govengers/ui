@@ -278,9 +278,9 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     if (part.size > maximum) throw new Refusal('invalid_request', { file: `at most ${maximum} bytes` })
     const file = { name: parameters['name'] ?? (part instanceof File ? part.name : 'file'), size: part.size, type, url: URL.createObjectURL(part) }
     await wait(latency() * 6)
-    const { result } = store.step(() => definition.run(context, parameters, file))
+    const { result, token } = store.step(() => definition.run(context, parameters, file))
     await wait(latency())
-    return { status: 201, payload: { ...(result as object) } }
+    return { status: 201, payload: { ...(result as object), ...(token === undefined ? {} : { undo: token }) } }
   }
 
   function exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] } {

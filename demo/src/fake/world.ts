@@ -167,7 +167,7 @@ type CallsOf<Calls> = {
     : never
 } & { undo: runtime.MutationTarget<runtime.NoParameters, Undo, Undo> }
 type UploadsOf<Uploads> = {
-  [Key in keyof Uploads]: Uploads[Key] extends UploadDefinition<any, any, infer Parameters, infer Result> ? runtime.UploadTarget<unknown extends Parameters ? runtime.NoParameters : Parameters, Result, string> : never
+  [Key in keyof Uploads]: Uploads[Key] extends UploadDefinition<any, any, infer Parameters, infer Result> ? runtime.UploadTarget<unknown extends Parameters ? runtime.NoParameters : Parameters, Result & Undo, string> : never
 }
 
 const typeDefaults: Partial<Record<FieldType, { sort: boolean }>> = { stringArray: { sort: false }, text: { sort: false } }

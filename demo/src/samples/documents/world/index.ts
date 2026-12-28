@@ -50,6 +50,6 @@ export const archive = worldOf<Tables, Shown>().define({
   },
 })
 export const { live, calls, uploads } = archive
-export type { DeskData, DeskItem, DocumentData, FolderRow, RetentionGroup, SearchHit } from './reads'
+export type { Changes, DeskData, DeskItem, DocumentData, FolderRow, RetentionGroup, SearchHit, ShownNote, ShownVersion } from './reads'
 export type { HistoryEntry } from './history'
 export type { Shown, ShownDocument, ShownRoute, ShownShare, ShownStep } from './shown'

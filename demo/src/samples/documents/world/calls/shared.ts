@@ -13,7 +13,7 @@ export const { call, upload } = worldOf<Tables, Shown>()
 export const ids: Rule<string[]> = { problem: (value) => (Array.isArray(value) && value.length > 0 && value.every((id) => typeof id === 'string') ? undefined : 'must be a list with at least one entry') }
 export const aDay: Rule<string> = { problem: (value) => (typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) ? undefined : 'must be a day') }
 
-export function note(context: Context, document: Id, what: ActivityKind, more: Pick<Activity, 'from' | 'to'> = {}): void {
+export function note(context: Context, document: Id, what: ActivityKind, more: Pick<Activity, 'field' | 'from' | 'to'> = {}): void {
   context.insert('activity', { id: context.id(), document, by: context.user, at: context.now(), what, ...more })
 }
 export const openRoute = (context: Context, document: Id): Route | undefined => context.tables.routes.find((route) => route.document === document && isOpen(route))

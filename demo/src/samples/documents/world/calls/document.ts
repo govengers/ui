@@ -1,7 +1,8 @@
 // One document: its details, its versions, the notes on its pages.
-import { amount, anything, count, nonEmpty, nullable, optional, stringList, text } from '../../../../fake/rules'
+import { anything, count, nonEmpty, nullable, oneOf, optional, stringList, text, type Rule } from '../../../../fake/rules'
 import { withValues } from '../../model/fields'
-import type { DocumentRow, FieldKey } from '../../model/types'
+import { documentTypes, type ChangedValue, type DocumentRow, type FieldKey, type Version } from '../../model/types'
+import { classOf } from '../../rules/retention'
 import { refuse } from '../refuse'
 import type { Context } from '../shown'
 import { aDay, call, note, openRoute, upload } from './shared'
@@ -14,7 +15,7 @@ function editable(context: Context, id: string | undefined): DocumentRow {
   return document
 }
 /** A new version on top; a running approval begins again with it. */
-function addVersion(context: Context, document: DocumentRow, version: { size: number; note: string; paper: string | null; file?: { name: string; type: string; url: string } }): { number: number } {
+function addVersion(context: Context, document: DocumentRow, version: Pick<Version, 'size' | 'note' | 'paper' | 'copyOf' | 'file'>): { number: number } {
   const number = Math.max(...context.tables.versions.filter((each) => each.document === document.id).map((each) => each.number)) + 1
   context.insert('versions', { id: `${document.id}/${number}`, document: document.id, number, by: context.user, at: context.now(), ...version })
   context.update('documents', document.id, { version: number })
@@ -27,19 +28,26 @@ function addVersion(context: Context, document: DocumentRow, version: { size: nu
   return { number }
 }
 
+/** A share of the page. */
+const share: Rule<number> = { problem: (value) => (typeof value === 'number' && value >= 0 && value <= 1 ? undefined : 'must be between 0 and 1') }
+
 export const documentCalls = {
-  /** Only what the form touched; one entry in the history for each field, with the old value. */
+  /** Only what was touched; one entry in the history for each value, with the old one. */
   updateDocument: call({
-    body: { title: optional(nonEmpty), partner: optional(nullable(nonEmpty)), date: optional(aDay), amount: optional(nullable(amount)), owner: optional(nonEmpty), tags: optional(stringList), paperCopy: optional(nullable(text)), endsOn: optional(nullable(aDay)), fields: optional(anything<Partial<Record<FieldKey, string>>>()) },
-    run(context, { id }: { id: string }, { fields, ...patch }) {
+    body: { title: optional(nonEmpty), type: optional(oneOf(documentTypes)), partner: optional(nullable(nonEmpty)), date: optional(aDay), owner: optional(nonEmpty), tags: optional(stringList), paperCopy: optional(nullable(text)), fields: optional(anything<Partial<Record<FieldKey, string>>>()) },
+    run(context, { id }: { id: string }, { fields = {}, tags, ...own }) {
       const before = editable(context, id)
-      const next: Partial<DocumentRow> = { ...patch, ...(fields === undefined ? {} : { fields: withValues(before.fields, fields) }) } as Partial<DocumentRow>
-      context.update('documents', id, next)
-      for (const [key, value] of Object.entries(patch)) if (JSON.stringify(before[key as keyof DocumentRow]) !== JSON.stringify(value)) note(context, id, 'changed', { from: `${key}: ${String(before[key as keyof DocumentRow] ?? '')}`, to: String(value ?? '') })
-      for (const [key, value] of Object.entries(fields ?? {})) {
-        const old = before.fields.find((field) => field.key === key)?.value ?? ''
-        if (old !== value) note(context, id, 'changed', { from: `${key}: ${old}`, to: value ?? '' })
-      }
+      const kept = classOf(own.type ?? before.type)
+      context.update('documents', id, {
+        ...own, ...(tags === undefined ? {} : { tags }), fields: withValues(before.fields, fields),
+        // Two values the archive reckons with stand on the row as well.
+        ...(fields.amount === undefined ? {} : { amount: fields.amount === '' ? null : Number(fields.amount) }),
+        ...(fields.term === undefined || kept?.starts !== 'contractEnd' ? {} : { endsOn: fields.term === '' ? null : fields.term }),
+      } as Partial<DocumentRow>)
+      const say = (field: ChangedValue, from: string, to: string): void => { if (from !== to) note(context, id, 'changed', { field, from, to }) }
+      for (const [key, value] of Object.entries(own)) say(key as ChangedValue, String(before[key as keyof DocumentRow] ?? ''), String(value ?? ''))
+      for (const [key, value] of Object.entries(fields)) say(key as FieldKey, before.fields.find((field) => field.key === key)?.value ?? '', value ?? '')
+      if (tags !== undefined && tags.join() !== before.tags.join()) note(context, id, 'tagged', { from: before.tags.join(', '), to: tags.join(', ') })
       return context.shown('documents', id)
     },
   }),
@@ -49,14 +57,12 @@ export const documentCalls = {
     run(context, { id }: { id: string }, { number }) {
       const document = editable(context, id)
       const old = context.get('versions', `${id}/${number}`)
-      const added = addVersion(context, document, { size: old.size, note: `Copy of version ${number}`, paper: old.paper, ...(old.file ? { file: old.file } : {}) })
-      note(context, id, 'versionRestored', { from: String(number), to: String(added.number) })
-      return added
+      return addVersion(context, document, { size: old.size, note: '', copyOf: number, paper: old.paper, ...(old.file ? { file: old.file } : {}) })
     },
   }),
   addNote: call({
-    body: { version: count, page: count, block: nonEmpty, text: nonEmpty },
-    run: (context, { id }: { id: string }, body) => context.insert('notes', { id: context.id(), document: context.get('documents', id).id, by: context.user, at: context.now(), resolvedAt: null, ...body }),
+    body: { version: count, page: count, block: nonEmpty, x: share, y: share, text: nonEmpty },
+    run: (context, { id }: { id: string }, body) => context.insert('notes', { id: context.id(), document: context.get('documents', id).id, by: context.user, at: context.now(), resolvedAt: null, ...body, text: body.text.trim() }),
   }),
   resolveNote: call({ run: (context, { id }: { id: string }) => context.update('notes', context.get('notes', id).id, { resolvedAt: context.now() })! }),
 }

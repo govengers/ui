@@ -45,8 +45,12 @@ function mark(): void {
   for (const block of props.marked ?? []) put(block, '')
   if (props.pointed) put(props.pointed, 'now')
 }
-onMounted(mark)
-onUpdated(mark)
+/** The same id under the name PageViewer looks for. */
+function name(): void {
+  for (const block of root.value?.querySelectorAll<HTMLElement>('[data-block]') ?? []) block.dataset['mark'] = block.dataset['block']
+}
+onMounted(() => { name(); mark() })
+onUpdated(() => { name(); mark() })
 watch(() => [props.marked, props.pointed], mark, { flush: 'post' })
 </script>
 
