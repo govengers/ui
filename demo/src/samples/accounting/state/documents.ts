@@ -53,6 +53,6 @@ export function lookAt(bill: Bill): (Say & { key: 'copy' | 'price' | 'noDue' }) 
   const original = bill.duplicateOf === undefined ? undefined : books.bills[bill.duplicateOf]
   if (original) return { key: 'copy', named: { number: original.no } }
   const rise = priceRise(bill)
-  if (rise) return { key: 'price', named: { unit: rise.unit, before: rise.before, now: rise.now, more: rise.more, number: rise.last.no, date: rise.last.date } }
+  if (rise) return { key: 'price', named: { unit: rise.unit, before: rise.before, now: rise.now, percent: Math.round((rise.now / rise.before - 1) * 100), more: rise.more, number: rise.last.no, date: rise.last.date } }
   return bill.reading?.noDue ? { key: 'noDue', named: { days: 14 } } : undefined
 }

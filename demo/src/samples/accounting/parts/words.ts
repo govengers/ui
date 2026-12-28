@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatNumber } from '../../../../../ui/format'
 import { addMonths, daysBetween } from '../rules/money'
-import type { Entry, Note, Person } from '../rules/types'
+import type { Bill, Entry, Note, Person } from '../rules/types'
 import { books, Refused, today } from '../state/books'
 import type { Say } from '../state/reason'
 
@@ -55,8 +55,13 @@ export function useWords() {
   /** 1200 Bank */
   const account = (no: string): string => `${no} ${accountName(no)}`
   const person = (id: Person): string => t(`accounting.people.${id}`)
-  /** What a bill or a slip is about: "Cotton board 350 g, 12 packs". */
+  /** What a bill or a slip is about: "Cotton board, 12 packs". */
   const about = ({ id, text }: { id: string; text: string }): string => (te(`accounting.bills.about.${id}`) ? t(`accounting.bills.about.${id}`) : text)
+  /** How a bill came in: "by mail on 03.12.2026", and `short` "by mail, 03.12.". */
+  const came = ({ date: day, reading }: Pick<Bill, 'date' | 'reading'>, short = false): string => {
+    const arrived = reading?.arrived ?? day
+    return t(`accounting.bills.${short ? 'arrived' : 'came'}.${reading?.from ?? 'none'}`, { date: short ? shortDate(arrived) : date(arrived) })
+  }
   const said = (note: Note): string => (note.key === undefined ? note.text : t(`accounting.said.${note.key}`))
 
   /** Where an entry comes from, as the column "Document" says it. */
@@ -84,6 +89,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, about, locale: computed(() => locale.value) }
+  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, about, came, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>

@@ -181,7 +181,7 @@ export const bills: Bill[] = [
   b('b08', 'moewe', 'KM 8821', '2026-11-20', '2026-12-04', 21480, 4081, '4730', 'V19', 'approved', '23 deliveries, 01.11. to 20.11.'),
   b('b09', 'energie', '7731-11', '2026-11-24', '2026-12-07', 20300, 3857, '4240', 'V19', 'approved', 'Electricity, November instalment', { via: 'debit' }),
   b('b10', 'petersen', '2026-318', '2026-11-25', '2026-12-09', 29000, 5510, '4955', 'V19', 'approved', 'Bookkeeping support, October'),
-  b('b11', 'eider', '261254', '2026-11-26', '2026-12-10', 184200, 34998, '3400', 'V19', 'check', 'Cotton board 350 g, 12 packs'),
+  b('b11', 'eider', '261254', '2026-11-26', '2026-12-10', 184200, 34998, '3400', 'V19', 'check', 'Cotton board, 12 packs'),
   b('b12', 'clausen', '1101', '2026-11-27', '2026-12-11', 94000, 17860, '3100', 'V19', 'approved', 'Perfect binding, 1,000 books'),
   b('b13', 'packhof', 'M-12/26', '2026-12-01', '2026-12-02', 150000, 28500, '4210', 'V19', 'approved', 'Workshop rent, December', { via: 'debit' }),
   b('b14', 'lorenz', 'L-20417', '2026-12-03', '2026-12-17', 51240, 9736, '3400', 'V19', 'check', 'Ink magenta and white, 12 tins', { discount: { percent: 2, until: '2026-12-13' } }),

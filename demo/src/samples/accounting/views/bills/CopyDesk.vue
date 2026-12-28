@@ -5,24 +5,31 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWords } from '../../parts/words'
 import type { Bill } from '../../rules/types'
-import { billMarks } from '../../marks'
+import { billGross } from '../../rules/posting'
 import { billState } from '../../state/derived'
 import DocumentPages from './DocumentPages.vue'
 
-const props = defineProps<{ bill: Bill; original: Bill; came: string }>()
+const props = defineProps<{ bill: Bill; original: Bill }>()
 const { t } = useI18n()
-const { money, date } = useWords()
+const { money, date, came } = useWords()
 const other = computed(() => ({ kind: 'bill' as const, id: props.original.id, row: props.original }))
-const facts = computed(() => ([
-  ['no', props.bill.no, props.original.no], ['date', date(props.bill.date), date(props.original.date)], ['total', money(props.bill.net + props.bill.vat), money(props.original.net + props.original.vat)],
-] as const).map(([key, mine, theirs]) => ({ key, mine, theirs })))
+const both = computed(() => [props.bill, props.original])
+const facts = computed(() => [
+  { name: t('accounting.bills.copy.came'), values: both.value.map((bill) => came(bill, true)) },
+  { name: t('accounting.bills.field.no'), values: both.value.map(({ no }) => no) },
+  { name: t('accounting.bills.field.date'), values: both.value.map((bill) => date(bill.date)) },
+  { name: t('accounting.bills.field.total'), values: both.value.map((bill) => money(billGross(bill))) },
+])
 </script>
 
 <template>
   <div class="copy">
     <h3>{{ t('accounting.bills.copy.title') }}</h3>
-    <p>{{ t('accounting.bills.copy.text', { how: came }) }} {{ t('accounting.bills.copy.otherState', { state: t(billMarks[billState(original)].word).toLowerCase() }) }}</p>
-    <dl><div v-for="fact in facts" :key="fact.key"><dt>{{ t(`accounting.bills.field.${fact.key}`) }}</dt><dd>{{ fact.mine }}</dd><dd>{{ fact.theirs }}</dd></div></dl>
+    <p>{{ t(`accounting.bills.copy.otherState.${billState(original)}`) }}</p>
+    <table>
+      <thead><tr><td /><th scope="col">{{ t('accounting.bills.copy.this') }}</th><th scope="col">{{ t('accounting.bills.copy.other') }}</th></tr></thead>
+      <tbody><tr v-for="fact in facts" :key="fact.name"><th scope="row">{{ fact.name }}</th><td v-for="(value, index) in fact.values" :key="index">{{ value }}</td></tr></tbody>
+    </table>
     <DocumentPages class="other" :document="other" />
   </div>
 </template>
@@ -31,9 +38,9 @@ const facts = computed(() => ([
 .copy { display: flex; flex-direction: column; gap: var(--ui-space-3); min-height: 100%; }
 .copy h3 { margin: 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .copy p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
-dl { margin: 0; font-size: var(--ui-text-sm); }
-dl > div { display: grid; grid-template-columns: 7rem repeat(2, minmax(0, 1fr)); gap: var(--ui-space-3); padding-block: var(--ui-space-1); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
-dt { color: var(--ui-muted); }
-dd { margin: 0; font-family: var(--ui-font-figures); }
+table { inline-size: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+th, td { padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-1) 0; text-align: start; border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+th { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
+thead th { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .other { flex: 1; min-block-size: 24rem; border: var(--ui-border-width) solid var(--ui-divider); }
 </style>

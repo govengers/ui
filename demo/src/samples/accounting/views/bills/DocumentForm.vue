@@ -58,8 +58,10 @@ const wrong = computed(() => Math.abs(total.value - should.value) > 1)
 const look = computed(() => bill.value && lookAt(bill.value))
 const discount = computed(() => {
   const terms = bill.value?.discount
-  return terms && t('accounting.bills.field.discount', { percent: terms.percent, date: date(terms.until), amount: money(total.value - percentOf(total.value, terms.percent)) })
+  return terms && { percent: terms.percent, amount: money(total.value - percentOf(total.value, terms.percent)), until: t('accounting.bills.field.until', { date: date(terms.until) }) }
 })
+/** What the rate gives, offered where it is more than the cent by which a till rounds. */
+const byRate = computed(() => { const vat = percentOf(row.value.net, rate.value); return Math.abs(vat - row.value.vat) > 1 ? vat : undefined })
 const usual = computed(() => {
   const last = bill.value && lastBillOf(bill.value)
   if (!last) return bill.value && !('account' in change.value) ? t('accounting.bills.field.accountFirst') : undefined
@@ -81,7 +83,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
       <Field v-bind="link.of('date')" class="half" :label="t('accounting.bills.field.date')" :hint="was('date')" :error="errors['date']"><DateField region="de" required v-model="day" name="date" /></Field>
     </template>
     <Field v-bind="link.of('net')" class="third" :label="t('accounting.bills.field.net')" :hint="was('net')" :error="errors['net']"><MoneyInput required v-model="net" name="net" hide-currency /></Field>
-    <Field v-bind="link.of('vat')" class="third" :label="t('accounting.bills.field.vat', { rate })" :hint="was('vat')" :error="errors['vat']"><MoneyInput required v-model="vat" name="vat" hide-currency :rest="percentOf(row.net, rate)" :rest-label="t('accounting.bills.field.rate', { rate })" /></Field>
+    <Field v-bind="link.of('vat')" class="third" :label="t('accounting.bills.field.vat', { rate })" :hint="was('vat')" :error="errors['vat']"><MoneyInput required v-model="vat" name="vat" hide-currency :rest="byRate" :rest-label="t('accounting.bills.field.rate', { rate })" /></Field>
     <div v-bind="link.of('total')" class="third total">
       <span class="name">{{ t('accounting.bills.field.total') }}</span>
       <output class="sum" name="total">{{ money(total) }}</output>
@@ -89,12 +91,13 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
     </div>
     <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look) }}</span></p>
     <template v-if="bill">
-      <div class="half">
-        <Field v-bind="link.of('due')" :label="t('accounting.bills.field.due')" :hint="was('due')" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
-        <p v-if="discount" v-bind="link.of('discount')" class="note">{{ discount }}</p>
+      <Field v-bind="link.of('due')" :class="discount ? 'half' : 'whole alone'" :label="t('accounting.bills.field.due')" :hint="was('due')" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
+      <div v-if="discount" v-bind="link.of('discount')" class="half given">
+        <span class="name">{{ t('accounting.bills.field.discount', { percent: discount.percent }) }}</span>
+        <span class="value"><b>{{ discount.amount }}</b> {{ discount.until }}</span>
       </div>
     </template>
-    <Field :class="bill ? 'half' : 'whole'" :label="t('accounting.bills.field.account')" :hint="usual" :error="errors['account']"><Combobox required v-model="no_" name="account" :options="options" /></Field>
+    <Field class="whole" :label="t('accounting.bills.field.account')" :hint="usual" :error="errors['account']"><Combobox required v-model="no_" name="account" :options="options" /></Field>
 
     <div class="whole becomes">
       <EntryTable :postings="postings" :title="t('accounting.bills.entry')" />
@@ -114,14 +117,17 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
 .whole { grid-column: 1 / -1; }
 .half { grid-column: span 3; min-width: 0; }
 .third { grid-column: span 2; }
-.total { display: grid; justify-items: end; }
-.total .name { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: var(--ui-leading); }
-.sum { display: flex; align-items: center; min-height: calc(var(--ui-control-h) - 4px); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); border-block-end: 3px double var(--ui-ink); }
+.alone :deep(.ui-date-field) { max-inline-size: calc(50% - var(--ui-space-3) / 2); }
+.total, .given { display: grid; gap: var(--ui-space-1); }
+.total { justify-items: end; }
+.name { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: var(--ui-leading); }
+.sum { display: flex; align-items: center; min-height: var(--ui-control-h); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); border-block-end: 3px double var(--ui-ink); }
 .wrong { display: flex; align-items: center; gap: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-danger); }
 .note { grid-column: 1 / -1; display: flex; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .note > .ui-icon { flex: none; margin-block-start: .15em; }
 .note:not(:has(> .ui-icon)) { display: block; }
-.half > .note { margin-block-start: var(--ui-space-1); }
+.value { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ui-space-2); min-height: var(--ui-control-h); font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
+.value b { font-family: var(--ui-font-figures); font-size: var(--ui-text-md); font-weight: var(--ui-weight-normal); color: var(--ui-ink); }
 .look { color: var(--ui-warning-ink); }
 .becomes { display: grid; gap: var(--ui-space-2); }
 .error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
