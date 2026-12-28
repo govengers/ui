@@ -273,6 +273,28 @@ test('what the browser found wrong is said again as well, and the focus stays wh
   expect(document.activeElement).not.toBe(field())
 })
 
+test('what stays behind in a field is said once with whose it is, never sent, and somebody else\'s change is still said on the way back', async () => {
+  const phones = reactive<Record<string, string>>({ bo: '142', ada: '7' })
+  const at = ref('bo')
+  let sent = 0
+  const { root } = mount(() => h(DescriptionList, { record: at.value, of: at.value === 'bo' ? 'Bo Li' : 'Ada Okafor', items: [{ key: 'phone', label: 'Phone', value: phones[at.value], edit: true }], save: async () => { sent++ } }))
+  const go = async (to: string) => { at.value = to; await settle() }
+  const said = () => toasts.splice(0).map(({ message, detail }) => `${message} ${detail}`)
+  said()
+  root.querySelector<HTMLButtonElement>('button[aria-label="Change Phone"]')!.click(); await settle()
+  const field = () => root.querySelector('input')!
+  field().value = '150'; field().dispatchEvent(new Event('input', { bubbles: true })); await settle()
+  await go('ada')
+  expect([sent, said()]).toEqual([0, ['Phone (Bo Li) was not saved “150”: It stays in the field until you come back.']])
+  phones['bo'] = '144'
+  for (let time = 0; time < 2; time++) {
+    await go('bo')
+    expect([field().value, root.querySelector('[role="alert"]')?.textContent, said()]).toEqual(['150', 'Somebody else has changed it to “144”. Saving replaces that.', []])
+    await go('ada')
+  }
+  expect([sent, said()]).toEqual([0, []])
+})
+
 test('two lists with a record of the same number keep their drafts apart', async () => {
   const lists = () => mount(() => h(DescriptionList, { record: 42, items: [{ key: 'note', label: 'Note', value: 'Ring twice', edit: true }], save: async () => { throw new Error('no') } }))
   const customers = lists()

@@ -36,10 +36,12 @@ let closed = false
 /** What somebody else has made of it while this one was typed: only who has read that replaces it. */
 const newer = ref('')
 const replaced = (value: string): string => (draft.value === value ? '' : t('ui.changedMeanwhile', { text: value || t('ui.noValue') }))
-if (found?.over !== undefined && found.over !== before) newer.value = replaced(before)
+/** The value it is typed over, as far as the person knows. */
+let over = found?.over ?? before
+if (over !== before) newer.value = replaced(before)
 watch(stands, (value) => {
   if (busy.value) return
-  if (draft.value === before) draft.value = value
+  if (draft.value === before) draft.value = over = value
   newer.value = replaced(value)
   before = value
 })
@@ -54,6 +56,7 @@ async function save(): Promise<void> {
   if (busy.value || !form.value!.checkValidity()) return
   if (draft.value === before) return close()
   newer.value = earlier.value = ''
+  over = before
   const now = sent = draft.value
   if (!await send(now)) return
   if (draft.value === now) return close()
@@ -91,9 +94,10 @@ function press(event: KeyboardEvent): void {
 // and nothing is sent any more, for `save` may be about another one by now. A list that is about one thing alone saves it.
 onBeforeUnmount(() => {
   if (closed || draft.value === before) return
-  const wrong = form.value!.querySelector<HTMLInputElement>(':is(input, textarea):invalid')
+  // It may go before it ever stood on the page.
+  const wrong = form.value?.querySelector<HTMLInputElement>(':is(input, textarea):invalid')
   const why = wrong ? validityText(wrong, t) : newer.value || (draft.value === sent ? problem.value || earlier.value : '')
-  keep({ text: draft.value, over: before, ...(!busy.value && { sent, problem: newer.value ? '' : problem.value || earlier.value }) })
+  keep({ text: draft.value, over, ...(!busy.value && { sent, problem: newer.value ? '' : problem.value || earlier.value }) })
   // On its way still: what became of it is said when that is known.
   if (busy.value) return
   if (props.kept === undefined && !why) void send(draft.value)
