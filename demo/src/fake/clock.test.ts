@@ -79,6 +79,7 @@ describe('as the Date of a page', () => {
   test('every piece counts from it: new Date(), Date.now(), relative times, date-fns', () => {
     const clock = createClock(() => start)
     clock.pause()
+    clock.reset() // it ran until it rested: now and then a millisecond
     restore = installClock(clock)
     expect(Date.now()).toBe(start)
     expect(new Date().getTime()).toBe(start)
