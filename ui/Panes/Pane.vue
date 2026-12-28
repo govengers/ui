@@ -3,6 +3,7 @@
 // controls the person was at. Panes.vue says where it stands. Not for use on its own.
 import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
 import { controlsIn } from '../focus'
+import { reveal } from '../rows'
 import PaneHead from './PaneHead.vue'
 import { paneKey, type MainPane, type PaneName, type Ways } from './panes'
 
@@ -55,6 +56,8 @@ async function focus(back = false, left?: PaneName): Promise<void> {
   const was = back ? [went, last, left && find(`[data-opens="${left}"]`), current].find((control) => control && box.contains(control) && controlsIn(control).includes(control)) : undefined
   const target = was || controlsIn(box).find((control) => control.matches('[autofocus]')) || find('.ui-pane-head__title') || box
   target.focus({ preventScroll: true })
+  // The list was scrolled on meanwhile: nobody goes on from a row that is not to be seen.
+  if (target !== box) reveal(target.closest<HTMLElement>('[data-row]') ?? target)
 }
 defineExpose({ focus, holds: (element: Element | null) => root.value?.contains(element) ?? false })
 </script>

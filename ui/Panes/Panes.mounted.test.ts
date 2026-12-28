@@ -172,6 +172,19 @@ test('what is open for a while is closed for good: by its X, by Escape, by the a
   expect([now.closed.length, seen()]).toEqual([3, ['main']])
 })
 
+test('a side pane whose slot comes later is there as soon as it is called, also when nothing else is given anew', async () => {
+  const [list, main, side] = [{ label: 'Jobs' }, { label: 'Job' }, { label: 'Comments', closes: true }]
+  const { now, seen, at, press, root, button } = await panes({ at: 'main', side: false, props: { list, main, side } })
+  await resize(390)
+  const act = root.querySelector<HTMLElement>('#act')!
+  act.onclick = () => { now.side = true; now.at = 'side' }
+  await press(act); await settle()
+  expect(seen()).toEqual(['side'])
+  // Its slot goes with the way back: the focus is at the button that opened it, not at the title.
+  await press(button('Back to Job')); await settle()
+  expect([seen(), at(), now.side]).toEqual([['main'], 'act', false])
+})
+
 test('a page that keeps what is open in its address closes a moment later, and the focus still goes back', async () => {
   const later: { close?: () => void } = {}
   const { now, root, button, press } = await panes({ side: false, at: 'main', props: { side: { label: 'Thread', closes: true }, onClose: () => { setTimeout(() => { now.side = false; later.close?.() }, 5) } } })

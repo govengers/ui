@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: A list, what is open and its details side by side, one at a time on a phone
 intent: [split view, master detail, list and detail, three panes, resizable panels, splitter, side panel, inspector, thread, mail layout, two-pane layout]
-uses: [Button, Icon, Tooltip, fit, focus, shortcuts]
+uses: [Button, Icon, Tooltip, fit, focus, rows, shortcuts]
 livewire: false
 status: ready
 laws: [law-of-common-region, jakobs-law, fittss-law, law-of-proximity]

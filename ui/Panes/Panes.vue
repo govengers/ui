@@ -7,7 +7,7 @@ export type { MainPane, PaneName, Room, SidePane, SizedPane } from './panes'
 // itself decides, not the screen: with room for two the list goes while the side one is there, with
 // less one of them lies over the main one, and on a phone there is one at a time with a way back. The
 // person can drag their widths, and they are kept.
-import { computed, onBeforeUnmount, onMounted, provide, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onBeforeUpdate, onMounted, provide, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useShortcuts, type Shortcut } from '../shortcuts'
 import Pane, { type Place } from './Pane.vue'
@@ -85,7 +85,17 @@ function putAway(name: Side, away: boolean): void {
 }
 
 // ---- Where each of them stands ----
-const there = computed(() => (['list', 'main', 'side'] as const).filter((name) => name === 'main' || (props[name] !== undefined && slots[name] !== undefined)))
+const all = ['list', 'main', 'side'] as const
+/** Vue tells nobody when a slot comes or goes, so it is asked before every drawing. */
+const filledNow = (): PaneName[] => all.filter((name) => slots[name] !== undefined)
+const filled = ref(filledNow())
+onBeforeUpdate(() => {
+  const now = filledNow()
+  if (now.join() === filled.value.join()) return
+  hold()
+  filled.value = now
+})
+const there = computed(() => all.filter((name) => name === 'main' || (props[name] !== undefined && filled.value.includes(name))))
 const here = computed<PaneName>(() => (at.value && there.value.includes(at.value) ? at.value : there.value[0]!))
 /** Not all fit, and the one that is called when it is needed is there now. */
 const lies = ref(false)
@@ -193,7 +203,8 @@ const seen = computed(() => there.value.filter(isSeen))
 /** Where the focus was before the page was drawn anew: in a pane, or on the line between two. */
 let held: PaneName | 'line' | undefined
 const cameFrom = new Map<PaneName, PaneName>()
-watch(seen, () => { held ??= holder() ?? (document.activeElement !== root.value && root.value?.contains(document.activeElement) ? 'line' : undefined) }, { flush: 'pre' })
+function hold(): void { held ??= holder() ?? (document.activeElement !== root.value && root.value?.contains(document.activeElement) ? 'line' : undefined) }
+watch(seen, hold, { flush: 'pre' })
 watch(seen, (now, was) => {
   const had = held
   held = undefined
@@ -203,7 +214,7 @@ watch(seen, (now, was) => {
   const lost = had !== undefined && (had === 'line' ? left !== undefined : !now.includes(had))
   if (came !== undefined && (came === asked || (lost && (left === undefined || closed !== left)))) {
     if (had !== undefined && had !== 'line') cameFrom.set(came, had)
-    void parts.get(came)?.focus(came === 'list' || (left !== undefined && there.value.indexOf(came) < there.value.indexOf(left)))
+    void parts.get(came)?.focus(came === 'list' || (left !== undefined && all.indexOf(came) < all.indexOf(left)))
   } else if (lost && left !== undefined) {
     // What was chosen in it is read now; closed, it gives the focus back.
     const chose = asked === 'main' && closed !== left

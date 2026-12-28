@@ -19,7 +19,7 @@ import { formatCurrency } from '../format'
 import { provideUndo } from '../undo'
 import PaneFoot from './PaneFoot.vue'
 import PaneHead from './PaneHead.vue'
-import Panes, { type PaneName } from './Panes.vue'
+import Panes, { type PaneName, type Room } from './Panes.vue'
 
 const { locale } = useI18n()
 const { change } = provideUndo()
@@ -37,6 +37,8 @@ const jobs = ref<Job[]>([
 const groupNames = { stand: 'In the stand', parts: 'Waiting for parts', ready: 'To be collected' }
 const groupsOf = (list: readonly Job[]): ItemGroup<Job>[] => (['stand', 'parts', 'ready'] as const).map((id) => ({ id, label: groupNames[id], items: list.filter(({ group }) => group === id) }))
 const groups = computed(() => groupsOf(jobs.value))
+/** On a phone nothing else says whose it is. */
+const lineOf = ({ id, who, came }: Job, room: Room): string => (room === 'narrow' ? `${who}, job ${id}` : `Job ${id}, since ${came}`)
 const total = ({ work }: Job): number => work.reduce((sum, [, price]) => sum + price, 0)
 
 const desk = reactive<{ pane: PaneName; chosen: string | null }>({ pane: 'list', chosen: '2041' })
@@ -57,7 +59,13 @@ const more = (was: Job): MenuEntry[] => usual.map(([what, price]) => ({
   run: () => void change({ text: `${what} added for ${was.who}`, do: () => put({ ...was, work: [...was.work, [what, price]] }), undo: () => put(was) }),
 }))
 const only = ref(false)
-const listed = computed(() => (only.value ? groupsOf(jobs.value.filter(({ end }) => end?.includes(':'))) : groups.value))
+const listed = computed(() => (only.value ? groupsOf(jobs.value.filter(({ end, note }) => end?.includes(':') || note === 'due today')) : groups.value))
+/** One that is not in the list any more does not stay open beside it, or it would be told that it is ready. */
+function filter(): void {
+  only.value = !only.value
+  const shown = listed.value.flatMap(({ items }) => items)
+  if (!shown.some(({ id }) => id === desk.chosen)) desk.chosen = shown[0]?.id ?? null
+}
 function showAll(): void {
   only.value = false
   desk.chosen = jobs.value[0]!.id
@@ -113,11 +121,11 @@ const facts = computed(() => ({
     <div class="frame">
       <Panes v-model="desk.pane" :list="{ label: 'Jobs', folds: true }" :main="{ label: 'Job', of: desk.chosen ?? '' }" :side="{ label: 'Customer', size: 19, folds: true }" remember="ui-demo.panes">
         <template #list>
-          <PaneHead title="Jobs" :count="listed.flatMap(({ items }) => items).length"><template #actions><Button variant="ghost" label="Only what is due today" :aria-pressed="only" @click="only = !only"><template #icon><Icon name="calendar" /></template></Button></template></PaneHead>
+          <PaneHead title="Jobs" :count="listed.flatMap(({ items }) => items).length"><template #actions><Button variant="ghost" label="Only what is due today" :aria-pressed="only" @click="filter"><template #icon><Icon name="calendar" /></template></Button></template></PaneHead>
           <ItemList ref="list" v-model="desk.chosen" label="Jobs" :groups="listed" :of="only ? 'today' : 'all'" @open="desk.pane = 'main'"><template #empty><p>Nothing more is due today.</p></template></ItemList>
         </template>
-        <template v-if="job" #main>
-          <PaneHead :title="job.bike" :subtitle="`Job ${job.id}, since ${job.came}`"><template #actions><Badge v-if="job.group === 'ready'" tone="success">Ready</Badge></template></PaneHead>
+        <template v-if="job" #main="{ room }">
+          <PaneHead :title="job.bike" :subtitle="lineOf(job, room)"><template #actions><Badge v-if="job.group === 'ready'" tone="success">Ready</Badge></template></PaneHead>
           <div class="job">
             <p class="said">{{ job.said }}</p>
             <dl class="work">
@@ -152,8 +160,8 @@ const facts = computed(() => ({
             <PaneHead title="Jobs" :count="jobs.length" />
             <ItemList v-model="frame.chosen" label="Jobs" :groups="groups" @open="frame.pane = 'main'" />
           </template>
-          <template #main>
-            <PaneHead :title="jobOf(frame.chosen).bike" :subtitle="`Job ${frame.chosen}, since ${jobOf(frame.chosen).came}`" />
+          <template #main="{ room }">
+            <PaneHead :title="jobOf(frame.chosen).bike" :subtitle="lineOf(jobOf(frame.chosen), room)" />
             <div class="job">
               <p class="said">{{ jobOf(frame.chosen).said }}</p>
               <dl class="work">

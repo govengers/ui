@@ -44,7 +44,7 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
       <component :is="`h${level}`" ref="heading" class="ui-pane-head__title" tabindex="-1" :data-alone="(!subtitle && !$slots.subtitle) || undefined">
         <slot name="title">{{ title }}</slot>
         <span v-if="count !== undefined" class="ui-pane-head__count">{{ new Intl.NumberFormat(locale).format(count) }}</span>
-        <Tooltip v-if="cut" kind="label" :text="title" />
+        <Tooltip v-if="cut" kind="label" press="show" :text="title" />
       </component>
       <p v-if="subtitle || $slots.subtitle" ref="second" class="ui-pane-head__subtitle"><slot name="subtitle">{{ subtitle }}</slot><Tooltip v-if="secondCut && subtitle" kind="label" press="show" :text="subtitle" /></p>
     </div>
