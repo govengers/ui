@@ -58,9 +58,9 @@ const title = computed(() => props.columns.find((column) => roles.value[column.k
 const nameOf = (row: Row): string => (title.value === undefined ? '' : textOf(valueOf(row, title.value))) || String(props.keyOf(row))
 const linkOf = (row: Row): RouteLocationRaw | undefined => props.rowTo?.(row)
 const hasSum = (column: TableColumn): boolean => slots[`total-${column.key}`] !== undefined
-/** The name of a group and the word Total reach up to the first sum. */
+/** The name of a group and the word Total reach up to the first sum. What the first column says instead of the word is none. */
 const before = computed(() => {
-  const first = props.columns.findIndex(hasSum)
+  const first = props.columns.findIndex((column, index) => index > 0 && hasSum(column))
   return first < 0 ? props.columns.length : Math.max(1, first)
 })
 const span = computed(() => props.columns.length + [props.selectable, props.opens, props.acts].filter(Boolean).length)
@@ -186,7 +186,7 @@ onScopeDispose(() => clearTimeout(timer))
     <tr role="row">
       <td v-if="selectable" class="ui-table__select" role="cell" />
       <td v-if="opens" class="ui-table__opener" role="cell" />
-      <th :colspan="before" class="ui-table__name" role="rowheader" scope="row">{{ t('ui.tableTotal') }}</th>
+      <th :colspan="before" class="ui-table__name" role="rowheader" scope="row"><slot v-if="hasSum(columns[0]!)" :name="`total-${columns[0]!.key}`" :rows="rows" :group="undefined" /><template v-else>{{ t('ui.tableTotal') }}</template></th>
       <td v-for="column in columns.slice(before)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-phone="roles[column.key]" :data-label="column.label">
         <slot v-if="hasSum(column)" :name="`total-${column.key}`" :rows="rows" :group="undefined" />
       </td>

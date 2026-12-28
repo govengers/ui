@@ -118,7 +118,7 @@ A model works unbound too: the table then keeps it.
 | Slot | Scope | Content |
 |------|-------|---------|
 | `cell-<key>` | `{ row, value }` | a cell; without it the value as text |
-| `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own |
+| `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column it is what the foot says in place of "Total": "Result", "To pay" |
 | `toolbar` | | search, filters, buttons over the table; the selection bar takes its place |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
 | `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sum(rows) }}`. `rows` are the ticked ones that are here |

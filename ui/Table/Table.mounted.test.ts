@@ -292,6 +292,15 @@ test('groups: a head with count and sum, a fold, a box for its rows; the total s
   expect(view.root.querySelector('tfoot')).toBeNull()
 })
 
+test('the foot says what its sums are: a slot of the first column stands in place of the word', async () => {
+  const { state, view } = show({}, { 'total-name': () => 'Still owed', 'total-owed': () => '250' })
+  const foot = (): string[] => [...view.root.querySelectorAll('tfoot th, tfoot td')].map((cell) => `${cell.getAttribute('colspan') ?? 1}:${cell.textContent}`)
+  expect(foot()).toEqual(['2:Still owed', '1:250'])
+  state['groupBy'] = 'city'
+  await nextTick()
+  expect([...view.root.querySelectorAll('.ui-table__group .ui-table__label')].map((name) => name.textContent)).toEqual(['Kiel', 'Bremen'])
+})
+
 test('the arrows sideways open and close, go in and out again', async () => {
   const { state, all } = show({ groupBy: 'city', onRowClick: () => undefined })
   const fold = all<HTMLButtonElement>('.ui-table__fold')[1]!
