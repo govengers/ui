@@ -146,6 +146,15 @@ async function onChange(event: Event): Promise<void> {
   --_line-over: var(--ui-accent-hover);
   --_ground-down: var(--ui-accent-active);
 }
+/* Ticked, and refused all the same (the box has a sentence of its own): as the chosen circle of a RadioGroup. */
+.ui-checkbox:has(.ui-checkbox__error) .ui-checkbox__control:is(:checked, :indeterminate):where(:enabled) {
+  --_ground: var(--ui-danger);
+  --_line: var(--ui-danger);
+  --_ground-over: var(--ui-danger);
+  --_line-over: var(--ui-danger);
+  --_ground-down: var(--ui-danger);
+}
+.ui-checkbox:has(.ui-checkbox__error) .ui-checkbox__control:enabled + .ui-checkbox__mark { stroke: var(--ui-surface); }
 .ui-checkbox__box[data-drawn] > .ui-checkbox__control { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 @media (hover: hover) {
   .ui-checkbox:hover .ui-checkbox__control:enabled { background: var(--_ground-over); border-color: var(--_line-over); }
@@ -175,8 +184,12 @@ async function onChange(event: Event): Promise<void> {
 /* With a width of its own the row is all label: a line to pick in a list. */
 .ui-checkbox__text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .ui-checkbox__description { color: var(--ui-muted); text-wrap: pretty; }
+/* A link in the label: a finger that lands just beside it means the link, not the tick. */
+@media (pointer: coarse) {
+  .ui-checkbox__label :slotted(a) { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
+}
 .ui-checkbox__required { color: var(--ui-danger); }
-.ui-checkbox__error { display: flex; gap: var(--ui-space-1); align-items: flex-start; margin-top: var(--ui-space-1); color: var(--ui-danger); font-size: var(--ui-text-xs); }
+.ui-checkbox__error { display: flex; gap: var(--ui-space-1); align-items: flex-start; margin-top: var(--ui-space-1); color: var(--ui-danger); }
 .ui-checkbox__error-icon { margin-top: calc((1lh - var(--ui-icon-sm)) / 2); }
 
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */

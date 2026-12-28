@@ -33,6 +33,12 @@ test('what is disabled keeps its state, and so does a value that is no option', 
   expect(value.value).toEqual(['invoice', 'old'])
 })
 
+test('with all of them locked the box above says how they stand', () => {
+  const locked = options.map(option => ({ ...option, disabled: true }))
+  expect(look(group(['note', 'labels', 'invoice'], { all: 'All papers', options: locked }).root)).toBe('xxxx')
+  expect(look(group(['note'], { all: 'All papers', options: locked }).root)).toBe('-x..')
+})
+
 test('without `all` only the boxes; the values come in the order of the options', async () => {
   const { root, value, press } = group(['labels'])
   expect(boxes(root).map(box => [box.name, box.value])).toEqual([['papers', 'note'], ['papers', 'labels'], ['papers', 'invoice']])

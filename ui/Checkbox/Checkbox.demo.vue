@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Checkbox from './Checkbox.vue'
@@ -19,12 +19,14 @@ const papers = [
 ]
 const chosen = ref<(string | number)[]>(['note', 'customs'])
 const printed = ref('')
-const count = (n: number) => (n === 1 ? '1 paper' : `${n} papers`)
+/** What can be printed and is ticked: not the length of the array, which keeps what is not offered any more. */
+const printable = computed(() => papers.filter(({ value, disabled }) => !disabled && chosen.value.includes(value)))
+const both = new Intl.ListFormat('en')
 const { form: print, errors: missing, busy: printing, done } = useSubmit(async () => {
   printed.value = ''
-  if (chosen.value.length === 0) throw { fields: { papers: 'The driver needs at least one paper.' } }
+  if (printable.value.length === 0) throw { fields: { papers: 'The driver needs at least one paper.' } }
   await answer()
-  printed.value = `${count(chosen.value.length)} printed at dock 4.`
+  printed.value = `Printed at dock 4: ${both.format(printable.value.map(({ label }) => label))}.`
 })
 
 const terms = ref(false)
@@ -62,11 +64,11 @@ const cold = ref(false)
     <form v-bind="print">
       <Card title="Shipment 7731 to Harwich" class="card">
         <Field label="Papers for the driver" group :error="missing['papers']">
-          <CheckboxGroup v-model="chosen" name="papers" all="All papers" :options="papers" @update:model-value="printed = ''" />
+          <CheckboxGroup v-model="chosen" name="papers" all="All printable papers" :options="papers" :disabled="printing" @update:model-value="printed = ''" />
         </Field>
         <template #footer>
           <p class="printed" role="status">{{ printed }}</p>
-          <Button type="submit" variant="primary" data-action="printPapers" :loading="printing" :done="done">{{ chosen.length > 0 ? `Print ${count(chosen.length)}` : 'Print' }}</Button>
+          <Button type="submit" variant="primary" data-action="printPapers" :loading="printing" :done="done">{{ printable.length > 1 ? `Print ${printable.length} papers` : printable.length === 1 ? 'Print 1 paper' : 'Print' }}</Button>
         </template>
       </Card>
     </form>
@@ -92,7 +94,7 @@ const cold = ref(false)
     <h2>Late orders, picked by their whole row</h2>
     <ul class="rows">
       <li v-for="order in late" :key="order.id" :data-picked="picked.includes(order.id) || undefined">
-        <Checkbox v-model="picked" size="sm" :value="order.id" class="row">
+        <Checkbox v-model="picked" name="orders" size="sm" :value="order.id" class="row">
           <span class="line"><span class="id">{{ order.id }}</span><span>{{ order.supplier }}</span><span class="days">{{ order.days === 1 ? '1 day late' : `${order.days} days late` }}</span></span>
         </Checkbox>
       </li>
@@ -102,14 +104,14 @@ const cold = ref(false)
   <section>
     <h2>Every state</h2>
     <div class="states">
-      <Checkbox v-model="off" label="Off" />
-      <Checkbox v-model="on" label="On" />
-      <Checkbox v-model="some" label="Some of them" :indeterminate="some === undefined" />
+      <Checkbox v-model="off" label="Fragile" />
+      <Checkbox v-model="on" label="Insured" />
+      <Checkbox v-model="some" label="Weighed" :indeterminate="some === undefined" />
       <Checkbox label="Off, locked" disabled />
       <Checkbox label="On, locked" :model-value="true" disabled />
       <Checkbox label="Some, locked" indeterminate disabled />
       <Checkbox v-model="small" label="Small" size="sm" />
-      <Checkbox v-model="cold" label="Send it chilled" :error="cold ? undefined : 'This order has frozen goods.'" />
+      <Checkbox v-model="cold" label="Send it chilled" :error="cold ? undefined : 'Frozen goods have to be sent chilled.'" />
     </div>
   </section>
 </template>
@@ -120,6 +122,7 @@ const cold = ref(false)
 .form { display: grid; justify-items: start; gap: var(--ui-space-3); }
 .rows { max-width: 32rem; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 .rows li { border-bottom: var(--ui-border-width) solid var(--ui-divider); }
+@media (hover: hover) { .rows li:hover { background: var(--ui-surface-2); } }
 .rows li[data-picked] { background: var(--ui-selected); }
 .row { width: 100%; padding-inline: var(--ui-space-2); }
 .line { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; gap: var(--ui-space-2); }

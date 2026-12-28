@@ -19,10 +19,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: Value[]] }>()
 
-// What cannot be changed keeps its state and does not count for the box above.
+// What cannot be changed keeps its state and does not count for the box above, unless nothing can.
 const free = computed(() => props.options.filter(option => !option.disabled).map(option => option.value))
-const ticked = computed(() => free.value.filter(value => props.modelValue.includes(value)).length)
-const every = computed(() => free.value.length > 0 && ticked.value === free.value.length)
+const counted = computed(() => (free.value.length > 0 ? free.value : props.options.map(option => option.value)))
+const ticked = computed(() => counted.value.filter(value => props.modelValue.includes(value)).length)
+const every = computed(() => ticked.value === counted.value.length)
 
 /** Some or none: tick the rest; all: clear them. In the order of the options, so that the same choice is the same array. */
 function toggleAll(): void {

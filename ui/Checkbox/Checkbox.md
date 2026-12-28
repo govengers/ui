@@ -67,23 +67,23 @@ Do not load:
 | `description` | `string` | none | second line, muted, wired as `aria-describedby`; also the reason why a box cannot be ticked |
 | `indeterminate` | `boolean` | `false` | some of what it stands for: a dash instead of the tick |
 | `required` | `boolean` | `false` | this one box has to be ticked; `useSubmit` says so in `errors[name]` |
-| `error` | `string` | none | what is wrong with this one box, a sentence under it (`role="alert"`) |
+| `error` | `string` | none | what is wrong with this one box, a sentence under it (`role="alert"`); the box is red, ticked or not |
 | `size` | `sm \| md` | `md` | `sm`: a 16 px box in a lower row, for tables and lists of filters |
 | `disabled` | `boolean` | `false` | the box fades, label and description stay readable |
-| `hideLabel` | `boolean` | `false` | label and description are for assistive technology only (a box in a table row); an `error` stays visible |
-| `name` | `string` | none | the agent's handle for the field (D23) |
+| `hideLabel` | `boolean` | `false` | label and description are for assistive technology only (a box in a table row), so nothing to press in it; an `error` stays visible |
+| `name` | `string` | none | the agent's handle for the field (D23), and how `useSubmit` finds it: without one `required` is not asked and no `error` comes |
 
 `CheckboxGroup.vue`: `modelValue`, the ticked values, with `update:modelValue` in the order of the options;
 `options`, `{ value, label, description?, disabled? }[]`; `all`, the words of a box above the others, which stand under
 its words then and which it says of: all, some, none. Pressed while some or none are ticked it ticks the rest, else it clears them;
-what is disabled keeps its state and does not count. A value without an option (it is not offered any more) stays in the array: count and send what is offered, not the length of the array. Without `options` there is nothing, also no box for all: the page says why. `name`, `size` and `disabled` go to every box. Boxes with content of their own stay
+what is disabled keeps its state and does not count. A value without an option (it is not offered any more) stays in the array: count and send what is offered, not the length of the array. With an empty `options` there is nothing, also no box for all: the page says why. `size` and `disabled` go to every box, `name` to those of the options. Boxes with content of their own stay
 Checkboxes over one array.
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
-| default | the label, when it needs markup (a link to the terms) |
+| default | the label, when it needs markup (a link to the terms). For a finger the link is as high as a target, so a tap beside its words does not tick |
 
 ## Events
 
@@ -109,11 +109,14 @@ The driver checks it by that name. `data-action` lands on the row's `<label>`.
   `aria-invalid`), never its id: it has its own label.
 - `required` of the Field is not applied: on a group it would require every box. For one box use its own `required`.
 - "At least one" is checked where the form is sent, for an `error` alone stops nobody: in `useSubmit`,
-  `if (papers.value.length === 0) throw { fields: { papers: 'The driver needs at least one paper.' } }`, and `:error="errors['papers']"`
-  on the Field. The focus goes to the first box, and the sentence leaves with the next tick.
+  `if (!papers.value.some(isOffered)) throw { fields: { papers: 'The driver needs at least one paper.' } }`, and `:error="errors['papers']"`
+  on the Field; a value that is not offered any more is no answer. The focus goes to the first box, and the sentence leaves
+  with the next tick, also one of the box for all.
 - The box follows `modelValue`, not the click: a parent that does not take the value gets the old
   state back, tick or dash, after its turn. Say why in `error`.
 - A click on a mixed box asks for "on", also when the model below it is already `true`; the caller sets `indeterminate` from the model, as `CheckboxGroup` does.
+- `<button type="reset">` turns the box and not the model: set the model back instead.
+- While the form is sent the boxes are `disabled`, or somebody changes what is on its way.
 - No cards: several framed boxes that may all be on are a wall of colour. A choice of one that is compared is a
   [RadioGroup](../RadioGroup/RadioGroup.md) in cards.
 - Without `label` or slot there is no accessible name.
