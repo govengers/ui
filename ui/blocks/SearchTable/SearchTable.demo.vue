@@ -52,8 +52,9 @@ const rowActions = (row: Customer): MenuItem[] => [
   { label: 'Delete', icon: 'trash', danger: true, action: 'deleteCustomer', run: () => void connection.value.call(calls.deleteCustomer, { id: row.id }, undefined) },
 ]
 function bumpFirst() {
-  const row = engine.store.tables.customers.find((customer) => customer.id === ids.value[0])
-  if (row) engine.store.update('customers', row.id, { revenue: row.revenue + 1000 })
+  // Revenue is what the orders add up to, so a bigger order raises it.
+  const order = engine.store.tables.orders.find(({ customerId, paidAt }) => customerId === ids.value[0] && paidAt !== null)
+  if (order) engine.store.update('orders', order.id, { lines: order.lines.map((line, index) => (index === 0 ? { ...line, quantity: line.quantity + 50 } : line)) })
 }
 
 // The states, each on a pair of its own provided to one section: a socket that never opens

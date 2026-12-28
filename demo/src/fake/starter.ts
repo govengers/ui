@@ -1,0 +1,398 @@
+// The starter world (makeover direction, part 9): a coffee roastery that sells to cafés and hotels.
+// The demos of the pieces, the mounted tests and the starter application all run on it. Revenue,
+// totals, names behind ids and "late" are computed when a row is read, from the orders as they are
+// at that moment, so no two places can say different numbers.
+
+import { format, startOfDay, startOfMonth, subDays, subMonths } from 'date-fns'
+import { uuidv7 } from '../api/runtime'
+import { storedWrites } from './agent'
+import { reads as apiReads, calls as apiCalls, downloads as apiDownloads, uploads as apiUploads } from './api'
+import type { ApiKey, Customer, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, Settings, Shown, Tables, Task } from './data'
+import { articles, regulars, type Article } from './people'
+import { Refusal } from './query'
+import { anything, count, email, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, time } from './rules'
+import { orderLine, paymentDays, seedTables } from './seed'
+import { worldOf, type Context as ContextOf } from './world'
+
+type Context = ContextOf<Tables, Shown>
+
+const { call, read, upload, define } = worldOf<Tables, Shown>()
+
+const customerStatuses = ['active', 'onHold', 'churned'] as const
+const orderStatuses = ['draft', 'open', 'paid', 'shipped', 'cancelled'] as const
+const taskStatuses = ['backlog', 'todo', 'doing', 'review', 'done'] as const
+const jobStatuses = ['queued', 'running', 'succeeded', 'failed', 'cancelled'] as const
+const day = 86_400_000
+
+// Money is added in cents: a hundred amounts as floats end a cent off.
+const cents = (value: number): number => Math.round(value * 100)
+const totalOf = (order: Pick<OrderRow, 'lines'>): number => order.lines.reduce((sum, line) => sum + line.quantity * cents(line.price), 0) / 100
+/** VAT is worked out per rate on the sum of its lines, as on an invoice. */
+const vatOf = (order: Pick<OrderRow, 'lines'>): number => [7, 19].reduce((sum, rate) => sum + Math.round(cents(totalOf({ lines: order.lines.filter((line) => line.vat === rate) })) * rate / 100), 0) / 100
+/** What counts as revenue: the money has come in. */
+const earned = (status: OrderStatus): boolean => status === 'paid' || status === 'shipped'
+
+function showCustomer(context: Context): (row: CustomerRow) => Customer {
+  const sums = new Map<string, { cents: number; last: string | null }>()
+  for (const order of context.tables.orders) {
+    const sum = sums.get(order.customerId) ?? { cents: 0, last: null }
+    if (earned(order.status)) sum.cents += cents(totalOf(order))
+    if (order.status !== 'draft' && order.status !== 'cancelled' && (sum.last === null || order.createdAt > sum.last)) sum.last = order.createdAt
+    sums.set(order.customerId, sum)
+  }
+  return (row) => ({ ...row, revenue: (sums.get(row.id)?.cents ?? 0) / 100, lastOrderAt: sums.get(row.id)?.last ?? null })
+}
+
+function showOrder(context: Context): (row: OrderRow) => Order {
+  const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
+  const now = context.now()
+  return (row) => ({
+    ...row, customerName: customers.get(row.customerId)?.name ?? '', country: customers.get(row.customerId)?.country ?? '',
+    total: totalOf(row), vat: vatOf(row), currency: 'EUR', late: row.status === 'open' && row.dueAt !== null && row.dueAt < now,
+  })
+}
+
+/** Orders and earnings per span of time; a span without an order is there with 0. */
+function tally(orders: readonly OrderRow[], keys: readonly string[], keyOf: (moment: Date) => string): { key: string; orders: number; revenue: number }[] {
+  const spans = new Map(keys.map((key) => [key, { orders: 0, cents: 0 }]))
+  for (const order of orders) {
+    const span = spans.get(keyOf(new Date(order.createdAt)))
+    if (span === undefined) continue
+    span.orders += 1
+    if (earned(order.status)) span.cents += cents(totalOf(order))
+  }
+  return [...spans].map(([key, span]) => ({ key, orders: span.orders, revenue: span.cents / 100 }))
+}
+
+const customerRules = { name: nonEmpty, email, contact: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, owner: nonEmpty }
+const settingsRules = { companyName: nonEmpty, supportEmail: email, timezone: nonEmpty, language: oneOf(['en', 'de']), notifyByEmail: flag, weeklyDigest: flag }
+const knownArticles = Object.fromEntries((Object.keys(articles) as Article[]).map((key) => [articles[key][0], key]))
+
+function newOrder(context: Context, customer: CustomerRow, lines: OrderRow['lines'], status: 'draft' | 'open' = 'draft'): OrderRow {
+  const last = Math.max(10_000, ...context.tables.orders.map((order) => Number(order.number.slice(3)) || 0))
+  return {
+    id: context.id(), customerId: customer.id, number: `SO-${last + 1}`, status, lines, createdAt: context.now(),
+    dueAt: status === 'open' ? new Date(context.clock.now() + paymentDays * day).toISOString() : null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+  }
+}
+
+/** Moves orders one step on: all of them or, when one is not at that step any more, none. */
+function advance(context: Context, ids: readonly string[], from: OrderStatus, patch: () => Partial<OrderRow>): { orders: number } {
+  for (const id of ids) {
+    if (context.get('orders', id).status !== from) throw new Refusal('conflict')
+    context.update('orders', id, patch())
+  }
+  return { orders: ids.length }
+}
+
+/** Runs a job in steps: claimed (progress null until reported), then reporting, then a result. */
+function runJob(context: Context, id: string): void {
+  const running = runnersOf(context)
+  running.add(id)
+  const patch = (changes: Partial<Job>): void => void context.update('jobs', id, changes)
+  const end = (changes: Partial<Job>): void => {
+    running.delete(id)
+    patch({ ...changes, finishedAt: context.now() })
+  }
+  context.after(context.latency * 4, function step() {
+    const job = context.tables.jobs.find((candidate) => candidate.id === id)
+    if (job === undefined || (job.status !== 'queued' && job.status !== 'running')) return void running.delete(id)
+    if (job.cancelRequested) return end({ status: 'cancelled', cancelRequested: false })
+    if (job.status === 'queued') {
+      patch({ status: 'running', attempt: job.attempt + 1, progress: null, progressMessage: '' })
+    } else {
+      const progress = Math.min(100, (job.progress ?? 0) + 10 + Math.floor(context.random() * 20))
+      if (progress === 100) return end({ status: 'succeeded', progress, progressMessage: '', result: { fileId: 'fil-3', rows: 1240 } })
+      patch({ progress, progressMessage: `step ${Math.ceil(progress / 10)} of 10` })
+    }
+    context.after(context.latency * 4, step)
+  })
+}
+/** The jobs a runner is on, per running world. */
+const runners = new WeakMap<Context, Set<string>>()
+function runnersOf(context: Context): Set<string> {
+  const running = runners.get(context) ?? new Set<string>()
+  runners.set(context, running)
+  return running
+}
+
+/** One thing that happens on a working day: money comes in, a parcel leaves, a regular orders again. */
+function tick(context: Context): void {
+  const pick = <Item>(items: readonly Item[]): Item | undefined => items[Math.floor(context.random() * items.length)]
+  const at = (status: OrderStatus): OrderRow | undefined => pick(context.tables.orders.filter((order) => order.status === status))
+  const roll = context.random()
+  const open = roll < 0.4 ? at('open') : undefined
+  const paid = roll < 0.7 ? at('paid') : undefined
+  if (open !== undefined) return void context.update('orders', open.id, { status: 'paid', paidAt: context.now() })
+  if (paid !== undefined) return void context.update('orders', paid.id, { status: 'shipped', shippedAt: context.now() })
+  const regular = pick(regulars)
+  const customer = context.tables.customers.find((candidate) => candidate.name === regular?.name)
+  if (regular === undefined || customer === undefined) return
+  const lines = regular.basket.map(([article, usual]) => orderLine(article, Math.max(1, Math.round(usual * (0.75 + context.random() * 0.5))), customer.country))
+  context.insert('orders', newOrder(context, customer, lines, 'open'))
+}
+
+const calls = {
+  createCustomer: call({
+    body: { ...partial(customerRules), id: optional(nonEmpty), name: nonEmpty, email },
+    run(context, _, { id = context.id(), ...body }) {
+      if (context.tables.customers.some((customer) => customer.id === id)) throw new Refusal('conflict')
+      if (body.owner !== undefined) context.get('users', body.owner)
+      return showCustomer(context)(context.insert('customers', {
+        contact: '', street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', createdAt: context.now(), owner: context.user, ...body, id,
+      }))
+    },
+  }),
+  updateCustomer: call({
+    body: partial(customerRules),
+    run(context, { id }: { id: string }, body) {
+      const updated = context.update('customers', id, body as Partial<CustomerRow>)
+      if (updated === undefined) throw new Refusal('not_found')
+      return showCustomer(context)(updated)
+    },
+  }),
+  deleteCustomer: call({
+    run(context, { id }: { id: string }) {
+      if (!context.remove('customers', id)) throw new Refusal('not_found')
+      for (const order of context.tables.orders.filter((candidate) => candidate.customerId === id)) context.remove('orders', order.id)
+    },
+  }),
+  createOrder: call({
+    body: { id: optional(nonEmpty), customerId: nonEmpty, lines: listOf({ article: oneOf(Object.keys(knownArticles)), quantity: count }) },
+    run(context, _, { id = context.id(), customerId, lines }) {
+      const customer = context.tables.customers.find((candidate) => candidate.id === customerId)
+      if (customer === undefined) throw new Refusal('invalid_request', { customerId: 'unknown customer' })
+      if (context.tables.orders.some((order) => order.id === id)) throw new Refusal('conflict')
+      return showOrder(context)(context.insert('orders', { ...newOrder(context, customer, lines.map((line) => orderLine(knownArticles[line.article]!, line.quantity, customer.country))), id }))
+    },
+  }),
+  confirmOrder: call({
+    run(context, { id }: { id: string }) {
+      advance(context, [id], 'draft', () => ({ status: 'open', dueAt: new Date(context.clock.now() + paymentDays * day).toISOString() }))
+      return showOrder(context)(context.get('orders', id))
+    },
+  }),
+  payOrders: call({ body: { ids: stringList }, run: (context, _, { ids }) => advance(context, ids, 'open', () => ({ status: 'paid', paidAt: context.now() })) }),
+  shipOrders: call({ body: { ids: stringList }, run: (context, _, { ids }) => advance(context, ids, 'paid', () => ({ status: 'shipped', shippedAt: context.now() })) }),
+  cancelOrder: call({
+    body: { reason: nonEmpty },
+    run(context, { id }: { id: string }, { reason }) {
+      const { status } = context.get('orders', id)
+      if (status === 'shipped' || status === 'cancelled') throw new Refusal('conflict')
+      context.update('orders', id, { status: 'cancelled', cancelledAt: context.now(), reason })
+      return showOrder(context)(context.get('orders', id))
+    },
+  }),
+  updateSettings: call({ body: partial(settingsRules), run: (context, _, body) => context.update('settings', 'settings', body as Partial<Settings>) as Settings }),
+  startJob: call({
+    body: { kind: nonEmpty },
+    run(context, _, { kind }) {
+      const job = context.insert('jobs', {
+        id: context.id(), queue: 'default', kind, status: 'queued', attempt: 0, maximumAttempts: 10, progress: null, progressMessage: '',
+        result: null, error: '', errorClass: null, cancelRequested: false, createdAt: context.now(), finishedAt: null,
+      })
+      runJob(context, job.id)
+      return job
+    },
+  }),
+  // govengers/jobs livewireadapter: cancel a queued job at once, a running one at its next step; 409 once finished.
+  cancelJob: call({
+    run(context, { id }: { id: string }) {
+      const job = context.get('jobs', id)
+      if (job.status !== 'queued' && job.status !== 'running') throw new Refusal('conflict')
+      // A running job stops at its runner's next step; a seeded one has no runner and stops at once.
+      const atOnce = job.status === 'queued' || !runnersOf(context).has(job.id)
+      return context.update('jobs', id, atOnce ? { status: 'cancelled', finishedAt: context.now() } : { cancelRequested: true }) as Job
+    },
+  }),
+  // Only a dead job runs again; 409 for any other.
+  retryJob: call({
+    run(context, { id }: { id: string }) {
+      if (context.get('jobs', id).status !== 'failed') throw new Refusal('conflict')
+      const retried = context.update('jobs', id, { status: 'queued', attempt: 0, progress: null, progressMessage: '', finishedAt: null }) as Job
+      runJob(context, id)
+      return retried
+    },
+  }),
+  createTask: call({
+    body: { id: optional(nonEmpty), title: nonEmpty, status: optional(oneOf(taskStatuses)) },
+    run(context, _, { id = context.id(), title, status = 'backlog' }) {
+      if (context.tables.tasks.some((task) => task.id === id)) throw new Refusal('conflict')
+      const last = Math.max(0, ...context.tables.tasks.filter((task) => task.status === status).map((task) => task.position))
+      return context.insert('tasks', { id, title, status, position: last + 1024, assignee: null, labels: [], body: '', createdAt: context.now() })
+    },
+  }),
+  moveTask: call({
+    body: { status: oneOf(taskStatuses), position: finite },
+    run(context, { id }: { id: string }, body) {
+      const moved = context.update('tasks', id, body)
+      if (moved === undefined) throw new Refusal('not_found')
+      return moved as Task
+    },
+  }),
+  createApiKey: call({
+    body: { name: nonEmpty, scopes: stringList, expiresAt: optional(nullable(time)) },
+    run(context, _, { name, scopes, expiresAt = null }) {
+      const id = context.id()
+      const key: ApiKey = context.insert('apiKeys', { id, name, prefix: `demo_${id.slice(0, 8)}`, scopes, expiresAt, lastUsedAt: null, createdAt: context.now() })
+      return { ...key, secret: `${key.prefix}.${Array.from({ length: 32 }, () => Math.floor(context.random() * 16).toString(16)).join('')}` }
+    },
+  }),
+  revokeApiKey: call({
+    run(context, { id }: { id: string }) {
+      if (!context.remove('apiKeys', id)) throw new Refusal('not_found')
+    },
+  }),
+  createFeedback: call({
+    body: {
+      type: oneOf(['bug', 'idea', 'question']), text: nonEmpty, severity: optional(nullable(oneOf(['low', 'medium', 'high', 'critical']))),
+      environment: optional(anything<object | null>()), entries: optional(anything<object[]>()), screenshot: optional(anything<string | null>()),
+    },
+    run: (context) => ({ id: context.id(), createdAt: context.now() }), // the demo keeps no feedback table
+  }),
+  markNotificationRead: call({
+    run(context, { id }: { id: string }) {
+      const notification = context.get('notifications', id)
+      return notification.readAt === null ? context.update('notifications', id, { readAt: context.now() }) ?? notification : notification
+    },
+  }),
+  markAllNotificationsRead: call({
+    run(context) {
+      const at = context.now()
+      for (const notification of context.tables.notifications.filter((candidate) => candidate.readAt === null)) context.update('notifications', notification.id, { readAt: at })
+      return { unread: 0 }
+    },
+  }),
+  sendMessage: call({
+    body: { id: optional(nonEmpty), text: nonEmpty, mode: optional(oneOf(['chat', 'guide', 'drive'])) }, // mode steers the agent, the row does not keep it
+    run(context, _, { id = context.id(), text: said }) {
+      if (context.tables.conversation.some((message) => message.id === id)) throw new Refusal('conflict')
+      return context.insert('conversation', { id, role: 'user', text: said, createdAt: context.now() }) as Message
+    },
+  }),
+  // Runs the stored calls, once: a second answer finds the message decided (D111).
+  decideWrites: call({
+    body: { confirm: flag },
+    run(context, { id }: { id: string }, { confirm }) {
+      const approval = context.get('conversation', id).approval
+      if (approval === undefined) throw new Refusal('not_found')
+      if (approval.status !== 'pending') throw new Refusal('conflict')
+      const writes = storedWrites.get(id) ?? []
+      storedWrites.delete(id)
+      let error: string | undefined
+      if (confirm) {
+        try {
+          for (const write of writes) (calls as Record<string, { run(context: Context, parameters: object, body: unknown): unknown }>)[write.call]?.run(context, write.parameters, write.body)
+        } catch (refusal) {
+          error = refusal instanceof Error ? refusal.message : String(refusal)
+        }
+      }
+      const by = context.tables.users.find((user) => user.id === context.user)?.name ?? ''
+      context.update('conversation', id, { approval: { ...approval, status: confirm ? 'approved' : 'declined', by, decidedAt: context.now(), error } })
+    },
+  }),
+}
+
+export const starter = define({
+  name: 'starter',
+  seed: seedTables,
+  keep: ['users', 'settings'],
+  tick,
+  user: { table: 'users', id: 'usr-1' },
+  start: (context) => {
+    runnersOf(context).clear()
+    for (const job of context.tables.jobs) if (job.status === 'running') runJob(context, job.id) // a seeded running job keeps moving
+  },
+  tables: {
+    customers: {
+      fields: {
+        name: { type: 'string', search: true }, email: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: { type: 'string', search: true }, country: 'string',
+        status: { type: 'enum', enum: customerStatuses }, tags: 'stringArray', revenue: 'float', lastOrderAt: 'time', createdAt: 'time', owner: 'string',
+      },
+      sort: ['name'],
+      show: showCustomer,
+      facets: ['status', 'country', 'owner', 'tags'],
+      /** After zero to two colleagues, always the same ones per record. */
+      presence(context, id) {
+        const hash = [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+        return context.tables.users.filter((user) => user.id !== context.user).filter((_, index) => (hash + index) % 3 === 0).slice(0, hash % 3).map(({ id: user, name }) => ({ id: user, display: name }))
+      },
+    },
+    orders: {
+      fields: {
+        number: { type: 'string', search: true }, customerId: { type: 'string', sort: false }, customerName: { type: 'string', search: true }, country: 'string', status: { type: 'enum', enum: orderStatuses },
+        total: 'float', currency: { type: 'enum', enum: ['EUR'] }, late: 'bool', createdAt: 'time', dueAt: 'time', paidAt: 'time', shippedAt: 'time',
+      },
+      sort: ['-createdAt'],
+      cursor: true,
+      show: showOrder,
+      item: ({ lines: _, ...order }) => order,
+      facets: ['status', 'country'],
+    },
+    users: { fields: { name: { type: 'string', search: true }, email: { type: 'string', search: true }, role: { type: 'enum', enum: ['admin', 'member'] } }, sort: ['name'] },
+    jobs: {
+      fields: {
+        queue: 'string', kind: { type: 'string', search: true }, status: { type: 'enum', enum: jobStatuses }, attempt: 'int',
+        errorClass: { type: 'enum', enum: ['transient', 'permanent', 'lease_expired'], sort: false }, createdAt: 'time', finishedAt: 'time',
+      },
+      sort: ['-createdAt'],
+      item: (job) => ({ ...job, result: null }), // govengers/jobs leaves the result out of the list's items
+    },
+    files: {
+      fields: { name: { type: 'string', search: true }, type: 'string', size: 'int', status: { type: 'enum', enum: ['scanning', 'ready'] }, customerId: { type: 'string', sort: false }, createdAt: 'time' },
+      sort: ['-createdAt'],
+    },
+    conversation: { fields: { role: { type: 'enum', enum: ['user', 'agent'] }, text: { type: 'text', search: true }, createdAt: 'time' }, sort: ['createdAt'] },
+    tasks: {
+      fields: {
+        title: { type: 'string', search: true }, status: { type: 'enum', enum: taskStatuses }, position: 'float', assignee: 'string', labels: 'stringArray',
+        body: { type: 'text', filter: false, search: true }, createdAt: 'time',
+      },
+      sort: ['position'],
+    },
+    apiKeys: { fields: { name: { type: 'string', search: true }, createdAt: 'time' }, sort: ['-createdAt'] },
+    notifications: { fields: { title: { type: 'string', search: true }, readAt: 'time', createdAt: 'time' }, sort: ['-createdAt'] },
+  },
+  reads: {
+    /** Who is signed in. */
+    me: read((context) => context.get('users', context.user)),
+    settings: read((context) => context.get('settings', 'settings')),
+    billing: read((): never => {
+      throw new Refusal('forbidden')
+    }),
+    notificationCount: read((context) => ({ unread: context.tables.notifications.filter((notification) => notification.readAt === null).length })),
+    /** The last 30 calendar days, today included, oldest first (D117): a read that aggregates every order. */
+    ordersPerDay: read((context): OrdersDay[] => {
+      const today = startOfDay(context.clock.now())
+      const keyOf = (moment: Date): string => format(moment, 'yyyy-MM-dd')
+      return tally(context.tables.orders, Array.from({ length: 30 }, (_, index) => keyOf(subDays(today, 29 - index))), keyOf).map(({ key, ...sums }) => ({ day: key, ...sums }))
+    }),
+    /** The twelve whole months before this one, then this one so far, oldest first. */
+    ordersPerMonth: read((context): OrdersMonth[] => {
+      const month = startOfMonth(context.clock.now())
+      const keyOf = (moment: Date): string => format(moment, 'yyyy-MM')
+      return tally(context.tables.orders, Array.from({ length: 13 }, (_, index) => keyOf(subMonths(month, 12 - index))), keyOf).map(({ key, ...sums }) => ({ month: key, ...sums }))
+    }),
+    ordersWaiting: read((context): OrdersWaiting => {
+      const open = context.rows('orders').filter((order) => order.status === 'open')
+      const sum = (orders: readonly Order[]): number => orders.reduce((total, order) => total + cents(order.total), 0) / 100
+      const late = open.filter((order) => order.late)
+      return { orders: open.length, total: sum(open), late: late.length, lateTotal: sum(late) }
+    }),
+  },
+  calls,
+  uploads: {
+    uploadFile: upload({
+      contentTypes: apiUploads.uploadFile.contentTypes,
+      run(context, { customerId }: { name?: string; customerId?: string }, file) {
+        if (customerId !== undefined && !context.tables.customers.some((customer) => customer.id === customerId)) throw new Refusal('invalid_request', { customerId: 'unknown customer' })
+        const row: FileItem = context.insert('files', { id: uuidv7(), ...file, status: 'scanning', customerId: customerId ?? null, createdAt: context.now() })
+        context.after(context.latency * 6, () => context.update('files', row.id, { status: 'ready' }))
+        return row
+      },
+    }),
+  },
+  // The descriptors as the generator writes them, with their own REST paths (api.ts).
+  api: { live: apiReads, calls: apiCalls, uploads: apiUploads, downloads: apiDownloads },
+})
+

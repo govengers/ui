@@ -2,6 +2,7 @@
 // a field error and the focus in the name, and runs confirmDelete on the right one (D95).
 import { afterEach, expect, test } from 'bun:test'
 import { nextTick, type Component } from 'vue'
+import { company } from '../../demo/src/fake/people'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { toasts } from '../../ui/Toast/toast'
 import SettingsPage from './SettingsPage.vue'
@@ -69,7 +70,7 @@ test('closing clears the refusal and the typed name', async () => {
 test('the right name runs confirmDelete: the dialog closes and a toast says so', async () => {
   const { panel, input, remove } = await openConfirm()
   const before = toasts.length
-  await type(input, ' Govengers Demo GmbH ')
+  await type(input, ` ${company.name} `)
   remove.click()
   await nextTick()
   expect(panel.hasAttribute('open')).toBe(false)
@@ -86,7 +87,7 @@ test('Enter in the name does what the Delete click does: refuses a wrong name, d
   expect(panel.hasAttribute('open')).toBe(true)
   expect(error(panel)).toBe('Type the workspace name exactly.')
   expect(document.activeElement).toBe(input)
-  await type(input, 'Govengers Demo GmbH')
+  await type(input, company.name)
   key(input, 'Enter', { isComposing: true })
   await nextTick()
   expect(panel.hasAttribute('open')).toBe(true)

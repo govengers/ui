@@ -4,14 +4,15 @@
 import { describe, expect, test } from 'bun:test'
 import { format, subDays } from 'date-fns'
 import { effectScope } from 'vue'
-import { ApiError, createLivePair, type ListResponse, type LivePair, type LiveState, type PresenceItem } from '../api/runtime'
+import { ApiError, createLivePair, type ListResponse, type LiveState, type PresenceItem } from '../api/runtime'
 import { useLiveList } from '../api/vue'
 import { calls, cancelJob, createCustomer, getBilling, getCustomerFacets, getCustomers, getJobs, getJobsItem, getOrders, getOrdersPerDay, getTasks, live, moveTask, retryJob, saveFilter, uploadFile, type CustomersFilter } from './api'
-import type { Customer, CustomerFacets, FileItem, Order, OrdersDay } from './data'
-import { createFakeEngine, type FakeEngine } from './engine'
+import type { Customer, CustomerFacets, FileItem, OrderRow, OrdersDay } from './data'
+import { createFakeEngine } from './engine'
+import { starter } from './starter'
 
-function setup(): { engine: FakeEngine; pair: LivePair } {
-  const engine = createFakeEngine({ latency: 0 })
+function setup() {
+  const engine = createFakeEngine(starter, { latency: 0 })
   const pair = createLivePair({
     identity: () => 'demo:ada',
     client: { baseURL: 'http://fake/api/v1', fetch: engine.fetch },
@@ -67,7 +68,7 @@ describe('fake engine', () => {
     const { engine, pair } = setup()
     const filter: CustomersFilter = { where: { and: [{ field: 'status', op: 'eq', value: 'active' }, { field: 'country', op: 'in', value: ['DE', 'AT'] }] } }
     const page = await getCustomers(pair.client, { filter, sort: ['-revenue'], limit: 10 })
-    const expected = engine.store.tables.customers
+    const expected = engine.context.rows('customers')
       .filter((customer) => customer.status === 'active' && ['DE', 'AT'].includes(customer.country))
       .sort((left, right) => right.revenue - left.revenue || left.id.localeCompare(right.id))
     expect(page.total).toBe(expected.length)
@@ -111,13 +112,13 @@ describe('fake engine', () => {
     expect(snapshot?.cause).toBe('snapshot')
     expect(snapshot?.data.items).toHaveLength(5)
 
-    engine.store.update('customers', first.id, { revenue: 1 })
+    engine.store.update('customers', first.id, { note: 'Asked for a price list' })
     await eventually('the diff arrived', () => watched.states.length === 2)
     expect(watched.states[1]?.cause).toBe('change')
-    expect(watched.states[1]?.data.items[0]).toEqual({ ...first, revenue: 1 })
+    expect(watched.states[1]?.data.items[0]).toEqual({ ...first, note: 'Asked for a price list' })
 
-    const offPage = engine.store.tables.customers.find((customer) => !ids(snapshot?.data.items ?? []).includes(customer.id)) as Customer
-    engine.store.update('customers', offPage.id, { revenue: 2 })
+    const offPage = engine.context.rows('customers').find((customer) => !ids(snapshot?.data.items ?? []).includes(customer.id)) as Customer
+    engine.store.update('customers', offPage.id, { note: 'Nobody sees this' })
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(watched.states).toHaveLength(2) // a row the page does not show pushes nothing
     pair.end()
@@ -185,7 +186,7 @@ describe('fake engine', () => {
     const watched = collector<CustomerFacets>()
     pair.connection.subscribe(live.customerFacets, { filter }, watched.listener)
     await eventually('the facets arrived', () => watched.states.length === 1)
-    const german = customers.find((customer) => customer.country === 'DE' && customer.status === 'active') as Customer
+    const german = customers.find((customer) => customer.country === 'DE' && customer.status === 'active')!
     engine.store.update('customers', german.id, { status: 'onHold' })
     await eventually('the facets were replaced', () => watched.states.length === 2)
     const active = (state: LiveState<CustomerFacets> | undefined): number | undefined => state?.data.status.find((facet) => facet.value === 'active')?.count
@@ -196,11 +197,14 @@ describe('fake engine', () => {
   test('orders per day: 30 days oldest first with the empty ones, every order counted, pushed on a write', async () => {
     const { engine, pair } = setup()
     engine.store.tables.orders.splice(0)
-    const order = (id: string, patch: Partial<Order>): Order => ({ id, customerId: 'cus-001', number: id, status: 'paid', total: 0.1, currency: 'EUR', createdAt: new Date().toISOString(), ...patch })
+    const order = (id: string, patch: Partial<OrderRow>): OrderRow => ({
+      id, customerId: 'cus-001', number: id, status: 'paid', lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 0.1, vat: 7 }],
+      createdAt: new Date().toISOString(), dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '', ...patch,
+    })
     // More paid orders in one day than a list page holds (100).
     for (let index = 0; index < 120; index++) engine.store.insert('orders', order(`many-${index}`, { createdAt: subDays(new Date(), 3).toISOString() }))
     engine.store.insert('orders', order('open', { status: 'open' }))
-    engine.store.insert('orders', order('dollar', { currency: 'USD', status: 'shipped' }))
+    engine.store.insert('orders', order('cancelled', { status: 'cancelled' }))
     engine.store.insert('orders', order('old', { createdAt: subDays(new Date(), 30).toISOString() }))
 
     const days = await getOrdersPerDay(pair.client)
@@ -212,7 +216,7 @@ describe('fake engine', () => {
     const watched = collector<OrdersDay[]>()
     pair.connection.subscribe(live.ordersPerDay, {}, watched.listener)
     await eventually('the days arrived', () => watched.states.length === 1)
-    engine.store.update('orders', 'open', { status: 'shipped', total: 40 })
+    engine.store.update('orders', 'open', { status: 'shipped', lines: [{ article: 'A-1', name: 'Something', quantity: 4, price: 10, vat: 7 }] })
     await eventually('the days were replaced', () => watched.states.length === 2)
     expect(watched.states[1]?.data.at(-1)).toMatchObject({ orders: 2, revenue: 40 })
     pair.end()
@@ -260,7 +264,7 @@ describe('fake engine', () => {
     const registration = pair.connection.join(live['customers.presence'], { key }, { editing: 'name' })
     await registration.ready
     await eventually('the join was pushed', () => watched.states.at(-1)?.data.total === colleagues + 1)
-    expect(watched.states.at(-1)?.data.items.at(-1)).toMatchObject({ display: 'Ada Lovelace', state: { editing: 'name' } })
+    expect(watched.states.at(-1)?.data.items.at(-1)).toMatchObject({ display: 'Ada Winterfeld', state: { editing: 'name' } })
     registration.leave()
     await eventually('the leave was pushed', () => watched.states.at(-1)?.data.total === colleagues)
     pair.end()

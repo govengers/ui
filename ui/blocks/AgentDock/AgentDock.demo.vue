@@ -6,6 +6,7 @@ import { livePairKey, useLiveList } from '@/api/vue'
 import { calls, live } from '@/fake/api'
 import { planOf, seedExchange, startFakeAgent } from '@/fake/agent'
 import { createFakeEngine } from '@/fake/engine'
+import { starter } from '@/fake/starter'
 import { engine, pair } from '@/fake/live'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
 import Badge from '../../Badge/Badge.vue'
@@ -106,7 +107,7 @@ const approved: AgentApproval = { status: 'approved', by: 'Ada Lovelace', decide
 const table = 'Two orders are **open**:\n\n| Order | Total |\n|---|---|\n| [SO-10300](/ui/blocks/AgentDock?order=SO-10300) | 1,200 EUR |\n| [SO-10271](/ui/blocks/AgentDock?order=SO-10271) | 310 EUR |\n\nFilter by `status is open` to see them, or go to\n\n- [The open orders](/ui/blocks/AgentDock?status=open)\n- [Their customer](/ui/blocks/AgentDock?customer=initech)'
 
 // An empty thread needs a server of its own; its agent answers like the one above.
-const fresh = createFakeEngine()
+const fresh = createFakeEngine(starter)
 fresh.store.tables.conversation.splice(0)
 const stopFresh = startFakeAgent(fresh.store)
 const freshPair = createLivePair({ identity: () => 'demo:grace', client: { baseURL: '/api/v1', fetch: fresh.fetch }, connection: { url: 'ws://fake/api/v1/socket', WebSocket: fresh.WebSocket } })

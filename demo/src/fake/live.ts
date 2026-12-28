@@ -6,9 +6,10 @@ import { shallowRef } from 'vue'
 import { createLivePair } from '../api/runtime'
 import { livePlugin } from '../api/vue'
 import { createFakeEngine } from './engine'
+import { starter } from './starter'
 
-// The rows end now, so "last 30 days" and "2 hours ago" mean something on screen.
-export const engine = createFakeEngine({ now: Date.now() })
+// Without a clock of its own the world lives in the real time: "2 hours ago" means something on screen.
+export const engine = createFakeEngine(starter)
 
 export const pair = shallowRef(createLivePair({
   identity: () => 'demo:ada',

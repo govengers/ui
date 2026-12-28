@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { createLivePair, type LivePair } from '@/api/runtime'
 import { livePairKey } from '@/api/vue'
 import { createFakeEngine } from '@/fake/engine'
+import { starter } from '@/fake/starter'
 import { engine } from '@/fake/live'
 import Button from '../../ui/Button/Button.vue'
 import Icon from '../../ui/Icon/Icon.vue'
@@ -30,7 +31,7 @@ let barePair: LivePair | undefined
 async function toggleFirstRun(): Promise<void> {
   await router.replace({ query: {} })
   if (barePair === undefined) {
-    const empty = createFakeEngine()
+    const empty = createFakeEngine(starter)
     for (const customer of [...empty.store.tables.customers]) empty.store.remove('customers', customer.id)
     barePair = createLivePair({ identity: () => 'demo:ada', client: { baseURL: '/api/v1', fetch: empty.fetch }, connection: { url: 'ws://fake/api/v1/socket', WebSocket: empty.WebSocket } })
   }

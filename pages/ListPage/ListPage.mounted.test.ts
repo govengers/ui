@@ -5,9 +5,8 @@
 import { afterAll, afterEach, beforeAll, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { useRouter, type LocationQuery, type Router } from 'vue-router'
-import type { FakeEngine } from '../../demo/src/fake/engine'
 import { calls } from '../../demo/src/fake/api'
-import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { mount, settle, type Mounted, type StarterEngine } from '../../scripts/test/mount'
 import { toasts } from '../../ui/Toast/toast'
 import ListPage from './ListPage.vue'
 
@@ -19,7 +18,7 @@ afterEach(() => {
 })
 
 /** Mounts the page at `url` with the first `keep` customers of the store; the harness router has a catch-all only. */
-async function open(url: string, keep: number): Promise<{ root: HTMLElement; router: Router; engine: FakeEngine }> {
+async function open(url: string, keep: number): Promise<{ root: HTMLElement; router: Router; engine: StarterEngine }> {
   let router: Router | undefined
   const ready = ref(false)
   const Host = defineComponent({

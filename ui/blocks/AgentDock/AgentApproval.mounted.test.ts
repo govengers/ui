@@ -140,7 +140,7 @@ test('in the dock: the request is said once, the stored write runs on approval a
   button(view, 'Approve').click()
   await settle()
   expect(store.tables.customers.some(row => row.id === customer.id)).toBe(false)
-  expect(decided(view)?.textContent).toContain('Approved by Ada Lovelace')
+  expect(decided(view)?.textContent).toContain(`Approved by ${store.tables.users[0]!.name}`)
   const id = store.tables.conversation.find(message => message.approval)!.id
   const again = view.pair.value.connection.call(calls.decideWrites, { id }, { confirm: true })
   expect(await again.catch((error: unknown) => (error as ApiError).code)).toBe('conflict')

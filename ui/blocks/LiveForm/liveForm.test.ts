@@ -6,6 +6,7 @@ import { effectScope } from 'vue'
 import { NetworkError, createLivePair, type RequestFrame } from '@/api/runtime'
 import { calls, live, type Customer, type UpdateCustomer } from '@/fake/api'
 import { createFakeEngine } from '@/fake/engine'
+import { starter } from '@/fake/starter'
 import { useLiveForm } from './liveForm'
 
 /** One task: settle runs one task after the leave (after the click that ends a press). */
@@ -21,7 +22,7 @@ async function eventually(what: string, condition: () => boolean): Promise<void>
 
 /** A loaded form over the first customer; `drop` keeps a frame from reaching the engine, and may change it. */
 async function setup(drop: (frame: RequestFrame) => boolean = () => false) {
-  const engine = createFakeEngine({ latency: 0 })
+  const engine = createFakeEngine(starter, { latency: 0 })
   const sent: RequestFrame[] = []
   class Recording extends engine.WebSocket {
     override send(data: string): void {

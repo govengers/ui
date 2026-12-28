@@ -47,6 +47,17 @@ export class Refusal extends Error {
   }
 }
 
+export function notFound(): never {
+  throw new Refusal('not_found')
+}
+
+/** A refusal as it is; anything else is a bug of the fake, answered 500 like the real engine and logged. */
+export function asRefusal(error: unknown): Refusal {
+  if (error instanceof Refusal) return error
+  console.error('fake engine:', error)
+  return new Refusal('internal')
+}
+
 const operators: Record<FieldType, readonly string[]> = {
   string: ['eq', 'ne', 'in', 'notIn', 'contains', 'startsWith', 'isNull'],
   text: ['eq', 'ne', 'in', 'notIn', 'contains', 'startsWith', 'isNull'],
@@ -370,12 +381,14 @@ export interface ListOptions {
   defaultSort: readonly string[]
   /** Whether the resource pages by cursor (D38): `after` is accepted and `next` answered. */
   cursor: boolean
+  /** The most rows a page holds, whatever the request asks for (livewire's MaximumLimit). */
+  maximum?: number
 }
 
 /** The livewire ListResponse of a list read: limit and offset clamped, the total under the filter, a next cursor in cursor mode. */
 export function listPage<Item extends Row>(rows: readonly Item[], parameters: Record<string, string>, document: unknown, options: ListOptions, now: number): ListResponse<Item> {
   const matching = select(rows, options.fields, document, parameters['sort'], options.defaultSort, now)
-  const limit = Math.min(parseCount(parameters['limit'], 'limit', 100), 100)
+  const limit = Math.min(parseCount(parameters['limit'], 'limit', options.maximum ?? 100), options.maximum ?? 100)
   const offset = parseCount(parameters['offset'], 'offset', 0)
   const terms = parseSort(options.fields, parameters['sort'], options.defaultSort)
   const sort = terms.map((term) => (term.descending ? `-${term.field}` : term.field)).join(',')

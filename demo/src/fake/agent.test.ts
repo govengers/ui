@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { planOf, replyTo, seedExchange, startFakeAgent } from './agent'
 import { createFakeEngine } from './engine'
+import { starter } from './starter'
 
 describe('fake agent', () => {
   test('create a customer: fill the search with the name, pause on the filter', () => {
@@ -19,7 +20,7 @@ describe('fake agent', () => {
   })
 
   test('works through its steps in one streaming message; a stop leaves nothing running', async () => {
-    const { store } = createFakeEngine({ latency: 0 })
+    const { store } = createFakeEngine(starter, { latency: 0 })
     const ask = (id: string) => store.insert('conversation', { id, role: 'user', text: 'Who is on hold?', createdAt: new Date().toISOString() })
     const newest = () => store.tables.conversation.at(-1)
     let stop = startFakeAgent(store, { delay: 1, interval: 1 })
@@ -27,6 +28,9 @@ describe('fake agent', () => {
     await new Promise(resolve => setTimeout(resolve, 40))
     expect(newest()).toMatchObject({ role: 'agent', streaming: false })
     expect(newest()?.steps?.map(step => step.status)).toEqual(['done', 'failed', 'done'])
+    const held = store.tables.customers.filter(customer => customer.status === 'onHold')
+    expect(newest()?.text).toContain(`**${held[0]!.name}**`)
+    expect(newest()?.steps?.[0]?.detail).toBe(`${held.length} found`)
     expect(stop()).toBe(false)
 
     stop = startFakeAgent(store, { delay: 15, interval: 1 })
@@ -39,7 +43,7 @@ describe('fake agent', () => {
   })
 
   test('answers new user messages only, with the plan by message id', async () => {
-    const { store } = createFakeEngine({ latency: 0 })
+    const { store } = createFakeEngine(starter, { latency: 0 })
     seedExchange(store)
     seedExchange(store)
     const before = store.tables.conversation.length

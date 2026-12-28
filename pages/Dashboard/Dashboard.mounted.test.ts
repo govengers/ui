@@ -20,7 +20,10 @@ test('the revenue counts every order, with its course in the tile and one chart 
   const { orders } = view.engine.store.tables
   orders.splice(0)
   for (let index = 0; index < 150; index++) {
-    view.engine.store.insert('orders', { id: `o-${index}`, customerId: 'cus-001', number: `N-${index}`, status: 'paid', total: 10, currency: 'EUR', createdAt: new Date().toISOString() })
+    view.engine.store.insert('orders', {
+      id: `o-${index}`, customerId: 'cus-001', number: `N-${index}`, status: 'paid', lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 10, vat: 7 }],
+      createdAt: new Date().toISOString(), dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+    })
   }
   await settle(8)
   expect(revenue(view.root).querySelector('.ui-status-tile__value')?.textContent).toBe('€1,500.00')

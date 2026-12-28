@@ -1,17 +1,21 @@
 // Mounts a piece in the jsdom of setup.ts with what the demo gives it: vue-i18n with the ui.*
 // messages, a memory router that renders nothing (for links) and a livewire pair on a fresh fake
-// engine without latency (D69).
+// engine without latency (D69): the starter world, or an engine of another world given in `engine`.
 import { createApp, h, nextTick, shallowRef, type Component, type ShallowRef } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createLivePair, type LivePair } from '../../demo/src/api/runtime'
 import { livePlugin } from '../../demo/src/api/vue'
 import { createFakeEngine, type FakeEngine } from '../../demo/src/fake/engine'
+import type { Shown, Tables } from '../../demo/src/fake/data'
+import { starter } from '../../demo/src/fake/starter'
 import { messages } from '../../ui/messages'
+
+export type StarterEngine = FakeEngine<Tables, Shown>
 
 export interface Mounted {
   root: HTMLElement
-  engine: FakeEngine
+  engine: StarterEngine
   /** The provided pair; put a new one in to switch identity. */
   pair: ShallowRef<LivePair>
   pairFor(identity: string): LivePair
@@ -26,8 +30,7 @@ export function unmountAll(): void {
 }
 
 /** Mounts `component` with `props` (a function re-renders with its current answer). */
-export function mount(component: Component, props: () => Record<string, unknown> = () => ({}), slots: Record<string, (scope: never) => unknown> = {}): Mounted {
-  const engine = createFakeEngine({ latency: 0 })
+export function mount(component: Component, props: () => Record<string, unknown> = () => ({}), slots: Record<string, (scope: never) => unknown> = {}, engine: StarterEngine = createFakeEngine(starter, { latency: 0 })): Mounted {
   const pairFor = (identity: string): LivePair => createLivePair({
     identity: () => identity,
     client: { baseURL: '/api/v1', fetch: engine.fetch },

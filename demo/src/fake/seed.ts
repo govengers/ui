@@ -1,0 +1,184 @@
+// The starter world's rows, the same ones for the same moment and seed. The orders are played, not
+// rolled: a regular orders in its rhythm, the money comes some days later, the parcel leaves the
+// working day after; whatever would lie in the future has not happened yet. So a status, its dates,
+// a customer's revenue and the figures on the start pages can only agree.
+
+import { addDays, isWeekend, startOfMonth, subMonths } from 'date-fns'
+import type { ApiKey, CustomerRow, FileItem, Job, Message, Notification, OrderLine, OrderRow, Settings, Tables, Task, TaskStatus, User } from './data'
+import { articles, company, left, locals, newcomers, occasionals, onHold, people, regulars, type Article, type Client } from './people'
+
+/** Days until an order is due. */
+export const paymentDays = 10
+const day = 86_400_000
+/** How much coffee goes out in a month, January first: the summer is quiet, December is not. */
+const season = [0.92, 0.95, 1, 1.02, 1, 0.92, 0.8, 0.84, 1, 1.08, 1.2, 1.3]
+/** The public holidays that have the same date every year. */
+const holidays = new Set(['1-1', '5-1', '10-3', '12-25', '12-26'])
+const closed = (date: Date): boolean => isWeekend(date) || holidays.has(`${date.getMonth() + 1}-${date.getDate()}`)
+
+interface Played {
+  customer: number
+  at: number
+  lines: OrderLine[]
+  fate: 'normal' | 'draft' | 'unpaid' | 'cancelled'
+}
+
+export function orderLine(article: Article, quantity: number, country: string): OrderLine {
+  const [number, name, price, vat] = articles[article]
+  return { article: number, name, quantity, price, vat: country === 'DE' ? vat : 0 }
+}
+
+/** The address part of a name: "Klinikum Auental, Cafeteria" to "klinikumauental". */
+export function slug(text: string): string {
+  return (text.split(',')[0] ?? text).toLowerCase().replaceAll('ß', 'ss').normalize('NFKD').replace(/[^a-z0-9]/g, '')
+}
+
+export function seedTables({ now, random }: { now: number; random: () => number }): Tables {
+  const pick = <Value>(values: readonly Value[]): Value => values[Math.floor(random() * values.length)] as Value
+  const between = (low: number, high: number): number => low + Math.floor(random() * (high - low + 1))
+  const iso = (moment: number): string => new Date(moment).toISOString()
+  /** The same day at some minute of the working hours, or the next working day. */
+  const working = (moment: number, from = 8, to = 16): number => {
+    let date = new Date(moment)
+    while (closed(date)) date = addDays(date, 1)
+    return date.setHours(between(from, to), between(0, 59), 0, 0)
+  }
+  const start = startOfMonth(subMonths(now, 12)).getTime()
+
+  const users: User[] = people.map(([name, role], index) => ({ id: `usr-${index + 1}`, name, email: `${slug(name.split(' ')[0] ?? name)}@${company.email.split('@')[1] ?? ''}`, role, avatar: null }))
+
+  const played: Played[] = []
+  const customers: CustomerRow[] = []
+
+  function addCustomer(client: Client, since: number, patch: Partial<CustomerRow> = {}): number {
+    const local = locals[client.country] ?? locals['DE']!
+    const index = customers.length
+    customers.push({
+      id: `cus-${String(index + 1).padStart(3, '0')}`, name: client.name, email: `orders@${slug(client.name)}.example`,
+      contact: `${pick(local.first)} ${pick(local.last)}`, street: `${pick(local.street)} ${between(1, 88)}`, postalCode: client.postalCode, city: client.city, country: client.country,
+      status: 'active', tags: [...(client.tags ?? [])], note: '', createdAt: iso(since), owner: `usr-${(index % 5) + 1}`, ...patch,
+    })
+    return index
+  }
+  function play(customer: number, at: number, basket: readonly (readonly [Article, number])[], fate: Played['fate'] = 'normal'): void {
+    const placed = working(at)
+    if (placed <= now) played.push({ customer, at: placed, fate, lines: basket.map(([article, quantity]) => orderLine(article, quantity, customers[customer]!.country)) })
+  }
+  /** What somebody buys now and then: one to three articles, a small number of each. */
+  function shopping(): [Article, number][] {
+    const count = between(1, 3)
+    const choice: Article[] = ['HB', 'ES', 'FI', 'GU', 'HU', 'EB', 'DC', 'OT', 'PF', 'CL']
+    return Array.from({ length: count }, () => choice.splice(between(0, choice.length - 1), 1)[0]!).map((article) => [article, article === 'PF' || article === 'CL' ? between(1, 3) : between(3, 14)])
+  }
+
+  for (const [index, client] of regulars.entries()) {
+    const customer = addCustomer(client, working(start - between(60, 1100) * day))
+    const own = played.length
+    for (let at = start + ((index * 3) % client.every) * day; at <= now; at += client.every * day) {
+      const [main, ...others] = client.basket
+      const basket = [main!, ...others.filter(() => random() < 0.8)].map(([article, usual]): [Article, number] => [article, Math.max(1, Math.round(usual * season[new Date(at).getMonth()]! * (0.8 + random() * 0.4)))])
+      if (random() < 0.08) basket.push(pick([['GR', 1], ['CL', 2], ['PF', 2]] as [Article, number][]).slice() as [Article, number])
+      play(customer, at, basket)
+    }
+    // Two who are usually on time and are not this month: their last order past its due date is still open.
+    if (index === 5 || index === 8) {
+      const late = played.slice(own).filter((order) => now - order.at > (paymentDays + 1) * day).at(-1)
+      if (late) late.fate = 'unpaid'
+    }
+    if (index === 1 || index === 6 || index === 12) play(customer, now - between(1, 20) * 3_600_000, client.basket.map(([article, usual]) => [article, usual]), 'draft')
+  }
+
+  for (const [index, client] of occasionals.entries()) {
+    const orders = Array.from({ length: between(1, 5) }, () => start + random() * (now - start - 12 * day)).sort((a, b) => a - b)
+    if (index % 9 === 4) orders.push(now - between(0, 8) * day)
+    const signed = working(random() < 0.4 ? orders[0]! - between(1, 5) * day : start - between(20, 900) * day, 8, 9)
+    const tags = /Kita|Stadt|Bürger|Schule|School|schule/.test(client.name) ? ['public-sector'] : random() < 0.35 ? ['smb'] : []
+    const customer = addCustomer({ ...client, tags }, signed)
+    for (const at of orders) play(customer, Math.max(at, signed + day), shopping(), random() < 0.05 ? 'cancelled' : 'normal')
+  }
+  for (const client of onHold) {
+    const customer = addCustomer(client, start - between(20, 700) * day, { status: 'onHold', note: client.note })
+    for (let at = start + between(3, 60) * day; at < now - (client.days + 30) * day; at += between(35, 80) * day) play(customer, at, shopping())
+    play(customer, now - client.days * day, shopping(), 'unpaid')
+  }
+  for (const client of left) {
+    const customer = addCustomer(client, start - between(60, 900) * day, { status: 'churned', note: client.note })
+    const last = subMonths(now, client.months).getTime()
+    play(customer, last, shopping())
+    for (let at = last - between(20, 40) * day; at > start; at -= between(20, 45) * day) play(customer, at, shopping())
+  }
+  for (const [index, client] of newcomers.entries()) {
+    const customer = addCustomer(client, Math.min(now, working(now - client.days * day, 8, 8)), { note: client.note, ...(index === 0 ? { owner: 'usr-1' } : {}) })
+    if (index === 3) play(customer, now - 2 * day, [['HB', 24], ['ES', 16]], 'draft')
+  }
+
+  played.sort((one, other) => one.at - other.at)
+  const orders = played.map(({ customer, at, lines, fate }, index): OrderRow => {
+    const order: OrderRow = {
+      id: `ord-${String(index + 1).padStart(4, '0')}`, customerId: customers[customer]!.id, number: `SO-${10001 + index}`, status: 'open', lines, createdAt: iso(at),
+      dueAt: iso(at + paymentDays * day), paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+    }
+    if (fate === 'draft') return { ...order, status: 'draft', dueAt: null }
+    if (fate === 'unpaid') return order
+    if (fate === 'cancelled') return { ...order, status: 'cancelled', cancelledAt: iso(Math.min(now, working(at + day))), reason: pick(['Ordered twice', 'Wanted the delivery earlier than we could', 'Machine broke down, no use for it']) }
+    const paid = working(at + between(1, random() < 0.7 ? 4 : 9) * day, 9, 15)
+    if (paid > now) return order
+    const shipped = working(paid + between(1, 3) * day, 13, 16)
+    return shipped > now ? { ...order, status: 'paid', paidAt: iso(paid) } : { ...order, status: 'shipped', paidAt: iso(paid), shippedAt: iso(shipped) }
+  })
+
+  return { customers, orders, users, ...everythingElse(now, customers, orders, users) }
+}
+
+/** One table for each block that needs another kind of row. */
+function everythingElse(now: number, customers: readonly CustomerRow[], orders: readonly OrderRow[], users: readonly User[]): Omit<Tables, 'customers' | 'orders' | 'users'> {
+  const at = (daysAgo: number): string => new Date(now - daysAgo * day).toISOString()
+  const job = (patch: Partial<Job> & Pick<Job, 'id' | 'kind' | 'status' | 'createdAt'>): Job => ({
+    queue: 'default', attempt: 1, maximumAttempts: 10, progress: null, progressMessage: '', result: null,
+    error: '', errorClass: null, cancelRequested: false, finishedAt: null, ...patch,
+  })
+  const jobs: Job[] = [
+    job({ id: 'job-1', kind: 'export', status: 'succeeded', progress: 100, result: { fileId: 'fil-3', rows: 1240 }, createdAt: at(2), finishedAt: at(2) }),
+    job({ id: 'job-2', kind: 'import', status: 'failed', attempt: 10, progress: 60, progressMessage: 'row 214 of 356', error: 'row 214: the customer cus-981 does not exist', errorClass: 'permanent', createdAt: at(1), finishedAt: at(1) }),
+    job({ id: 'job-3', kind: 'report', status: 'running', progress: 40, progressMessage: 'month 5 of 12', createdAt: at(0.01) }),
+  ]
+  const files = ([
+    ['supply-agreement-2026.pdf', 'application/pdf', 248_331], ['logo-for-cups.png', 'image/png', 40_960], ['price-list-january.csv', 'text/csv', 8_214],
+    ['tasting-notes.txt', 'text/plain', 2_301], ['machine-corner.jpg', 'image/jpeg', 1_532_118],
+  ] as const).map(([name, type, size], index): FileItem => ({ id: `fil-${index + 1}`, name, type, size, status: 'ready', customerId: customers[index]?.id ?? null, url: null, createdAt: at(10 - index) }))
+  const conversation: Message[] = [
+    { id: 'msg-1', role: 'user', text: 'Which customers in Germany are on hold?', createdAt: at(0.02) },
+    { id: 'msg-2', role: 'agent', text: 'I filtered the [customer list](/ui/blocks/AgentDock?country=Germany&status=on-hold) to **Germany** and **on hold**.', createdAt: at(0.019) },
+  ]
+  const taskRows: [string, TaskStatus, number | null, string[]][] = [
+    ['Write the onboarding guide', 'backlog', null, ['docs']], ['Dark mode for the invoice PDF', 'backlog', 3, ['design']], ['Rate limit the public API', 'backlog', null, ['security']],
+    ['Import customers from CSV', 'todo', 2, ['feature']], ['Nightly export to S3', 'todo', 4, ['ops']], ['Fix the timezone in reminders', 'todo', 0, ['bug']],
+    ['Board drag and drop', 'doing', 0, ['feature']], ['Markdown in task descriptions', 'doing', 1, ['feature']], ['Command palette', 'review', 5, ['feature']],
+    ['Upgrade to PostgreSQL 18', 'done', 6, ['ops']], ['Login with GitHub', 'done', 1, ['auth']],
+  ]
+  const perStatus = new Map<TaskStatus, number>()
+  const tasks = taskRows.map(([title, status, assignee, labels], index): Task => {
+    const position = ((perStatus.get(status) ?? 0) + 1) * 1024
+    perStatus.set(status, position / 1024)
+    return {
+      id: `tsk-${String(index + 1).padStart(2, '0')}`, title, status, position, assignee: assignee === null ? null : (users[assignee]?.id ?? null), labels,
+      body: `## ${title}\n\n- [ ] Plan\n- [ ] Build\n- [ ] Review`, createdAt: at(20 - index),
+    }
+  })
+  const paid = [...orders].filter((order) => order.paidAt !== null).sort((one, other) => (one.paidAt! < other.paidAt! ? 1 : -1))[0]
+  const fresh = [...customers].sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))[0]
+  const asked = customers.find((customer) => customer.status === 'onHold')
+  const notifications: Notification[] = [
+    { id: 'ntf-1', title: 'Export finished', body: 'The customer export is ready to download.', route: null, createdAt: at(2), readAt: at(1.9) },
+    { id: 'ntf-2', title: 'Import failed', body: 'Row 214 names a customer that does not exist.', route: null, createdAt: at(1), readAt: at(0.9) },
+    { id: 'ntf-3', title: `${users[2]?.name ?? ''} mentioned you`, body: `Can you look at ${asked?.name ?? ''} before Friday?`, route: `/customers/${asked?.id ?? ''}`, createdAt: at(0.2), readAt: null },
+    { id: 'ntf-4', title: `Order ${paid?.number ?? ''} was paid`, body: null, route: `/orders/${paid?.id ?? ''}`, createdAt: at(0.05), readAt: null },
+    { id: 'ntf-5', title: 'New customer assigned to you', body: `${fresh?.name ?? ''} now belongs to your accounts.`, route: `/customers/${fresh?.id ?? ''}`, createdAt: at(0.01), readAt: null },
+  ]
+  const settings: Settings[] = [{ id: 'settings', companyName: company.name, supportEmail: company.email, timezone: 'Europe/Berlin', language: 'en', notifyByEmail: true, weeklyDigest: false }]
+  const apiKeys: ApiKey[] = [
+    { id: 'key-1', name: 'CI pipeline', prefix: 'demo_key-1', scopes: ['customers:read', 'orders:read'], expiresAt: new Date(now + 60 * day).toISOString(), lastUsedAt: at(0.1), createdAt: at(40) },
+    { id: 'key-2', name: 'Old import script', prefix: 'demo_key-2', scopes: ['customers:write'], expiresAt: at(3), lastUsedAt: null, createdAt: at(120) },
+  ]
+  return { jobs, files, conversation, tasks, notifications, settings, apiKeys }
+}

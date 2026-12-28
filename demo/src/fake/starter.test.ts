@@ -1,0 +1,133 @@
+// The starter world adds up: every figure is counted once from the orders and once from the other
+// side, over the very reads the pages use, on a working morning, on a Sunday and on the first of a month.
+
+import { describe, expect, test } from 'bun:test'
+import { createLivePair, type ListResponse } from '../api/runtime'
+import { cancelJob, getCustomerFacets, getCustomers, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSettings, live, type Customer, type Order } from './api'
+import { createClock } from './clock'
+import { createFakeEngine } from './engine'
+import { company, left, newcomers, onHold, regulars } from './people'
+import { starter } from './starter'
+
+function world(at: string) {
+  const clock = createClock(() => Date.parse(at))
+  clock.pause()
+  const engine = createFakeEngine(starter, { latency: 0, clock })
+  const pair = createLivePair({ identity: () => 'test', client: { baseURL: 'http://fake/api/v1', fetch: engine.fetch }, connection: { url: 'ws://fake', WebSocket: engine.WebSocket } })
+  return { engine, pair, client: pair.client, now: clock.now() }
+}
+
+const cents = (value: number): number => Math.round(value * 100)
+const sum = <Item>(items: readonly Item[], value: (item: Item) => number): number => items.reduce((total, item) => total + cents(value(item)), 0) / 100
+
+async function all<Item>(page: (offset: number) => Promise<ListResponse<Item>>): Promise<Item[]> {
+  const items: Item[] = []
+  for (;;) {
+    const answer = await page(items.length)
+    items.push(...answer.items)
+    if (items.length >= answer.total) return items
+  }
+}
+
+describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the starter world on %s', (at) => {
+  const { engine, pair, client, now } = world(at)
+  const orders = () => all<Order>((offset) => getOrders(client, { limit: 100, offset }))
+  const customers = () => all<Customer>((offset) => getCustomers(client, { limit: 100, offset }))
+
+  test('revenue: the customers, the orders and the months say the same', async () => {
+    const [everyOrder, everyCustomer, months] = [await orders(), await customers(), await getOrdersPerMonth(client)]
+    const earned = everyOrder.filter((order) => order.status === 'paid' || order.status === 'shipped')
+    const total = sum(earned, (order) => order.total)
+    expect(total).toBeGreaterThan(200_000)
+    expect(sum(everyCustomer, (customer) => customer.revenue)).toBe(total)
+    expect(sum(months, (month) => month.revenue)).toBe(total)
+    for (const customer of everyCustomer) expect([customer.name, customer.revenue]).toEqual([customer.name, sum(earned.filter((order) => order.customerId === customer.id), (order) => order.total)])
+    expect(months).toHaveLength(13)
+    expect(months.every((month, index) => index === 12 || month.revenue > 5000)).toBe(true)
+    expect(months.reduce((count, month) => count + month.orders, 0)).toBe(everyOrder.length)
+  })
+
+  test('an order is the sum of its lines, with VAT per rate, and none outside Germany', async () => {
+    for (const { id, total, vat, country, lines: hidden } of (await orders()).slice(0, 60)) {
+      expect(hidden).toBeUndefined() // a list leaves the lines out
+      const { lines = [] } = await getOrdersItem(client, { id })
+      expect(lines.length).toBeGreaterThan(0)
+      expect(total).toBe(sum(lines, (line) => line.quantity * line.price))
+      const rate = (percent: number) => cents(sum(lines.filter((line) => line.vat === percent), (line) => line.quantity * line.price)) * percent / 100
+      expect(cents(vat)).toBe(Math.round(rate(7)) + Math.round(rate(19)))
+      if (country !== 'DE') expect(vat).toBe(0)
+    }
+  })
+
+  test('dates follow the status and nothing lies in the future', async () => {
+    const iso = new Date(now).toISOString()
+    for (const order of await orders()) {
+      const { status, createdAt, dueAt, paidAt, shippedAt, cancelledAt, late } = order
+      const done = [createdAt, paidAt, shippedAt, cancelledAt].filter((moment) => moment !== null)
+      expect(done.every((moment) => moment <= iso)).toBe(true)
+      expect([...done].sort()).toEqual(done)
+      expect({ order: order.number, due: dueAt !== null, paid: paidAt !== null, shipped: shippedAt !== null, cancelled: cancelledAt !== null, reason: order.reason !== '' })
+        .toEqual({ order: order.number, due: status !== 'draft', paid: status === 'paid' || status === 'shipped', shipped: status === 'shipped', cancelled: status === 'cancelled', reason: status === 'cancelled' })
+      expect(late).toBe(status === 'open' && dueAt! < iso)
+    }
+  })
+
+  test('what waits is what the open orders are worth, late ones included', async () => {
+    const open = (await getOrders(client, { filter: { where: { field: 'status', op: 'eq', value: 'open' } } })).items
+    const late = (await getOrders(client, { filter: { where: { field: 'late', op: 'eq', value: true } } })).items
+    expect(await getOrdersWaiting(client)).toEqual({ orders: open.length, total: sum(open, (order) => order.total), late: late.length, lateTotal: sum(late, (order) => order.total) })
+    expect(open.length).toBeGreaterThan(late.length)
+    expect(late.length).toBeGreaterThanOrEqual(onHold.length)
+  })
+
+  test('every customer is there for a reason', async () => {
+    const [everyOrder, everyCustomer] = [await orders(), await customers()]
+    expect(everyCustomer).toHaveLength(90)
+    expect(new Set(everyCustomer.map((customer) => customer.name)).size).toBe(90)
+    for (const customer of everyCustomer) {
+      const own = everyOrder.filter((order) => order.customerId === customer.id)
+      const placed = own.filter((order) => order.status !== 'draft' && order.status !== 'cancelled')
+      expect(own.every((order) => order.createdAt > customer.createdAt)).toBe(true)
+      expect(customer.lastOrderAt).toBe(placed.map((order) => order.createdAt).sort().at(-1) ?? null)
+      if (own.length === 0) expect(newcomers.map(({ name }) => name)).toContain(customer.name)
+      if (customer.status === 'onHold') expect(own.some((order) => order.late)).toBe(true)
+      if (customer.status === 'churned') expect(now - Date.parse(customer.lastOrderAt!)).toBeGreaterThan(80 * 86_400_000)
+      expect(customer.note === '').toBe(![...newcomers, ...onHold, ...left].some(({ name }) => name === customer.name))
+    }
+    const [first] = (await getCustomers(client, { sort: ['-revenue'], limit: 1 })).items
+    expect(regulars.map(({ name }) => name)).toContain(first!.name)
+    const ofRegulars = everyCustomer.filter((customer) => regulars.some(({ name }) => name === customer.name))
+    expect(sum(ofRegulars, (customer) => customer.revenue)).toBeGreaterThan(sum(everyCustomer, (customer) => customer.revenue) / 2)
+  })
+
+  test('the facet counts of the list are its rows, and the company and the signed-in person are one', async () => {
+    const facets = await getCustomerFacets(client)
+    expect(facets.status.reduce((count, facet) => count + facet.count, 0)).toBe((await getCustomers(client, { limit: 1 })).total)
+    expect((await getSettings(client)).companyName).toBe(company.name)
+    expect((await getMe(client)).name).toBe('Ada Winterfeld')
+    engine.signIn('usr-3')
+    expect((await getMe(client)).name).toBe('Mirela Popescu')
+    engine.signIn('usr-1')
+  })
+
+  test('a notification names a record that exists', async () => {
+    const page = await pair.connection.query(live.notifications, {})
+    for (const { route } of page.items) {
+      const [, list, id] = route?.split('/') ?? []
+      if (list === 'orders') expect((await getOrdersItem(client, { id: id! })).id).toBe(id!)
+      if (list === 'customers') expect((await customers()).some((customer) => customer.id === id)).toBe(true)
+    }
+    pair.end()
+  })
+})
+
+test('two worlds of one kind do not mix up their running jobs', async () => {
+  const one = createFakeEngine(starter, { latency: 5 })
+  const two = createFakeEngine(starter, { latency: 5 })
+  const pair = createLivePair({ identity: () => 'test', client: { baseURL: 'http://fake/api/v1', fetch: one.fetch }, connection: { url: 'ws://fake', WebSocket: one.WebSocket } })
+  await cancelJob(pair.client, { id: 'job-3' })
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  expect(one.store.tables.jobs.find((job) => job.id === 'job-3')?.status).toBe('cancelled')
+  expect(two.store.tables.jobs.find((job) => job.id === 'job-3')?.status).not.toBe('cancelled')
+  pair.end()
+})

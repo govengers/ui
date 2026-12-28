@@ -8,8 +8,8 @@
 import type { DrivePlan } from '../../../ui/agent/types'
 import type { AgentStep } from '../../../ui/blocks/AgentDock/steps'
 import { uuidv7 } from '../api/runtime'
-import type { Message } from './data'
-import type { FakeStore } from './engine'
+import type { Message, Tables } from './data'
+import type { Store as WorldStore } from './world'
 
 /** The plan of each agent message that has one, by message id. */
 export const plans = new Map<string, DrivePlan>()
@@ -25,6 +25,8 @@ export function planOf(message: { id: string }): DrivePlan | undefined {
 /** The AgentDock demo's route: the page whose targets the plans point at. */
 export const demoPath = '/ui/blocks/AgentDock'
 
+type Store = WorldStore<Tables>
+
 export interface Reply {
   text: string
   plan?: DrivePlan
@@ -38,8 +40,26 @@ export interface Reply {
 
 const create = /\b(?:create|add|new)\s+(?:a\s+)?(?:new\s+)?customer\b(?:\s+(?:called|named))?\s*(.*)$/i
 
-/** The canned answer to a user message. */
-export function replyTo(text: string): Reply {
+/** Who is on hold, read from the tables, so the answer is true for the data on screen. */
+function onHold({ customers, orders }: Pick<Tables, 'customers' | 'orders'>): Reply {
+  const held = customers.filter((customer) => customer.status === 'onHold')
+  const names = held.slice(0, 3).map((customer) => `**${customer.name}**`)
+  const rest = held.length - names.length
+  const last = orders.filter((order) => held.some((customer) => customer.id === order.customerId)).slice(-3).map((order) => order.number)
+  return {
+    text: held.length === 0
+      ? 'No customer is on hold.'
+      : `${names.join(', ')}${rest > 0 ? ` and ${rest} more are` : held.length === 1 ? ' is' : ' are'} on hold. The billing service did not answer, so the open amounts are missing. [Open the customers on hold](/ui/blocks/AgentDock?status=on-hold).`,
+    steps: [
+      { label: 'Searched customers for "on hold"', detail: `${held.length} found` },
+      { label: 'Asked billing for the open amounts', detail: 'No answer after 10 s', status: 'failed' },
+      { label: 'Read their last orders', detail: last.join(', ') || 'None' },
+    ],
+  }
+}
+
+/** The canned answer to a user message; `tables` are what it looks things up in. */
+export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders'> = { customers: [], orders: [] }): Reply {
   const creating = create.exec(text.trim())
   if (creating) {
     const name = (creating[1] ?? '').replace(/["'.!?]/g, '').trim() || 'Globex'
@@ -79,16 +99,7 @@ export function replyTo(text: string): Reply {
   }
   const deleting = /\bdelete\s+(?:the\s+)?customer\s+(.+)$/i.exec(text.trim())
   if (deleting) return { text: 'This deletes the customer for everyone. Check it first.', deletes: (deleting[1] ?? '').replace(/["'.!?]/g, '').trim() }
-  if (/\bon hold\b/i.test(text)) {
-    return {
-      text: '**Juniper GmbH** is on hold; the billing service did not answer, so the open amount is missing. [Open the customers on hold](/ui/blocks/AgentDock?status=on-hold).',
-      steps: [
-        { label: 'Searched customers for "on hold"', detail: '1 found' },
-        { label: 'Asked billing for the open amount', detail: 'No answer after 10 s', status: 'failed' },
-        { label: 'Read the last three orders', detail: 'SO-10300, SO-10271, SO-10264' },
-      ],
-    }
-  }
+  if (/\bon hold\b/i.test(text)) return onHold(tables)
   if (/\bfail/i.test(text)) return { text: 'There are **three** open orders', error: 'The model did not answer in time.' }
   return { text: 'I can\n\n- create a customer: "create a customer Globex"\n- show you **where the filter is**: "where is the filter"\n- switch the theme: "dark mode"' }
 }
@@ -99,7 +110,7 @@ function stepsAfter(steps: NonNullable<Reply['steps']>, ended: number): AgentSte
 }
 
 /** Stores the delete under the message and says what the user approves. */
-function askToDelete(store: FakeStore, id: string, name: string): Partial<Message> {
+function askToDelete(store: Store, id: string, name: string): Partial<Message> {
   const customer = store.tables.customers.find(row => row.name.toLowerCase() === name.toLowerCase())
   if (!customer) return { text: `There is no customer called "${name}".` }
   storedWrites.set(id, [{ call: 'deleteCustomer', parameters: { id: customer.id } }])
@@ -107,14 +118,14 @@ function askToDelete(store: FakeStore, id: string, name: string): Partial<Messag
   return { approval: { status: 'pending', writes: [{ title: `Delete customer ${customer.name}`, details, danger: true }] } }
 }
 
-function insertReply(store: FakeStore, reply: Reply, id = uuidv7()): void {
+function insertReply(store: Store, reply: Reply, id = uuidv7()): void {
   if (reply.plan) plans.set(id, reply.plan)
   const asks = reply.deletes === undefined ? {} : askToDelete(store, id, reply.deletes)
   store.insert('conversation', { id, role: 'agent', text: reply.text, createdAt: new Date().toISOString(), ...(reply.error === undefined ? {} : { error: reply.error }), ...asks })
 }
 
 /** One exchange with a plan, inserted once, so the dock shows a conversation on load. */
-export function seedExchange(store: FakeStore): void {
+export function seedExchange(store: Store): void {
   const text = 'create a customer Globex'
   if (store.tables.conversation.some(message => message.id === 'demo-user-1')) return
   store.insert('conversation', { id: 'demo-user-1', role: 'user', text, createdAt: new Date(Date.now() - 60_000).toISOString() })
@@ -122,7 +133,7 @@ export function seedExchange(store: FakeStore): void {
 }
 
 /** Answers every user message that arrives after the start; returns the stop function, which says whether it ended a run it had begun. */
-export function startFakeAgent(store: FakeStore, options: { delay?: number; interval?: number } = {}): () => boolean {
+export function startFakeAgent(store: Store, options: { delay?: number; interval?: number } = {}): () => boolean {
   const working = new Map<string, AgentStep[]>()
   const later = (run: () => void): void => {
     const timer = setTimeout(() => {
@@ -148,7 +159,7 @@ export function startFakeAgent(store: FakeStore, options: { delay?: number; inte
     for (const message of fresh) {
       seen.add(message.id)
       if (message.role !== 'user') continue
-      const reply = replyTo(message.text)
+      const reply = replyTo(message.text, store.tables)
       later(() => (reply.steps ? work(reply, reply.steps) : insertReply(store, reply)))
     }
   }, options.interval ?? 300)
