@@ -182,4 +182,6 @@ export interface ShownProject extends Project {
   /** The newest status note. */
   note: Note | null
 }
-export type Shown = { issues: Issue; entries: ShownEntry; projects: ShownProject; notifications: ShownNotice }
+export interface ShownPhase extends Phase { projectName: string }
+export interface ShownGate extends Gate { projectName: string }
+export type Shown = { issues: Issue; entries: ShownEntry; projects: ShownProject; phases: ShownPhase; gates: ShownGate; notifications: ShownNotice }

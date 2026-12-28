@@ -21,7 +21,7 @@ export const en = {
     goTo: 'Go to {area}',
   },
   frame: {
-    search: 'Search issues, projects and people', newIssue: 'New issue', issues: 'Issues', projects: 'Projects', people: 'People',
+    search: 'Search issues, the plan and people', newIssue: 'New issue', issues: 'Issues', projects: 'Projects', phases: 'Phases', gates: 'Gates', cycles: 'Cycles', people: 'People',
     light: 'Light theme', dark: 'Dark theme', look: 'Look', shortcuts: 'Keyboard shortcuts', company: 'Lindgrat Regeltechnik',
   },
 

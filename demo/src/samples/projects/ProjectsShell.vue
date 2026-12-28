@@ -9,7 +9,6 @@ import AppShell, { type Account, type NavEntry } from '../../../../ui/AppShell/A
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
-import { searchGroup, type PaletteGroup } from '../../../../ui/blocks/CommandPalette/palette'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { useShortcuts, type Keys } from '../../../../ui/shortcuts'
@@ -17,7 +16,7 @@ import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import type { StoryRun } from '../story'
 import { useActions } from './actions'
-import { issuesOf, open, to } from './areas'
+import { open, to } from './areas'
 import Assistant from './Assistant.vue'
 import { useCommands } from './commands'
 import { provideDirectory } from './directory'
@@ -26,6 +25,7 @@ import { provideNewIssue } from './newIssue'
 import NewIssue from './NewIssue.vue'
 import { provideChoices } from './parts/choices'
 import type { Shown, Tables } from './model'
+import { useSearch } from './search'
 import { finishAntenna } from './server/colleagues'
 import { calls, live } from './world'
 
@@ -63,17 +63,7 @@ const assisting = ref(false)
 /** The assistant shows something on the page: it makes room meanwhile. */
 const showing = ref(false)
 const { isOpen: creating, given, open: create } = provideNewIssue()
-
-const groups = computed<PaletteGroup[]>(() => [
-  ...(to('issue') ? [searchGroup({ key: 'issue', label: t('projects.frame.issues'), target: live.issues, limit: 6, result: ({ id, title, status, projectName, assigneeName }) => ({ id, label: `${id} ${title}`, detail: t(marks.status[status].word), icon: marks.status[status].icon, also: [projectName, assigneeName] }) })] : []),
-  ...(to('timeline') ? [searchGroup({ key: 'timeline', label: t('projects.frame.projects'), target: live.projects, result: ({ id, name, leadName }) => ({ id, label: name, hint: leadName }) })] : []),
-  ...(to('issues') ? [searchGroup({ key: 'issues', label: t('projects.frame.people'), target: live.people, result: ({ id, name, role }) => ({ id, label: name, hint: role }) })] : []),
-])
-/** A group is named after the view its picks open. */
-function go({ group, id }: { group: string; id: string }): void {
-  const address = group === 'issue' ? to('issue', { params: { id } }) : group === 'timeline' ? to('timeline', { query: { project: id } }) : issuesOf(id)
-  if (address) void router.push(address)
-}
+const { groups, go } = useSearch(directory)
 
 // The board and the issue that waits show a colleague at work. Who follows the story waits for him.
 const story = inject<StoryRun | undefined>('story', undefined)

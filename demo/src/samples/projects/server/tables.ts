@@ -50,6 +50,7 @@ function showProject(context: Context): (row: Tables['projects'][number]) => Sho
 
 const nameOf = ({ tables }: Context, id: string): string => tables.people.find((person) => person.id === id)?.name ?? ''
 const showEntry = (context: Context) => (row: Tables['entries'][number]): ShownEntry => ({ ...row, byName: nameOf(context, row.by) })
+const showWithProject = ({ tables }: Context) => <Row extends { project: string }>(row: Row): Row & { projectName: string } => ({ ...row, projectName: tables.projects.find(({ id }) => id === row.project)?.name ?? '' })
 const showNotice = (context: Context) => (row: Tables['notifications'][number]): ShownNotice => {
   const { kind, about, cycle, by } = row
   const { issues, projects } = context.tables
@@ -67,6 +68,8 @@ export const tables = {
   } satisfies Definition<'issues'>,
   people: { fields: { name: { type: 'string', search: true }, role: { type: 'string', search: true }, team: { type: 'enum', enum: teams } }, sort: ['name'] } satisfies Definition<'people'>,
   projects: { fields: { name: { type: 'string', search: true }, goal: { type: 'string', search: true }, health: 'string', position: 'int' }, sort: ['position'], show: showProject } satisfies Definition<'projects'>,
+  phases: { fields: { name: { type: 'string', search: true }, project: 'string', start: 'string' }, sort: ['start'], show: showWithProject } satisfies Definition<'phases'>,
+  gates: { fields: { name: { type: 'string', search: true }, project: 'string', date: 'string' }, sort: ['date'], show: showWithProject } satisfies Definition<'gates'>,
   /** The history of one issue: `{ field: 'issue', op: 'eq', value: id }`, the oldest first. */
   entries: { fields: { issue: 'string', by: 'string', at: 'time' }, sort: ['at'], maximum: 500, show: showEntry } satisfies Definition<'entries'>,
   notes: { fields: { project: 'string', at: 'time' }, sort: ['-at'] } satisfies Definition<'notes'>,

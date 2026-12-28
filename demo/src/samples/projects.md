@@ -24,6 +24,7 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | You need | Look at |
 |----------|---------|
 | Another view in navigation, keys, search and links at once | one line in `areas.ts` |
+| What the search finds, and where a pick leads | `search.ts` (`searchGroup`) |
 | A command: its call, its toast, its way back, its refusal in words | `commands.ts`, the calls in `server/`, the reasons in `server/refuse.ts` |
 | Figures that agree everywhere, because no view adds up | `rules/` (pure functions of rows and days, tested in `rules.test.ts`), `server/reads.ts` |
 | One sign and one word for a state | `marks.ts`, `Mark.vue`, `parts/standing.ts` |

@@ -24,8 +24,8 @@ export const de: Same<typeof en> = {
     goTo: 'Zu {area}',
   },
   frame: {
-    search: 'Aufgaben, Projekte und Personen suchen', newIssue: 'Neue Aufgabe', issues: 'Aufgaben', projects: 'Projekte', people: 'Personen',
-    light: 'Helles Design', dark: 'Dunkles Design', look: 'Aussehen', shortcuts: 'Tastenkürzel', company: 'Lindgrat Regeltechnik',
+    search: 'In Aufgaben, Plan und Team suchen', newIssue: 'Neue Aufgabe', issues: 'Aufgaben', projects: 'Projekte', phases: 'Phasen', gates: 'Gates', cycles: 'Zyklen', people: 'Personen',
+    light: 'Hell anzeigen', dark: 'Dunkel anzeigen', look: 'Aussehen', shortcuts: 'Tastenkürzel', company: 'Lindgrat Regeltechnik',
   },
 
   marks: {
