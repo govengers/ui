@@ -8,7 +8,7 @@ import DetailDrawer from './DetailDrawer.vue'
 import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
 import DescriptionList, { type Description } from '../../DescriptionList/DescriptionList.vue'
-import type { TableColumn, TableKey } from '../../Table/Table.vue'
+import Table, { type TableColumn, type TableKey } from '../../Table/Table.vue'
 import { formatCurrency, formatDate } from '../../format'
 import SearchTable from '../SearchTable/SearchTable.vue'
 
@@ -52,6 +52,7 @@ const quotes: Quote[] = [
   { id: 'A-2221', customer: 'Rösterei-Café Lindenhof', what: 'Two grinders on loan, service twice a year', total: 1290, until: '2027-01-08' },
   { id: 'A-2224', customer: 'Bäckerei Holm & Töchter', what: 'Filter coffee for six shops, 18 kg a week', total: 13478.4, until: '2027-01-31' },
 ]
+const quoteColumns: TableColumn[] = [{ key: 'customer', label: 'Customer' }, { key: 'id', label: 'Quote', phone: 'detail' }, { key: 'total', label: 'Total, net', align: 'end' }]
 const quote = ref<TableKey | null>(null)
 const opened = computed(() => quotes.find(({ id }) => id === quote.value))
 
@@ -87,11 +88,13 @@ const lost = ref<TableKey | null>('customer-nobody')
     </DetailDrawer>
   </section>
   <section>
-    <h2>Records the page has already</h2>
-    <ul class="quotes">
-      <li v-for="each in quotes" :key="each.id"><Button variant="ghost" @click="quote = each.id">{{ each.id }}, {{ each.customer }}</Button></li>
-    </ul>
-    <DetailDrawer v-model="quote" :ids="quotes.map(({ id }) => id)" :item="opened" :title="({ id, customer }) => `${customer}, quote ${id}`" :figures="({ total, until }) => [{ label: 'Total, net', value: total, format: euros, note: `Holds until ${day(until)}` }]">
+    <h2>Beside a table of the page's own</h2>
+    <DetailDrawer v-model="quote" :ids="quotes.map(({ id }) => id)" :item="opened" :title="({ customer }) => customer" :figures="({ id, total, until }) => [{ label: `Quote ${id}, net`, value: total, format: euros, note: `Holds until ${day(until)}` }]">
+      <template #list>
+        <Table :current="quote ?? undefined" :columns="quoteColumns" :rows="quotes" row-key="id" caption="Open quotes" @update:current="quote = $event ?? null" @row-click="quote = $event.id">
+          <template #cell-total="{ row }">{{ euros(row.total) }}</template>
+        </Table>
+      </template>
       <template #default="{ item }"><p class="what">{{ item.what }}</p></template>
     </DetailDrawer>
   </section>
@@ -102,6 +105,5 @@ const lost = ref<TableKey | null>('customer-nobody')
 </template>
 
 <style scoped>
-.quotes { margin: 0; padding: 0; list-style: none; }
 .what { margin: 0; }
 </style>

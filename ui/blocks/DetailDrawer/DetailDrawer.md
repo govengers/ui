@@ -98,6 +98,9 @@ are functions or undefined, `focus` gives the focus to the row. `walkOf(ids, ope
 
 The slots of the record are asked only while there is a record: loading, failed, refused and gone are the drawer's.
 
+The template ref has `beside`, true while there is room for a record beside the list: a page that has just made a record
+opens it there.
+
 ## Events
 
 | Event | Payload | When |
@@ -114,7 +117,7 @@ The slots of the record are asked only while there is a record: loading, failed,
 | <kbd>Escape</kbd> | closes it, an open menu or field first |
 
 Opened with a press the focus stays in the list. Opened with <kbd>Enter</kbd> it goes to the name of the record. Closing
-gives it back to the row that was open last, not to the one it began with.
+gives it back to the row that was open last, not to the one it began with, and so does the way back from the page of a record.
 
 ## Motion
 

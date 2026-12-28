@@ -18,6 +18,7 @@ import { useShortcuts } from '../../shortcuts'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { errorText } from '../../submit'
 import type { TableKey } from '../../Table/Table.vue'
+import { stopOf } from '../../Table/useRowFocus'
 import DetailBeside from './DetailBeside.vue'
 import { useRecord } from './record'
 import { walkOf, type Walk } from './walk'
@@ -112,6 +113,7 @@ onMounted(() => {
   observer.observe(box.value!)
 })
 onBeforeUnmount(() => observer?.disconnect())
+defineExpose({ /** There is room for a record beside the list. */ beside: computed(() => beside.value === true) })
 const link = computed(() => (props.modelValue === null || refused.value ? undefined : typeof props.to === 'function' ? props.to(props.modelValue) : props.to))
 
 const heading = ref<HTMLElement | null>(null)
@@ -131,9 +133,14 @@ function close(): void {
   if (props.syncQuery && goBack()) return
   go(null)
 }
-/** Back to the row that was open last, not to the one it began with. */
+/** To the row that is open, or was last: not to the one it began with. */
+function focusRow(): void {
+  if (steps.value?.focus) return steps.value.focus()
+  const line = box.value?.querySelector(`.ui-detail-drawer__list [data-key="${CSS.escape(String(shown.value?.id))}"]`)
+  if (line) stopOf(line)?.focus()
+}
 function closed(held: boolean | undefined): void {
-  if (held !== false) steps.value?.focus?.()
+  if (held !== false) focusRow()
   emit('close')
 }
 // Told once it stands there, not while the keys run through the list.
@@ -158,6 +165,14 @@ if (props.syncQuery) {
   watch(asked, (id) => {
     if (id !== (props.modelValue === null ? null : String(props.modelValue))) go(id)
   }, { immediate: true })
+  // On the way back from the page of a record one goes on at its row, unless the focus is somewhere already.
+  if (asked.value !== null) {
+    const arrive = watch(() => beside.value === true && steps.value?.at !== undefined, (there) => {
+      if (!there) return
+      arrive.stop()
+      if (document.activeElement?.contains(box.value)) focusRow()
+    }, { flush: 'post' })
+  }
   watch(() => props.modelValue, (id, before) => write({ item: id === null ? undefined : String(id) }, id !== null && before === null ? 'push' : 'replace'))
   // What was opened here is closed with the way back, so that Back does not open it again.
   goBack = () => {
@@ -181,7 +196,7 @@ if (props.syncQuery) {
             <Button variant="ghost" :label="t('ui.recordBefore')" keys="k" :disabled="!steps.previous" @click="step('previous', $event)"><template #icon><Icon name="chevron-up" /></template></Button>
             <Button variant="ghost" :label="t('ui.recordAfter')" keys="j" :disabled="!steps.next" @click="step('next', $event)"><template #icon><Icon name="chevron-down" /></template></Button>
           </template>
-          <p class="ui-detail-drawer__line"><Transition name="ui-swap"><strong v-if="away && name" aria-hidden="true">{{ name }}</strong><span v-else>{{ whereabouts }}</span></Transition></p>
+          <p class="ui-detail-drawer__line"><Transition name="ui-swap"><strong v-if="away && name" aria-hidden="true">{{ name }}</strong><bdi v-else>{{ whereabouts }}</bdi></Transition></p>
           <Button v-if="link" variant="ghost" :label="t('ui.openAsPage')" :to="link"><template #icon><Icon name="maximize" /></template></Button>
         </div>
       </template>

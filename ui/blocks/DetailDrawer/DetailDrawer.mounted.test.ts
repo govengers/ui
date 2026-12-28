@@ -212,6 +212,20 @@ test('opening is a step the way back takes back, going on is none, and a link op
   expect([open.value, name()]).toEqual([second!, names()[1]])
 })
 
+test('with the ids of a table of the page\'s own the focus finds its row, too, and the page can ask whether there is room', async () => {
+  const id = ref<string | null>('b')
+  let own: { beside: boolean } | null = null
+  page = mount(defineComponent(() => () => h(DetailDrawer as Component, { 'ref': (ref: unknown) => { own = ref as typeof own }, 'modelValue': id.value, 'onUpdate:modelValue': (to: string | null) => { id.value = to }, 'ids': ['a', 'b'], 'item': { name: id.value }, 'title': 'Quote' }, {
+    list: () => ['a', 'b'].map((key) => h('div', { 'data-key': key, 'tabindex': 0 }, key)),
+  })))
+  await settle()
+  expect([own!.beside, name(), place()]).toEqual([true, 'Quote', '2 of 2'])
+  drawer()!.querySelector<HTMLElement>('[aria-label="Close"]')!.focus()
+  drawer()!.querySelector<HTMLElement>('[aria-label="Close"]')!.click()
+  await settle()
+  expect([id.value, (document.activeElement as HTMLElement).dataset['key']]).toEqual([null, 'b'])
+})
+
 test('closed from the start it says nothing; with nothing to do there is no foot', async () => {
   const said: string[] = []
   const id = ref<string | null>(null)
