@@ -1,0 +1,297 @@
+// MessageList mounted (D69). jsdom lays nothing out: `layout` gives the list its measures by hand and
+// the harness's ResizeObserver reports them, as the browser does before it paints. That the line does
+// not move on a real screen is measured in Chromium (the card, "Gotchas").
+import { afterEach, expect, jest, spyOn, test } from 'bun:test'
+import { h, nextTick, shallowRef, type Component } from 'vue'
+import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { TestResizeObserver } from '../../../scripts/test/resize'
+import MessageList from './MessageList.vue'
+import type { ListMessage } from './rows'
+
+const names: Record<string, string> = { ines: 'Ines Halvorsen', bo: 'Bo Li' }
+const say = (id: string, from: string, more: Partial<ListMessage> = {}): ListMessage => ({ id, from, at: `2027-01-19T08:${id.replace(/\D/g, '').padStart(2, '0')}:00`, text: `text ${id}`, ...more })
+
+/** The measures `layout` put in, taken out after every test. */
+let measured: { mockRestore: () => void } | undefined
+afterEach(() => {
+  TestResizeObserver.last = undefined
+  measured?.mockRestore()
+  measured = undefined
+  jest.useRealTimers()
+})
+
+async function mountList(first: ListMessage[], more: Record<string, unknown> = {}, slots: Record<string, (scope: never) => unknown> = {}) {
+  const list = shallowRef(first)
+  const props = shallowRef(more)
+  const heard: [string, unknown?][] = []
+  const listen = Object.fromEntries(['older', 'read', 'seen', 'retry', 'reload', 'leave'].map((name) => [`on${name[0]!.toUpperCase()}${name.slice(1)}`, (value: unknown) => heard.push(value === undefined ? [name] : [name, value])]))
+  const view = mount(MessageList as Component, () => ({ messages: list.value, authorOf: (id: string) => ({ name: names[id] ?? id }), label: 'Messages', me: 'ines', ...listen, ...props.value }), slots)
+  await settle()
+  return { view, list, props, heard }
+}
+
+const box = (view: Mounted) => view.root.querySelector<HTMLElement>('[role="log"]')!
+const row = (view: Mounted, id: string) => view.root.querySelector<HTMLElement>(`[data-message="${id}"]`)!
+const region = (view: Mounted) => view.root.querySelector('[aria-live="polite"]')!
+const jump = (view: Mounted) => view.root.querySelector<HTMLButtonElement>('.ui-messages__jump')
+
+/** Every row is 100 high in a box of 400; `above` puts height before a row. */
+function layout(view: Mounted) {
+  const element = box(view)
+  let top = 0
+  const above = new Map<string, number>()
+  const height = () => [...element.querySelectorAll<HTMLElement>('[data-message]')].reduce((sum, item) => sum + 100 + (above.get(item.dataset['message']!) ?? 0), 0)
+  const offset = (wanted: Element) => {
+    let sum = 0
+    for (const item of element.querySelectorAll<HTMLElement>('[data-message]')) {
+      sum += above.get(item.dataset['message']!) ?? 0
+      if (item === wanted) return sum
+      sum += 100
+    }
+    return 0
+  }
+  const rect = (from: number, high: number) => ({ top: from, bottom: from + high, height: high, left: 0, right: 0, width: 0, x: 0, y: from, toJSON: () => '' }) as DOMRect
+  measured = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return this.getAttribute('data-message') === null ? rect(0, this === element ? 400 : 0) : rect(offset(this) - top, 100)
+  })
+  Object.defineProperties(element, {
+    clientHeight: { get: () => 400 },
+    scrollHeight: { get: () => Math.max(400, height()) },
+    scrollTop: { get: () => top, set: (to: number) => { top = Math.max(0, Math.min(to, Math.max(400, height()) - 400)) } },
+  })
+  const place = (id: string) => offset(row(view, id)) - top
+  return {
+    above, place,
+    get top() { return top },
+    /** The reader scrolls; the browser tells once per frame. */
+    scroll(to: number) { element.scrollTop = to; element.dispatchEvent(new Event('scroll')) },
+    /** The browser laid out and tells the observer, then the scroll the list made. */
+    report() { TestResizeObserver.last?.report(); element.dispatchEvent(new Event('scroll')) },
+  }
+}
+const many = (from: number, count: number) => Array.from({ length: count }, (_, index) => say(`m${from + index}`, 'bo'))
+
+test('a reader further up keeps the line, whatever arrives below, loads above or grows, and hears how many came', async () => {
+  const { view, list } = await mountList(many(20, 20))
+  const screen = layout(view)
+  screen.scroll(730) // m27 stands 30 above the edge
+  expect(screen.place('m27')).toBe(-30)
+
+  list.value = [...list.value, ...many(40, 2)]
+  await settle()
+  screen.report()
+  expect(screen.place('m27')).toBe(-30)
+  expect(jump(view)?.textContent).toContain('2 new messages')
+
+  list.value = [...many(10, 10), ...list.value]
+  await settle()
+  screen.report()
+  expect(screen.top).toBe(1730)
+  expect(screen.place('m27')).toBe(-30)
+
+  screen.above.set('m22', 260) // a picture that loads further up
+  screen.report()
+  expect(screen.place('m27')).toBe(-30)
+
+  screen.above.set('m24', 40) // it grows on, and the reader scrolls before the browser has told
+  screen.scroll(screen.top + 25)
+  screen.report()
+  expect(screen.place('m27')).toBe(-55)
+
+  screen.scroll(0) // the browser itself holds nothing at the very top
+  list.value = [...many(1, 9), ...list.value]
+  await settle()
+  screen.report()
+  expect(screen.place('m10')).toBe(0)
+})
+
+test('a reader at the end goes along, 1 px up gets away, and what is their own always shows', async () => {
+  const { view, list } = await mountList(many(20, 20))
+  const screen = layout(view)
+  jest.useFakeTimers()
+  const frames = async (count: number) => { for (let frame = 0; frame < count; frame++) { jest.advanceTimersByTime(16); await Promise.resolve() } }
+  let time = 0
+  const clock = spyOn(performance, 'now').mockImplementation(() => (time += 16))
+  try {
+    screen.report()
+    screen.scroll(1600)
+    list.value = [...list.value, say('m40', 'bo')]
+    await nextTick(); await nextTick()
+    screen.report()
+    await frames(3)
+    expect(screen.top).toBeGreaterThan(1600) // it glides,
+    expect(screen.top).toBeLessThan(1700)
+    await frames(60)
+    expect(screen.top).toBe(1700) // and arrives
+    expect(jump(view)).toBeNull()
+
+    screen.scroll(1699)
+    list.value = [...list.value, say('m41', 'bo')]
+    await nextTick(); await nextTick()
+    screen.report()
+    await frames(60)
+    expect(screen.top).toBe(1699)
+    expect(jump(view)?.textContent).toContain('1 new message')
+
+    list.value = [...list.value, say('m42', 'ines')]
+    await nextTick(); await nextTick()
+    screen.report()
+    await frames(6)
+    expect(screen.top).toBe(1900)
+    expect(jump(view) === null).toBe(true)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('one stop of the Tab key: the arrows walk, Tab goes through one message and on past the list', async () => {
+  const slots = { extras: () => [button('Answer')], actions: () => [button('Later')] }
+  const { view, heard } = await mountList(many(1, 3), { newFrom: 'm3' }, slots as never)
+  const stops = () => [...view.root.querySelectorAll('[data-message][tabindex="0"]')].map((element) => (element as HTMLElement).dataset['message'])
+  expect(stops()).toEqual(['m3'])
+  row(view, 'm3').focus()
+  await settle()
+  key(row(view, 'm3'), 'ArrowDown') // the end is the end
+  key(row(view, 'm3'), 'ArrowUp')
+  await settle()
+  expect(document.activeElement).toBe(row(view, 'm2'))
+  expect(stops()).toEqual(['m2'])
+  key(row(view, 'm2'), 'Home')
+  await settle()
+  expect(document.activeElement).toBe(row(view, 'm1'))
+
+  const inside = [...row(view, 'm1').querySelectorAll('button')]
+  expect(inside.map((control) => control.textContent)).toEqual(['Answer', 'Later'])
+  expect(key(row(view, 'm1'), 'Tab').defaultPrevented).toBe(true)
+  expect(document.activeElement).toBe(inside[0]!)
+  key(inside[0]!, 'Tab')
+  expect(document.activeElement).toBe(inside[1]!)
+  // The browser's own Tab goes on from an empty element behind the list, not through the other rows.
+  expect(key(inside[1]!, 'Tab').defaultPrevented).toBe(false)
+  expect(document.activeElement?.className).toBe('ui-messages__edge')
+  expect(box(view).compareDocumentPosition(document.activeElement!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+  row(view, 'm1').focus()
+  key(row(view, 'm1'), 'Tab', { shiftKey: true })
+  expect(document.activeElement?.textContent).toBe('Mark read')
+  key(document.activeElement!, 'Tab', { shiftKey: true })
+  expect(box(view).compareDocumentPosition(document.activeElement!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+
+  inside[0]!.focus()
+  key(inside[0]!, 'Escape')
+  expect(document.activeElement).toBe(row(view, 'm1'))
+  key(row(view, 'm1'), 'Escape')
+  expect(heard.filter(([name]) => name === 'leave')).toHaveLength(1)
+})
+
+test('only the message under the pointer or the keys draws its actions; keys of a field in it stay the field\'s', async () => {
+  const slots = { text: ({ message }: { message: ListMessage }) => (message.id === 'm2' ? [field()] : [message.text]), actions: () => [button('Later')] }
+  const { view } = await mountList(many(1, 3), {}, slots as never)
+  const shown = () => [...view.root.querySelectorAll('[data-message-actions]')].map((element) => element.closest<HTMLElement>('[data-message]')!.dataset['message'])
+  expect(shown()).toEqual([])
+  row(view, 'm1').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+  await settle()
+  expect(shown()).toEqual(['m1'])
+  row(view, 'm3').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+  await settle()
+  expect(shown()).toEqual(['m3'])
+  // A tap on the text shows them, a second one puts them away.
+  const tap = (id: string) => row(view, id).querySelector('.ui-message__text')!.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch' }))
+  tap('m1')
+  await settle()
+  expect(shown()).toEqual(['m1', 'm3'])
+  tap('m1')
+  await settle()
+  expect(shown()).toEqual(['m3'])
+  const input = row(view, 'm2').querySelector('input')!
+  input.focus()
+  expect(key(input, 'ArrowUp').defaultPrevented).toBe(false)
+  expect(document.activeElement).toBe(input)
+})
+
+test('each message is said once and whole: not the history, not what streams, not what is one\'s own, a refusal is', async () => {
+  const { view, list } = await mountList(many(1, 3))
+  const heard: (string | null)[] = []
+  const observer = new MutationObserver(() => heard.push(region(view).textContent))
+  observer.observe(region(view), { childList: true, characterData: true, subtree: true })
+  expect(box(view).getAttribute('aria-live')).toBe('off')
+  expect(region(view).textContent).toBe('')
+  list.value = [...many(-9, 5), ...list.value]
+  await settle()
+  list.value = [...list.value, say('m4', 'ines', { state: 'sending' })]
+  await settle()
+  list.value = [...list.value, say('m5', 'bo', { text: 'Half', streaming: true })]
+  await settle()
+  list.value = list.value.map((message) => (message.id === 'm5' ? { ...message, text: 'Half a word' } : message))
+  await settle()
+  expect(heard).toEqual([])
+  list.value = list.value.map((message) => (message.id === 'm5' ? { ...message, text: 'Half a word more', streaming: false } : message))
+  await settle()
+  expect(heard).toEqual(['Bo Li: Half a word more'])
+  list.value = list.value.map((message) => (message.id === 'm4' ? { ...message, state: 'failed', error: 'You are offline.' } : message))
+  await settle()
+  expect(heard.at(-1)).toBe('text m4 Not sent. You are offline.')
+  list.value = [...list.value, ...many(10, 5)]
+  await settle()
+  expect(heard.at(-1)).toBe('5 new messages')
+  expect(heard).toHaveLength(3)
+  observer.disconnect()
+})
+
+test('the earlier page is asked for once, and again only after an answer', async () => {
+  const { view, list, props, heard } = await mountList(many(20, 20), { older: 'more' })
+  const screen = layout(view)
+  const asked = () => heard.filter(([name]) => name === 'older').length
+  screen.scroll(1200)
+  const before = asked()
+  screen.scroll(300)
+  screen.scroll(200)
+  expect(asked()).toBe(before + 1)
+  props.value = { older: 'loading' }
+  await settle()
+  screen.scroll(100)
+  expect(asked()).toBe(before + 1)
+  list.value = [...many(10, 10), ...list.value]
+  props.value = { older: 'more' }
+  await settle()
+  screen.report()
+  expect(asked()).toBe(before + 1) // a page further away from the top now
+  props.value = { older: 'failed' }
+  await settle()
+  ;[...view.root.querySelectorAll('button')].find((control) => control.textContent === 'Retry')!.click()
+  expect(asked()).toBe(before + 2)
+})
+
+test('a refused message says why and is sent again under its own id; a deleted one keeps its place without its text', async () => {
+  const { view, heard } = await mountList([say('m1', 'ines', { state: 'failed', error: 'Too long.' }), say('m2', 'bo', { deletedAt: '2027-01-19T09:00:00' }), say('m3', 'ines', { state: 'waiting' })])
+  const labels = (id: string) => [...row(view, id).querySelectorAll('button')].map((control) => control.textContent)
+  expect(row(view, 'm1').textContent).toContain('Not sent. Too long.')
+  expect(labels('m1')).toEqual(['Send again']) // the page does not take it back, so nothing offers it
+  row(view, 'm1').querySelector('button')!.click()
+  expect(heard).toContainEqual(['retry', 'm1'])
+  expect(row(view, 'm2').textContent).toContain('Message deleted')
+  expect(row(view, 'm2').textContent).not.toContain('text m2')
+  expect(row(view, 'm3').textContent).toContain('Goes out when the connection is back')
+})
+
+test('the newest message counts as seen after a second at the end, once', async () => {
+  jest.useFakeTimers()
+  const list = shallowRef(many(1, 3))
+  const seen: string[] = []
+  mount(MessageList as Component, () => ({ messages: list.value, authorOf: (id: string) => ({ name: id }), label: 'Messages', onSeen: (id: string) => seen.push(id) }))
+  const wait = async (ms: number) => { for (let round = 0; round < 6; round++) await Promise.resolve(); jest.advanceTimersByTime(ms); for (let round = 0; round < 6; round++) await Promise.resolve() }
+  await wait(900)
+  expect(seen).toEqual([])
+  list.value = [...list.value, say('m4', 'bo')]
+  await wait(1100)
+  expect(seen).toEqual(['m4'])
+  await wait(5000)
+  expect(seen).toEqual(['m4'])
+})
+
+function button(label: string) {
+  return h('button', { type: 'button' }, label)
+}
+function field() {
+  return h('input', { type: 'text' })
+}

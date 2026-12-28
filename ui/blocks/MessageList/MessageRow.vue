@@ -1,0 +1,71 @@
+<script setup lang="ts" generic="Message extends ListMessage">
+// MessageRow: one message of MessageList: who and when at the head of a group, the text, what became
+// of it (on its way, not sent, edited, deleted), what hangs on it and, while the row is under the
+// pointer, the keys or a tap, its actions over its upper corner, so that nothing moves for them.
+import { computed, inject } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Avatar from '../../Avatar/Avatar.vue'
+import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
+import { messageContext } from './context'
+import type { ListMessage, MessageAuthor } from './rows'
+
+const props = defineProps<{
+  message: Message
+  author: MessageAuthor
+  /** The head of a group. */
+  first: boolean
+  own: boolean
+  turns: boolean
+  time: string
+  hasActions: boolean
+  canRecall: boolean
+}>()
+const emit = defineEmits<{ retry: []; recall: [] }>()
+defineSlots<{
+  author?: (scope: { author: MessageAuthor; message: Message }) => unknown
+  text?: (scope: { message: Message }) => unknown
+  extras?: (scope: { message: Message }) => unknown
+  actions?: (scope: { message: Message }) => unknown
+}>()
+const { t } = useI18n()
+
+const list = inject(messageContext)!
+const { narrow } = list
+const active = computed(() => list.isActive(props.message.id))
+const stop = computed(() => list.stop.value === props.message.id)
+const marked = computed(() => list.marked.value === props.message.id)
+const fresh = computed(() => list.fresh.value === props.message.id)
+</script>
+
+<template>
+  <article
+    class="ui-message" :data-message="message.id" :data-first="first || undefined" :data-own="own || undefined" :data-fresh="fresh || undefined"
+    :data-state="message.deletedAt ? 'deleted' : message.state" :data-active="active || undefined" :aria-current="marked ? 'true' : undefined"
+    :aria-label="`${own ? t('ui.messageYou') : author.name}, ${time}`" :tabindex="stop ? 0 : -1"
+  >
+    <div v-if="!turns" class="ui-message__side">
+      <Avatar v-if="first" :name="author.name" :src="author.avatar" :size="narrow ? 'sm' : 'md'" aria-hidden="true" />
+      <time v-else-if="active" class="ui-message__gutter" :datetime="message.at">{{ time }}</time>
+    </div>
+    <div class="ui-message__body">
+      <div v-if="first && !turns" class="ui-message__head">
+        <span class="ui-message__name"><slot name="author" :author="author" :message="message">{{ author.name }}</slot></span>
+        <time class="ui-message__time" :datetime="message.at">{{ time }}</time>
+      </div>
+      <p v-if="message.deletedAt" class="ui-message__gone" data-spoken>{{ t('ui.messageDeleted') }}</p>
+      <div v-else class="ui-message__text" data-spoken><slot name="text" :message="message">{{ message.text }}</slot></div>
+      <p v-if="message.editedAt && !message.deletedAt" class="ui-message__note">{{ t('ui.messageEdited') }}</p>
+      <p v-if="message.state === 'waiting'" class="ui-message__note"><Icon name="clock" size="sm" />{{ t('ui.messageWaits') }}</p>
+      <div v-else-if="message.state === 'failed'" class="ui-message__failed">
+        <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ [t('ui.messageNotSent'), message.error].filter(Boolean).join(' ') }}</span></p>
+        <Button size="sm" @click="emit('retry')">{{ t('ui.messageRetry') }}</Button>
+        <Button v-if="canRecall" size="sm" variant="ghost" @click="emit('recall')">{{ t('ui.messageRecall') }}</Button>
+      </div>
+      <slot name="extras" :message="message" />
+    </div>
+    <div v-if="hasActions && active && !message.deletedAt" class="ui-message__actions" data-message-actions role="group" :aria-label="t('ui.actions')"><slot name="actions" :message="message" /></div>
+  </article>
+</template>
+
+<style scoped src="./MessageRow.css"></style>

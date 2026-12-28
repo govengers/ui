@@ -1,0 +1,246 @@
+// Where the reader is in a list that grows (D98). At the end it goes along with what comes in. Away
+// from the end the line being read keeps its place on the screen, whatever arrives, loads or changes
+// its height above or below it. For any scrolling box: a conversation, a log.
+import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+
+export interface ReadingOptions {
+  /** The box that scrolls. */
+  box: Ref<HTMLElement | null>
+  /** The one element inside it that holds everything: its size is watched. */
+  content: Ref<HTMLElement | null>
+  /** The rows, in the order of the page: `box.getElementsByClassName(...)`. */
+  rows: () => HTMLCollectionOf<Element> | undefined
+  /** An empty element after `content`: the room under a row that was sent to the top (`toTop`). */
+  room?: Ref<HTMLElement | null> | undefined
+  /** After something changed its size and the reader's place was put right. */
+  settled?: (() => void) | undefined
+}
+
+/** The reader is at the end: at most `slack` (about a line) above it. */
+export function nearEnd(scrollTop: number, scrollHeight: number, clientHeight: number, slack: number): boolean {
+  return scrollHeight - clientHeight - scrollTop <= slack
+}
+
+/**
+ * Whether the list still follows after a scroll from `previousTop`: on the way down within a line of
+ * the end; on the way up never, so a step up of 1 px gets away at once.
+ */
+export function following(previousTop: number, scrollTop: number, scrollHeight: number, clientHeight: number, line: number): boolean {
+  return scrollTop >= previousTop && nearEnd(scrollTop, scrollHeight, clientHeight, line)
+}
+
+function calm(): boolean {
+  const { motion } = document.documentElement.dataset
+  return motion === 'reduced' || (motion !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
+/** The time in which the way to the end shrinks to a third, in ms: text that streams glides instead of jumping line by line. */
+const glide = 70
+
+/** A row that was sent to the top keeps this share of the box at most; of a longer one the end stays in sight. */
+const tallest = 0.4
+
+export function useReading({ box, content, rows, room, settled }: ReadingOptions) {
+  /** The reader is at the end, so what comes in is seen. */
+  const atEnd = ref(true)
+  /** More than a screen above the end. */
+  const far = ref(false)
+  let lastTop = 0
+  let frame = 0
+  let before = 0
+  /** A finger is on the list: its place is the finger's. */
+  let touched = false
+  /** The row that stands at the top while what follows it grows into the room below. */
+  let top: Element | null = null
+  /** What stands at the upper edge, the innermost element first, each with its distance to the edge. */
+  let line: { element: Element; top: number }[] = []
+
+  function lineHeight(element: HTMLElement): number {
+    const style = getComputedStyle(element)
+    return Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) || 0
+  }
+
+  /** The row at the upper edge and the innermost part of it that reaches over the edge, as browsers with scroll anchoring choose it. */
+  function remember(): void {
+    const element = box.value
+    const found = rows()
+    if (!element || !found || found.length === 0) return void (line = [])
+    const edge = element.getBoundingClientRect().top + element.clientTop
+    let low = 0
+    let high = found.length - 1
+    while (low < high) {
+      const middle = (low + high) >> 1
+      if (found[middle]!.getBoundingClientRect().bottom > edge) high = middle
+      else low = middle + 1
+    }
+    line = []
+    for (let node: Element | undefined = found[low]; node;) {
+      const { top }: DOMRect = node.getBoundingClientRect()
+      line.unshift({ element: node, top: top - edge })
+      if (top >= edge) break
+      node = [...node.children].find((child) => {
+        const rect = child.getBoundingClientRect()
+        return rect.height > 0 && rect.bottom > edge && !['absolute', 'sticky', 'fixed'].includes(getComputedStyle(child).position)
+      })
+    }
+    // The next row stands in when this one is taken away.
+    const next = found[low + 1]
+    if (next) line.push({ element: next, top: next.getBoundingClientRect().top - edge })
+  }
+
+  /** Puts the remembered line back where it stood. */
+  function hold(): void {
+    const element = box.value
+    const mark = line.find((candidate) => candidate.element.isConnected)
+    if (!element || !mark) return remember()
+    const moved = mark.element.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientTop - mark.top
+    if (Math.abs(moved) >= 0.5) {
+      element.scrollTop += moved
+      lastTop = element.scrollTop
+    }
+  }
+
+  function measure(element: HTMLElement): void {
+    far.value = !nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, element.clientHeight)
+  }
+
+  function onScroll(): void {
+    const element = box.value
+    if (!element) return
+    const by = element.scrollTop - lastTop
+    // Our own step, or one that is known already: the reader did nothing.
+    if (by === 0) return measure(element)
+    atEnd.value = following(lastTop, element.scrollTop, element.scrollHeight, element.clientHeight, lineHeight(element))
+      // Still on the way down to the end.
+      || (frame !== 0 && by > 0)
+    lastTop = element.scrollTop
+    measure(element)
+    if (atEnd.value) return
+    stop()
+    // Something may have grown since the last frame: only what the reader scrolled moves the line.
+    for (const mark of line) mark.top -= by
+    hold()
+    remember()
+  }
+
+  function stop(): void {
+    cancelAnimationFrame(frame)
+    frame = 0
+  }
+
+  /** To the end at once: opening, sending, Jump to latest. */
+  function toEnd(): void {
+    stop()
+    atEnd.value = true
+    far.value = false
+    const element = box.value
+    if (!element) return
+    element.scrollTop = element.scrollHeight - element.clientHeight
+    // A frame fires one scroll event: a reader's step up in the same frame has to be compared with this place.
+    lastTop = element.scrollTop
+  }
+
+  /** Down to the end in a glide that takes up whatever is added meanwhile. */
+  function along(): void {
+    const element = box.value
+    if (!element || frame !== 0) return
+    // More than a screen at once is no longer a movement anybody can follow with the eye.
+    if (calm() || element.scrollHeight - element.clientHeight - element.scrollTop > element.clientHeight) return toEnd()
+    before = performance.now()
+    frame = requestAnimationFrame(step)
+  }
+
+  function step(time: number): void {
+    frame = 0
+    const element = box.value
+    if (!element || !atEnd.value) return
+    // The reader went up in this very frame, before its scroll event.
+    if (element.scrollTop < lastTop - 1) return onScroll()
+    const left = element.scrollHeight - element.clientHeight - element.scrollTop
+    if (left <= 1) return toEnd()
+    if (!touched) {
+      element.scrollTop += Math.max(1, left * (1 - Math.exp((before - time) / glide)))
+      lastTop = element.scrollTop
+    }
+    before = time
+    frame = requestAnimationFrame(step)
+  }
+
+  /** The room under the last row: as much as the row at the top needs to stand there, less with every line that follows it. */
+  function makeRoom(): void {
+    const element = box.value
+    const spare = room?.value
+    if (!element || !spare || !content.value) return
+    if (!top?.isConnected) return void (spare.style.height = '')
+    const row = top.getBoundingClientRect()
+    const hidden = Math.max(0, row.height - element.clientHeight * tallest)
+    spare.style.height = `${Math.max(0, Math.floor(element.clientHeight - (content.value.getBoundingClientRect().bottom - row.top - hidden)))}px`
+  }
+
+  /** Sends a row to the top: the question, under which the answer grows without moving anything. */
+  function toTop(row: Element | null): void {
+    top = row
+    makeRoom()
+    atEnd.value = true
+    along()
+  }
+
+  /** Something in the list, or the list itself, has another size. Runs before the browser paints it. */
+  function settle(): void {
+    const element = box.value
+    if (!element) return
+    makeRoom()
+    if (!atEnd.value) {
+      hold()
+      remember()
+      // What is left is no longer than the box: the end came to the reader.
+      if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)) atEnd.value = true
+    } else if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)) toEnd()
+    else along()
+    measure(element)
+  }
+
+  function onTouch(event: TouchEvent): void {
+    touched = event.type === 'touchstart'
+  }
+
+  let size = 0
+  watch([box, content], ([element, inner], _, onCleanup) => {
+    if (!element || !inner) return
+    const observer = new ResizeObserver(() => {
+      // The box itself changed (a longer draft, the keyboard): the end stays in sight without a movement.
+      const resized = element.clientHeight !== size
+      size = element.clientHeight
+      if (resized && atEnd.value) {
+        makeRoom()
+        toEnd()
+      } else settle()
+      settled?.()
+    })
+    size = element.clientHeight
+    observer.observe(element)
+    observer.observe(inner)
+    for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) element.addEventListener(type, onTouch, { passive: true })
+    onCleanup(() => {
+      observer.disconnect()
+      stop()
+      for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) element.removeEventListener(type, onTouch)
+    })
+  }, { flush: 'post', immediate: true })
+  onBeforeUnmount(stop)
+
+  /** Puts a row `share` of the box below its upper edge; the list stays there. */
+  function toRow(row: Element, share = 0.2): void {
+    const element = box.value
+    if (!element) return
+    stop()
+    const offset = row.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientHeight * share
+    element.scrollTop += offset
+    lastTop = element.scrollTop
+    atEnd.value = nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)
+    measure(element)
+    remember()
+  }
+
+  return { atEnd, far, onScroll, toEnd, toRow, toTop, settle }
+}
