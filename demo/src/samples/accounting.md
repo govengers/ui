@@ -10,7 +10,7 @@ says how it is used. States of every view: `?show=loading`, `empty`, `error`, `o
 | Address | The pattern | Pieces | Read |
 |---------|-------------|--------|------|
 | `/` | A worklist that explains itself: a proposal with its reason per row, one press for all that is certain, a sum that proves the rest; the next one opens by itself | `Panes`, `ItemList`, `Tabs`, `EmptyState` | `views/Bank.vue`, `views/bank/LineDetail.vue`, `views/bank/Equation.vue` |
-| `/?id=t29` | No proposal: search what fits, split it with the rest in sight, or ask a colleague | `Combobox`, `RadioGroup`, `MoneyInput` | `views/bank/FindMatch.vue`, `views/bank/AskForm.vue` |
+| `/?line=t29` | No proposal: search what fits, split it with the rest in sight, or ask a colleague | `Combobox`, `RadioGroup`, `MoneyInput` | `views/bank/FindMatch.vue`, `views/bank/AskForm.vue` |
 | `/invoices` | A list that begins with the question of the day: figure and shares filter it, one letter to all who are late, a look at the record beside it | `Figure`, `ShareBar`, `Table`, `DetailDrawer` | `views/Invoices.vue`, `views/invoices/ReminderDialog.vue` |
 | `/invoices/draft-1` | A form beside the paper it becomes: saved while one types, a press on the paper leads to the field | `LineItems`, `PageViewer`, `SplitButton` | `views/Invoice.vue`, `views/invoice/DraftForm.vue`, `views/invoice/useDraft.ts` |
 | `/bills` | Check what a machine has read, with the original beside it: doubts at their field, the entry before the press, a second copy | `Panes`, `PageViewer`, `FileUpload`, `JobProgress` | `views/Bills.vue`, `views/bills/DocumentForm.vue`, `views/bills/CopyDesk.vue` |
