@@ -66,6 +66,6 @@ useShortcuts(() => t('ui.details'), () => (open.value && props.walk ? [
 .pages { display: grid; block-size: 100%; gap: var(--ui-space-4); }
 .pages[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .steps { display: flex; flex: 1; align-items: center; gap: var(--ui-space-1); min-inline-size: 0; }
-.steps h2 { flex: 1; min-inline-size: 0; margin: 0; margin-inline-start: var(--ui-space-1); font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); text-wrap: balance; }
-.steps p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.steps h2 { min-inline-size: 0; margin: 0; margin-inline: var(--ui-space-2) auto; border-radius: var(--ui-radius-sm); font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); text-wrap: balance; }
+.steps p { flex: none; margin: 0; padding-inline: var(--ui-space-3) var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>
