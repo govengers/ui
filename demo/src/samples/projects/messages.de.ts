@@ -92,9 +92,12 @@ export const de: Same<typeof en> = {
     conflict: '"{phase}" würde {days} zu früh beginnen.', moves: '{names} zieht mit. | {names} zieht mit. | {names} ziehen mit.', otherwise: 'Sonst verschiebt sich nichts.',
   },
   issue: {
-    open: 'Ganze Seite öffnen', done: '{done} von {all} erledigt', noText: 'Noch keine Beschreibung.', write: 'Schreiben', textLabel: 'Beschreibung', save: 'Speichern', cancel: 'Abbrechen',
-    history: 'Verlauf', comment: 'Kommentar schreiben', commentSend: 'Senden', waitsFor: 'Wartet auf', holdsUp: 'Hält auf', more: 'Mehr zu {id}', copyId: 'Kennung kopieren', copied: 'Kopiert', delete: 'Aufgabe löschen',
-    start: 'Beginnen', review: 'Um Prüfung bitten', approve: 'Freigeben', reopen: 'Wieder öffnen', earlier: '{n} frühere Einträge zeigen | {n} früheren Eintrag zeigen | {n} frühere Einträge zeigen',
-    age: 'Seit {days} in Arbeit. 85 von 100 Aufgaben sind nach {most} erledigt.', failed: 'Die Aufgabe ließ sich nicht laden.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
+    open: 'Ganze Seite öffnen', done: '{done} von {all} erledigt', noText: 'Noch keine Beschreibung.', write: 'Schreiben', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', plan: 'Planung',
+    textHint: 'Markdown. Eine Zeile, die mit "- [ ]" beginnt, wird ein Kästchen zum Abhaken.',
+    history: 'Verlauf', comment: 'Kommentar schreiben', commentSend: 'Senden', commentMissing: 'Schreib zuerst etwas.', earlier: '{n} frühere Einträge zeigen | {n} früheren Eintrag zeigen | {n} frühere Einträge zeigen',
+    waitsFor: 'Wartet auf', waitsForNone: 'Nichts. Es kann weitergehen.', holdsUp: 'Hält auf', addLink: 'Aufgabe hinzufügen, auf die sie wartet', findIssue: 'Aufgabe finden', removeLink: 'Wartet nicht mehr auf {id}',
+    start: 'Beginnen', review: 'Um Prüfung bitten', approve: 'Freigeben', reopen: 'Wieder öffnen',
+    copyLink: 'Link kopieren', linkCopied: 'Der Link zu {id} ist kopiert', linkFailed: 'Der Browser hat das Kopieren nicht erlaubt', delete: 'Aufgabe löschen', deleteAsk: '{id} löschen?', deleteText: '"{title}" verschwindet samt Verlauf. Gleich danach lässt es sich noch zurücknehmen.',
+    age: 'Seit {days} in Arbeit. 85 von 100 Aufgaben sind nach {most} erledigt.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
   },
 }

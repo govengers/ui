@@ -21,7 +21,7 @@ const question = computed(() => props.record.entries.find((entry) => entry.at ==
 </script>
 
 <template>
-  <Pane :title="record.issue.title" :asked="{ by: request.by, at: request.at, says: t('projects.today.question', { name: firstNameOf(request.by) }), text: question?.text }">
+  <Pane :title="record.issue.title" :issue="record.issue.id" :asked="{ by: request.by, at: request.at, says: t('projects.today.question', { name: firstNameOf(request.by) }), text: question?.text }">
     <template #facts><IssueFacts :issue="record.issue" :without="['assignee']" /></template>
     <IssueText :issue="record.issue" />
     <IssueHistory :entries="record.entries" :except="question?.id" />

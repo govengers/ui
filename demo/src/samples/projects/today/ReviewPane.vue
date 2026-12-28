@@ -23,7 +23,7 @@ const strict = { onFailure: 'throw' } as const
 </script>
 
 <template>
-  <Pane :title="record.issue.title" :asked="{ by: request.by, at: request.at, says: t('projects.today.review', { name: firstNameOf(request.by) }), text: note?.text }">
+  <Pane :title="record.issue.title" :issue="record.issue.id" :asked="{ by: request.by, at: request.at, says: t('projects.today.review', { name: firstNameOf(request.by) }), text: note?.text }">
     <template #facts><IssueFacts :issue="record.issue" :without="['status', 'assignee']" /></template>
     <IssueText :issue="record.issue" />
     <IssueHistory :entries="record.entries" :except="note?.id" />

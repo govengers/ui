@@ -3,15 +3,18 @@
 // comes next. What it waits for stands on top, because nothing else matters until then.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Kbd from '../../../../../ui/Kbd/Kbd.vue'
 import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
+import { to } from '../areas'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
 import IssueFacts from '../parts/IssueFacts.vue'
 import IssueHistory from '../parts/IssueHistory.vue'
 import IssueText from '../parts/IssueText.vue'
+import { nextStep } from '../parts/step'
 import type { IssueRecord } from '../server/reads'
 import { useWords } from '../words'
 import Pane from './Pane.vue'
@@ -23,22 +26,21 @@ const words = useWords()
 const { updateIssue } = useCommands()
 
 const step = computed(() => {
-  const { status, assignee, blocked } = props.record.issue
-  if (assignee !== me.value?.id || blocked) return undefined
-  if (status === 'todo') return { label: t('projects.issue.start'), to: 'doing' as const }
-  return status === 'doing' ? { label: t('projects.issue.review'), to: 'review' as const } : undefined
+  const { assignee, blocked } = props.record.issue
+  const next = assignee !== me.value?.id || blocked ? undefined : nextStep(props.record.issue, me.value?.id)
+  return next && { label: t(`projects.issue.${next.word}`), to: next.to }
 })
 const run = (): void => { if (step.value) void updateIssue(props.record.issue, { status: step.value.to }) }
 useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+enter', label: step.value.label, run, inFields: true }] : []))
 </script>
 
 <template>
-  <Pane :title="record.issue.title">
+  <Pane :title="record.issue.title" :issue="record.issue.id">
     <template #facts><IssueFacts :issue="record.issue" /></template>
     <ul v-if="record.waits.length > 0" class="waits">
       <li v-for="other in record.waits" :key="other.id">
         <Icon name="ban" size="sm" />
-        <p>{{ t('projects.issue.waitsFor') }} <strong>{{ other.id }} {{ other.title }}</strong><br><span>{{ [nameOf(other.assignee), other.due ? t('projects.today.due', { day: words.day(other.due) }) : ''].filter(Boolean).join(', ') }}</span></p>
+        <p>{{ t('projects.issue.waitsFor') }} <RouterLink :to="to('issue', { params: { id: other.id } })!">{{ other.id }} {{ other.title }}</RouterLink><br><span>{{ [nameOf(other.assignee), other.due ? t('projects.today.due', { day: words.day(other.due) }) : ''].filter(Boolean).join(', ') }}</span></p>
       </li>
     </ul>
     <IssueText v-if="record.issue.text" :issue="record.issue" />
@@ -54,6 +56,6 @@ useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+en
 .waits { display: grid; gap: var(--ui-space-3); margin: 0; padding: var(--ui-space-4); border-radius: var(--ui-radius-control); background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); list-style: none; }
 .waits > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-3); }
 .waits :first-child { margin-block-start: 0.15em; }
-strong { font-weight: var(--ui-weight-semibold); }
+.waits a { color: inherit; font-weight: var(--ui-weight-semibold); }
 .none { color: var(--ui-muted); }
 </style>

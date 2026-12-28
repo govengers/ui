@@ -44,7 +44,7 @@ const strict = { onFailure: 'throw' } as const
 </script>
 
 <template>
-  <Pane :title="record.issue.title" :asked="{ by: request.by, at: request.at, says: t('projects.today.report', { name: nameOf(request.by) }), text: report?.text }">
+  <Pane :title="record.issue.title" :issue="record.issue.id" :asked="{ by: request.by, at: request.at, says: t('projects.today.report', { name: nameOf(request.by) }), text: report?.text }">
     <template #facts><IssueFacts :issue="record.issue" :without="['status', 'assignee']" /></template>
     <section class="plan">
       <h3>{{ t('projects.request.plan') }}</h3>

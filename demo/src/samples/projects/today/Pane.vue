@@ -1,13 +1,18 @@
 <script setup lang="ts">
 // The frame of what stands beside the list: what it is about, who asks and in which words, the matter
 // itself, and the answer at the foot. The foot keeps its place from one request to the next.
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
 import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
+import { to } from '../areas'
 import Who from '../parts/Who.vue'
 import { useWords } from '../words'
 
 /** Who asks for what, since when, and what they wrote about it. */
 export interface Asked { by: string; at: string; says: string; text?: string | undefined }
-defineProps<{ title: string; asked?: Asked | undefined }>()
+defineProps<{ title: string; asked?: Asked | undefined; /** The issue it is about: its page is one press away. */ issue?: string | undefined }>()
+const { t } = useI18n()
 const words = useWords()
 </script>
 
@@ -15,6 +20,7 @@ const words = useWords()
   <article class="pane">
     <header>
       <h2 tabindex="-1">{{ title }}</h2>
+      <Button v-if="issue && to('issue')" class="open" variant="ghost" size="sm" :to="to('issue', { params: { id: issue } })" :label="t('projects.issue.open')"><template #icon><Icon name="maximize" /></template></Button>
       <slot name="facts" />
     </header>
     <div class="matter" tabindex="-1">
@@ -31,7 +37,8 @@ const words = useWords()
 
 <style scoped>
 .pane { container: pane / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; height: 100%; }
-header { display: grid; gap: var(--ui-space-2); padding: var(--ui-pane-p) var(--ui-pane-p) var(--ui-space-4); }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2); padding: var(--ui-pane-p) var(--ui-pane-p) var(--ui-space-4); }
+header > :not(h2, .open) { grid-column: 1 / -1; }
 h2 { font-size: var(--ui-text-xl); outline-offset: var(--ui-space-1); overflow-wrap: anywhere; }
 .matter { display: grid; align-content: start; gap: var(--ui-space-6); min-height: 0; padding: 0 var(--ui-pane-p) var(--ui-pane-p); overflow-y: auto; overscroll-behavior: contain; }
 /* What is scrolled under the head shows an edge. */
