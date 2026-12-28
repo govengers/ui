@@ -47,7 +47,7 @@ onMounted(() => setTimeout(() => { seen = true }))
 /* The page itself does not scroll: what stands last takes the height that is left, and what sticks
    inside a pane sticks to the pane. */
 .ui-page[data-width="fill"] { --_page-top: 0px; --ui-sticky-bottom: 0px; flex: 1; min-height: 0; }
-.ui-page[data-width="fill"] > :last-child { flex: 1; min-height: 0; }
+.ui-page[data-width="fill"] > :nth-last-child(1 of :not(dialog)) { flex: 1; min-height: 0; }
 
 /* What sticks in the page stops under PageHeader's bar. */
 .ui-page > * { --ui-sticky-top: var(--_page-top); }
