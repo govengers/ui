@@ -28,6 +28,12 @@ test('a value that is not known says why and is no zero', () => {
   expect(text(show({ value: null, missing: 'This could not be loaded', note: 'Paid and shipped' }))).toBe('OrdersThis could not be loaded')
 })
 
+test('a word for the number and a note about it wait until there is one', () => {
+  const state = { tone: 'danger', label: 'Below 90%' }
+  expect(show({ value: null, state }).querySelector('.ui-badge')).toBeNull()
+  expect(text(show({ value: null, loading: true, state, note: 'The oldest from Friday' }))).toBe('Orders')
+})
+
 test('a failed read says so and offers to try again; the last number stays with it', async () => {
   let again = 0
   const onRetry = () => { again += 1 }

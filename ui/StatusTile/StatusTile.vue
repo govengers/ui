@@ -64,19 +64,21 @@ const figure = computed(() => {
     label, value, format, unit, size, relative, better, formatDifference, loading,
     compare: props.error ? undefined : props.compare,
     // A note is about the number: without one it says nothing.
-    note: value === null && !loading ? undefined : props.error ?? props.note,
+    note: value === null ? undefined : props.error ?? props.note,
     missing: props.error ?? props.missing,
     still: props.error ? value === null : !props.compare && !props.note,
   }
 })
+/** A word about the number: without one, or with an old one, it says nothing. */
+const word = computed(() => (props.error || props.value === null ? undefined : props.state))
 </script>
 
 <template>
   <Card ref="card" class="ui-status-tile" :to="to" :label="to ? label : undefined" :data-size="size">
     <div class="ui-status-tile__body">
       <Figure v-bind="figure" />
-      <div v-if="to || (state && !error)" class="ui-status-tile__end">
-        <Badge v-if="state && !error" plain dot :variant="state.tone">{{ state.label }}</Badge>
+      <div v-if="to || word" class="ui-status-tile__end">
+        <Badge v-if="word" plain dot :variant="word.tone">{{ word.label }}</Badge>
         <Icon v-if="to" name="chevron-right" size="sm" class="ui-status-tile__way" />
       </div>
       <Button v-if="error" size="sm" class="ui-status-tile__retry" data-action="retry" :aria-label="`${t('ui.retry')}: ${label}`" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button>

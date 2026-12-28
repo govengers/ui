@@ -66,7 +66,7 @@ Do not load:
 | `better` | `more \| less` | none | which way is good: colours the comparison. Left out it is neither |
 | `formatDifference` | `(value: number) => string` | `format` | for a difference that is written another way: "2 points" between two percentages |
 | `note` | `string` | none | a sentence in place of the comparison: "7 orders, the oldest from 9 December". It goes when there is no number |
-| `state` | `{ tone, label }` | none | `success`, `warning`, `danger`, `info` or `neutral`, and the word for it: "Below 90%". Only when it is not the normal case |
+| `state` | `{ tone, label }` | none | `success`, `warning`, `danger`, `info` or `neutral`, and the word for it: "3 weeks below 90%". Only when it is not the normal case; without a number, or with an old one, it is not there |
 | `to` | `RouteLocationRaw` | none | the list behind the number, with the filter that counts the same rows |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
 | `loading` | `boolean` | `false` | without a value the name stays, and the number, the line under it and the slot keep their places; a value that is there stays. Together with `error` Retry is busy |
@@ -96,7 +96,8 @@ in the slot stays a Button. Retry has `data-action="retry"` and is named "Retry:
 
 ## Gotchas
 
-- `to` without the filter leads to another number than the tile shows. The list has to count the same rows.
+- `to` without the filter leads to another number than the tile shows. The list has to count the same rows: a tile for 1 to
+  18 December sends both days, not the month.
 - A word on every tile is a word on none: no "On track", no green dot for the normal case.
 - A long amount gets smaller, never cut. From seven digits on leave the cents to the list behind it.
 - Tiles in one row: a course in one of them and not in the others is fine, it stands at the foot.
