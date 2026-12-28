@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import Button from '../Button/Button.vue'
 import Icon from './Icon.vue'
+import type { IconName } from './icons'
 import IconFinder from './IconFinder.vue'
 
-const deliveries = [
+/** The third one stands at the gate: booked in, it gets the sign of the first. */
+const arrived = ref(false)
+const deliveries = computed((): { order: string; supplier: string; icon: IconName; tone: string; state: string }[] => [
   { order: '4500118', supplier: 'Brunner Stahl', icon: 'circle-check', tone: 'success', state: 'All 40 brackets booked in' },
   { order: '4500121', supplier: 'Haas Gummi', icon: 'triangle-exclamation-point', tone: 'warning', state: '2 of 120 castors damaged' },
-  { order: '4500123', supplier: 'Nordic Fasteners', icon: 'truck', tone: 'plain', state: 'Due at 14:30' },
+  arrived.value
+    ? { order: '4500123', supplier: 'Nordic Fasteners', icon: 'circle-check', tone: 'success', state: 'All 600 screws booked in' }
+    : { order: '4500123', supplier: 'Nordic Fasteners', icon: 'truck', tone: 'plain', state: 'At the gate since 14:30' },
   { order: '4500109', supplier: 'Weiß & Söhne', icon: 'ban', tone: 'plain', state: 'Cancelled by the supplier' },
-] as const
+])
 
 const matching = ref<'open' | 'busy' | 'done'>('open')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -35,28 +40,21 @@ const sizes = [
     <IconFinder />
   </section>
   <section>
-    <h2>The state of a delivery</h2>
+    <h2>The state of a delivery, and another one in its place</h2>
     <ul class="list">
       <li v-for="item in deliveries" :key="item.order">
-        <Icon :name="item.icon" :data-tone="item.tone" />
+        <span class="ui-swap"><Transition name="ui-swap"><Icon :key="item.icon" :name="item.icon" :data-tone="item.tone" /></Transition></span>
         <span>{{ item.supplier }}</span>
         <span class="quiet">{{ item.state }}</span>
         <span class="number">{{ item.order }}</span>
       </li>
     </ul>
-  </section>
-  <section>
-    <h2>Booking a delivery in</h2>
-    <div class="row">
-      <Button variant="primary"><template #icon><Icon name="scan-barcode" /></template>Book in</Button>
-      <Button><template #icon><Icon name="printer" /></template>Print labels</Button>
-      <Button variant="ghost" label="More for this delivery"><template #icon><Icon name="ellipsis" /></template></Button>
-    </div>
+    <Button class="under" data-action="bookIn" @click="arrived = !arrived"><template #icon><Icon :name="arrived ? 'undo-2' : 'scan-barcode'" /></template>{{ arrived ? 'Take it back' : 'Book in 4500123' }}</Button>
   </section>
   <section>
     <h2>While the lines are matched</h2>
     <div class="row">
-      <Button @click="match">Match with the order</Button>
+      <Button @click="match"><template #icon><Icon name="arrow-left-right" /></template>Match with the order</Button>
       <span class="row row--state" role="status">
         <template v-if="matching === 'busy'"><Icon name="loader-circle" size="sm" busy />Matching 3 lines</template>
         <template v-else-if="matching === 'done'"><Icon name="circle-check" size="sm" data-tone="success" />3 of 3 lines match</template>
@@ -88,6 +86,7 @@ const sizes = [
 
 <style scoped>
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
+.under { margin-block-start: var(--ui-space-3); }
 .row--state { gap: var(--ui-space-2); font-size: var(--ui-text-sm); }
 .list { display: grid; gap: var(--ui-space-1); max-width: var(--ui-content-max); margin: 0; padding: 0; list-style: none; }
 .list > li { display: grid; grid-template-columns: auto minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-3); min-height: 2.5rem; font-size: var(--ui-text-sm); }

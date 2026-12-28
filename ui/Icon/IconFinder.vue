@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The set as one wall, for the demo and the site: a row per meaning, a search that knows what people
-// call things ("bin" finds trash), the arrow keys, and a press copies the name. Not copied into projects.
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+// call things ("bin" finds trash, "money" the row of that name), the arrow keys, and a press copies the name. Not copied into projects.
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import Button from '../Button/Button.vue'
 import Input from '../Input/Input.vue'
 import Icon from './Icon.vue'
@@ -17,8 +17,8 @@ const all = iconGroups.map((group) => ({
   title: group.title,
   items: Object.entries(group.icons).map(([name, [use, words]]) => ({
     name: name as Name, use,
-    /** What the search looks through, split into words, the parts of the name among them. */
-    words: `${name} ${name.replaceAll('-', ' ')} ${use} ${words} ${formerNames.filter(([, current]) => current === name).map(([former]) => former).join(' ')}`.toLowerCase().split(/[\s,()]+/),
+    /** What the search looks through, split into words, the parts of the name and the title of its row among them. */
+    words: `${group.title} ${name} ${name.replaceAll('-', ' ')} ${use} ${words} ${formerNames.filter(([, current]) => current === name).map(([former]) => former).join(' ')}`.toLowerCase().split(/[\s,()]+/),
   })),
 }))
 const total = all.reduce((sum, group) => sum + group.items.length, 0)
@@ -47,15 +47,21 @@ const copied = ref<{ name: Name; worked: boolean }>()
 const shown = computed(() => hits.value.find((item) => item.name === (copied.value?.name ?? pointed.value)))
 
 let timer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(timer))
+/** The press whose write may still speak: an older one that ends later says nothing. */
+let current = 0
+onBeforeUnmount(() => { current += 1; clearTimeout(timer) })
 async function copy(name: Name): Promise<void> {
+  const mine = ++current
   clearTimeout(timer)
   copied.value = undefined
   let worked = true
   try { await navigator.clipboard.writeText(name) } catch { worked = false }
+  if (mine !== current) return
   copied.value = { name, worked }
-  timer = setTimeout(() => { copied.value = undefined }, worked ? 1600 : 6000)
+  // A name to copy by hand stays until the next thing is pointed at, pressed or searched.
+  if (worked) timer = setTimeout(() => { copied.value = undefined }, 1600)
 }
+watch(query, () => { copied.value = undefined })
 const done = (name: Name): boolean => copied.value?.worked === true && copied.value.name === name
 function point(name: Name | undefined): void {
   if (name !== undefined && copied.value !== undefined && name !== copied.value.name) copied.value = undefined
@@ -64,7 +70,7 @@ function point(name: Name | undefined): void {
 
 const wall = useTemplateRef<HTMLElement>('wall')
 const search = useTemplateRef<InstanceType<typeof Input>>('search')
-const cells = (): HTMLButtonElement[] => [...wall.value!.querySelectorAll('button')]
+const cells = (): HTMLButtonElement[] => [...wall.value?.querySelectorAll('button') ?? []]
 function focus(cell: HTMLButtonElement | undefined): void {
   if (!cell) return
   stop.value = cell.dataset['icon'] as Name
@@ -83,7 +89,8 @@ function onKey(event: KeyboardEvent): void {
   const list = cells()
   const cell = (event.target as HTMLElement).closest('button')!
   const at = list.indexOf(cell)
-  const next = { ArrowRight: () => list[at + 1], ArrowLeft: () => list[at - 1], Home: () => list[0], End: () => list.at(-1), ArrowDown: () => beside(cell, true), ArrowUp: () => beside(cell, false) }[event.key]
+  const ahead = getComputedStyle(cell).direction === 'rtl' ? -1 : 1
+  const next = { ArrowRight: () => list[at + ahead], ArrowLeft: () => list[at - ahead], Home: () => list[0], End: () => list.at(-1), ArrowDown: () => beside(cell, true), ArrowUp: () => beside(cell, false) }[event.key]
   if (!next) return
   event.preventDefault()
   const target = next()
@@ -95,6 +102,7 @@ function onSearchKey(event: KeyboardEvent): void {
   if (event.key === 'ArrowDown') { event.preventDefault(); focus(cells()[0]) }
   if (event.key === 'Enter' && named.value && best.value) void copy(best.value)
 }
+const found = computed(() => (query.value.trim() === '' ? '' : `${hits.value.length === 1 ? '1 icon' : `${hits.value.length} icons`}.${named.value && best.value ? ` Enter copies ${best.value}.` : ''}`))
 function clear(): void {
   query.value = ''
   search.value?.focus()
@@ -104,18 +112,18 @@ function clear(): void {
 <template>
   <div class="finder">
     <div class="finder__head">
-      <Input ref="search" v-model="query" class="finder__search" type="search" name="icon" aria-label="Search icons" placeholder="Search: delete, bank" autocomplete="off" @keydown="onSearchKey">
+      <Input ref="search" v-model="query" class="finder__search" type="search" name="icon" aria-label="Search icons" placeholder="Search, for example: bank" autocomplete="off" @keydown="onSearchKey">
         <template #prefix><Icon name="search" /></template>
       </Input>
       <p class="finder__line">
         <template v-if="shown">
           <span class="finder__sizes"><Icon v-for="size in ['sm', 'md', 'lg'] as const" :key="size" :name="shown.name" :size="size" /></span>
-          <span class="finder__words"><b>{{ copied ? (copied.worked ? `Copied ${shown.name}` : `Copy by hand: ${shown.name}`) : shown.name }}</b> <span>{{ shown.use }}</span></span>
+          <span class="finder__words"><span v-if="copied" class="finder__what">{{ copied.worked ? 'Copied' : 'Copy by hand:' }} <b>{{ shown.name }}</b></span><b v-else>{{ shown.name }}</b> <span>{{ shown.use }}</span></span>
         </template>
-        <template v-else-if="query.trim() !== ''">{{ hits.length === 0 ? '' : hits.length === 1 ? '1 icon' : `${hits.length} icons` }}{{ named && best ? `. Enter copies ${best}.` : '' }}</template>
+        <template v-else-if="query.trim() !== ''">{{ hits.length === 0 ? '' : found }}</template>
         <template v-else>{{ total }} icons. Press one to copy its name.</template>
       </p>
-      <span class="ui-visually-hidden" role="status">{{ copied ? (copied.worked ? `Copied ${copied.name}` : `Could not copy ${copied.name}`) : '' }}</span>
+      <span class="ui-visually-hidden" role="status">{{ copied ? (copied.worked ? `Copied ${copied.name}` : `Could not copy ${copied.name}`) : found }}</span>
     </div>
     <div v-if="hits.length > 0" ref="wall" class="finder__wall" :data-named="named || undefined" @keydown="onKey" @pointerleave="point(undefined)" @focusout="point(undefined)">
       <div v-for="group in groups" :key="group.title" class="finder__group" role="group" :aria-label="group.title">
@@ -147,7 +155,7 @@ function clear(): void {
 .finder__line { flex: 1 1 14rem; display: flex; align-items: center; gap: var(--ui-space-3); min-height: 2.75rem; min-width: 0; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .finder__sizes { flex: none; display: flex; align-items: center; gap: var(--ui-space-3); color: var(--ui-ink); }
 .finder__words { display: grid; min-width: 0; line-height: var(--ui-leading-tight); }
-.finder__words > b { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; user-select: all; }
+.finder__words b { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; user-select: all; }
 
 .finder__wall { display: grid; gap: var(--ui-space-1); padding: 0 var(--ui-space-5) var(--ui-space-5); }
 .finder__group { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: start; }
@@ -168,6 +176,9 @@ function clear(): void {
   .finder__wall { gap: var(--ui-space-3); }
   .finder__group { grid-template-columns: minmax(0, 1fr); }
   .finder__title { line-height: var(--ui-leading); }
+  /* Six beside each other at most: with seven, four of the rows end in one icon alone. */
+  .finder__wall:not([data-named]) .finder__icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(var(--_cell), 100% / 7 + 1px), 1fr)); }
+  .finder__wall:not([data-named]) .finder__icon { justify-self: start; }
   .finder__icons { margin-inline-start: calc(-1 * var(--_inset)); }
 }
 @media (pointer: coarse) { .finder { --_cell: var(--ui-touch-min); } }

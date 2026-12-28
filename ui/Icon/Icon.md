@@ -84,8 +84,8 @@ Former names still draw and pass the type check, so a copied piece keeps working
 
 ## Motion
 
-It stands still. With `busy` it turns once in 0.8 s until `busy` is gone; under reduced motion it stands still, so a
-word stands beside it ("Saving"). To change one icon for another in the same box, key it and
+It stands still. With `busy` it turns once in 0.8 s until `busy` is gone; where nothing moves (`--ui-moves` is 0: the system's
+setting, or `data-motion` on `<html>`) it stands still, so a word stands beside it ("Saving"). To change one icon for another in the same box, key it and
 wrap it in `<Transition name="ui-swap">` inside an element with the class `ui-swap` (`ui/motion.css`).
 
 ## Agent

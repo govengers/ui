@@ -64,8 +64,7 @@ const dev = import.meta.env.DEV
 /* A dot is a circle of radius 1: filled, so a thin line leaves no hole in it. */
 .ui-icon :deep(circle[r="1"]) { fill: currentColor; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .ui-icon[data-busy] { animation: ui-icon-turn 0.8s linear infinite; }
-}
-@keyframes ui-icon-turn { to { rotate: 1turn; } }
+/* Still where nothing moves (--ui-moves is 0), by the system's setting or by the person's own in the application. */
+.ui-icon[data-busy] { animation: ui-icon-turn 0.8s linear infinite; }
+@keyframes ui-icon-turn { to { rotate: calc(var(--ui-moves) * 1turn); } }
 </style>
