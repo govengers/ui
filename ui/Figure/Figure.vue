@@ -35,6 +35,7 @@ const props = withDefaults(defineProps<{
   missing?: string | undefined
   loading?: boolean | undefined
 }>(), { size: 'md', align: 'start' })
+defineSlots<{ /** A note with a link in it. */ note?: () => unknown }>()
 
 const { t, locale } = useI18n()
 const say = (value: number): string => (props.format ?? (amount => formatNumber(amount, locale.value)))(value)
@@ -80,10 +81,10 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
     <Skeleton v-if="loading" class="ui-figure__waiting" />
     <p v-else-if="known === null" class="ui-figure__missing">{{ missing ?? t('ui.notKnown') }}</p>
     <p v-else class="ui-figure__value ui-display" :style="{ '--wide': wide, '--unit': unit?.length ?? 0 }"><bdi>{{ text }}</bdi><span v-if="unit" class="ui-figure__unit">&nbsp;{{ unit }}</span></p>
-    <div v-if="!still || compared || note" class="ui-figure__foot">
+    <div v-if="!still || compared || note || $slots.note" class="ui-figure__foot">
       <!-- It keeps its room while the difference stands in its place: a note of two lines would move the page twice. -->
       <p v-if="compared" class="ui-figure__rest ui-figure__compared" :data-judged="judged" :data-away="changeText ? '' : undefined"><Icon v-if="difference" :name="difference > 0 ? 'arrow-up' : 'arrow-down'" size="sm" />{{ compared }}</p>
-      <p v-else-if="note" class="ui-figure__rest" :data-away="changeText ? '' : undefined">{{ note }}</p>
+      <p v-else-if="note || $slots.note" class="ui-figure__rest" :data-away="changeText ? '' : undefined"><slot name="note">{{ note }}</slot></p>
       <Transition name="ui-swap"><p v-if="changeText" class="ui-figure__change" aria-hidden="true"><bdi>{{ changeText }}</bdi></p></Transition>
     </div>
     <span v-if="!still" class="ui-visually-hidden" role="status">{{ said }}</span>

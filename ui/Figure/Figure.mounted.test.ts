@@ -1,14 +1,14 @@
 // Figure mounted: by how much the person changed it shows for a moment and is said once. That a push
 // stays quiet is tested with ui/changed.ts: here a call another test left open would count as an act.
 import { expect, jest, test } from 'bun:test'
-import { nextTick, reactive, type Component } from 'vue'
+import { h, nextTick, reactive, type Component } from 'vue'
 import { mount } from '../../scripts/test/mount'
 import { own } from '../changed'
 import Figure from './Figure.vue'
 
-function show(given: Record<string, unknown>) {
+function show(given: Record<string, unknown>, slots: Record<string, () => unknown> = {}) {
   const props = reactive<Record<string, unknown>>({ label: 'Ledger', ...given })
-  const { root } = mount(Figure as Component, () => ({ ...props }))
+  const { root } = mount(Figure as Component, () => ({ ...props }), slots)
   const text = (part: string) => root.querySelector(`.ui-figure__${part}`)?.textContent?.replace(/\s+/g, ' ').trim()
   return { props, root, text, said: () => root.querySelector('[role="status"]')?.textContent, judged: () => root.querySelector<HTMLElement>('.ui-figure__compared')?.dataset['judged'] }
 }
@@ -86,6 +86,15 @@ test('the note keeps its room while the difference stands in its place', async (
   await nextTick()
   await nextTick()
   expect([text('change'), text('rest'), 'away' in root.querySelector<HTMLElement>('.ui-figure__rest')!.dataset]).toEqual(['-10', 'Wages and rent leave on 4 January.', true])
+})
+
+test('a note can lead on: what stands in the slot has the place and the manners of the note', async () => {
+  const { props, root, text } = show({ value: 100, still: true }, { note: () => h('a', { href: '#late' }, '2 orders, the oldest 7 days late') })
+  expect(root.querySelector('.ui-figure__rest a')?.textContent).toBe('2 orders, the oldest 7 days late')
+  Object.assign(props, { compare: { value: 90, label: 'in October' } })
+  await nextTick()
+  await nextTick()
+  expect([root.querySelector('.ui-figure__rest a'), text('compared')]).toEqual([null, '10 more than in October'])
 })
 
 test('a little more is not "0% more", and what is written as nothing is no difference', () => {
