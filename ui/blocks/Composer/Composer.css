@@ -49,7 +49,6 @@
 .ui-composer__button :deep(.ui-icon > circle) { display: none; }
 .ui-composer__button :deep(.ui-icon > rect) { fill: currentColor; transform-origin: center; scale: 1.8; }
 .ui-composer__left { padding-inline: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.ui-composer__left[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 
 .ui-composer__box[data-state="over"] { border-color: var(--ui-accent); }
 .ui-composer__drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--ui-space-2); border-radius: inherit; background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); pointer-events: none; }

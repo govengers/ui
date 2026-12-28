@@ -34,6 +34,8 @@ const field = (view: Mounted) => view.root.querySelector('textarea')!
 const button = (view: Mounted) => view.root.querySelector<HTMLButtonElement>('[data-composer-send]')!
 const named = (view: Mounted, name: string) => [...view.root.querySelectorAll<HTMLButtonElement>('button')].find((one) => (one.getAttribute('aria-label') ?? one.textContent?.trim()) === name)
 const failure = (view: Mounted) => view.root.querySelector('[role="alert"]')?.textContent
+/** The messages that did not go out, one row each. */
+const rows = (view: Mounted) => [...view.root.querySelectorAll('.ui-composer__waiting p')].map((row) => row.textContent?.replace(/^.*?: /, '').trim())
 async function type(element: HTMLTextAreaElement, text: string): Promise<void> {
   element.focus()
   element.value = text
@@ -100,6 +102,10 @@ test('a text that is too long is not sent and says by how much', async () => {
   expect(calls).toHaveLength(0)
   expect(failure(view)).toContain('2')
   expect(field.getAttribute('aria-invalid')).toBe('true')
+  // Said under the field before anybody presses Send, too, but not once more for every letter.
+  await type(field, 'eleven sign')
+  expect(failure(view)).toBeUndefined()
+  expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('1 character too many')
 })
 
 test('while somebody answers one button is Stop, it asks once, and the button that comes back swallows the second click', async () => {
@@ -148,16 +154,22 @@ test('a message sent while somebody answers waits, and the next one goes out aft
 })
 
 test('after a failed answer the waiting message stays until it is sent by hand, and can go back into the field', async () => {
-  const { view, calls, field, text, change } = await mountComposer({ answering: true, stop: () => undefined })
+  const { view, calls, field, text, chips, change } = await mountComposer({ answering: true, stop: () => undefined })
   await type(field, 'And the hospital?')
   key(field, 'Enter')
   await change({ answering: false, hold: true })
   expect(calls).toHaveLength(0)
   expect(view.root.querySelector('.ui-composer__waiting')?.textContent).toContain('Not sent yet:')
+  // What is being written changes places with it: neither is lost, nothing is mixed.
+  chips.value = [{ id: 'a', label: 'Van 3.jpg' }]
   await type(field, 'Never mind.')
   named(view, 'Edit what waits')!.click()
   await settle()
-  expect(text.value).toBe('And the hospital?\n\nNever mind.')
+  expect([text.value, chips.value.length, rows(view)]).toEqual(['And the hospital?', 0, ['Never mind.']])
+  await type(field, '')
+  named(view, 'Edit what waits')!.click()
+  await settle()
+  expect([text.value, chips.value[0]?.id, rows(view)]).toEqual(['Never mind.', 'a', []])
 })
 
 test('a file on its way holds the message back, and one that failed is left behind', async () => {
@@ -268,7 +280,9 @@ test('what waits in one conversation never goes out in another, and is there aga
   await change({ answering: false })
   expect([calls.length, text.value, chips.value.length]).toEqual([0, '', 0])
   await change({ draftKey: 'orders' })
-  expect([text.value, chips.value[0]?.id]).toEqual(['For the orders only', 'a'])
+  expect([text.value, rows(view)]).toEqual(['', ['For the orders only']])
+  named(view, 'Send now')!.click()
+  expect(calls[0]!.message.chips.map(({ id }) => id)).toEqual(['a'])
 })
 
 test('an answer that comes after another conversation was opened belongs to the one it was sent from', async () => {
@@ -291,7 +305,7 @@ test('an answer that comes after another conversation was opened belongs to the 
   await settle()
   expect(failure(view)).toBeUndefined()
   await change({ draftKey: 'orders' })
-  expect([text.value, failure(view)]).toEqual(['Refused on a slow line', 'Links are not allowed here.'])
+  expect([text.value, rows(view), failure(view)]).toEqual(['', ['Refused on a slow line'], 'Links are not allowed here.'])
 })
 
 test('a text that was sent as the panel closed is no draft when it opens again', async () => {
@@ -367,7 +381,7 @@ test('what was attached or waits in one conversation stays there', async () => {
   expect([calls.length, text.value, chips.value.length]).toEqual([0, '', 0])
   expect(view.root.querySelector('.ui-composer__waiting')).toBeNull()
   await change({ draftKey: 'orders' })
-  expect([text.value, chips.value.map(({ id }) => id)]).toEqual(['And the hospital?', ['a']])
+  expect([text.value, rows(view), chips.value.map(({ id }) => id)]).toEqual(['', ['And the hospital?'], ['a']])
 })
 
 test('Send pressed while a file is on its way sends the words of the press, and what is typed on stays', async () => {
@@ -517,6 +531,38 @@ test('Enter before anybody knows what fits waits: a list that comes is shown fir
   expect(sent()).toEqual(['Meet @ten'])
 })
 
+test('a server that is slow or gone sends nothing by itself: a second press does', async () => {
+  const lost: (() => void)[] = []
+  const trigger: ComposerTrigger = { sign: '@', label: 'People', options: () => new Promise((_, reject) => void lost.push(() => reject(new Error('gone')))) }
+  const { field, sent } = await mountComposer({ triggers: [trigger] })
+  await type(field, 'For you only @an')
+  key(field, 'Enter')
+  lost[0]!()
+  await settle()
+  expect(sent()).toEqual([])
+  await type(field, 'For you only @ann')
+  key(field, 'Enter')
+  key(field, 'Enter', { repeat: true })
+  expect(sent()).toEqual([])
+  key(field, 'Enter')
+  expect(sent()).toEqual(['For you only @ann'])
+})
+
+test('a list goes when the caret stands at another sign: it would write over what is between them', async () => {
+  const { found, trigger } = slowly('@')
+  const { view, field, text } = await mountComposer({ triggers: [trigger] }, '@a please call @b')
+  field.focus()
+  field.setSelectionRange(2, 2)
+  field.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  found[0]!(['Amira Tolan'])
+  await settle()
+  expect(view.root.querySelector('[role="listbox"]')).not.toBeNull()
+  field.setSelectionRange(17, 17)
+  field.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await settle()
+  expect([view.root.querySelector('[role="listbox"]'), text.value]).toEqual([null, '@a please call @b'])
+})
+
 test('a list that was open does nothing to the text of another conversation', async () => {
   let ran = 0
   sessionStorage.setItem('ui-draft:vans', 'Van 2 is due on Thursday')
@@ -591,18 +637,84 @@ test('a message on its way is no draft of the conversation that was left, unless
   calls[0]!.accept()
   await settle()
   await change({ draftKey: 'orders' })
-  expect(text.value).toBe('Going north')
+  expect([text.value, rows(view)]).toEqual(['', ['Going north']])
 
   // Sent, left, and back before the answer: it is not there to be sent twice.
-  key(field, 'Enter')
+  named(view, 'Send now')!.click()
   await settle()
   await change({ draftKey: 'vans' })
   await change({ draftKey: 'orders' })
-  expect([text.value, button(view).getAttribute('aria-busy')]).toEqual(['', 'true'])
+  expect([text.value, rows(view), button(view).getAttribute('aria-busy')]).toEqual(['', [], 'true'])
   await type(field, 'And back')
   calls[1]!.refuse(Object.assign(new Error('refused'), { fields: { text: 'Links are not allowed here.' } }))
   await settle()
-  expect([text.value, failure(view)]).toEqual(['Going north\n\nAnd back', 'Links are not allowed here.'])
+  expect([text.value, rows(view), failure(view)]).toEqual(['And back', ['Going north'], 'Links are not allowed here.'])
+})
+
+test('a message refused after its panel was closed comes back into the one that is open now, beside what was typed since', async () => {
+  const first = await mountComposer({ draftKey: 'orders' })
+  first.chips.value = [{ id: 'a', label: 'Van 3.jpg' }]
+  await type(first.field, 'On its way')
+  key(first.field, 'Enter')
+  await settle()
+  first.view.unmount()
+  const second = await mountComposer({ draftKey: 'orders' })
+  await type(second.field, 'And this')
+  first.calls[0]!.refuse(new Error('refused'))
+  await settle()
+  expect([second.text.value, rows(second.view), failure(second.view) === undefined]).toEqual(['And this', ['On its way'], false])
+  // Closed once more: both are there, each with its own.
+  second.view.unmount()
+  const third = await mountComposer({ draftKey: 'orders' })
+  expect([third.text.value, rows(third.view)]).toEqual(['And this', ['On its way']])
+  named(third.view, 'Send now')!.click()
+  expect(third.calls[0]!.message.chips.map(({ id }) => id)).toEqual(['a'])
+})
+
+test('messages that wait keep apart when the panel closes', async () => {
+  const first = await mountComposer({ draftKey: 'orders', answering: true })
+  for (const text of ['One', 'Two']) {
+    await type(first.field, text)
+    key(first.field, 'Enter')
+    await settle()
+  }
+  await type(first.field, 'Three')
+  first.view.unmount()
+  const { view, text, sent } = await mountComposer({ draftKey: 'orders' })
+  expect([text.value, rows(view), sent()]).toEqual(['Three', ['One', 'Two'], []])
+})
+
+test('a press while a file goes up is one message: a second press adds nothing, a failed answer takes it back', async () => {
+  const { field, text, chips, change, sent } = await mountComposer({ answering: true })
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', progress: 0.5 }]
+  await type(field, 'See the photo')
+  key(field, 'Enter')
+  await type(field, 'See the photo and call')
+  key(field, 'Enter')
+  await settle()
+  await change({ answering: false, hold: true })
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', progress: 1 }]
+  await settle()
+  expect([sent(), text.value]).toEqual([[], 'See the photo and call'])
+  await change({ hold: false })
+  chips.value = [{ id: 'b', label: 'Note.pdf', progress: 0.5 }]
+  await type(field, 'See the note')
+  key(field, 'Enter')
+  await type(field, 'See the note and call')
+  key(field, 'Enter')
+  chips.value = [{ id: 'b', label: 'Note.pdf', progress: 1 }]
+  await settle()
+  expect(sent()).toEqual(['See the note'])
+})
+
+test('a file that is taken out of the same array takes the press back, too', async () => {
+  const chips = ref<ComposerChip[]>([{ id: 'a', label: 'Van 3.jpg', progress: 0.5 }])
+  const { calls, field } = await mountComposer({ chips: chips.value })
+  await type(field, 'See the photo')
+  key(field, 'Enter')
+  chips.value.splice(0, 1)
+  await settle()
+  expect(calls).toHaveLength(0)
 })
 
 test('where the tools have no room the formats stand behind one button', async () => {

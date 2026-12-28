@@ -5,10 +5,7 @@ import { moveActive } from '../../listbox'
 import type { Replacement } from '../Markdown/editing'
 import { behind, find, type Behind, type ComposerOption, type ComposerTrigger } from './composer'
 
-/** How long Enter waits for what fits, in ms: after that nothing does. */
-const patience = 1500
-
-export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () => readonly ComposerTrigger[], replace: (edit: Replacement) => void) {
+export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () => readonly ComposerTrigger[], replace: (edit: Replacement) => void, send: () => void) {
   const open = shallowRef<{ at: Behind; options: readonly ComposerOption[]; more: number }>()
   const active = ref(0)
   /** What stands there answers the letters before the last one. */
@@ -19,57 +16,48 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
   /** Escape closed the list of this sign: it stays closed until another one is typed. */
   let shut: number | undefined
   /** Enter was pressed before anybody knew what fits. */
-  let entered: (() => void) | undefined
-  function takeEntered(): (() => void) | undefined {
-    const enter = entered
-    entered = undefined
-    return enter
-  }
+  let entered = false
 
   async function look(): Promise<void> {
     const element = field.value
     const at = element && element.selectionStart === element.selectionEnd ? behind(element.value, element.selectionStart, triggers()) : undefined
     const question = ++asked
-    takeEntered()
+    entered = false
     sought = at?.start
+    // The list of another sign: a press in it would write over what stands between the two.
+    if (at?.start !== open.value?.at.start) open.value = undefined
     if (!at) shut = undefined
     late.value = false
     if (!at || at.start === shut) return void (open.value = undefined)
     late.value = true
     let found: Awaited<ReturnType<typeof find>> = { options: [], more: 0 }
+    let known = true
     try {
       found = await find(at)
-    } catch { /* offline: no list, the text stays as typed */ }
+    } catch {
+      known = false // offline: no list, the text stays as typed
+    }
     if (question !== asked) return
     late.value = false
     if (document.activeElement !== element) return
     open.value = found.options.length > 0 ? { at, ...found } : undefined
     active.value = 0
-    const enter = takeEntered()
-    if (!open.value) enter?.()
+    const enter = entered && known && !open.value
+    entered = false
+    if (enter) send()
   }
 
   function close(): void {
     asked++
     late.value = false
     open.value = undefined
-    entered = undefined
+    entered = false
   }
   onBeforeUnmount(close)
   /** Another text stands in the field: nothing of the one before counts. */
   function reset(): void {
     close()
     shut = undefined
-  }
-  /** Not before one knows that it is no name: a list that comes is shown first. */
-  function wait(enter: () => void): void {
-    entered = enter
-    const question = asked
-    setTimeout(() => {
-      if (question !== asked || !entered) return
-      close()
-      enter()
-    }, patience)
   }
 
   function choose(option: ComposerOption): void {
@@ -83,15 +71,22 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
     option.run?.()
   }
 
-  /** A key of the open list, or of one that is on its way: true when it was one. `enter` is what Enter does in the text, where it does something. */
-  function onListKey(event: KeyboardEvent, enter: (() => void) | undefined): boolean {
+  /**
+   * A key of the open list, or of one that is on its way: true when it was one. `sends`: Enter sends the text. While nobody
+   * knows yet what fits it waits: a list that comes is shown first, where nothing fits the text goes out. A second press sends.
+   */
+  function onListKey(event: KeyboardEvent, sends: boolean): boolean {
     const list = open.value
     if (event.key === 'Escape' && (list || late.value)) {
       event.stopPropagation()
       shut = sought
       close()
-    } else if (late.value && event.key === 'Enter' && !event.shiftKey && enter) {
-      wait(enter)
+    } else if (late.value && event.key === 'Enter' && !event.shiftKey && sends) {
+      if (entered && !event.repeat) {
+        close()
+        return false
+      }
+      entered = true
     } else if (!list) {
       return false
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

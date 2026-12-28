@@ -70,7 +70,7 @@ Do not load:
 | `unfolded` | `boolean` | `false` | on a touch screen the tools stay while nobody writes: one of them says something that counts |
 | `draftKey` | `string` | - | the conversation: keeps what was written under this key, in this browser tab. Another key is another conversation (Gotchas) |
 | `editing` | `boolean` | `false` | Save and Cancel in place of Send |
-| `limit` | `number` | - | the most characters; the rest is counted from nine tenths on |
+| `limit` | `number` | - | the most characters; the rest is counted from nine tenths on, and what is too much is said under the field |
 | `closed` | `string` | - | nobody can write here now, and why, in place of the field |
 | `autofocus` | `boolean` | `false` | takes the focus when it appears, but not on a touch screen |
 
@@ -114,7 +114,7 @@ its sign and label, or `insert`, or does something with `run`. `first`: only at 
 |-----|------|
 | Enter | sends. Not while a word is being composed (Japanese, Chinese), and a new line on a touch screen |
 | Shift+Enter, Ctrl or Cmd+Enter | a new line; sends everywhere |
-| Up, Down, Enter, Tab, Escape | in the open list: move, choose, close it. Enter while a server still looks waits for it: a list that comes is shown, without one the message goes out |
+| Up, Down, Enter, Tab, Escape | in the open list: move, choose, close it. Enter while a server still looks waits for it: a list that comes is shown, where nothing fits the message goes out. A second Enter sends at once, a server that fails sends nothing |
 | Backspace | in the empty field: takes the last chip away |
 | Up | in the empty field: `last` |
 | Ctrl or Cmd+B, +I | bold and italic, when they are among `formats` |
@@ -132,17 +132,19 @@ The field has the `name` and the `label`, Send and Stop are one Button with the 
 
 ## Gotchas
 
-- One Composer may stay while conversations change, when each has its `draftKey` and that changes together with `send`. What waits in one goes back into
-  its draft and never out in another, and its chips are there again with it. A message on its way stands in no draft; refused, it is back in the
-  one it was sent from, with the reason. Without a key give it a `:key`.
+- One Composer may stay while conversations change, when each has its `draftKey` and that changes together with `send`. What waits in one never goes
+  out in another. When it opens again, also in another Composer after the panel was closed, each message stands over the field as "Not sent yet" with its own
+  chips and goes out by hand. A message on its way stands nowhere; refused, it comes back there with the reason. Without a key give it a `:key`.
+- "Edit what waits" puts that message into the field; what was being written takes its place meanwhile.
 - A file that is refused after Send was pressed stops the message and is named; the next press leaves it out. One that is taken away then takes the press back.
 - Whoever is meant by a name: let `insert` write a sign the server knows (`@leyla`) and give MarkdownView the names, or put the record into `chips` with `run`.
 - `answering` belongs to the server's state, not to `send`: that is answered when the question has arrived.
 - For half a second after Stop turned back into Send a press sends nothing: it was meant for Stop.
 - After Stop the message that waits goes out. After a failure it stays (`hold`). Several that wait keep apart: one goes out after the answer to the one before, and one
   leaves at a time.
-- Pressed while a file is on its way, Send takes the words and files of that moment. What is typed on is the next message; other words take the press back.
+- Pressed while a file is on its way, Send takes the words and files of that moment. What is typed on is the next message, for the next press after it;
+  other words and a failed answer take the press back.
 - While a list of a server still answers the letters before, Enter and Tab choose nothing; a click takes what one sees.
-- Chips are not kept with the draft after a reload: a file is on its way up in this page only.
+- Chips and stamps are not kept after a reload, only the words: a file is on its way up in this page only.
 - On a phone the tools fold away while the field is empty and nobody writes. Where they have no room the `formats` stand behind one Button.
 - It grows to eight lines or 40 % of the screen, then the text scrolls.

@@ -1,56 +1,58 @@
 // What was written and not sent, one per conversation, for as long as the browser's tab is open: a
 // panel that is closed, another conversation or a reload loses no sentence.
-import { onBeforeUnmount, watch, type Ref } from 'vue'
+import type { ComposerChip, ComposerMessage } from './composer'
 
-const at = (key: string): string => `ui-draft:${key}`
+/** What a conversation keeps: the words of its field, what goes along with them, the messages that did not go out, oldest first. */
+export interface Draft {
+  text: string
+  chips: readonly ComposerChip[]
+  waiting: readonly ComposerMessage[]
+  /** Why the last one came back. */
+  why?: string | undefined
+}
 
-function read(key: string): string {
+/** The words are kept in the tab; files and what held when it was sent only as long as the page. */
+const beside = new Map<string, Omit<Draft, 'text'>>()
+/** Where a conversation is open: a message that is refused after its panel was closed or left comes back here. */
+const opened = new Map<string, (message: ComposerMessage, why: string) => void>()
+
+function read(at: string): string {
   try {
-    return sessionStorage.getItem(at(key)) ?? ''
+    return sessionStorage.getItem(at) ?? ''
   } catch {
     return '' // storage is refused: the draft lives as long as the field
   }
 }
 
-function write(key: string, text: string): void {
+function write(at: string, text: string): void {
   try {
-    if (text.trim() === '') sessionStorage.removeItem(at(key))
-    else sessionStorage.setItem(at(key), text)
+    if (text.trim() === '') sessionStorage.removeItem(at)
+    else sessionStorage.setItem(at, text)
   } catch { /* as above */ }
 }
 
-/** Messages one after the other, as they stand in one field. */
-export const joined = (...texts: readonly string[]): string => texts.filter(Boolean).join('\n\n')
-
-/** `text` was refused after its conversation was left: it stands there again, in front of what was written since. */
-export function giveBack(key: string, text: string): void {
-  write(key, joined(text, read(key)))
+export function readDraft(key: string): Draft {
+  const { chips = [], waiting = [], why } = beside.get(key) ?? {}
+  const texts = JSON.parse(read(`ui-waits:${key}`) || '[]') as string[]
+  return { text: read(`ui-draft:${key}`), chips, waiting: texts.map((text, index) => (waiting[index]?.text === text ? waiting[index] : { text, chips: [] })), why }
 }
 
-/**
- * Keeps what is not sent under `key` and brings it back; another key is another draft. `whole` is all of it. `rest`, for
- * a conversation that is left, is the same without a message that is on its way: that one is a draft again only when it is
- * refused. Answers with the text it brought back, once.
- */
-export function useDraft(key: () => string | undefined, text: Ref<string>, whole: () => string, rest: (of: string) => string): () => string | undefined {
-  let brought: string | undefined
-  watch(key, (now, before) => {
-    if (before !== undefined) write(before, rest(before))
-    if (now === undefined) return
-    const kept = read(now)
-    if (before !== undefined || (text.value === '' && kept !== '')) text.value = brought = kept
-  }, { immediate: true, flush: 'sync' })
-  watch(whole, (words) => {
-    const now = key()
-    if (now !== undefined) write(now, words)
-  })
-  onBeforeUnmount(() => {
-    const now = key()
-    if (now !== undefined) write(now, rest(now))
-  })
-  return () => {
-    const text = brought
-    brought = undefined
-    return text
-  }
+export function keepDraft(key: string, { text, ...rest }: Draft): void {
+  write(`ui-draft:${key}`, text)
+  write(`ui-waits:${key}`, rest.waiting.length > 0 ? JSON.stringify(rest.waiting.map((message) => message.text)) : '')
+  beside.set(key, rest)
+}
+
+/** Says where the messages of a conversation come back to; answers with the end of it. */
+export function openDraft(key: string, back: (message: ComposerMessage, why: string) => void): () => void {
+  opened.set(key, back)
+  return () => { if (opened.get(key) === back) opened.delete(key) }
+}
+
+/** Refused, after its conversation was left: it waits there for the person, with the reason. */
+export function giveBack(key: string, message: ComposerMessage, why: string): void {
+  const back = opened.get(key)
+  if (back) return back(message, why)
+  const draft = readDraft(key)
+  keepDraft(key, { ...draft, waiting: [message, ...draft.waiting], why })
 }

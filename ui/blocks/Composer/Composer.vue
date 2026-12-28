@@ -81,7 +81,7 @@ const id = useId()
 const form = ref<HTMLElement | null>(null)
 const field = ref<HTMLTextAreaElement | null>(null)
 const picker = ref<HTMLInputElement | null>(null)
-const { open, active, late, look, close, reset, choose, onListKey } = useSigns(field, () => props.triggers ?? [], replace)
+const { open, active, late, look, close, reset, choose, onListKey } = useSigns(field, () => props.triggers ?? [], replace, () => void submit())
 const { over: dropping, on: drops, picked } = useFiles(form, field, () => props.attach !== undefined && props.attach !== false, (files) => emit('files', files))
 
 const { busy, stopping, failure, waiting, held, leaving, later, over, blank, submit, press, halt, release, reopen, discard, takeBack } = useSending({
@@ -156,7 +156,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing || event.keyCode === 229) return
   const mod = event.metaKey || event.ctrlKey
   const sends = !event.shiftKey && !event.altKey && (mod || !touch)
-  if (onListKey(event, sends ? () => void submit() : undefined)) return
+  if (onListKey(event, sends)) return
   if (event.key === 'Enter' && sends) {
     event.preventDefault()
     void submit()
@@ -224,7 +224,7 @@ defineExpose({
       <ComposerChips v-if="chips.length > 0" class="ui-composer__chips" :chips="chips" @remove="chips = chips.filter((chip) => chip.id !== $event)" @retry="emit('retry', $event)" />
       <div class="ui-composer__grow" :data-text="text">
         <textarea
-          ref="field" v-model="text" class="ui-composer__field" :name="name" rows="1" :placeholder="label" :aria-label="label" :aria-describedby="failure ? `${id}-failure` : undefined" :aria-invalid="over > 0 || undefined"
+          ref="field" v-model="text" class="ui-composer__field" :name="name" rows="1" :placeholder="label" :aria-label="label" :aria-describedby="failure || over > 0 ? `${id}-failure` : undefined" :aria-invalid="over > 0 || undefined"
           :aria-autocomplete="triggers?.length ? 'list' : undefined" :aria-haspopup="triggers?.length ? 'listbox' : undefined"
           :aria-controls="open ? `${id}-list` : undefined" :aria-activedescendant="open ? `${id}-list-${active}` : undefined"
           @keydown="onKeydown" @input="look" @click="look" @keyup.left.right.home.end="look" @blur="close" @paste="drops.paste"
@@ -235,7 +235,7 @@ defineExpose({
         <slot name="tools" />
       </div>
       <div class="ui-composer__send">
-        <span v-if="left !== undefined" class="ui-composer__left" :data-over="over > 0 || undefined">{{ formatNumber(left, locale) }}</span>
+        <span v-if="left !== undefined && left >= 0" class="ui-composer__left">{{ formatNumber(left, locale) }}</span>
         <template v-if="editing">
           <Button size="sm" variant="ghost" @click="emit('cancel')">{{ t('ui.cancel') }}</Button>
           <Button size="sm" type="submit" variant="primary" :data-action="action" data-composer-send :loading="busy">{{ t('ui.save') }}</Button>
@@ -257,6 +257,7 @@ defineExpose({
       <input v-if="attach" ref="picker" type="file" hidden multiple :accept="typeof attach === 'string' ? attach : undefined" @change="picked">
     </form>
     <p v-if="failure" :id="`${id}-failure`" class="ui-composer__failure" role="alert"><Icon name="circle-exclamation-point" size="sm" /><span>{{ failure }}</span></p>
+    <p v-else-if="over > 0" :id="`${id}-failure`" class="ui-composer__failure"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.composerTooLong', { n: formatNumber(over, locale) }, over) }}</span></p>
     <p v-else-if="later" class="ui-composer__note" role="status">{{ t('ui.composerUploading') }}</p>
     <slot name="below" />
   </div>
