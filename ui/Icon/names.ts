@@ -67,6 +67,7 @@ export const iconGroups: readonly IconGroup[] = [
   } },
   { title: 'State', icons: {
     'info': ['note', 'information hint about details'],
+    'lightbulb': ['tip', 'idea suggestion hint'],
     'circle-question-mark': ['help, question', 'support unknown why'],
     'circle-exclamation-point': ['error, failed', 'alert problem wrong'],
     'triangle-exclamation-point': ['warning, at risk', 'alert caution danger attention'],
