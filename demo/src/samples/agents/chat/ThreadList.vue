@@ -27,14 +27,15 @@ const { now, name, time, date } = useWords()
 const search = ref('')
 
 const agentOf = (thread: Id) => get(state.value, 'agents', get(state.value, 'threads', thread).agent)
+const current = computed(() => (props.alone ? null : props.chat.thread.value?.id ?? null))
+// What stands open beside the list is being read: its row does not turn bold for the second until it counts as seen.
 const groups = computed<ItemGroup[]>(() => threadRows(state.value, now.value.getTime(), search.value).map(({ key, rows }) => ({
   id: key, label: t(`agents.chat.list.${key}`), count: false,
   items: rows.map(({ thread, unread, answering, passage }) => ({
-    id: thread.id, title: thread.title, end: key === 'before' ? date(thread.at) : time(thread.at), unread, to: props.chat.toThread(thread.id, !props.alone),
+    id: thread.id, title: thread.title, end: key === 'before' ? date(thread.at) : time(thread.at), unread: unread && thread.id !== current.value, to: props.chat.toThread(thread.id, !props.alone),
     text: passage ?? [...thread.people.filter((id) => id !== you(state.value)).map((id) => name(id)), agentOf(thread.id).name].join(', '), ...(answering ? { note: t('agents.chat.list.answering') } : {}),
   })),
 })))
-const current = computed(() => (props.alone ? null : props.chat.thread.value?.id ?? null))
 const some = computed(() => state.value.threads.length > 0)
 const find = useTemplateRef<InstanceType<typeof Input>>('find')
 useShortcuts(() => t('agents.nav.chat'), () => [{ keys: '/', label: t('agents.chat.list.find'), run: () => find.value?.focus() }])

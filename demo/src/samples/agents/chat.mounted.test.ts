@@ -129,8 +129,6 @@ describe('the chat', () => {
     expect(pane(root, 'main').querySelector('[data-action="editMessage"], [data-action="retryAnswer"]')).toBeNull()
     await press(named(pane(root, 'main'), 'Ask it yourself'))
     expect(router.currentRoute.value.params['id']).toBe('T-4')
-  // It was read on the Desk.
-  expect(text(pane(root, 'main'))).not.toContain('new message')
   })
 
   test('a new conversation names the agent, what it reads and what one may ask it', async () => {
@@ -177,6 +175,19 @@ test('asked beside a request, the conversation goes on in the chat', async () =>
   await press(named(box, 'Open in Chat'))
   expect(router.currentRoute.value.params['id']).toBe('T-4')
   expect(text(said(root).at(-1))).toContain('So there is nothing to pay.')
+  // It was read on the Desk.
+  expect(text(pane(root, 'main'))).not.toContain('new message')
+})
+
+test('what stands open beside the list is not marked as unread there', async () => {
+  const here = await open('/chat/T-1')
+  const { root } = here
+  const marked = (): string[] => all(pane(root, 'list'), '[data-unread="true"]').map((row) => row.dataset['row']!)
+  expect(marked()).toEqual(['T-3'])
+  await press(named(pane(root, 'main'), 'What did we do on 18 Nov?'))
+  await pass(here, 60)
+  // The Handbook has answered Hanne meanwhile. The answer in front of one is not news.
+  expect(marked()).toEqual(['T-2', 'T-3'])
 })
 
 test('a conversation is found by what was said in it, and the row shows where', async () => {
