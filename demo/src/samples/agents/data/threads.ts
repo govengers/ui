@@ -40,7 +40,7 @@ export const messages: Message[] = [
   message({ id: 'M-1', thread: 'T-3', after: null, from: 'priya', at: nov(18, '15:21'), text: 'How did the price of our fuel move since August?' }),
   message({
     id: 'M-2', thread: 'T-3', after: 'M-1', from: 'invoices', at: nov(18, '15:21:04'), ended: nov(18, '15:21:19'), opens: 'D-2', version: 1, steps: ['Read 9 invoices of Nordkai Marine Fuel', 'Wrote the table'],
-    text: `It went up every month, from €${fuel[0]!.price} in August to €${fuel.at(-1)!.price} per litre in November. That is ${((rise / fuel[0]!.price) * 100).toFixed(1)} %. For ${litres.toLocaleString('en')} litres a month it makes €${(rise * litres).toLocaleString('en', { minimumFractionDigits: 2 })} more. The invoice of November is higher than its order and waits on the Desk.`,
+    text: `It went up every month, from €${fuel[0]!.price} in August to €${fuel.at(-1)!.price} per litre in November. That is ${((rise / fuel[0]!.price) * 100).toFixed(1)}%. For ${litres.toLocaleString('en')} litres a month it makes €${(rise * litres).toLocaleString('en', { minimumFractionDigits: 2 })} more. The invoice of November is higher than its order and waits on the Desk.`,
   }),
   message({ id: 'M-3', thread: 'T-3', after: 'M-2', from: 'priya', at: nov(18, '15:26'), text: 'Thank you. Maren, I am calling Nordkai about the invoice that waits on the Desk.' }),
   message({ id: 'M-4', thread: 'T-1', after: null, from: 'maren', at: nov(19, '09:10'), text: 'Which sailings are at risk on Saturday?' }),

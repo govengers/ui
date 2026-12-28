@@ -8,7 +8,7 @@ import { count, euros } from './words'
 export const rowOf = (...cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
 export const cellsOf = (line: string): string[] => line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.replaceAll('**', '').trim())
 export const isRow = (line: string): boolean => line.trim().startsWith('|')
-const isRule = (line: string): boolean => /^\|[\s|:-]+\|$/.test(line.trim())
+export const isRule = (line: string): boolean => /^\|[\s|:-]+\|$/.test(line.trim())
 const bold = (text: string | number, really: boolean): string => (really && text !== '' ? `**${text}**` : `${text}`)
 
 // ---- the sailings at risk ----
@@ -46,7 +46,7 @@ export function fuelTable({ change, cost }: FuelTable = { change: false, cost: f
     rowOf('---', '---:', ...(change ? ['---:'] : []), ...(cost ? ['---:'] : [])),
     ...fuel.map(({ month, price }, at) => {
       const before = fuel[at - 1]?.price
-      return rowOf(month, price.toFixed(3), ...(change ? [before === undefined ? '' : `+${((price / before - 1) * 100).toFixed(1)} %`] : []), ...(cost ? [euros(price * litres * 100)] : []))
+      return rowOf(month, price.toFixed(3), ...(change ? [before === undefined ? '' : `+${((price / before - 1) * 100).toFixed(1)}%`] : []), ...(cost ? [euros(price * litres * 100)] : []))
     }),
   ].join('\n')
 }

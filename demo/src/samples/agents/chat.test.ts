@@ -10,6 +10,7 @@ import { claimOf, doingOf, headingOf, isAnswering, isUnread, passageOf, pathOf, 
 import { liveSetup, resultOf, workingOf } from './rules/tests'
 import { sourcesOf } from './chat/lines'
 import { deskOf } from './rules/desk'
+import { compareTables } from './rules/compareTables'
 import { blocksOf } from './rules/documents'
 import { answerTo } from './rules/reply'
 import { exampleFor, revise, soundsLikeAWish } from './rules/revise'
@@ -26,6 +27,11 @@ function run<Name extends CommandName>(state: State, name: Name, input: InputOf<
 const refused = <Name extends CommandName>(state: State, name: Name, input: InputOf<Name>): string | undefined => {
   const outcome = perform(commands[name] as never, state, input, opening)
   return 'refused' in outcome ? outcome.refused.key.replace('agents.refused.', '') : undefined
+}
+const revisedBy = (markdown: string, wish: string): string => {
+  const revised = revise({ kind: 'risk', versions: [{ ...get(start, 'docs', 'D-1').versions[0]!, markdown }] }, wish)
+  if ('cannot' in revised) throw new Error(revised.cannot)
+  return revised.markdown
 }
 const wait = (state: State, seconds: number): State => advance(state, opening + seconds * second)
 const last = (state: State, thread: string): Message => pathOf(state, thread).at(-1)!.message
@@ -66,7 +72,7 @@ describe('what the agents know', () => {
     const said = (question: string, state = wait(start, 300)): string => answerTo(state, 'T-1', { text: question, about: [] }).text
     expect(said('Do they fit on the 07:05 and the 19:40?')).toContain('70 places for 88 cars')
     expect(said('What does an extra sailing on Sunday cost?')).toContain('€1,654.64')
-    expect(said('How full was the 07:05 in October?')).toStartWith('58 %')
+    expect(said('How full was the 07:05 in October?')).toStartWith('58%')
   })
   test('what another agent knows is handed to it, and what nobody knows is said', () => {
     const { text, next } = answerTo(start, 'T-1', { text: 'What is with booking 58213?', about: [] })
@@ -224,4 +230,19 @@ test('the example in the field for a change is one that has not been done yet, a
     doc = { ...doc, versions: [...doc.versions, { ...doc.versions.at(-1)!, n: doc.versions.length + 1, markdown: revised.markdown }] }
   }
   expect(seen).toEqual(['guests', 'only', 'ship'])
+})
+
+test('two tables are compared by their columns and rows; what is no table alone is compared as a text', () => {
+  const [first, second] = get(start, 'docs', 'D-1').versions
+  const cars = compareTables(first!.markdown, second!.markdown)!
+  expect(cars.heads.map(({ name, fate }) => [name, fate])).toEqual([['Sailing', 'same'], ['Wind', 'same'], ['Bookings', 'same'], ['Cars', 'new']])
+  expect(cars.rows.map(({ cells }) => cells.at(-1)!.fate)).toEqual(['same', 'new', 'new', 'new', 'same', 'new'])
+  // What is gone stands where it was.
+  const fewer = compareTables(second!.markdown, revisedBy(second!.markdown, 'only the ones at risk, without the bookings'))!
+  expect(fewer.rows.map(({ name, fate }) => [name, fate])).toEqual([['07:05', 'gone'], ['10:10', 'same'], ['13:20', 'same'], ['16:30', 'same'], ['19:40', 'gone'], ['3 at risk', 'same']])
+  const other = compareTables('| Sailing | Cars |\n| --- | ---: |\n| 10:10 | 29 |', '| Sailing | Cars |\n| --- | ---: |\n| 10:10 | 31 |')!
+  expect(other.rows[0]!.cells[1]).toEqual({ fate: 'changed', before: '29', after: '31' })
+  expect(other.heads[1]!.end).toBe(true)
+  expect(compareTables(first!.markdown, 'A sentence.')).toBeNull()
+  expect(compareTables('| Day |\n| --- |\n| 12 Nov |\n| 12 Nov |', '| Day |\n| --- |\n| 12 Nov |')).toBeNull()
 })

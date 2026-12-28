@@ -57,7 +57,7 @@ export const handlers: Record<string, Handler> = {
 
   /** Night watch has found the slow server and asks. */
   findCause(state, { at }) {
-    const found = nextStep(state, 'R-2421', { at, seconds: 3, cents: 6, kind: 'question', doing: 'Asking whether to restart server 2', done: 'Asked whether to restart server 2' }, { back: 'Servers 1 and 3 answer in 0.4 s, server 2 in 6.8 s. Its memory is 97 % full.' })
+    const found = nextStep(state, 'R-2421', { at, seconds: 3, cents: 6, kind: 'question', doing: 'Asking whether to restart server 2', done: 'Asked whether to restart server 2' }, { back: 'Servers 1 and 3 answer in 0.4 s, server 2 in 6.8 s. Its memory is 97% full.' })
     return turn(planTo(add(found, 'requests', restart(nextId(state, 'requests', 'A-'), at)), 'R-2421', 'Remove the cause'), 'R-2421', 'yours', 'Server 2 is the cause, waits for your yes', at)
   },
 

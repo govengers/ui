@@ -69,8 +69,8 @@ export const answers: Answer[] = [
   },
   {
     by: ['timetable'], words: ['full|07:05', 'october|full'], steps: ['Counted the bookings of October'],
-    text: `${averageFull} % of the car deck on average. ${october0705[4]!.day} is the fullest day with ${october0705[4]!.full} %, ${october0705[5]!.day} the emptiest with ${october0705[5]!.full} % [1].`,
-    cites: [{ n: 1, source: 'bookings', quote: `| Friday | ${october0705[4]!.full} % |\n| Saturday | ${october0705[5]!.full} % |` }],
+    text: `${averageFull}% of the car deck on average. ${october0705[4]!.day} is the fullest day with ${october0705[4]!.full}%, ${october0705[5]!.day} the emptiest with ${october0705[5]!.full}% [1].`,
+    cites: [{ n: 1, source: 'bookings', quote: `| Friday | ${october0705[4]!.full}% |\n| Saturday | ${october0705[5]!.full}% |` }],
   },
   {
     by: ['timetable'], words: ['crew'], steps: ['Read the winter timetable', 'Searched the operations manual'],
@@ -104,7 +104,7 @@ export const answers: Answer[] = [
   { by: ['refunds'], words: ['how long|when|arrive', 'refund|money|arrive'], steps: ['Read the payments of November'], text: (state) => `Two working days by card, one by transfer. That is what the ${count(paidThisMonth(state), refunds)} of this month took.` },
   { by: ['refunds', 'handbook'], words: ['refund|terms|money back|fare'], steps: ['Read the terms, section 7'], text: 'Who does not travel gets the full fare back [1]. Who takes a later sailing within 48 hours gets back only a difference in fare [2]. Taxis and hotels are not paid.', cites: [terms(1, 'Guests who do not travel get the full fare back.'), terms(2)] },
   // ---- Invoice matcher ----
-  { by: ['invoices'], words: ['fuel|nordkai|diesel'], steps: ['Read 9 invoices of Nordkai Marine Fuel'], opens: 'D-2', text: `From €${fuel[0]!.price} in August to €${fuel.at(-1)!.price} per litre in November, ${((fuel.at(-1)!.price / fuel[0]!.price - 1) * 100).toFixed(1)} % more. The invoice of November waits on the Desk: it is €483.00 over its order.` },
+  { by: ['invoices'], words: ['fuel|nordkai|diesel'], steps: ['Read 9 invoices of Nordkai Marine Fuel'], opens: 'D-2', text: `From €${fuel[0]!.price} in August to €${fuel.at(-1)!.price} per litre in November, ${((fuel.at(-1)!.price / fuel[0]!.price - 1) * 100).toFixed(1)}% more. The invoice of November waits on the Desk: it is €483.00 over its order.` },
   {
     by: ['invoices'], words: ['brandt', 'pay|paid|year'], steps: ['Read the payments of 2026', 'Wrote the list'],
     text: `${euros(brandt.reduce((sum, { cents }) => sum + cents, 0))} for ${brandt.length} invoices. The dearest was ${brandt[2]!.what.charAt(0).toLowerCase()}${brandt[2]!.what.slice(1)}, ${euros(brandt[2]!.cents)}. Their next one waits until somebody has confirmed the new bank account.`,

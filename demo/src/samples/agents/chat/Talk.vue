@@ -81,7 +81,7 @@ defineExpose({ focus: () => field.value?.focus(), toField })
 
 <template>
   <section class="talk">
-    <PaneHead :title="thread.title" :subtitle="[agent.name, ...others].join(', ')" :level="1">
+    <PaneHead :title="thread.title" :subtitle="[...others, agent.name].join(', ')" :level="1">
       <template #lead><AgentMark :agent="agent" framed /></template>
       <template v-if="mine" #actions><Menu :items="menu" :label="t('agents.chat.menu.label')" /></template>
     </PaneHead>

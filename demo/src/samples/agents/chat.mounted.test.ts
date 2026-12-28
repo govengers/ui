@@ -107,6 +107,35 @@ describe('the chat', () => {
     expect(text(root.querySelector('article h2'))).toContain('126')
   })
 
+  test('what waits is said once: under the document while that is open, else in the answer', async () => {
+    const here = await open('/chat/T-1')
+    const { root } = here
+    await press(named(pane(root, 'main'), 'Write to the guests'))
+    await pass(here, 20)
+    await press(pane(root, 'side').querySelector('[data-action="requestSend"]'))
+    const waits = (name: 'main' | 'side'): number => all(pane(root, name), '.sent').filter((each) => text(each).includes('Waits for you on the Desk')).length
+    expect([waits('main'), waits('side')]).toEqual([0, 1])
+    await press(named(pane(root, 'side'), 'Close'))
+    expect(waits('main')).toBe(1)
+    expect(text(said(root).at(-1))).toContain('Decide now')
+  })
+
+  test('two versions of a table are compared as a table, and only the last one stands there as a document', async () => {
+    const { root, router } = await open('/chat/T-1')
+    expect(all(pane(root, 'main'), '.ui-file').map((each) => text(each)).join()).not.toContain('Version 1')
+    const former = pane(root, 'main').querySelector<HTMLElement>('.former')
+    expect(text(former)).toBe('Version 1')
+    await press(former)
+    expect(router.currentRoute.value.query['version']).toBe('1')
+    expect(former!.getAttribute('aria-current')).toBe('true')
+    await router.push('/chat/T-1?open=D-1&compare=1')
+    await settle(8)
+    const side = pane(root, 'side')
+    expect(all(side, 'thead th').map(text)).toEqual(['Sailing', 'Wind', 'Bookings', 'Cars'])
+    expect(all(side, 'ins').map(text)).toEqual(['Cars', 'Added: 29', 'Added: 26', 'Added: 33', 'Added: 88'])
+    expect(side.querySelector('del')).toBeNull()
+  })
+
   test('one\'s last words can be changed where they stand; the answer to the old ones stays', async () => {
     const here = await open('/chat/T-1')
     const { root } = here

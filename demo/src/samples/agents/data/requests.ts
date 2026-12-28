@@ -140,9 +140,9 @@ export const restart = (id: string, at: number): Request => request({
   body: {
     kind: 'restart', what: 'server 2', seconds: 40,
     findings: [
-      { label: 'Server 1', value: '0.4 s, memory 61 %' },
-      { label: 'Server 2', value: '6.8 s, memory 97 %', odd: true },
-      { label: 'Server 3', value: '0.4 s, memory 58 %' },
+      { label: 'Server 1', value: '0.4 s, memory 61%' },
+      { label: 'Server 2', value: '6.8 s, memory 97%', odd: true },
+      { label: 'Server 3', value: '0.4 s, memory 58%' },
     ],
   },
 })

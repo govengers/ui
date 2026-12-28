@@ -16,7 +16,7 @@ export const chat = {
     keep: { title: 'Keep as a test case', text: 'From now on every new version has to get it right.', question: 'Question', right: 'The right answer', choose: 'Choose a section', save: 'Keep the case', kept: 'Kept as case {n}' },
     stopped: 'You stopped it here.', stoppedEarly: 'You stopped it before it had written anything.', copy: 'Copy', failed: 'The conversation could not be read',
     document: {
-      card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version of {title}', compare: 'Compare with version {n}', all: 'Documents of this conversation',
+      card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version of {title}', compare: 'Compare with version {n}', compared: '{title}, version {before} and version {after}', all: 'Documents of this conversation',
       copy: 'Copy the text', menu: 'More with this document', download: 'Download', take: 'Go on from version {n}', change: 'Change this', passage: 'Name a passage', old: 'This is version {n}, not the newest.', newest: 'Go to the newest',
       wish: { guests: 'Change it: add the guests', only: 'Change it: only the ones at risk', ship: 'Change it: add the ship', percent: 'Change it: add percentages', cost: 'Change it: add the cost of a month', german: 'Change it: only in German', phone: 'Change it: add a phone number', short: 'Change it: make it shorter', any: 'Change it' },
       send: 'Send to {n} bookings', sendFirst: 'It waits on the Desk for your yes first.', price: 'Price per litre', month: 'Month', paused: '{name} is paused, so nothing can be changed now.',
@@ -43,7 +43,7 @@ export const chat = {
     keep: { title: 'Als Testfall aufnehmen', text: 'Ab jetzt muss jede neue Version ihn richtig beantworten.', question: 'Frage', right: 'Die richtige Antwort', choose: 'Abschnitt wählen', save: 'Fall aufnehmen', kept: 'Als Fall {n} aufgenommen' },
     stopped: 'Hier hast du ihn angehalten.', stoppedEarly: 'Du hast ihn angehalten, bevor er etwas geschrieben hatte.', copy: 'Kopieren', failed: 'Das Gespräch ließ sich nicht laden',
     document: {
-      card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version von {title}', compare: 'Mit Version {n} vergleichen', all: 'Dokumente dieses Gesprächs',
+      card: 'Version {n}, {time}', by: '{what}. {name}, {when}', version: 'Version {n}', versionOf: 'Version von {title}', compare: 'Mit Version {n} vergleichen', compared: '{title}, Version {before} und Version {after}', all: 'Dokumente dieses Gesprächs',
       copy: 'Text kopieren', menu: 'Mehr mit diesem Dokument', download: 'Herunterladen', take: 'Mit Version {n} weitermachen', change: 'Das ändern', passage: 'Eine Stelle nennen', old: 'Das ist Version {n}, nicht die neueste.', newest: 'Zur neuesten',
       wish: { guests: 'Ändern: mit den Gästen', only: 'Ändern: nur die unsicheren', ship: 'Ändern: mit dem Schiff', percent: 'Ändern: mit Prozenten', cost: 'Ändern: mit den Kosten im Monat', german: 'Ändern: nur auf Deutsch', phone: 'Ändern: mit Telefonnummer', short: 'Ändern: kürzer', any: 'Ändern' },
       send: 'An {n} Buchungen senden', sendFirst: 'Es wartet zuerst im Eingang auf dein Ja.', price: 'Preis pro Liter', month: 'Monat', paused: '{name} pausiert, deshalb lässt sich jetzt nichts ändern.',

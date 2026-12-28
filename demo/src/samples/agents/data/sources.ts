@@ -56,7 +56,7 @@ export const sources: Source[] = [
       '## Saturday, 21 Nov 2026',
       'A low moves east over the strait. Wind from the north-west, freshening from the morning on, strongest in the early afternoon.',
       '| Time | Mean wind | Gusts | From |\n|---|---:|---:|---|\n| 07:00 | 11 m/s | 15 m/s | WNW |\n| 10:00 | 17 m/s | 23 m/s | NW |\n| 13:00 | 19 m/s | 26 m/s | NW |\n| 16:00 | 18 m/s | 24 m/s | NW |\n| 19:00 | 14 m/s | 19 m/s | N |',
-      'Confidence for the time after 12:00: 80 %.',
+      'Confidence for the time after 12:00: 80%.',
     ),
   },
   {
@@ -76,7 +76,7 @@ export const sources: Source[] = [
       '## Yesterday\'s 15:10 to Tarnholm, moved bookings',
       '58213, Erik Sand: moved to 19 Nov 07:05 on 18 Nov at 18:22. Checked in 06:51.',
       '## The 07:05 to Tarnholm in October 2026, car deck',
-      ['| Day | Full on average |', '|---|---:|', ...october0705.map(({ day, full }) => `| ${day} | ${full} % |`)].join('\n'),
+      ['| Day | Full on average |', '|---|---:|', ...october0705.map(({ day, full }) => `| ${day} | ${full}% |`)].join('\n'),
     ),
   },
 ]
