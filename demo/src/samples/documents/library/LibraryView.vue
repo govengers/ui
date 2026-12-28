@@ -49,7 +49,7 @@ const words = useWords()
 const { query, write } = useAddress()
 const read = ({ id }: Pick<ShownDocument, 'id'>): void => void router.push(documentAt(id))
 const library = useLibrary()
-const { folders, folder, id, name, trash, gone, inside } = library
+const { folders, folder, id, name, trash, gone, unnamed, inside } = library
 
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 /** In rem; the list goes over into rows of two lines before it gets that narrow. */
@@ -194,7 +194,7 @@ const holds = computed(() => (id.value === null ? undefined : [...below(folders.
       <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" :accept="acceptedTypes" :max-size="largestFile" :disabled="!takes" @files="uploads.add($event)" />
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
-    <PageHeader :title="gone ? t('documents.library.title') : name" :trail="library.trail.value" :actions="actions" :sticky="false" />
+    <PageHeader :title="gone ? t('documents.library.title') : name" :loading="unnamed && 'title'" :trail="library.trail.value" :actions="actions" :sticky="false" />
     <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: facts, min: least.side, folds: true, closes: narrow, of: current }" covers="opened" remember="documents.library">
       <template #list><FolderTree ref="tree" :library="library" :target="carry.target.value" /></template>
       <template #main>

@@ -54,6 +54,12 @@ describe('the way through the folders', () => {
     expect(text(document.querySelector('[data-pane="side"] h2'))).toBe('Preview')
     expect(document.querySelector('[data-pane="side"] [data-shape="rect"]')).not.toBeNull()
   })
+  test('until its name is known a folder is not called by that of the library', async () => {
+    await open('/library/leases', { show: 'loading' })
+    expect(document.querySelector('.ui-page-header')!.getAttribute('aria-busy')).toBe('true')
+    expect(title()).not.toContain('Library')
+    expect(document.querySelector('.ui-table input[type="search"]')!.getAttribute('aria-label')).toBe('Search')
+  })
   test('without rows after a failure there is no preview', async () => {
     await open('/library', { show: 'error' })
     expect(document.querySelector('[data-pane="side"]:not([inert])')).toBeNull()

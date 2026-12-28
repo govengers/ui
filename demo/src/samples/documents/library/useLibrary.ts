@@ -24,6 +24,8 @@ export interface Library {
   trash: ComputedRef<boolean>
   /** The address names a folder that is not there. */
   gone: ComputedRef<boolean>
+  /** The address names a folder, and the folders are still to come: nobody knows its name yet. */
+  unnamed: ComputedRef<boolean>
   name: ComputedRef<string>
   trail: ComputedRef<Crumb[]>
   /** How many documents are in it and below; undefined until that is known, or where one may not look. */
@@ -56,6 +58,7 @@ export function useLibrary(): Library {
   const all = computed(() => (read.data.value === undefined ? undefined : tops.value.reduce((sum, { count }) => sum + (count ?? 0), 0)))
   return {
     read, folders, id, folder, trash,
+    unnamed: computed(() => read.data.value === undefined && !read.error.value && id.value !== null && !trash.value),
     gone: computed(() => read.data.value !== undefined && id.value !== null && !trash.value && folder.value === undefined),
     name: computed(() => (trash.value ? t('documents.library.trash') : id.value === null ? t('documents.library.title') : folder.value?.name ?? t('documents.library.title'))),
     trail: computed(() => (id.value === null ? [] : [{ label: t('documents.library.title'), to: folderPlace(null, route.query) }, ...pathOf(folders.value, id.value).slice(0, -1).map((above) => ({ label: above.name, to: folderPlace(above.id, route.query) }))])),

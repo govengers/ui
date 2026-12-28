@@ -46,7 +46,7 @@ const current = defineModel<Id | null>('current', { required: true })
 const selected = defineModel<Id[]>('selected', { required: true })
 const { t } = useI18n()
 const words = useWords()
-const { folder, folders, id, trash, name, inside, filter } = props.library
+const { folder, folders, id, trash, name, unnamed, inside, filter } = props.library
 
 // Rows of two lines under 34rem, as the Table draws them.
 const width = useWidth(useTemplateRef<HTMLElement>('box'))
@@ -100,7 +100,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
     <SearchTable
       v-else ref="table"
       v-model:current="model" v-model:selected="ticked" v-model:search="search" :target="live.documents" :filter="(asked as never)" :columns="columns" row-key="id" :default-sort="{ key: trash ? 'trashedAt' : 'date', direction: 'desc' }" :page-size="50"
-      searchable :search-label="narrow ? t('documents.library.searchHere') : id === null ? t('documents.shell.search') : t('documents.library.search', { folder: name })" selectable frameless sync-query :caption="name" :noun="noun" :row-attrs="rowAttrs"
+      searchable :search-label="narrow || unnamed ? t('documents.library.searchHere') : id === null ? t('documents.shell.search') : t('documents.library.search', { folder: name })" selectable frameless sync-query :caption="name" :noun="noun" :row-attrs="rowAttrs"
       :row-actions="actions" @row-click="(row: ShownDocument) => emit('open', row)" @rows="(rows: ShownDocument[]) => emit('rows', rows)" @clear="range = { ...anyTime }">
       <template v-if="!trash" #toolbar>
         <FacetFilter v-model="clauses" :facets="facets" :facets-read="live.searchFacets" :base-filter="counted" sync-query />
