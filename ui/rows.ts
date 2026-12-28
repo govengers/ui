@@ -201,8 +201,10 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
   function change(old: NonNullable<typeof before>, box: HTMLElement): void {
     const scroller = scrollerOf(box)
     for (const element of rows()) rest(element)
-    if (!Object.is(old.of, was)) return toTop(box, scroller)
     const [here, there] = [new Set(had), new Set(old.ids)]
+    // Many more rows under all the old ones are still that list, though it follows from it by less than half.
+    const stayed = old.ids.filter((id) => here.has(id)).length
+    if (!Object.is(old.of, was) || (was === undefined && stayed * 2 < old.ids.length)) return toTop(box, scroller)
     // What was read stays under the eye: the row with the focus, else the first one that is seen whole.
     const { top, bottom } = viewOf(scroller)
     if (old.above) {

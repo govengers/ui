@@ -35,10 +35,10 @@ function layOut(): void {
     return { left: 0, top, width: 300, height, right: 300, bottom: top + height } as DOMRect
   }
 }
-function list(ids: Ref<string[]>, of: Ref<string> = ref('')) {
+function list(ids: Ref<string[]>, of: Ref<string> | null = ref('')) {
   const view = mount(defineComponent(() => {
     const root = ref<HTMLElement | null>(null)
-    useRows(root, { ids: () => ids.value, of: () => of.value })
+    useRows(root, { ids: () => ids.value, of: of ? () => of.value : undefined })
     return () => h('div', { 'data-box': '', style: 'overflow-y: auto' }, h('div', { ref: root }, ids.value.map((id) => h('p', { key: id, 'data-row': id }, id))))
   }))
   return { box: view.root.querySelector<HTMLElement>('[data-box]')!, row: (id: string) => view.root.querySelector<HTMLElement>(`[data-row="${id}"]`)! }
@@ -91,6 +91,19 @@ test('another list begins at its top and nothing in it moves', async () => {
   await nextTick()
   expect(box.scrollTop).toBe(0)
   expect(box.querySelector('.ui-list-leave-active, .ui-list-move')).toBeNull()
+})
+
+test('without a name it is another list when fewer than half stayed; more rows under the old ones are the same', async () => {
+  layOut()
+  const ids = ref([...letters])
+  const { box } = list(ids, null)
+  box.scrollTop = 150
+  ids.value = [...letters, ...[...'klmnopqrstuvwxyz']]
+  await nextTick()
+  expect(box.scrollTop).toBe(150)
+  ids.value = [...'klm', 'new']
+  await nextTick()
+  expect(box.scrollTop).toBe(0)
 })
 
 test('a row below or above the box is scrolled in, just as far as needed', () => {
