@@ -123,6 +123,9 @@ describe('tokens.css touch floor (D84)', () => {
       const own = rules(readFileSync(join(root, 'ui', 'presets', name), 'utf8')).filter(rule => rule.selector === ':root' && rule.media === null).flatMap(rule => rule.declarations)
       const rest = new Map([...cascade('fine', 'comfortable'), ...own])
       expect(row(cascade('fine', 'compact')), name).toBeLessThanOrEqual(row(rest))
+      // Nor one of two lines, which has nothing but its padding: slate had 5px at rest and 6px in compact.
+      const padding = (tokens: Map<string, string>) => px(tokens.get('--ui-row-py')!, tokens)
+      expect(padding(cascade('fine', 'compact')), name).toBeLessThanOrEqual(padding(rest))
     }
   })
 
