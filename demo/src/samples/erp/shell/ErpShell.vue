@@ -19,6 +19,7 @@ import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
 import { useOutbox } from '../receiving/counts'
+import { provideOutbox } from '../outbox'
 import { recordRoute } from '../records'
 import type { NoticeRow } from '../world/rows'
 import { calls, live } from '../world'
@@ -35,6 +36,7 @@ const { look, theme, shortcutsOpen, startOver } = useSample()
 const { undo, undoable } = useUndo()
 useOutbox()
 
+provideOutbox()
 const me = useLive(live.me)
 const overview = useLive(live.overview)
 const counts = computed(() => ({ shortages: overview.data.value?.holdUps, 'receiving.list': overview.data.value?.atGate, purchasing: overview.data.value?.toApprove }))
@@ -84,7 +86,7 @@ const account = computed<Account>(() => ({
         :mark-read="calls.markNoticeRead" :mark-unread="calls.markNoticeUnread" :mark-all-read="calls.markAllNoticesRead"
       />
     </template>
-    <template #banners><ConnectionBanner /></template>
+    <template #banners><ConnectionBanner :still="t('erp.still')" /></template>
     <slot />
   </SampleShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav, letters)" :placeholder="t('erp.search.placeholder')" @select="go" />

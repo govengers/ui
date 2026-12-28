@@ -1,0 +1,199 @@
+// The hall on the screen: the board moves an order and says what follows, a full day names what can
+// wait, and at the machine nothing that was counted is lost.
+import { afterEach, describe, expect, test } from 'bun:test'
+import { key, settle } from '../../../../../scripts/test/mount'
+import { openSample, type OpenSample } from '../../testing'
+import type { Tables } from '../data/model'
+import type { Shown } from '../world/calls'
+
+type Open = OpenSample<Tables, Shown>
+const open = (path = '/production', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
+const plain = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim()
+const read = (element: Element | null | undefined): string => plain(element?.textContent)
+const nameOf = (element: Element): string => plain(element.getAttribute('aria-label'))
+const line = (root: ParentNode): string => read(root.querySelector('.ui-page-header__subtitle'))
+const foot = (root: ParentNode): string => read(root.querySelector('.ui-action-bar'))
+const bar = (root: ParentNode, id: string): HTMLElement => root.querySelector<HTMLElement>(`[data-lane-item="${id}"]`)!
+const toast = (): string => read(document.querySelector('.ui-toast'))
+const named = (root: ParentNode, name: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button, [role="menuitem"], a')].find((each) => read(each) === name)!
+/** Vue drops an event of the millisecond its listener was attached in. */
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle(10)
+}
+async function keys(element: HTMLElement, ...names: string[]): Promise<void> {
+  element.focus()
+  for (const name of names) {
+    key(document.activeElement!, name)
+    await settle(2)
+  }
+  await settle(10)
+}
+async function fill(root: ParentNode, name: string, value: string): Promise<void> {
+  const field = root.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+  field.value = value
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(2)
+}
+
+describe('the board', () => {
+  test('says in its head whether every day is doable, and on each bar what it waits for', async () => {
+    const { root } = await open()
+    expect(line(root)).toBe('13 orders running or planned. 6 wait for parts. Every work centre has a doable day.')
+    expect(root.querySelectorAll('[data-lane-row]')).toHaveLength(6)
+    expect(nameOf(bar(root, 'MO-2207:assemble'))).toContain('Lifting column, 650 mm comes 26 Jan')
+    expect(nameOf(bar(root, 'MO-2207:saw'))).toContain('Running')
+    expect(read(bar(root, 'MO-2216:weld'))).toBe('MO-221620 PT-1800')
+  })
+
+  test('an operation goes to another day by keys, what comes after it goes along, and Undo takes it back', async () => {
+    const { root, engine } = await open()
+    const dayOf = (op: 'assemble' | 'pack') => engine.context.tables.production.find((order) => order.id === 'MO-2207')!.day[op]
+    const [assemble, pack] = [dayOf('assemble'), dayOf('pack')]
+    await keys(bar(root, 'MO-2207:assemble'), ' ', 'ArrowRight', 'ArrowRight', ' ')
+    expect([dayOf('assemble'), dayOf('pack')]).toEqual([assemble + 2, pack + 2])
+    expect(toast()).toContain('Assembly of MO-2207 moved to 19 Jan.')
+    await press(named(document.querySelector('.ui-toast')!, 'Undo'))
+    expect([dayOf('assemble'), dayOf('pack')]).toEqual([assemble, pack])
+  })
+
+  test('before the step in front of it is done it cannot stand: the reason is said, nothing moves', async () => {
+    const { root, engine } = await open()
+    const before = JSON.stringify(engine.context.tables.production)
+    await keys(bar(root, 'MO-2209:weld'), ' ', 'ArrowLeft', ' ')
+    expect(read(root.querySelector('.ui-lanes__note[role="alert"]'))).toContain('Saw and laser of MO-2209 is done on 13 Jan. Welding can start on 14 Jan.')
+    expect(JSON.stringify(engine.context.tables.production)).toBe(before)
+  })
+
+  test('a day that is too full comes first at the foot, with the order that can wait', async () => {
+    const { root } = await open()
+    await keys(bar(root, 'MO-2213:weld'), ' ', 'ArrowRight', 'ArrowRight', ' ')
+    expect(line(root)).toContain('Welding has 9.5 hours too much on 22 Jan')
+    expect(foot(root)).toBe('Welding has 9.5 hours too much on 22 Jan. MO-2216 is made for stock and can wait until 26 Jan: 15 of 16 h there.Move MO-2216 to 26 Jan')
+    await press(root.querySelector<HTMLElement>('.ui-action-bar [data-action="moveOperation"]'))
+    expect(line(root)).toEndWith('Every work centre has a doable day.')
+    expect(foot(root)).toContain('Release 2 orders')
+  })
+
+  test('what starts within two days goes out into the hall with one press', async () => {
+    const { root, engine } = await open()
+    await press(root.querySelector<HTMLElement>('.ui-action-bar [data-action="releaseProduction"]'))
+    expect(engine.context.tables.production.filter((order) => ['MO-2209', 'MO-2211'].includes(order.id)).map((order) => order.released)).toEqual([true, true])
+    expect([toast().startsWith('2 orders released.'), root.querySelector('.ui-action-bar')]).toEqual([true, null])
+  })
+
+  test('a bar opens its order beside the board, with the days of its steps', async () => {
+    const { root, router } = await open()
+    await press(bar(root, 'MO-2207:assemble'))
+    expect(router.currentRoute.value.query['item']).toBe('MO-2207')
+    expect(read(document.querySelector('.look'))).toStartWith('Ships 28 Jan, 7 days late')
+    await press([...document.querySelectorAll<HTMLElement>('.look li button')].at(-2))
+    const dialog = [...document.querySelectorAll('dialog')].find((each) => read(each).startsWith('Assembly of MO-2207'))!
+    // On the 26th others would take the columns first: that is said at the day, and the one that is chosen makes nobody wait longer.
+    expect(read(dialog)).toContain('Its parts are here on 26 Jan, unless somebody needs them earlier.')
+    expect(plain(read(dialog)).includes('ships 1 Feb')).toBe(true)
+    expect(read(dialog.querySelector('[role="status"]'))).toBe('Test and pack to 19 Jan moves too. It still ships on 28 Jan, 7 days late.')
+  })
+})
+
+describe('the same orders otherwise', () => {
+  test('as a list, to search', async () => {
+    const { root, go } = await open('/production?view=list')
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
+    await go('/production?view=list&search=Kettwich')
+    expect([...root.querySelectorAll('tbody tr')].map((row) => /MO-\d+/.exec(read(row))![0])).toEqual(['MO-2207', 'MO-2218'])
+  })
+
+  describe('on a phone', () => {
+    const wide = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    afterEach(() => Object.defineProperty(Element.prototype, 'clientWidth', wide))
+    test('one day at a time, each work centre with its hours', async () => {
+      Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
+      const { root, go } = await open('/production?day=2027-01-15')
+      expect(root.querySelector('[data-lane-row]')).toBeNull()
+      const list = read(root.querySelector('[role="tabpanel"]'))
+      expect(list).toContain('Assembly14.4 of 24 h')
+      expect(list).toContain('MO-2207, 8 Lift bench 1500 × 75014.4 hLifting column, 650 mm comes 26 Jan')
+      expect(list).toContain('SO-4117 for Ellerbrook College')
+      await go('/production')
+      expect(read(root.querySelector('[role="tab"][aria-selected="true"]'))).toBe('Today')
+    })
+  })
+
+  test('nothing planned, nothing read: each says so', async () => {
+    expect(read((await open('/production', { show: 'empty' })).root)).toContain('Nothing is planned')
+    expect(read((await open('/production', { show: 'error' })).root)).toContain('Retry')
+  })
+})
+
+describe('at the machine', () => {
+  const made = (engine: Open['engine'], op: 'saw' | 'weld') => engine.context.tables.production.find((order) => order.id === 'MO-2207')!.made[op]
+  const step = (root: ParentNode) => read(root.querySelector('.work'))
+
+  test('the last pieces of a step are reported with one press, and the next step stands there', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    expect(step(root)).toContain('Since 06:45. Done at about 09:01, at this pace.5 of 8 done')
+    expect(step(root)).toContain('Report 3 pieces')
+    root.querySelector<HTMLElement>('[data-action="reportPieces"]')!.focus()
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect(made(engine, 'saw')).toBe(8)
+    expect(step(root)).toContain('Welding')
+    expect((document.activeElement as HTMLElement).dataset['action']).toBe('startOperation')
+  })
+
+  test('scrap needs its reason and takes its material a second time', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    const tube = (): number => engine.context.shown('items', 'TU-6060').hall
+    const before = tube()
+    await fill(root, 'good', '2')
+    await fill(root, 'scrap', '1')
+    expect(step(root)).toContain('takes 6.2 m Steel tube 60 × 60 × 3 more')
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect([step(root).includes('Pick what went wrong.'), made(engine, 'saw')]).toEqual([true, 5])
+    await press(root.querySelector<HTMLInputElement>('input[name="reason"][value="cut"]'))
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect([made(engine, 'saw'), Math.round((before - tube()) * 10) / 10]).toEqual([7, 6.2])
+    expect(toast()).toStartWith('MO-2207: 2 good, 1 scrap.')
+  })
+
+  test('a pause stops the clock, asks for no reason, and P goes on', async () => {
+    const { root } = await open('/production/MO-2207')
+    await press(root.querySelector<HTMLElement>('[data-action="pauseOperation"]'))
+    expect(step(root)).toContain('Paused since 08:10.')
+    await press(root.querySelector<HTMLInputElement>('input[name="pause"][value="Tool"]'))
+    expect(root.querySelector<HTMLInputElement>('input[name="pause"][value="Tool"]')!.checked).toBe(true)
+    key(document.body, 'p')
+    await settle(10)
+    expect(step(root)).toContain('Since 06:45.')
+  })
+
+  test('without a connection the count is kept, and sent when the line is back', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    engine.show('offline')
+    await settle(10)
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect(step(root)).toContain('8 of 8 done')
+    expect(step(root)).toContain('3 good at 08:10Not sent yet')
+    expect(made(engine, 'saw')).toBe(5)
+    engine.show('normal')
+    for (let wait = 0; wait < 40 && made(engine, 'saw') < 8; wait++) await new Promise((resolve) => setTimeout(resolve, 50))
+    await settle(10)
+    expect([made(engine, 'saw'), root.querySelector('.unsent')]).toEqual([8, null])
+  })
+
+  test('another step shows what it needs and what is missing; the address keeps it', async () => {
+    const { root, router } = await open('/production/MO-2207')
+    await press([...root.querySelectorAll<HTMLElement>('.steps [data-id], .steps button')].find((row) => read(row).includes('Assembly')))
+    expect(router.currentRoute.value.query['step']).toBe('assemble')
+    expect(step(root)).toContain('10 of 16 pcs Lifting column, 650 mm are missing, expected on 26 Jan. The parts at hand are enough for 3 pieces.')
+    expect(read(root.querySelector('.parts'))).toContain('6 pcs from A-03-310 pcs missing, here on 26 Jan')
+  })
+
+  test('a number nobody has leads to the list', async () => {
+    const { root } = await open('/production/MO-9999')
+    expect(read(root)).toContain('There is no production order MO-9999')
+    expect(named(root, 'All production orders')).toBeTruthy()
+  })
+})

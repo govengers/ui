@@ -1,6 +1,7 @@
 // Every text of the application itself. Names and notes of records are data and stay as they are.
 // A sentence with a date, a quantity or an operation in it gets them ready to read from words.ts.
 import { sales } from './sales/messages'
+import { production } from './production/messages'
 
 export const messages = {
   en: {
@@ -36,6 +37,8 @@ export const messages = {
         wasPromised: 'Promised for {day}.', wasWanted: 'Wanted by {day}.', waitsFor: 'It waits for',
         madeIn: 'Made in', fromStock: 'From stock', net: 'Net total', contact: 'Contact', deliverTo: 'Deliver to', terms: 'Terms', net30: '{n} days net', takenBy: 'Taken by',
       },
+
+      production: production.en,
 
       shortages: {
         title: 'Shortages',
@@ -121,10 +124,11 @@ export const messages = {
       act: { bookIn: 'Book in {quantity}', openDelivery: 'Open the delivery', approve: 'Approve {order}, {amount}', openApproval: 'Open the approval' },
 
       /** What happened, in the past: the toast after it and the line in a history. */
+      still: 'Counted pieces are kept.',
       history: {
         title: 'History',
         drafted: 'Draft written', confirmed: 'Confirmed for {day}', changed: 'Changed', planned: '{order} planned, {quantity} {itemName}', shipped: 'Shipped', cancelled: 'Cancelled', forStock: 'Made for stock now',
-        dateMoved: 'Ships on {day}', promised: 'Promised for {day} instead of {from}', released: 'Released', started: '{op} started', paused: '{op} paused', reported: '{op}: {good} good, {scrap} scrap', finished: '{quantity} {itemName} finished',
+        dateMoved: 'Ships on {day}', promised: 'Promised for {day} instead of {from}', released: 'Released', started: '{op} started', wentOn: '{op} went on', paused: '{op} paused', reported: '{op}: {good} good | {op}: {good} good, 1 scrap | {op}: {good} good, {n} scrap', finished: '{quantity} {itemName} finished',
         moved: '{op} moved from {from} to {day}', ordered: 'Ordered from {supplierName}', asked: 'Approval asked', approved: 'Approved, {amount}', returned: 'Sent back: {reason}', askedEarlier: '{supplierName} asked for an earlier date', supplierMoved: '{supplierName} moved it from {from} to {day}',
         arrived: 'Arrived at dock {dock}', booked: '{quantity} booked in, {bin}', damaged: '{quantity} damaged, apart in {bin}', stocked: 'Put into {bin}, lot {lot}', toInspection: 'To inspection in {bin}, lot {lot}', measured: 'Lot {lot} measured, {measured} mm', movedStock: '{quantity} moved from {from} to {bin}', sentAway: '{quantity} sent to Dockside', corrected: '{bin} corrected from {before} to {quantity}: {reason}',
         fix: { release: '{quantity} in {bin} released', transfer: '{quantity} come over from Dockside', express: '{order} split, {quantity} by express', second: '{quantity} ordered from {supplierName}', later: '{op} of {order} moved to {day}', order: '{quantity} ordered from {supplierName}' },
@@ -132,7 +136,7 @@ export const messages = {
       /** The message after a command: what was done, then what it did to the promises. */
       done: {
         applyFixes: 'One fix applied for {name}. | {n} fixes applied for {name}.', promiseNewDates: 'One new date promised. | {n} new dates promised.', registerArrival: '{order} is at dock {dock}.', bookReceipt: '{order} booked in.', approvePurchase: '{order} approved, {amount}.', moveOperation: '{op} of {order} moved to {day}.',
-        releaseProduction: '{order} released.', startOperation: '{op} of {order} started.', pauseOperation: '{op} of {order} paused.', reportPieces: '{order}: {good} good, {scrap} scrap.', placePurchase: '{order} placed.', returnPurchase: '{order} sent back.', askEarlierDate: '{supplierName} asked for an earlier date.',
+        releaseProduction: 'One order released. | {n} orders released.', startOperation: '{op} of {order} started.', pauseOperation: '{op} of {order} paused.', reportPieces: '{order}: {good} good. | {order}: {good} good, 1 scrap. | {order}: {good} good, {n} scrap.', placePurchase: '{order} placed.', returnPurchase: '{order} sent back.', askEarlierDate: '{supplierName} asked for an earlier date.',
         releaseInspection: '{quantity} in {bin} released.', moveStock: '{quantity} moved.', correctStock: '{bin} corrected.', saveSalesOrder: '{order} saved.', confirmSalesOrder: '{order} confirmed for {day}.', shipSalesOrder: '{order} shipped.', cancelSalesOrder: '{order} cancelled.',
         onTime: '{orders} ships as promised again. | {orders} ship as promised again.', late: '{orders} ships late now. | {orders} ship late now.', short: '{items} runs out now. | {items} run out now.', allOnTime: 'No customer order is late any more.', orders: '{n} orders',
       },
@@ -153,7 +157,8 @@ export const messages = {
         delivery: 'They have stood at dock 2 since ten past seven. Nobody has booked them in.',
         bookIn: 'At the dock, on a phone and in gloves. The count begins at what was ordered, and the place in the racks is chosen. If it is right, one tap is enough.',
         booked: 'Whoever counted sees what it was for: assembly starts, and the customer gets it on the promised day.',
-        end: 'Every customer order ships as promised, before the first phone call. Undo takes each step back.',
+        hall: 'The hall has to keep up: assembly has 2.8 hours too much on 26 January. One order there is only for stock and can wait a day. Move it.',
+        end: 'Every customer order ships as promised and every work centre has a doable day, before the first phone call. Undo takes each step back.',
       },
     },
   },
@@ -189,6 +194,8 @@ export const messages = {
         wasPromised: 'Zugesagt für {day}.', wasWanted: 'Gewünscht bis {day}.', waitsFor: 'Er wartet auf',
         madeIn: 'Gefertigt in', fromStock: 'Vom Lager', net: 'Summe netto', contact: 'Kontakt', deliverTo: 'Lieferung an', terms: 'Zahlung', net30: '{n} Tage netto', takenBy: 'Aufgenommen von',
       },
+
+      production: production.de,
 
       shortages: {
         title: 'Fehlteile',
@@ -271,17 +278,18 @@ export const messages = {
 
       act: { bookIn: '{quantity} einbuchen', openDelivery: 'Lieferung öffnen', approve: '{order} genehmigen, {amount}', openApproval: 'Genehmigung öffnen' },
 
+      still: 'Gezählte Stücke bleiben erhalten.',
       history: {
         title: 'Verlauf',
         drafted: 'Entwurf angelegt', confirmed: 'Bestätigt für {day}', changed: 'Geändert', planned: '{order} geplant, {quantity} {itemName}', shipped: 'Versendet', cancelled: 'Storniert', forStock: 'Jetzt für das Lager',
-        dateMoved: 'Versand am {day}', promised: 'Zugesagt für {day} statt {from}', released: 'Freigegeben', started: '{op} begonnen', paused: '{op} pausiert', reported: '{op}: {good} gut, {scrap} Ausschuss', finished: '{quantity} {itemName} fertig',
+        dateMoved: 'Versand am {day}', promised: 'Zugesagt für {day} statt {from}', released: 'Freigegeben', started: '{op} begonnen', wentOn: '{op} ging weiter', paused: '{op} pausiert', reported: '{op}: {good} gut | {op}: {good} gut, 1 Ausschuss | {op}: {good} gut, {n} Ausschuss', finished: '{quantity} {itemName} fertig',
         moved: '{op} vom {from} auf {day} verschoben', ordered: 'Bei {supplierName} bestellt', asked: 'Genehmigung erbeten', approved: 'Genehmigt, {amount}', returned: 'Zurückgegeben: {reason}', askedEarlier: '{supplierName} um einen früheren Termin gebeten', supplierMoved: '{supplierName} hat vom {from} auf {day} verschoben',
         arrived: 'An Tor {dock} angekommen', booked: '{quantity} eingebucht, {bin}', damaged: '{quantity} beschädigt, beiseite auf {bin}', stocked: 'Auf {bin} gelegt, Charge {lot}', toInspection: 'Zur Prüfung auf {bin}, Charge {lot}', measured: 'Charge {lot} gemessen, {measured} mm', movedStock: '{quantity} von {from} nach {bin}', sentAway: '{quantity} nach Dockside', corrected: '{bin} von {before} auf {quantity} korrigiert: {reason}',
         fix: { release: '{quantity} auf {bin} freigegeben', transfer: '{quantity} kommen aus Dockside', express: '{order} geteilt, {quantity} per Express', second: '{quantity} bei {supplierName} bestellt', later: '{op} von {order} auf {day} verschoben', order: '{quantity} bei {supplierName} bestellt' },
       },
       done: {
         applyFixes: 'Eine Maßnahme für {name} angewendet. | {n} Maßnahmen für {name} angewendet.', promiseNewDates: 'Ein neuer Termin zugesagt. | {n} neue Termine zugesagt.', registerArrival: '{order} steht an Tor {dock}.', bookReceipt: '{order} eingebucht.', approvePurchase: '{order} genehmigt, {amount}.', moveOperation: '{op} von {order} auf {day} verschoben.',
-        releaseProduction: '{order} freigegeben.', startOperation: '{op} von {order} begonnen.', pauseOperation: '{op} von {order} pausiert.', reportPieces: '{order}: {good} gut, {scrap} Ausschuss.', placePurchase: '{order} angelegt.', returnPurchase: '{order} zurückgegeben.', askEarlierDate: '{supplierName} um einen früheren Termin gebeten.',
+        releaseProduction: 'Ein Auftrag freigegeben. | {n} Aufträge freigegeben.', startOperation: '{op} von {order} begonnen.', pauseOperation: '{op} von {order} pausiert.', reportPieces: '{order}: {good} gut. | {order}: {good} gut, 1 Ausschuss. | {order}: {good} gut, {n} Ausschuss.', placePurchase: '{order} angelegt.', returnPurchase: '{order} zurückgegeben.', askEarlierDate: '{supplierName} um einen früheren Termin gebeten.',
         releaseInspection: '{quantity} auf {bin} freigegeben.', moveStock: '{quantity} umgelagert.', correctStock: '{bin} korrigiert.', saveSalesOrder: '{order} gespeichert.', confirmSalesOrder: '{order} bestätigt für {day}.', shipSalesOrder: '{order} versendet.', cancelSalesOrder: '{order} storniert.',
         onTime: '{orders} geht wieder wie zugesagt raus. | {orders} gehen wieder wie zugesagt raus.', late: '{orders} ist jetzt verspätet. | {orders} sind jetzt verspätet.', short: '{items} geht jetzt aus. | {items} gehen jetzt aus.', allOnTime: 'Kein Kundenauftrag ist mehr verspätet.', orders: '{n} Aufträge',
       },
@@ -302,7 +310,8 @@ export const messages = {
         delivery: 'Sie stehen seit zehn nach sieben an Tor 2. Niemand hat sie eingebucht.',
         bookIn: 'Am Tor, auf dem Handy und in Handschuhen. Die Zählung beginnt mit der bestellten Menge, der Platz im Regal ist gewählt. Stimmt sie, genügt ein Tipp.',
         booked: 'Wer gezählt hat, sieht, wofür: Die Montage beginnt, und der Kunde bekommt seinen Auftrag am zugesagten Tag.',
-        end: 'Jeder Kundenauftrag geht wie zugesagt raus, vor dem ersten Anruf. Rückgängig nimmt jeden Schritt zurück.',
+        hall: 'Die Halle muss mitkommen: Die Montage hat am 26. Januar 2,8 Stunden zu viel. Ein Auftrag dort ist nur für das Lager und kann einen Tag warten. Verschiebe ihn.',
+        end: 'Jeder Kundenauftrag geht wie zugesagt raus und jeder Arbeitsplatz hat einen machbaren Tag, vor dem ersten Anruf. Rückgängig nimmt jeden Schritt zurück.',
       },
     },
   },

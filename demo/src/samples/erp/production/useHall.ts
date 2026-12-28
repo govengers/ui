@@ -1,0 +1,113 @@
+// The hall as the board and the day view draw it: every operation of every order at its work centre and
+// on its day, and what leaves the house, with the words for what is wrong with it.
+import { computed, type ComputedRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLive, useLiveList } from '@/api/vue'
+import type { LaneBar, LaneMove, LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
+import { dayOf, plus, type Day } from '../../../../../ui/dates'
+import { now } from '../../../../../ui/now'
+import { centres } from '../data/catalogue'
+import type { Op } from '../data/model'
+import { makingMarks } from '../marks'
+import { useWords } from '../words'
+import { live } from '../world'
+import type { Board, Leaving } from '../world/hall'
+import type { ProductionRow, Step } from '../world/rows'
+import { useHallWords, type HallWords } from './useHallWords'
+
+/** A date of the server as the day it is here. */
+export const onDay = (date: string): Day => dayOf(new Date(date))
+const opOf = (bar: string): Op => bar.split(':')[1] as Op
+export const orderOf = (bar: string): string => bar.split(':')[0]!
+/** Nobody has begun with it: what runs and what is done stays where it is. */
+export const canMove = ({ state, made }: Step): boolean => made === 0 && (state === 'open' || state === 'next')
+
+export interface Hall extends HallWords {
+  board: ComputedRef<Board | undefined>
+  orders: ComputedRef<readonly ProductionRow[]>
+  loading: ComputedRef<boolean>
+  failed: ComputedRef<boolean>
+  retry: () => void
+  rows: ComputedRef<LaneRow[]>
+  /** The first day of the board: today. */
+  from: ComputedRef<Day>
+  /** The last day of the board: what is planned, and twelve working days at least. */
+  until: ComputedRef<Day>
+  /** Why a bar may not stand there; the server would say the same. */
+  refuse: (move: LaneMove) => string | undefined
+  /** A bar's order and operation, and the day it goes to, as the command takes them. */
+  target: (move: LaneMove) => { id: string; op: Op; day: string }
+}
+
+export function useHall(): Hall {
+  const { t } = useI18n()
+  const words = useWords()
+  const read = useLive(live.board)
+  const list = useLiveList(live.production, { limit: 100, sort: ['starts'] })
+  const board = computed(() => read.data.value)
+  const orders = computed(() => list.items.value)
+  const byId = computed(() => new Map(orders.value.map((order) => [order.id, order])))
+  const loading = computed(() => board.value === undefined || list.loading.value)
+  const failed = computed(() => read.error.value !== undefined || list.error.value !== undefined)
+
+  const { waits, whom, ships } = useHallWords()
+
+  function barOf(order: ProductionRow, step: Step, index: number): LaneBar {
+    const wait = step.state === 'done' ? undefined : waits.value(step)
+    const day = onDay(step.planned)
+    return {
+      id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, detail: `${order.quantity} ${order.item}`, start: day, end: day,
+      load: step.hours, series: order.id, after: index === 0 ? [] : [`${order.id}:${order.steps[index - 1]!.op}`],
+      state: step.state === 'done' ? 'done' : step.state === 'running' || step.state === 'paused' ? 'running' : wait === undefined ? 'planned' : 'waiting',
+      ...(step.state === 'running' || step.state === 'paused' || (step.state === 'next' && step.made > 0) ? { progress: step.made / order.quantity } : {}),
+      // Red is for a customer who waits; what only waits for its parts is orange, with the same words on its card.
+      ...(wait === undefined ? {} : order.daysLate > 0 ? { problem: wait } : { note: wait, icon: makingMarks.waits.icon }),
+    }
+  }
+  function leavingOf({ id, customer, short, day, ships: shipped, late, ready, made }: Leaving): LaneBar {
+    const date = onDay(day)
+    return {
+      id: `${id}:${date}`, label: t('erp.production.leaves', { order: id, customer }), text: id, detail: short, start: date, end: date, after: made.map((order) => `${order}:pack`),
+      ...(made.length === 1 ? { series: made[0] } : {}), state: ready ? 'done' : undefined, fixed: t('erp.production.promisedTo', { customer }),
+      ...(late > 0 ? { problem: t('erp.production.late', { n: late }, late), note: words.value.say('erp.production.ships', { day: shipped }) } : {}),
+    }
+  }
+  // The hall is known before its orders are: the rows stand while the bars are read.
+  const rows = computed((): LaneRow[] => [
+    ...centres.map(({ op, hours }): LaneRow => ({
+      id: op, label: t(`erp.op.${op}`), note: t('erp.production.aDay', { n: hours }), capacity: hours,
+      bars: loading.value ? [] : orders.value.flatMap((order) => order.steps.flatMap((step, index) => (step.op === op ? [barOf(order, step, index)] : []))),
+    })),
+    { id: 'dispatch', label: t('erp.production.dispatch'), note: t('erp.production.dispatchNote'), fixed: true, bars: loading.value ? [] : board.value!.promises.map(leavingOf) },
+  ])
+  const from = computed(() => (board.value === undefined ? dayOf(now()) : onDay(board.value.days[0]!)))
+  const until = computed(() => {
+    if (board.value === undefined) return plus(from.value, { days: 15 })
+    const last = rows.value.flatMap(({ bars }) => bars.map((bar) => ('end' in bar ? String(bar.end) : ''))).sort().at(-1) ?? ''
+    const least = onDay(board.value.days[11]!)
+    return last > least ? last : least
+  })
+
+  const dateOn = (day: Day): string => board.value!.days.find((each) => onDay(each) === day) ?? new Date(`${day}T12:00`).toISOString()
+  function target({ id, shifts: [shift] }: LaneMove): { id: string; op: Op; day: string } {
+    return { id: orderOf(id), op: opOf(id), day: dateOn(String(shift.start)) }
+  }
+  function refuse(move: LaneMove): string | undefined {
+    const { id, op, day } = target(move)
+    const order = byId.value.get(id)
+    const days = board.value!.days.map(onDay)
+    if (order === undefined) return undefined
+    if (onDay(day) <= days[0]!) return words.value.say('erp.refused.today', { op })
+    const steps = order.steps
+    const before = steps[steps.findIndex((step) => step.op === op) - 1]
+    if (before === undefined || before.state === 'done' || onDay(before.planned) < onDay(day)) return undefined
+    const next = board.value!.days[days.indexOf(onDay(before.planned)) + 1] ?? before.planned
+    return words.value.say('erp.refused.before', { order: id, op, before: before.op, until: before.planned, day: next })
+  }
+
+  return {
+    board, orders, rows, from, until, waits, whom, ships, refuse, target,
+    failed, loading: computed(() => !failed.value && loading.value),
+    retry: () => { read.retry(); list.retry() },
+  }
+}

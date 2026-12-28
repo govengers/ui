@@ -1,0 +1,164 @@
+<script setup lang="ts">
+// The step an order stands at, for whoever has gloves on: how far it is, two counters and one large
+// button. Before it runs the button starts it, in a pause it goes on.
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import Card from '../../../../../ui/Card/Card.vue'
+import Field from '../../../../../ui/Field/Field.vue'
+import { formatNumber } from '../../../../../ui/format'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Meter from '../../../../../ui/Meter/Meter.vue'
+import NumberField from '../../../../../ui/NumberField/NumberField.vue'
+import RadioGroup from '../../../../../ui/RadioGroup/RadioGroup.vue'
+import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import { useSubmit } from '../../../../../ui/submit'
+import { useCommands } from '../commands'
+import { ops } from '../data/model'
+import { useOutbox } from '../outbox'
+import { round, sum } from '../rules/plan'
+import { useWords } from '../words'
+import type { Making, MakingStep } from '../world/hall'
+import PartsMissing from './PartsMissing.vue'
+import Unsent from './Unsent.vue'
+import { useStation } from './useStation'
+
+const props = defineProps<{ making: Making; step: MakingStep }>()
+const { t, locale } = useI18n()
+const words = useWords()
+const send = useCommands()
+const outbox = useOutbox()
+const n = (value: number): string => formatNumber(value, locale.value)
+
+const id = computed(() => props.making.row.id)
+const { used, doneAt } = useStation(() => props.making, () => props.step)
+const waiting = computed(() => outbox.of.value(id.value).filter((each) => each.refused === undefined && each.op === props.step.op))
+/** Counted here already, though the plan does not know all of it yet. */
+const made = computed(() => props.step.made + sum(waiting.value, (each) => each.good))
+/** What can still be made: of the order, and with the parts that are there. */
+const left = computed(() => Math.max(0, Math.min(props.making.row.quantity, props.step.enough) - made.value))
+const isFinal = computed(() => made.value === props.making.row.quantity)
+const blocked = computed(() => props.step.state === 'next' && props.step.enough <= props.step.made)
+
+// ---- the count ----
+const good = ref<number | null>(left.value)
+const scrap = ref<number | null>(0)
+const reason = ref<string | null>(null)
+// Somebody reported, here or at another tablet: what is left is counted anew.
+watch(left, (now) => { good.value = now })
+const reasons = computed(() => (['cut', 'material', 'machine'] as const).map((value) => ({ value, label: t(`erp.production.at.reasons.${value}`) })))
+/** A scrapped piece takes everything that went into it so far a second time. */
+const again = computed(() => {
+  const until = ops.indexOf(props.step.op)
+  const parts = props.making.steps.slice(0, until + 1).flatMap((step) => step.needs)
+  return words.value.list(parts.map((part) => `${words.value.quantity(round(part.per * (scrap.value ?? 0)), part.unit)} ${part.name}`))
+})
+const count = computed(() => (good.value ?? 0) + (scrap.value ?? 0))
+const label = computed(() => {
+  if (count.value === 0) return t('erp.production.at.nothing')
+  return (scrap.value ?? 0) > 0 ? t('erp.production.at.reportScrap', { good: n(good.value ?? 0), scrap: n(scrap.value ?? 0) }) : t('erp.production.at.report', { n: n(count.value) }, count.value)
+})
+const reasonError = ref('')
+watch([reason, scrap], () => { reasonError.value = '' })
+const { form, busy, error } = useSubmit(async () => {
+  if ((scrap.value ?? 0) > 0 && reason.value === null) {
+    reasonError.value = t('erp.production.at.whyError')
+    return
+  }
+  await outbox.report({ order: id.value, op: props.step.op, good: good.value ?? 0, scrap: scrap.value ?? 0, reason: reason.value === null ? '' : t(`erp.production.at.reasons.${reason.value}`) })
+  good.value = left.value
+  scrap.value = 0
+  reason.value = null
+})
+
+// ---- the clock ----
+const switching = ref(false)
+async function turn(name: 'startOperation' | 'pauseOperation', body?: { reason: string }): Promise<void> {
+  if (switching.value) return
+  switching.value = true
+  await send(name, { id: id.value, ...(body === undefined ? {} : { body }) })
+  switching.value = false
+}
+const pauses = computed(() => (['break', 'tool', 'material', 'fault'] as const).map((value) => ({ value: t(`erp.production.at.pauses.${value}`), label: t(`erp.production.at.pauses.${value}`) })))
+const said = computed({ get: () => props.making.running?.paused?.reason || null, set: (value) => { if (value !== null) void turn('pauseOperation', { reason: value }) } })
+
+const lead = computed(() => {
+  const { running } = props.making
+  if (props.step.state === 'paused') return words.value.say('erp.production.at.pausedSince', { time: words.value.time(running!.paused!.at) })
+  if (props.step.state === 'running') return [words.value.say('erp.production.at.since', { time: words.value.time(running!.since) }), ...(doneAt.value === undefined || isFinal.value ? [] : [words.value.say('erp.production.at.pace', { time: words.value.time(doneAt.value) })])].join(' ')
+  return words.value.say('erp.production.at.next', { day: props.step.planned })
+})
+
+useShortcuts(() => t('erp.production.title'), () => (props.step.state === 'running' || props.step.state === 'paused'
+  ? [{ keys: 'p', label: t('erp.production.at.keys.pause'), run: () => void turn(props.step.state === 'running' ? 'pauseOperation' : 'startOperation', props.step.state === 'running' ? { reason: '' } : undefined) }]
+  : []))
+
+const card = useTemplateRef('card')
+/** On the first thing to do, else on the step itself: after the last piece no control is left here. */
+const focus = (): void => (card.value?.querySelector<HTMLElement>('input, button') ?? card.value)?.focus({ preventScroll: true })
+watch(isFinal, async (now) => {
+  if (!now || !card.value?.contains(document.activeElement)) return
+  await nextTick()
+  focus()
+})
+defineExpose({ focus })
+</script>
+
+<template>
+  <div ref="card" class="step" tabindex="-1">
+    <Card :title="t(`erp.op.${step.op}`)">
+      <div class="work">
+        <p class="lead">{{ lead }}</p>
+
+        <div class="far">
+          <p class="made"><strong class="ui-display">{{ n(made) }}</strong> <span>{{ t('erp.production.at.ofDone', { quantity: n(making.row.quantity) }) }}</span></p>
+          <Meter :label="t('erp.production.at.good')" show="bar" :value="made" :limit="making.row.quantity" :preview="step.state === 'running' ? made + (good ?? 0) : undefined" target />
+          <Meter v-if="step.state === 'running' || step.state === 'paused'" size="sm" :label="t('erp.production.at.used')" :value="used" :limit="step.hours" unit="h" :note="step.state === 'paused' ? t('erp.production.at.stands') : undefined" />
+          <p v-else class="lead">{{ t('erp.production.at.planPace', { n: n(step.hours) }) }}</p>
+        </div>
+
+        <PartsMissing v-if="step.enough < making.row.quantity" :step="step" now />
+
+        <form v-if="step.state === 'running' && !isFinal" v-bind="form" class="count">
+          <div class="counters">
+            <Field :label="t('erp.production.at.good')"><NumberField v-model="good" name="good" size="xl" block :min="0" :max="left" /></Field>
+            <Field :label="t('erp.production.at.scrap')"><NumberField v-model="scrap" name="scrap" size="xl" block :min="0" :max="99" /></Field>
+          </div>
+          <Field v-if="(scrap ?? 0) > 0" :label="t('erp.production.at.why')" :hint="t('erp.production.at.takes', { parts: again })" :error="reasonError" group><RadioGroup v-model="reason" name="reason" layout="cards" :options="reasons" /></Field>
+          <p v-if="error" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error }}</p>
+          <div class="buttons">
+            <Button type="submit" variant="primary" size="lg" data-action="reportPieces" :loading="busy" :disabled="count === 0">{{ label }}</Button>
+            <Button size="lg" data-action="pauseOperation" :disabled="switching" @click="turn('pauseOperation', { reason: '' })"><template #icon><Icon name="pause" /></template>{{ t('erp.production.at.pause') }}</Button>
+          </div>
+        </form>
+        <template v-else-if="step.state === 'paused'">
+          <Field :label="t('erp.production.at.whyPause')" optional group><SegmentedControl v-model="said" name="pause" block :options="pauses" /></Field>
+          <div class="buttons"><Button variant="primary" size="lg" data-action="startOperation" :loading="switching" @click="turn('startOperation')"><template #icon><Icon name="play" /></template>{{ t('erp.production.at.goOn') }}</Button></div>
+        </template>
+        <template v-else-if="step.state === 'next' && !blocked">
+          <p v-if="!making.row.released" class="lead">{{ t('erp.production.at.notReleased') }}</p>
+          <div class="buttons"><Button variant="primary" size="lg" data-action="startOperation" :loading="switching" @click="turn('startOperation')"><template #icon><Icon name="play" /></template>{{ t('erp.production.at.start', { op: t(`erp.op.${step.op}`) }) }}</Button></div>
+        </template>
+
+        <Unsent :order="id" />
+      </div>
+    </Card>
+  </div>
+</template>
+
+<style scoped>
+.step:focus { outline: none; }
+.work, .count { display: grid; gap: var(--ui-space-5); }
+.far { display: grid; gap: var(--ui-space-3); }
+p { margin: 0; }
+.lead { color: var(--ui-ink-2); }
+.made { display: flex; gap: var(--ui-space-2); align-items: baseline; font-size: var(--ui-text-lg); }
+/* Read at arm's length, from the machine. */
+.made strong { font-size: var(--ui-text-3xl); font-variant-numeric: tabular-nums lining-nums; line-height: 1; }
+.counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--ui-space-4); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); }
+.buttons > :first-child { flex: 1 1 14rem; }
+.error { display: flex; gap: var(--ui-space-2); align-items: center; color: var(--ui-danger); }
+@media (max-width: 40rem) { .buttons > * { flex: 1 1 100%; } }
+</style>

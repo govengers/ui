@@ -15,7 +15,7 @@ const words = useWords()
 const own = (): FilterOf<'history'> => ({ where: { and: [{ field: 'records', op: 'has', value: props.id }] } })
 const history = useLiveList(live.history, { filter: own(), sort: ['-at'], limit: 100 })
 watch(() => props.id, () => { history.filter.value = own() })
-const entries = computed(() => history.items.value.map((entry): ActivityEntry => ({ id: entry.id, at: entry.at, what: words.value.say(`erp.history.${entry.kind}`, entry.data), result: entry.byName })))
+const entries = computed(() => history.items.value.map((entry): ActivityEntry => ({ id: entry.id, at: entry.at, what: words.value.say(`erp.history.${entry.kind}`, entry.data, typeof entry.data['scrap'] === 'number' ? entry.data['scrap'] : undefined), result: entry.byName })))
 </script>
 
 <template>
