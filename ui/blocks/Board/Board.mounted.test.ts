@@ -1,11 +1,13 @@
 // Board mounted (D69): focus, lift ends, announcements and live state that only show with the
 // component. Pointer drag geometry and auto-scroll need a real browser and stay with the probes.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, shallowRef } from 'vue'
 import { calls, live, type Task, type TasksFilter } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import Board from './Board.vue'
+import { toasts } from '../../Toast/toast'
 import type { BoardColumn, Placement } from './board'
+import { useMoves } from './moves'
 
 const columns: BoardColumn[] = [
   { key: 'backlog', label: 'Backlog' },
@@ -360,5 +362,50 @@ describe('Board live state', () => {
     await settle()
     expect(live_(mounted.root)).toBe('')
     expect(events).toEqual([])
+  })
+})
+
+describe('A card that is moved twice', () => {
+  type Card = { id: string }
+  const at = (column: string): Placement => ({ column, index: 0, rank: 0 }) as unknown as Placement
+  /** `useMoves` with a server that answers when the test says so. */
+  function moving(): { move: (from: string, to: string) => Promise<string>; answers: ((failure?: Error) => void)[]; refused: unknown[] } {
+    const answers: ((failure?: Error) => void)[] = []
+    const refused: unknown[] = []
+    let moves!: ReturnType<typeof useMoves<Card, object, object>>
+    const call = (): Promise<void> => new Promise((done, fail) => answers.push((failure) => (failure ? fail(failure) : done())))
+    board = mount({
+      setup() {
+        moves = useMoves<Card, object, object>({
+          connection: shallowRef({ call }) as never, status: ref('open') as never, target: () => ({}) as never, args: () => ({ parameters: {}, body: {} }),
+          placed: (item) => item, nameOf: ({ id }) => id, columnName: (key) => key, where: () => '', reason: () => undefined, again: () => undefined,
+          holdFocus: () => () => undefined, moved: () => undefined, refused: (failure) => refused.push(failure),
+        })
+        return () => null
+      },
+    })
+    return { answers, refused, move: (from, to) => moves.move({ id: 'Print' }, at(from), at(to)).then(() => 'went', () => 'refused') }
+  }
+
+  test('a refusal of the first move that comes last says nothing and offers no old place', async () => {
+    const { move, answers, refused } = moving()
+    const first = move('todo', 'doing')
+    const second = move('doing', 'done')
+    answers[1]!()
+    expect(await second).toBe('went')
+    answers[0]!(new Error('too late'))
+    expect(await first).toBe('refused')
+    expect([refused.length, toasts.length]).toEqual([0, 0])
+  })
+  test('what was said of a refused move goes when the card is moved again', async () => {
+    const { move, answers } = moving()
+    const first = move('todo', 'doing')
+    answers[0]!(new Error('no'))
+    await first
+    expect(toasts.length).toBe(1)
+    const second = move('todo', 'done')
+    expect(toasts.length).toBe(0)
+    answers[1]!()
+    await second
   })
 })

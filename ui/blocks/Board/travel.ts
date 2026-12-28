@@ -20,6 +20,10 @@ interface Options {
   awaited: (column: string) => boolean
 }
 
+const calm = (element: Element): boolean => getComputedStyle(element).getPropertyValue('--ui-motion').trim() === '0'
+/** How something is scrolled to: `instant` also beats a page that scrolls smoothly by itself. */
+export const glide = (element: Element): ScrollBehavior => (calm(element) ? 'instant' : 'smooth')
+
 /** More than these at once is a new picture, no movement anybody could follow. */
 const most = 50
 
@@ -62,7 +66,7 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     for (const card of now) rest(card)
     // Read all, then write all: one layout, however many cards.
     const is = places(now)
-    const moves = getComputedStyle(root.value!).getPropertyValue('--ui-motion').trim() !== '0'
+    const moves = !calm(root.value!)
     const slides: { card: HTMLElement; x: number; y: number }[] = []
     const came: HTMLElement[] = []
     for (const card of now) {

@@ -5,11 +5,11 @@ import { nextTick, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveConnection, LiveStatus, MutationTarget } from '@/api/runtime'
 import { errorText, isTemporary } from '../../submit'
-import { toast } from '../../Toast/toast'
+import { dismiss, toast } from '../../Toast/toast'
 import { useUndo, type Undo } from '../../undo'
 import type { Placement } from './board'
 
-interface Options<Item, Params extends object, Body> {
+interface Options<Item extends { id: string }, Params extends object, Body> {
   connection: Readonly<Ref<LiveConnection>>
   status: Readonly<Ref<LiveStatus>>
   target: () => MutationTarget<Params, Body, Item>
@@ -38,9 +38,13 @@ function historyHere(): Undo | undefined {
   }
 }
 
-export function useMoves<Item, Params extends object, Body>(options: Options<Item, Params, Body>) {
+export function useMoves<Item extends { id: string }, Params extends object, Body>(options: Options<Item, Params, Body>) {
   const { t } = useI18n()
   const history = historyHere()
+  /** The last move of each card that has no answer yet. */
+  const latest = new Map<string, object>()
+  /** What was said of a card's refused move: it offers the old place again, until the card is moved once more. */
+  const refusals = new Map<string, number>()
 
   function send(item: Item, placement: Placement): Promise<unknown> {
     const focus = options.holdFocus(item)
@@ -57,17 +61,24 @@ export function useMoves<Item, Params extends object, Body>(options: Options<Ite
     // the page after the answer, the names of its cards included.
     const gone = (): boolean => options.connection.value !== connection || options.status.value === 'ended'
     const card = options.nameOf(item)
+    const mine = {}
+    latest.set(item.id, mine)
+    if (refusals.has(item.id)) dismiss(refusals.get(item.id)!)
+    refusals.delete(item.id)
     const text = t('ui.moveDone', { card, where: from.column === to.column ? options.where(item, to) : options.columnName(to.column) })
     try {
       if (history) await history.change({ text, do: () => send(item, to), undo: () => send(item, from), onFailure: 'throw' })
       else await send(item, to)
     } catch (failure) {
-      if (!gone()) {
+      // Moved again meanwhile: the card is not where this one would have taken it, and nobody wants it there any more.
+      if (!gone() && latest.get(item.id) === mine) {
         options.refused(failure, item)
         const reason = options.reason(failure, item) ?? errorText(failure, t)
-        toast({ variant: 'danger', message: t('ui.moveRefused', { card, reason }), action: isTemporary(failure) ? { label: t('ui.retry'), run: () => options.again(item, to) } : undefined })
+        refusals.set(item.id, toast({ variant: 'danger', message: t('ui.moveRefused', { card, reason }), action: isTemporary(failure) ? { label: t('ui.retry'), run: () => options.again(item, to) } : undefined }))
       }
       throw failure
+    } finally {
+      if (latest.get(item.id) === mine) latest.delete(item.id)
     }
     if (!gone()) options.moved(item, to)
   }

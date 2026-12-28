@@ -24,7 +24,7 @@ import { aim, entries, group, neighbour, place, resolve, sameSpot, settle, stand
 import type { BoardContext } from './context'
 import { useMoves } from './moves'
 import { useNewCards } from './newcards'
-import { restOn, useTravel } from './travel'
+import { glide, restOn, useTravel } from './travel'
 
 const props = withDefaults(defineProps<{
   /** The board-wide list read, e.g. `live.tasks`; its items carry the column and rank fields. */
@@ -131,7 +131,10 @@ onBeforeUnmount(() => sized?.disconnect())
 
 function goTo(key: string): void {
   unfold(key)
-  void nextTick(() => columnBox(key)?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' }))
+  void nextTick(() => {
+    const box = columnBox(key)
+    box?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: glide(box) })
+  })
 }
 
 // ---- Folded columns, and the ones that show only their first cards ----

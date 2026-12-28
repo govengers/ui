@@ -4,6 +4,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BoardColumn } from './board'
+import { glide } from './travel'
 
 const props = defineProps<{
   lanes: { column: BoardColumn; cards: readonly unknown[]; coming: readonly unknown[]; aimed: boolean }[]
@@ -41,7 +42,7 @@ onBeforeUnmount(() => props.strip?.removeEventListener('scroll', look))
 // Its name stays in sight, too, without moving the page.
 watch(inSight, () => nextTick(() => {
   const here = row.value?.querySelector<HTMLElement>('[aria-current]')
-  if (here && row.value) row.value.scrollTo({ left: here.offsetLeft - (row.value.clientWidth - here.offsetWidth) / 2, behavior: 'smooth' })
+  if (here && row.value) row.value.scrollTo({ left: here.offsetLeft - (row.value.clientWidth - here.offsetWidth) / 2, behavior: glide(here) })
 }))
 </script>
 
