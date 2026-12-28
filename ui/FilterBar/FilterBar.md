@@ -17,7 +17,8 @@ tools of the view. The chips stand in the row while all of them have room, else 
 it: neither the search nor a button gives way for a chip. In the list of a [DetailDrawer](../blocks/DetailDrawer/DetailDrawer.md)
 it counts with the room that is left beside a record, so the list does not go down when one opens. Where its own box is narrower than 34rem, a search and one button are left. The button opens a
 sheet with the order, each filter and each tool as a row; a row leads to its own page in the same sheet and back, and
-the foot says how many records are left. The chips stay under the search, in one line that is pushed sideways.
+the foot says how many records are left. The chips stay under the search and wrap; from the fourth on they are behind
+"2 more", which opens the sheet.
 
 What stands in the bar is mounted once and moves into the sheet, so a filter keeps what it holds when a tablet is turned.
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // FilterChip: one thing that narrows the list, "Status is active or on hold". A press on the words
 // changes it, the cross takes it away; the keyboard goes on to the next chip.
+import { nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import { useFilterBar } from './bar'
@@ -24,6 +25,8 @@ function remove(event: MouseEvent): void {
   if (next) next.focus({ preventScroll: true })
   else bar?.focus()
   emit('remove')
+  // The fourth one of a narrow bar is not to be seen before this one is gone.
+  if (next && document.activeElement !== next) void nextTick(() => next.focus({ preventScroll: true }))
 }
 </script>
 

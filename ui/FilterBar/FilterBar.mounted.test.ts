@@ -80,6 +80,24 @@ test('the cross of a chip gives the focus to the next one, the last to the butto
   expect(document.activeElement).toBe(view.root.querySelector('[data-action="filter"]'))
 })
 
+test('narrow: three chips can be read, the rest is behind a button that opens the sheet, and a chip that comes up has the focus', async () => {
+  width = 358
+  const view = await open(['steel', 'wood', 'glass', 'zinc', 'cork'])
+  const away = () => view.root.querySelector<HTMLElement>('.ui-filter-bar__away')
+  expect(away()?.textContent?.trim()).toBe('2 more')
+  const cross = view.root.querySelector<HTMLElement>('.ui-filter-chip:nth-child(3) .ui-filter-chip__remove')!
+  cross.focus()
+  cross.click()
+  await settle()
+  expect([away()?.textContent?.trim(), document.activeElement?.closest('.ui-filter-chip')?.textContent?.trim()]).toEqual(['1 more', 'Tag zinc'])
+  Bun.sleepSync(2)
+  away()!.click()
+  await settle()
+  expect(view.root.querySelector<HTMLDialogElement>('dialog')!.open).toBe(true)
+  await resize(1000)
+  expect(away()).toBeNull()
+})
+
 test('"Clear all" empties what stands in it, says so once, and is there for two or more', async () => {
   const view = await open()
   await press(view, '.ui-filter-bar__clear')

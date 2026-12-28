@@ -53,6 +53,8 @@ const end = ref<HTMLElement | null>(null)
 const line = ref<HTMLElement | null>(null)
 /** The chips have the line under the row: all of them or none, and nothing in the row gives way for them. */
 const under = ref(false)
+/** Narrow: how many chips are left out, after the first three. What narrows the list is read, not looked for. */
+const away = ref(0)
 const taken = inject(roomTaken, () => 0)
 function measure(): void {
   const box = root.value
@@ -61,6 +63,7 @@ function measure(): void {
   width.value = box.clientWidth / rem
   const things = [box.querySelector(':scope > .ui-filter-bar__more'), filters.value, end.value, ...line.value?.querySelectorAll('.ui-filter-chip, .ui-filter-bar__clear') ?? []].flatMap((thing) => (thing && widthOf(thing)) || [])
   const widths = props.searchable ? [room * rem, ...things] : things
+  away.value = narrow.value ? Math.max(0, (chips.value?.querySelectorAll('.ui-filter-chip').length ?? 0) - 3) : 0
   under.value = howManyFit({ widths, room: box.clientWidth - taken(), gap: parseFloat(getComputedStyle(box).columnGap) || 0 }) < widths.length
 }
 let observer: ResizeObserver | undefined
@@ -127,8 +130,9 @@ defineExpose({ words, clear: clearAll, focus })
       <template v-if="words.length" #trailing><Badge variant="accent" size="sm" :count="words.length" /></template>
     </Button>
     <div v-show="!narrow" ref="filters" class="ui-filter-bar__filters"><Teleport :to="rows" :disabled="!narrow || !rows"><slot /></Teleport></div>
-    <div v-show="words.length > 0" ref="line" class="ui-filter-bar__line" :class="{ 'ui-fade-x': narrow }" :data-beside="(narrow && !searchable && !under) || undefined">
+    <div v-show="words.length > 0" ref="line" class="ui-filter-bar__line" :data-beside="(narrow && !searchable && !under) || undefined">
       <div ref="chips" class="ui-filter-bar__chips" />
+      <Button v-if="away > 0" size="sm" class="ui-filter-bar__away" @click="open()">{{ t('ui.andMore', { n: away }) }}</Button>
       <Button v-if="words.length > 1" variant="ghost" size="sm" class="ui-filter-bar__clear" @click="clearAll">{{ t('ui.clearAll') }}</Button>
     </div>
     <div v-show="!narrow" ref="end" class="ui-filter-bar__end"><Teleport :to="rows" :disabled="!narrow || !rows"><slot name="end" /></Teleport></div>
@@ -170,12 +174,11 @@ defineExpose({ words, clear: clearAll, focus })
 .ui-filter-bar[data-narrow] > .ui-filter-bar__search { flex: 1 1 0; max-width: none; }
 .ui-filter-bar__more { flex: none; }
 .ui-filter-bar > .ui-filter-bar__more[data-icon-only] { width: auto; padding-inline: var(--ui-space-3); }
-/* One line that is pushed sideways: the list keeps its place. Without a search it stands beside the button if all have room there. */
-.ui-filter-bar[data-narrow] > .ui-filter-bar__line { flex: 0 0 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+/* All of them can be read: they wrap, and from the fourth on they are behind "2 more". Without a search they stand beside the button if all have room there. */
+.ui-filter-bar[data-narrow] > .ui-filter-bar__line { flex: 0 0 100%; flex-wrap: wrap; }
+.ui-filter-bar[data-narrow] > .ui-filter-bar__line > .ui-filter-bar__chips > :deep(.ui-filter-chip) { flex: 0 1 auto; max-width: 100%; }
+.ui-filter-bar[data-narrow] > .ui-filter-bar__line > .ui-filter-bar__chips > :deep(.ui-filter-chip:nth-child(n + 4)) { display: none; }
 .ui-filter-bar[data-narrow] > .ui-filter-bar__line[data-beside] { flex: 1 1 0; }
-/* The cross of the first one is always in sight, and so is that others follow. */
-.ui-filter-bar[data-narrow] > .ui-filter-bar__line:not([data-beside]) > .ui-filter-bar__chips > :deep(.ui-filter-chip) { max-width: 85%; }
-.ui-filter-bar[data-narrow] > .ui-filter-bar__line:not([data-beside]) > .ui-filter-bar__chips > :deep(.ui-filter-chip:only-child) { max-width: 100%; }
 
 .ui-filter-bar__head { display: flex; align-items: center; gap: var(--ui-space-1); }
 .ui-filter-bar__back { margin-inline-start: calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); }
