@@ -2,7 +2,7 @@
 // one or a whole selection. The module does the lifting: when a press becomes a drag, what hangs at the
 // pointer, scrolling at the edges, the arrow keys, Escape, the focus, and what a screen reader hears. The
 // piece says what a place is: an index, a column and an index, a folder, a day.
-import { computed, h, nextTick, onScopeDispose, onUpdated, ref, shallowReadonly, shallowRef, useId, watch, type FunctionalComponent, type ShallowRef } from 'vue'
+import { h, nextTick, onScopeDispose, onUpdated, ref, shallowReactive, shallowReadonly, shallowRef, useId, watch, type FunctionalComponent, type ShallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
 
@@ -371,7 +371,12 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
 
   // ---- What the piece binds ----
 
-  const held = computed(() => new Set(lift.value?.ids))
+  // A set that is asked for one id: of hundreds of things only the ones in the hand are drawn anew at every step.
+  const held = shallowReactive(new Set<string>())
+  watch(lift, (now) => {
+    for (const id of [...held]) if (!now?.ids.includes(id)) held.delete(id)
+    for (const id of now?.ids ?? []) held.add(id)
+  }, { flush: 'sync' })
   const keys = (id: string, button: boolean) => ({
     'aria-describedby': help,
     onKeydown: (event: KeyboardEvent) => onKeydown(event, id, button),
@@ -385,7 +390,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     item: (id: string, { keys: withKeys = false } = {}) => ({
       'data-drag': uid,
       'data-drag-item': id,
-      'data-lifted': held.value.has(id) ? lift.value!.by : undefined,
+      'data-lifted': held.has(id) ? lift.value?.by : undefined,
       style: { WebkitTouchCallout: 'none' } as const,
       onPointerdown: (event: PointerEvent) => onPointerdown(event, id),
       ...(withKeys ? keys(id, false) : {}),
@@ -394,7 +399,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     grip: (id: string) => ({
       'data-drag-grip': '',
       'aria-label': t('ui.moveCard', { card: options.name([id]) }),
-      'aria-pressed': lift.value?.ids[0] === id,
+      'aria-pressed': held.has(id) && lift.value?.ids[0] === id,
       style: { touchAction: 'none' } as const,
       onClick: (event: MouseEvent) => onClick(event, id),
       ...keys(id, true),
