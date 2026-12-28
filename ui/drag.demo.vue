@@ -248,6 +248,8 @@ const foldersFor = (id: string): MenuGroup[] => [
   .desk { grid-template-columns: minmax(0, 1fr); }
   .desk h3:nth-of-type(2) { order: 1; margin-block-start: var(--ui-space-6); }
   .desk ul:nth-of-type(2) { order: 2; }
+  /* The frame of a folder stands out, its sign under those of the papers. */
+  .desk :is(ul, h3):nth-of-type(2) { margin-inline: calc(-1 * var(--ui-space-3)); }
   .paper .grip { display: flex; align-items: center; justify-content: end; gap: var(--ui-space-1); width: auto; padding-inline: var(--ui-space-2) 0; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
   .word { display: inline; }
 }
