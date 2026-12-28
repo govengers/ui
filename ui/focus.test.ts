@@ -1,7 +1,7 @@
 // focus: where it goes when the element that had it is gone (jsdom has no layout: every element counts as drawn).
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { createApp, h, nextTick, ref } from 'vue'
-import { goOnAt, handFocusOn, rememberFocus, useKeptFocus } from './focus'
+import { firstStop, goOnAt, handFocusOn, rememberFocus, useKeptFocus } from './focus'
 
 const at = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!
 const active = (): string => (document.activeElement as HTMLElement).id || document.activeElement!.tagName
@@ -195,4 +195,9 @@ describe('goOnAt', () => {
     expect(at('#row3').hasAttribute('tabindex')).toBe(false)
     expect(goOnAt(null)).toBe(false)
   })
+})
+
+test('what opens begins at a field, not at a button that the Tab key leaves out', () => {
+  at('#main').innerHTML = '<button id="close" data-modal-close>Close</button><button id="less" tabindex="-1">Less</button><input id="number"><button id="more" tabindex="-1">More</button>'
+  expect(firstStop(at('#main'))?.id).toBe('number')
 })

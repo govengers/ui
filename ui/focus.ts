@@ -22,12 +22,12 @@ export function controlsIn(element: Element): HTMLElement[] {
 
 /**
  * What gets the focus first in something that opens, a dialog or a panel: the first control that is
- * not the X (`data-modal-close`), so a field can be typed in and a question starts at its harmless
- * answer. Undefined, and then the box itself takes it, where that control is out of sight, or is a
+ * not the X (`data-modal-close`) and no stop of the Tab key's (the minus of a NumberField), so a field can
+ * be typed in and a question starts at its harmless answer. Undefined, and then the box itself takes it, where that control is out of sight, or is a
  * text field on a touch screen, whose keyboard would cover what was just opened.
  */
 export function firstStop(box: HTMLElement): HTMLElement | undefined {
-  const first = controlsIn(box).find((control) => control !== box && !control.hasAttribute('data-modal-close'))
+  const first = controlsIn(box).find((control) => control !== box && control.tabIndex >= 0 && !control.hasAttribute('data-modal-close'))
   if (!first) return undefined
   const text = first.matches(texts)
   if (text && matchMedia('(pointer: coarse)').matches) return undefined
