@@ -4,12 +4,10 @@
 import { computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
-import PageViewer from '../../../../../ui/blocks/PageViewer/PageViewer.vue'
 import { useMarkLink, type PageMark } from '../../../../../ui/blocks/PageViewer/pages'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
-import { sheetsOf } from '../papers'
+import DocumentPages from '../parts/DocumentPages.vue'
 import { wordsOf } from '../rules/search'
-import Sheet from '../sheets/Sheet.vue'
 import { useWords } from '../words'
 import type { SearchHit } from '../world'
 
@@ -18,9 +16,7 @@ defineEmits<{ open: [] }>()
 const { t } = useI18n()
 const words = useWords()
 const document = computed(() => props.hit.document)
-const sheets = computed(() => (document.value.paper === null ? [] : sheetsOf(document.value.paper)))
-const pages = computed(() => (document.value.file?.type.startsWith('image/') ? [{ src: document.value.file.url, alt: document.value.title }] : sheets.value.length))
-const file = computed(() => document.value.file && { name: document.value.file.name, type: document.value.file.type, size: document.value.size, href: document.value.file.url })
+const version = computed(() => { const { id, version: number, paper, file, size } = document.value; return { id: `${id}/${number}`, paper, size, ...(file && { file }) } })
 const about = computed(() => [document.value.path, document.value.date && words.value.day(document.value.date)].filter(Boolean).join(', '))
 
 const link = useMarkLink()
@@ -34,9 +30,7 @@ watch(() => [document.value.id, props.block], async () => {
 
 <template>
   <PaneHead :title="document.title" :subtitle="about"><template #actions><Button @click="$emit('open')">{{ t('documents.search.open') }}</Button></template></PaneHead>
-  <PageViewer class="pages" main thumbnails="menu" :title="t('documents.parts.pages', { title: document.title })" :doc="`${document.id}/${document.version}`" :pages="pages" :marks="marks" :link="link" :found="wordsOf(query)" :file="file ?? undefined">
-    <template v-if="sheets.length > 0" #page="{ number }"><Sheet v-if="sheets[number - 1]" :sheet="sheets[number - 1]!" /></template>
-  </PageViewer>
+  <DocumentPages class="pages" main thumbnails="menu" :title="document.title" :version="version" :marks="marks" :link="link" :found="wordsOf(query)" />
 </template>
 
 <style scoped>

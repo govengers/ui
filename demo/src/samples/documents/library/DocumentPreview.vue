@@ -57,7 +57,7 @@ const about = computed(() => document.value && [t(document.value.type === null ?
       <PageThumb :key="document.id" :document="document" />
       <span v-if="document.pages > 1" class="pages" aria-hidden="true">{{ t('documents.library.pageCount', { n: document.pages }, document.pages) }}</span>
     </button>
-    <DescriptionList class="facts" :items="facts" :columns="1">
+    <DescriptionList class="facts" :items="facts" beside>
       <template #value-state><span class="state" :data-tone="where?.tone"><Icon :name="where?.icon ?? 'clock'" size="sm" />{{ where?.text }}</span></template>
     </DescriptionList>
     <PaneFoot>

@@ -24,7 +24,7 @@ import type { Id } from '../model/types'
 import { useRoom } from '../parts/panes'
 import PickFor from '../parts/PickFor.vue'
 import { accepted } from '../parts/useUpload'
-import { useReader } from '../shell/reading'
+import { documentAt } from '../document/address'
 import { useWords } from '../words'
 import { live, uploads as targets, type ShownDocument } from '../world'
 import { acceptedTypes, largestFile } from '../world/calls/post'
@@ -45,7 +45,7 @@ const route = useRoute()
 const router = useRouter()
 const words = useWords()
 const { query, write } = useAddress()
-const read = useReader()
+const read = ({ id }: Pick<ShownDocument, 'id'>): void => void router.push(documentAt(id))
 const library = useLibrary()
 const { folders, folder, id, name, trash, gone, inside } = library
 

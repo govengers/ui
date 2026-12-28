@@ -15,11 +15,13 @@ export interface DocumentPlace {
   note?: Id | undefined
   /** Words to look for on its pages. */
   find?: string | undefined
+  /** Where to begin, for the words, too. */
+  page?: number | undefined
 }
 /** The way to a document, or to a place in it. */
-export const documentAt = (id: Id, { tab, version, note, find }: DocumentPlace = {}): RouteLocationRaw => ({
+export const documentAt = (id: Id, { tab, version, note, find, page }: DocumentPlace = {}): RouteLocationRaw => ({
   name: 'document', params: { id },
-  query: { ...(tab === undefined ? {} : { tab }), ...(version === undefined ? {} : { version }), ...(note === undefined ? {} : { note }), ...(find ? { find } : {}) },
+  query: { ...(tab === undefined ? {} : { tab }), ...(version === undefined ? {} : { version }), ...(note === undefined ? {} : { note }), ...(find ? { find } : {}), ...(page === undefined || page === 1 ? {} : { page }) },
 })
 
 export interface DocumentAddress {
@@ -27,6 +29,7 @@ export interface DocumentAddress {
   version: ComputedRef<number | undefined>
   note: ComputedRef<Id | undefined>
   find: WritableComputedRef<string>
+  page: ComputedRef<number>
   write(place: Omit<DocumentPlace, 'tab'>): void
 }
 /** `first`: the tab of the plain address. */
@@ -37,6 +40,7 @@ export function useDocumentAddress(first: () => DocumentTab): DocumentAddress {
     version: computed(() => Number(textIn(query.value, 'version')) || undefined),
     note: computed(() => textIn(query.value, 'note')),
     find: computed({ get: () => textIn(query.value, 'find') ?? '', set: (find) => write({ find: find || undefined }) }),
+    page: computed(() => Number(textIn(query.value, 'page')) || 1),
     write: (place) => write(Object.fromEntries(Object.entries(place).map(([key, value]) => [key, value === undefined ? undefined : String(value)]))),
   }
 }

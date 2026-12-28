@@ -24,9 +24,13 @@ const props = defineProps<{
   /** The page around it is about this document: its keys work everywhere. */
   main?: boolean | undefined
   loading?: boolean | undefined
+  /** Words that led here. */
+  found?: readonly string[] | undefined
+  thumbnails?: 'auto' | 'menu' | undefined
 }>()
 const placing = defineModel<boolean>('placing', { default: false })
 const query = defineModel<string>('query', { default: '' })
+const page = defineModel<number>('page', { default: 1 })
 const emit = defineEmits<{ mark: [id: string]; place: [at: NotePlace] }>()
 const slots = defineSlots<{ start?: () => unknown; lead?: () => unknown; tools?: () => unknown }>()
 const { t } = useI18n()
@@ -65,7 +69,7 @@ function place({ page, x, y }: { page: number; x: number; y: number }): void {
     <iframe :src="pdf" :title="t('documents.parts.pages', { title })" />
   </div>
   <PageViewer
-    v-else ref="viewer" v-model:placing="placing" v-model:query="query" :title="t('documents.parts.pages', { title })" :doc="version?.id" :pages="loading ? 1 : pages" :marks="marks" :link="link" :main="main" :loading="loading"
+    v-else ref="viewer" v-model:placing="placing" v-model:query="query" v-model:page="page" :title="t('documents.parts.pages', { title })" :doc="version?.id" :pages="loading ? 1 : pages" :marks="marks" :link="link" :main="main" :loading="loading" :found="found" :thumbnails="thumbnails"
     :searchable="sheets.length > 0 && !unread && !slim" :file="file ? { name: file.name, type: file.type, size: version!.size, href: file.url } : undefined" @mark="(id) => emit('mark', id)" @place="place"
   >
     <template v-if="slots.start" #start><slot name="start" /></template>

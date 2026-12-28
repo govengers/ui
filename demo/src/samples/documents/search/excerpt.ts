@@ -1,6 +1,7 @@
 // A passage as it stands in the list: so much of it that one knows what it says, with the words that were
 // looked for in it and marked.
-import type { Passage } from '../rules/search'
+import type { DocumentPlace } from '../document/address'
+import { wordsOf, type Passage } from '../rules/search'
 
 export interface Run { text: string; match: boolean }
 const before = 48
@@ -24,4 +25,11 @@ export function excerptOf({ text, marks }: Pick<Passage, 'text' | 'marks'>): Run
   if (start > 0) runs[0] = { ...runs[0]!, text: `… ${runs[0]!.text}` }
   if (end < text.length) runs.push({ text: ' …', match: false })
   return runs
+}
+
+/** Where the document opens: at the page of the passage, with the words marked, all of them where they stand together. */
+export function placeOf(passage: Passage | undefined, query: string): DocumentPlace {
+  if (passage === undefined) return {}
+  const words = wordsOf(query)
+  return { page: passage.page, find: passage.fit > words.length ? words.join(' ') : passage.text.slice(...passage.marks[0]!) }
 }

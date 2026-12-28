@@ -21,10 +21,10 @@ import { anyTime, labelOf } from '../../../../../ui/blocks/RangePicker/range'
 import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
 import type { SavedSearch } from '../model/types'
 import { useRoom } from '../parts/panes'
-import { useReader } from '../shell/reading'
 import { live, type Instead } from '../world'
 import { searchPlace } from './address'
-import { excerptOf } from './excerpt'
+import { documentAt } from '../document/address'
+import { placeOf } from './excerpt'
 import FoundPane from './FoundPane.vue'
 import { remember } from './last'
 import ResultList from './ResultList.vue'
@@ -36,7 +36,6 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { query, write } = useAddress()
-const read = useReader()
 const search = useSearch()
 const { typed, words, facets, clauses, range, asked, result, hits, order } = search
 
@@ -63,7 +62,7 @@ function open(): void {
   const { hit, block } = at.value
   remember(typed.value)
   const passage = hit.passages.find((each) => each.block === block) ?? hit.passages[0]
-  read(hit.document, { find: passage && excerptOf(passage).find(({ match }) => match)?.text, marked: hit.passages.map((each) => each.block) })
+  void router.push(documentAt(hit.document.id, placeOf(passage, words.value)))
 }
 function show(): void {
   remember(typed.value)
