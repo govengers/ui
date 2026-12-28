@@ -1,6 +1,7 @@
 // focus: where the keyboard goes when the element that had it is gone. A deleted row, a removed
 // chip, a closed dialog whose opener vanished: without this the focus falls to the page and a
 // person with a keyboard starts again at the top.
+import { nextTick, onBeforeUpdate, type Ref } from 'vue'
 
 const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 
@@ -30,6 +31,15 @@ export function firstStop(box: HTMLElement): HTMLElement | undefined {
   const { top, bottom } = first.getBoundingClientRect()
   const panel = box.getBoundingClientRect()
   return top >= panel.top && bottom <= panel.bottom ? first : undefined
+}
+
+/** Focuses it; a heading, a box or the main part takes the focus only while it holds it. */
+function hold(target: HTMLElement): void {
+  if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
+    target.tabIndex = -1
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+  }
+  target.focus()
 }
 
 /** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */
@@ -71,13 +81,7 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
 
   function move(): void {
     const target = settled() ? null : next()
-    if (!target) return
-    // A heading or the main part takes the focus only while it holds it.
-    if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
-      target.tabIndex = -1
-      target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
-    }
-    target.focus()
+    if (target) hold(target)
   }
 
   return () => {
@@ -87,6 +91,21 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
     from.focus({ preventScroll: true })
     if (document.activeElement === from) follow(from, move)
   }
+}
+
+/**
+ * For a piece that takes one of its own controls away, like Retry when the numbers have come: while the
+ * piece stands, the focus stays in it. `to` is what takes it, and without an answer the piece itself,
+ * from where Tab goes on with what is in it. Call it in `setup`.
+ */
+export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () => HTMLElement | null | undefined): void {
+  onBeforeUpdate(() => {
+    const held = document.activeElement
+    if (!held || held === piece.value || !piece.value?.contains(held)) return
+    void nextTick(() => {
+      if (!held.isConnected && document.activeElement === document.body && piece.value) hold(to?.() ?? piece.value)
+    })
+  })
 }
 
 /** Moves on when `element` leaves while it still holds the focus. Ends with the next focus elsewhere. */

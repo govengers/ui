@@ -1,6 +1,7 @@
 // focus: where it goes when the element that had it is gone (jsdom has no layout: every element counts as drawn).
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { rememberFocus } from './focus'
+import { createApp, h, nextTick, ref } from 'vue'
+import { rememberFocus, useKeptFocus } from './focus'
 
 const at = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!
 const active = (): string => (document.activeElement as HTMLElement).id || document.activeElement!.tagName
@@ -124,5 +125,44 @@ describe('an element that goes a moment after it got the focus back (the push of
     at('#row2').remove()
     await seen()
     expect(active()).toBe('BODY')
+  })
+})
+
+describe('a piece that takes its own control away', () => {
+  /** Retry goes when `failed` does; a link stays beside it. */
+  function piece(to?: () => HTMLElement | null) {
+    const failed = ref(true)
+    const app = createApp({
+      setup() {
+        const box = ref<HTMLElement | null>(null)
+        useKeptFocus(box, to)
+        return () => h('section', { ref: box, id: 'piece' }, [failed.value ? h('button', { id: 'retry' }, 'Retry') : null, h('a', { id: 'all', href: '#all' }, 'All')])
+      },
+    })
+    app.mount(at('#main'))
+    return { app, succeed: async () => { failed.value = false; await nextTick(); await nextTick() } }
+  }
+  test('takes the focus itself, and only as long as it holds it', async () => {
+    const { app, succeed } = piece()
+    at('#retry').focus()
+    await succeed()
+    expect(active()).toBe('piece')
+    at('#all').focus()
+    expect(at('#piece').hasAttribute('tabindex')).toBe(false)
+    app.unmount()
+  })
+  test('or gives it to what it names', async () => {
+    const { app, succeed } = piece(() => at('#all'))
+    at('#retry').focus()
+    await succeed()
+    expect(active()).toBe('all')
+    app.unmount()
+  })
+  test('leaves a person alone who is elsewhere', async () => {
+    const { app, succeed } = piece()
+    at('#all').focus()
+    await succeed()
+    expect(active()).toBe('all')
+    app.unmount()
   })
 })

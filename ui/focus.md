@@ -21,6 +21,7 @@ use it.
 
 - A press that removes the thing it was pressed on: a chip, a row, a file, a read message, a banner.
 - A step or a form that replaces the one that held the focus.
+- A piece with a Retry that goes when the read succeeds: `useKeptFocus`.
 
 ## Use something else when
 
@@ -45,6 +46,7 @@ Do not load:
 | Function | What |
 |----------|------|
 | `rememberFocus(from?)` | call it before the change; `from` is the element that holds the focus unless you name another. The answer is a function: call it after the change was rendered |
+| `useKeptFocus(piece, to?)` | in the `setup` of a piece that takes its own control away, like Retry once the numbers have come: the focus goes to what `to` answers, else to the piece itself, and Tab goes on from there. It waits as long as the read takes |
 | `controlsIn(element)` | the controls inside an element that a person can reach, in their order |
 | `firstStop(box)` | where the focus belongs in something that opens: its first control that is not the X. Undefined where the box itself should take it: that control is out of sight, or a text field on a touch screen |
 
