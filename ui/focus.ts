@@ -47,11 +47,14 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
     return document.querySelector<HTMLElement>('main, [role="main"], h1')
   }
 
-  function move(): void {
-    // It already stands somewhere sensible (a second modal closed in the same moment): leave it.
+  /** It stands somewhere sensible already: the person moved on, or a second modal closed in the same moment. */
+  function settled(): boolean {
     const focused = document.activeElement
-    if (focused && focused !== document.body && usable(focused)) return
-    const target = next()
+    return focused !== null && focused !== from && !focused.matches('body, dialog') && usable(focused)
+  }
+
+  function move(): void {
+    const target = settled() ? null : next()
     if (!target) return
     // A heading or the main part takes the focus only while it holds it.
     if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
@@ -62,6 +65,8 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
   }
 
   return () => {
+    // In a dialog on its way out: that one gives the focus back itself.
+    if (settled() || from.closest('dialog[data-closing]')) return
     if (!usable(from)) return move()
     from.focus({ preventScroll: true })
     if (document.activeElement === from) follow(from, move)

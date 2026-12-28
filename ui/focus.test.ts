@@ -85,6 +85,13 @@ describe('the element that held the focus', () => {
     inert()
     expect(active()).toBe('delete2')
   })
+  test('is still there, but the person is elsewhere by now: that stays', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#open1').focus()
+    back()
+    expect(active()).toBe('open1')
+  })
   test('never held it: nothing moves', () => {
     ;(document.activeElement as HTMLElement).blur?.()
     rememberFocus()()
