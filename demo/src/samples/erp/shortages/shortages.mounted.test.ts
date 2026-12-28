@@ -45,6 +45,8 @@ describe('the morning', () => {
     await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
     expect(text(root, '.sum')).toBe('2 orders stay late, €20,865.00. No extra cost.')
     expect(texts(root, '.moved')).toEqual(['19 Jan', '28 Jan'])
+    // The chart shows what it would make of the worst day, over what it is without.
+    expect(text(root, '.ui-chart')).toContain('Without the fixes')
     await press(button('Clear'))
     expect(text(root, '.sum')).toStartWith('No fix picked.')
     expect(JSON.stringify(engine.store.tables)).toBe(before)
@@ -77,7 +79,7 @@ describe('the morning', () => {
     const { root, engine } = await open()
     await press(button('Promise new dates'))
     const dates = [...document.querySelectorAll<HTMLInputElement>('#promise-dates input')]
-    expect(dates.map((input) => [input.name, input.value])).toEqual([['SO-4121', '2027-01-28'], ['SO-4125', '2027-01-28'], ['SO-4130', '2027-01-28'], ['SO-4127', '2027-02-01']])
+    expect(dates.map((input) => [input.name, input.value])).toEqual([['SO-4121', '28/01/2027'], ['SO-4125', '28/01/2027'], ['SO-4130', '28/01/2027'], ['SO-4127', '01/02/2027']])
     document.querySelector('#promise-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(10)
     expect(line(root)).toStartWith('1 customer order will ship late')

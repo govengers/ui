@@ -4,9 +4,10 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
+import DateField from '../../../../../ui/DateField/DateField.vue'
 import Dialog from '../../../../../ui/Dialog/Dialog.vue'
 import Field from '../../../../../ui/Field/Field.vue'
-import Input from '../../../../../ui/Input/Input.vue'
+import { dayOf, weekdayOf, type Day } from '../../../../../ui/dates'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
 import { useWords } from '../words'
@@ -19,14 +20,13 @@ const { t } = useI18n()
 const words = useWords()
 const send = useCommands()
 
-/** What <input type="date"> holds, in the reader's own zone. */
-const asDate = (moment: string): string => new Date(moment).toLocaleDateString('sv-SE')
-const rows = ref<{ order: Late; date: string }[]>([])
-watch(open, (is) => { if (is) rows.value = props.orders.map((order) => ({ order, date: asDate(order.ships) })) }, { immediate: true })
+const rows = ref<{ order: Late; date: Day | null }[]>([])
+watch(open, (is) => { if (is) rows.value = props.orders.map((order) => ({ order, date: dayOf(new Date(order.ships)) })) }, { immediate: true })
+const weekend = (day: Day): string | undefined => (weekdayOf(day) > 5 ? t('erp.promise.weekend') : undefined)
 const count = computed(() => rows.value.length)
 
 const { form, busy, error } = useSubmit(async () => {
-  const orders = rows.value.map(({ order, date }) => ({ id: order.id, promised: new Date(`${date}T12:00`).toISOString() }))
+  const orders = rows.value.map(({ order, date }) => ({ id: order.id, promised: date === null ? '' : new Date(`${date}T12:00`).toISOString() }))
   await send('promiseNewDates', { body: { orders }, count: orders.length, onFailure: 'throw' })
   open.value = false
   emit('done')
@@ -38,7 +38,7 @@ const { form, busy, error } = useSubmit(async () => {
     <form id="promise-dates" class="rows" v-bind="form">
       <div v-for="row in rows" :key="row.order.id" class="row">
         <p><strong>{{ row.order.customer }}</strong><span>{{ words.say('erp.promise.was', { day: row.order.promised, ships: row.order.ships }) }}</span></p>
-        <Field :label="t('erp.promise.date', { order: row.order.id })" required><Input v-model="row.date" type="date" :name="row.order.id" :min="asDate(row.order.ships)" required /></Field>
+        <Field :label="t('erp.promise.date', { order: row.order.id })" required><DateField v-model="row.date" :name="row.order.id" :min="dayOf(new Date(row.order.ships))" :blocked="weekend" /></Field>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>

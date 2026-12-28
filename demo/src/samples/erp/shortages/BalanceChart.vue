@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// What is left of the part at the end of each day, and what is missing; with ticked fixes the bars
-// show what they would make of it.
+// What is left of the part at the end of each day; what is missing hangs below the line. With ticked
+// fixes the bars show what they would make of it, over the outline of how it stands.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chart from '../../../../../ui/Chart/Chart.vue'
+import type { ChartSeries } from '../../../../../ui/Chart/chart'
 import { formatNumber } from '../../../../../ui/format'
 import { useWords } from '../words'
 import type { ShortageDetail } from '../world/reads'
@@ -13,14 +14,19 @@ const { t, locale } = useI18n()
 const words = useWords()
 const categories = computed(() => props.detail.days.map((day) => ({ key: day, label: words.value.weekday(day), short: words.value.day(day) })))
 const values = computed(() => props.detail.draft?.balance ?? props.detail.balance)
-/** Chart counts from zero up, so what is missing is a series of its own beside what is left. */
-const series = computed(() => [
-  { key: 'left', label: t('erp.shortages.left'), tone: 'neutral' as const, values: values.value.map((value) => Math.max(0, value)) },
-  { key: 'missing', label: t('erp.shortages.missing'), tone: 'danger' as const, values: values.value.map((value) => Math.max(0, -value)) },
+const series = computed((): ChartSeries[] => [
+  { key: 'left', label: t('erp.shortages.stock'), tone: 'neutral', below: 'danger', values: values.value },
+  ...(props.detail.draft === null ? [] : [{ key: 'before', label: t('erp.shortages.withoutFixes'), compare: 'outline' as const, values: props.detail.balance }]),
 ])
+const say = (value: number): string => (value < 0 ? t('erp.shortages.short', { quantity: words.value.quantity(-value, props.detail.unit) }) : words.value.quantity(value, props.detail.unit))
+/** What to see at rest: the day it is worst. */
+const worst = computed(() => {
+  const lowest = Math.min(...values.value)
+  return { label: t('erp.shortages.lowest', { day: words.value.day(props.detail.days[values.value.indexOf(lowest)]!) }), value: say(lowest) }
+})
 </script>
 
 <template>
-  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="8rem" :categories="categories" :series="series"
-    :format="(value: number) => words.quantity(value, detail.unit)" :tick-format="(value: number) => formatNumber(value, locale)" />
+  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="9rem" :by="t('erp.shortages.dayHead')" :categories="categories" :series="series" :rest="worst"
+    :marks="detail.safety > 0 ? [{ value: detail.safety, label: t('erp.shortages.safety') }] : []" :format="say" :tick-format="(value: number) => formatNumber(value, locale)" />
 </template>

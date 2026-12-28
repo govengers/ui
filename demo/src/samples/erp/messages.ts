@@ -52,7 +52,7 @@ export const messages = {
         goneText: 'The link may have been cut off.',
         inHall: 'Hall 2', inDockside: 'Dockside', inInspection: 'In inspection', onOrder: 'On order',
         balance: 'At the end of each day', balanceOf: '{name}, at the end of each day',
-        left: 'Left', missing: 'Missing',
+        stock: 'Stock', withoutFixes: 'Without the fixes', short: '{quantity} short', lowest: 'Lowest on {day}', safety: 'Safety stock', dayHead: 'Day',
         helps: 'What helps',
         effective: 'There on', cost: 'Costs', effect: 'Back on time',
         free: 'free', alone: '{n} order | {n} orders', aloneNone: 'none alone',
@@ -77,7 +77,7 @@ export const messages = {
       },
       promise: {
         title: 'Promise new dates', text: 'The new dates go out to the customers at 10:00. Until then they can be taken back.',
-        was: 'Promised {day}, ships {ships}', date: 'New date for {order}', keep: 'Keep the old dates', send: 'Promise one date | Promise {n} dates',
+        was: 'Promised {day}, ships {ships}', date: 'New date for {order}', weekend: 'Nothing ships at a weekend.', keep: 'Keep the old dates', send: 'Promise one date | Promise {n} dates',
       },
       cause: {
         moved: '{supplierName} moved {order} ({quantity}) from {from} to {day}.',
@@ -182,7 +182,7 @@ export const messages = {
         goneText: 'Vielleicht ist der Link abgeschnitten.',
         inHall: 'Halle 2', inDockside: 'Dockside', inInspection: 'In Prüfung', onOrder: 'Bestellt',
         balance: 'Am Ende jedes Tages', balanceOf: '{name}, am Ende jedes Tages',
-        left: 'Übrig', missing: 'Fehlt',
+        stock: 'Bestand', withoutFixes: 'Ohne die Maßnahmen', short: '{quantity} fehlen', lowest: 'Am niedrigsten am {day}', safety: 'Sicherheitsbestand', dayHead: 'Tag',
         helps: 'Was hilft',
         effective: 'Da am', cost: 'Kostet', effect: 'Wieder pünktlich',
         free: 'nichts', alone: '{n} Auftrag | {n} Aufträge', aloneNone: 'allein keiner',
@@ -207,7 +207,7 @@ export const messages = {
       },
       promise: {
         title: 'Neue Termine zusagen', text: 'Die neuen Termine gehen um 10:00 an die Kunden. Bis dahin lassen sie sich zurücknehmen.',
-        was: 'Zugesagt {day}, Versand {ships}', date: 'Neuer Termin für {order}', keep: 'Alte Termine behalten', send: 'Einen Termin zusagen | {n} Termine zusagen',
+        was: 'Zugesagt {day}, Versand {ships}', date: 'Neuer Termin für {order}', weekend: 'Am Wochenende geht nichts raus.', keep: 'Alte Termine behalten', send: 'Einen Termin zusagen | {n} Termine zusagen',
       },
       cause: {
         moved: '{supplierName} hat {order} ({quantity}) vom {from} auf den {day} verschoben.',
