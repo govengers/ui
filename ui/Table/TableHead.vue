@@ -145,6 +145,7 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 @media print {
   .ui-table-head { position: static; }
   .ui-table-head__sort { display: contents; text-align: inherit; }
+  .ui-table-head__sort > .ui-table-head__name { display: inline; }
   th > .ui-table-head__sort > .ui-table-head__arrow { display: none; }
   [aria-sort] > .ui-table-head__sort > .ui-table-head__arrow { display: inline-block; margin-inline: var(--ui-space-1); vertical-align: -0.2em; }
   .ui-table-head th:is(.ui-table-head__select, .ui-table-head__opener, .ui-table-head__actions) { display: none; }
