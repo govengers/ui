@@ -2,7 +2,7 @@
 // "Loading" for assistive technology, and one where the subtitle will be unless it is known.
 // How tall the bars are against the text that replaces them is layout: a browser probe checks it.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, reactive, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import Page from '../Page/Page.vue'
@@ -182,4 +182,29 @@ test('outside a Page there is no bar', async () => {
   view = mount(PageHeader as Component, () => ({ title: 'Order', back: '/orders' }))
   await settle()
   expect(view.root.querySelector('.ui-page-bar')).toBeNull()
+})
+
+test('in the margin it knows how high it is, also when something is added, so that its end can come into sight', async () => {
+  const made: TestResizeObserver[] = []
+  const usual = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class extends TestResizeObserver { constructor(callback: () => void) { super(callback); made.push(this) } } as unknown as typeof ResizeObserver
+  try {
+    const state = reactive<{ facts: { label: string; value: string }[] }>({ facts: [] })
+    view = mount(PageHeader as Component, () => ({ title: 'Order 2612-0148', facts: state.facts }))
+    await settle()
+    const head = view.root.querySelector<HTMLElement>('.ui-page-header')!
+    const height = (px: number) => Object.defineProperty(head, 'scrollHeight', { value: px, configurable: true })
+    const report = async () => { made.filter(each => each.observes(head.querySelector('.ui-page-header__row')!)).forEach(each => each.report()); await settle() }
+    height(180)
+    await report()
+    expect(head.style.getPropertyValue('--_tall')).toBe('180px')
+    state.facts = [{ label: 'Total', value: '1,240.00' }]
+    await settle()
+    expect(made.some(each => each.observes(head.querySelector('.ui-page-header__facts')!))).toBe(true)
+    height(700)
+    await report()
+    expect(head.style.getPropertyValue('--_tall')).toBe('700px')
+  } finally {
+    globalThis.ResizeObserver = usual
+  }
 })

@@ -16,7 +16,7 @@ export interface Fact {
 // glance, and the actions, of which as many stand there as have room. On a page
 // below another one the title stays: once it has scrolled away, a bar holds it with the way up and
 // the actions.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Breadcrumb, { type Crumb } from '../Breadcrumb/Breadcrumb.vue'
@@ -91,6 +91,14 @@ const past = useBeyond(heading, 'top', () => bar.value ? parseFloat(getComputedS
 watch(past, (gone) => {
   if (!gone && bar.value?.contains(document.activeElement)) head.value?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
 }, { flush: 'pre' })
+
+// ---- in the margin: how high all of it is, for one that is higher than the screen ----
+const tall = ref(0)
+const parts = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => { tall.value = head.value?.scrollHeight ?? 0 })
+function observe(): void { for (const part of head.value?.children ?? []) parts?.observe(part) }
+onMounted(observe)
+onUpdated(observe)
+onBeforeUnmount(() => parts?.disconnect())
 </script>
 
 <template>
@@ -103,7 +111,7 @@ watch(past, (gone) => {
       <PageActions v-if="actions.length > 0" :actions="actions" :count="0" size="sm" class="ui-page-bar__actions" />
     </div>
   </div>
-  <header ref="head" class="ui-page-header" :aria-busy="loading || undefined" v-bind="$attrs">
+  <header ref="head" class="ui-page-header" :aria-busy="loading || undefined" :style="{ '--_tall': `${tall}px` }" v-bind="$attrs">
     <div v-if="levels.length > 0 || $slots.nav" class="ui-page-header__up">
       <Breadcrumb v-if="levels.length > 0" :items="levels" class="ui-page-header__levels" />
       <div v-if="$slots.nav" class="ui-page-header__nav"><slot name="nav" /></div>
@@ -208,15 +216,18 @@ watch(past, (gone) => {
 .ui-page-header__tabs { min-width: 0; margin-block-start: var(--ui-space-3); }
 
 @container (max-width: 25rem) {
-  .ui-page-header__title { font-size: var(--ui-text-xl); }
+  .ui-page-header__title { font-size: var(--ui-title-narrow); }
   .ui-page-header__subtitle { font-size: min(var(--ui-text-xl), var(--ui-subtitle-text)); }
   .ui-page-header__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
 }
 
 /* ---- in the margin, which Page.vue keeps free: title, actions, facts and views under each other, there while the
-   page scrolls. It has no height of its own, so that the page begins on the line of the title ---- */
+   page scrolls; one higher than the screen goes along until its end is in sight. It has no height of its own, so
+   that the page begins on the line of the title ---- */
 @container style(--ui-page-head: beside) {
   .ui-page:is([data-width="page"], [data-width="content"]) > .ui-page-header {
+    position: sticky;
+    top: min(calc(var(--ui-sticky-top) + var(--ui-page-p)), calc(var(--ui-shell-h, 100dvh) - var(--_tall) - var(--ui-page-p)));
     flex: none;
     width: var(--ui-header-w);
     height: 0;
@@ -232,10 +243,6 @@ watch(past, (gone) => {
     .ui-page-header__tabs { --ui-tabs-flow: column; }
   }
   .ui-page:is([data-width="page"], [data-width="content"]) > .ui-page-bar { display: none; }
-  /* On a low screen its end would never come into sight. */
-  @media (min-height: 40rem) {
-    .ui-page:is([data-width="page"], [data-width="content"]) > .ui-page-header { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
-  }
 }
 
 /* A field that gets the focus stops under it too (base.css). */
