@@ -179,7 +179,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
       </header>
       <p v-if="sentence">{{ sentence }}</p>
       <ul v-if="others.length > 0" class="ui-whats-new__features">
-        <WhatsNewItem v-for="item in others" :key="item" :text="item" :lead="item === way?.from ? undefined : features?.leads?.[item]" @follow="close" />
+        <WhatsNewItem v-for="item in others" :key="item" :text="item" :audience="features?.audiences?.[item]" :lead="item === way?.from ? undefined : features?.leads?.[item]" @follow="close" />
       </ul>
       <p v-if="also" class="ui-whats-new__also">{{ t('ui.whatsNewAlso', { what: also }) }}</p>
       <div class="ui-whats-new__ways">
@@ -198,7 +198,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
           <p v-if="line.intro" class="ui-whats-new__intro">{{ line.intro }}</p>
           <template v-for="list in mergedGroups(line)" :key="list.group">
             <component :is="nth > 0 ? 'h4' : 'h3'" class="ui-whats-new__group">{{ t(groupLabels[list.group]) }}</component>
-            <ul class="ui-whats-new__items"><WhatsNewItem v-for="item in list.items" :key="item" :text="item" :lead="list.leads?.[item]" @follow="open = false" /></ul>
+            <ul class="ui-whats-new__items"><WhatsNewItem v-for="item in list.items" :key="item" :text="item" :audience="list.audiences?.[item]" :lead="list.leads?.[item]" @follow="open = false" /></ul>
           </template>
         </section>
       </div>

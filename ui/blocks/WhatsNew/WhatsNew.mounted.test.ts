@@ -55,7 +55,7 @@ describe('WhatsNew', () => {
     expect([way?.textContent?.trim(), way?.getAttribute('href')]).toEqual(['Open the customers', '/customers'])
     // The name and the sentence say it: the item they come from is not there a third time.
     expect(panel(view)!.textContent).not.toContain('Save any filter')
-    expect([...panel(view)!.querySelectorAll('li')].map((item) => item.firstChild?.textContent?.trim())).toEqual(['Counts next to every facet value update live.', 'Pick the columns of every table; the choice is remembered.'])
+    expect([...panel(view)!.querySelectorAll('li')].map((item) => [...item.childNodes].filter(({ nodeType }) => nodeType === 3).map(({ textContent }) => textContent).join('').trim())).toEqual(['Counts next to every facet value update live.', 'Pick the columns of every table; the choice is remembered.'])
     expect(view.root.querySelector('[role="status"]')?.textContent).toBe('New in version 2.4: Saved filters')
     expect(lift()).toContain('calc(')
     expect(view.stored).toEqual([])

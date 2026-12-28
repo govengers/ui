@@ -137,6 +137,26 @@ describe('leads', () => {
   })
 })
 
+test('bold words with a colon at the start of a bullet say whom it is for, and are no part of its words', () => {
+  const line = parseChangelog('2.5.md', `# 2.5 - Routes
+
+## 2.5.0 - 2026-12-01
+
+### Features
+- **Drivers:** The route goes on
+  without a connection. [Open it](/map)
+- **Bold** words in the middle: they stay.
+- **Nobody:**
+`)
+  expect(line.releases[0]?.groups[0]).toEqual({
+    group: 'Features',
+    items: ['The route goes on without a connection.', '**Bold** words in the middle: they stay.', '**Nobody:**'],
+    audiences: { 'The route goes on without a connection.': 'Drivers' },
+    leads: { 'The route goes on without a connection.': { label: 'Open it', to: '/map' } },
+  })
+  expect(mergedGroups(line)[0]?.audiences).toEqual({ 'The route goes on without a connection.': 'Drivers' })
+})
+
 describe('decideWhatsNew', () => {
   const { lines } = parseChangelogs({ a: line23, b: line24 })
 
