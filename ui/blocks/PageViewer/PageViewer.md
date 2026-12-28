@@ -110,7 +110,7 @@ As wide as its box. Without a picture its slot draws the page.
 
 | Slot | Props | Content |
 |------|-------|---------|
-| `page` | `{ page, number, thumb, near }` | one page. `thumb` for the small one; `near` is true once it was in sight or a screen away: draw what is expensive only then |
+| `page` | `{ page, number, thumb, near }` | one page. `thumb` for the small one; `near` is true once it was in sight or a screen away, and on every page while somebody looks for words or prints: draw what is expensive only then |
 | `text` | none | all of it as running text, in the size and colours of the application: how one reads a contract on a phone |
 | `lead` | none | above the pages: a [Banner](../../Banner/Banner.md) "Version 3 of 4, not the current one" |
 | `start` | none | before the tools, with the room they leave: the name of the document, the way to the next one |
@@ -128,13 +128,14 @@ every size, in the thumbnail, too. A page from a PDF library goes into the same 
 | `retry` | none | Try again after an `error` |
 | `update:page`, `update:zoom`, `update:asText`, `update:query`, `update:placing` | the new value | the models |
 
-The component exposes `go(page)` and `zoomTo(scale)`.
+The component exposes `go(page)`, `zoomTo(scale)` and `print(drawn?)`, see Gotchas.
 
 ## Marks and fields
 
 `useMarkLink()` holds what is lit. `v-bind="link.of('total')"` goes on the [Field](../../Field/Field.md), the row or the
 check: the pointer on it lights the place, the focus in it brings the place into sight. The pointer on the place lights
-the field, a press puts the focus into it. `link.show('total')` is for a Button "Show on page".
+the field, a press puts the focus into it. `link.show('total')` is for a Button "Show on page". Each link knows only its own fields, so
+two papers on one page may both have a "total".
 
 A place that is asked for comes up near enough to be read: on a page that was made to fit a phone a figure is a line of
 five pixels, so with `zoom` at `auto` a page below 60% grows out of the place, up to 100%, and stays there for the next one,
@@ -148,7 +149,7 @@ until another `doc` comes. A size that somebody chose is kept. Going from one fo
 | `[` `]` | the page before and after |
 | `+` `-` `0` | larger, smaller, fit |
 | Ctrl or Cmd F | with `searchable`: find in the document; Enter and Shift Enter go from place to place, Escape ends it |
-| arrows, Enter, Escape | while a note is put down: move by 1%, with Shift by 10%, put it there, leave it |
+| arrows, Enter, Escape | while a note is put down: move by 1%, with Shift by 10%, put it there, leave it. The target comes along to another page |
 
 They work while the focus is inside, with `main` everywhere on the page.
 
@@ -171,7 +172,9 @@ note itself while the pointer or the focus is on them or after a tap.
 - A picture that does not load says so on its own page and offers to try again; `error` is for the whole document.
 - From seven pages on, pages out of sight are not drawn (`content-visibility`); they still take part in the search.
 - With `main` printing means the document: its pages, each on a sheet, without the application, its bar, its thumbnails
-  and the marks. `window.print()` behind a Button and the browser's own command do the same. Without `main` the page around
+  and the marks, canvases with what stands on them. Behind a Button call `print()` of the component: it asks for all pages
+  and waits for their pictures. Pages that are drawn after their slot, by a PDF library, are waited for with
+  `print(() => allDrawn)`; the browser's own command cannot wait and prints what is there. Without `main` the page around
   it is printed, and has to let go of its fixed height: `@media print { block-size: auto; overflow: visible }`. A `file`
   prints better by itself.
 - The paper reads from left to right and stays white, whatever the application around it does, forced colours too. A

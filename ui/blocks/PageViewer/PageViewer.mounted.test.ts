@@ -5,6 +5,7 @@ import { defineComponent, h, ref, type Component, type Ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import PageViewer from './PageViewer.vue'
 import { useMarkLink, type MarkLink, type PageMark } from './pages'
+import { copyOf } from './printing'
 
 const { getClientRects } = Range.prototype
 let view: Mounted | undefined
@@ -277,5 +278,82 @@ test('what stands before the tools is there with pages, while they load and when
     await settle()
     expect(view.root.querySelector('h2')?.textContent).toBe('Lease')
     view.unmount()
+  }
+})
+
+test('a press without a pointer puts the note where the target stands, and with ] it comes along to the next page', async () => {
+  const put: unknown[] = []
+  const placing = ref(true)
+  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 2, placing: placing.value, 'onUpdate:placing': (on: boolean) => { placing.value = on }, onPlace: (at: unknown) => put.push(at) }), { page: drawn as never })
+  await settle()
+  const target = (): HTMLElement => find('.ui-page-sheet__target')
+  // As a screen reader does it: a click at no place at all.
+  target().click()
+  await settle()
+  expect(put).toEqual([{ page: 1, x: 0.5, y: 0.5 }])
+  placing.value = true
+  await settle()
+  key(target(), ']')
+  await settle()
+  expect(target().closest('.ui-page-sheet')!.getAttribute('aria-label')).toBe('Page 2 of 2')
+  expect(document.activeElement).toBe(target())
+  key(target(), 'Enter')
+  await settle()
+  expect(put[1]).toMatchObject({ page: 2 })
+})
+
+test('two papers with the same names each go to their own field', async () => {
+  const marks: PageMark[] = [{ id: 'total', label: 'Total', page: 1, box: { x: 0, y: 0, width: 1, height: 1 } }]
+  view = mount(defineComponent(() => {
+    const links = [useMarkLink(), useMarkLink()]
+    return () => h('div', links.map((link, index) => h('section', [
+      h(PageViewer as Component, { title: `Bill ${index}`, pages: 1, marks, link }, { page: drawn }),
+      h('label', { ...link.of('total') }, [h('input', { name: `total${index}` })]),
+    ])))
+  }))
+  await settle()
+  const sheet = view.root.querySelectorAll<HTMLElement>('.ui-page-sheet')[1]!
+  sheet.getBoundingClientRect = () => rect(0, 0, 100, 100)
+  sheet.dispatchEvent(new MouseEvent('click', { clientX: 50, clientY: 50, bubbles: true }))
+  await settle()
+  expect(document.activeElement).toBe(find('[name=total1]'))
+})
+
+test('pages that are drawn only when they are near are drawn to be looked through', async () => {
+  Range.prototype.getClientRects = () => [rect(0, 0, 10, 10)] as unknown as DOMRectList
+  view = viewer({ searchable: true, query: 'rent' }, { page: ({ number, near }: { number: number; near: boolean }) => (near ? h('p', `Page ${number} says rent`) : h('i')) })
+  await settle()
+  expect(find('.ui-page-bar__count').textContent).toBe('1 of 3')
+  Range.prototype.getClientRects = getClientRects
+})
+
+test('a copy for paper has what stands on the canvases and pictures that do not wait', () => {
+  const canvas = Object.getPrototypeOf(document.createElement('canvas')) as Record<string, unknown>
+  const { getContext } = canvas
+  const copied: unknown[] = []
+  canvas['getContext'] = function (this: HTMLCanvasElement) { return { drawImage: (from: HTMLCanvasElement) => copied.push([from.id, this.id, from === this]) } }
+  try {
+    const page = document.createElement('div')
+    page.innerHTML = '<canvas id="one"></canvas><canvas id="two"></canvas><img loading="lazy">'
+    const copy = copyOf(page)
+    expect(copied).toEqual([['one', 'one', false], ['two', 'two', false]])
+    expect(copy.querySelector('img')!.loading).toBe('eager')
+  } finally {
+    canvas['getContext'] = getContext
+  }
+})
+
+test('print() asks for every page first, and for those that are drawn later', async () => {
+  const { print } = window
+  const seen: string[] = []
+  let viewer: { print: (drawn?: () => Promise<unknown>) => Promise<void> } | undefined
+  view = mount(PageViewer as Component, () => ({ ref: (value: unknown) => { viewer = value as typeof viewer }, title: 'Lease', pages: 3, main: true }), { page: (({ number, near }: { number: number; near: boolean }) => h('p', near ? `Page ${number}` : 'to come')) as never })
+  await settle()
+  window.print = () => { seen.push(find('.ui-pages__box').textContent!.replace(/\s+/g, ' ').trim()) }
+  try {
+    await viewer!.print(async () => { seen.push('drawn') })
+    expect(seen).toEqual(['drawn', 'Page 1Page 2Page 3'])
+  } finally {
+    window.print = print
   }
 })

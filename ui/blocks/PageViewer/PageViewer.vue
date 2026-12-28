@@ -73,7 +73,7 @@ const { t } = useI18n()
 const slots = useSlots()
 const root = ref<HTMLElement | null>(null)
 const box = ref<HTMLElement | null>(null)
-usePrinting(() => box.value, () => props.main && (list.value.length > 0 || state.value === 'text'))
+const { print } = usePrinting(() => box.value, () => props.main && (list.value.length > 0 || state.value === 'text'), () => { ready.value = new Set(list.value.map((_, index) => index + 1)) })
 const bar = ref<InstanceType<typeof PageBar> | null>(null)
 const sheets = ref<{ root: HTMLElement | null }[]>([])
 const reading = ref<{ root: HTMLElement | null } | null>(null)
@@ -96,7 +96,8 @@ const still = (): boolean => !box.value || Number(getComputedStyle(box.value).ge
 function glide(top: number, left: number): void {
   const view = box.value
   if (!view) return
-  const to = { top: Math.max(0, Math.min(top, view.scrollHeight - view.clientHeight)), left: Math.max(0, Math.min(left, view.scrollWidth - view.clientWidth)) }
+  // In a page from right to left the way to the left has a minus: the browser knows where it ends.
+  const to = { top: Math.max(0, Math.min(top, view.scrollHeight - view.clientHeight)), left }
   clearTimeout(heading)
   heading = setTimeout(() => { heading = undefined }, 700)
   // Further than a page or two a scroll is a blur: it is simply there.
@@ -108,7 +109,9 @@ function go(number: number): void {
   current.value = wanted
   page.value = wanted
   if (!box.value || !sheet) return
-  glide(box.value.scrollTop + sheet.getBoundingClientRect().top - box.value.getBoundingClientRect().top - box.value.clientTop - (parseFloat(getComputedStyle(box.value).paddingTop) || 0), box.value.scrollLeft)
+  const head = box.value.getBoundingClientRect().top + box.value.clientTop + (parseFloat(getComputedStyle(box.value).paddingTop) || 0)
+  glide(box.value.scrollTop + sheet.getBoundingClientRect().top - head, box.value.scrollLeft)
+  if (placing.value) aimAt(wanted, head)
 }
 watch(page, (wanted) => { if (wanted !== current.value) go(wanted) }, { flush: 'post' })
 function scrolled(): void {
@@ -116,7 +119,10 @@ function scrolled(): void {
   if (!view || heading !== undefined || state.value !== 'pages') return
   const top = view.getBoundingClientRect().top
   const seen = view.scrollTop > 0 && view.scrollTop + view.clientHeight >= view.scrollHeight - 2 ? list.value.length : pageInView(sheets.value.map(({ root: sheet }) => (sheet?.getBoundingClientRect().top ?? 0) - top), view.clientHeight / 3)
-  if (seen !== current.value) page.value = current.value = seen
+  if (seen === current.value) return
+  page.value = current.value = seen
+  // A note is on its way: its target comes along to the page one is on.
+  if (placing.value) aimAt(seen)
 }
 /** The size it took by itself to show a place. */
 let grown: Scale | undefined
@@ -209,6 +215,15 @@ async function look(): Promise<void> {
   await nextTick()
   bring(box.value?.querySelector('.ui-marks__hit[data-now]'))
 }
+/** The same words on pages that say more by now, for they are drawn only since somebody looks for some: one stays at the place one is at. */
+function again(): void {
+  const was = hits.value[at.value]
+  const before = was ? hits.value.filter(({ page: number }) => number === was.page).indexOf(was) : 0
+  hits.value = find(texts(), words.value)
+  const start = hits.value.findIndex(({ page: number }) => (was ? number === was.page : number >= current.value))
+  at.value = Math.min(Math.max(0, start) + before, Math.max(0, hits.value.length - 1))
+  if (!was) void nextTick(() => bring(box.value?.querySelector('.ui-marks__hit[data-now]')))
+}
 watch([words, state, () => props.doc], () => void look(), { immediate: true, flush: 'post' })
 watch(query, (now) => { if (now !== '') finding.value = true })
 watch(finding, (on) => { if (!on) query.value = '' })
@@ -233,7 +248,7 @@ function moved(): void {
   void nextTick(() => {
     moving = false
     void mark()
-    if (words.value !== '') hits.value = find(texts(), words.value)
+    if (words.value !== '') again()
   })
 }
 const hitsOn = (number: number) => words.value === '' ? foundHere.value.flatMap((hit) => (hit.page === number ? hit.boxes.map((one) => ({ box: one, now: false })) : [])) : hits.value.flatMap((hit, index) => (hit.page === number ? hit.boxes.map((one) => ({ box: one, now: index === at.value })) : []))
@@ -249,14 +264,19 @@ watch(placing, (on, was) => {
   }
   asText.value = false
   finding.value = false
-  void nextTick(() => {
-    // In the middle of what is seen of the page, so that the arrow keys start where the eyes are.
-    const [view, sheet] = [box.value?.getBoundingClientRect(), sheets.value[current.value - 1]?.root?.getBoundingClientRect()]
-    if (!view || !sheet) return
-    const middle = (from: number, to: number, start: number, size: number): number => (size > 0 ? Math.min(1, Math.max(0, ((Math.max(from, start) + Math.min(to, start + size)) / 2 - start) / size)) : 0.5)
-    aim.value = { page: current.value, x: middle(view.left, view.right, sheet.left, sheet.width), y: middle(view.top, view.bottom, sheet.top, sheet.height) }
-  })
+  void nextTick(() => aimAt(current.value))
 }, { immediate: true })
+/** In the middle of what is seen of a page, so that the arrow keys start where the eyes are. `top`: where the page will be, on its way there. */
+function aimAt(number: number, top?: number): void {
+  const [view, sheet] = [box.value?.getBoundingClientRect(), sheets.value[number - 1]?.root?.getBoundingClientRect()]
+  if (!view || !sheet) return
+  const middle = (from: number, to: number, start: number, size: number): number => (size > 0 ? Math.min(1, Math.max(0, ((Math.max(from, start) + Math.min(to, start + size)) / 2 - start) / size)) : 0.5)
+  aim.value = { page: number, x: middle(view.left, view.right, sheet.left, sheet.width), y: middle(view.top, view.bottom, top ?? sheet.top, sheet.height) }
+}
+function aimBy(where: { page: number; x: number; y: number }, byKey: boolean): void {
+  aim.value = where
+  if (byKey) void nextTick(() => bring(box.value?.querySelector('.ui-page-sheet__target')))
+}
 function put(number: number, where: { x: number; y: number }): void {
   placing.value = false
   emit('place', { page: number, ...where })
@@ -274,7 +294,7 @@ useShortcuts(() => props.title, computed<Shortcut[]>(() => {
     ...(props.searchable ? [{ keys: 'mod+f', inFields: true, label: t('ui.findInPages'), when: pages || state.value === 'text', run: () => { if (finding.value) bar.value?.into(); else finding.value = true } } as const] : []),
   ]
 }), props.main ? {} : { scope: root })
-defineExpose({ go, zoomTo: zoom.to })
+defineExpose({ go, zoomTo: zoom.to, print })
 </script>
 
 <template>
@@ -302,9 +322,9 @@ defineExpose({ go, zoomTo: zoom.to })
             v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"
             class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px` }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved"
             :placing="placing" :aim="aim?.page === index + 1 ? aim : undefined"
-            @light="(id) => { link.lit.value = id }" @press="press" @aim="(where) => { aim = { page: index + 1, ...where } }" @put="(where) => put(index + 1, where)" @cancel="placing = false"
+            @light="(id) => { link.lit.value = id }" @press="press" @aim="(where, byKey) => aimBy({ page: index + 1, ...where }, byKey)" @put="(where) => put(index + 1, where)" @cancel="placing = false"
           >
-            <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="ready.has(index + 1)" /></PagePaper>
+            <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="ready.has(index + 1) || words !== ''" /></PagePaper>
           </PageSheet>
         </template>
         <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="marks ?? []" :hits="hitsOn(1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved" @light="(id) => { link.lit.value = id }" @press="press">
@@ -337,6 +357,7 @@ defineExpose({ go, zoomTo: zoom.to })
   .ui-pages-print { display: block; page: ui-pages; print-color-adjust: exact; }
   /* Nothing comes in on paper. */
   .ui-pages-print * { animation: none !important; }
+  .ui-pages-print .ui-paper__picture { opacity: 1 !important; }
   .ui-pages-print .ui-pages__reading { max-inline-size: none; padding: 20mm; }
   body:has(> .ui-pages-print) > :not(.ui-pages-print) { display: none !important; }
 }

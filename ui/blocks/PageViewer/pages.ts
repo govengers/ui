@@ -86,7 +86,11 @@ export interface MarkLink {
   follow: (id: string) => boolean
 }
 
+/** How many there are on this page: two papers beside each other may both have a "total". */
+let links = 0
+
 export function useMarkLink(): MarkLink {
+  const own = String(++links)
   const lit = ref<string>()
   const wish = ref<{ id: string }>()
   /** The focus holds the light: a pointer that passes takes it only for as long as it is there. */
@@ -100,6 +104,7 @@ export function useMarkLink(): MarkLink {
     lit, wish, show,
     of: (id) => ({
       'data-mark-of': id,
+      'data-mark-link': own,
       'data-lit': lit.value === id ? '' : undefined,
       // With Tab the fields go past under a pointer at rest, which asks for nothing. Safari tells of it as a move by nothing.
       onPointermove: (event: PointerEvent) => { if (event.pointerType !== 'touch' && !(event.movementX === 0 && event.movementY === 0)) lit.value = id },
@@ -112,7 +117,7 @@ export function useMarkLink(): MarkLink {
       },
     }),
     follow(id) {
-      const target = [...document.querySelectorAll<HTMLElement>('[data-mark-of]')].find(({ dataset }) => dataset['markOf'] === id)
+      const target = [...document.querySelectorAll<HTMLElement>('[data-mark-of]')].find(({ dataset }) => dataset['markOf'] === id && dataset['markLink'] === own)
       if (!target) return false
       held.value = id
       lit.value = id

@@ -49,8 +49,8 @@ watch(() => props.current, async () => {
 .ui-thumbs__number { font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ui-thumbs__page[aria-current] { color: var(--ui-ink); }
 .ui-thumbs__page[aria-current] > .ui-thumbs__frame { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.ui-thumbs__page:focus-visible { outline: none; }
-.ui-thumbs__page:focus-visible > .ui-thumbs__frame { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+/* The one that is seen has the ring round its paper, the focus the one round all of it: both can be told at once. */
+.ui-thumbs__page:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 0; }
 @media (hover: hover) {
   .ui-thumbs__page:hover { color: var(--ui-ink); }
   .ui-thumbs__page:hover:not([aria-current]) > .ui-thumbs__frame { outline: 1px solid var(--ui-border-strong); outline-offset: 2px; }

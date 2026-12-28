@@ -10,7 +10,9 @@ import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Textarea from '../../Textarea/Textarea.vue'
+import { offerFile, profileFile } from '@/papers/files'
 import OfferPage from '@/papers/OfferPage.vue'
+import OfferText from '@/papers/OfferText.vue'
 import note88041 from '@/pictures/delivery-note.webp'
 import { money, net, offer, total, vat } from '@/papers/offer'
 
@@ -33,6 +35,13 @@ const found: (PageMark & { value: string })[] = [
   { id: 'hand', label: 'Panes, by hand', value: '22, 2 broken', page: 1, box: { x: 0.592, y: 0.49, width: 0.282, height: 0.041 } },
 ]
 
+// The server that does not answer: it is asked again, and still does not.
+const again = ref(false)
+function retry(): void {
+  again.value = true
+  setTimeout(() => { again.value = false }, 1500)
+}
+
 // Two versions of one paper.
 const version = ref<'3' | '4'>('3')
 
@@ -46,6 +55,11 @@ const noteLink = useMarkLink()
 /** The one somebody has just put down: it is on the page, and its words are still to come. */
 const fresh = ref<string>()
 const words = ref('')
+/** One draft at a time: whoever asks for another note goes on with the one that is begun. */
+function begin(): void {
+  if (fresh.value) return document.querySelector<HTMLElement>('[name=note]')?.focus()
+  placing.value = !placing.value
+}
 async function put(at: { page: number; x: number; y: number }): Promise<void> {
   const id = `n${notes.value.length + 1}`
   notes.value = [...notes.value, { id, label: 'New note', page: at.page, at: { x: at.x, y: at.y } }]
@@ -67,11 +81,11 @@ async function write(): Promise<void> {
 <template>
   <div class="demo">
     <section>
-      <h2>The paper beside what was read from it</h2>
+      <h2>Check an offer</h2>
       <div class="check">
         <PageViewer class="check__paper" title="Offer 2214" doc="offer-4" :pages="3" :marks="places" :link="link" searchable>
           <template #page="{ number }"><OfferPage :number="number" /></template>
-          <template #tools><Button size="sm" variant="ghost" label="Download"><template #icon><Icon name="download" /></template></Button></template>
+          <template #tools><Button size="sm" variant="ghost" label="Download" :href="offerFile.href" :download="offerFile.name"><template #icon><Icon name="download" /></template></Button></template>
         </PageViewer>
         <form class="check__fields" @submit.prevent>
           <Field v-for="field in fields" :key="field.id" :label="field.label" v-bind="link.of(field.id)"><Input v-model="read[field.id]" :name="field.id" /></Field>
@@ -80,7 +94,7 @@ async function write(): Promise<void> {
     </section>
 
     <section>
-      <h2>A scan, with places from whoever read it</h2>
+      <h2>Check a delivery note</h2>
       <div class="check">
         <PageViewer class="check__paper" title="Delivery note 88041" :pages="[{ src: note88041, width: 794, height: 1123, alt: 'Delivery note 88041 of Ryborg Glass, 24.02.2027: 24 panes, struck out by hand, 22 delivered, 2 broken' }]" :marks="found" :link="scan" />
         <ul class="facts">
@@ -92,11 +106,11 @@ async function write(): Promise<void> {
     </section>
 
     <section>
-      <h2>Notes on the page</h2>
+      <h2>Notes on a page</h2>
       <div class="check">
         <PageViewer v-model:placing="placing" class="check__paper" title="Offer 2214 with notes" :pages="3" :marks="notes" :link="noteLink" thumbnails="menu" @place="put">
           <template #page="{ number }"><OfferPage :number="number" /></template>
-          <template #tools><Button size="sm" variant="ghost" data-note :aria-pressed="placing" @click="placing = !placing"><template #icon><Icon name="message-square" /></template>Note</Button></template>
+          <template #tools><Button size="sm" variant="ghost" data-note :aria-pressed="placing" @click="begin"><template #icon><Icon name="message-square" /></template>Note</Button></template>
         </PageViewer>
         <ol class="facts">
           <li v-for="(note, index) in notes" :key="note.id" v-bind="noteLink.of(note.id)">
@@ -111,33 +125,26 @@ async function write(): Promise<void> {
     </section>
 
     <section>
-      <h2>Another version, and the text alone</h2>
+      <h2>Compare versions, read as text</h2>
       <SegmentedControl v-model="version" class="switch" label="Version" size="sm" :options="[{ value: '3', label: 'Version 3' }, { value: '4', label: 'Version 4' }]" />
       <PageViewer class="paper" :title="`Offer 2214, version ${version}`" :doc="version" :pages="3" searchable>
         <template v-if="version === '3'" #lead><Banner variant="info" live="off">Version 3 of 4, not the current one.</Banner></template>
         <template #page="{ number }"><OfferPage :number="number" :earlier="version === '3'" /></template>
-        <template #text>
-          <h3>Six box windows on the street side</h3>
-          <p>The frames are sound; what has gone is the lower rail of every window and the paint. We repair what can be repaired and make new only what has to be.</p>
-          <h3>Payment</h3>
-          <p>{{ version === '3' ? 'Half' : 'A third' }} of the total when the scaffold stands, the rest within {{ version === '3' ? '30' : '14' }} days after the last window is back.</p>
-          <h3>Warranty</h3>
-          <p>Five years on every joint we made, two years on the paint. The putty needs a look after the first winter; that visit is part of the offer.</p>
-        </template>
+        <template #text><OfferText :earlier="version === '3'" /></template>
       </PageViewer>
     </section>
 
     <section>
-      <h2>On its way, failed, nothing to show</h2>
+      <h2>Loading, failed, no preview</h2>
       <div class="states">
         <PageViewer title="Offer 2214" :pages="3" loading />
-        <PageViewer title="Offer 2214" :pages="3" error="The document server did not answer." :on-retry="() => undefined" />
-        <PageViewer title="Window section" :pages="0" :file="{ name: 'window-section.dwg', size: 812_400, href: '#file' }" />
+        <PageViewer title="Offer 2214" :pages="3" error="The document server did not answer." :loading="again" :on-retry="retry" />
+        <PageViewer title="Window section" :pages="0" :file="profileFile" />
       </div>
     </section>
 
     <section>
-      <h2>Small, in a list</h2>
+      <h2>Thumbnails</h2>
       <ul class="shelf">
         <li v-for="number in 3" :key="number"><PagePaper thumb><OfferPage :number="number" /></PagePaper></li>
       </ul>

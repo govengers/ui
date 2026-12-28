@@ -20,7 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   light: [id: string | undefined]
   press: [id: string]
-  aim: [at: { x: number; y: number }]
+  /** `byKey`: the pointer does not hold it, so it may leave what is seen of the page. */
+  aim: [at: { x: number; y: number }, byKey: boolean]
   put: [at: { x: number; y: number }]
   cancel: []
   /** The page has another size, another face or other words: what stands where has to be looked up again. */
@@ -72,14 +73,15 @@ onMounted(() => {
 watch(() => props.marks, measure, { flush: 'post' })
 onBeforeUnmount(() => { changed?.disconnect(); sized?.disconnect(); document.fonts?.removeEventListener('loadingdone', moved) })
 
+const within = (share: number): number => Math.min(1, Math.max(0, share))
 function shares(event: MouseEvent): { x: number; y: number } {
   const { left, top, width, height } = root.value!.getBoundingClientRect()
-  return { x: (event.clientX - left) / width, y: (event.clientY - top) / height }
+  return { x: within((event.clientX - left) / width), y: within((event.clientY - top) / height) }
 }
 /** What the pointer is on. A pin lies on top and speaks for itself. */
 const over = ref<string>()
 function move(event: PointerEvent): void {
-  if (props.placing) return emit('aim', shares(event))
+  if (props.placing) return emit('aim', shares(event), false)
   if (event.pointerType === 'touch' || (event.target as Element).closest('.ui-marks')) return
   const { x, y } = shares(event)
   const id = markAt(placed.value, x, y)?.mark.id
@@ -107,8 +109,7 @@ function key(event: KeyboardEvent): void {
   const step = steps[event.key]
   if (step) {
     const by = event.shiftKey ? 0.1 : 0.01
-    const within = (share: number): number => Math.min(1, Math.max(0, share))
-    emit('aim', { x: within(props.aim.x + step[0] * by), y: within(props.aim.y + step[1] * by) })
+    emit('aim', { x: within(props.aim.x + step[0] * by), y: within(props.aim.y + step[1] * by) }, true)
   } else if (event.key === 'Enter' || event.key === ' ') emit('put', props.aim)
   else if (event.key === 'Escape') emit('cancel')
   else return
@@ -124,7 +125,7 @@ defineExpose({ root })
   <div ref="root" class="ui-page-sheet" :data-over="over !== undefined || undefined" :data-placing="placing || undefined" @pointermove="move" @pointerleave="leave" @click="click">
     <slot />
     <MarkLayer :marks="placed" :pins="pins" :hits="hits" :lit="lit" :searched="searched" @light="(id) => emit('light', id)" @press="(id) => emit('press', id)" />
-    <button v-if="placing && aim" ref="target" type="button" class="ui-page-sheet__target" :aria-label="t('ui.pageTarget', { page: number })" :style="{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }" @keydown="key" @click.prevent>
+    <button v-if="placing && aim" ref="target" type="button" class="ui-page-sheet__target" :aria-label="t('ui.pageTarget', { page: number })" :style="{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }" @keydown="key" @click.stop.prevent="emit('put', aim)">
       <Icon name="plus" size="sm" />
     </button>
   </div>
@@ -134,7 +135,7 @@ defineExpose({ root })
 .ui-page-sheet { position: relative; }
 .ui-page-sheet[data-over] { cursor: pointer; }
 .ui-page-sheet[data-placing] { cursor: crosshair; user-select: none; }
-/* It hangs on the pointer, so the press goes through it to the page. */
+/* It hangs on the pointer, so the press goes through it to the page. A press that has no pointer, of a screen reader or a voice, is its own and means where it stands. */
 .ui-page-sheet__target { appearance: none; position: absolute; padding: 0; display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; translate: -50% -50%; pointer-events: none; border: 2px solid var(--ui-paper); border-radius: var(--ui-radius-pill); background: var(--ui-accent); color: var(--ui-on-accent); color-scheme: light; box-shadow: var(--ui-shadow-md); }
 .ui-page-sheet__target:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 </style>
