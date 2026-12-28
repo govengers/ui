@@ -37,22 +37,27 @@ function lineOf(root: Element): { text: string; from: { node: Text; offset: numb
   return { text: plain(text), from }
 }
 
+/** Where a text has these words, both `plain`. `begins`: only where a word begins, so that "in" is not found in "begins". */
+export function placesOf(text: string, words: string, begins = false): number[] {
+  const places: number[] = []
+  for (let at = text.indexOf(words); words !== '' && at >= 0; at = text.indexOf(words, at + words.length)) if (!begins || at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1]!)) places.push(at)
+  return places
+}
+
 /** Every place of `words` on these pages, in reading order; the boxes are shares of each. A page that is a picture has no element. */
-export function find(pages: readonly (Element | null | undefined)[], words: string): Hit[] {
+export function find(pages: readonly (Element | null | undefined)[], words: string, begins = false): Hit[] {
   const wanted = plain(words.trim().replace(/\s+/g, ' '))
   if (wanted === '') return []
   return pages.flatMap((page, index) => {
     if (!page) return []
     const { text, from } = lineOf(page)
     const outer = page.getBoundingClientRect()
-    const hits: Hit[] = []
-    for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + wanted.length)) {
+    return placesOf(text, wanted, begins).map((at) => {
       const [first, end] = [from[at]!, from[at + wanted.length - 1]!]
       const range = document.createRange()
       range.setStart(first.node, first.offset)
       range.setEnd(end.node, end.offset + 1)
-      hits.push({ page: index + 1, boxes: [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0).map((rect) => boxIn(outer, rect)) })
-    }
-    return hits
+      return { page: index + 1, boxes: [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0).map((rect) => boxIn(outer, rect)) }
+    })
   })
 }

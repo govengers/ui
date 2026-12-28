@@ -222,7 +222,7 @@ async function step(way: 1 | -1): Promise<void> {
 const foundHere = shallowRef<readonly Hit[]>([])
 async function mark(): Promise<void> {
   await nextTick()
-  foundHere.value = state.value === 'none' ? [] : (props.found ?? []).flatMap((word) => find(texts(), word))
+  foundHere.value = state.value === 'none' ? [] : (props.found ?? []).flatMap((word) => find(texts(), word, word.length < 4))
 }
 watch([() => props.found?.join('\n'), state, () => props.doc], () => void mark(), { immediate: true, flush: 'post' })
 /** A page of another size breaks its lines at other words. All pages say so at once. */

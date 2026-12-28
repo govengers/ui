@@ -76,7 +76,7 @@ fields keep clear of it:
 | `doc` | `string \| number` | none | which document or version: with another one the first page comes up, fading in on the same paper |
 | `marks` | `PageMark[]` | none | places and notes, see below |
 | `link` | `MarkLink` | its own | from `useMarkLink()`, shared with what stands beside the pages |
-| `found` | `string[]` | none | words that stand out without being looked for: what a search over many documents found in this one. A search of one's own takes their place |
+| `found` | `string[]` | none | words that stand out without being looked for: what a search over many documents found in this one. One of up to three letters only where a word begins. A search of one's own takes their place |
 | `searchable` | `boolean` | `false` | words can be looked for. Only for pages that are drawn: a picture has no words |
 | `thumbnails` | `auto \| menu \| none` | `auto` | `auto`: a strip where the viewer is 52rem wide, and behind the page number everywhere. `menu`: only there |
 | `main` | `boolean` | `false` | the page is about this document: the keys work wherever the focus is, and printing prints its pages alone |
