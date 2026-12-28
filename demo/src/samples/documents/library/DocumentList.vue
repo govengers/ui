@@ -16,6 +16,7 @@ import { anyTime, rangeToDays, type TimeRange } from '../../../../../ui/blocks/R
 import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { typeMarks, stateMarks } from '../marks'
 import { documentStates, type Id } from '../model/types'
+import PageThumb from '../parts/PageThumb.vue'
 import { useWidth } from '../parts/panes'
 import { useWords } from '../words'
 import { live, type ShownDocument } from '../world'
@@ -52,7 +53,7 @@ const width = useWidth(useTemplateRef<HTMLElement>('box'))
 const narrow = computed(() => width.value > 0 && width.value < 34)
 
 const has = computed(() => folder.value?.has ?? { types: [...new Set(folders.value.flatMap((each) => each.has.types))], senders: 2, states: true })
-const columns = computed(() => columnsOf({ has: has.value, nested: inside.value.length > 0 || trash.value, trash: trash.value, narrow: narrow.value }, (key) => t(`documents.library.column.${key}`)))
+const columns = computed(() => columnsOf({ has: has.value, nested: inside.value.length > 0 || trash.value, trash: trash.value, narrow: narrow.value || props.view === 'pages' }, (key) => t(`documents.library.column.${key}`)))
 const mixed = computed(() => has.value.types.length > 1 || trash.value)
 
 // ---- What narrows it ----
@@ -87,7 +88,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
 </script>
 
 <template>
-  <div ref="box">
+  <div ref="box" :data-pages="view === 'pages' || undefined">
     <template v-if="empty">
       <EmptyState v-if="trash" kind="all-clear" :title="t('documents.library.emptyTrash')" :description="t('documents.library.emptyTrashHint')" />
       <EmptyState v-else kind="first-use" :title="t('documents.library.empty', { folder: name })" :description="t('documents.library.emptyHint')">
@@ -107,8 +108,9 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
         <SegmentedControl :model-value="view" :label="t('documents.library.view')" name="view" icon-only :options="[{ value: 'list', label: t('documents.library.list'), icon: 'list' }, { value: 'pages', label: t('documents.library.pages'), icon: 'layout-grid' }]" @update:model-value="(value) => emit('update:view', value as 'list' | 'pages')" />
       </template>
 
+      <template v-if="view === 'pages' && !trash" #tile="{ row }"><span class="page"><PageThumb :document="row" /></span></template>
       <template #cell-title="{ row }">
-        <span class="name"><Icon v-if="mixed" :name="row.type === null ? 'file-text' : typeMarks[row.type].icon" /><span class="words">{{ row.title }}</span></span>
+        <span class="name"><Icon v-if="mixed && view === 'list'" :name="row.type === null ? 'file-text' : typeMarks[row.type].icon" /><span class="words">{{ row.title }}</span></span>
       </template>
       <template #cell-state="{ row }">
         <span v-if="standing(row, t, true)" class="state" :data-tone="standing(row, t, true)!.tone"><Icon :name="standing(row, t, true)!.icon" size="sm" />{{ standing(row, t, true)!.text }}</span>
@@ -148,4 +150,6 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
 .state { color: var(--ui-ink-2); }
 .state > .ui-icon { margin-inline-end: var(--ui-space-1); vertical-align: -0.125em; }
 .state[data-tone="warning"] { color: var(--ui-warning-ink); }
+.page { display: block; aspect-ratio: 210 / 297; box-shadow: 0 0 0 1px var(--ui-paper-line), var(--ui-shadow-sm); content-visibility: auto; }
+[data-pages] .words { min-inline-size: 0; -webkit-line-clamp: 2; line-clamp: 2; word-break: normal; overflow-wrap: anywhere; }
 </style>
