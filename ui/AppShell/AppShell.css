@@ -126,8 +126,8 @@
   grid-area: side;
   position: sticky;
   top: var(--_bar);
-  /* Its knob reaches over the page's margin. */
-  z-index: 1;
+  /* Its knob reaches over the page's margin, its corners stand on whatever sticks there. */
+  z-index: calc(var(--ui-z-sticky) + 1);
   display: flex;
   flex-direction: column;
   width: calc(var(--ui-sidebar-w) + var(--_start));
@@ -202,7 +202,7 @@
   grid-area: side;
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: calc(var(--ui-z-sticky) + 1);
   display: flex;
   flex-direction: column;
   width: calc(var(--ui-sidebar-w) + var(--_start));
@@ -285,28 +285,48 @@
 .ui-app-shell-dock-enter-from, .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * 100%) 0; opacity: var(--ui-moves); }
 [dir="rtl"] .ui-app-shell-dock-enter-from, [dir="rtl"] .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * -100%) 0; }
 
-/* The page's own corners (--ui-nav-corner), drawn by the bars in their ground: they stay where the bars
-   stay, and what scrolls by goes under them. */
-.ui-app-shell[data-layout="top"] > .ui-app-shell__frame > .ui-app-shell__top::before, .ui-app-shell[data-size="phone"] > .ui-app-shell__frame > .ui-app-shell__top::before, .ui-app-shell__tabs::before {
+/* The page's own corners (--ui-nav-corner), drawn by the parts of the frame in their ground: they stay where
+   the frame stays, and what scrolls by goes under them. A column draws the two beside it, and the bar over
+   both then only the one at the far end. */
+.ui-app-shell__frame::before, .ui-app-shell__side::before, .ui-app-shell__top::before, .ui-app-shell__tabs::before {
   --_r: var(--ui-nav-corner);
   --_paint: transparent calc(var(--_r) - 0.03rem), var(--_ground, var(--ui-nav)) var(--_r);
-  content: "";
   position: absolute;
+  pointer-events: none;
+}
+.ui-app-shell__top::before {
+  content: "";
   inset: 100% 0 auto;
   height: var(--_r);
-  pointer-events: none;
   background:
     radial-gradient(circle at 100% 100%, var(--_paint)) left / var(--_r) var(--_r) no-repeat,
     radial-gradient(circle at 0 100%, var(--_paint)) right / var(--_r) var(--_r) no-repeat;
 }
+.ui-app-shell__side::before, .ui-app-shell[data-layout="sidebar"][data-size="wide"] > .ui-app-shell__frame::before {
+  content: "";
+  inset-block: 0;
+  inset-inline-start: 100%;
+  width: var(--_r);
+  background:
+    radial-gradient(circle at 100% 100%, var(--_paint)) top / var(--_r) var(--_r) no-repeat,
+    radial-gradient(circle at 100% 0, var(--_paint)) bottom / var(--_r) var(--_r) no-repeat;
+}
+[dir="rtl"] .ui-app-shell__side::before, [dir="rtl"] .ui-app-shell__frame::before { scale: -1 1; }
 .ui-app-shell__tabs::before {
+  content: "";
   inset: auto 0 100%;
+  height: var(--_r);
   background:
     radial-gradient(circle at 100% 0, var(--_paint)) left / var(--_r) var(--_r) no-repeat,
     radial-gradient(circle at 0 0, var(--_paint)) right / var(--_r) var(--_r) no-repeat;
 }
+.ui-app-shell__frame:has(> .ui-app-shell__side) > .ui-app-shell__top::before { background: radial-gradient(circle at 0 100%, var(--_paint)) right / var(--_r) var(--_r) no-repeat; }
+[dir="rtl"] .ui-app-shell__frame:has(> .ui-app-shell__side) > .ui-app-shell__top::before { background: radial-gradient(circle at 100% 100%, var(--_paint)) left / var(--_r) var(--_r) no-repeat; }
+/* Head and areas are one column there, and the column draws them. */
+.ui-app-shell[data-layout="sidebar"][data-size="wide"] > .ui-app-shell__frame > :is(.ui-app-shell__top, .ui-app-shell__side)::before { content: none; }
 .ui-app-shell:is([data-layout="bar"], [data-layout="tiles"]) > .ui-app-shell__frame > .ui-app-shell__top { --_ground: var(--ui-chrome); }
-@media (forced-colors: active) { .ui-app-shell__top::before, .ui-app-shell__tabs::before { display: none; } }
+.ui-app-shell[data-bare] > .ui-app-shell__frame > .ui-app-shell__top { --_ground: var(--ui-bare); }
+@media (forced-colors: active) { :is(.ui-app-shell__frame, .ui-app-shell__side, .ui-app-shell__top, .ui-app-shell__tabs)::before { display: none; } }
 
 /* ---- the phone's tabs ---- */
 .ui-app-shell__tabs {

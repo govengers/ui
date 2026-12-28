@@ -124,7 +124,7 @@ always `--ui-nav`, so a phone has the grounds of the desktop. The current entry 
 `--ui-nav-drop` its mark goes on to the page, and with `--ui-bg` as its ground and no line (`--ui-nav-edge`)
 the current area opens to it. Counts read `--ui-nav-count`,
 the bell in a bar of that ground `--ui-nav-signal`. With `--ui-nav-corner` the page is a sheet with round
-corners between the top bar (`top`, and every phone) and the tabs. Sizes are
+corners wherever it meets the frame: under a bar, beside a column, over the tabs of a phone. Sizes are
 `--ui-topbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w`, `--ui-tabbar-h`.
 
 A look may wish the head of a page in the margin beside it (`--ui-header-place`). The shell grants it with the
