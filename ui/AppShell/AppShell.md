@@ -50,17 +50,18 @@ Do not load:
 
 ```vue
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterView } from 'vue-router'
 import AppShell, { type Account, type NavEntry } from '@/ui/AppShell/AppShell.vue'
 import Toast from '@/ui/Toast/Toast.vue'
 
 const props = defineProps<{ waiting: number; signOut: () => void }>()
-// Names of routes in src/router.ts. The first four are the phone's tabs.
-const nav: NavEntry[] = [
+// Names of routes in src/router.ts. Computed, or a count would stay as it was at first.
+const nav = computed<NavEntry[]>(() => [
   { label: 'Orders', icon: 'list', to: { name: 'orders.list' }, count: props.waiting },
   { label: 'Customers', icon: 'users', to: { name: 'customers.list' } },
   { label: 'Warehouse', icon: 'warehouse', items: [{ label: 'Items', icon: 'package', to: { name: 'items.list' } }, { label: 'Counts', icon: 'clipboard-list', to: { name: 'counts.list' } }] },
-]
+])
 const account: Account = { name: 'Jana Behrens', detail: 'Sales', menu: [{ label: 'Sign out', icon: 'log-out', action: 'logout', run: props.signOut }] }
 </script>
 
@@ -72,14 +73,15 @@ const account: Account = { name: 'Jana Behrens', detail: 'Sales', menu: [{ label
 </template>
 ```
 
-`node copy.mjs start <look>` writes this as `src/App.vue`.
+`node copy.mjs start <look>` writes a frame like this one as `src/App.vue`, with the areas and the account of a new project: change those there. The routes
+are yours, and `waiting` and `signOut` come from what holds them.
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `title` | `string` | required | the application's name, unless the `brand` slot is given; what has no room ends in dots, and where a phone has room for two letters only it is left out |
-| `nav` | `readonly NavEntry[]` | `[]` | areas and groups that fold ([NavList](../NavList/NavList.md)). The first four areas are the phone's tabs: put the most used ones first. Up to five without anything else all are tabs; one alone has none, its records need a way back. Enlarged letters leave room for fewer, down to two and More |
+| `nav` | `readonly NavEntry[]` | `[]` | areas and groups that fold ([NavList](../NavList/NavList.md)). The first areas are the phone's tabs: put the most used ones first. Five have room; with a sixth, a group, a `navList` or a `navFooter` the last place is More, which holds the rest, and what is in a group is never a tab. One alone has none, its records need a way back. Enlarged letters leave room for fewer, down to two and More |
 | `account` | `Account` | - | `{ name, detail?, src?, menu }`: who is signed in. `menu` holds what belongs to the person: profile, theme, language, sign out |
 | `bare` | `boolean` | `false` | no navigation, at no width |
 | `layout` | `'bar' \| 'sidebar' \| 'top' \| 'tiles'` | `'bar'` | see below; once per application |
