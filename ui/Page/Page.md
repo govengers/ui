@@ -87,8 +87,9 @@ lists (D24).
   list or a dock; everywhere else the header stands above.
 - `Page` is not the shell. The `AppShell` renders navigation and banners; `Page` sits in its
   main slot (or under the router view).
-- `fill` needs the height of its parent: in `AppShell` it has it. A pane inside scrolls with
-  `overflow: auto`; panes that reach the edges set `--ui-page-p: 0px` on the `Page`.
+- `fill` needs the height of its parent: in `AppShell` it has it, elsewhere give the box around it a height. For a list
+  beside what is open of it take [Panes](../Panes/Panes.md): it stacks them on a phone, with the way back. A pane of your
+  own scrolls with `overflow: auto`; panes that reach the edges set `--ui-page-p: 0px` on the `Page`.
 - Two addresses with the same page component (another record) keep the page: give the `RouterView` a key
   when that change should look like one.
 - In a bare shell a `content` page stands in the middle, as there is no navigation to line up with.
