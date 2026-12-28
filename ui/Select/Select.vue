@@ -181,7 +181,7 @@ defineExpose({ focus: () => select.value?.focus() })
       /* As high as its rows, up to the height of the other lists. It turns over when that has no
          room, and is cut to the room there is only when neither side has it. 8px stay to the edge. */
       box-sizing: border-box;
-      block-size: calc-size(max-content, min(size, var(--ui-control-h) * 7.8 + var(--ui-space-2)));
+      block-size: calc-size(max-content, min(size, var(--ui-control-h) * 7.55 + var(--ui-space-2)));
       min-block-size: 0;
       max-block-size: none;
       /* As wide as the field; under a narrow one as its longest row, like the other lists. */
