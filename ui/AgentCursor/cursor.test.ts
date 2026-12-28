@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { selectorOf, type DrivePlan, type DriveTarget } from '../agent/types'
-import type { Refusal } from '../agent/act'
+import type { Refusal } from '../agent/refusal'
 import { createDriver, needsPause, pace, strokes, type Clicked, type DriveEffects } from './cursor'
 
 /** What the pages bound: createCustomer mutating, filter not; anything else is unbound. */

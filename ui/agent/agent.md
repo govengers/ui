@@ -12,7 +12,7 @@ laws: [mental-model]
 
 # agent
 
-What an application offers to an assistant, and what Spotlight and AgentCursor share: the words for
+What an application offers to an assistant, and what Spotlight, Tour and AgentCursor share: the words for
 actions, steps and targets, the list of what the open page can do, and the hand that presses and types. A
 folder of modules without a component, copied as it is.
 
@@ -24,7 +24,7 @@ folder of modules without a component, copied as it is.
 
 ## Use something else when
 
-- The part people see: [AgentDock](../blocks/AgentDock/AgentDock.md),
+- The part people see: [AgentDock](../blocks/AgentDock/AgentDock.md), [Tour](../blocks/Tour/Tour.md),
   [AgentCursor](../AgentCursor/AgentCursor.md) or [Spotlight](../Spotlight/Spotlight.md).
 
 ## Load
@@ -33,7 +33,7 @@ folder of modules without a component, copied as it is.
 |------|------|-----|
 | this card | always | the contract |
 | `types.ts`, `registry.ts` | to use it: skim; to change it: read | actions, plans, targets; what the open page can do |
-| `act.ts`, `layer.ts`, `glide.ts` | only when changing Spotlight or AgentCursor | press and type; stand above an open dialog; travel |
+| `act.ts`, `refusal.ts`, `layer.ts`, `glide.ts` | only when changing Spotlight, Tour or AgentCursor | press and type, and why it did not work; stand above an open dialog; travel |
 
 Do not load:
 
@@ -56,6 +56,7 @@ Do not load:
 | `types.ts` | `AgentAction`, `AgentPage`, `AppMap`, `DriveTarget`, `DriveStep`, `DrivePlan`, `PlacedStep`; `selectorOf`, `resolveTarget`, `openDialog` |
 | `registry.ts` | `useAgentAction`, `boundActions`, `findAction` |
 | `act.ts` | `press` and `fill`, which answer a `Refusal` when nothing happened; `blocked`, `nameOf`, `controlOf` |
+| `refusal.ts` | `Refusal`, `Failure` and `refusalText`, the sentence about it (`ui.plan…`) |
 | `layer.ts` | `useLayer`: a manual popover that moves into the open dialog and stays on top |
 | `glide.ts` | `useGlide`: one clock for what travels together, on the look's time and curve |
 

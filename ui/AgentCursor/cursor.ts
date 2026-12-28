@@ -1,7 +1,7 @@
 // The drive engine (D25, D27): runs a DrivePlan step by step through injected effects, so the
 // step logic is testable without a DOM. AgentCursor.vue supplies the effects (pointer, real
 // clicks, typed input) and renders what the engine points at.
-import type { Refusal } from '../agent/act'
+import type { Failure, Refusal } from '../agent/refusal'
 import { selectorOf, type DrivePlan, type DriveStep, type DriveTarget, type PlacedStep } from '../agent/types'
 
 /** What a click on an element would do, read from the element itself, not from how the plan names it (D108). */
@@ -56,13 +56,10 @@ export interface DriveOptions {
   onStep?: ((index: number) => void) | undefined
 }
 
-/** Why a step failed: the control refused, or it was never there to try. */
-export type DriveFailure = Refusal | { why: 'missing' | 'own'; name: string }
-
 export type DriveOutcome =
   | { kind: 'done' }
   | { kind: 'stopped'; step: number }
-  | { kind: 'error'; step: number; failure: DriveFailure }
+  | { kind: 'error'; step: number; failure: Failure }
 
 export interface Driver {
   /** Runs the plan from step `from`; a run in progress is stopped first. */
@@ -108,7 +105,7 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
   const wait = (ms: number) => guard(effects.sleep(ms / speed))
 
   /** The step's element once it is there and takes what the step does to it, or why it never did. */
-  async function find(step: PlacedStep): Promise<{ element: Element } | DriveFailure | Halted> {
+  async function find(step: PlacedStep): Promise<{ element: Element } | Failure | Halted> {
     const patience = step.kind === 'wait' ? options.patience ?? 15_000 : options.retry ?? 2000
     for (let waited = 0; ; waited += pace.poll) {
       const element = effects.query(step.target)
@@ -125,7 +122,7 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
   }
 
   /** One step: undefined when it went through, `halted`, or why not. */
-  async function perform(step: DriveStep): Promise<undefined | Halted | DriveFailure> {
+  async function perform(step: DriveStep): Promise<undefined | Halted | Failure> {
     if (step.kind === 'navigate') return (await guard(effects.navigate(step.path))) === halted ? halted : undefined
     const found = await find(step)
     if (found === halted || !('element' in found)) return found

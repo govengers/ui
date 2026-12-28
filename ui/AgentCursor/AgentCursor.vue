@@ -9,9 +9,10 @@ import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Spotlight from '../Spotlight/Spotlight.vue'
 import { blocked, controlOf, fill, isSubmit, nameOf, press, spell, spelled } from '../agent/act'
+import { refusalText } from '../agent/refusal'
 import { findAction } from '../agent/registry'
 import { resolveTarget, type DrivePlan, type DriveTarget, type PlacedStep } from '../agent/types'
-import { createDriver, type DriveEffects, type DriveFailure, type Driver } from './cursor'
+import { createDriver, type DriveEffects, type Driver } from './cursor'
 import { takesOver } from './takeover'
 
 const props = withDefaults(defineProps<{
@@ -137,19 +138,10 @@ async function start(next: DrivePlan, from: number): Promise<void> {
     farewell = setTimeout(clear, 10_000)
     emit('stopped', outcome.step)
   } else {
-    failure.value = sentence(outcome.failure)
+    failure.value = refusalText(outcome.failure, t)
     phase.value = 'failed'
     emit('error', failure.value)
   }
-}
-
-/** Why it could not go on, for the person who watches. */
-function sentence({ name, ...rest }: DriveFailure): string {
-  const said = {
-    missing: 'ui.planFailed', own: 'ui.planOwn', disabled: 'ui.planDisabled', readOnly: 'ui.planReadOnly',
-    option: 'ui.planOption', unsupported: 'ui.planUnsupported', unchanged: 'ui.planUnchanged', invalid: 'ui.planInvalid',
-  }[rest.why]
-  return t(said, { name, value: ('value' in rest && rest.value) || '', hint: ('hint' in rest && rest.hint) || '' })
 }
 
 function clear(): void {

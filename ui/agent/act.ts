@@ -1,17 +1,7 @@
 // act: does on the page what a step asks for, the way a press or typing would, and says when it could
 // not. A step that did nothing must never count as done: the person watching has only the agent's word.
 import { nextTick } from 'vue'
-
-/** Why a control did not take it. The words for a person are `ui.plan*` (sentence). */
-export interface Refusal {
-  why: 'disabled' | 'readOnly' | 'option' | 'unsupported' | 'unchanged' | 'invalid'
-  /** The control by its label. */
-  name: string
-  /** The value it did not take. */
-  value?: string | undefined
-  /** What the field itself says about it. */
-  hint?: string | undefined
-}
+import type { Refusal } from './refusal'
 
 type Texted = HTMLInputElement | HTMLTextAreaElement
 const controls = 'input:not([type="hidden"]), select, textarea, button, a[href], [role="switch"], [role="checkbox"], [contenteditable]:not([contenteditable="false"])'
@@ -74,14 +64,20 @@ export async function press(element: HTMLElement): Promise<Refusal | undefined> 
   const control = controlOf(element)
   const form = isSubmit(control) ? control.form : null
   // Asked before the click, or the browser's own bubble would cover what the page says.
-  if (form && !form.noValidate && !form.checkValidity()) return invalid(form.querySelector<HTMLInputElement>(':invalid:not(fieldset)'))
+  if (form && !form.noValidate && !form.checkValidity()) return fieldRefusal(form.querySelector<HTMLInputElement>(':invalid:not(fieldset)'))
   element.click()
   if (!form) return undefined
   await settled()
-  return form.isConnected ? invalid(form.querySelector<HTMLInputElement>('[aria-invalid="true"]')) : undefined
+  return formRefusal(form)
 }
 
-function invalid(field: HTMLInputElement | null): Refusal | undefined {
+/** The first field the page marked as wrong. */
+export function formRefusal(form: HTMLFormElement): Refusal | undefined {
+  return form.isConnected ? fieldRefusal(form.querySelector<HTMLInputElement>('[aria-invalid="true"]')) : undefined
+}
+
+/** What a field says about its value: the page's own words, else the browser's. */
+export function fieldRefusal(field: HTMLInputElement | null): Refusal | undefined {
   if (!field) return undefined
   const said = field.getAttribute('aria-describedby')?.split(' ').map(id => document.getElementById(id)?.textContent).join(' ')
   return { why: 'invalid', name: nameOf(field), hint: short(said) || field.validationMessage }
