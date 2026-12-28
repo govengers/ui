@@ -7,6 +7,7 @@ import { watch } from 'vue'
 export const unread = 500
 
 export interface Steady {
+  onPointerdownCapture: () => void
   onMousedownCapture: (event: MouseEvent) => void
   onClickCapture: (event: MouseEvent) => void
   onKeydownCapture: (event: KeyboardEvent) => void
@@ -20,6 +21,8 @@ export interface Steady {
  * `fresh`: the box came with its actions to the place of another one, as the next card of a stack does.
  */
 export function useSteady(what: () => unknown, { fresh = false }: { fresh?: boolean } = {}): Steady {
+  /** When the press began that is still down: let go after a change it was meant for what stood there before. */
+  let begun: number | undefined
   // Where nothing stood, no press can have been meant for it.
   let changed = fresh ? performance.now() : -Infinity
   watch(what, (_, before) => { if (before !== undefined) changed = performance.now() }, { flush: 'post' })
@@ -29,15 +32,18 @@ export function useSteady(what: () => unknown, { fresh = false }: { fresh?: bool
   }
   const isDeaf = (): boolean => performance.now() - changed < unread
   return {
+    onPointerdownCapture: () => { begun = performance.now() },
     // A press that does nothing takes no focus either: it stays in the field that has just opened, or on
     // the state the record has now. A field that is pressed gets it, a label only with the click.
     onMousedownCapture: (event) => {
       if (isDeaf() && !(event.target as Element).closest('input, textarea, select, [contenteditable]')) event.preventDefault()
     },
     onClickCapture: (event) => {
-      if (event.detail > 1 || isDeaf()) swallow(event)
+      if (event.detail > 1 || isDeaf() || (begun !== undefined && begun < changed)) swallow(event)
+      begun = undefined
     },
     onKeydownCapture: (event) => {
+      if (!event.repeat) begun = performance.now()
       // A held Enter in a text of several lines writes; on a button it presses again and again.
       if (event.repeat && (event.key === 'Enter' || event.key === ' ') && event.target instanceof HTMLButtonElement) swallow(event)
     },

@@ -62,6 +62,7 @@ What does nothing in that box:
 | Press | Why |
 |-------|-----|
 | within `unread` (500 ms) after `what` changed | nobody has read the new label yet |
+| begun before `what` changed, let go after it, however late | the finger went down on what stood there before |
 | the second click of a double click | it belongs to the first |
 | a held Enter or Space on a button | it would press whatever comes next |
 | within that time, Ctrl or Cmd with Enter in a Textarea of a form in the box | it sends the form past every button |

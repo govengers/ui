@@ -31,6 +31,36 @@ test('a press right after the change, a double click and a held key do nothing; 
   expect(ran).toEqual(['Submit', 'Mark as paid'])
 })
 
+test('a press held down over the change was meant for what stood there, however late it is let go', async () => {
+  const label = ref('Submit')
+  const ran: string[] = []
+  const view = mount(defineComponent(() => {
+    const steady = useSteady(() => label.value)
+    return () => h('div', steady, [h('button', { onClick: () => ran.push(label.value) }, label.value)])
+  }))
+  const button = view.root.querySelector('button')!
+  const send = (event: Event): boolean => button.dispatchEvent(event)
+  const click = (): boolean => send(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+  await later(2)
+  send(new PointerEvent('pointerdown', { bubbles: true }))
+  label.value = 'Mark as paid'
+  await nextTick()
+  await later(unread + 100)
+  click()
+  expect(ran).toEqual([])
+  send(new PointerEvent('pointerdown', { bubbles: true }))
+  click()
+  // Space acts when it comes up; held, it repeats.
+  send(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+  label.value = 'Archive'
+  await nextTick()
+  await later(unread + 100)
+  send(new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true }))
+  click()
+  click()
+  expect(ran).toEqual(['Mark as paid', 'Archive'])
+})
+
 test('a press that does nothing takes no focus; a field that is pressed gets it', async () => {
   const label = ref('Decline')
   const view = mount(defineComponent(() => {
