@@ -14,7 +14,7 @@ laws: [flow, postels-law, peak-end-rule]
 
 What can be reversed happens at once, without a question, and can be taken back. A change brings its way back
 along: `change({ text, do, undo })`. The last one is offered in one toast for ten seconds; the keys reach all of
-them, one press per change, and do them again. A single file, `ui/undo.ts`.
+them, one press per change, and do them again; it keeps the last fifty. A single file, `ui/undo.ts`.
 
 ## When to use it
 
@@ -48,7 +48,8 @@ Do not load:
 
 | Field | What |
 |-------|------|
-| `text` | what happened, as the toast says it: "6 receipts archived". Where only the answer knows it, a getter that is empty until then; a failure then says its reason alone. It is read each time it is said, so `undo` can shorten it to what was taken back |
+| `text` | what happened, as the toast says it: "6 receipts archived". Where only the answer knows it, a getter that is empty until then; a failure then says its reason alone |
+| `undone` | what the toast says once it was taken back: "6 receipts restored". Without it the change is quoted: Undone: "6 receipts archived" |
 | `do` | does it; runs again when it is done again |
 | `undo` | takes it back; its argument is what `do` answered: a new id, the rows as they were |
 | `over` | optional, true once it can no longer be taken back because the thing has moved on: the confirmed order was paid meanwhile. Its offer goes, and the keys pass over it |
@@ -59,6 +60,7 @@ const { change } = useUndo()
 
 const archive = (receipt: Receipt) => change({
   text: t('receipts.archived', { name: receipt.shop }),
+  undone: t('receipts.restored', { name: receipt.shop }),
   do: () => archiveReceipt(receipt.id),
   undo: () => restoreReceipt(receipt.id),
 })
@@ -69,7 +71,9 @@ const archiveAll = (receipts: Receipt[]) => change({
 ```
 
 `change` answers true when it went through: what follows (opening the next one) comes after it, not inside `do`.
-`together(items, act, takeBack)` makes one step of many calls: all happen or none.
+`together(items, act, takeBack)` makes one step of many calls: all happen or none. When one is refused, the others are taken
+back. When that fails as well, the toast says "Only 3 of 6 done" with the reason, its Undo takes those three back, and `change`
+answers false.
 
 ## The history
 
@@ -82,6 +86,8 @@ const archiveAll = (receipts: Receipt[]) => change({
 ## Keys
 
 - Ctrl or Cmd and Z takes back; with Shift, or Ctrl and Y, does again. Not in a field.
+- A press means the last change that was there when it was pressed, not one that came after it. Undo in a toast means the
+  change that toast names.
 - Under an open dialog only what was done in it.
 
 ## When the way back fails
@@ -95,7 +101,8 @@ const archiveAll = (receipts: Receipt[]) => change({
   template refs, no `emit`.
 - A new change ends what could be done again.
 - Text in a field has the browser's own history; the keys leave it alone.
-- Presses of the keys are worked off one after the other; one that comes while a change is still on its way takes that
-  one back. The button in a toast takes back what its toast names, whatever was begun since.
+- Presses are worked off one after the other; one that comes while a change is still on its way takes that one back, and the
+  button in a toast takes back what its toast names, whatever was begun since. When the
+  server refuses that change the press is used up: the change before it stays.
 - The pressed button often leaves with its row: the focus goes on to the next one ([focus](focus.md)).
 - The history is this page's, of this person, and ends with a reload. A record's own history is the server's.

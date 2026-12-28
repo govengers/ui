@@ -42,6 +42,7 @@ function archive(...these: Receipt[]) {
   chosen.value = chosen.value.filter((id) => !these.some((receipt) => receipt.id === id))
   return change({
     text: these.length === 1 ? `${these[0]!.shop} archived` : `${these.length} receipts archived`,
+    undone: these.length === 1 ? `${these[0]!.shop} is back in the list` : `${these.length} receipts are back in the list`,
     ...together(these, (receipt) => save(receipt, true), (receipt) => save(receipt, false)),
   })
 }
