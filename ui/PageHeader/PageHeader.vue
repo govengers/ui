@@ -193,7 +193,7 @@ onBeforeUnmount(() => parts?.disconnect())
 /* A link in it is a word of the sentence, not a second title. */
 .ui-page-header__subtitle :deep(a) { color: inherit; text-decoration-color: var(--ui-border-strong); }
 @media (hover: hover) { .ui-page-header__subtitle :deep(a:hover) { color: var(--ui-ink); text-decoration-color: currentColor; } }
-.ui-page-header__actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
+.ui-page-header__actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 .ui-page-header__actions[data-below] { flex-basis: 100%; }
 .ui-page-header__actions[data-below] > .ui-page-actions { flex: 1; min-width: 0; flex-wrap: wrap; }
 .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; }
@@ -240,7 +240,6 @@ onBeforeUnmount(() => parts?.disconnect())
     &::before { display: none; }
     .ui-page-header__title { font-size: var(--ui-text-2xl); hyphens: auto; }
     /* The title takes what they leave. In a row of their own they begin where it begins. */
-    .ui-page-header__actions { margin-inline-start: 0; }
     .ui-page-header__own > :deep(.ui-button[data-variant="ghost"]:first-child) { margin-inline-start: calc(-0.4 * var(--ui-control-h) - var(--ui-border-width)); }
     .ui-page-header__facts, .ui-page-header__tabs { margin-block-start: var(--ui-space-6); }
     .ui-page-header__tabs { --ui-tabs-flow: column; }
