@@ -14,6 +14,7 @@ import { highlight, moveActive, typeAhead, type ListOption } from '../listbox'
 import type { Keys } from '../shortcuts'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { errorText } from '../submit'
+import { typeInto } from './left'
 import { pageRows, rowLimit, type OptionListState, type OptionValue } from './options'
 import OptionFace from './OptionFace.vue'
 
@@ -80,7 +81,8 @@ function select(): void {
 
 /**
  * A list that goes on ends inside the words of a row, also where headings and rows of two lines stand
- * above it: a whole row at the edge looks like the last one, and fading like one that cannot be taken.
+ * above it: a whole row at the edge looks like the last one. It does not fade: grey words are those of a
+ * row that cannot be taken.
  */
 function cut(): void {
   const { value: element } = box
@@ -92,7 +94,7 @@ function cut(): void {
   element.style.maxHeight = `${ends.filter((end) => end <= clientHeight).at(-1)}px`
 }
 watch(list.sections, cut, { flush: 'post' })
-/** What is chosen may stand far down: the list opens where it is, in the middle and not under the edge that fades. */
+/** What is chosen may stand far down: the list opens where it is, in the middle and not at its edge. */
 function reveal(): void {
   const row = list.activeId.value === undefined ? null : document.getElementById(list.activeId.value)
   const { value: element } = box
@@ -160,7 +162,7 @@ function onKeydown(event: KeyboardEvent): void {
         :aria-activedescendant="list.activeId.value"
         :placeholder="placeholder ?? t('ui.search')"
         :value="list.text.value ?? ''"
-        @input="list.type(($event.target as HTMLInputElement).value)"
+        @input="typeInto(list, $event)"
       >
       <Kbd v-if="shortcut" :keys="shortcut" hint />
       <span class="ui-visually-hidden" role="status">{{ status }}</span>
@@ -171,7 +173,7 @@ function onKeydown(event: KeyboardEvent): void {
       v-if="listed"
       :id="`${list.id}-list`"
       ref="box"
-      class="ui-option-list__rows ui-fade-end"
+      class="ui-option-list__rows"
       role="listbox"
       :tabindex="keys === 'list' ? 0 : -1"
       :aria-label="label"
@@ -251,8 +253,8 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list[data-standing] :is(.ui-option-list__search:has(> .ui-option-list__field:focus-visible), .ui-option-list__rows:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 
 .ui-option-list__rows, .ui-option-list__waiting { flex: 0 1 auto; min-height: 0; padding: var(--ui-space-1); }
-/* The last row is cut and fades: the list goes on, also where scrollbars hide. */
-.ui-option-list__rows { max-height: calc(var(--ui-option-h, var(--ui-control-h)) * 7.55 + var(--ui-space-1)); overflow-y: auto; overscroll-behavior: contain; outline: 0; }
+/* The last row is cut: the list goes on, also where scrollbars hide, and under the active one, too. */
+.ui-option-list__rows { max-height: calc(var(--ui-option-h, var(--ui-control-h)) * 7.55 + var(--ui-space-1)); scroll-padding-block-end: calc(var(--ui-option-h, var(--ui-control-h)) * 0.55); overflow-y: auto; overscroll-behavior: contain; outline: 0; }
 .ui-option-list__section + .ui-option-list__section { margin-block-start: var(--ui-space-1); }
 .ui-option-list__section + .ui-option-list__section:not([role="group"]) { padding-block-start: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-option-list__heading { position: sticky; inset-block-start: calc(-1 * var(--ui-space-1)); z-index: 1; padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-1); background: var(--ui-raised); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: var(--ui-leading-tight); }

@@ -7,10 +7,10 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
-import { fold, type ListOption } from '../listbox'
+import { fold, matchOptions, type ListOption } from '../listbox'
 import { unmade, useComing } from '../OptionList/coming'
-import { useLeftText, useOtherValue } from '../OptionList/left'
-import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionSource, type OptionValue } from '../OptionList/options'
+import { fromFooter, typeInto, useLeftText, useOtherValue } from '../OptionList/left'
+import { fewOptions, firstOption, namedOption, useOptions, type OptionCreate, type OptionResult, type OptionSearch, type OptionSource, type OptionValue } from '../OptionList/options'
 import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
 import { useSheet } from '../OptionList/phone'
@@ -58,7 +58,7 @@ const source: OptionSource = {
   get selected() { return props.selected },
   get create() { return props.create && ((word: string) => make(word, props.create!)) },
 }
-const list = useOptions(source, { several: true, chosenFirst: () => sheet.value, coming: () => (sheet.value ? coming.value.map(({ label }) => label) : []), values: () => props.modelValue, take, ahead: (word) => void bring([word], first) })
+const list = useOptions(source, { several: true, chosenFirst: () => sheet.value, coming: () => (sheet.value ? coming.value.map(({ label }) => label) : []), values: () => props.modelValue, take, ahead: (word, mark) => void bring([word], (each, signal) => first(each, signal, mark)) })
 const { open, text, left, waiting } = list
 const sheet = useSheet(open, () => props.search !== undefined || (props.options?.length ?? 0) > fewOptions)
 const { coming, bring, make, forget } = useComing((found) => {
@@ -74,7 +74,11 @@ const { mine, latest } = useOtherValue(() => props.modelValue, () => {
 /** What is typed; while a sheet lies over it, that is there. */
 const shown = computed(() => (sheet.value ? null : text.value) ?? left.value?.text ?? '')
 const listed = computed(() => open.value && !sheet.value && (list.rows.value.length > 0 || list.offered.value !== null))
-const tokens = computed(() => props.modelValue.map((value) => ({ ...list.find(value), partly: false })).concat((props.partly ?? []).filter((value) => !list.isChosen(value)).map((value) => ({ ...list.find(value), partly: true }))))
+const tokens = computed(() => {
+  const all = [...props.modelValue.map((value) => ({ ...list.find(value), partly: false })), ...(props.partly ?? []).filter((value) => !list.isChosen(value)).map((value) => ({ ...list.find(value), partly: true }))]
+  // Two of one name: here, too, it says which is which.
+  return all.map((token) => (token.hint && all.some(({ value, label }) => value !== token.value && fold(label) === fold(token.label)) ? { ...token, label: `${token.label}, ${token.hint}` } : token))
+})
 
 /** For assistive technology: what the tokens show. */
 const summary = computed(() => {
@@ -158,7 +162,7 @@ function show(): void {
 }
 function onInput(event: Event): void {
   said.value = ''
-  list.type((event.target as HTMLInputElement).value)
+  typeInto(list, event)
 }
 
 const rtl = (): boolean => root.value !== null && getComputedStyle(root.value).direction === 'rtl'
@@ -180,9 +184,6 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (event.key === 'Tab') {
     if (ready) list.take(list.active.value)
     else if (list.state.value === 'loading') list.leave('first')
-  } else if ((event.key === ',' || event.key === ';') && ready && !list.rows.value.some(({ label }) => fold(label).includes(fold(`${element.value}${event.key}`)))) {
-    event.preventDefault()
-    list.take(list.active.value)
   } else list.keydown(event)
 }
 function onTokenKey(event: KeyboardEvent, at: number): void {
@@ -204,22 +205,17 @@ function onTokenKey(event: KeyboardEvent, at: number): void {
   event.preventDefault()
 }
 
+const rowsFor = async (word: string, signal: AbortSignal): Promise<OptionResult> => (props.search ? props.search(word, signal) : { options: matchOptions(props.options ?? [], word) })
+/** What nobody is called is made; where a name does not say who is meant, or is of one that cannot be taken, that is for the person. */
+const orMade = async (option: ListOption | null | undefined, word: string): Promise<ListOption | undefined> => (option === undefined ? props.create?.(word) : option ?? undefined)
 /** One word of a pasted list: an option of that name, a new one, or nothing. */
-async function named(word: string, signal: AbortSignal): Promise<ListOption | undefined> {
-  const { options, total = 0 } = props.search ? await props.search(word, signal) : { options: props.options ?? [] }
-  const same = options.filter(({ label }) => fold(label) === fold(word))
-  const free = same.filter(({ disabled }) => !disabled)
-  // Two of that name, or one and an answer that is not whole: which one is meant is for the person to say. One that cannot be taken is not made again.
-  if (same.length > 0) return free.length === 1 && total <= options.length ? free[0] : undefined
-  return props.create?.(word)
-}
+const named = async (word: string, signal: AbortSignal): Promise<ListOption | undefined> => orMade(namedOption(await rowsFor(word, signal), word), word)
 /** A word that a key took before its rows were there: what the key would have taken then. */
-async function first(word: string, signal: AbortSignal): Promise<ListOption | undefined> {
-  const { options } = await props.search!(word, signal)
-  const same = options.filter(({ label }) => fold(label) === fold(word))
-  const free = (same.length > 0 ? same : options).filter(({ disabled }) => !disabled)
-  if (free.length > 0) return same.length > 0 && free.length > 1 ? undefined : free[0]
-  return same.length > 0 ? undefined : props.create?.(word)
+async function first(word: string, signal: AbortSignal, mark = ''): Promise<ListOption | undefined> {
+  const answer = await rowsFor(word, signal)
+  // The comma was a letter of a name.
+  if (mark && answer.options.some(({ label }) => fold(label).includes(fold(word + mark)))) return undefined
+  return orMade(firstOption(answer, word), word)
 }
 function onPaste(event: ClipboardEvent): void {
   const words = [...new Set((event.clipboardData?.getData('text') ?? '').split(/[,;\t\r\n]+/).map((word) => word.trim()).filter(Boolean))]
@@ -258,7 +254,7 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div ref="root" class="ui-token-field ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-listing="listing || undefined" :data-waiting="onItsWay !== undefined || undefined" @mousedown="press" @change="hush" @focusout="onFocusOut">
+  <div ref="root" class="ui-token-field ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-listing="listing || undefined" :data-waiting="onItsWay !== undefined || undefined" @mousedown="press" @change="hush" @focusout="onFocusOut" @keydown.esc="fromFooter(list, input, $event)">
     <TransitionGroup v-if="tokens.length + coming.length > 0" tag="ul" name="ui-token" class="ui-token-field__tokens" role="list" :aria-label="t('ui.chosenOf', { name: title })">
       <FieldToken v-for="(token, at) in tokens" :key="token.value" :option="token" :partly="token.partly" :locked="locked" :again="blinking === token.value" @remove="removeAt(at)" @all="giveToAll(token)" @move="(event) => onTokenKey(event, at)" />
       <FieldToken v-for="{ key, label } in coming" :key="key" :option="{ value: key, label }" coming />

@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
 import { key, mount, unmountAll } from '../../scripts/test/mount'
+import { usePopovers } from '../../scripts/test/popover'
 import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
 import Combobox from './Combobox.vue'
@@ -426,6 +427,29 @@ describe('Combobox with a list', () => {
   })
 })
 
+describe('Combobox with something under its rows', () => {
+  usePopovers()
+  test('the foot of the list has the focus like the field: Escape goes back into it, leaving both closes the list', async () => {
+    const { root } = mount(defineComponent(() => () => h('div', [
+      h(Combobox as Component, { modelValue: null, name: 'city', options: cities }, { footer: () => h('button', { type: 'button', id: 'all' }, 'All towns') }),
+      h('button', { type: 'button', id: 'after' }, 'After'),
+    ])))
+    const input = root.querySelector<HTMLInputElement>('input')!
+    const open = () => input.getAttribute('aria-expanded') === 'true'
+    const link = async () => { key(input, 'ArrowDown'); await flush(); const all = root.querySelector<HTMLElement>('#all')!; all.focus(); await flush(); return all }
+    input.focus()
+    const all = await link()
+    expect([open(), document.activeElement === all]).toEqual([true, true])
+    expect(key(all, 'Escape').defaultPrevented).toBe(true)
+    await flush()
+    expect([open(), document.activeElement === input]).toEqual([false, true])
+    await link()
+    root.querySelector<HTMLElement>('#after')!.focus()
+    await flush()
+    expect(open()).toBe(false)
+  })
+})
+
 describe('Combobox: what a value and an option can be', () => {
   test('a value the options do not hold stands on top of the open list, chosen, and leaving keeps it', async () => {
     const { input, rows, press, active, leave, emitted } = setup({ modelValue: 99 })
@@ -497,6 +521,45 @@ describe('Combobox: who types fast', () => {
     asked.at(-1)!.answer({ options: twins, total: 3 })
     await flush()
     expect([emitted, input.value, input.validity.customError, root.querySelectorAll('[role="option"]').length]).toEqual([[], 'Bo Li', true, 0])
+  })
+
+  test('one that cannot be chosen is not taken for somebody else whose name goes on, before the answer or after it', async () => {
+    const options: ListOption[] = [{ value: 1, label: 'Bo Li Consulting' }, { value: 2, label: 'Bo Li', disabled: true, note: 'Orders are on hold' }]
+    const { asked, search } = server()
+    const slow = setup({ search })
+    await slow.type('Bo Li')
+    await slow.press('Tab')
+    asked.at(-1)!.answer({ options, total: 2 })
+    await flush()
+    expect([slow.emitted, slow.input.value, slow.input.validity.customError]).toEqual([[], 'Bo Li', true])
+    unmountAll()
+    const { type, press, leave, emitted, active } = setup({ options })
+    await type('Bo Li')
+    expect(active()).toBeNull()
+    await press('Tab')
+    await leave()
+    expect(emitted).toEqual([])
+  })
+
+  test('one name, and more records than the answer holds: whether it is the only one is known when another name follows it', async () => {
+    const { asked, search } = server()
+    const { type, press, emitted } = setup({ search })
+    await type('Bo Li')
+    await press('Enter')
+    asked.at(-1)!.answer({ options: twins.slice(1, 2), total: 2 })
+    await flush()
+    expect(emitted).toEqual([])
+    await type('Bo Li ')
+    await press('Enter')
+    asked.at(-1)!.answer({ options: twins.slice(0, 2), total: 30 })
+    await flush()
+    expect(emitted).toEqual([2])
+  })
+
+  test('spaces alone are nothing typed: required is not met by them', async () => {
+    const { input, type } = setup({ modelValue: null, required: true })
+    await type('   ')
+    expect([input.value, input.validity.valueMissing]).toEqual(['', true])
   })
 
   test('another record was opened before the answer came: it keeps its own value', async () => {

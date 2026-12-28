@@ -70,7 +70,7 @@ Do not load:
 | `close()` | how your piece closes when that is more than the list being gone: the focus goes back, an event is sent. Call `list.close()` in it |
 | `several` | the chosen ones of a long list stand on top when it opens |
 | `chosenFirst()` | with `several`: `false` keeps them in their place, for a field that shows them itself |
-| `ahead(word)` | with `several`: Enter or Tab before the answer hands you the word, and the text is free for the next one. Without it the list waits and takes the first row |
+| `ahead(word, mark)` | with `several`: Enter or Tab before the answer hands you the word, and the text is free for the next one. A comma or semicolon ends a word then, too, and is the `mark`. Look up what it means with `firstOption(answer, word)`. Without the hook the list waits and takes the first row |
 | `standing` | it stands open in a menu or on a page (you call `show()` once): Escape empties its search, else it is left to what is around it |
 | `coming()` | words that are still being made or looked up, for a list that covers its field: they turn below the chosen ones, and `arrived(options)` leaves them there |
 
@@ -87,6 +87,13 @@ Any other text is `left`, and `useLeftText(input, list, shown)` makes the field 
 the field shows, for a form that is reset. `useOtherValue(values, other)` tells a value the page set from
 one the field sent: what is still waited for belongs to the old one, so call `list.hold()`, or `list.close()`
 where the text belongs to it, too. Its `latest()` holds what the field has just sent, for two answers at once.
+
+What a whole name means is decided once, for the rows and for a word that was faster: `namedOption(answer, name)`
+is the one option that has it, `null` when it does not say who (two have it, nobody of them can be chosen), and
+`firstOption(answer, text)` that one, else the first row.
+
+`typeInto(list, event)` of `left.ts` is the `input` listener of your field, `fromFooter(list, input, event)` its Escape
+in the foot of the list. The field is left when the focus leaves field and panel, not the field alone.
 
 ## OptionList
 
@@ -143,7 +150,7 @@ Of `OptionList`; `OptionPanel` takes the list itself.
 |-----|------|
 | up, down | move, around the ends, past disabled rows |
 | Page up, Page down | go on by six rows, and stop at the ends |
-| Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure. Of two with exactly the typed name neither is active: the arrow says which |
+| Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure. A name that two have, or one who cannot be chosen, makes no row active: the arrow says who is meant |
 | Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump |
 | Escape | closes the list and nothing around it; one that is `standing` empties its search and leaves the next Escape to what is around it |
 
@@ -161,7 +168,9 @@ Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-
 
 - `useOptions` reads its source again and again: hand it the props of the piece, not a copy.
 - A list that goes on ends inside a row, whatever headings and second lines stand above it: `cut()` in
-  `OptionList.vue` measures it once it is shown and with every new set of rows.
+  `OptionList.vue` measures it once it is shown and with every new set of rows. It does not fade: grey is a row
+  that cannot be taken.
+- Old rows stay while the next ones are looked for. No key takes one of them, a press does: it means what was seen.
 - 50 rows are drawn at most, with "The first 50 of 120" under them. Typing narrows, nothing pages.
 - A value that is in no list is shown as itself. For its label pass `selected`, or `remember()` it.
 - Rows are ordered when the list opens and stay there while it is open, also those just ticked.

@@ -62,8 +62,10 @@ describe('taking', () => {
     await type('bo')
     await press('Enter')
     expect(input.value).toBe('')
+    // Heard from the text, not from the key: the keyboard of a phone names none.
     await type('greta')
-    expect((await press(',')).defaultPrevented).toBe(true)
+    await type('greta,')
+    expect(input.value).toBe('')
     expect(tokens()).toEqual(['Bo Li', 'Greta Ruiz-Ortega'])
     expect(emitted.at(-1)).toEqual(['bo', 'gre'])
   })
@@ -76,10 +78,16 @@ describe('taking', () => {
   })
 
   test('a comma that belongs to a name is a letter', async () => {
-    const { type, press, tokens } = setup({ options: [{ value: 1, label: 'Lindqvist, Dorothea' }, { value: 2, label: 'Lindqvist & Sons' }] })
+    const { type, input, tokens } = setup({ options: [{ value: 1, label: 'Lindqvist, Dorothea' }, { value: 2, label: 'Lindqvist & Sons' }] })
     await type('Lindqvist')
-    expect((await press(',')).defaultPrevented).toBe(false)
-    expect(tokens()).toEqual([])
+    await type('Lindqvist,')
+    expect([input.value, tokens()]).toEqual(['Lindqvist,', []])
+  })
+
+  test('spaces alone are nothing typed: required is not met by them', async () => {
+    const { input, type } = setup({ required: true })
+    await type('  ')
+    expect([input.value, input.validity.valueMissing]).toEqual(['', true])
   })
 
   test('typed again it is not taken away: its token flashes', async () => {
@@ -217,6 +225,56 @@ describe('faster than the server', () => {
     asked.at(-1)!.answer({ value: 'bo', label: 'Bo Li' })
     await flush()
     expect([emitted.at(-1), input.value, input.validity.valid]).toEqual([['gre', 'bo'], '', true])
+  })
+
+  test('a comma before the answer does what it does after it, also when it turns out to belong to a name', async () => {
+    const { asked, search } = server()
+    const { type, emitted, input, coming } = setup({ options: undefined, search })
+    await type('gre')
+    await type('gre,')
+    expect([input.value, coming()]).toEqual(['', ['gre']])
+    asked.at(-1)!.answer({ value: 'gre', label: 'Greta Ruiz-Ortega' })
+    await flush()
+    expect(emitted).toEqual([['gre']])
+    await type('Lindqvist')
+    await type('Lindqvist,')
+    await type('Doro')
+    asked.filter(({ text }) => text === 'Lindqvist').at(-1)!.answer({ value: 7, label: 'Lindqvist, Dorothea' })
+    await flush()
+    expect([emitted.length, input.value]).toEqual([1, 'Lindqvist, Doro'])
+  })
+
+  test('it is the same person, however fast the key was: the first row as it is drawn, and nobody else for one who cannot be chosen', async () => {
+    const found = [{ value: 1, label: 'Bo Tan', group: 'Board' }, { value: 2, label: 'Bo Li', disabled: true }, { value: 3, label: 'Bo Li Consulting' }]
+    const taken: unknown[] = []
+    for (const [word, early] of [['Bo', true], ['Bo', false], ['Bo Li', true], ['Bo Li', false]] as const) {
+      const answers: (() => void)[] = []
+      const { type, press, emitted, leave } = setup({ options: undefined, search: () => new Promise((answer) => { answers.push(() => answer({ options: found, total: 3 })) }) })
+      const answer = async () => { answers.forEach((each) => each()); await flush() }
+      await type(word)
+      if (early) await press('Enter')
+      else await new Promise((resolve) => setTimeout(resolve, 200))
+      await answer()
+      if (!early) await press('Enter')
+      await leave()
+      taken.push(emitted)
+      unmountAll()
+    }
+    expect(taken).toEqual([[[3]], [[3]], [], []])
+  })
+
+  test('a new record does not wait for what the one before had begun', async () => {
+    const { asked, create } = server()
+    const { root, type, press, emitted, coming } = setup({ options: undefined, create })
+    await type('Roof')
+    await press('Enter')
+    root.querySelector('form')!.dispatchEvent(new Event('reset', { bubbles: true }))
+    await flush()
+    await type('Lift')
+    await press('Enter')
+    asked[1]!.answer({ value: 2, label: 'Lift' })
+    await flush()
+    expect([coming(), emitted]).toEqual([[], [[2]]])
   })
 
   test('the next word does not wait for the answer to the one before', async () => {
@@ -438,6 +496,19 @@ describe('two of the same name', () => {
     const { paste, input, emitted } = setup({ options: twins, create: (text: string) => { made.push(text); return { value: text, label: text } } })
     await paste('Bo Li, Greta Ruiz-Ortega')
     expect([emitted, input.value, made]).toEqual([[['gre']], 'Bo Li', []])
+  })
+
+  test('one of them is there already: the name still does not say who is meant', async () => {
+    const { paste, leave, input, emitted } = setup({ options: twins, modelValue: ['bo'] })
+    await paste('Bo Li, Greta Ruiz-Ortega')
+    await leave()
+    expect([emitted, input.value, input.validity.customError]).toEqual([[['bo', 'gre']], 'Bo Li', true])
+  })
+
+  test('both there: each token and what is read says which one it is', () => {
+    const { root, input } = setup({ options: twins.map((each) => (each.value === 'bo' ? { ...each, hint: 'House 4' } : each)), modelValue: ['bo', 'bo2', 'gre'] })
+    expect([...root.querySelectorAll('.ui-field-token__remove')].map((button) => button.getAttribute('aria-label'))).toEqual(['Remove Bo Li, House 4', 'Remove Bo Li, House 9', 'Remove Greta Ruiz-Ortega'])
+    expect(root.querySelector(`#${CSS.escape(input.getAttribute('aria-describedby')!.split(' ')[0]!)}`)?.textContent).toBe('Chosen: Bo Li, House 4, Bo Li, House 9, Greta Ruiz-Ortega')
   })
 
   test('one that cannot be chosen is not made a second time', async () => {

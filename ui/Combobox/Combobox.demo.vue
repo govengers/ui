@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import Button from '../Button/Button.vue'
 import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
-import type { ListOption } from '../listbox'
+import { matchOptions, type ListOption } from '../listbox'
 import type { OptionResult } from '../OptionList/options'
 import Combobox from './Combobox.vue'
 
@@ -36,7 +36,7 @@ const wait = (time: number) => new Promise((done) => setTimeout(done, time))
 async function searchGoods(text: string, signal: AbortSignal): Promise<OptionResult> {
   await wait(600)
   signal.throwIfAborted()
-  const found = goods.filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
+  const found = matchOptions(goods, text)
   return { options: found.slice(0, 5), total: found.length }
 }
 const article = ref<string | null>(null)
@@ -60,10 +60,11 @@ const stops: ListOption[] = [
 const tour = ref<string | null>(null)
 const oldTour = ref<string | null>('T-07')
 let tries = 0
-async function searchTours(): Promise<OptionResult> {
+async function searchTours(text: string, signal: AbortSignal): Promise<OptionResult> {
   await wait(300)
+  signal.throwIfAborted()
   if (tries++ === 0) throw new TypeError('Failed to fetch')
-  return { options: stops }
+  return { options: matchOptions(stops, text) }
 }
 const assigning = ref(false)
 const unmoved = ref(false)
@@ -90,7 +91,7 @@ onMounted(() => {
     <Field label="Customer" hint="The delivery address comes from the customer."><Combobox v-model="customer" name="customerId" :options="customers" placeholder="Name or town" /></Field>
   </section>
   <section class="narrow">
-    <h2>Looked up on the server, while the typing goes on</h2>
+    <h2>The first article of the order</h2>
     <Field label="Article" hint="Number or name, then Tab."><Combobox v-model="article" name="article" :search="searchGoods" /></Field>
   </section>
   <section class="narrow">

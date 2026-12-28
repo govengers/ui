@@ -88,7 +88,7 @@ list does not open.
 | Slot | Content |
 |------|---------|
 | `option` | instead of the words of a row; scope `option`, `active`, `chosen` |
-| `footer` | under the rows, what is no row: a link to where they are kept |
+| `footer` | under the rows, what is no row: a link to where they are kept. Tab goes into it while nothing is typed, Escape comes back |
 
 ## Events
 
@@ -117,11 +117,11 @@ and does not add to it; the next click sets the caret.
 
 What a key does never depends on how fast the server is. Enter and Tab before the answer hold for the
 answer: the text stays, the chevron turns, the value comes with it. Another letter or Escape calls it off, and so does another value from the page.
-Two options of that same name are never chosen between: no row is active, the arrow says which one is meant,
-and a text that is left stays, and the field says so.
+A whole name means that option and nobody else. Where it does not say who, no row is active, the arrow says
+it, and a text that is left stays, and the field says so: two have the name, or the one who has it cannot be chosen.
 
 Leaving the field (a click elsewhere, Tab) closes the list: an emptied field emits `null`, a text that
-equals exactly one label chooses it. Any other text stays, and the field says that nothing is chosen for
+is exactly one label chooses it. Any other text stays, and the field says that nothing is chosen for
 it, or why the server did not answer. A form with it is not sent, nor is one that a key sends in the middle of
 a word, and the value is what it was. Escape, discarding the form or
 the X takes the text back.
@@ -152,18 +152,17 @@ for a target, so an answer from the server may take that long:
   what the field still waits for, but two records can have the same one.
 - Give options of the same name a `hint` that tells them apart, a town or a number. The hint of the chosen one
   stands muted at the end of the closed field where the name leaves room for all of it, and is read with the field.
-- A search answers the options with exactly the typed name first: that a second one lies beyond the answer
-  only its `total` can say.
+- A search answers the options with exactly the typed name first: then a second one beyond the answer is
+  known by a `total` with nothing but that name before it.
 - With `search`, always pass `selected`, and update it with the value: the piece knows the label
   of what was chosen in it, not of a value that came from a record or a push.
 - The input holds the label, so a native form post would send the label under `name`; read
   `v-model`.
 - The first 50 rows are shown, with "The first 50 of 120" under them. A search answers about 20
-  and the `total`; the piece does not page. With a `total` above the rows, leaving the field
-  chooses nothing by its text: another record could carry the same label.
+  and the `total`; the piece does not page.
 - A search starts 150 ms after the last key, at once on opening. A newer text aborts the older
   signal and only the newest answer counts, also when the search ignores the signal. The old rows
-  stay until then, none active.
+  stay until then: no key takes one, a press does, because it means the row that was seen.
 - The value cannot be cleared while the field is `required`: no X. An emptied required field still
   emits `null`, and the browser refuses the submit.
 - X and Retry are not tab stops: emptying the field and Enter do the same from the keyboard.

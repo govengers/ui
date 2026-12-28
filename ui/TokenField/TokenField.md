@@ -82,7 +82,7 @@ on the box.
 | Slot | Content |
 |------|---------|
 | `option` | instead of the words of a row; scope `option`, `active`, `chosen` |
-| `footer` | under the rows, what is no row |
+| `footer` | under the rows, what is no row. Tab goes into it while nothing is typed, Escape comes back |
 
 ## Events
 
@@ -100,7 +100,7 @@ on the box.
 | Key | In the text | On a token |
 |-----|-------------|------------|
 | Enter | takes the active row. Before the answer the word is a token at once and becomes the first option found; a text that finds nothing stays. With no text it closes the list, and then sends the form | takes the token away; on the words of a dashed one: gives it to all |
-| comma, semicolon | take the active row | |
+| comma, semicolon | behind a word: what Enter does | |
 | Tab | after typing takes what Enter would take, and moves on | moves on |
 | Backspace | in an empty text it marks the last token | takes the token away and marks the one before |
 | Delete | the text's | takes the token away and marks the next |
@@ -146,6 +146,9 @@ Fill the field `name` and press Enter, or click `[role=option][data-value="ada"]
   its own call, and all become values together; what nobody knows goes back into the text, and so does a
   name that two options have, or that an answer which is not whole (`total`) may have twice.
 - A value that is typed again stays; a press on its ticked row takes it away.
-- `Lindqvist, Dorothea`: a comma takes the active row only when no option has the text with the comma in it.
+- `Lindqvist, Dorothea`: a comma ends the word only when no option has the text with the comma in it.
+- Two of one name need a `hint`: with both chosen their tokens say it, "Bo Li, House 9". A name that two have, or
+  one who cannot be chosen, is taken by the arrow or a press only.
+- A long token goes on in a second line; nothing is cut.
 - Up to 7 options drop down on a phone, a longer list or a search is a sheet.
 - The component is generic: a template ref is `useTemplateRef<{ focus: () => void }>('field')`.

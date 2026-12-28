@@ -27,6 +27,8 @@ export function useComing(done: (found: ListOption[]) => void, missed: (words: s
     controller.abort()
     controller = new AbortController()
     coming.value = []
+    // What comes next does not wait for them.
+    before = Promise.resolve()
   }
   onScopeDispose(forget)
   /** They become values in the order they were written, whatever the server answers first. */

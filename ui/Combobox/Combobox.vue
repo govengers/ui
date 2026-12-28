@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
-import { useLeftText, useOtherValue } from '../OptionList/left'
+import { fromFooter, typeInto, useLeftText, useOtherValue } from '../OptionList/left'
 import { fewOptions, useOptions, type OptionCreate, type OptionSearch } from '../OptionList/options'
 import OptionFace from '../OptionList/OptionFace.vue'
 import OptionList from '../OptionList/OptionList.vue'
@@ -127,9 +127,13 @@ function leave(): void {
   list.leave()
   if (emptied && value.value !== null) set(null)
 }
-function onBlur(): void {
+function onFocusOut(event: FocusEvent): void {
+  const next = event.relatedTarget as Node | null
+  // On into the foot of the list, or back from it: the field is not left.
+  if (next && root.value?.contains(next)) return event.stopPropagation()
   // The window lost the focus, not the field; or the sheet took it.
   if (document.activeElement !== input.value && !(open.value && sheet.value)) leave()
+  hush(event)
 }
 watch(() => props.disabled || readonly.value, (off) => off && list.close())
 /** In the sheet of a phone Tab takes what is typed, as in the field. */
@@ -145,7 +149,7 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div ref="root" class="ui-combobox ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-waiting="onItsWay !== undefined || undefined" @change="hush" @focusout="hush">
+  <div ref="root" class="ui-combobox ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-waiting="onItsWay !== undefined || undefined" @change="hush" @focusout="onFocusOut" @keydown.esc="fromFooter(list, input, $event)">
     <OptionFace v-if="chosen && shown === chosen.label" :option="chosen" class="ui-combobox__face" @mousedown.prevent @click="show" />
     <input
       ref="input"
@@ -165,11 +169,10 @@ defineExpose({ focus: () => input.value?.focus() })
       :aria-expanded="sheet ? open : listed"
       :aria-controls="listed ? `${list.id}-list` : undefined"
       :aria-activedescendant="listed ? activeId : undefined"
-      @input="list.type(($event.target as HTMLInputElement).value)"
+      @input="typeInto(list, $event)"
       @mousedown="press"
       @click="show"
       @keydown="onKeydown"
-      @blur="onBlur"
     >
     <span v-if="hint" :id="`${id}-hint`" class="ui-combobox__hint" @mousedown.prevent @click="show">{{ hint }}</span>
     <Transition name="ui-combobox-part">

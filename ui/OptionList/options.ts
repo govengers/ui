@@ -41,8 +41,11 @@ export interface OptionHooks {
   chosenFirst?: (() => boolean) | undefined
   /** New ones that are still being made, for a list that covers the field: they turn below the chosen ones. */
   coming?: (() => readonly string[]) | undefined
-  /** For several: a key took what is typed before the answer was there. The word is yours, and the text free for the next one. */
-  ahead?: ((word: string) => void) | undefined
+  /**
+   * For several: Enter, Tab, or a comma or semicolon behind it (`mark`) took what is typed before the answer was
+   * there. The word is yours, and the text free for the next one. With it a comma ends a word like Enter.
+   */
+  ahead?: ((word: string, mark?: string) => void) | undefined
   /** It stands open in a menu or on a page and is no panel of its own: Escape empties its search, and without one it is for what is around it. */
   standing?: boolean | undefined
 }
@@ -96,8 +99,6 @@ export interface OptionListState {
   find: (value: OptionValue) => ListOption
   /** What was `coming` is there: it stays where it turned. */
   arrived: (options: readonly ListOption[]) => void
-  /** Whole and settled: then a text that names one option can be told unique. */
-  complete: ComputedRef<readonly ListOption[]>
   activate: (index: number, scroll?: boolean) => void
   show: (edge?: string) => void
   /** Closes it and drops what was typed. */
@@ -129,6 +130,24 @@ export const pageRows = 6
 /** Up to this many options are seen at a glance: no search field, no sheet on a phone, no reordering. */
 export const fewOptions = 7
 
+const isCalled = (name: string) => ({ label }: ListOption): boolean => fold(label.trim()) === fold(name.trim())
+/**
+ * Whom a whole name means in an answer: the one option of that name that can be chosen. Null when it does
+ * not say which: two have it, nobody of that name can be chosen, or another one may lie beyond the answer,
+ * which puts this name first. Undefined when nobody has it.
+ */
+export function namedOption({ options, total = 0 }: OptionResult, name: string): ListOption | null | undefined {
+  const same = options.filter(isCalled(name))
+  if (same.length === 0) return undefined
+  const free = same.filter(({ disabled }) => !disabled)
+  return free.length === 1 && (total <= options.length || same.length < options.length) ? free[0]! : null
+}
+/** Whom a key takes for what is typed: the one it names, else the first row that can be chosen. The same before the rows are drawn and after. */
+export function firstOption(answer: OptionResult, text: string): ListOption | null | undefined {
+  const named = namedOption(answer, text)
+  return named !== undefined ? named : grouped(answer.options.slice(0, rowLimit)).flatMap(({ rows }) => rows).find(({ option }) => !option.disabled)?.option
+}
+
 /** The rows of the list and everything that happens in it. `source` is the props of the piece. */
 export function useOptions(source: OptionSource, hooks: OptionHooks): OptionListState {
   const id = useId()
@@ -148,8 +167,13 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   const waiting = computed(() => !open.value && text.value !== null)
   const typed = computed(() => {
     const word = open.value && !hooks.standing ? text.value?.trim() : undefined
-    return word && !hooks.values().some((value) => fold(find(value).label) === fold(word)) ? word : undefined
+    return word && !ownOf(word) ? word : undefined
   })
+  /** What is chosen already and has this name. Of several it may be another one of that name that is meant. */
+  function ownOf(name: string): ListOption | undefined {
+    const own = hooks.values().map(find).find(isCalled(name))
+    return hooks.several && matched.value.options.some((option) => isCalled(name)(option) && !isChosen(option.value)) ? undefined : own
+  }
   /** A key was faster than the server: what it asked for. */
   let wanted: Wanted | undefined
   /** Counts up when somebody gives up on what is being made. */
@@ -190,7 +214,6 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     return matched.value.options.some(same) || hooks.values().some((value) => same(find(value))) ? null : typed
   })
   const offers = computed(() => source.create !== undefined)
-  const complete = computed(() => (state.value === 'ready' && (!source.search || total.value <= matched.value.options.length) ? matched.value.options : []))
 
   const active = computed(() => (activeKey.value === create ? (offered.value === null ? -1 : rows.value.length) : rows.value.findIndex((option) => option.value === activeKey.value)))
   /** By value, not by place: `aria-activedescendant` must change when another option becomes the first one. */
@@ -228,8 +251,6 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     activeKey.value = null
   }
 
-  const isNamed = ({ label }: ListOption): boolean => fold(label.trim()) === fold(asked.value)
-
   /** The rows are there: which one is active? `edge`: the arrow that opened the list, which starts at that end. */
   function settle(edge?: string): void {
     if (asked.value === '') {
@@ -244,9 +265,9 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       const added = edge && hooks.several ? moveActive(-1, rows.value.length, edge, (index) => isEnabled(index) && !isChosen(rows.value[index]!.value)) ?? -1 : -1
       if (added >= 0) return activate(added)
     } else {
-      // Whoever typed a whole name means it, wherever the server put it. Two of that name: the person says which, now or when it comes.
-      const named = rows.value.filter((option) => !option.disabled && isNamed(option))
-      if (named.length > 0) return activate(named.length === 1 ? rows.value.indexOf(named[0]!) : -1)
+      // Whoever typed a whole name means it, wherever it stands, and nobody else when it cannot be chosen. Two of that name: the arrow says which.
+      const named = namedOption(matched.value, asked.value)
+      if (named !== undefined) return activate(rows.value.findIndex(({ value }) => value === named?.value))
       edge = 'ArrowDown'
     }
     if (edge) activate(moveActive(-1, count(), edge, isEnabled) ?? -1)
@@ -286,6 +307,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     drop()
   }
   function type(typed: string): void {
+    if (hooks.ahead && ended(typed)) return
     text.value = typed
     left.value = null
     giveUp()
@@ -316,14 +338,24 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     else close()
     hooks.ahead(word)
   }
+  /** A comma or semicolon ends the word before it, unless it goes on with a name: "Lindqvist, Dorothea". Heard from the text: a phone tells no key. */
+  function ended(typed: string): boolean {
+    const [, word, mark] = /^(.*\S)\s*([,;])$/.exec(typed) ?? []
+    if (!word) return false
+    if (state.value !== 'ready' || !open.value || asked.value !== word) {
+      type('')
+      hooks.ahead!(word, mark)
+      return true
+    }
+    if (active.value < 0 || rows.value.some(({ label }) => fold(label).includes(fold(typed)))) return false
+    take(active.value)
+    return true
+  }
   /** The rows for what was typed are there, or will not come. */
   function finish(how: Wanted): void {
     if (how === 'first' && active.value >= 0 && isEnabled(active.value)) return take(active.value)
     if (open.value) return
-    const typed = fold(text.value!.trim())
-    const same = ({ label }: ListOption): boolean => fold(label) === typed
-    const named = complete.value.filter((option) => !option.disabled && same(option))
-    const option = hooks.values().map(find).find(same) ?? (named.length === 1 ? named[0] : undefined)
+    const option = ownOf(text.value!) ?? (state.value === 'ready' ? namedOption(matched.value, text.value!) : undefined)
     if (option) {
       remember(option)
       hooks.take(option, false)
@@ -408,7 +440,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   }
 
   return {
-    id, open, standing: hooks.standing === true, text, waiting, typed, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId, complete,
+    id, open, standing: hooks.standing === true, text, waiting, typed, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId,
     isChosen, isEnabled, optionId, find, arrived, activate, show, close, leave, hold: giveUp, type, take, keydown,
     gone: () => { if (!open.value && !waiting.value) reset() },
     retry: () => look(false),

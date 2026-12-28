@@ -43,6 +43,27 @@ export function useLeftText(input: Readonly<Ref<HTMLInputElement | null>>, list:
 }
 
 /**
+ * What the text of a field is after a key, or after what the list made of it: a comma it has taken as the end
+ * of a word is no letter. Spaces alone are nothing typed, and `required` must not take them for a value.
+ */
+export function typeInto(list: OptionListState, event: Event): void {
+  const field = event.target as HTMLInputElement
+  if (field.value.trim() === '') field.value = ''
+  list.type(field.value)
+  const now = list.text.value ?? ''
+  if (field.value !== now) field.value = now
+}
+
+/** Escape in the foot of an open list: back into the text, and the list is closed. */
+export function fromFooter(list: OptionListState, input: HTMLInputElement | null, event: KeyboardEvent): void {
+  if (!list.open.value || event.defaultPrevented || !(event.target as Element).closest('.ui-option-list__footer')) return
+  event.preventDefault()
+  event.stopPropagation()
+  input?.focus()
+  list.close()
+}
+
+/**
  * Whether a new value came from the page and not from this field: another record is shown now, and what
  * the field still waits for belongs to the one before. Call `mine` with what the field is about to emit.
  * `latest` is what the field has told in this moment and the page has not handed back yet: two answers at
