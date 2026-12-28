@@ -14,7 +14,7 @@ import Input from '../../../../../ui/Input/Input.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
-import PageActions, { type PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
+import type { PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
 import ShareBar from '../../../../../ui/ShareBar/ShareBar.vue'
 import Table, { type TableKey } from '../../../../../ui/Table/Table.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
@@ -33,6 +33,7 @@ import { books, today } from '../state/books'
 import { aging, customerOf, openInvoices, overdue, toRemind } from '../state/derived'
 import { reading } from '../state/start'
 import { useInvoiceDoings } from './invoices/doings'
+import InvoiceActions from './invoices/InvoiceActions.vue'
 import InvoiceDetail from './invoices/InvoiceDetail.vue'
 import InvoiceDialogs from './invoices/InvoiceDialogs.vue'
 import { tabs, useInvoiceList, type Row } from './invoices/list'
@@ -113,10 +114,10 @@ const nextDue = computed(() => {
     </EmptyState>
 
     <template v-else>
-      <section v-if="loading || owed.open > 0" class="owed" :aria-label="t('accounting.invoices.age.label')">
+      <section v-if="loading || owed.open > 0" class="owed" :aria-label="t('accounting.invoices.age.label')"><div>
         <Figure :label="t(`accounting.invoices.tabs.${owed.late > 0 || loading ? 'overdue' : 'open'}`)" :value="(owed.late || owed.open) / 100" :format="euros" :note="owed.late > 0 ? t('accounting.invoices.ofOpen', { amount: money(owed.open) }) : t('accounting.invoices.noneLate')" :loading="loading" />
         <ShareBar v-if="!phone" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
-      </section>
+      </div></section>
 
       <DetailDrawer
         ref="drawer" :model-value="opened ? at.id : null" :ids="rows.map(({ id }) => id)" :item="opened" :to="(id) => invoiceLink(String(id))!"
@@ -164,7 +165,7 @@ const nextDue = computed(() => {
         </template>
         <template #default="{ item }"><InvoiceDetail :invoice="item" /></template>
         <template #actions="{ item }">
-          <PageActions :actions="doingsOf(item).map((doing) => ({ ...doing, primary: doing.primary && !drawer?.beside }))" :count="2" />
+          <InvoiceActions :actions="doingsOf(item).map((doing) => ({ ...doing, primary: doing.primary && !drawer?.beside }))" />
         </template>
       </DetailDrawer>
     </template>
@@ -173,7 +174,8 @@ const nextDue = computed(() => {
 </template>
 
 <style scoped>
-.owed { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4) var(--ui-space-10); align-items: start; }
+.owed { container-type: inline-size; }
+.owed > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4) var(--ui-space-10); align-items: start; }
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ui-space-3) var(--ui-space-4); }
 .search { flex: 0 1 16rem; }
@@ -182,6 +184,6 @@ const nextDue = computed(() => {
 .late { color: var(--ui-danger); }
 .quiet { color: var(--ui-muted); }
 /* Room for the note under the figure: the bar stands still when it says what changed instead. */
-@media (min-width: 48rem) { .owed { grid-template-columns: minmax(10rem, auto) minmax(0, 1fr); } }
+@container (min-width: 48rem) { .owed > div { grid-template-columns: minmax(10rem, auto) minmax(0, 1fr); } }
 @media (max-width: 40rem) { .bar { display: grid; } .search { width: 100%; } }
 </style>

@@ -109,6 +109,46 @@ describe('what the customer decides', () => {
   })
 })
 
+describe('somebody new', () => {
+  const fill = async (values: Record<string, string>): Promise<void> => { for (const [name, value] of Object.entries(values)) await type(question()!.querySelector<HTMLInputElement>(`[name="${name}"]`)!, value) }
+  const nordwind = { street: 'Kai 4', zip: '24103', city: 'Kiel', mail: 'kontor@nordwind.example' }
+
+  test('is written down while the invoice waits, and stands on it', async () => {
+    const { root } = await open('/invoices/new')
+    field(root, 'customer').focus()
+    await type(field(root, 'customer'), 'Reederei Nordwind')
+    await press(document.querySelector<HTMLElement>('[id$="-create"]'))
+    expect(question()!.querySelector<HTMLInputElement>('[name="name"]')!.value).toBe('Reederei Nordwind')
+    await fill(nordwind)
+    await press(button(question()!, 'Add customer'))
+    expect(question()).toBeNull()
+    expect(field(root, 'customer').value).toBe('Reederei Nordwind')
+    expect(words(paper(root).querySelector('[data-mark="customer"]'))).toBe('Reederei NordwindKai 424103 Kiel')
+  })
+
+  test('is refused when the name is in the books, and nothing is chosen when somebody thinks better of it', async () => {
+    const { root } = await open('/invoices/new')
+    field(root, 'customer').focus()
+    await type(field(root, 'customer'), 'Zwieback')
+    await press(document.querySelector<HTMLElement>('[id$="-create"]'))
+    await fill({ ...nordwind, name: 'café zwieback' })
+    await press(button(question()!, 'Add customer'))
+    expect(words(question())).toContain('There is a customer Café Zwieback already.')
+    expect(document.activeElement).toBe(question()!.querySelector('[name="name"]'))
+    expect(Object.keys(books.customers)).toHaveLength(11)
+  })
+
+  test('new terms move the due date of the draft, and no paper that is out', async () => {
+    const { root } = await open('/invoices/draft-1')
+    await press(button(root, 'Edit'))
+    await fill({ street: 'Am Kai 1', days: '10' })
+    await press(button(question()!, 'Save'))
+    expect(facts(root).at(-1)).toBe('18.12.2026')
+    expect(words(paper(root))).toContain('Am Kai 1')
+    expect(books.invoices['RE-2026-0187']?.to?.street).toBe('Am Kranspeicher 3')
+  })
+})
+
 describe('issuing', () => {
   test('what is missing stands at its field, and nothing gets a number', async () => {
     const { root } = await open('/invoices/new')

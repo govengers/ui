@@ -14,7 +14,7 @@ import { useWords } from './words'
 
 const props = withDefaults(defineProps<{ invoice: Invoice; number?: number }>(), { number: 1 })
 const { t } = useI18n()
-const { money, date, quantity } = useWords()
+const { money, date, quantity, country } = useWords()
 const say = (key: string, named: Record<string, string | number> = {}): string => t(`accounting.invoices.paper.${key}`, named)
 
 const { customer, totals, notes, pages } = useInvoicePages(() => props.invoice)
@@ -45,7 +45,7 @@ const facts = computed(() => [
       </header>
       <p class="sender">{{ company.name }}, {{ company.street }}, {{ company.city }}</p>
       <p class="address" data-mark="customer" :data-empty="!customer || undefined">
-        <template v-if="customer">{{ customer.name }}<br>{{ customer.street }}<br>{{ customer.zip }} {{ customer.city }}<template v-if="customer.country"><br>{{ customer.country }}</template></template>
+        <template v-if="customer">{{ customer.name }}<br>{{ customer.street }}<br>{{ customer.zip }} {{ customer.city }}<template v-if="customer.country"><br>{{ country(customer.country) }}</template></template>
         <template v-else>{{ say('noCustomer') }}</template>
       </p>
       <dl class="facts"><div v-for="fact in facts" :key="fact.name"><dt>{{ fact.name }}</dt><dd :key="String(fact.waits)" :data-mark="fact.mark" :data-waits="fact.waits || undefined" :data-fresh="fact.fresh || undefined">{{ fact.value }}</dd></div></dl>
@@ -116,6 +116,6 @@ td:nth-child(n + 3), dd, .carried td { font-family: var(--ui-font-figures); }
 .note { max-inline-size: calc(150 * var(--mm)); padding-block-end: calc(1.8 * var(--mm)); white-space: pre-line; }
 .fold { position: absolute; inset: calc(105 * var(--mm)) auto auto calc(5 * var(--mm)); inline-size: calc(4 * var(--mm)); border-block-start: var(--_line); }
 .fold[data-second] { inset-block-start: calc(210 * var(--mm)); }
-footer { position: absolute; inset: auto calc(20 * var(--mm)) calc(10 * var(--mm)) calc(24 * var(--mm)); display: flex; justify-content: space-between; gap: calc(5 * var(--mm)); padding-block-start: calc(2 * var(--mm)); border-block-start: var(--_line); font-size: calc(7 * var(--pt)); line-height: 1.45; }
+footer { position: absolute; inset: auto calc(20 * var(--mm)) calc(10 * var(--mm)) calc(24 * var(--mm)); display: flex; justify-content: space-between; gap: calc(5 * var(--mm)); padding-block-start: calc(2 * var(--mm)); border-block-start: var(--_line); font-size: calc(6.6 * var(--pt)); line-height: 1.5; white-space: nowrap; }
 .count { position: absolute; inset: auto 0 calc(100% + 1.5 * var(--mm)) auto; font-size: calc(8 * var(--pt)); }
 </style>

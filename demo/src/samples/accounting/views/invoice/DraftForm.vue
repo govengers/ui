@@ -14,9 +14,10 @@ import Textarea from '../../../../../../ui/Textarea/Textarea.vue'
 import { draftProblems, dueFor, type DraftChange } from '../../commands/invoices'
 import { useWords } from '../../parts/words'
 import { addDays, monthOf, sum } from '../../rules/money'
-import type { Invoice } from '../../rules/types'
+import type { Customer, Invoice } from '../../rules/types'
 import { books, isFiled, Refused } from '../../state/books'
 import { customerOf, openInvoicesOf } from '../../state/derived'
+import CustomerDialog from './CustomerDialog.vue'
 import { useLineChoices } from './lines'
 
 const props = defineProps<{ invoice: Invoice; link: MarkLink; loading: boolean }>()
@@ -29,6 +30,16 @@ const { units, taxes, items, defaults } = useLineChoices(() => props.invoice)
 // ---- For whom ----
 const customer = computed(() => customerOf(props.invoice.customer))
 const customers = computed(() => Object.values(books.customers).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(({ id, name, city }) => ({ value: id, label: name, hint: city })))
+const asking = useTemplateRef<InstanceType<typeof CustomerDialog>>('asking')
+/** Somebody new: the invoice waits until the address is written down. */
+async function create(name: string): Promise<{ value: string; label: string }> {
+  const made = await asking.value!.ask({ name })
+  return made ? { value: made.id, label: made.name } : Promise.reject(undefined)
+}
+/** Other terms, another due date. */
+async function edit(known: Customer): Promise<void> {
+  if (await asking.value!.ask(known)) emit('change', { customer: known.id })
+}
 const terms = computed(() => {
   if (!customer.value) return undefined
   const { days, discount, vatId } = customer.value
@@ -109,8 +120,9 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
   <form ref="root" class="draft" v-bind="{ ...form, onSubmit }" :aria-label="t('accounting.invoice.title')">
     <div class="top" @keydown.enter="onEnter">
       <Field class="customer" :label="t('accounting.invoice.field.customer')" :hint="terms" :warning="owes" :error="errors['customer']" required v-bind="link.of('customer')">
+        <template v-if="customer" #aside><button type="button" class="edit" @click="edit(customer)">{{ t('accounting.customer.change') }}</button></template>
         <Skeleton v-if="loading" height="var(--ui-control-h)" />
-        <Combobox v-else name="customer" :model-value="invoice.customer || null" :options="customers" :placeholder="t('accounting.invoice.chooseCustomer')" @update:model-value="emit('change', { customer: String($event ?? '') })" />
+        <Combobox v-else name="customer" :create="create" :model-value="invoice.customer || null" :options="customers" :placeholder="t('accounting.invoice.chooseCustomer')" @update:model-value="emit('change', { customer: String($event ?? '') })" />
       </Field>
       <Field :label="t('accounting.invoice.field.date')" :error="errors['date']" required v-bind="link.of('date')">
         <DateField name="date" region="de" :model-value="invoice.date" :blocked="blocked" @update:model-value="$event && emit('change', { date: $event })" />
@@ -132,19 +144,23 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
       <Textarea name="note" :rows="2" :model-value="invoice.note ?? ''" @update:model-value="emit('change', { note: String($event) })" />
     </Field>
   </form>
+  <CustomerDialog ref="asking" />
 </template>
 
 <style scoped>
 .draft { display: grid; gap: var(--ui-space-6); container-type: inline-size; }
 .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); align-items: start; }
 .lines { display: grid; gap: var(--ui-space-2); }
+.edit { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
+.edit:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .note { max-width: var(--ui-content-max); }
 @container (min-width: 20rem) {
   .top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .customer { grid-column: 1 / -1; }
 }
-@container (min-width: 43rem) {
+@container (min-width: 32rem) { .top { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 52rem) {
   .top { grid-template-columns: minmax(0, 1fr) repeat(3, 9.5rem); }
   .customer { grid-column: auto; }
 }

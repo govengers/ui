@@ -10,6 +10,7 @@ import { accountOf } from '../state/derived'
 import { filing } from '../state/filing'
 import { useActs } from './acts'
 import { useBankActs } from './bank'
+import { useCustomerActs } from './customers'
 import { askedBy, useEntryActs } from './entries'
 import { useInvoiceActs } from './invoices'
 import { useVatActs } from './vat'
@@ -32,12 +33,15 @@ export function offerBankActs(): void {
 
 export function offerInvoiceActs(): void {
   const acts = useInvoiceActs()
+  const { saveCustomer } = useCustomerActs()
   useAgentAction(invoiceActions.sendReminder, ({ invoices }) => acts.sendReminder(String(invoices ?? '').split(',').map((number) => number.trim()).filter(Boolean)))
   useAgentAction(invoiceActions.recordPayment, ({ invoice, amount }) => acts.payCash(String(invoice), amount === undefined ? undefined : Number(amount)))
   useAgentAction(invoiceActions.issueInvoice, ({ draft, mail }) => acts.issueInvoice(String(draft), mail === 'no' ? 'keep' : 'send'))
   useAgentAction(invoiceActions.sendInvoice, ({ invoice }) => acts.sendInvoice(String(invoice)))
   useAgentAction(invoiceActions.duplicateInvoice, ({ invoice }) => acts.duplicateInvoice(String(invoice)))
   useAgentAction(invoiceActions.discardDraft, ({ draft }) => acts.discardDraft(String(draft)))
+  const text = (value: unknown): string => String(value ?? '')
+  useAgentAction(invoiceActions.saveCustomer, async ({ name, street, zip, city, mail, days }) => { await saveCustomer({ name: text(name), street: text(street), zip: text(zip), city: text(city), mail: text(mail), days: Number(days ?? 14) }) })
   useAgentAction(invoiceActions.cancelInvoice, ({ invoice }) => acts.cancelInvoice(String(invoice)))
 }
 

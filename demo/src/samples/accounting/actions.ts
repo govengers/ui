@@ -24,6 +24,7 @@ export const invoiceActions = {
   sendInvoice: { name: 'sendInvoice', description: 'Mails an invoice that was issued without being sent.', params: { invoice }, page: 'invoices.list', mutating: true },
   duplicateInvoice: { name: 'duplicateInvoice', description: 'Begins a draft with the customer and the lines of an invoice, dated today.', params: { invoice }, page: 'invoices.list', mutating: true },
   discardDraft: { name: 'discardDraft', description: 'Throws a draft away. Can be undone.', params: { draft: 'The id of a draft, draft-1' }, page: 'invoices.detail', mutating: true },
+  saveCustomer: { name: 'saveCustomer', description: 'Writes down a new customer: name and address, the mail for invoices, the days to pay.', params: { name: 'Name on the invoice', street: 'Street and number', zip: 'Postcode', city: 'Town', mail: 'Where invoices go', days: 'Days to pay, 14 without it' }, page: 'invoices.detail', mutating: true },
   cancelInvoice: { name: 'cancelInvoice', description: 'Cancels an unpaid invoice with a cancellation of its own number. Cannot be undone: ask first.', params: { invoice }, page: 'invoices.list', mutating: true },
 } satisfies Record<string, AgentAction>
 

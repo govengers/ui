@@ -33,7 +33,7 @@ const history: Entry[] = months.map((month, index) => {
 
 const vatOctober = vatFigures(history, '2026-10')['83'] ?? 0
 
-const invoices: Invoice[] = seed.invoices.map(({ draft, no, ...invoice }) => (draft ? { ...invoice, id: 'draft-1', no: '' } : { ...invoice, id: no, no, sent: invoice.date }))
+const invoices: Invoice[] = seed.invoices.map(({ draft, no, ...invoice }) => (draft ? { ...invoice, id: 'draft-1', no: '' } : { ...invoice, id: no, no, sent: invoice.date, to: seed.customers.find(({ id }) => id === invoice.customer)! }))
 const isEarly = (invoice: Invoice): boolean => invoice.no !== '' && invoice.date < '2026-11-01'
 
 function balancesHandedOver(): Entry {

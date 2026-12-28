@@ -109,7 +109,7 @@ export const opening: Record<string, number> = {
 }
 
 /** `days` to pay, a discount for paying sooner, where invoices are sent. Whoever has a `vatId` is a business in another country of the EU. */
-export interface Customer { id: string; name: string; street: string; zip: string; city: string; country?: string; mail: string; days: number; discount?: { percent: number; days: number }; vatId?: string }
+export interface Customer { id: string; name: string; street: string; zip: string; city: string; /** Two letters, `DK`; without it here. */ country?: string; mail: string; days: number; discount?: { percent: number; days: number }; vatId?: string }
 export const customers: Customer[] = [
   { id: 'kulturhaus', name: 'Kulturhaus Kranspeicher e.V.', street: 'Am Kranspeicher 3', zip: '24103', city: 'Kiel', mail: 'buero@kranspeicher.example', days: 30, discount: { percent: 2, days: 10 } },
   { id: 'queller', name: 'Edition Queller', street: 'Segelmacherhof 7', zip: '24937', city: 'Flensburg', mail: 'herstellung@queller.example', days: 30 },
@@ -118,7 +118,7 @@ export const customers: Customer[] = [
   { id: 'zwieback', name: 'Café Zwieback', street: 'Bootshafenstraße 22', zip: '24103', city: 'Kiel', mail: 'moin@cafe-zwieback.example', days: 14 },
   { id: 'harmsen', name: 'Harmsen Fährdienst KG', street: 'Anleger Süd 2', zip: '24376', city: 'Kappeln', mail: 'buchhaltung@harmsen-faehren.example', days: 14 },
   { id: 'holtenau', name: 'Kammerorchester Holtenau e.V.', street: 'Schleusenstraße 41', zip: '24159', city: 'Kiel', mail: 'kasse@orchester-holtenau.example', days: 14 },
-  { id: 'sundpapir', name: 'Sundpapir ApS', street: 'Havnegade 18', zip: '6400', city: 'Sønderborg', country: 'Denmark', mail: 'faktura@sundpapir.example', days: 30, vatId: 'DK 00 00 00 00' },
+  { id: 'sundpapir', name: 'Sundpapir ApS', street: 'Havnegade 18', zip: '6400', city: 'Sønderborg', country: 'DK', mail: 'faktura@sundpapir.example', days: 30, vatId: 'DK 00 00 00 00' },
   { id: 'altmarkt', name: 'Zahnarztpraxis am Alten Markt', street: 'Alter Markt 9', zip: '24103', city: 'Kiel', mail: 'praxis@altermarkt.example', days: 14 },
   { id: 'grothe', name: 'Tischlerei Grothe', street: 'Mühlenkoppel 5', zip: '24211', city: 'Preetz', mail: 'werkstatt@grothe.example', days: 14 },
   { id: 'molenfeuer', name: 'Förderverein Molenfeuer e.V.', street: 'Strandweg 60', zip: '24235', city: 'Laboe', mail: 'schatzmeister@molenfeuer.example', days: 14 },

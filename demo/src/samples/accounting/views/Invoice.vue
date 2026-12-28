@@ -2,7 +2,7 @@
 // One invoice, and beside it the paper the customer gets. A draft is written here and saves itself; once it
 // is issued the same page shows what became of it. The place on the paper and the field it comes from light up
 // together. On a phone there is one of the two at a time, over the whole screen.
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -55,8 +55,12 @@ const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const pane = ref<PaneName>('main')
 /** One at a time, over the whole screen: a phone. */
 const alone = computed(() => panes.value?.room === 'narrow')
-/** As large as the paper can be seen whole in this window, and the lines keep their columns. */
-const paper = Math.round(Math.max(23, Math.min(window.innerWidth / 16 - 57, (window.innerHeight - 220) / 16 / 1.414 + 2.5, 40)))
+/** In rem: as large as the paper can be seen whole, while the lines keep their columns (46). */
+const paper = ref(23)
+onMounted(() => {
+  const room = (panes.value?.$el.clientWidth ?? 0) / 16
+  if (room > 0) paper.value = Math.floor(Math.max(Math.min(23, Math.max(20, room - 46.5)), Math.min(room - 57, (window.innerHeight - 220) / 16 / 1.414 + 2.5, 40)))
+})
 const link = useMarkLink()
 const form = useTemplateRef<InstanceType<typeof DraftForm>>('form')
 /** A place on the paper was pressed: to the field it comes from, over in the other pane if need be. */
@@ -120,7 +124,7 @@ const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('acco
     </EmptyState>
     <Panes
       v-else ref="panes" v-model="pane" covers="always" remember="strazze.invoice"
-      :main="{ label: t('accounting.invoice.panes.form'), min: 44, of: issued?.id ?? 'draft' }" :side="{ label: t('accounting.invoice.panes.paper'), size: paper, min: 20, max: 52, bare: true, folds: true }"
+      :main="{ label: t('accounting.invoice.panes.form'), min: 46, of: issued?.id ?? 'draft' }" :side="{ label: t('accounting.invoice.panes.paper'), size: paper, min: 20, max: 52, bare: true, folds: true }"
     >
       <template #main>
         <PaneHead v-if="alone" :title="title" :subtitle="status" :level="1">

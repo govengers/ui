@@ -27,6 +27,8 @@ export function useWords() {
   const euros = (amount: number): string => formatNumber(Math.trunc(amount / 100), locale.value).replace('-', '\u2212')
   /** 1,000 pcs, and 4 × 500 pcs where the unit is a pack. */
   const quantity = ({ qty, unit: of }: { qty: number; unit: string }): string => `${formatNumber(qty, locale.value)} ${/^\d/.test(of) ? '\u00D7 ' : ''}${unit(of)}`
+  /** DK: Denmark */
+  const country = (code: string): string => new Intl.DisplayNames(locale.value, { type: 'region' }).of(code) ?? code
   /** 24.11.2026: the way a bank statement in this country writes it, in both languages. */
   const date = (day: string): string => day.slice(0, 10).split('-').reverse().join('.')
   /** 24.11. */
@@ -77,6 +79,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, euros, unit, quantity, date, shortDate, time, month, monthYear, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
+  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>

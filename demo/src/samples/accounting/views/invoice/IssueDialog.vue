@@ -43,6 +43,7 @@ defineExpose({
       facts: [
         { key: 'to', label: say('to'), value: customer.name },
         { key: 'mail', label: say('mail'), value: way === 'keep' ? say('noMail') : customer.mail },
+        ...(way === 'keep' ? [] : [{ key: 'as', label: say('as'), value: say('eInvoice') }]),
         { key: 'total', label: say('total'), value: say('totalDue', { amount: money(invoiceTotals(invoice).gross), date: date(invoice.due) }) },
       ],
     }
