@@ -75,7 +75,8 @@ function dismiss(): void {
             <Icon :name="icon ?? signs[variant]" class="ui-banner__icon" />
             <div class="ui-banner__body">
               <div class="ui-banner__text"><strong v-if="title" class="ui-banner__title">{{ title }}</strong><div v-if="$slots.default"><slot /></div></div>
-              <div v-if="$slots.action" class="ui-banner__action"><slot name="action" /></div>
+              <!-- Off: a Button that turns while it is tried again is nothing to read out. -->
+              <div v-if="$slots.action" class="ui-banner__action" aria-live="off"><slot name="action" /></div>
             </div>
             <Button v-if="dismissible" class="ui-banner__close" variant="ghost" size="sm" :label="t('ui.close')" @click="dismiss">
               <template #icon><Icon name="x" /></template>
@@ -148,7 +149,7 @@ function dismiss(): void {
 
 /* On paper there is no ground, and nothing to press: a line around it, dark words on white. */
 @media print {
-  .ui-banner .ui-banner__box { color-scheme: light; background: none; border: var(--ui-border-width) solid var(--ui-border-strong); }
+  .ui-banner .ui-banner__box, .ui-banner[data-wide] .ui-banner__box { color-scheme: light; background: none; color: var(--ui-on-paper); border: var(--ui-border-width) solid var(--ui-border-strong); }
   .ui-banner__action, .ui-banner__close { display: none; }
 }
 

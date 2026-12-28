@@ -50,16 +50,13 @@ Do not load:
 
 ```vue
 <script setup lang="ts">
-// The last failure, until new rows came: `retry` clears `error` at once, and the rows are no newer than before.
-const failure = shallowRef(orders.error.value)
-watch([orders.error, orders.stale, orders.items], ([error, stale, rows], [, , before]) => {
-  if (error || (!stale && rows !== before)) failure.value = error
-})
+// Not `orders.error`: the press clears it at once, and the rows are no newer than before.
+const { failure, trying } = useFailure(orders)
 </script>
 <template>
   <Banner :open="failure !== undefined && orders.items.value.length > 0" variant="danger" title="The list is not up to date">
     {{ errorText(failure, t) }}
-    <template #action><Button size="sm" :loading="!orders.error.value" @click="orders.retry()">Try again</Button></template>
+    <template #action><Button size="sm" :loading="trying" @click="orders.retry()">Try again</Button></template>
   </Banner>
 </template>
 ```

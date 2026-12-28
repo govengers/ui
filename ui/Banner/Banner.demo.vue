@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Field from '../Field/Field.vue'
+import { useKeptFocus } from '../focus'
 import MoneyInput from '../MoneyInput/MoneyInput.vue'
 import Banner from './Banner.vue'
 
@@ -27,11 +28,15 @@ const euro = (cents: number) => (cents / 100).toLocaleString('en', { style: 'cur
 const due = ref(421860)
 const left = ref(140000)
 const amount = ref<number | null>(due.value)
+/** There is something to pay, and the limit leaves something for it. */
+const open = computed(() => due.value > 0 && left.value > 0)
 /** How often this amount was refused. The second time says something new, or the press would look lost. */
 const refused = ref(1)
 const paid = ref(0)
 const wrong = ref('')
 const paying = ref(false)
+// Once the limit is used up, "Pay" goes, and with it what had the focus.
+useKeptFocus(useTemplateRef<HTMLElement>('form'))
 let bank: ReturnType<typeof setTimeout> | undefined
 // Another amount was not refused.
 watch(amount, () => { refused.value = 0; wrong.value = '' })
@@ -86,14 +91,15 @@ const variants = [
   </section>
   <section>
     <h2>A payment that was refused, and what is possible</h2>
-    <form class="form" novalidate @submit.prevent="pay">
-      <Field v-if="due" label="To Halvorsen Timber" :error="wrong"><MoneyInput v-model="amount" name="amount" align="start" :readonly="paying" /></Field>
-      <Banner :open="refused > 0" variant="danger" :title="refused === 1 ? 'The limit for today is reached' : 'This is still more than today allows'">
-        {{ left ? `${euro(left)} are left until midnight. Pay a part now, or the whole amount tomorrow.` : 'Nothing is left until midnight. Pay the rest tomorrow.' }}
-        <template v-if="left" #action><Button size="sm" @click="amount = left">Use {{ euro(left) }}</Button></template>
+    <form ref="form" class="form" novalidate @submit.prevent="pay">
+      <Field v-if="open" label="To Halvorsen Timber" :error="wrong"><MoneyInput v-model="amount" name="amount" align="start" :readonly="paying" /></Field>
+      <Banner :open="refused > 0" variant="danger" :title="refused === 1 ? 'This is more than you can pay today' : 'This is still more than you can pay today'">
+        <!-- Refused once more with the same words: they are new for whoever hears them. -->
+        <span :key="refused">{{ euro(left) }} are left of the limit until midnight. Pay a part now, or the whole amount tomorrow.</span>
+        <template #action><Button size="sm" :disabled="paying" @click="amount = left">Use {{ euro(left) }}</Button></template>
       </Banner>
-      <Banner :open="paid > 0" variant="success">{{ euro(paid) }} is on its way to Halvorsen Timber. {{ due ? `${euro(due)} is still open.` : 'Nothing is open any more.' }}</Banner>
-      <Button v-if="due" type="submit" variant="primary" data-action="payInvoice" :loading="paying">Pay</Button>
+      <Banner :open="paid > 0" variant="success">{{ euro(paid) }} is on its way to Halvorsen Timber. {{ due === 0 ? 'Nothing is open any more.' : open ? `${euro(due)} is still open.` : `${euro(due)} is still open, and can be paid from tomorrow.` }}</Banner>
+      <Button v-if="open" type="submit" variant="primary" data-action="payInvoice" :loading="paying">Pay</Button>
     </form>
   </section>
   <section>
