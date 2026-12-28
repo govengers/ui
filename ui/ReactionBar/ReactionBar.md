@@ -26,7 +26,7 @@ they take the ink of every look and say what they mean at work, which an emoji d
 ## Use something else when
 
 - One of a few has to be chosen, and only one: [RadioGroup](../RadioGroup/RadioGroup.md).
-- Somebody has to approve something: [AgentDock](../blocks/AgentDock/AgentDock.md) shows how an approval looks there.
+- Somebody has to approve something: [DecisionCard](../blocks/DecisionCard/DecisionCard.md).
 - The message itself: [MessageList](../blocks/MessageList/MessageList.md), whose `extras` slot takes this bar.
 
 ## Load
