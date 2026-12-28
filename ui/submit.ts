@@ -116,8 +116,10 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     await nextTick()
     const [first, ...rest] = controls.filter((control) => control.name in errors)
     // Of radios the one that is on: that is the answer that was refused.
-    const on = rest.find((control) => control.name === first?.name && control.type === 'radio' && (control as HTMLInputElement).checked);
-    (on ?? first)?.focus()
+    const target = rest.find((control) => control.name === first?.name && control.type === 'radio' && (control as HTMLInputElement).checked) ?? first
+    // Folded away it could not take it, and nobody would see why nothing happened.
+    for (let fold = target?.closest<HTMLDetailsElement>('details:not([open])'); fold; fold = fold.closest<HTMLDetailsElement>('details:not([open])')) fold.open = true
+    target?.focus()
     return first !== undefined
   }
 

@@ -5,6 +5,7 @@ import { h, nextTick, ref } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
 import Field from '../Field/Field.vue'
 import Input from '../Input/Input.vue'
+import { useSubmit } from '../submit'
 import Disclosure from './Disclosure.vue'
 
 function show(props: Record<string, unknown> = {}, content: () => unknown = () => h('input', { name: 'reference' })) {
@@ -85,4 +86,47 @@ test('the focus in one that closes goes to its row', async () => {
   root.querySelector('input')!.focus()
   await press(row)
   expect(document.activeElement).toBe(row)
+})
+
+/** The way out takes as long as the test wants. */
+function slow(root: HTMLElement): () => void {
+  let end = (): void => undefined
+  root.querySelector<HTMLElement>('.ui-disclosure__fold')!.getAnimations = () => [{ finished: new Promise<void>((resolve) => (end = resolve)) } as unknown as Animation]
+  return () => end()
+}
+
+test('what is closing cannot be reached any more, and a field refused just then keeps it open', async () => {
+  const problem = ref<string>()
+  const { root, box, row } = show({}, () => h(Field, { label: 'Reference', error: problem.value }, () => h(Input, { name: 'reference', modelValue: 'PO-8812' })))
+  await press(row)
+  const fold = root.querySelector<HTMLElement>('.ui-disclosure__fold')!
+  expect(fold.hasAttribute('inert')).toBe(false)
+  const end = slow(root)
+  await press(row)
+  expect(fold.hasAttribute('inert')).toBe(true)
+  problem.value = 'On another shipment already.'
+  await settle()
+  end(); await settle()
+  expect([box.open, box.hasAttribute('data-open'), fold.hasAttribute('inert')]).toEqual([true, true, false])
+})
+
+test('the same refusal a second time opens it again and has the focus', async () => {
+  const { root } = mount({ setup() {
+    const { form, errors } = useSubmit(async () => undefined)
+    return () => h('form', form, [h(Disclosure, { label: 'More' }, { default: () => h(Field, { label: 'Reference', error: errors['reference'] }, () => h(Input, { name: 'reference', required: true })) })])
+  } })
+  const [box, row, form] = [root.querySelector('details')!, root.querySelector('summary')!, root.querySelector('form')!]
+  for (const _ of [1, 2]) {
+    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); await settle()
+    expect(box.open).toBe(true)
+    expect(document.activeElement).toBe(root.querySelector('input'))
+    await press(row)
+    expect(box.open).toBe(false)
+  }
+})
+
+test('two of a group that start open: the first one stays', async () => {
+  const { root } = mount(() => [1, 2].map((key) => h(Disclosure, { key, group: 'start', open: true, label: `Question ${key}` })))
+  await settle()
+  expect([...root.querySelectorAll('details')].map((box) => box.open)).toEqual([true, false])
 })

@@ -51,7 +51,7 @@ Do not load:
 | `hint` | `string` | none | muted, at the end of the row: what is set inside, how many, since when. It stays while it is open |
 | `level` | `2 \| 3 \| 4` | none | the label is a heading of this level: for parts of a page, not in a form |
 | `quiet` | `boolean` | `false` | a small line as wide as its words, for forms and texts. The content then starts at the edge |
-| `group` | `string` | none | of those with the same name one is open at a time |
+| `group` | `string` | none | of those with the same name on the page one is open at a time. Two that start open: the first stays |
 
 ## Slots
 
@@ -65,7 +65,7 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:open` | `boolean` | on the press, before anything moved; also when the browser opened it (search in the page, link to an anchor) |
+| `update:open` | `boolean` | on the press, before anything moved; also when the browser opened it (search in the page, link to an anchor). Not when the page itself sets `open` |
 
 ## Recipes
 
@@ -75,13 +75,17 @@ Several under each other are divided by rules on their own. "Open all" is the pa
 <Disclosure v-for="part in parts" :key="part.key" :open="open.has(part.key)" :label="part.label" :hint="part.hint" :level="3" @update:open="turn(part.key, $event)">
 ```
 
-Fetch when it opens: load on `@update:open`, show a [Skeleton](../Skeleton/Skeleton.md) with `loading` inside. Build
-something expensive only when it is seen: `<template #default="{ shown }"><Chart v-if="shown" ... /></template>`.
+Fetch only when it is wanted: a part of your own that reads when it is made, with its [Skeleton](../Skeleton/Skeleton.md)
+and its failure. It is made however the row was opened: by a press, by the page, from the start, by a search in the page.
+
+```vue
+<Disclosure label="Older agreements" hint="12"><template #default="{ shown }"><OlderAgreements v-if="shown" :customer="customer.id" /></template></Disclosure>
+```
 
 ## Keys
 
 <kbd>Tab</kbd> comes to every row, <kbd>Enter</kbd> and <kbd>Space</kbd> open and close. What is closed is not in the
-order of the keyboard. When a page closes one that holds the focus, the row gets it.
+order of the keyboard, from the press on. When a page closes one that holds the focus, the row gets it.
 
 ## Motion
 

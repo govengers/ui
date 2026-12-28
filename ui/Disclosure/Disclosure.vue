@@ -1,6 +1,6 @@
 <script lang="ts">
-/** What closes the others of a group. */
-const groups = new Map<string, Set<() => void>>()
+/** The open ones of a group are asked to close when another opens. */
+const groups = new Map<string, Set<{ readonly open: boolean; shut: () => void }>>()
 </script>
 
 <script setup lang="ts">
@@ -42,7 +42,7 @@ const moving = ref(false)
 let turns = 0
 
 watch(open, async (now) => {
-  if (now) for (const close of groups.get(props.group ?? '') ?? []) if (close !== shut) close()
+  if (now) for (const other of groups.get(props.group ?? '') ?? []) if (other !== self) other.shut()
   if (now === (shown.value && !folded.value)) return
   const mine = ++turns
   if (now && !moving.value) {
@@ -79,12 +79,19 @@ function stay(): void {
   requestAnimationFrame(hold)
 }
 
+/** Open at once, also out of the way it is just closing: a field in it takes the focus in the same moment. */
+function reveal(): void {
+  turns += 1
+  moving.value = folded.value = false
+  fold.value!.removeAttribute('inert')
+  box.value!.open = shown.value = open.value = true
+}
+
 // A field in it is refused while it is closed, by a check or by the server: what is wrong has to be seen.
-// Opened on the element and not by the way, so that the field can take the focus in the same moment.
 let watcher: MutationObserver | undefined
 onMounted(() => {
   watcher = new MutationObserver((changes) => {
-    if (!open.value && changes.some(({ target }) => (target as Element).ariaInvalid === 'true')) box.value!.open = true
+    if (!open.value && changes.some(({ target }) => (target as Element).getAttribute('aria-invalid') === 'true')) reveal()
   })
   watcher.observe(fold.value!, { subtree: true, attributeFilter: ['aria-invalid'] })
 })
@@ -97,14 +104,14 @@ function follow(event: Event): void {
   shown.value = open.value = native
 }
 
-function shut(): void {
-  open.value = false
-}
+const self = { get open() { return open.value }, shut() { open.value = false } }
 watch(() => props.group, (name, _, leave) => {
   if (!name) return
   const group = groups.get(name) ?? new Set()
-  groups.set(name, group.add(shut))
-  leave(() => group.delete(shut) && group.size === 0 && groups.delete(name))
+  // Two that start open: the first one stays.
+  if (open.value && [...group].some((other) => other.open)) open.value = shown.value = false
+  groups.set(name, group.add(self))
+  leave(() => group.delete(self) && group.size === 0 && groups.delete(name))
 }, { immediate: true })
 </script>
 
@@ -116,7 +123,8 @@ watch(() => props.group, (name, _, leave) => {
       <component :is="level ? `h${level}` : 'span'" class="ui-disclosure__label"><slot name="label">{{ label }}</slot></component>
       <span v-if="hint || slots.hint" class="ui-disclosure__hint"><slot name="hint">{{ hint }}</slot></span>
     </summary>
-    <div ref="fold" class="ui-disclosure__fold" :data-folded="folded || undefined" :data-moving="moving || undefined" @invalid.capture="open = true">
+    <!-- On its way out nothing in it can be reached any more. At rest it is not inert: a search in the page finds it. -->
+    <div ref="fold" class="ui-disclosure__fold" :data-folded="folded || undefined" :data-moving="moving || undefined" :inert="(moving && !open) || undefined" @invalid.capture="open || reveal()">
       <div class="ui-disclosure__clip"><div class="ui-disclosure__content"><slot :shown="shown" /></div></div>
     </div>
   </details>
