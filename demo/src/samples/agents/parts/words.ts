@@ -43,8 +43,11 @@ export function useWords() {
   /** How long a step took, as the pieces write it, with tenths where they count: "8.4s", "42s", "4m 12s", "33m". */
   const took = (seconds: number): string => (seconds < 10 ? `${formatNumber(seconds, locale.value, { maximumFractionDigits: 1 })}s` : formatSpan(seconds).replace(/ 00[ms]$/, ''))
 
+  /** How long a run took or takes so far, in full minutes and at least one: "24m", "3h 44m". */
+  const lasted = (milliseconds: number): string => took(Math.max(1, Math.round(milliseconds / minute)) * 60)
+
   return {
-    now, took, time, date, when, due, span,
+    now, took, lasted, time, date, when, due, span,
     /** Less than an hour is left, or it is over. */
     isUrgent: (at: Moment): boolean => at - now.value.getTime() < hour,
     longDate: (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),

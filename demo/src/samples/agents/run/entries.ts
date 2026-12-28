@@ -1,6 +1,6 @@
 // What stands in the activity of a run: its steps, and what people did about it, in one order.
 import type { ActivityEntry } from '../../../../../ui/blocks/Activity/activity'
-import { toldIt } from '../commands/run'
+import { startedIt, toldIt } from '../commands/run'
 import type { OutputLine } from '../data/outputs'
 import type { Run, State, Step } from '../model'
 import { isWorking, nameOf } from '../rules/runs'
@@ -39,6 +39,7 @@ export function entriesOf(state: State, run: Run, texts: Texts): RunEntry[] {
     }
   })
   // A message is a step once it is read; until then it stands in the box, with a way to take it back.
-  const people = state.entries.filter((entry) => entry.run === run.id && !entry.text.startsWith(toldIt)).map((entry): RunEntry => ({ id: entry.id, at: new Date(entry.at).toISOString(), by: nameOf(state, entry.by), what: goingOn(entry.text) }))
-  return [...steps, ...people]
+  const people = state.entries.filter((entry) => entry.run === run.id && !entry.text.startsWith(toldIt)).map((entry): RunEntry => ({ id: entry.id, at: new Date(entry.at).toISOString(), by: nameOf(state, entry.by), what: entry.text.startsWith(startedIt(run.id)) ? 'started it' : goingOn(entry.text) }))
+  // Whoever starts a run does so before its first step, in the same second.
+  return [...people.filter(({ at }) => Date.parse(at) <= run.startedAt), ...steps, ...people.filter(({ at }) => Date.parse(at) > run.startedAt)]
 }

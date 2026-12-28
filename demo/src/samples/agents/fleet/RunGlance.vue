@@ -40,7 +40,7 @@ const facts = computed(() => {
   return [
     { key: 'agent', label: t('agents.fleet.agent'), value: agent.value.name },
     { key: 'started', label: t('agents.fleet.run.started'), value: words.when(startedAt) },
-    { key: 'took', label: t(works ? 'agents.desk.run.runs' : 'agents.desk.run.took'), value: words.span(Math.max(60_000, (works ? words.now.value.getTime() : since) - startedAt)) },
+    { key: 'took', label: t(works ? 'agents.desk.run.runs' : 'agents.desk.run.took'), value: words.lasted((works ? words.now.value.getTime() : since) - startedAt) },
     { key: 'cost', label: t('agents.fleet.run.cost'), value: words.euro(cost) },
     ...(results > 0 ? [{ key: 'result', label: t('agents.fleet.run.result'), value: `${words.number(results)} ${agent.value.makes[results === 1 ? 0 : 1]}` }] : []),
     ...(plan.length > 0 ? [{ key: 'plan', label: t('agents.fleet.run.plan'), value: t('agents.desk.of', { done: plan.filter((step) => step.state === 'done').length, of: plan.filter((step) => step.state !== 'dropped').length }) }] : []),

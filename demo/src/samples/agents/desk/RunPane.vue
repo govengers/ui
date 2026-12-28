@@ -22,7 +22,7 @@ const props = defineProps<{ row: DeskRow; heading: 'h1' | 'h2' }>()
 const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
-const { euro, span, time, when, now, name, number } = useWords()
+const { euro, lasted, time, when, now, name, number } = useWords()
 
 const run = computed(() => props.row.run)
 const works = computed(() => isWorking(run.value))
@@ -36,7 +36,7 @@ const error = ref<Refused | null>(null)
 const asking = ref(false)
 const facts = computed(() => [
   { label: t('agents.desk.run.started'), value: `${when(run.value.startedAt)} ${run.value.by ? t('agents.desk.run.by', { name: name(run.value.by) }) : t(run.value.from === 'event' ? 'agents.desk.run.byEvent' : 'agents.desk.run.bySchedule')}` },
-  { label: t(works.value ? 'agents.desk.run.runs' : 'agents.desk.run.took'), value: span(Math.max(60_000, (works.value ? now.value.getTime() : run.value.since) - run.value.startedAt)) },
+  { label: t(works.value ? 'agents.desk.run.runs' : 'agents.desk.run.took'), value: lasted((works.value ? now.value.getTime() : run.value.since) - run.value.startedAt) },
   { label: t('agents.desk.run.cost'), value: euro(run.value.cost) },
   ...(run.value.results > 0 ? [{ label: t('agents.desk.run.results'), value: `${number(run.value.results)} ${props.row.agent.makes[run.value.results === 1 ? 0 : 1]}` }] : []),
 ])

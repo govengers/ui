@@ -12,6 +12,8 @@ import { amountOf, deskOf } from './rules/desk'
 import { get } from './rules/tables'
 import { compare, setupOf, suggestionFor, verdictOf } from './rules/tests'
 import { nov, opening, second } from './rules/time'
+import { titleOf } from './rules/words'
+import { entriesOf } from './run/entries'
 
 const start = startState(opening)
 function run<Name extends CommandName>(state: State, name: Name, input: InputOf<Name>, at: Moment = opening): { state: State; undo: (state: State) => State | undefined; said?: string | undefined } {
@@ -140,6 +142,16 @@ describe('steering a run', () => {
     expect(deskOf(state, opening).working.at(-1)!.id).toBe('R-2424')
     expect(get(wait(state, 120), 'runs', 'R-2424')).toMatchObject({ state: 'done', results: 1 })
     expect(refused(start, 'startTask', { agent: 'reviews', text: 'Sum up' })).toMatchObject({ key: 'agents.refused.paused' })
+  })
+  test('a long task is named by its first words, and stands in full under the first step', () => {
+    const text = 'Rebook every guest with a wheelchair or a companion ticket from the cancelled 15:10 to Tarnholm onto the 17:40\nTell the crew in Veddo.'
+    const { state } = run(start, 'startTask', { agent: 'site', text })
+    expect(get(state, 'runs', 'R-2424').title).toBe('Rebook every guest with a wheelchair or a companion ticket from the cancelled 15:10 to…')
+    expect(state.steps.find((step) => step.run === 'R-2424')).toMatchObject({ doing: 'Reading the task', done: 'Read the task', back: text })
+    const texts = { told: '', line: () => '', of: () => '', took: String, lastSeen: undefined }
+    expect(entriesOf(state, get(state, 'runs', 'R-2424'), texts).map((entry) => entry.what)).toEqual(['started it', 'Reading the task'])
+    expect(titleOf('Sum up', 90)).toBe('Sum up')
+    expect(titleOf('x'.repeat(100), 90)).toBe(`${'x'.repeat(90)}…`)
   })
 })
 

@@ -5,6 +5,7 @@ import { delay } from '../play/advance'
 import { endStep, isWorking, lastStep, nextStep, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
+import { titleOf } from '../rules/words'
 import { done, log, refuse, type Command } from './command'
 
 const running = (state: State, id: Id): Run | undefined => {
@@ -63,17 +64,19 @@ export const retryFrom: Command<{ run: Id; step: Id }> = (state, { run: id, step
   const from = get(state, 'steps', step)
   const next = nextId(state, 'runs', 'R-')
   const plan = (run.plan.length > 0 ? run.plan : [{ text: from.doing }, { text: 'Check the result' }]).map(({ text }, index): PlanStep => ({ id: `${next}/${index + 1}`, text, state: index === 0 ? 'doing' : 'open' }))
-  const begun = begin(state, { ...run, id: next, title: run.title, continues: id, files: [], plan }, at, `Starts again from: ${from.doing}`)
+  const begun = begin(state, { ...run, id: next, title: run.title, continues: id, files: [], plan }, at, { doing: `Starts again from: ${from.doing}` })
   return done(log(begun, at, `Tried again from "${from.doing}" as ${next}`, { run: id }), 'retried', { run: next })
 }
 
-function begin(state: State, run: Run, at: Moment, doing: string): State {
+function begin(state: State, run: Run, at: Moment, step: { doing: string; done?: string; back?: string }): State {
   const { live } = get(state, 'agents', run.agent)
-  const fresh: Run = { ...run, version: live, state: 'working', line: doing, progress: null, startedAt: at, since: at, before: [], cost: 0, results: 0, told: null }
-  const started = nextStep(add(state, 'runs', fresh), run.id, { at, seconds: null, cents: 1, doing })
+  const fresh: Run = { ...run, version: live, state: 'working', line: step.doing, progress: null, startedAt: at, since: at, before: [], cost: 0, results: 0, told: null }
+  const started = nextStep(add(state, 'runs', fresh), run.id, { at, seconds: null, cents: 1, ...step })
   return cue(started, at + 8 * second, 'work', run.id, { line: 'Done, the result is with you' })
 }
 
+/** How the line about its beginning starts; under the name of the run it is said without the name. */
+export const startedIt = (run: Id): string => `Started ${run}: `
 /** New task: what to do, which agent, now or at a moment. */
 export const startTask: Command<{ agent: Id; text: string }> = (state, { agent: id, text }, at) => {
   if (text.trim() === '') return refuse('task', undefined, 'task')
@@ -83,10 +86,11 @@ export const startTask: Command<{ agent: Id; text: string }> = (state, { agent: 
   if (agent.paused !== null) return refuse('paused', { name: agent.name }, 'agent')
   if (state.fleet[0]!.paused !== null) return refuse('fleetPaused')
   const run = nextId(state, 'runs', 'R-')
-  const title = text.trim().split('\n')[0]!.slice(0, 90)
+  const task = text.trim()
+  const title = titleOf(task, 90)
   const plan = ['Read the task', 'Find what belongs to it', 'Do it', 'Check the result'].map((step, index): PlanStep => ({ id: `${run}/${index + 1}`, text: step, state: index === 0 ? 'doing' : 'open' }))
-  const started = begin(state, { id: run, agent: id, version: agent.live, title, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan, files: [], told: null, continues: null }, at, 'Reading the task')
-  return done(log(started, at, `Started ${run}: ${title}`, { run, agent: id }), 'started', { name: agent.name, run })
+  const started = begin(state, { id: run, agent: id, version: agent.live, title, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan, files: [], told: null, continues: null }, at, { doing: 'Reading the task', done: 'Read the task', ...(title === task ? {} : { back: task }) })
+  return done(log(started, at, `${startedIt(run)}${title}`, { run, agent: id }), 'started', { name: agent.name, run })
 }
 
 export type PlanEdit = { run: Id } & ({ add: string } | { drop: Id } | { take: Id } | { move: Id; by: -1 | 1 })
