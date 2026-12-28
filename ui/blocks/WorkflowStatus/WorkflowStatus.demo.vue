@@ -84,7 +84,7 @@ const rows = [
   <section>
     <h2>Order {{ order.data.value?.number }}</h2>
     <WorkflowStatus v-if="order.data.value" :label="`Status of ${order.data.value.number}`" :states="states" :current="order.data.value.status" :transitions="transitions" :history="history" />
-    <Button v-if="order.data.value?.status !== 'draft'" class="again" size="sm" variant="ghost" @click="reset">Start again</Button>
+    <Button v-if="order.data.value?.status !== 'draft'" class="again" size="sm" @click="reset">Start again</Button>
   </section>
 
   <section>
