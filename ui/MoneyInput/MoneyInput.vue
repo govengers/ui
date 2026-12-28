@@ -107,7 +107,7 @@ defineExpose({ focus: () => control.value?.focus() })
     @blur="on.blur"
     @mousedown="on.mousedown"
     @paste="on.paste"
-    @keydown.enter="finish"
+    @keydown.enter="!$event.isComposing && finish()"
   >
     <template v-if="rests" #prefix>
       <button type="button" class="ui-money-input__rest" :aria-label="restLong" @click="takeRest">

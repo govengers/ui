@@ -195,6 +195,26 @@ test('another record replaces what was typed', async () => {
   expect([input.value, said()]).toEqual(['9.90', ''])
 })
 
+test('a value that comes from outside while the focus is in the field is nobody\'s change', async () => {
+  const { value, input, done } = show({ modelValue: 10000 })
+  input.focus()
+  await settle(1)
+  value.value = 20000
+  await settle(1)
+  input.blur()
+  await settle(1)
+  expect([input.value, done]).toEqual(['200.00', []])
+})
+
+test('Enter that ends a composition takes nothing yet', async () => {
+  const { type, input, done } = show()
+  await type('１２', false)
+  key(input, 'Enter', { isComposing: true })
+  expect(done).toEqual([])
+  key(input, 'Enter')
+  expect(done).toEqual([1200])
+})
+
 test('the decimals of the currency, or finer ones', async () => {
   const yen = show({ currency: 'JPY' })
   await yen.type('128000')

@@ -13,7 +13,9 @@ export function currencyDigits(currency: string): number {
 
 /** 123450 with 2 digits as "1,234.50"; `plain` without the marks between thousands, as one types it; `least` decimals where zeros at the end say nothing. */
 export function formatAmount(units: number, locale: string, digits = 2, plain = false, least = digits): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, useGrouping: !plain, numberingSystem: 'latn' }).format(units / 10 ** digits)
+  // Given as a text it is exact: divided, 90,071,992,547,409.91 is a cent less.
+  const value = Number.isSafeInteger(units) ? `${units}e-${digits}` as `${number}` : units / 10 ** digits
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, useGrouping: !plain, numberingSystem: 'latn' }).format(value)
 }
 
 /** An exact fraction; `percent` as long as it is a bare "2%". */
@@ -90,19 +92,30 @@ function readSum(text: string, decimal: string): Ratio | undefined {
 /** Stands where a text says itself which mark is the decimal one, whatever the language of the page. */
 const point = '\ue000'
 
-function tidy(text: string): string {
+/** The names of money in a text: a sign, or three capitals that are no part of a word. */
+const names = /\p{Sc}|(?<!\p{L})[A-Z]{3}(?!\p{L})/gu
+
+/** Without what a copied cell hides, and with the figures and signs that every keyboard has. */
+function plain(text: string): string {
   return text
     .replace(/\p{Cf}/gu, '')
-    // 12€50, as prices are written in French: the sign stands where the mark would. Between other digits it stays, and is refused.
-    .replace(/(?<=\d)\p{Sc}(?=\d{2}(?!\d))/gu, point)
     // What a Japanese and an Arabic keyboard write: full-width signs, other figures, marks of their own.
     .replace(/[\uff01-\uff5e]/g, (sign) => String.fromCharCode(sign.charCodeAt(0) - 0xfee0))
     .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf)).replace(/\u066b/g, point).replace(/\u066c/g, '’')
     .replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[×x]/g, '*').replace(/÷/g, '/')
+}
+
+/** A plain text without its money and its spaces. */
+function tidy(text: string): string {
+  return text
+    // 12€50, as prices are written in French: the sign stands where the mark would, and is the only one of its number. Any other between digits stays, and is refused.
+    .replace(/[^-+*/()]+/g, (number) => (number.match(names)?.length === 1 ? number.replace(/(?<=\d)\p{Sc}(?=\d{2}(?!\d))/gu, point) : number))
     .replace(/(?<!\d\s*)\p{Sc}|\p{Sc}(?!\s*\d)|^\s*[A-Z]{3}(?=[\s\d(-])|[A-Z]{3}\s*$/gu, '')
     .trim()
     // A space between two digits may part thousands, any other means nothing.
     .replace(/(\d)\s(?=\d)/g, '$1_').replace(/\s/g, '').replace(/_/g, ' ')
+    // A price without cents: 120,- and 120.--, in a sum as well. The dash stands for the zeros, it is no minus.
+    .replace(/([.,\ue000])-{1,2}(?=$|[-+*/)])/g, '$100')
 }
 
 /**
@@ -111,14 +124,13 @@ function tidy(text: string): string {
  * undefined: it is no number (a currency alone is none), and nobody should guess one.
  */
 export function parseAmount(text: string, locale: string, digits = 2, up = false): number | null | undefined {
-  if (cells.test(text)) return undefined
-  let raw = tidy(text)
-  if (raw === '') return text.replace(/\p{Cf}/gu, '').trim() === '' ? null : undefined
+  const bare = plain(text)
+  if (cells.test(bare)) return undefined
+  let raw = tidy(bare)
+  if (raw === '') return bare.trim() === '' ? null : undefined
   if (/^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}-\d{1,2}-(19|20)\d{2}$/.test(raw)) return undefined // A date from another cell, not a sum.
   const decimal = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).formatToParts(0.5).find((part) => part.type === 'decimal')?.value ?? '.'
   raw = raw.replaceAll(point, decimal)
-  // A price without cents: 120,- and 120.--. The dash stands for the zeros, it is no minus.
-  raw = raw.replace(/([.,])-{1,2}$/, '$100')
   // The two ways of bookkeeping to write a negative number: (120.00) and 120.00-.
   const negative = /^\(([\d.,'’ ]+)\)$|^([\d.,'’ ]+)-$/.exec(raw)
   if (negative) raw = `-${negative[1] ?? negative[2]}`
@@ -138,7 +150,7 @@ const cells = /\S\s*[\t\r\n]\s*\S|\d\s{2,}\d/
 /** The currencies a text names, by sign or code; for a quantity every one is a stranger, and so is "15 MIN". */
 export function currenciesIn(text: string): string[] {
   // Full-width letters and signs, and what a copied cell hides between them, are read like plain ones.
-  return [...text.normalize('NFKC').replace(/\p{Cf}/gu, '').matchAll(/\p{Sc}|(?<!\p{L})[A-Z]{3}(?!\p{L})/gu)].map(([name]) => name)
+  return text.normalize('NFKC').replace(/\p{Cf}/gu, '').match(names) ?? []
 }
 
 /** Whether a text names another currency: "USD 120" or "$120" where euros are counted. Such an amount is not this many euros. */
@@ -149,7 +161,7 @@ export function isForeign(text: string, currency: string): boolean {
 
 /** Whether a text is worked out, not only read: "45+44,25". */
 export function isSum(text: string): boolean {
-  return /[\d%)][+*/-]+[\d(.,]/.test(tidy(text))
+  return /[\d%)][+*/-]+[\d(.,]/.test(tidy(plain(text)))
 }
 
 export interface TypedAmount {
@@ -217,6 +229,8 @@ export function useTypedAmount(options: {
     if (options.refuse?.(bare) || (own && (bare.trim() === '' || (unit === '%' && isSum(bare))))) return undefined
     return parseAmount(bare, locale(), places, up)
   }
+  /** Something was typed or put here since the last time it was told as done. */
+  let edited = false
   const typed = ref<string | null>(null)
   const inside = ref(false)
   const text = computed(() => typed.value ?? (units.value === null ? '' : formatAmount(units.value, locale(), digits(), inside.value, options.least?.())))
@@ -238,7 +252,10 @@ export function useTypedAmount(options: {
   // From outside: another record, "take the rest". What was typed is over, unless this is our own answer to it.
   watch(options.units, (now) => {
     units.value = now
-    if (!inside.value && now !== given) told = given = now
+    if (now !== given && !(inside.value && edited)) {
+      told = given = now
+      edited = false
+    }
     if (typed.value !== null && now !== meant.value && !(now === null && read.value === undefined)) typed.value = null
   }, { flush: 'sync' })
 
@@ -269,6 +286,7 @@ export function useTypedAmount(options: {
     const control = options.element()
     // Refused, or no number: nobody saves that. What was told before holds until something right stands there.
     if (read.value === undefined || control?.validity.customError || (units.value === null && control?.required)) return
+    edited = false
     if (units.value === told) return
     told = units.value
     options.done(told)
@@ -295,6 +313,7 @@ export function useTypedAmount(options: {
     result: computed(() => (typed.value !== null && typeof read.value === 'number' && (changed.value || unclear.value || isSum(typed.value)) ? read.value : undefined)),
     type(next) {
       quiet()
+      edited = true
       typed.value = next
       // 25 stands there and 36 are counted: said as soon as the typing pauses, every figure would be another one.
       if (options.up?.()) pause = setTimeout(say, 500)
@@ -302,6 +321,7 @@ export function useTypedAmount(options: {
     },
     put(next) {
       quiet()
+      edited = true
       typed.value = null
       if (next !== units.value) take(next)
       if (inside.value) select()
@@ -328,7 +348,7 @@ export function useTypedAmount(options: {
       paste: (event) => {
         const copied = event.clipboardData?.getData('text/plain') ?? ''
         // A page that takes tables has it already.
-        if (event.defaultPrevented || !cells.test(copied)) return
+        if (event.defaultPrevented || !cells.test(plain(copied))) return
         event.preventDefault()
         const input = event.target as HTMLInputElement
         const gap = copied.trim().replace(/[\t\r\n]+/g, '\t')

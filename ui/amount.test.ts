@@ -23,14 +23,19 @@ describe('one number', () => {
   test('a price without cents is no negative one', () => {
     expect(['120,-', '1.200,--', '50,- €', '50,\u2013', '-50,-', '3*12,-'].map(read('de'))).toEqual([12000, 120000, 5000, 5000, -5000, 3600])
     expect(['120.-', "1'200.-", '1.234,-'].map(read('de-CH'))).toEqual([12000, 120000, 123400])
+    // Nor is it one in the middle of a sum.
+    expect(['120,-+20,-', '120,-- + 20,--', '120,--20,-', '2*(120,-+20,-)'].map(read('de'))).toEqual([14000, 14000, 10000, 28000])
+    expect(isSum('120,-+20,-')).toBe(true)
   })
   test('with its sign where the mark stands, and never with one that is just dropped', () => {
     expect(['12€50', '1.234€50', '3€50+4€50'].map(read('de'))).toEqual([1250, 123450, 800])
-    expect(['1€234', '12 €50', '45€ 44€'].map(read('de'))).toEqual([undefined, undefined, undefined])
+    expect(['1€234', '12 €50', '45€ 44€', '€45€44', '45€44€', 'EUR 45€44'].map(read('de'))).toEqual(Array(6).fill(undefined))
   })
   test('one cell, not two, whatever signs stand between them', () => {
     expect(['€1  €125.00', '€1 €125.00', '1 €  125 €', '45  €  2.50'].map(read('en'))).toEqual([undefined, undefined, undefined, undefined])
     expect(['45\t125.00', '45\n125.00', '45  2.50', '45.00\r\n'].map(read('en'))).toEqual([undefined, undefined, undefined, 4500])
+    // Also where something invisible stands between them, or figures of another keyboard.
+    expect(['45  \u200b125', '１２３  ４５６', '١٢٣  ٤٥٦'].map(read('en'))).toEqual([undefined, undefined, undefined])
   })
   test('from a Japanese or an Arabic keyboard', () => {
     expect(['１，２３４', '＋５００', '￥1,234'].map(read('ja', 0))).toEqual([1234, 500, 1234])
@@ -81,11 +86,13 @@ test('an amount in another currency is told from one in this', () => {
 
 test('an amount written out, with the decimals of its currency', () => {
   expect([formatAmount(123450, 'de'), formatAmount(123450, 'en'), formatAmount(123450, 'de', 2, true), formatAmount(-5, 'en'), formatAmount(1234, 'ja', 0), formatAmount(250, 'en', 2, false, 0), formatAmount(123450, 'ar-EG')]).toEqual(['1.234,50', '1,234.50', '1234,50', '-0.05', '1,234', '2.5', '1,234.50'])
+  // The largest that is read keeps its last cent.
+  expect(formatAmount(Number.MAX_SAFE_INTEGER, 'en')).toBe('90,071,992,547,409.91')
   expect(['EUR', 'JPY', 'KWD'].map(currencyDigits)).toEqual([2, 0, 3])
 })
 
 test('what is written out is read back as the same', () => {
-  for (const locale of ['de', 'en', 'fr', 'de-CH', 'en-IN', 'ja', 'sv', 'ar-EG', 'fa']) for (const units of [0, 5, -5, 99, 100000, 123456789, -98765432101]) {
+  for (const locale of ['de', 'en', 'fr', 'de-CH', 'en-IN', 'ja', 'sv', 'ar-EG', 'fa']) for (const units of [0, 5, -5, 99, 100000, 123456789, -98765432101, Number.MAX_SAFE_INTEGER]) {
     expect([locale, parseAmount(formatAmount(units, locale), locale)]).toEqual([locale, units])
     expect([locale, parseAmount(formatAmount(units, locale, 2, true), locale)]).toEqual([locale, units])
   }
