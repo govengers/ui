@@ -2,7 +2,7 @@
 // control and in its list, and what stands there for nobody. That the discs overlap without cutting a
 // letter, on every ground, is a browser check.
 import { afterEach, expect, test } from 'bun:test'
-import type { Component } from 'vue'
+import { defineComponent, h, reactive, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import AvatarGroup, { type AvatarPerson } from './AvatarGroup.vue'
 
@@ -31,6 +31,8 @@ test('as many discs as fit, the last one with the number of the others, and neve
   expect(discs()).toEqual(['AD', 'JK', 'NB', '+2'])
   show({ people: crew, max: 2 })
   expect(discs()).toEqual(['AD', '+5'])
+  show({ people: crew.slice(0, 2), max: 1 })
+  expect(discs()).toEqual(['AD', 'JK'])
   show({ people: Array.from({ length: 1284 }, (_, n) => ({ name: `Person ${n}` })), max: 3 })
   expect(discs().at(-1)).toBe('+1,282')
 })
@@ -57,7 +59,33 @@ test('static is one image with all names, and nothing to press', () => {
   expect(image.getAttribute('aria-label')).toBe('Crew: Aylin Demir, Jonas Kraus, Nora Berg, Samuel Osei, Tim Vogt, and Ingrid Solberg')
 })
 
+test('somebody whose name did not come is said and stands in the list', async () => {
+  const press = show({ people: [crew[0], { name: ' ' }, { name: '', kind: 'company' }] })
+  expect(press.getAttribute('aria-label')).toBe('Crew: Aylin Demir, Unknown person, and Unknown company')
+  await new Promise(resolve => setTimeout(resolve, 2))
+  press.click()
+  await settle(2)
+  expect([...view!.root.querySelectorAll('.ui-avatar-group__name')].map(each => each.firstChild?.textContent)).toEqual(['Aylin Demir', 'Unknown person', 'Unknown company'])
+})
+
 test('for nobody it says so', () => {
   show({ people: [] })
   expect(view!.root.textContent).toBe('Nobody')
+})
+
+test('when the last one goes while the focus is here, it goes on to the next control', async () => {
+  for (const opened of [false, true]) {
+    view?.unmount()
+    const props = reactive({ people: crew.slice(0, 1) })
+    view = mount(defineComponent(() => () => h('ul', [h('li', h(AvatarGroup, { label: 'Crew', ...props })), h('li', h('button', { type: 'button' }, 'Next'))])))
+    await new Promise(resolve => setTimeout(resolve, 2))
+    const [group, next] = view.root.querySelectorAll('button')
+    group!.focus()
+    if (opened) group!.click()
+    await settle(2)
+    props.people = []
+    await settle(2)
+    expect(view.root.textContent).toContain('Nobody')
+    expect(document.activeElement === next).toBe(true)
+  }
 })

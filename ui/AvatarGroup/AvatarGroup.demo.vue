@@ -103,7 +103,7 @@ const uses = { xs: 'In a line of text', sm: 'In a table, on a card', md: 'At the
 .jobs strong { font-weight: var(--ui-weight-medium); }
 .jobs small { font-size: inherit; }
 @media (width < 30rem) {
-  .jobs li { grid-template-columns: 1fr auto; }
+  .jobs li { grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; }
   .jobs time { grid-column: 1 / -1; }
 }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-4) var(--ui-space-6); }

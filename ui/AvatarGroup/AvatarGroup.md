@@ -4,7 +4,7 @@ tier: primitive
 group: Surfaces
 line: Who belongs to one thing, as a few overlapping discs and "+3", with every name one press away
 intent: [avatar stack, facepile, assignees, team members, who is here, crew, participants, seen by]
-uses: [Avatar, Icon, Popover, Tooltip, format]
+uses: [Avatar, focus, format, Icon, Popover, Tooltip]
 livewire: false
 status: ready
 laws: [millers-law]
@@ -35,6 +35,7 @@ overlap never covers a letter.
 | `AvatarGroup.vue` | to use it: skim; to change it: read | the control, the names, the list |
 | `AvatarStack.vue`, `people.ts` | only when changing the discs, or who gets one | copy them along, the piece needs them |
 | the card of `Avatar` | for `kind`, `icon` and pictures | each disc is one |
+| [`focus`](../focus.md) | only when changing what happens when the last one goes | where the focus goes |
 
 Do not load:
 
@@ -53,7 +54,7 @@ Do not load:
 |------|------|---------|-------|
 | `people` | `AvatarPerson[]` | required | `{ name, id?, src?, kind?, icon?, status?, detail? }`; the first ones get a disc, so put those first who matter here |
 | `label` | `string` | required | what they are here: "Crew", "Has read it". The name of the control and the heading of the list |
-| `max` | `number` | `4` | discs at most, the one with the number among them, and never fewer than one face and the number. "+1" never comes: it takes no more room to show that one |
+| `max` | `number` | `4` | discs at most, the one with the number among them, and never fewer than two: one face and the number, or two faces. "+1" never comes: it takes no more room to show that one |
 | `size` | `xs \| sm \| md \| lg` | `sm` | as Avatar's |
 | `static` | `boolean` | `false` | nothing to press, for inside a link, a Button or a row that is pressed as a whole |
 
@@ -77,7 +78,8 @@ faces that shifts by itself takes the eye off the work.
 
 ## Texts
 
-`ui.nobody`, `ui.namesMore`, `ui.online`, `ui.offline`, `ui.busy`. The names are joined by `Intl.ListFormat`.
+`ui.nobody`, `ui.namesMore`, `ui.online`, `ui.offline`, `ui.busy`, and `ui.unknownPerson`, `ui.unknownCompany`, `ui.unknownAgent`
+for somebody without a name. The names are joined by `Intl.ListFormat`.
 
 ## Agent
 

@@ -16,5 +16,7 @@ export interface AvatarPerson {
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg'
 
 /** Who gets a disc when `max` fit, the one with the number among them: "+1" never comes, for it takes the place of the one it hides. */
-export const firstOf = (people: readonly AvatarPerson[], max: number): readonly AvatarPerson[] =>
-  people.length <= max ? people : people.slice(0, Math.max(1, max - 1))
+export function firstOf(people: readonly AvatarPerson[], max: number): readonly AvatarPerson[] {
+  const room = Math.max(2, Math.floor(max))
+  return people.length <= room ? people : people.slice(0, room - 1)
+}
