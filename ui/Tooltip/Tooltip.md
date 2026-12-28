@@ -15,7 +15,7 @@ laws: [paradox-of-the-active-user, law-of-proximity]
 One plain sentence next to its trigger: after a short delay when a mouse or pen hovers it, at once
 on keyboard focus. Shown by focus it stays until blur or Escape; shown by hover it stays while the
 pointer is on the trigger or the panel and leaves shortly after the pointer left both. The first one
-waits, its neighbours follow at once. Any press on the trigger, by pointer or by key, hides it. It
+waits, its neighbours follow at once. Any press on the trigger, by pointer or by key, hides it, but for the arrow key that goes to a radio. It
 wraps one element, or sits inside its trigger. Touch shows nothing (but for `press="show"`), so a
 tooltip is never the only place of a fact.
 

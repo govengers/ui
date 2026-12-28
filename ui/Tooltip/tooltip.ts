@@ -30,7 +30,7 @@ export function oneAtATime() {
     /** As on a fresh page. Between two tests. */
     forget(): void {
       hiddenAt = -Infinity
-      givenBack = false
+      givenBack = arrow = false
     },
   }
 }
@@ -49,7 +49,12 @@ export async function away(panel: HTMLElement | null, now: boolean): Promise<voi
  * closed. Nobody asks what the button is that they have just used.
  */
 export let givenBack = false
-if (typeof document !== 'undefined') document.addEventListener('keydown', (event) => { givenBack = ['Escape', 'Enter', ' '].includes(event.key) }, true)
+/** The last thing used was an arrow key. */
+let arrow = false
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (event) => { givenBack = ['Escape', 'Enter', ' '].includes(event.key); arrow = event.key.startsWith('Arrow') }, true)
+  document.addEventListener('pointerdown', () => { arrow = false }, true)
+}
 
 /**
  * Focus that arrives in an open modal dialog from outside it, or from nowhere, is the dialog
@@ -65,10 +70,13 @@ export function modalOpening(element: Element, from: Node | null): boolean {
   }
 }
 
-/** True where the browser does not know `:focus-visible`, so keyboard users are never left out. */
+/**
+ * True where the browser does not know `:focus-visible`, so keyboard users are never left out, and for
+ * the radio an arrow key has gone to: Safari does not count that one.
+ */
 export function focusVisible(element: Element): boolean {
   try {
-    return element.matches(':focus-visible')
+    return element.matches(':focus-visible') || (arrow && element.matches('input[type="radio"]'))
   } catch {
     return true
   }

@@ -79,8 +79,10 @@ function onLift(event: PointerEvent) {
   void show()
 }
 
-function onClick() {
-  if (props.press === 'hide') hide()
+function onClick({ target }: Event) {
+  // An arrow key clicks the radio it goes to: somebody who comes by with the keys reads its word there.
+  const passing = focused && target instanceof HTMLInputElement && target.type === 'radio'
+  if (props.press === 'hide' && !passing) hide()
 }
 
 /** A finger leaves no focus on a button in Safari, so no blur would end it. */

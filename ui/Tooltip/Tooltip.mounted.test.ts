@@ -118,6 +118,20 @@ test('a press by key (a click) hides it', async () => {
   expect(panels()).toHaveLength(0)
 })
 
+test('an arrow key clicks the radio it goes to, and its word stays; a pointer hides it', async () => {
+  view = mount(Tooltip as Component, () => ({ text: 'Tiles' }), { default: () => h('label', [h('input', { type: 'radio' })]) })
+  await flush()
+  const radio = view.root.querySelector('input')!
+  radio.focus()
+  radio.click()
+  await flush()
+  expect(panels()).toHaveLength(1)
+  pointer(radio, 'pointerdown')
+  radio.click()
+  await flush()
+  expect(panels()).toHaveLength(0)
+})
+
 test('after a pointer press, hover shows nothing until the pointer left the trigger', async () => {
   jest.useFakeTimers()
   view = mount(Tooltip as Component, () => ({ text: 'Filters' }), { default: () => h('button', { type: 'button' }, [h('span', { class: 'icon' }), 'Filter']) })
