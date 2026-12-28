@@ -32,7 +32,7 @@ onMounted(() => {
   observer.observe(row)
 })
 onBeforeUnmount(() => observer?.disconnect())
-const folded = computed(() => (tight.value ? props.tools.filter((tool) => tool.format) : []))
+const folded = computed(() => (tight.value ? props.tools.filter((tool) => tool.format).map(({ label, icon, run }) => ({ label, icon, run })) : []))
 const shown = computed(() => (tight.value ? props.tools.filter((tool) => !tool.format) : props.tools))
 const count = computed(() => shown.value.length + (folded.value.length > 0 ? 1 : 0))
 const at = computed(() => Math.min(stop.value, count.value - 1))

@@ -20,12 +20,17 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
   let shut: number | undefined
   /** Enter was pressed before anybody knew what fits. */
   let entered: (() => void) | undefined
+  function takeEntered(): (() => void) | undefined {
+    const enter = entered
+    entered = undefined
+    return enter
+  }
 
   async function look(): Promise<void> {
     const element = field.value
     const at = element && element.selectionStart === element.selectionEnd ? behind(element.value, element.selectionStart, triggers()) : undefined
     const question = ++asked
-    entered = undefined
+    takeEntered()
     sought = at?.start
     if (!at) shut = undefined
     late.value = false
@@ -40,8 +45,8 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
     if (document.activeElement !== element) return
     open.value = found.options.length > 0 ? { at, ...found } : undefined
     active.value = 0
-    if (!open.value) entered?.()
-    entered = undefined
+    const enter = takeEntered()
+    if (!open.value) enter?.()
   }
 
   function close(): void {
