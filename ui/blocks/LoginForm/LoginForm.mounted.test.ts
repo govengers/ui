@@ -168,6 +168,36 @@ test('a link shows only when it leads somewhere', async () => {
   expect(view!.root.querySelector('a')?.getAttribute('href')).toBe('/forgot')
 })
 
+test('"Forgot password?" takes along what was typed, and not in the address', async () => {
+  show(async () => undefined, { forgot: { path: '/forgot', query: { redirect: '/orders' } } })
+  const went: unknown[] = []
+  view!.router.push = async (to) => void went.push(to)
+  fill('identifier', ' bo@kranich.example ')
+  await settle(1)
+  const link = view!.root.querySelector<HTMLAnchorElement>('a')!
+  expect(link.getAttribute('href')).toBe('/forgot?redirect=/orders')
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  link.click()
+  expect(went).toEqual([{ path: '/forgot', query: { redirect: '/orders' }, state: { identifier: 'bo@kranich.example' } }])
+})
+
+test('after a refusal the way out stands beside it, and the hint of the code gives way to what was wrong', async () => {
+  show(async ({ code }) => {
+    if (code === undefined) return { challenge: 'totp' }
+    throw refused('invalid_totp_code')
+  }, { forgot: '/forgot' })
+  expect(view!.root.querySelector('.ui-login-form__password a')).not.toBeNull()
+  fill('identifier', 'bo')
+  fill('password', 'secret')
+  await send()
+  const lines = (): number => view!.root.querySelectorAll('.ui-login-code__field :is(.ui-field__hint, .ui-field__error)').length
+  expect(lines()).toBe(1)
+  fill('code', '111 111')
+  await settle(5)
+  expect(view!.root.querySelector('.ui-login-code__field [role="alert"]')).not.toBeNull()
+  expect(lines()).toBe(1)
+})
+
 test('Caps Lock is said in the password field', async () => {
   show(async () => undefined)
   field('password').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'A', modifierCapsLock: true } as KeyboardEventInit))

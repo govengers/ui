@@ -6,7 +6,8 @@ export type { LoginAnswer, LoginCredentials, LoginProvider } from './login'
 // LoginForm: the redirect providers (OIDC, GitHub) first, then user name or email and password, then the
 // code of the second factor as a step of its own. Outside livewire: a pair belongs to an identity, which
 // only exists after the login. The page passes `login` (session.login wrapped with the navigation, D57).
-// What is wrong stands at its field, the rest under the button, so nothing moves away from the pointer.
+// What is wrong with the password stands in the line under it, whose room is there from the start, beside
+// the way out; the rest stands under the button. So no answer moves anything away from the pointer.
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
@@ -149,6 +150,9 @@ onScopeDispose(() => {
   window.removeEventListener('pageshow', settle)
 })
 
+/** The next page asks for the address: it gets what was typed here, in the state of the visit and not in the address of the page. */
+const forgotten = computed<RouteLocationRaw>(() => (typeof props.forgot === 'object' ? { ...props.forgot, state: { identifier: identifier.value.trim() } } : props.forgot ?? ''))
+
 async function showPassword(): Promise<void> {
   passwordShown.value = true
   await nextTick()
@@ -197,11 +201,11 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
           <Field :label="t('ui.identifier')" :error="shown.identifier">
             <Input ref="identifierInput" v-model="identifier" name="identifier" required autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" />
           </Field>
-          <Field :label="t('ui.password')" :error="shown.password">
+          <Field class="ui-login-form__password" :label="t('ui.password')" :error="shown.password">
             <Input ref="passwordInput" v-model="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="go" />
             <template v-if="forgot" #aside>
               <a v-if="typeof forgot === 'string'" :href="forgot">{{ t('ui.loginForgot') }}</a>
-              <RouterLink v-else :to="forgot">{{ t('ui.loginForgot') }}</RouterLink>
+              <RouterLink v-else :to="forgotten">{{ t('ui.loginForgot') }}</RouterLink>
             </template>
           </Field>
         </template>
@@ -234,13 +238,21 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
 .ui-login-form__or { display: flex; align-items: center; gap: var(--ui-space-3); margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-login-form__or::before, .ui-login-form__or::after { content: ""; flex: 1; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-login-form__footer { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); font-size: var(--ui-text-sm); }
-/* Large type on a small screen: the words get the room of the sign, and "Forgot password?" stands under
-   the field, not over its label. */
+/* The line under the password: what was wrong with it, or Caps Lock, and at its end the way out. Two lines of a
+   refusal find their room where a link and the gap above the button stand anyway. */
+.ui-login-form__password { --_line: calc(var(--ui-text-sm) * var(--ui-leading)); grid-template-rows: auto auto minmax(calc(2 * var(--_line) + var(--ui-space-1)), auto); margin-block-end: calc(-1 * var(--ui-space-2)); }
+.ui-login-form__password:not(:has(.ui-field__aside)) { grid-template-rows: auto auto minmax(calc(var(--_line) + var(--ui-space-1)), auto); }
+.ui-login-form__password :deep(.ui-field__aside) { grid-area: 3 / 2; align-self: start; margin-block: var(--ui-space-1) 0; }
+.ui-login-form__password :deep(:is(.ui-field__error, .ui-field__note)) { grid-area: 3 / 1; }
+.ui-login-form__password :deep(.ui-field__error ~ .ui-field__note) { grid-row: 4; }
+/* Large type on a small screen: the words get the room of the sign, and "Forgot password?" a line of its own. */
 @container ui-login-step (max-width: 15rem) {
   .ui-login-form__providers :deep(.ui-button > svg:first-child) { display: none; }
-  .ui-login-form__form :deep(.ui-field__aside) { grid-area: 6 / 1 / auto / -1; justify-self: start; margin-block: var(--ui-space-1) 0; }
+  .ui-login-form__password :deep(.ui-field__aside) { grid-area: 6 / 1 / auto / -1; justify-self: start; }
+  .ui-login-form__password.ui-login-form__password { --_line: calc(var(--ui-text-sm) * var(--ui-leading)); grid-template-rows: none; margin-block-end: 0; }
 }
 @media (pointer: coarse) {
+  .ui-login-form__password :deep(.ui-field__aside > *) { align-items: flex-start; }
   /* A finger's height, taken out of the room around it. */
   .ui-login-form__footer { margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
   .ui-login-form__footer > :slotted(:is(a, button)) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }

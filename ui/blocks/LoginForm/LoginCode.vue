@@ -47,7 +47,7 @@ defineExpose({ select: () => input.value?.select() })
   </p>
   <!-- For password managers: whose code this is. -->
   <input type="text" name="username" autocomplete="username" :value="identifier" hidden readonly>
-  <Field :key="String(backup)" :label="backup ? t('ui.backupCode') : t('ui.verificationCode')" :hint="backup ? t('ui.backupCodeHint') : t('ui.verificationCodeHint')" :error="error">
+  <Field :key="String(backup)" :label="backup ? t('ui.backupCode') : t('ui.verificationCode')" :hint="error ? undefined : backup ? t('ui.backupCodeHint') : t('ui.verificationCodeHint')" :error="error" class="ui-login-code__field">
     <Input
       ref="input"
       class="ui-login-code__input"
@@ -75,6 +75,8 @@ defineExpose({ select: () => input.value?.select() })
 @media (pointer: coarse) {
   .ui-login-code__back { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
 }
+/* What was wrong takes the place of the hint: the button under it stays where it is. */
+.ui-login-code__field :deep(:is(.ui-field__hint, .ui-field__error)) { min-height: calc(var(--ui-text-sm) * var(--ui-leading)); }
 /* One figure is as wide as the other, and large enough to compare it with the phone. */
 .ui-login-code__input { font-family: var(--ui-font-mono); font-size: var(--ui-text-xl); }
 /* Every digit has a place of its own, in the middle of the box: --_place wide, 1ch of it the digit. The
