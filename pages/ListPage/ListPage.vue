@@ -29,7 +29,7 @@ import { toFilterDocument, type FacetClause, type FilterDocument } from '../../u
 import { calendarRange, rangeToConditions } from '../../ui/blocks/RangePicker/range'
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
 import type { Walk } from '../../ui/blocks/SearchTable/useWalk'
-import { formatAge, formatCountry, formatCurrency, formatDate, formatDateTime } from '../../ui/format'
+import { formatAge, formatCountry, formatCurrency, formatDate, formatDateTime, formatNumber } from '../../ui/format'
 import { useNow } from '../../ui/now'
 import { useShortcuts } from '../../ui/shortcuts'
 import { together, useUndo } from '../../ui/undo'
@@ -54,6 +54,7 @@ const names: Names = {
   owner: id => users.items.value.find(user => user.id === id)?.name ?? id,
   country: code => formatCountry(code, locale.value),
   money: value => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 }),
+  exact: value => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }),
   age: at => formatAge(at, locale.value, now.value),
   day: at => formatDate(at, locale.value),
 }
@@ -131,15 +132,21 @@ async function handOver(keys: readonly TableKey[], owner: string): Promise<void>
 // Deleting is final: the question names what goes, and what of many was refused can be tried again.
 const confirm = useConfirm()
 async function remove(rows: readonly { id: string; name?: string | undefined }[]): Promise<void> {
-  let left = rows.map(({ id }) => id)
-  const n = left.length
-  const at = Math.max(0, ids.value.findIndex(id => left.includes(id)))
+  const left = shallowRef(rows)
+  const n = rows.length
+  const at = Math.max(0, ids.value.findIndex(id => rows.some(row => row.id === id)))
+  // Where some of them were refused, the dialog goes on with those that are left.
   const gone = await confirm({
-    title: n === 1 ? t('customers.list.deleteOne', { name: rows[0]?.name ?? '' }) : t('customers.list.deleteMany', { n }),
-    text: t('customers.list.deleteText', n), action: t('customers.list.deleteAction', { n }, n), danger: true, call: 'deleteCustomer',
+    get title() { return left.value.length === 1 ? t('customers.list.deleteOne', { name: left.value[0]?.name ?? '' }) : t('customers.list.deleteMany', { n: left.value.length }) },
+    get text() { return [left.value.length < n && t('customers.list.deletedSome', { n: n - left.value.length, all: n }), t('customers.list.deleteText', left.value.length)].filter(Boolean).join(' ') },
+    get action() { return t('customers.list.deleteAction', { n: left.value.length }, left.value.length) },
+    danger: true, call: 'deleteCustomer',
     run: async () => {
-      const answers = await Promise.allSettled(left.map(id => connection.value.call(calls.deleteCustomer, { id }, undefined)))
-      left = left.filter((_, index) => answers[index]?.status === 'rejected')
+      const answers = await Promise.allSettled(left.value.map(({ id }) => connection.value.call(calls.deleteCustomer, { id }, undefined)))
+      left.value = left.value.filter((_, index) => answers[index]?.status === 'rejected')
+      // Those that are gone are ticked no longer, on whichever page they stood.
+      const done = new Set<TableKey>(rows.filter(row => !left.value.includes(row)).map(({ id }) => id))
+      selected.value = selected.value.filter(key => !done.has(key))
       const refused = answers.find(answer => answer.status === 'rejected')
       if (refused) throw refused.reason
     },
@@ -202,7 +209,7 @@ function onRows(rows: Customer[]): void {
       <template #list="{ beside }">
         <!-- Beside the list a press on a row shows it there, one step from all that its menu has: the names get the room of the
              menus. Where there is no room for that, a press leads to the customer. -->
-        <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="shown" row-key="id" :default-sort="defaultSort"
+        <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="shown" :order-by="columnChoice.all.value" row-key="id" :default-sort="defaultSort"
           :open="beside || open !== null ? open : undefined" :row-to="row => detailRoute(row.id)" :row-actions="beside && open !== null ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
           searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
@@ -215,8 +222,10 @@ function onRows(rows: Customer[]): void {
           <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.money(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.money(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
-          <template #total-waiting>{{ sum && names.money(sum.waiting) }}</template>
-          <template #total-revenue>{{ sum && names.money(sum.revenue) }}</template>
+          <!-- With all of them on one page the sum is that of the rows over it, and the pager says how many. -->
+          <template #total-name="{ old }">{{ sum && !old && sum.customers > customers.length ? t('customers.list.total', { n: formatNumber(sum.customers, locale) }, sum.customers) : t('ui.tableTotal') }}</template>
+          <template #total-waiting="{ old }">{{ sum && !old && names.money(sum.waiting) }}</template>
+          <template #total-revenue="{ old }">{{ sum && !old && names.money(sum.revenue) }}</template>
           <template #bulk="{ selected: keys }">
             <Menu :items="users.items.value.map(user => ({ label: user.name, action: 'updateCustomer', run: () => void handOver(keys, user.id) }))">
               <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>
@@ -227,7 +236,7 @@ function onRows(rows: Customer[]): void {
         </SearchTable>
       </template>
       <template #status="{ item }"><Badge v-if="item.status !== 'active'" :variant="statusTone[item.status]">{{ t(statusKeys[item.status]) }}</Badge></template>
-      <template #default="{ item }"><DescriptionList :items="factsOf(item)" :record="item.id" :columns="1" :save="(key, value) => save(item.id, key, value)" /></template>
+      <template #default="{ item }"><DescriptionList :items="factsOf(item)" :record="item.id" :of="item.name" :columns="1" :save="(key, value) => save(item.id, key, value)" /></template>
     </DetailDrawer>
 
     <NewCustomer v-model="creating" @created="showCreated" />

@@ -162,11 +162,29 @@ test('deleting several asks once, tries again what was refused, and the focus go
   await press(go)
   // One went, the other one was refused: the question stays, says why, and asks for that one only.
   expect([question().open, question().querySelector('[role="alert"]') !== null, view.engine.store.tables.customers.length]).toEqual([true, true, 29])
+  expect([question().querySelector('.ui-dialog__title')!.textContent, go.textContent]).toEqual([`Delete ${second}?`, 'Delete customer'])
+  expect(question().textContent).toContain('1 of 2 are deleted.')
   await press(go)
   await until(() => toasts.length > 0)
   expect([asked, view.engine.store.tables.customers.length, toasts[0]!.message]).toEqual([3, 28, '2 customers deleted'])
   expect(view.names().slice(0, 2)).toEqual([first, fourth])
   expect(document.activeElement?.closest('[data-key]')).toBe(view.row(fourth))
+})
+
+test('ticked over two pages and deleted: none of them is ticked any more', async () => {
+  const view = await open('/customers')
+  const tick = async () => { view.rows()[0]!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click(); await settle() }
+  await tick()
+  view.root.querySelector<HTMLElement>('[aria-label="Next"]')!.click()
+  await settle(8)
+  await tick()
+  expect(view.root.querySelector('.ui-selection-bar__words')!.textContent).toBe('2 selected, 1 not shown')
+  buttonNamed(view.root.querySelector('.ui-selection-bar')!, 'Delete').click()
+  await settle()
+  buttonNamed(question(), 'Delete 2 customers').click()
+  await until(() => toasts.length > 0)
+  await settle(8)
+  expect([view.engine.store.tables.customers.length, view.root.querySelectorAll('.ui-selection-bar').length]).toEqual([28, 0])
 })
 
 test('deleting one names it, and Cancel changes nothing', async () => {

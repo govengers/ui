@@ -54,8 +54,10 @@ export const defaultSort: TableSort = { key: 'activeAt', direction: 'desc' }
 export interface Names {
   owner: (id: string) => string
   country: (code: string) => string
-  /** Whole euros. */
+  /** Whole euros, for a column that is compared. */
   money: (value: number) => string
+  /** With the cents, where there are any: what one tells the customer. */
+  exact: (value: number) => string
   /** "3 days ago", from a week on the date. */
   age: (at: string) => string
   day: (at: string) => string
@@ -64,8 +66,8 @@ export interface Names {
 /** The filters (D31). None may be keyed search, sort, page, size, item or tab: those keys of the address are taken. */
 export function facets(t: Translate, names: Names): FacetDefinition[] {
   return [
-    { key: 'waiting', label: t('customers.list.fields.waiting'), type: 'number', format: names.money, unit: '€', ranges: [{ from: 1 }, { from: 500 }, { from: 1000 }] },
-    { key: 'activeAt', label: t('customers.list.fields.activeAt'), type: 'date' },
+    { key: 'waiting', label: t('customers.list.fields.waiting'), type: 'number', format: names.exact, unit: '€', digits: 2, ranges: [{ from: 1 }, { from: 500 }, { from: 1000 }] },
+    { key: 'lastOrderAt', label: t('customers.list.fields.activeAt'), type: 'date' },
     { key: 'country', label: t('customers.list.fields.country'), labelOf: names.country },
     { key: 'owner', label: t('customers.list.fields.owner'), labelOf: names.owner },
     { key: 'tags', label: t('customers.list.fields.tags'), array: true, values: tags.map(tag => ({ value: tag, label: tag })) },
@@ -76,8 +78,8 @@ export function facets(t: Translate, names: Names): FacetDefinition[] {
 
 /** What the preview leads with: do they owe something, and what are they worth. At most two. */
 export const figures = (t: Translate, names: Names) => (row: Customer): InstanceType<typeof Figure>['$props'][] => [
-  { label: t('customers.list.fields.waiting'), value: row.waiting, format: names.money, note: row.late ? t('customers.list.lateNote') : undefined },
-  { label: t('customers.list.fields.revenue'), value: row.revenue, format: names.money },
+  { label: t('customers.list.fields.waiting'), value: row.waiting, format: names.exact, note: row.late ? t('customers.list.lateNote') : undefined },
+  { label: t('customers.list.fields.revenue'), value: row.revenue, format: names.exact },
 ]
 
 /** What the preview says about one, and what of it can be changed there. A note goes first: for one on hold it is the reason. */
