@@ -80,10 +80,9 @@ const until = computed(() => (props.due ? dueIn(props.due, locale.value, now.val
 const taken = shallowRef<Decision & { at: string }>()
 const state = computed<DecisionStatus>(() => (props.status !== 'open' ? props.status : taken.value ? (taken.value.approved ? 'approved' : 'declined') : 'open'))
 const given = computed<DecisionAnswer>(() => props.answer ?? taken.value ?? {})
-watch([() => props.status, () => props.title], () => { taken.value = undefined })
 /** Decided before it was shown here: what it was about is folded away. */
-const early = props.status !== 'open'
-const past = computed(() => early && state.value !== 'open')
+const early = ref(props.status !== 'open')
+const past = computed(() => early.value && state.value !== 'open')
 const about = computed(() => props.text !== undefined || (props.values?.length ?? 0) > 0 || slots.default !== undefined)
 
 // ---- answering ----
@@ -103,8 +102,24 @@ const { form, submit, busy, error: failure, errors, clear } = useSubmit(async ()
   refusing.value = false
 })
 const unchosen = ref(false)
+watch([() => props.title, () => props.status], ([title, status], [before, was]) => {
+  taken.value = undefined
+  if (title === before) return
+  // Another decision in the same place: nothing that was written for the last one goes out with this one.
+  if (status === was) early.value = status !== 'open'
+  refusing.value = unchosen.value = false
+  why.value = ''
+  chosen.value = null
+  clear()
+})
+/** As high as it was while it waited: the answer moves nothing that stands under the card. */
+const height = ref<number>()
+function keepHeight(): void {
+  if (!refusing.value) height.value = root.value?.offsetHeight
+}
 function send(answer: 'approve' | 'decline'): void {
   if (busy.value) return
+  keepHeight()
   sends.value = answer
   void submit()
 }
@@ -116,6 +131,7 @@ function approve(): void {
 async function decline(): Promise<void> {
   clear()
   if (props.reason === 'none') return send('decline')
+  keepHeight()
   refusing.value = true
   await nextTick()
   root.value?.querySelector('textarea')?.focus()
@@ -155,17 +171,23 @@ const result = computed(() => {
   }[state.value]
   return at ? `${words}, ${doneAt(at, locale.value, now.value)}` : words
 })
+/** What follows from the answer that was just given: that is what one wants to know now. */
+const then = computed(() => {
+  if (past.value || props.error) return undefined
+  if (state.value === 'declined') return props.ifDeclined
+  return state.value === 'approved' ? props.choices?.find(({ key }) => key === given.value.choice)?.description ?? props.ifApproved : undefined
+})
 const signs = { open: 'clock', approved: 'check', declined: 'x', expired: 'clock', withdrawn: 'undo-2' } as const
 const options = computed(() => props.choices?.map(({ key, label, description }) => ({ value: key, label, ...(description ? { description } : {}) })) ?? [])
 </script>
 
 <template>
-  <div ref="root" class="ui-decision-card" role="group" :aria-labelledby="`${id}-title`" :data-state="state" :data-bare="bare || undefined" :data-past="past || undefined">
+  <div ref="root" class="ui-decision-card" role="group" :aria-labelledby="`${id}-title`" :data-state="state" :data-bare="bare || undefined" :data-past="past || undefined" :style="{ minHeight: state === 'open' || past || !height ? undefined : `${height}px` }">
     <header class="ui-decision-card__head">
       <p :id="`${id}-title`" class="ui-decision-card__title">{{ title }}</p>
-      <div v-if="state === 'open' && (asker || until)" class="ui-decision-card__facts">
+      <div v-if="!past && (asker || until)" class="ui-decision-card__facts">
         <span v-if="asker" class="ui-decision-card__asker"><Avatar :name="asker.name" :src="asker.src" size="sm" aria-hidden="true" />{{ askedAt ? t('ui.asksWhen', { by: asker.name, when: formatAge(askedAt, locale, now) }) : t('ui.asks', { by: asker.name }) }}</span>
-        <span v-if="until" class="ui-decision-card__due" :data-state="until.state"><Icon name="clock" size="sm" />{{ t(until.state === 'late' ? 'ui.answerWasDue' : 'ui.answerDue', { when: until.text }) }}</span>
+        <span v-if="until && state === 'open'" class="ui-decision-card__due" :data-state="until.state"><Icon name="clock" size="sm" />{{ t(until.state === 'late' ? 'ui.answerWasDue' : 'ui.answerDue', { when: until.text }) }}</span>
       </div>
     </header>
     <DecisionAbout v-if="!past && about" :text="text" :values="values"><template v-if="$slots.default" #default><slot /></template></DecisionAbout>
@@ -176,6 +198,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
         <p ref="outcome" class="ui-decision-card__result" tabindex="-1"><Icon :name="signs[state]" size="sm" /><span>{{ result }}</span></p>
         <Button v-if="takeBack && (state === 'approved' || state === 'declined')" size="sm" variant="ghost" :loading="back.busy.value" @click="back.submit">{{ t('ui.takeBack') }}</Button>
         <p v-if="given.reason" class="ui-decision-card__given">{{ given.reason }}</p>
+        <p v-if="then" class="ui-decision-card__given" data-then>{{ then }}</p>
         <p v-if="error || back.error.value" class="ui-decision-card__error" :role="back.error.value ? 'alert' : undefined"><Icon name="circle-exclamation-point" size="sm" />{{ back.error.value || error }}</p>
       </div>
       <form v-else-if="refusing && decide" key="reason" class="ui-decision-card__reason" v-bind="form" @submit.stop>

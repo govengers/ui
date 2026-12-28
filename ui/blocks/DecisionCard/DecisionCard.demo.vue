@@ -27,12 +27,22 @@ const holidays = [
   { key: 'closed', label: 'Stay closed', description: 'Four customers have to be told today.' },
 ]
 
-// Refused twice by the server, then taken: what one wrote stays.
+// Somebody else has to say yes, and it is late.
+const crane: DecisionValue[] = [
+  { label: 'Costs', value: '640.00 EUR', lead: true },
+  { label: 'When', value: 'Friday, 10:00 to 14:00' },
+  { label: 'For', value: '12 deck hatches, Lindqvist Boats' },
+]
+// Refused by the server at first, then taken: what one wrote stays.
+const goodwill: DecisionValue[] = [
+  { label: 'Invoice', value: 'RE-2302, Harbek' },
+  { label: 'To pay', value: '1,140.00 EUR', was: '1,200.00 EUR', lead: true },
+]
 let tries = 0
 async function late(): Promise<void> {
   await wait(500)
   tries += 1
-  if (tries < 2) throw Object.assign(new Error('The offer changed to 1,910.00 EUR. Ask Tomasz for a new decision.'), { status: 409 })
+  if (tries < 2) throw Object.assign(new Error('Harbek has paid 200.00 EUR in the meantime. The amount is a new one.'), { status: 409 })
 }
 
 const status = ref<DecisionStatus>('approved')
@@ -82,8 +92,8 @@ function answered({ approved }: Decision): Promise<void> {
   <section>
     <h2>Somebody else decides, and an answer the server refuses at first</h2>
     <div class="two">
-      <DecisionCard title="Order the battery for forklift 3 by express?" by="Tomasz Wrona" :asked-at="ago(12)" :due="ago(20)" :values="battery" waits-for="Ruth Zellmer" />
-      <DecisionCard title="Order the battery for forklift 3 by express?" by="Tomasz Wrona" :asked-at="ago(12)" reason="required" :decide="late" action="decideRequest" text="Halvorsen has one in stock. The next one comes on Monday." />
+      <DecisionCard title="Hire the crane of the harbour?" by="Aylin Demir" :asked-at="ago(60 * 27)" :due="ago(20)" :values="crane" waits-for="Ruth Zellmer" />
+      <DecisionCard title="Take 5 % off for the late delivery?" by="Mira Hoffmann" :asked-at="ago(35)" :values="goodwill" reason="required" if-approved="Harbek gets a corrected invoice by mail." if-declined="The reminder goes out on Monday." :decide="late" action="decideRequest" text="The hatches came nine days late. Nothing was agreed for that case." />
     </div>
   </section>
 </template>

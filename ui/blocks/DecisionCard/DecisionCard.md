@@ -55,7 +55,7 @@ Do not load:
 | `askedAt` | `string` | - | ISO time |
 | `due` | `string` | - | until when: a date or an ISO time |
 | `approveLabel`, `declineLabel` | `string` | "Approve", "Decline" | name the act and its object: "Approve 1,840.00 EUR" |
-| `ifApproved`, `ifDeclined` | `string` | - | what follows from each answer, in a sentence |
+| `ifApproved`, `ifDeclined` | `string` | - | what follows from each answer, in a sentence: under its Button, and under the answer once it was given |
 | `choices` | `readonly DecisionChoice[]` | - | `{ key, label, description? }`: several answers instead of a yes; Decline stands beside Send only with a `declineLabel` |
 | `danger` | `boolean` | `false` | it cannot be undone: the Button is red |
 | `reason` | `'none' \| 'optional' \| 'required'` | `'optional'` | whether Decline asks why |
@@ -94,8 +94,8 @@ None: `decide` and `takeBack` are functions, so that the card knows whether the 
 
 ## Motion
 
-The field for the reason and the line with the answer fade in where the Buttons were (`--ui-duration`);
-nothing moves on the first paint.
+The field for the reason and the line with the answer fade in where the Buttons were (`--ui-duration`), and the card gives
+up its ground. It keeps its height, so nothing under it moves. Nothing moves on the first paint.
 
 ## Texts
 
@@ -122,5 +122,7 @@ answer. The card takes no focus when it appears.
 - No key approves, nothing counts down, and nothing is approved from now on: each decision is one press.
 - For half a second after Decline opened its field nothing can be sent ([steady](../../steady.md)).
 - A card that was answered before it was shown folds its values away; one answered while it is on the screen
-  keeps them, so nothing under it jumps.
+  keeps them, its height and who asked, and says what follows from the answer.
+- In a pane where one decision takes the place of another, give it `:key="decision.id"`. Without it another `title` empties the
+  field for the reason and the choice, so that nothing written for one is sent with the next.
 - Expired or withdrawn: say it with `status`, never by taking the card away under the reader.

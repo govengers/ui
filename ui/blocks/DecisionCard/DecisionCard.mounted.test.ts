@@ -133,3 +133,43 @@ test('who only looks sees who it waits for, and an answer from elsewhere takes n
   expect(document.activeElement).toBe(outside)
   outside.remove()
 })
+
+test('another decision in the same place starts anew: nothing written for the last one stands there', async () => {
+  const title = ref('Hire the crane?')
+  const sent: unknown[] = []
+  const { root } = mount(DecisionCard as Component, () => ({ title: title.value, decide: async (decision: Decision) => { sent.push(decision) } }))
+  await settle()
+  button(root, 'Decline').click()
+  await settle()
+  const field = root.querySelector('textarea')!
+  field.value = 'The one of the harbour is free.'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  title.value = 'Order the battery?'
+  await settle()
+  expect(root.querySelector('textarea')).toBeNull()
+  await read()
+  button(root, 'Decline').click()
+  await read()
+  expect(root.querySelector('textarea')?.value).toBe('')
+  button(root, 'Decline').click()
+  await settle()
+  expect(sent).toEqual([{ approved: false }])
+})
+
+test('once answered it says what follows, keeps who asked, and is no lower than it was', async () => {
+  const { root } = await setup({ by: 'Tomasz Wrona', due: '2099-01-01', ifApproved: 'It leaves tonight.', ifDeclined: 'It comes on Monday.' })
+  const card = root.querySelector<HTMLElement>('.ui-decision-card')!
+  Object.defineProperty(card, 'offsetHeight', { value: 346 })
+  button(root, 'Approve').click()
+  await settle()
+  expect(text(root.querySelector('.ui-decision-card__outcome'))).toContain('It leaves tonight.')
+  expect(text(root)).not.toContain('It comes on Monday.')
+  expect(text(root)).toContain('Tomasz Wrona asks')
+  expect(root.querySelector('.ui-decision-card__due')).toBeNull()
+  expect(card.style.minHeight).toBe('346px')
+})
+
+test('answered before it was shown, it no longer says what would follow', async () => {
+  const { root } = await setup({ status: 'approved', ifApproved: 'It leaves tonight.' })
+  expect(text(root)).not.toContain('It leaves tonight.')
+})

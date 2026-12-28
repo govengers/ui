@@ -19,7 +19,7 @@ const { t } = useI18n()
         <dl v-if="values?.length" class="ui-decision-about__values">
           <div v-for="value in values" :key="value.label" :data-lead="value.lead || undefined">
             <dt>{{ value.label }}</dt>
-            <dd><del v-if="value.was !== undefined">{{ value.was }}</del>{{ value.value }}</dd>
+            <dd><del v-if="value.was !== undefined">{{ value.was }}</del><span>{{ value.value }}</span></dd>
           </div>
         </dl>
       </slot>
@@ -34,9 +34,15 @@ const { t } = useI18n()
 .ui-decision-about__values > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
 .ui-decision-about__values dt { color: var(--ui-muted); }
 /* The exact value: its own line breaks and spaces stay, a long one wraps and is never cut. */
-.ui-decision-about__values dd { margin: 0; white-space: pre-wrap; }
-.ui-decision-about__values del { margin-inline-end: var(--ui-space-2); color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
+.ui-decision-about__values { overflow-wrap: break-word; }
+.ui-decision-about__values dd { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); margin: 0; white-space: pre-wrap; }
+.ui-decision-about__values dd > * { min-width: 0; max-width: 100%; }
+.ui-decision-about__values del { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
 .ui-decision-about__values > [data-lead] > dd { font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
+/* Large text on a phone: the names over the values, so that no amount is broken inside. */
+@container (max-width: 14rem) {
+  .ui-decision-about__values { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-2); }
+}
 
 summary { display: inline-flex; align-items: center; gap: var(--ui-space-2); min-height: 1.5rem; color: var(--ui-muted); list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
