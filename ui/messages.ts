@@ -659,6 +659,9 @@ export const messages = {
       composerDiscard: 'Discard what waits',
       composerUploading: 'Goes out as soon as the files are there.',
       composerTooLong: '1 character too many | {n} characters too many',
+      composerWithout: '{name} did not go up. Send again to leave it out.',
+      composerOffline: 'Waits for the connection:',
+      composerNarrow: '1 more, go on typing | {n} more, go on typing',
       // CallBar
       callStarting: 'Calling',
       callHeld: 'On hold',
@@ -1707,7 +1710,7 @@ export const messages = {
       reactionAgree: 'Einverstanden',
       reactionOnIt: 'Bin dran',
       reactionDone: 'Erledigt',
-      reactionLooking: 'Schaue ich an',
+      reactionLooking: 'Im Blick',
       reactionThanks: 'Danke',
       reactionQuestion: 'Frage',
       reactionWellDone: 'Gut gemacht',
@@ -1726,6 +1729,9 @@ export const messages = {
       composerDiscard: 'Wartendes verwerfen',
       composerUploading: 'Geht raus, sobald die Dateien da sind.',
       composerTooLong: '1 Zeichen zu viel | {n} Zeichen zu viel',
+      composerWithout: '{name} wurde nicht hochgeladen. Erneut senden, um ohne zu senden.',
+      composerOffline: 'Wartet auf die Verbindung:',
+      composerNarrow: '1 weiterer, weiter tippen | {n} weitere, weiter tippen',
       // CallBar
       callStarting: 'Ruft an',
       callHeld: 'Gehalten',

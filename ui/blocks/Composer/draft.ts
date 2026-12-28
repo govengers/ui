@@ -19,14 +19,21 @@ function write(key: string, text: string): void {
   } catch { /* as above */ }
 }
 
-/** Keeps `text` under `key` and brings it back; another key is another draft. `waiting` is a message that was held back and belongs to it. */
-export function useDraft(key: () => string | undefined, text: Ref<string>, waiting: () => string | undefined): void {
+/** `raw` was sent: it is no draft any more, also where its conversation was left before the answer came. What was written since stays. */
+export function forgetDraft(key: string, raw: string): void {
+  const kept = read(key)
+  if (kept.startsWith(raw)) write(key, kept.slice(raw.length).trimStart())
+}
+
+/** Keeps `text` under `key` and brings it back; another key is another draft. `waiting` is a message that was held back and belongs to it. Answers with the text it brought back, once. */
+export function useDraft(key: () => string | undefined, text: Ref<string>, waiting: () => string | undefined): () => string | undefined {
+  let brought: string | undefined
   const whole = (): string => [waiting(), text.value].filter(Boolean).join('\n\n')
   watch(key, (now, before) => {
     if (before !== undefined) write(before, whole())
     if (now === undefined) return
     const kept = read(now)
-    if (before !== undefined || (text.value === '' && kept !== '')) text.value = kept
+    if (before !== undefined || (text.value === '' && kept !== '')) text.value = brought = kept
   }, { immediate: true, flush: 'sync' })
   const save = (): void => {
     const now = key()
@@ -34,4 +41,9 @@ export function useDraft(key: () => string | undefined, text: Ref<string>, waiti
   }
   watch([text, waiting], save)
   onBeforeUnmount(save)
+  return () => {
+    const text = brought
+    brought = undefined
+    return text
+  }
 }

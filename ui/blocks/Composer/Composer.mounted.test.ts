@@ -249,3 +249,97 @@ test('files are pasted, but not the picture a spreadsheet brings beside its text
   expect(paste(['Files'])).toBe(false)
   expect(heard).toEqual(['photo.png'])
 })
+
+test('what waits in one conversation never goes out in another, and is there again where it was written', async () => {
+  const { view, calls, field, text, chips, change } = await mountComposer({ draftKey: 'orders', answering: true })
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf' }]
+  await type(field, 'For the orders only')
+  key(field, 'Enter')
+  await settle()
+  await change({ draftKey: 'vans' })
+  expect(view.root.querySelector('.ui-composer__waiting')).toBeNull()
+  await change({ answering: false })
+  expect([calls.length, text.value, chips.value.length]).toEqual([0, '', 0])
+  await change({ draftKey: 'orders' })
+  expect([text.value, chips.value[0]?.id]).toEqual(['For the orders only', 'a'])
+})
+
+test('an answer that comes after another conversation was opened belongs to the one it was sent from', async () => {
+  const { view, calls, field, text, change } = await mountComposer({ draftKey: 'orders' })
+  await type(field, 'Sent on a slow line')
+  key(field, 'Enter')
+  await settle()
+  await change({ draftKey: 'vans' })
+  expect(button(view).getAttribute('aria-busy')).toBeNull()
+  calls[0]!.accept()
+  await settle()
+  await change({ draftKey: 'orders' })
+  expect(text.value).toBe('') // not a draft any more, so that nobody sends it twice
+
+  await type(field, 'Refused on a slow line')
+  key(field, 'Enter')
+  await settle()
+  await change({ draftKey: 'vans' })
+  calls[1]!.refuse(Object.assign(new Error('refused'), { fields: { text: 'Links are not allowed here.' } }))
+  await settle()
+  expect(failure(view)).toBeUndefined()
+  await change({ draftKey: 'orders' })
+  expect([text.value, failure(view)]).toEqual(['Refused on a slow line', 'Links are not allowed here.'])
+})
+
+test('a text that was sent as the panel closed is no draft when it opens again', async () => {
+  const first = await mountComposer({ draftKey: 'orders' })
+  await type(first.field, 'On its way')
+  key(first.field, 'Enter')
+  await settle()
+  first.view.unmount()
+  first.calls[0]!.accept()
+  await settle()
+  expect((await mountComposer({ draftKey: 'orders' })).text.value).toBe('')
+})
+
+test('a file that is refused after Send was pressed stops the message and is named; the next press leaves it out', async () => {
+  const { view, calls, field, chips } = await mountComposer()
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', progress: 0.5 }]
+  await type(field, 'See the photo')
+  key(field, 'Enter')
+  await settle()
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', error: 'Larger than 20 MB.' }]
+  await settle()
+  expect(calls).toHaveLength(0)
+  expect(failure(view)).toBe('Van 3.jpg did not go up. Send again to leave it out.')
+  key(field, 'Enter')
+  expect(calls[0]!.message).toEqual({ text: 'See the photo', chips: [] })
+})
+
+test('a refused file alone is no message', async () => {
+  const { calls, field, chips } = await mountComposer()
+  chips.value = [{ id: 'a', label: 'Van 3.jpg', error: 'Larger than 20 MB.' }]
+  await settle()
+  key(field, 'Enter')
+  expect(calls).toHaveLength(0)
+})
+
+test('without a connection a message waits, and goes out once when it is back', async () => {
+  const { view, field, text, change, sent } = await mountComposer({ offline: true })
+  await type(field, 'I am back at eleven')
+  key(field, 'Enter')
+  await settle()
+  expect([text.value, sent().length]).toEqual(['', 0])
+  expect(view.root.querySelector('.ui-composer__waiting')?.textContent).toContain('Waits for the connection:')
+  expect(named(view, 'Send now')).toBeUndefined()
+  await change({ offline: false })
+  expect(sent()).toEqual(['I am back at eleven'])
+})
+
+test('a list that is still looked for when the message goes out does not open over the empty field', async () => {
+  let found = (_: { value: string; label: string }[]): void => {}
+  const { view, calls, field } = await mountComposer({ triggers: [{ sign: '#', label: 'Places', options: () => new Promise((resolve) => { found = resolve }) }] })
+  await type(field, 'In #v')
+  key(field, 'Enter')
+  calls[0]!.accept()
+  await settle()
+  found([{ value: 'vans', label: 'vans' }])
+  await settle()
+  expect(view.root.querySelector('[role="listbox"]')).toBeNull()
+})

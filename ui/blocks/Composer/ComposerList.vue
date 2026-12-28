@@ -3,14 +3,16 @@
 // which names the active option; the panel hangs over the composer, so the words being written stay
 // in sight.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import { highlight } from '../../listbox'
 import { follow } from '../../place'
 import type { ComposerOption } from './composer'
 
-const props = defineProps<{ id: string; label: string; options: readonly ComposerOption[]; active: number; query: string; anchor: HTMLElement | null }>()
+const props = defineProps<{ id: string; label: string; options: readonly ComposerOption[]; active: number; query: string; more: number; anchor: HTMLElement | null }>()
 const emit = defineEmits<{ choose: [option: ComposerOption]; close: [] }>()
 
+const { t } = useI18n()
 const panel = ref<HTMLElement | null>(null)
 let leave = () => {}
 onMounted(() => {
@@ -32,6 +34,7 @@ watch(() => props.active, async () => {
       <span class="ui-composer-list__label"><template v-for="(run, at) in highlight(option.label, query)" :key="at"><b v-if="run.match">{{ run.text }}</b><template v-else>{{ run.text }}</template></template></span>
       <span v-if="option.hint" class="ui-composer-list__hint">{{ option.hint }}</span>
     </li>
+    <li v-if="more > 0" role="presentation" class="ui-composer-list__more">{{ t('ui.composerNarrow', { n: more }, more) }}</li>
   </ul>
 </template>
 
@@ -42,9 +45,13 @@ watch(() => props.active, async () => {
 .ui-composer-list__label { min-width: 0; overflow-wrap: anywhere; }
 .ui-composer-list__label > b { font-weight: var(--ui-weight-semibold); }
 .ui-composer-list__hint { flex: 1; min-width: 0; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-xs); text-align: end; text-overflow: ellipsis; white-space: nowrap; }
+.ui-composer-list__more { padding: var(--ui-space-1) var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-composer-list__option[aria-selected="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 @media (hover: hover) {
   .ui-composer-list__option:hover:not([aria-selected="true"]) { background: var(--ui-surface-2); }
+}
+@media (forced-colors: active) {
+  .ui-composer-list__option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 @media (pointer: coarse) {
   .ui-composer-list__option { min-height: var(--ui-touch-min); }

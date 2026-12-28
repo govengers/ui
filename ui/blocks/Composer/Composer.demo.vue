@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
 import Icon from '../../Icon/Icon.vue'
@@ -71,6 +71,11 @@ let tries = 0
 const failing = () => answer(500, ++tries % 2 ? Object.assign(new Error('You were removed from this conversation.'), { status: 403 }) : undefined)
 const failed = ref('Who takes the new café on Kelder Street tomorrow?')
 const long = ref('Van 3 goes to the workshop on Thursday. Leyla has asked for a spare one, it is smaller and takes 260 pieces, so stops 24 to 31 move to van 1. The hospital knows that the rolls come at 06:40.')
+// Written in a tunnel: it waits over the field, and goes out when the box is unticked.
+const offline = ref(true)
+const away = ref('Stop 12 is done, the crates are back in the van.')
+const tunnel = ref<InstanceType<typeof Composer> | null>(null)
+onMounted(() => { void tunnel.value?.submit() })
 const edited = ref('The invoice for the hospital goes out today, 1,284.60 EUR.')
 const modeItems = computed(() => [
   { label: 'Answers', icon: 'message-square' as const, run: () => { mode.value = 'Answers' } },
@@ -96,7 +101,7 @@ const modeItems = computed(() => [
       <p class="state" role="status">{{ answering ? `Working on "${asked}"` : asked ? 'Done.' : 'Type / for commands.' }}</p>
       <Composer v-model="question" v-model:chips="about" label="Ask the order assistant" :send="ask" action="askAgent" :answering="answering" :stop="halt" stop-action="cancelAnswer" :triggers="commands">
         <template #tools>
-          <Menu :items="modeItems" align="start" label="What the assistant does"><template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" v-bind="expanded" @click="toggle">{{ mode }}<Icon name="chevron-down" /></Button></template></Menu>
+          <Menu :items="modeItems" align="start" label="What the assistant does"><template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" v-bind="expanded" @click="toggle">{{ mode }}<template #trailing><Icon name="chevron-down" /></template></Button></template></Menu>
         </template>
       </Composer>
     </div>
@@ -108,11 +113,13 @@ const modeItems = computed(() => [
   </section>
 
   <section>
-    <h2>Slow, refused, too long</h2>
+    <h2>Slow, refused, too long, without a connection</h2>
     <div class="place">
       <Composer label="Message on a slow line" :send="slow" />
       <Composer v-model="failed" label="Message Morning round" :send="failing" />
       <Composer v-model="long" label="Text message to the drivers" :send="send" :limit="160" />
+      <Composer ref="tunnel" v-model="away" label="Message Drivers" :send="send" :offline="offline" />
+      <Checkbox v-model="offline" label="The connection is gone" />
     </div>
   </section>
 

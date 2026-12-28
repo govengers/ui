@@ -15,7 +15,6 @@ import ComposerChips from './ComposerChips.vue'
 import ComposerList from './ComposerList.vue'
 import ComposerTools, { type ComposerTool } from './ComposerTools.vue'
 import type { ComposerChip, ComposerMessage, ComposerTrigger } from './composer'
-import { useDraft } from './draft'
 import { useFiles } from './files'
 import { useSending } from './sending'
 import { useSigns } from './signs'
@@ -35,6 +34,8 @@ const props = withDefaults(defineProps<{
   stopAction?: string | undefined
   /** The answer failed: what waits goes out only by hand. */
   hold?: boolean | undefined
+  /** There is no connection: a message is taken, waits over the field and goes out when it is back. */
+  offline?: boolean | undefined
   /** Signs that open a list. */
   triggers?: readonly ComposerTrigger[] | undefined
   /** Files can be attached, pasted and dropped (`files`). A list of types as in `accept` of an input narrows them. */
@@ -78,9 +79,11 @@ const { open, active, look, close, choose, onListKey } = useSigns(field, () => p
 const { over: dropping, on: drops, picked } = useFiles(form, field, () => props.attach !== undefined && props.attach !== false, (files) => emit('files', files))
 
 const { busy, stopping, failure, waiting, later, over, blank, submit, press, halt, release, reopen } = useSending({
-  text, chips, field, form, send: (message) => props.send(message), stop: () => props.stop, answering: () => props.answering === true, hold: () => props.hold === true, limit: () => props.limit,
+  text, chips, field, form, send: (message) => props.send(message), stop: () => props.stop, answering: () => props.answering === true, hold: () => props.hold === true,
+  offline: () => props.offline === true, limit: () => props.limit, place: () => props.draftKey,
 })
-useDraft(() => props.draftKey, text, () => waiting.value?.text)
+// Sent: a list that was open or is still being looked for belongs to words that are gone.
+watch(text, (now) => { if (now === '') close() })
 const stoppable = computed(() => props.answering === true && props.stop !== undefined)
 /** Shown when a tenth of the room is left. */
 const left = computed(() => (props.limit !== undefined && text.value.length > props.limit * 0.9 ? props.limit - text.value.length : undefined))
@@ -176,7 +179,7 @@ onMounted(() => {
 })
 watch(() => props.editing, (now) => { if (now) void nextTick(focus) })
 
-defineExpose({ focus, insert, submit, pick: () => picker.value?.click() })
+defineExpose({ focus, insert, submit: () => submit(), pick: () => picker.value?.click() })
 </script>
 
 <template>
@@ -185,12 +188,12 @@ defineExpose({ focus, insert, submit, pick: () => picker.value?.click() })
     <p v-if="closed" class="ui-composer__closed">{{ closed }}</p>
     <form
       v-else ref="form" class="ui-composer__box" :data-state="dropping ? 'over' : failure || over > 0 ? 'failed' : undefined" :data-resting="(resting && blank) || undefined" :data-tools="tools.length > 0 || $slots.tools !== undefined || editing || undefined" novalidate
-      @submit.prevent="submit" @focusin="onFocus" @focusout="onFocus" @dragenter="drops.dragenter" @dragover="drops.dragover" @dragleave="drops.dragleave" @drop="drops.drop"
+      @submit.prevent="submit()" @focusin="onFocus" @focusout="onFocus" @dragenter="drops.dragenter" @dragover="drops.dragover" @dragleave="drops.dragleave" @drop="drops.drop"
     >
       <div v-if="waiting" class="ui-composer__waiting">
         <Icon name="corner-down-right" size="sm" />
-        <p><span class="ui-composer__when">{{ t(hold ? 'ui.composerHeld' : 'ui.composerNext') }}</span> {{ waiting.text || waiting.chips.map((chip) => chip.label).join(', ') }}</p>
-        <Button v-if="hold || !answering" size="sm" :loading="busy" @click="release">{{ t('ui.composerSendNow') }}</Button>
+        <p><span class="ui-composer__when">{{ t(offline ? 'ui.composerOffline' : hold ? 'ui.composerHeld' : 'ui.composerNext') }}</span> {{ waiting.text || waiting.chips.map((chip) => chip.label).join(', ') }}</p>
+        <Button v-if="!offline && (hold || !answering)" size="sm" :loading="busy" @click="release">{{ t('ui.composerSendNow') }}</Button>
         <Button size="sm" variant="ghost" :label="t('ui.composerReopen')" @click="reopen"><template #icon><Icon name="pencil" /></template></Button>
         <Button size="sm" variant="ghost" :label="t('ui.composerDiscard')" @click="waiting = undefined; field?.focus()"><template #icon><Icon name="x" /></template></Button>
       </div>
@@ -217,7 +220,7 @@ defineExpose({ focus, insert, submit, pick: () => picker.value?.click() })
           <Button v-if="stoppable && !blank" size="sm" :label="t('ui.composerQueue')" @mousedown.prevent @click="submit(); field?.focus()"><template #icon><Icon name="arrow-up" /></template></Button>
           <!-- One button for Send and Stop, in one place. A press leaves the focus in the text, and with it a phone's keyboard open. -->
           <Button
-            size="sm" class="ui-composer__button" :data-quiet="(!stoppable && blank) || undefined" variant="primary" data-composer-send :data-action="stoppable ? stopAction : action"
+            size="sm" class="ui-composer__button" :variant="!stoppable && blank ? 'ghost' : 'primary'" data-composer-send :data-action="stoppable ? stopAction : action"
             :label="stoppable ? t('ui.stop') : t('ui.send')" :loading="busy || stopping || later" @mousedown.prevent @click="stoppable ? halt() : press()"
           ><template #icon><Icon :name="stoppable ? 'circle-stop' : 'arrow-up'" /></template></Button>
           <Menu v-if="sendOptions?.length && !stoppable" :items="sendOptions" :label="t('ui.composerMore')">
@@ -226,7 +229,7 @@ defineExpose({ focus, insert, submit, pick: () => picker.value?.click() })
         </template>
       </div>
       <p v-if="dropping" class="ui-composer__drop"><Icon name="paperclip" />{{ t('ui.composerDrop') }}</p>
-      <ComposerList v-if="open" :id="`${id}-list`" :label="open.at.trigger.label" :options="open.options" :active="active" :query="open.at.query" :anchor="form" @choose="choose" @close="close" />
+      <ComposerList v-if="open" :id="`${id}-list`" :label="open.at.trigger.label" :options="open.options" :active="active" :query="open.at.query" :more="open.more" :anchor="form" @choose="choose" @close="close" />
       <input v-if="attach" ref="picker" type="file" hidden multiple :accept="typeof attach === 'string' ? attach : undefined" @change="picked">
     </form>
     <p v-if="failure" :id="`${id}-failure`" class="ui-composer__failure" role="alert"><Icon name="circle-exclamation-point" size="sm" /><span>{{ failure }}</span></p>

@@ -41,8 +41,9 @@
 
 .ui-composer__tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: 0 var(--ui-space-1) var(--ui-space-1); }
 .ui-composer__send { grid-area: send; display: flex; align-items: center; gap: var(--ui-space-1); padding: 0 var(--ui-space-1) var(--ui-space-1); }
-/* Nothing to send yet: it stays a button, it only does not call. */
-.ui-composer__button.ui-button[data-quiet] { background: var(--ui-surface-2); color: var(--ui-muted); }
+/* Stop is a full square, alone: with the ring of the icon it is a target at this size. */
+.ui-composer__button :deep(.ui-icon > circle) { display: none; }
+.ui-composer__button :deep(.ui-icon > rect) { fill: currentColor; transform-origin: center; scale: 1.8; }
 .ui-composer__left { padding-inline: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-composer__left[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 

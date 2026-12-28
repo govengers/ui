@@ -60,11 +60,12 @@ Do not load:
 | `stop` | `() => unknown` | - | ends it; without it there is no Stop, and a message still waits |
 | `stopAction` | `string` | - | the call behind `stop` |
 | `hold` | `boolean` | `false` | the answer failed: what waits is sent only by hand |
+| `offline` | `boolean` | `false` | there is no connection: a message is taken, waits over the field and goes out when it is back |
 | `triggers` | `readonly ComposerTrigger[]` | - | the signs that open a list |
 | `attach` | `boolean \| string` | `false` | files can be picked, pasted and dropped; a text narrows them as `accept` does |
 | `formats` | `readonly Format[]` | - | Buttons that write markdown: `['bold', 'italic', 'link', 'code']` |
 | `sendOptions` | `MenuItem[]` | - | other ways to send, behind an arrow: "Tomorrow at 08:00" |
-| `draftKey` | `string` | - | keeps what was written under this key, in this browser tab |
+| `draftKey` | `string` | - | the conversation: keeps what was written under this key, in this browser tab. Another key is another conversation (Gotchas) |
 | `editing` | `boolean` | `false` | Save and Cancel in place of Send |
 | `limit` | `number` | - | the most characters; the rest is counted from nine tenths on |
 | `closed` | `string` | - | nobody can write here now, and why, in place of the field |
@@ -126,6 +127,11 @@ The field has the `name` and the `label`, Send and Stop are one Button with the 
 
 ## Gotchas
 
+- One Composer may stay while conversations change, when each has its `draftKey` and that changes together with `send`. What waits in one goes back into
+  its draft and never out in another; an answer that comes late, or a refusal, counts for the conversation it was sent from. Without a
+  key give it a `:key`.
+- A file that is refused after Send was pressed stops the message and is named; the next press leaves it out.
+- Whoever is meant by a name: let `insert` write a sign the server knows (`@leyla`) and give MarkdownView the names, or put the record into `chips` with `run`.
 - `answering` belongs to the server's state, not to `send`: that is answered when the question has arrived.
 - For half a second after Stop turned back into Send a press sends nothing: it was meant for Stop.
 - After Stop the message that waits goes out. After a failure it stays (`hold`).

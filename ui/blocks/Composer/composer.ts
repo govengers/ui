@@ -70,9 +70,10 @@ export function behind(text: string, caret: number, triggers: readonly ComposerT
   return undefined
 }
 
-export async function find({ trigger, query }: Behind): Promise<readonly ComposerOption[]> {
+/** What is on offer there, and how many more there would be. */
+export async function find({ trigger, query }: Behind): Promise<{ options: readonly ComposerOption[]; more: number }> {
   const found = typeof trigger.options === 'function' ? await trigger.options(query) : matchOptions(trigger.options, query)
-  return found.slice(0, most)
+  return { options: found.slice(0, most), more: Math.max(0, found.length - most) }
 }
 
 export const uploading = (chips: readonly ComposerChip[]): boolean => chips.some((chip) => chip.progress !== undefined && chip.progress < 1 && !chip.error)

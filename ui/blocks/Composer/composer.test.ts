@@ -28,10 +28,11 @@ test('commands only stand at the very start', () => {
   expect(at('this / that')).toBeUndefined()
 })
 
-test('the options are matched here or found by a function, eight at the most', async () => {
-  expect((await find({ trigger: people, start: 0, query: 'bo' })).map((option) => option.label)).toEqual(['Bo Li'])
+test('the options are matched here or found by a function, eight at the most, the others counted', async () => {
+  expect((await find({ trigger: people, start: 0, query: 'bo' })).options.map((option) => option.label)).toEqual(['Bo Li'])
   const many = Array.from({ length: 30 }, (_, index) => ({ value: String(index), label: `Order ${index}` }))
-  expect(await find({ trigger: { sign: '#', label: 'Orders', options: async () => many }, start: 0, query: '' })).toHaveLength(8)
+  const { options, more } = await find({ trigger: { sign: '#', label: 'Orders', options: async () => many }, start: 0, query: '' })
+  expect([options.length, more]).toEqual([8, 22])
 })
 
 test('a file that failed is not on its way any more', () => {

@@ -6,7 +6,7 @@ import type { Replacement } from '../Markdown/editing'
 import { behind, find, type Behind, type ComposerOption, type ComposerTrigger } from './composer'
 
 export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () => readonly ComposerTrigger[], replace: (edit: Replacement) => void) {
-  const open = shallowRef<{ at: Behind; options: readonly ComposerOption[] }>()
+  const open = shallowRef<{ at: Behind; options: readonly ComposerOption[]; more: number }>()
   const active = ref(0)
   let asked = 0
   /** Escape closed the list of this sign: it stays closed until another one is typed. */
@@ -18,12 +18,12 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
     const question = ++asked
     if (!at) shut = undefined
     if (!at || at.start === shut) return void (open.value = undefined)
-    let options: readonly ComposerOption[] = []
+    let found: Awaited<ReturnType<typeof find>> = { options: [], more: 0 }
     try {
-      options = await find(at)
+      found = await find(at)
     } catch { /* offline: no list, the text stays as typed */ }
     if (question !== asked || document.activeElement !== element) return
-    open.value = options.length > 0 ? { at, options } : undefined
+    open.value = found.options.length > 0 ? { at, ...found } : undefined
     active.value = 0
   }
 
