@@ -145,7 +145,11 @@ export function provideUndo(): Undo {
         Object.assign(step, { text: wanted.text, undone: wanted.undone, part: partly && { n: partly.left.length, all: partly.all } })
         return partly
       },
-      back: () => attempt(() => wanted.undo(result)),
+      async back() {
+        await attempt(() => wanted.undo(result))
+        // Nothing of what followed from it is so any more: "2 orders are late now".
+        step.text = wanted.text
+      },
       over: wanted.over ?? (() => false),
     })
     const going = step.forward()
