@@ -2,6 +2,7 @@
 import { expect, test } from 'bun:test'
 import { h, type Component } from 'vue'
 import { key, mount } from '../../scripts/test/mount'
+import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
 import Textarea from './Textarea.vue'
 
@@ -21,6 +22,22 @@ test('in a Field it has the label, the error and the required', () => {
   const { root } = mount(Field as Component, () => ({ label: 'Reason', error: 'Write a sentence.', required: true }), { default: () => h(Textarea as Component, { name: 'reason' }) })
   const area = root.querySelector('textarea')!
   expect([area.labels![0]!.textContent, area.required, area.getAttribute('aria-invalid')]).toEqual(['Reason*', true, 'true'])
+})
+
+test('the key presses the button that sends the form: what holds that back holds the key back', () => {
+  let sent: (string | undefined)[] = []
+  const show = (button: Record<string, unknown>): HTMLTextAreaElement => {
+    sent = []
+    return mount({ render: () => h('form', { onSubmit: (event: SubmitEvent) => (event.preventDefault(), sent.push(event.submitter?.textContent ?? undefined)) }, [h(Textarea as Component, { name: 'reason' }), h(Button as Component, { type: 'submit', ...button }, () => 'Report')]) }).root.querySelector('textarea')!
+  }
+  key(show({}), 'Enter', { ctrlKey: true })
+  expect(sent).toEqual(['Report'])
+  key(show({}), 'Enter', { ctrlKey: true, repeat: true })
+  expect(sent).toEqual([])
+  for (const held of [{ disabled: true }, { loading: true }]) {
+    key(show(held), 'Enter', { metaKey: true })
+    expect(sent).toEqual([])
+  }
 })
 
 test('Ctrl or Cmd with Enter sends the form once; not while a word is composed, nor when the page wants the key', () => {

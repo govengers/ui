@@ -33,13 +33,20 @@ function onInput(): void {
   emit('update:modelValue', textarea.value!.value)
 }
 
-/** Ctrl or Cmd with Enter sends the form: Enter alone breaks the line. Whoever wants the key for something else prevents it. */
+/**
+ * Ctrl or Cmd with Enter sends the form: Enter alone breaks the line. Whoever wants the key for something
+ * else prevents it. As Enter in an Input it presses the first submit button: what holds that one back,
+ * disabled or busy, holds this back, too.
+ */
 function send(event: KeyboardEvent): void {
   const form = textarea.value?.form
   if (!form || !(event.ctrlKey || event.metaKey) || event.isComposing || event.defaultPrevented) return
   event.preventDefault()
   event.stopPropagation()
-  form.requestSubmit()
+  if (event.repeat) return
+  const button = [...form.elements].find((element): element is HTMLButtonElement => (element as HTMLButtonElement).type === 'submit')
+  if (button) button.click()
+  else form.requestSubmit()
 }
 
 defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.value?.select() })
@@ -73,7 +80,8 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
   width: 100%;
   /* `rows` lines plus padding and border: field-sizing ignores the rows attribute. */
   min-height: calc(var(--ui-textarea-rows) * 1lh + var(--_box));
-  max-height: calc(var(--ui-textarea-max) * 1lh + var(--_box));
+  /* And half a line: one that is cut through says that it goes on, where no scrollbar shows (a phone). */
+  max-height: calc((var(--ui-textarea-max) + 0.5) * 1lh + var(--_box));
   padding: var(--_pad) var(--ui-control-px);
   field-sizing: content;
   resize: vertical;
