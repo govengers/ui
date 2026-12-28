@@ -65,14 +65,15 @@ const tab = useTab('tab', ['orders', 'invoices'])
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `items` | `readonly TabItem[]` | required | `{ value, label, icon?, count?, to?, disabled? }`; all items carry `to` or none do |
+| `items` | `readonly TabItem[]` | required | `{ value, label, icon?, count?, mark?, to?, disabled? }`; all items carry `to` or none do |
 | `modelValue` | `string` | none | the active `value`, in both forms |
 | `size` | `sm \| md` | `md` | `sm` is lower and closer, for tabs in a card or a panel; the words keep their size |
 | `label` | `string` | none | `aria-label` of the tab list or nav; set it when a page has more than one |
 | `id` | `string` | none | ties the tabs to the `TabPanel` whose `tabs` is the same |
 
 `TabItem` is exported from `Tabs.vue`. `count` stands after the label as a plain number of the language,
-muted, in the accent colour on the active tab. 0 is shown: it is an answer.
+muted, in the accent colour on the active tab. 0 is shown: it is an answer. `mark` is a dot behind the label with its
+meaning in words for a screen reader ("unsaved changes"): something in that tab is not settled.
 
 `TabPanel.vue`: `tabs`, the `id` of the Tabs, and `value`, the active tab; the content is its default slot.
 One panel for all tabs, its content changes. It is a stop for Tab, so that a text without a control can be

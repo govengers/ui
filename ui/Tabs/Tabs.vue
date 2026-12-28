@@ -18,6 +18,8 @@ export interface TabItem {
   label: string
   icon?: IconName | undefined
   count?: number | undefined
+  /** A dot behind the label, and what it means: "unsaved changes". */
+  mark?: string | undefined
   to?: RouteLocationRaw | undefined
   disabled?: boolean | undefined
 }
@@ -154,7 +156,7 @@ function onKeydown(event: KeyboardEvent) {
           @click="!item.disabled && navigate($event)"
         >
           <Icon v-if="item.icon" :name="item.icon" size="sm" class="ui-tabs__icon" />
-          <span class="ui-tabs__words">{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
+          <span class="ui-tabs__words">{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span><span v-if="item.mark" class="ui-tabs__mark"><span class="ui-visually-hidden">{{ ` ${item.mark}` }}</span></span></span>
         </a>
       </RouterLink>
     </nav>
@@ -174,7 +176,7 @@ function onKeydown(event: KeyboardEvent) {
         @click="emit('update:modelValue', item.value)"
       >
         <Icon v-if="item.icon" :name="item.icon" size="sm" class="ui-tabs__icon" />
-        <span class="ui-tabs__words">{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span></span>
+        <span class="ui-tabs__words">{{ item.label }}<span v-if="item.count !== undefined" class="ui-tabs__count">{{ ` ${formatNumber(item.count, locale)}` }}</span><span v-if="item.mark" class="ui-tabs__mark"><span class="ui-visually-hidden">{{ ` ${item.mark}` }}</span></span></span>
       </button>
     </div>
     <div v-if="overflows" class="ui-tabs__all">
@@ -237,6 +239,7 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs__tab:focus-visible { outline-offset: -0.125rem; }
 /* A figure beside its word, on one line with it; two boxes, so that it keeps its distance in either direction. */
 .ui-tabs__words { display: inline-flex; align-items: baseline; gap: 0.4375rem; }
+.ui-tabs__mark { align-self: center; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: currentColor; }
 .ui-tabs__count { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 
 /* What the pointer is over, apart from the line below. */

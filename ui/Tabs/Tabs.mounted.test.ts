@@ -256,6 +256,12 @@ test('a count is a plain number of its language, also in the name of the tab', a
   view.unmount()
 })
 
+test('a mark says in words what is not settled in a tab that is not open', async () => {
+  const view = mount(Tabs as Component, () => ({ items: [{ value: 'a', label: 'Address' }, { value: 'b', label: 'Terms', mark: 'unsaved changes' }], modelValue: 'a' }))
+  expect([...view.root.querySelectorAll('[role="tab"]')].map(tab => tab.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Address', 'Terms unsaved changes'])
+  view.unmount()
+})
+
 test('a strip that goes on has a menu of all tabs, with the active one ticked', async () => {
   const state = reactive({ value: 'a' })
   const view = mount(Tabs as Component, () => ({ items: letters, modelValue: state.value, label: 'Views', 'onUpdate:modelValue': (value: string) => { state.value = value } }))

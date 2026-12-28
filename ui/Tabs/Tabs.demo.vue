@@ -33,6 +33,13 @@ const parts: TabItem[] = [
   { value: 'history', label: 'History', icon: 'history' },
 ]
 const part = ref('people')
+
+const forms: TabItem[] = [
+  { value: 'address', label: 'Address' },
+  { value: 'terms', label: 'Terms of payment', mark: 'not saved yet' },
+  { value: 'contacts', label: 'Contacts' },
+]
+const form = ref('address')
 </script>
 
 <template>
@@ -57,6 +64,10 @@ const part = ref('people')
   <section>
     <h2>Small, with icons</h2>
     <Tabs v-model="part" :items="parts" size="sm" label="Delivery note" />
+  </section>
+  <section>
+    <h2>Something in one of them is not saved yet</h2>
+    <Tabs v-model="form" :items="forms" label="Customer" />
   </section>
 </template>
 
