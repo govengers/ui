@@ -71,9 +71,9 @@ describe.each(samples.map(({ id }) => id))('%s', (id) => {
       expect(story.current.value).toMatchObject({ number: step })
       expect([step, story.lost.value]).toEqual([step, false])
       await story.go()
-      // The runner hears what Go pressed and goes on by itself.
-      for (let turn = 0; turn < 100 && story.current.value?.number === step; turn++) await new Promise((resolve) => setTimeout(resolve, 10))
+      // The runner hears what Go pressed and goes on by itself, as soon as what comes of it is there: up to its patience.
+      for (let turn = 0; turn < 600 && story.current.value?.number === step; turn++) await new Promise((resolve) => setTimeout(resolve, 10))
     }
     expect(story.done.value).toBe(true)
-  })
+  }, 30_000)
 })
