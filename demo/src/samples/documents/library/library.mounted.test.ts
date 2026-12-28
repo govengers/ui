@@ -49,6 +49,19 @@ describe('the way through the folders', () => {
     expect(beside()).toBe(second!)
     expect(router.currentRoute.value.query['item']).toBe(row(second!).dataset['key'])
   })
+  test('before the first rows the place of the preview is kept, so that nothing moves when they come', async () => {
+    await open('/library', { show: 'loading' })
+    expect(text(document.querySelector('[data-pane="side"] h2'))).toBe('Preview')
+    expect(document.querySelector('[data-pane="side"] [data-shape="rect"]')).not.toBeNull()
+  })
+  test('without rows after a failure there is no preview', async () => {
+    await open('/library', { show: 'error' })
+    expect(document.querySelector('[data-pane="side"]:not([inert])')).toBeNull()
+  })
+  test('as pages an end is told from the day of the paper', async () => {
+    await open('/library/leases?view=pages')
+    expect(text(row('Lease Ostertor cold hall'))).toContain('until Mar 31, 2027')
+  })
   test('a folder that is not there says so', async () => {
     await open('/library/nowhere')
     expect(text(document.querySelector('[data-pane="main"]'))).toContain('There is no such folder')

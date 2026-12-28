@@ -23,8 +23,8 @@ export function columnsOf({ has: { types, senders, states }, nested, trash = fal
     nested && { key: 'path', label: word('path'), sortable: true, ...(trash ? {} : { from: 52, hideOnPhone: true }) },
     states && !trash && { key: 'state', label: word('state'), sortable: true, from: 40 },
     ends && { key: 'endsOn', label: word('endsOn'), sortable: true, figures: true, from: 46 },
-    paid && { key: 'amount', label: word('amount'), sortable: 'desc', align: 'end', width: '7.5rem' },
-    trash ? { key: 'trashedAt', label: word('trashedAt'), sortable: 'desc', figures: true, phone: 'detail' } : { key: 'date', label: word('date'), sortable: 'desc', figures: true, width: '7.5rem', phone: 'detail' },
+    paid && { key: 'amount', label: word('amount'), sortable: 'desc', align: 'end', width: '6rem' },
+    trash ? { key: 'trashedAt', label: word('trashedAt'), sortable: 'desc', figures: true, phone: 'detail' } : { key: 'date', label: word('date'), sortable: 'desc', figures: true, width: '7rem', phone: 'detail' },
   ]
   const kept = all.filter((column) => column !== false)
   // In the second line of a row the state comes last: most rows have none, and the dates stand under each other.

@@ -35,6 +35,7 @@ import { whyNot } from './facts'
 import FolderRows from './FolderRows.vue'
 import FolderTree from './FolderTree.vue'
 import LockedFolder from './LockedFolder.vue'
+import PreviewWait from './PreviewWait.vue'
 import UploadRows from './UploadRows.vue'
 import { useCarry } from './useCarry'
 import { useLibrary } from './useLibrary'
@@ -57,6 +58,8 @@ const wide = computed(() => panes.value?.room === 'wide')
 /** No room for the folders beside the list: then they are rows of it, and the Panes have two left. */
 const width = useWidth(computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null))
 const narrow = computed(() => width.value > 0 && width.value < least.list + least.main)
+/** Where the names in the list stand in one line anyway, the facts of the preview stand beside theirs. */
+const facts = computed(() => (width.value >= 86 ? 21.25 : 20.5))
 const pane = ref<PaneName>('main')
 
 // ---- The rows, and the one beside them ----
@@ -71,6 +74,11 @@ const current = computed({
 /** The pane goes with what it showed. */
 const beside = ref('')
 watch(current, (id) => { if (id !== null) beside.value = id }, { immediate: true, flush: 'sync' })
+/** Before the first rows its place is kept, so that they come at the width they stay in. */
+const list = useTemplateRef<{ loading: boolean }>('list')
+const loading = ref(true)
+watch(() => list.value?.loading ?? true, (now) => { loading.value = now }, { flush: 'post' })
+const waiting = computed(() => wide.value && beside.value === '' && loading.value)
 const known = (document: Id): ShownDocument | undefined => rows.value.find((row) => row.id === document)
 watch(id, () => {
   selected.value = []
@@ -186,7 +194,7 @@ const holds = computed(() => (id.value === null ? undefined : [...below(folders.
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
     <PageHeader :title="gone ? t('documents.library.title') : name" :trail="library.trail.value" :actions="actions" :sticky="false" />
-    <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18.5, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: 22, min: least.side, folds: true, closes: narrow, of: current }" covers="opened" remember="documents.library">
+    <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: facts, min: least.side, folds: true, closes: narrow, of: current }" covers="opened" remember="documents.library">
       <template #list><FolderTree ref="tree" :library="library" :target="carry.target.value" /></template>
       <template #main>
         <LockedFolder v-if="folder?.locked" :key="folder.id" :folder="folder" />
@@ -194,12 +202,13 @@ const holds = computed(() => (id.value === null ? undefined : [...below(folders.
         <template v-else>
           <FolderRows v-if="narrow && inside.length > 0" :folders="inside" />
           <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
-          <DocumentList v-model:current="current" v-model:selected="selected" v-model:view="view" :library="library" :actions="actionsOf" :row-attrs="rowAttrs" @click="onPress"
+          <DocumentList ref="list" v-model:current="current" v-model:selected="selected" v-model:view="view" :library="library" :actions="actionsOf" :row-attrs="rowAttrs" @click="onPress"
             @rows="rows = $event" @open="read($event)" @move="askWhere" @tag="askTags" @trash="shelf.trash($event)" @restore="shelf.restore($event)" @upload="pick" />
         </template>
       </template>
-      <template v-if="current !== null && !folder?.locked && !gone" #side>
-        <DocumentPreview :id="beside" :known="known(beside)" :actions="(document) => actionsOf(document).slice(1)" @open="read($event)" @restore="shelf.restore([$event.id])" />
+      <template v-if="(current !== null || waiting) && !folder?.locked && !gone" #side>
+        <PreviewWait v-if="waiting" />
+        <DocumentPreview v-else :id="beside" :known="known(beside)" :actions="(document) => actionsOf(document).slice(1)" @open="read($event)" @restore="shelf.restore([$event.id])" />
       </template>
     </Panes>
   </Page>

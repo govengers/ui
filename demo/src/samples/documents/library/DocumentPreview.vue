@@ -10,7 +10,6 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { Id } from '../model/types'
 import { typeMarks } from '../marks'
 import { valueOf } from '../model/fields'
@@ -18,6 +17,7 @@ import PageThumb from '../parts/PageThumb.vue'
 import { useWords } from '../words'
 import { live, type ShownDocument } from '../world'
 import { keptFor, standing } from './facts'
+import PreviewWait from './PreviewWait.vue'
 
 const props = defineProps<{ id: Id; /** The row of the list, until the document itself is here. */ known?: ShownDocument | undefined; actions: (document: ShownDocument) => MenuItem[] }>()
 defineEmits<{ open: [document: ShownDocument]; restore: [document: ShownDocument] }>()
@@ -50,9 +50,8 @@ const about = computed(() => document.value && [t(document.value.type === null ?
 </script>
 
 <template>
-  <PaneHead :title="document?.title ?? t('documents.library.preview')" :subtitle="about" />
-  <EmptyState v-if="read.error.value && document === undefined" kind="not-found" />
-  <template v-else-if="document">
+  <template v-if="document">
+    <PaneHead :title="document.title" :subtitle="about" />
     <button type="button" class="page" :aria-label="t('documents.library.openPage', { title: document.title })" @click="$emit('open', document)">
       <PageThumb :key="document.id" :document="document" />
       <span v-if="document.pages > 1" class="pages" aria-hidden="true">{{ t('documents.library.pageCount', { n: document.pages }, document.pages) }}</span>
@@ -66,14 +65,14 @@ const about = computed(() => document.value && [t(document.value.type === null ?
       <Menu v-if="!document.trashedAt" :items="actions(document)" :label="t('documents.library.actions', { title: document.title })" />
     </PaneFoot>
   </template>
-  <template v-else><Skeleton shape="rect" class="page wait" /><Skeleton :lines="5" /></template>
+  <template v-else-if="read.error.value"><PaneHead :title="t('documents.library.preview')" /><EmptyState kind="not-found" /></template>
+  <PreviewWait v-else />
 </template>
 
 <style scoped>
 .page { position: relative; display: block; inline-size: 100%; margin-block-end: var(--ui-space-5); padding: 0; border: 0; background: none; cursor: pointer; box-shadow: var(--ui-shadow-sm); transition: box-shadow var(--ui-duration-fast) var(--ui-ease-out); }
 @media (hover: hover) { .page:hover { box-shadow: var(--ui-shadow-md); } }
 .page:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
-.wait { aspect-ratio: 210 / 297; }
 .pages { position: absolute; inset-block-end: var(--ui-space-2); inset-inline-end: var(--ui-space-2); padding: 0 var(--ui-space-2); border-radius: var(--ui-radius-badge); background: var(--ui-raised); color: var(--ui-ink-2); font-size: var(--ui-text-xs); line-height: 1.7; box-shadow: 0 0 0 1px var(--ui-raised-line); }
 .state { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); }
 .state > .ui-icon { flex: none; translate: 0 0.125em; }

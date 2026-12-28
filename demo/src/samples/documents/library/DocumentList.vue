@@ -84,6 +84,8 @@ const ticked = computed({ get: () => selected.value as TableKey[], set: (keys) =
 const more = (documents: Id[]): MenuItem[] => [
   { label: t('documents.library.toTrash'), icon: 'trash', danger: true, action: 'trashDocuments', run: () => emit('trash', documents) },
 ]
+const table = useTemplateRef<{ loading: boolean }>('table')
+defineExpose({ /** Its first rows are still to come. */ loading: computed(() => !empty.value && (table.value?.loading ?? true)) })
 const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElement
 </script>
 
@@ -96,7 +98,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
       </EmptyState>
     </template>
     <SearchTable
-      v-else
+      v-else ref="table"
       v-model:current="model" v-model:selected="ticked" v-model:search="search" :target="live.documents" :filter="(asked as never)" :columns="columns" row-key="id" :default-sort="{ key: trash ? 'trashedAt' : 'date', direction: 'desc' }" :page-size="50"
       searchable :search-label="narrow ? t('documents.library.searchHere') : id === null ? t('documents.shell.search') : t('documents.library.search', { folder: name })" selectable frameless sync-query :caption="name" :noun="noun" :row-attrs="rowAttrs"
       :row-actions="actions" @row-click="(row: ShownDocument) => emit('open', row)" @rows="(rows: ShownDocument[]) => emit('rows', rows)" @clear="range = { ...anyTime }">
@@ -116,7 +118,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
         <span v-if="standing(row, t, true)" class="state" :data-tone="standing(row, t, true)!.tone"><Icon :name="standing(row, t, true)!.icon" size="sm" />{{ standing(row, t, true)!.text }}</span>
         <template v-else>{{ '' }}</template>
       </template>
-      <template #cell-endsOn="{ row }">{{ row.endsOn && (narrow ? t('documents.library.until', { day: words.day(row.endsOn) }) : words.day(row.endsOn)) }}</template>
+      <template #cell-endsOn="{ row }">{{ row.endsOn && (narrow || view === 'pages' ? t('documents.library.until', { day: words.day(row.endsOn) }) : words.day(row.endsOn)) }}</template>
       <template #cell-amount="{ row }">{{ row.amount === null ? '' : words.money(row.amount) }}</template>
       <template #cell-date="{ row }">{{ row.date && words.day(row.date) }}</template>
       <template #cell-trashedAt="{ row }">{{ row.trashedAt && words.since(row.trashedAt) }}</template>
