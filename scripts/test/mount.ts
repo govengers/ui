@@ -60,6 +60,9 @@ export function mount(component: Component, props: () => Record<string, unknown>
     root.remove()
   }
   live.add(unmount)
+  // Vue drops an event of the millisecond in which its listener came, meant for one that is on its way
+  // through the page: a test that presses right after mounting would press nothing, now and then.
+  Bun.sleepSync(1)
   return { root, engine, pair, pairFor, unmount }
 }
 
