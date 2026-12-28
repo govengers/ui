@@ -48,10 +48,11 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
     return { ...from, end: to, after: change(from.before, [...keys.slice(Math.min(...ends), Math.max(...ends) + 1), ...more.filter((key) => !seen.has(key))], from.on) }
   }
 
-  // The model may answer only with the next render, so a step sets it once.
+  // The model may answer only with the next render, so a step sets it once. It gets a copy: a page may change
+  // its own list in place, and what the range remembers must not change with it.
   function apply(next: Range<K>): void {
     range = next
-    selected.value = next.after
+    selected.value = [...next.after]
   }
 
   const toggle = (key: K): void => apply(start(key, !chosen.value.has(key)))

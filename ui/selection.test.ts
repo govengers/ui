@@ -38,6 +38,15 @@ test('a range does not go on after somebody else changed the selection', () => {
   expect(selected.value).toEqual(['e'])
 })
 
+test('a range does not go on either when the page changes its list in place', () => {
+  const { selected, toggle, extend } = ticked()
+  toggle('a')
+  extend('c')
+  selected.value.splice(0, Infinity, 'd')
+  extend('e')
+  expect(selected.value).toEqual(['d', 'e'])
+})
+
 test('with the keys a range starts at the row that has the focus', () => {
   const { selected, toggle, step } = ticked()
   toggle('a')
