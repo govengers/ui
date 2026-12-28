@@ -56,6 +56,7 @@
 .ui-decision-card__result > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .ui-decision-card__result:focus:not(:focus-visible) { outline: none; }
 .ui-decision-card[data-state="approved"] .ui-decision-card__result > .ui-icon { color: var(--ui-success-ink); }
+.ui-decision-card__who { display: block; color: var(--ui-ink-2); font-weight: var(--ui-weight-normal); }
 .ui-decision-card__given { grid-column: 1 / -1; padding-inline-start: calc(var(--ui-icon-sm) + var(--ui-space-2)); color: var(--ui-ink-2); white-space: pre-line; }
 .ui-decision-card__given[data-then] { color: var(--ui-muted); }
 .ui-decision-card__error { grid-column: 1 / -1; display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }

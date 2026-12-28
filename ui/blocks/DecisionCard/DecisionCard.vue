@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // DecisionCard: something one person has to decide: the question, the exact values, who asks and until
 // when, and under each answer what follows from it. The answer takes the place of the Buttons.
-import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
@@ -15,6 +15,7 @@ import { useNow } from '../../now'
 import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
 import DecisionAbout from './DecisionAbout.vue'
+import DecisionChosen from './DecisionChosen.vue'
 import type { Decision, DecisionAnswer, DecisionChoice, DecisionPerson, DecisionStatus, DecisionValue } from './decision'
 
 const props = withDefaults(defineProps<{
@@ -94,6 +95,8 @@ const sends = ref<'approve' | 'decline'>()
 const { form, submit, busy, error: failure, errors, clear } = useSubmit(async () => {
   if (refusing.value) sends.value = 'decline'
   const reason = why.value.trim()
+  // The browser takes a few spaces for a reason.
+  if (sends.value === 'decline' && props.reason === 'required' && reason === '') throw Object.assign(new Error('no reason'), { fields: { reason: t('ui.fieldMissing') } })
   const decision: Decision = sends.value === 'decline'
     ? { approved: false, ...(reason ? { reason } : {}) }
     : { approved: true, ...(chosen.value === null ? {} : { choice: chosen.value }) }
@@ -112,11 +115,18 @@ watch([() => props.title, () => props.status], ([title, status], [before, was]) 
   chosen.value = null
   clear()
 })
-/** As high as it was while it waited: the answer moves nothing that stands under the card. */
+// What can no longer be chosen is not chosen either.
+watch(() => props.choices, (choices) => { if (!choices?.some(({ key }) => key === chosen.value)) chosen.value = null })
+/** As high as it was while it waited: the answer moves nothing that stands under the card. Who scrolls on moves everything anyway. */
 const height = ref<number>()
 function keepHeight(): void {
   if (!refusing.value) height.value = root.value?.offsetHeight
 }
+function letGo(): void {
+  window.removeEventListener('scroll', letGo, true)
+  height.value = undefined
+}
+onBeforeUnmount(letGo)
 function send(answer: 'approve' | 'decline'): void {
   if (busy.value) return
   keepHeight()
@@ -149,33 +159,36 @@ const back = useSubmit(async () => {
 
 /** The Buttons are gone with the answer: a focus they held goes on to the line that says it, a reader elsewhere keeps theirs. */
 watch(state, async (after, before) => {
+  window[after === 'open' ? 'removeEventListener' : 'addEventListener']('scroll', letGo, true)
   const held = document.activeElement === document.body || (root.value?.contains(document.activeElement) ?? false)
   const pressed = sends.value !== undefined || before !== 'open'
   sends.value = undefined
   await nextTick()
   if (!held || !pressed) return
   if (after === 'open') root.value?.querySelector<HTMLElement>('[data-answer]')?.focus()
-  else outcome.value?.focus()
+  else outcome.value?.focus({ preventScroll: true })
 })
-const steady = useSteady(() => [state.value, refusing.value])
+/** A press is meant for the amount that was read: one that has just changed counts as something new. */
+const steady = useSteady(() => JSON.stringify([state.value, refusing.value, props.values, props.approveLabel]))
 
+/** Which of several answers it was. */
+const picked = computed(() => (state.value === 'approved' ? props.choices?.find(({ key }) => key === given.value.choice) : undefined))
 const result = computed(() => {
-  const { by, at, choice } = given.value
-  const label = props.choices?.find(({ key }) => key === choice)?.label
+  const { by, at } = given.value
   const words = {
     open: '',
-    approved: label ? [label, by].filter(Boolean).join(', ') : by ? t('ui.approvedBy', { by }) : t('ui.approved'),
+    approved: picked.value ? (by ? t('ui.answeredBy', { by }) : t('ui.answered')) : by ? t('ui.approvedBy', { by }) : t('ui.approved'),
     declined: by ? t('ui.declinedBy', { by }) : t('ui.declined'),
     expired: t('ui.decisionExpired'),
     withdrawn: by ? t('ui.withdrawnBy', { by }) : t('ui.withdrawn'),
   }[state.value]
   return at ? `${words}, ${doneAt(at, locale.value, now.value)}` : words
 })
-/** What follows from the answer that was just given: that is what one wants to know now. */
+/** What follows from the answer that was just given: that is what one wants to know now. A choice still says it itself. */
 const then = computed(() => {
   if (past.value || props.error) return undefined
   if (state.value === 'declined') return props.ifDeclined
-  return state.value === 'approved' ? props.choices?.find(({ key }) => key === given.value.choice)?.description ?? props.ifApproved : undefined
+  return state.value === 'approved' && !picked.value ? props.ifApproved : undefined
 })
 const signs = { open: 'clock', approved: 'check', declined: 'x', expired: 'clock', withdrawn: 'undo-2' } as const
 const options = computed(() => props.choices?.map(({ key, label, description }) => ({ value: key, label, ...(description ? { description } : {}) })) ?? [])
@@ -195,7 +208,8 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
     <!-- One place for all of it: what one can do, and then what was done. -->
     <div class="ui-decision-card__foot" v-bind="steady">
       <div v-if="state !== 'open'" key="outcome" class="ui-decision-card__outcome">
-        <p ref="outcome" class="ui-decision-card__result" tabindex="-1"><Icon :name="signs[state]" size="sm" /><span>{{ result }}</span></p>
+        <DecisionChosen v-if="picked && choices && !past" :choices="choices" :chosen="picked.key" />
+        <p ref="outcome" class="ui-decision-card__result" tabindex="-1"><Icon :name="signs[state]" size="sm" /><span><template v-if="picked"><span :class="{ 'ui-visually-hidden': !past }">{{ picked.label }}</span><span class="ui-visually-hidden">. </span></template><span :class="{ 'ui-decision-card__who': picked && past }">{{ result }}</span></span></p>
         <Button v-if="takeBack && (state === 'approved' || state === 'declined')" size="sm" variant="ghost" :loading="back.busy.value" @click="back.submit">{{ t('ui.takeBack') }}</Button>
         <p v-if="given.reason" class="ui-decision-card__given">{{ given.reason }}</p>
         <p v-if="then" class="ui-decision-card__given" data-then>{{ then }}</p>
@@ -230,7 +244,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
       <p v-else-if="waitsFor" key="waits" class="ui-decision-card__waits">{{ t('ui.routeWaits', { who: waitsFor }) }}</p>
     </div>
     <DecisionAbout v-if="past && about" past :text="text" :values="values"><template v-if="$slots.default" #default><slot /></template></DecisionAbout>
-    <p class="ui-visually-hidden" role="status">{{ past ? '' : result }}</p>
+    <p class="ui-visually-hidden" role="status">{{ past ? '' : picked ? `${picked.label}. ${result}` : result }}</p>
   </div>
 </template>
 

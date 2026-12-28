@@ -34,7 +34,7 @@ who gave it and when, and the values stay above it.
 |------|------|-----|
 | this card | always | the contract |
 | `decision.ts` | always | the types |
-| `DecisionCard.vue`, `DecisionAbout.vue`, `DecisionCard.css` | to change it | the card, what it is about, its look |
+| `DecisionCard.vue`, `DecisionAbout.vue`, `DecisionChosen.vue`, `DecisionCard.css` | to change it | the card, what it is about, the answers once one is given, its look |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -54,7 +54,7 @@ Do not load:
 | `by` | `string \| { name, src? }` | - | who asks |
 | `askedAt` | `string` | - | ISO time |
 | `due` | `string` | - | until when: a date or an ISO time |
-| `approveLabel`, `declineLabel` | `string` | "Approve", "Decline" | name the act and its object: "Approve 1,840.00 EUR" |
+| `approveLabel`, `declineLabel` | `string` | "Approve", "Decline" | name the act and its object: "Approve 1,842.60 EUR". An amount in it comes from the same field as the one in `values` |
 | `ifApproved`, `ifDeclined` | `string` | - | what follows from each answer, in a sentence: under its Button, and under the answer once it was given |
 | `choices` | `readonly DecisionChoice[]` | - | `{ key, label, description? }`: several answers instead of a yes; Decline stands beside Send only with a `declineLabel` |
 | `danger` | `boolean` | `false` | it cannot be undone: the Button is red |
@@ -75,9 +75,9 @@ Do not load:
   title="Order the battery for forklift 3 by express?"
   :by="{ name: order.askedBy.name }" :asked-at="order.askedAt" :due="order.due"
   :values="[{ label: 'Amount', value: money(order.total), lead: true }, { label: 'Supplier', value: order.supplier }]"
-  approve-label="Order for 1,840.00 EUR" if-approved="It leaves tonight and cannot be returned."
+  :approve-label="`Order for ${money(order.total)}`" if-approved="It leaves tonight and cannot be returned."
   :status="order.status" :answer="order.answer"
-  :decide="({ approved, reason }) => connection.call(calls.decideRequest, { id: order.id }, { approved, reason })" action="decideRequest"
+  :decide="({ approved, reason }) => connection.call(calls.decideRequest, { id: order.id }, { approved, reason, version: order.version })" action="decideRequest"
 />
 ```
 
@@ -95,13 +95,13 @@ None: `decide` and `takeBack` are functions, so that the card knows whether the 
 ## Motion
 
 The field for the reason and the line with the answer fade in where the Buttons were (`--ui-duration`), and the card gives
-up its ground. It keeps its height, so nothing under it moves. Nothing moves on the first paint.
+up its ground. It keeps its height, so nothing under it moves, until the person scrolls on. Nothing moves on the first paint.
 
 ## Texts
 
 `ui.approve`, `ui.decline`, `ui.sendAnswer`, `ui.whyNot`, `ui.back`, `ui.asks`, `ui.asksWhen`, `ui.answerDue`, `ui.answerWasDue`,
 `ui.approved`, `ui.approvedBy`, `ui.declined`, `ui.declinedBy`, `ui.withdrawn`, `ui.withdrawnBy`, `ui.decisionExpired`,
-`ui.takeBack`, `ui.routeWaits`, `ui.fieldChoose`, `ui.details`.
+`ui.takeBack`, `ui.answered`, `ui.answeredBy`, `ui.routeWaits`, `ui.fieldMissing`, `ui.fieldChoose`, `ui.details`.
 
 ## Agent
 
@@ -120,7 +120,9 @@ answer. The card takes no focus when it appears.
 - Refused by the server (`throw`), the reason stays in the field and the sentence stands over the Buttons. Errors by
   field: the reason is the field `reason`.
 - No key approves, nothing counts down, and nothing is approved from now on: each decision is one press.
-- For half a second after Decline opened its field nothing can be sent ([steady](../../steady.md)).
+- For half a second after Decline opened its field, or after one of the `values` changed, no press counts ([steady](../../steady.md)).
+- An amount can change while somebody reads it. Send the version of the record along and let the server refuse an old one: the
+  sentence stands over the Buttons, the push brings the new `values`.
 - A card that was answered before it was shown folds its values away; one answered while it is on the screen
   keeps them, its height and who asked, and says what follows from the answer.
 - In a pane where one decision takes the place of another, give it `:key="decision.id"`. Without it another `title` empties the

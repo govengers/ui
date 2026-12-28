@@ -104,7 +104,55 @@ test('several answers: nothing is sent before one is chosen', async () => {
   button(root, 'Send answer').click()
   await settle()
   expect(sent).toEqual([{ approved: true, choice: 'noon' }])
-  expect(text(root.querySelector('.ui-decision-card__result'))).toStartWith('Close at 12:00, ')
+  // The answers stay, the chosen one is marked, and the time of the answer is not taken for a part of it.
+  expect([...root.querySelectorAll('li')].map((each) => [text(each), each.getAttribute('aria-current')])).toEqual([['Close at 12:00', 'true'], ['Stay closed', null]])
+  expect(text(root.querySelector('.ui-decision-card__result'))).toStartWith('Close at 12:00. Answered, ')
+})
+
+test('an answer that is no longer offered is not sent', async () => {
+  const choices = ref([{ key: 'noon', label: 'At 12:00' }, { key: 'closed', label: 'All day' }])
+  const sent: Decision[] = []
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'When do we close?', choices: choices.value, decide: async (decision: Decision) => { sent.push(decision) } }))
+  await settle()
+  root.querySelector<HTMLInputElement>('input[value="noon"]')!.click()
+  await nextTick()
+  choices.value = choices.value.slice(1)
+  await read()
+  button(root, 'Send answer').click()
+  await settle()
+  expect(sent).toEqual([])
+  expect(text(root)).toContain('Choose one of these.')
+})
+
+test('a few spaces are no reason', async () => {
+  const { root, sent } = await setup({ reason: 'required' })
+  button(root, 'Decline').click()
+  await read()
+  const field = root.querySelector('textarea')!
+  field.value = '   '
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+  button(root, 'Decline').click()
+  await settle()
+  expect(sent).toEqual([])
+  expect(text(root)).toContain('Fill this in.')
+  expect(document.activeElement).toBe(field)
+})
+
+test('a press just after the amount has changed was meant for the old one', async () => {
+  const amount = ref('1,842.60 EUR')
+  const sent: Decision[] = []
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'Order it?', values: [{ label: 'Amount', value: amount.value }], decide: async (decision: Decision) => { sent.push(decision) } }))
+  await settle()
+  amount.value = '2,104.10 EUR'
+  await settle()
+  button(root, 'Approve').click()
+  await settle()
+  expect(sent).toEqual([])
+  await read()
+  button(root, 'Approve').click()
+  await settle()
+  expect(sent).toHaveLength(1)
 })
 
 test('answered long ago the details are folded; taken back they are open and it can be answered again', async () => {
@@ -125,7 +173,7 @@ test('who only looks sees who it waits for, and an answer from elsewhere takes n
   const status = ref<DecisionStatus>('open')
   const view = mount(DecisionCard as Component, () => ({ title: 'Order the battery?', waitsFor: 'Ruth Zellmer', status: status.value }))
   expect(view.root.querySelectorAll('button')).toHaveLength(0)
-  expect(text(view.root)).toContain('Waits for Ruth Zellmer')
+  expect(text(view.root)).toContain('Waiting for Ruth Zellmer')
   const outside = document.body.appendChild(document.createElement('input'))
   outside.focus()
   status.value = 'approved'
@@ -167,6 +215,10 @@ test('once answered it says what follows, keeps who asked, and is no lower than 
   expect(text(root)).toContain('Tomasz Wrona asks')
   expect(root.querySelector('.ui-decision-card__due')).toBeNull()
   expect(card.style.minHeight).toBe('346px')
+  // Who goes on in the page moves everything anyway.
+  window.dispatchEvent(new Event('scroll'))
+  await nextTick()
+  expect(card.style.minHeight).toBe('')
 })
 
 test('answered before it was shown, it no longer says what would follow', async () => {
