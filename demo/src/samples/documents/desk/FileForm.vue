@@ -97,6 +97,7 @@ const doubt = (key: FieldKey): string => t('documents.desk.unsure', { value: val
 /* Beside each other where the longest type fits, else below. */
 .beside { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-3); }
 .beside > div { flex: 1 1 11rem; min-inline-size: 0; }
-.two { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--ui-space-4) var(--ui-space-3); }
+/* Two where a whole date fits into each, with the button of its calendar. */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: var(--ui-space-4) var(--ui-space-3); }
 .wide { grid-column: 1 / -1; }
 </style>
