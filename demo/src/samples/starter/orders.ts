@@ -5,8 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { differenceInCalendarDays } from 'date-fns'
 import { useLiveConnection } from '@/api/vue'
 import { calls, type Order, type OrderLine, type OrderStatus, type Undo } from '@/fake/api'
-import { toast } from '../../../../ui/Toast/toast'
-import { formatDate } from '../../../../ui/format'
+import { useUndo } from '../../../../ui/undo'
 
 export const statuses = ['draft', 'open', 'paid', 'shipped', 'cancelled'] as const satisfies readonly OrderStatus[]
 
@@ -24,46 +23,30 @@ export function amounts(lines: readonly Pick<OrderLine, 'quantity' | 'price' | '
 }
 
 export interface OrderActions {
-  confirm(order: Pick<Order, 'id' | 'number'>): Promise<void>
+  /** Each answers true when it went through. */
+  confirm(order: Pick<Order, 'id' | 'number'>): Promise<boolean>
   /** Money came in for these. */
-  pay(ids: readonly string[]): Promise<void>
-  ship(ids: readonly string[]): Promise<void>
-  cancel(order: Pick<Order, 'id' | 'number'>, reason: string): Promise<void>
+  pay(ids: readonly string[]): Promise<boolean>
+  ship(ids: readonly string[]): Promise<boolean>
+  cancel(order: Pick<Order, 'id' | 'number'>, reason: string): Promise<boolean>
   statusName: ComputedRef<(status: OrderStatus) => string>
 }
 
-export function useOrderActions(): OrderActions {
-  const { t, locale } = useI18n()
+/** `onFailure`: a list says it in a toast; a record throws it on, to stand beside its button. */
+export function useOrderActions(onFailure: 'toast' | 'throw' = 'toast'): OrderActions {
+  const { t } = useI18n()
   const connection = useLiveConnection()
+  const { change } = useUndo()
 
-  /** Says what happened and offers to take it back. */
-  function done(message: string, { undo }: Undo): void {
-    toast({
-      message, variant: 'success', duration: 10_000,
-      action: {
-        label: t('starter.undo'),
-        run: () => void connection.value.call(calls.undo, {}, { undo }).then(
-          () => toast({ message: t('starter.undone') }),
-          () => toast({ message: t('starter.undoLate'), variant: 'danger' }),
-        ),
-      },
-    })
-  }
+  /** The server keeps the rows as they were and gives a token for them. */
+  const step = (text: string, act: () => Promise<Undo>): Promise<boolean> =>
+    change({ text, do: act, undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }), onFailure })
 
   return {
-    async confirm({ id, number }) {
-      const order = await connection.value.call(calls.confirmOrder, { id }, undefined)
-      done(t('starter.order.confirmed', { number, date: formatDate(order.dueAt!, locale.value) }), order)
-    },
-    async pay(ids) {
-      done(t('starter.orders.paid', { n: ids.length }, ids.length), await connection.value.call(calls.payOrders, {}, { ids: [...ids] }))
-    },
-    async ship(ids) {
-      done(t('starter.orders.shipped', { n: ids.length }, ids.length), await connection.value.call(calls.shipOrders, {}, { ids: [...ids] }))
-    },
-    async cancel({ id, number }, reason) {
-      done(t('starter.order.cancelled', { number }), await connection.value.call(calls.cancelOrder, { id }, { reason }))
-    },
+    confirm: ({ id, number }) => step(t('starter.order.confirmed', { number }), () => connection.value.call(calls.confirmOrder, { id }, undefined)),
+    pay: (ids) => step(t('starter.orders.paid', { n: ids.length }, ids.length), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] })),
+    ship: (ids) => step(t('starter.orders.shipped', { n: ids.length }, ids.length), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] })),
+    cancel: ({ id, number }, reason) => step(t('starter.order.cancelled', { number }), () => connection.value.call(calls.cancelOrder, { id }, { reason })),
     statusName: computed(() => (status: OrderStatus) => t(`starter.status.${status}`)),
   }
 }
