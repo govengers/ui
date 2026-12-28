@@ -19,7 +19,7 @@ beforeAll(async () => {
   // The look of a document comes through Vite, and there is none here.
   const worn = { theme: ref('light'), density: ref('comfortable'), motion: ref('system') }
   mock.module(join(import.meta.dir, '..', '..', 'presets.ts'), () => ({ ...worn, preset: ref('neutral') }))
-  mock.module(join(import.meta.dir, '..', 'appearance.ts'), () => ({ ...worn, look: ref('neutral'), looks: [{ preset: 'neutral' }, { preset: 'ledger' }], titleOf: (look: string) => look }))
+  mock.module(join(import.meta.dir, '..', 'appearance.ts'), () => ({ ...worn, look: ref('neutral'), looks: [{ preset: 'neutral' }, { preset: 'ledger' }], titleOf: (look: string) => look, appAddress: (id: string) => `/app/${id}/` }))
   Gallery = (await import('./GalleryPage.vue')).default
   PlayGround = (await import('./PlayGround.vue')).default
 })
