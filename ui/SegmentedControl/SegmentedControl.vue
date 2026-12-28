@@ -204,7 +204,6 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
 .ui-segmented__segment:not(:has(:checked), [data-disabled]):active::before { background: var(--ui-surface-3); }
 .ui-segmented__segment:has(:focus-visible) { border-radius: var(--ui-radius-control); outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 
-/* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
 /* A trough without a line, and in it the plate that marks the current one of Tabs. The rest steps back, so that the choice is
    told by more than its ground. */
 @container style(--ui-segments: trough) {
@@ -215,6 +214,7 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
   .ui-segmented__segment:has(:checked) { color: var(--ui-on-tab); }
 }
 
+/* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
 @media (forced-colors: active) {
   .ui-segmented__marker { background: Highlight; border-color: Highlight; forced-color-adjust: none; }
   .ui-segmented__segment:has(:checked), .ui-segmented__segment:has(:checked) > .ui-segmented__count { color: HighlightText; forced-color-adjust: none; }
