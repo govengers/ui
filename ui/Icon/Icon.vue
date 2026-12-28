@@ -66,7 +66,8 @@ const dev = import.meta.env.DEV
 .ui-icon :deep(*) { vector-effect: non-scaling-stroke; }
 /* Where one reads from right to left, on points to the left. Turned and not mirrored, which is the same for
    these drawings, and without weight: a chevron that turns down when it opens writes its own `rotate` over it. */
-:where(.ui-icon[data-way]:dir(rtl)) { rotate: 180deg; }
+:where([dir="rtl"] .ui-icon[data-way]) { rotate: 180deg; }
+:where([dir="rtl"] [dir="ltr"] .ui-icon[data-way]) { rotate: none; }
 /* A dot is a circle of radius 1: filled, so a thin line leaves no hole in it. */
 .ui-icon :deep(circle[r="1"]) { fill: currentColor; }
 
