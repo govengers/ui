@@ -7,6 +7,7 @@ import { useUndo } from '../../../../../ui/undo'
 import { useWords } from '../parts/words'
 import { useSample } from '../../sample'
 import { Refused, type Back } from '../state/books'
+import { outside } from '../state/start'
 
 export function useActs() {
   const { t } = useI18n()
@@ -31,6 +32,8 @@ export function useActs() {
 
   return {
     t, run, worded,
+    /** Waits for the bank or the tax office. Its silence comes out as a sentence, too. */
+    outside: (who: Parameters<typeof outside>[0]): Promise<void> => outside(who).catch((failure: unknown) => worded(() => { throw failure })),
     /** Any failure in words. A refusal that went through `run` has them already. */
     sentence: (failure: unknown): string => (failure instanceof Refused ? refusal(failure) : failure instanceof Error && 'reason' in failure ? failure.message : errorText(failure, t)),
     /** What can be taken back. True when it went through; `throw` hands a failure to `useSubmit`. */

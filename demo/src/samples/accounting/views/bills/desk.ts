@@ -42,6 +42,9 @@ export function useDesk() {
   })
   const here = computed(() => new Set(groups.value.flatMap(({ items }) => items.map(({ id }) => id))))
 
+  /** Those that wait for the visitor; `here` holds what Jonas has, too. */
+  const waits = computed(() => new Set(waitingDocuments.value.map(({ id }) => id)))
+
   /** The one that is being dealt with stays until the next one is up, so that nothing flashes between them. */
   const leaving = ref<string>()
   const current = computed((): Document | undefined => {
@@ -56,7 +59,7 @@ export function useDesk() {
     const next = heirOf(id, groups.value.filter((group) => group.id !== 'returned'), (other) => here.value.has(other))
     try {
       const went = await act()
-      if (went && !here.value.has(id)) {
+      if (went && !waits.value.has(id)) {
         done.value = id
         at.id = next ?? ''
       }
@@ -67,7 +70,7 @@ export function useDesk() {
   }
   // Taken back, the document is up again: that is what one wants to see then.
   const done = ref<string>()
-  watch(here, (now, before) => {
+  watch(waits, (now, before) => {
     if (done.value !== undefined && now.has(done.value) && !before.has(done.value)) at.id = done.value
   })
 

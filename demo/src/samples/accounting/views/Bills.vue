@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Paper comes in by mail and scan. The list says what waits and why it matters, the open document
 // stands beside what was read from it, and one key approves it and brings the next.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -44,7 +44,7 @@ const { t } = useI18n()
 const router = useRouter()
 const { about, came, time, say } = useWords()
 const acts = useBillActs()
-const { at, groups, current, dealWith } = useDesk()
+const { at, groups, current, dealWith: onDesk } = useDesk()
 
 const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => Object.keys(books.bills).length === 0 && Object.keys(books.receipts).length === 0)
@@ -63,8 +63,15 @@ watch(() => current.value?.id, () => { mode.value = 'check'; tall.value = false 
 /** On a phone the paper is a strip over the fields, or all there is. */
 const tall = ref(false)
 
+/** The next document begins at its name. A second Enter or the second half of a double click must not approve what nobody has seen. */
+const head = useTemplateRef<ComponentPublicInstance>('head')
+async function dealWith(act: () => Promise<boolean>): Promise<boolean> {
+  const went = await onDesk(act)
+  if (went) void nextTick(() => (head.value?.$el as HTMLElement | undefined)?.querySelector('h2')?.focus({ preventScroll: true }))
+  return went
+}
 const approve = (change: BillChange): Promise<unknown> => dealWith(() => (current.value!.kind === 'bill' ? acts.approveBill(current.value!.id, change) : acts.placeReceipt(current.value!.id, change)))
-const discard = (): void => { void dealWith(() => acts.discardBill(current.value!.id)) }
+const discard = (): Promise<unknown> => dealWith(() => acts.discardBill(current.value!.id))
 const question = ref('')
 function askJonas(): void {
   const look = bill.value && lookAt(bill.value)
@@ -77,7 +84,7 @@ const giveBack = (): Promise<unknown> => dealWith(() => acts.returnBill(current.
 const main = computed(() => {
   if (loading.value || !current.value || mode.value === 'return') return undefined
   if (returned.value) return { label: t('accounting.bills.returned.takeBack'), action: 'takeBackBill', run: () => void acts.takeBackBill(current.value!.id) }
-  if (original.value) return { label: t('accounting.bills.copy.discard'), action: 'discardBill', run: discard }
+  if (original.value) return { label: t('accounting.bills.copy.discard'), action: 'discardBill', run: () => void discard() }
   if (bill.value) return { label: t('accounting.bills.approveNext'), action: 'approveBill', run: () => form.value?.submit() }
   return lineOfReceipt(current.value.id) ? { label: t('accounting.bills.receipt.placeNext'), action: 'placeReceipt', run: () => form.value?.submit() } : undefined
 })
@@ -88,14 +95,18 @@ const other = computed(() => {
     ? { label: t('accounting.bills.copy.another'), action: 'isAnotherBill', run: () => void acts.isAnotherBill(bill.value!.id) }
     : { label: t('accounting.bills.ask'), action: undefined, run: askJonas }
 })
-useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys: 'mod+enter', label: t('accounting.bills.keys.approve'), inFields: true, run: () => main.value?.run() }] : []))
+const asking = useTemplateRef<ComponentPublicInstance>('asking')
+useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.value === 'return' ? [{
+  keys: 'mod+enter', label: main.value ? t('accounting.bills.keys.approve') : t('accounting.bills.returning.title'), inFields: true,
+  run: () => (main.value ? main.value.run() : (asking.value?.$el as HTMLFormElement | undefined)?.requestSubmit()),
+}] : []))
 </script>
 
 <template>
   <Page width="fill" data-page="bills.check">
-    <BillsHead ref="head" view="bills" />
+    <BillsHead ref="page" view="bills" />
     <div v-if="nothing && !loading && !running" class="alone">
-      <EmptyState kind="first-use" :title="t('accounting.bills.none.title')" :description="t('accounting.bills.none.text')"><template #action><Button variant="primary" @click="($refs.head as InstanceType<typeof BillsHead>).open()">{{ t('accounting.bills.upload.open') }}</Button></template></EmptyState>
+      <EmptyState kind="first-use" :title="t('accounting.bills.none.title')" :description="t('accounting.bills.none.text')"><template #action><Button variant="primary" @click="($refs.page as InstanceType<typeof BillsHead>).open()">{{ t('accounting.bills.upload.open') }}</Button></template></EmptyState>
     </div>
     <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked /></div>
     <Panes v-else v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 20, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
@@ -114,8 +125,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
         </ItemList>
       </template>
       <template #main="{ room }">
-        <PaneHead v-if="current && row" :title="senderOf(current)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${about(row)}, ${came(current.row)}` : about(row)">
-          <template v-if="bill && !original && !loading" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard"><template #icon><Icon name="trash-2" /></template></Button></template>
+        <PaneHead v-if="current && row" ref="head" :title="senderOf(current)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${about(row)}, ${came(current.row)}` : about(row)">
+          <template v-if="bill && !original && !loading" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard()"><template #icon><Icon name="trash-2" /></template></Button></template>
         </PaneHead>
         <div v-if="loading" class="work"><div class="paper"><Skeleton shape="rect" height="100%" /></div><div class="side"><Skeleton :lines="8" /></div></div>
         <div v-else-if="current && row" class="work" :data-tall="tall || undefined">
@@ -125,7 +136,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
           <div class="side">
             <div class="content">
               <CopyDesk v-if="original && bill" :bill="bill" :original="original" />
-              <PaneForm v-else-if="mode === 'return'" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" @back="mode = 'check'">
+              <PaneForm v-else-if="mode === 'return'" ref="asking" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" @back="mode = 'check'">
                 <Field :label="t('accounting.bills.returning.what')"><Textarea v-model="question" name="question" :rows="4" autofocus /></Field>
               </PaneForm>
               <template v-else>
@@ -134,7 +145,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
               </template>
             </div>
             <PaneFoot v-if="main" class="foot">
-              <Button variant="primary" class="main" :data-action="main.action" :keys="room === 'narrow' ? undefined : 'mod+enter'" @click="main.run()">{{ main.label }}</Button>
+              <Button variant="primary" class="main" :data-action="main.action" :keys="room === 'narrow' ? undefined : 'mod+enter'" @click="$event.detail < 2 && main.run()">{{ main.label }}</Button>
               <Button v-if="other" :data-action="other.action" @click="other.run()">{{ other.label }}</Button>
             </PaneFoot>
           </div>

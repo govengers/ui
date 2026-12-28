@@ -36,8 +36,8 @@ export function approveBill(id: string, change: BillChange = {}): Back {
   })
 }
 
-/** A line of the statement shows the payment, placed or not. */
-const onStatement = (id: string): boolean => Object.values(books.lines).some(({ match }) => match?.kind === 'items' && match.items.some((item) => item.id === id))
+/** A line of the statement shows the payment, placed or not: from then on nothing about it can be changed. */
+export const onStatement = (id: string): boolean => Object.values(books.lines).some(({ match }) => match?.kind === 'items' && match.items.some((item) => item.id === id))
 
 /** The approval was a mistake: the entry goes, the bill waits to be checked again. Not once money is on its way. */
 export function reopenBill(id: string): Back {

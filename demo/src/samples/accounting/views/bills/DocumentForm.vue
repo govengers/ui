@@ -71,8 +71,12 @@ const postings = computed(() => (props.document.kind === 'bill' ? postBill(row.v
 const late = computed(() => postingDay(row.value) !== row.value.date)
 const line = computed(() => (props.document.kind === 'receipt' ? lineOfReceipt(props.document.id) : undefined))
 
-const { form, submit, busy, error, errors } = useSubmit(() => props.send(change.value))
 const root = ref<HTMLElement | null>(null)
+const { form, submit, busy, error, errors } = useSubmit(() => {
+  // The refusal stands under the amounts already: the way on is the field.
+  if (wrong.value) root.value?.querySelector<HTMLElement>('[name="vat"]')?.focus()
+  return props.send(change.value)
+})
 defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSubmit() }, busy, submitNow: submit })
 </script>
 
@@ -82,13 +86,13 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
       <Field v-bind="link.of('no')" class="half" :label="t('accounting.bills.field.no')" :hint="was('no')" :error="errors['no']"><Input required v-model="no" name="no" /></Field>
       <Field v-bind="link.of('date')" class="half" :label="t('accounting.bills.field.date')" :hint="was('date')" :error="errors['date']"><DateField region="de" required v-model="day" name="date" /></Field>
     </template>
-    <Field v-bind="link.of('net')" class="third" :label="t('accounting.bills.field.net')" :hint="was('net')" :error="errors['net']"><MoneyInput required v-model="net" name="net" hide-currency /></Field>
-    <Field v-bind="link.of('vat')" class="third" :label="t('accounting.bills.field.vat', { rate })" :hint="was('vat')" :error="errors['vat']"><MoneyInput required v-model="vat" name="vat" hide-currency :rest="byRate" :rest-label="t('accounting.bills.field.rate', { rate })" /></Field>
-    <div v-bind="link.of('total')" class="third total">
+    <Field v-bind="link.of('net')" class="net" :label="t('accounting.bills.field.net')" :hint="was('net')" :error="errors['net']"><MoneyInput required v-model="net" name="net" hide-currency /></Field>
+    <Field v-bind="link.of('vat')" class="vat" :label="t('accounting.bills.field.vat', { rate })" :hint="was('vat')" :error="errors['vat']"><MoneyInput required v-model="vat" name="vat" hide-currency :rest="byRate" :rest-label="t('accounting.bills.field.rate', { rate })" /></Field>
+    <div v-bind="link.of('total')" class="total">
       <span class="name">{{ t('accounting.bills.field.total') }}</span>
       <output class="sum" name="total">{{ money(total) }}</output>
-      <span v-if="wrong" class="wrong" role="status"><Icon name="circle-exclamation-point" size="sm" />{{ t('accounting.bills.field.should', { should: money(should) }) }}</span>
     </div>
+    <p v-if="wrong" class="note wrong" role="status"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('accounting.refused.totalWrong', { should: money(should) }) }}</span></p>
     <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look) }}</span></p>
     <template v-if="bill">
       <Field v-bind="link.of('due')" :class="discount ? 'half' : 'whole alone'" :label="t('accounting.bills.field.due')" :hint="was('due')" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
@@ -108,27 +112,29 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
         <template v-else>{{ t('accounting.bills.receipt.none') }}</template>
       </p>
     </div>
-    <p v-if="error" class="whole error" role="alert">{{ error }}</p>
+    <p v-if="error && !wrong" class="whole error" role="alert">{{ error }}</p>
   </form>
 </template>
 
 <style scoped>
-.fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); align-items: start; }
+.fields { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); align-items: start; }
 .whole { grid-column: 1 / -1; }
-.half { grid-column: span 3; min-width: 0; }
-.third { grid-column: span 2; }
+.half { grid-column: span 6; min-width: 0; }
+.net { grid-column: span 4; }
+.vat { grid-column: span 5; }
+.total { grid-column: span 3; }
 .alone :deep(.ui-date-field) { max-inline-size: calc(50% - var(--ui-space-3) / 2); }
 .total, .given { display: grid; gap: var(--ui-space-1); }
 .total { justify-items: end; }
 .name { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: var(--ui-leading); }
 .sum { display: flex; align-items: center; min-height: var(--ui-control-h); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); border-block-end: 3px double var(--ui-ink); }
-.wrong { display: flex; align-items: center; gap: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-danger); }
 .note { grid-column: 1 / -1; display: flex; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .note > .ui-icon { flex: none; margin-block-start: .15em; }
 .note:not(:has(> .ui-icon)) { display: block; }
 .value { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ui-space-2); min-height: var(--ui-control-h); font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .value b { font-family: var(--ui-font-figures); font-size: var(--ui-text-md); font-weight: var(--ui-weight-normal); color: var(--ui-ink); }
 .look { color: var(--ui-warning-ink); }
+.wrong { color: var(--ui-danger); }
 .becomes { display: grid; gap: var(--ui-space-2); }
 .error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 @container desk (max-width: 24rem) { .half { grid-column: 1 / -1; } }

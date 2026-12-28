@@ -2,11 +2,11 @@
 // ordered, what the visitor is about to order, and the invoices that fall due.
 import { computed } from 'vue'
 import { cashDays, type CashDay, type Movement } from '../rules/cash'
-import { sum } from '../rules/money'
+import { monthOf, sum } from '../rules/money'
 import { vatDueOf } from '../rules/vat'
 import { expected } from '../seed'
 import { books, today } from './books'
-import { bank, bankingDay, billRows, openInvoices } from './derived'
+import { bank, bankingDay, billRows, figuresOf, openInvoices } from './derived'
 
 /** The day wages and rent are due: the picture ends there. */
 export const horizon = '2027-01-04'
@@ -20,10 +20,12 @@ const onStatement = computed(() => {
   return all
 })
 
-/** What the bank takes without being told: tax, wages, rent, direct debits, and the VAT of a filed month (`vat:2026-11`). */
+/** The VAT of a month (`vat:2026-11`): as it was sent, or what the books say so far while nobody has filed it. */
+const vatOf = (month: string): number => (books.periods[month]?.state === 'filed' ? books.periods[month].figures?.['83'] : figuresOf(month)['83']) ?? 0
+/** What the bank takes without being told: tax, wages, rent, direct debits. */
 export const direct = computed((): Movement[] => [
   ...expected.map(({ date, what, amount }) => ({ date, of: what, amount })),
-  ...Object.values(books.periods).filter((period) => period.state === 'filed' && vatDueOf(period.id) >= today()).map((period) => ({ date: vatDueOf(period.id), of: `vat:${period.id}`, amount: -(period.figures?.['83'] ?? 0) })),
+  ...Object.values(books.periods).filter(({ id }) => id < monthOf(today()) && vatDueOf(id) >= today() && vatOf(id) > 0).map(({ id }) => ({ date: vatDueOf(id), of: `vat:${id}`, amount: -vatOf(id) })),
   ...billRows.value.filter(({ row, state }) => state === 'approved' && row.via === 'debit' && !onStatement.value.has(row.id)).map(({ row, open }) => ({ date: bankingDay(row.due), of: row.id, amount: -open })),
 ].sort((a, b) => a.date.localeCompare(b.date)))
 

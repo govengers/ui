@@ -15,8 +15,8 @@ export const views: Record<ViewName, { path: string; title?: string; view?: View
   'invoices.detail': { path: '/invoices/:id', view: () => import('./views/Invoice.vue') },
   // ?id=b11 opens a document; one that is checked already opens among all of them.
   bills: { path: '/bills', title: 'accounting.title.bills', view: () => import('./views/Bills.vue') },
-  'bills.pay': { path: '/bills/pay', title: 'accounting.title.pay' },
-  'bills.all': { path: '/bills/all', title: 'accounting.title.bills' },
+  'bills.pay': { path: '/bills/pay', title: 'accounting.title.pay', view: () => import('./views/BillsPay.vue') },
+  'bills.all': { path: '/bills/all', title: 'accounting.title.bills', view: () => import('./views/BillsAll.vue') },
   // /vat/2026-11; without a month the one that is due.
   vat: { path: '/vat/:month?', title: 'accounting.title.vat', view: () => import('./views/Vat.vue') },
   // ?period=2026-11, 2026-Q4 or 2026 goes along from page to page. One component holds both tabs, so the mark under them slides.

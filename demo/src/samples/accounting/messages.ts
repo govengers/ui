@@ -6,6 +6,7 @@ import { entry } from './messages/entry'
 import { frame } from './messages/frame'
 import { invoice } from './messages/invoice'
 import { invoices } from './messages/invoices'
+import { payTexts } from './messages/pay'
 import { reports } from './messages/reports'
 import { vat } from './messages/vat'
 
