@@ -23,9 +23,9 @@ const amount = (sum: number): string => formatCurrency(sum, locale.value, 'EUR')
 /** What the contract is about, from its first invoice to its last one; one without an end has no sum. */
 const total = computed(() => {
   const count = allDates(invoice.value, now)?.length
-  if (count === 0) return 'No invoice falls between these two days.'
-  if (count !== undefined) return `${count} invoices of ${amount(each)}, ${amount(count * each)} for the whole contract.`
-  return invoice.value.until || invoice.value.count ? `More than a thousand invoices of ${amount(each)}.` : `An invoice of ${amount(each)} each time, until somebody ends the contract.`
+  if (count === 0) return { text: 'No invoice falls between these two days.' }
+  if (count !== undefined) return { text: `${count} ${count === 1 ? 'invoice' : 'invoices'} of ${amount(each)}, in all`, sum: amount(count * each) }
+  return { text: `An invoice of ${amount(each)} each time${invoice.value.until ? '' : ', until somebody ends the contract'}.` }
 })
 const count = ref<Recurrence>({ every: 'year', month: 12, days: [31], times: [] })
 const watering = ref<Recurrence>({ every: 'week', interval: 2, days: [2, 5], times: ['06:30', '19:00'], from: now })
@@ -52,7 +52,7 @@ function soon(rule: Recurrence): string {
   <section>
     <h2>A maintenance contract, billed every three months</h2>
     <RecurrenceField v-model="invoice" :times="false" span :units="['week', 'month', 'year']" :next="4">
-      <p>{{ total }}</p>
+      <p>{{ total.text }} <strong v-if="total.sum">{{ total.sum }}</strong></p>
     </RecurrenceField>
   </section>
   <section>

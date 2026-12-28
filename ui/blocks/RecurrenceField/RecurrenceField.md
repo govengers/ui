@@ -70,7 +70,8 @@ Do not load:
 | Function | Answer |
 |----------|--------|
 | `nextDates(rule, { day, time }, n)` | the next `n` as `{ day, time? }`, after that moment; whole days from that day on |
-| `allDates(rule, today)` | every time of a rule that ends, from its first day on; undefined for one that goes on. For a sum, a last invoice |
+| `allDates(rule, today)` | every time of a rule that ends, from its first day on; undefined for one that goes on, or has more than 10,000. For a sum, a last invoice |
+| `isSkipped({ day, time }, zone)` | whether the clocks there jump over that time |
 | `recurrenceText(rule, t, locale, { today, off })` | the sentence; empty while a day is missing. Always give `today`, or a rule that begins in April reads as if it held now |
 | `ruleFor(unit, day, times)` | a new rule that falls on that day |
 | `isComplete(rule)` | whether it has the day it needs |
@@ -99,12 +100,13 @@ When a rule is switched off, a line is drawn through its dates ([motion](../../t
 
 ## Texts
 
-`ui.ruleEvery` to `ui.ruleNone` for the fields, `ui.ruleDay` to `ui.ruleOff` for the sentence, `ui.never`.
+`ui.ruleEvery` to `ui.ruleNone` for the fields, `ui.ruleDay` to `ui.ruleOff` for the sentence, `ui.never`. While something is
+missing, `ui.ruleOpenDay`, `ui.ruleOpenTime` or `ui.ruleOpenDates` says what stands in the way of the dates.
 
 ## Agent
 
 The fields are named `interval`, `every`, `days` (checkboxes with 1 to 7), `day-1`, `weekday-1`, `month`, `time-1`, `from`, `ends`, `until` and
-`count`. The sentence is a live region: read it after a change to see what the rule means now.
+`count`. The sentence is a live region, and the next date after it: read them after a change to see what the rule means now.
 
 ## Gotchas
 
@@ -114,9 +116,11 @@ The fields are named `interval`, `every`, `days` (checkboxes with 1 to 7), `day-
   and takes that one away again when nothing is counted. A first day that was given stays until somebody empties it.
 - Weeks at a distance begin on `firstDay`, which the field writes into the rule when it gets its distance, where it is not Monday: every
   second week, Sunday and Monday are together in America and eight days apart in Germany. A rule without it means Monday, also when an
-  American changes its time; the weekdays then stand in the order of the rule. Give it to the server (WKST in RFC 5545).
+  American changes its time; the weekdays then stand in the order of the rule. Give it to the server (WKST in RFC 5545). From every
+  second week to every week and back it is the same day again.
 - Times are what the clock on the wall shows. The server decides in which time zone, and what happens at 02:30 in the night in which
-  that time does not exist; store the zone beside the rule and give it as `zone`.
+  that time does not exist: the date says "the clocks skip this time", not what follows from it. Store the zone beside the rule and
+  give it as `zone`.
 - An `until` before the first day is said at the field, also when `from` was changed after it. The same time twice is one time; the
   second field says so.
 - The labels stand beside the fields, in a column of 4.5rem (`--ui-field-label`), and above them on a phone. It takes up to 32rem.

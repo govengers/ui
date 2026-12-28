@@ -1,6 +1,6 @@
 // A rule for something that comes back: weekdays at 09:30, the 1st of every month, every second Friday.
 // Its dates are days and times as people say them (ui/dates.ts): 09:30 stays 09:30 when the clocks change.
-import { daysBetween, endOf, plus, startOf, weekdayOf, type Day, type Weekday } from '../../dates'
+import { daysBetween, endOf, isDay, plus, startOf, weekdayOf, type Day, type Weekday } from '../../dates'
 
 export type Unit = 'day' | 'week' | 'month' | 'year'
 /** The second Tuesday, or with -1 the last one. */
@@ -83,6 +83,8 @@ export function nextDates(rule: Recurrence, now: Occurrence, n = 3): Occurrence[
   // Whoever counts to twelve has to start at one.
   for (let step = count === undefined ? stepsTo(rule, first, now.day) : 0; dates.length < n; step++) {
     const start = plus(first, { [`${every}s`]: step * Math.max(1, interval) })
+    // Every 99 years, a hundred times, goes beyond the days there are.
+    if (!isDay(start)) return dates
     const those = every === 'day' ? [start] : every === 'week' ? days.map((day) => plus(start, { days: (Number(day) - firstDay + 7) % 7 })) : days.map((day) => dayIn(start, day))
     for (const day of [...new Set(those)].sort()) {
       if (day < from) continue
@@ -100,9 +102,23 @@ export function nextDates(rule: Recurrence, now: Occurrence, n = 3): Occurrence[
 /** Every time of a rule that ends, from its first day on, or from today where it has none. Undefined for a rule that goes on, or on and on. */
 export function allDates(rule: Recurrence, today: Day): Occurrence[] | undefined {
   if (rule.until === undefined && rule.count === undefined) return undefined
-  const most = 1000
+  // Every weekday for twenty years are 5,200. Beyond that nobody counts, and it would be felt while somebody types.
+  const most = 10_000
   const dates = nextDates(rule, { day: rule.from ?? today }, most + 1)
   return dates.length > most ? undefined : dates
+}
+
+/** Whether the clocks of a place, or of this browser, jump over a time on that day: 02:30 in the night in which summer begins. */
+export function isSkipped({ day, time }: Occurrence, zone?: string | undefined): boolean {
+  if (time === undefined) return false
+  // As if it were UTC, less what the clock there is ahead at about that moment; asked again, because that may change in between.
+  const wall = Date.parse(`${day}T${time}:00Z`)
+  const back = (at: number): number => {
+    const there = clockIn(new Date(at), zone)
+    return at - (Date.parse(`${there.day}T${there.time}:00Z`) - wall)
+  }
+  const there = clockIn(new Date(back(back(wall))), zone)
+  return there.day !== day || there.time !== time
 }
 
 /** The day and the time of a moment on the clock of a place, `Europe/Berlin`; without one on the clock of this browser. */

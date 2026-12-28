@@ -197,7 +197,7 @@ test('a first day that is needed and was emptied is asked for, not replaced', as
 test('without a time nothing is promised where times are asked for', async () => {
   const { root, set, sentence } = await field(weekdays)
   await set('time-1', '')
-  expect([sentence(), root.querySelector('.ui-recurrence__open')!.textContent!.trim(), root.querySelector('output') === null]).toEqual([undefined, 'The next dates appear here once nothing is missing.', true])
+  expect([sentence(), root.querySelector('.ui-recurrence__open')!.textContent!.trim(), root.querySelector('output') === null]).toEqual([undefined, 'Set a time to see the next dates.', true])
 })
 
 test('two times on one day are one line, and the last date of all is told', async () => {
@@ -290,4 +290,56 @@ test('a day chosen after the language changed makes the form whole again', async
   days.value = [1]
   await drawn()
   expect(root.querySelector('form')!.checkValidity()).toBe(true)
+})
+
+test('what was looked at in one record is not offered in the next', async () => {
+  const { rule, every, choose } = await field(weekdays, { span: true })
+  await every(/^month$/)
+  rule.value = { every: 'year', month: 12, days: [31], times: ['06:00'], count: 3, from: '2026-12-31' }
+  await drawn()
+  await every(/^week$/)
+  expect(rule.value.days).toEqual([4])
+  rule.value = weekdays
+  await drawn()
+  await choose('ends', 'After a number')
+  expect(rule.value.count).toBe(12)
+})
+
+test('a first day that waited for the last one is taken with another end', async () => {
+  const { rule, set, choose, control, dates } = await field({ every: 'month', interval: 3, days: [1], times: [], from: '2027-01-01', until: '2028-01-01' }, { times: false, span: true })
+  await set('from', '04/01/2028')
+  expect(rule.value.from).toBe('2027-01-01')
+  await choose('ends', 'After a number')
+  expect([control('from').value, rule.value.from, dates()[0]]).toEqual(['04/01/2028', '2028-04-01', 'Saturday, Apr 1, 2028'])
+})
+
+test('every second week, every week and back is the same second week', async () => {
+  const start: Recurrence = { every: 'week', interval: 2, days: [1, 7], times: ['06:30'], from: '2026-12-28' }
+  const { rule, set } = await field(start)
+  await set('interval', '1')
+  await set('interval', '2')
+  // Without a word it begins on Monday, also for an American.
+  expect(rule.value).toEqual(start)
+})
+
+test('a rule that goes beyond the days there are ends with them', async () => {
+  const { dates } = await field({ every: 'year', interval: 99, month: 12, days: [31], times: [], from: '2027-01-01', count: 100 }, { times: false, span: true })
+  expect(dates().at(-1)).toBe('Wednesday, Dec 31, 9947 the last of 81')
+})
+
+test('two days that a shorter month does not have are one day there', async () => {
+  const { root, set } = await field({ every: 'month', days: [30], times: [] }, { times: false })
+  const hint = (): string => root.querySelector('.ui-recurrence__hint')!.textContent!
+  expect(hint()).toBe('A shorter month takes its last day.')
+  await [...root.querySelectorAll('button')].find((button) => button.textContent!.includes('Add a day'))!.click()
+  await drawn()
+  await set('day-2', 'last')
+  expect(hint()).toBe('In a shorter month they fall on its last day, which counts once.')
+})
+
+test('a time the clocks skip is said, and the last date keeps its words where there is no room', async () => {
+  setClock(() => Date.UTC(2027, 2, 26, 12))
+  const { root, dates } = await field({ every: 'day', days: [], times: ['02:30'], from: '2027-03-27', count: 3 }, { span: true, zone: 'Europe/Berlin' })
+  expect(dates()).toEqual(['Saturday, Mar 27 2:30 AM tomorrow', 'Sunday, Mar 28 2:30 AM the clocks skip this time, in 2 days', 'Monday, Mar 29 2:30 AM the last of 3'])
+  expect([...root.querySelectorAll('.ui-rule-dates__date')].map((date) => date.hasAttribute('data-told'))).toEqual([false, true, true])
 })

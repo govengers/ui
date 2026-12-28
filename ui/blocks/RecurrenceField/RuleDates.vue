@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { daysBetween, formatClock, formatDay, type Day } from '../../dates'
 import { useNow } from '../../now'
-import { allDates, clockIn, isComplete, nextDates, type Recurrence } from './recurrence'
+import { allDates, clockIn, isComplete, isSkipped, nextDates, type Recurrence } from './recurrence'
 import { recurrenceText } from './words'
 
 const props = withDefaults(defineProps<{
@@ -41,16 +41,21 @@ const dates = computed(() => {
   if (end && next.length > 0 && end.day > next.at(-1)![0]) next.push([end.day, all.value!.flatMap(({ day, time }) => (day === end.day && time ? [time] : []))])
   return next.map(([day, times], index) => {
     const last = day === end?.day
-    return { day, apart: index === props.count, name: name(day), times: new Intl.ListFormat(locale.value, { type: 'unit', style: 'short' }).format(times.map((time) => formatClock(time, locale.value))), near: last ? t('ui.ruleEnd', { n: all.value!.length }, props.rule.from ? all.value!.length : 0) : near(day) }
+    // What happens then the server decides; that the hour does not exist is said here.
+    const skipped = times.some((time) => isSkipped({ day, time }, props.zone))
+    return { day, last, apart: index === props.count, name: name(day), times: new Intl.ListFormat(locale.value, { type: 'unit', style: 'short' }).format(times.map((time) => formatClock(time, locale.value))), near: [skipped && t('ui.ruleSkipped'), last ? t('ui.ruleEnd', { n: all.value!.length }, props.rule.from ? all.value!.length : 0) : near(day)].filter(Boolean).join(', '), told: last || skipped }
   })
 })
+/** Said after the sentence to those who do not see the dates: "every second week" is the same for both weeks. */
+const heard = computed(() => (props.off || !dates.value[0] ? '' : `${t('ui.ruleNext')}: ${dates.value[0].name}`))
 </script>
 
 <template>
   <div v-if="isComplete(rule)" class="ui-rule-dates" :data-off="off || undefined">
     <p class="ui-rule-dates__sentence" aria-live="polite">{{ sentence }}</p>
+    <span class="ui-visually-hidden" aria-live="polite">{{ heard }}</span>
     <ol v-if="dates.length > 0" class="ui-rule-dates__list" :aria-label="off ? t('ui.ruleNextOff') : t('ui.ruleNext')">
-      <li v-for="date in dates" :key="date.day" class="ui-rule-dates__date" :data-apart="date.apart || undefined"><span>{{ date.name }}</span><span class="ui-rule-dates__time">{{ date.times }}</span><span v-if="!off" class="ui-rule-dates__near">{{ date.near }}</span></li>
+      <li v-for="date in dates" :key="date.day" class="ui-rule-dates__date" :data-apart="date.apart || undefined" :data-told="date.told || undefined"><span>{{ date.name }}</span><span class="ui-rule-dates__time">{{ date.times }}</span><span v-if="!off" class="ui-rule-dates__near">{{ date.near }}</span></li>
     </ol>
     <p v-else-if="count > 0" class="ui-rule-dates__none">{{ t('ui.ruleNone') }}</p>
   </div>
@@ -68,7 +73,7 @@ const dates = computed(() => {
 .ui-rule-dates__near { grid-column: 3; padding-inline-start: var(--ui-space-4); color: var(--ui-muted); }
 /* The smallest phones have room for the day and its time. */
 @media (max-width: 22rem) {
-  .ui-rule-dates__date:not([data-apart]) > .ui-rule-dates__near { display: none; }
+  .ui-rule-dates__date:not([data-told]) > .ui-rule-dates__near { display: none; }
 }
 .ui-rule-dates__none { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The line is drawn through the day and its time when the rule is switched off. */

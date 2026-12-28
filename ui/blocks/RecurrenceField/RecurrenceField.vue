@@ -54,10 +54,16 @@ const draft = ref<{ from?: Day | null; until?: Day | null; unread?: boolean }>({
 let ours = false
 /** "week" was chosen for Monday to Friday, or a day was pressed: the days are chosen one by one. */
 const single = ref(false)
+/** The day the weeks of this rule began on while it had a distance: every second week, every week and back is the same rule. */
+let week: Weekday | undefined
 watch(rule, (next) => {
   if (JSON.stringify(next) === mine) return
   draft.value = {}
   ours = single.value = false
+  // What was looked at belongs to the rule it was looked at in.
+  before.value = {}
+  ended = {}
+  week = undefined
 })
 
 /** A new rule, without what it does not say. */
@@ -66,8 +72,9 @@ function put(change: Partial<Recurrence>): void {
   if ((next.interval ?? 1) <= 1) delete next.interval
   // Which day its weeks begin on decides what "every second week" means. It is said when that begins to matter, and stays
   // with the rule in another language: one that says nothing means Monday.
+  if (apart.value) week = rule.value.firstDay ?? 1
   if (next.every !== 'week' || !next.interval) delete next.firstDay
-  else if (!apart.value) next.firstDay = props.firstDay ?? firstWeekday(locale.value)
+  else if (!apart.value) next.firstDay = week ?? props.firstDay ?? firstWeekday(locale.value)
   if (next.firstDay === 1) delete next.firstDay
   // Every second week: of which week it counts has to be known. The same for "12 times".
   if (!next.from && (next.interval || next.count)) [next.from, ours] = [today.value, true]
@@ -113,7 +120,11 @@ function putDays(days: number[]): void {
 }
 
 // ---- days ----
-const short = computed(() => rule.value.every === 'month' && rule.value.days.some((day) => day === 29 || day === 30))
+/** Days a shorter month does not have; two of them are one day there. */
+const short = computed(() => {
+  const late = rule.value.every === 'month' ? rule.value.days.filter((day) => typeof day === 'number' && day > 28) : []
+  return late.length > 1 ? t('ui.ruleShortOnce') : late.some((day) => day !== 31) ? t('ui.ruleShort') : ''
+})
 
 // ---- from when, until when ----
 /** They are counted from a first day. */
@@ -128,12 +139,14 @@ let ended: { until?: Day | undefined; count?: number | undefined } = {}
 function end(value: string | number | null): void {
   ended = { until: rule.value.until ?? ended.until, count: rule.value.count ?? ended.count }
   const first = from.value ?? today.value
-  delete draft.value.until
-  put({ until: value === 'day' ? (ended.until && ended.until >= first ? ended.until : plus(first, { years: 1 })) : undefined, count: value === 'count' ? ended.count ?? 12 : undefined })
+  // A first day that waited for the last one is taken with the new end; one that cannot be read goes on waiting.
+  const begins = draft.value.unread ? {} : { from: from.value ?? undefined }
+  draft.value = draft.value.unread ? { from: null, unread: true } : {}
+  put({ ...begins, until: value === 'day' ? (ended.until && ended.until >= first ? ended.until : plus(first, { years: 1 })) : undefined, count: value === 'count' ? ended.count ?? 12 : undefined })
 }
 
 /** Nothing is missing: only then it is said when that will be. */
-const ready = computed(() => isComplete(rule.value) && !(props.times && rule.value.times.length === 0) && !wrong.value)
+const lacks = computed(() => (!isComplete(rule.value) ? t('ui.ruleOpenDay') : props.times && rule.value.times.length === 0 ? t('ui.ruleOpenTime') : wrong.value ? t('ui.ruleOpenDates') : ''))
 </script>
 
 <template>
@@ -149,7 +162,7 @@ const ready = computed(() => isComplete(rule.value) && !(props.times && rule.val
     </Field>
     <Field v-else-if="rule.every === 'month' || rule.every === 'year'" :label="t('ui.ruleOn')" group row>
       <MonthDays :model-value="rule.days" :month="rule.every === 'year' ? rule.month ?? 1 : undefined" :disabled="disabled" @update:model-value="put({ days: $event as RuleDay[] })" @update:month="put({ month: $event })" />
-      <p v-if="short" class="ui-recurrence__hint" role="status">{{ t('ui.ruleShort') }}</p>
+      <p v-if="short" class="ui-recurrence__hint" role="status">{{ short }}</p>
     </Field>
     <Field v-if="times" :label="t('ui.ruleTimesAt')" group row>
       <RuleTimes :model-value="rule.times" :disabled="disabled" @update:model-value="put({ times: $event })" />
@@ -166,9 +179,9 @@ const ready = computed(() => isComplete(rule.value) && !(props.times && rule.val
         <NumberField v-else-if="ends === 'count'" :model-value="rule.count ?? null" name="count" :aria-label="t('ui.ruleHowOften')" :min="1" :max="999" :unit="t('ui.ruleTimesUnit')" :disabled="disabled" @update:model-value="$event && put({ count: $event })" />
       </div>
     </Field>
-    <RuleDates v-if="ready" class="ui-recurrence__dates" :rule="rule" :count="next" :off="off" :zone="zone" />
-    <p v-else class="ui-recurrence__dates ui-recurrence__open">{{ t('ui.ruleOpen') }}</p>
-    <slot v-if="ready" />
+    <RuleDates v-if="!lacks" class="ui-recurrence__dates" :rule="rule" :count="next" :off="off" :zone="zone" />
+    <p v-else class="ui-recurrence__dates ui-recurrence__open">{{ lacks }}</p>
+    <slot v-if="!lacks" />
   </div>
 </template>
 
