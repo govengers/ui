@@ -13,9 +13,11 @@ export interface Stand {
 }
 
 export function stand(): Stand {
-  const clock = createClock(() => new Date('2027-01-19T08:52:00').getTime())
+  const start = new Date('2027-01-19T08:52:00').getTime()
+  const clock = createClock(() => start)
   const restore = installClock(clock)
   clock.pause()
+  clock.set(start) // a millisecond may have gone by
   const show = ref<Showing>('normal')
   provideSample({ clock, show } as unknown as SampleContext)
   Object.assign(latency, { normal: 0, slow: 0 })
