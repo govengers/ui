@@ -36,6 +36,8 @@ export interface StageOptions {
   speed: () => number
   /** The bubble keeps out of the way: beside the target, and at the lower edge without one. */
   low: () => boolean
+  /** The bubble leaves the place around the target free, too: it stands at the edge of the screen. */
+  edge: () => boolean
   /** The bubble is out of sight for a moment: now its words may change. */
   swap: () => void
   /** The bubble stands at its place and can be read. */
@@ -221,7 +223,7 @@ export function useStage(options: StageOptions) {
     const goal = box ? marks(view) : null
     const aside = options.low()
     const phone = view.width < narrow
-    const beside = goal ? !(aside && phone && !goal.around) : !aside && told !== false
+    const beside = goal ? !options.edge() && !(aside && phone && !goal.around) : !aside && told !== false
     const words = box ? wordsAround(element!, box) : { above: 0, below: 0 }
     const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view) : placeBubble(goal?.ring ?? null, size, view, {
       // Beside a panel, or a field of a form, so that what comes next stays in sight; on a phone over it, where no keyboard comes up.

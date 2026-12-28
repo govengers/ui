@@ -39,6 +39,8 @@ const props = withDefaults(defineProps<{
   missingText?: string | undefined
   /** Somebody else acts here: the page stays bright, and the focus stays where it is. */
   acting?: boolean | undefined
+  /** What is asked for goes over more of the page than the target, a card that is moved: the page stays bright, and the bubble stands at its edge. */
+  wide?: boolean | undefined
   /** The agent's pointer lies on the target. */
   pointer?: boolean | undefined
   /** How fast ring and pointer travel; 1 is the look's own time. */
@@ -89,6 +91,7 @@ const stage = useStage({
   side: () => props.placement,
   speed: () => props.speed,
   low: () => props.acting === true,
+  edge: () => props.wide === true,
   found(there) {
     missing.value = !there
     if (there) last = stage.element()
@@ -289,7 +292,7 @@ defineExpose({ focus, press, arrived: stage.arrived })
   <Teleport to="body">
     <div
       v-if="shown" ref="layer" popover="manual" class="ui-spotlight"
-      :data-dim="!acting && !missing ? '' : undefined" :data-pressed="pressed || undefined"
+      :data-dim="!acting && !wide && !missing ? '' : undefined" :data-pressed="pressed || undefined"
     >
       <div ref="light" class="ui-spotlight__light" />
       <div ref="ring" class="ui-spotlight__ring" />
@@ -338,10 +341,10 @@ defineExpose({ focus, press, arrived: stage.arrived })
   transition: none var(--ui-duration) var(--ui-ease) calc(var(--ui-moves) * 1ms);
 }
 
-/* Dimmed by the shadow of what stays bright, so the hole has corners. In a dialog the page is dark
-   already. The ring is an outline, because forced colours take shadows away. */
-.ui-spotlight__light { position: fixed; top: 0; left: 0; box-shadow: 0 0 0 100vmax transparent; transition: box-shadow var(--ui-duration) var(--ui-ease); }
-.ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: 0 0 0 100vmax var(--ui-scrim); }
+/* Dimmed by the shadow of what stays bright, so the hole has corners. Around something round the shadow is
+   round, too: it has to reach the far corner of the screen. In a dialog the page is dark already. The ring is an outline, because forced colours take shadows away. */
+.ui-spotlight__light { position: fixed; top: 0; left: 0; box-shadow: 0 0 0 150vmax transparent; transition: box-shadow var(--ui-duration) var(--ui-ease); }
+.ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: 0 0 0 150vmax var(--ui-scrim); }
 dialog > .ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: none; }
 .ui-spotlight__ring { position: fixed; top: 0; left: 0; visibility: hidden; outline: 2px solid var(--ui-accent); transition: outline-offset var(--ui-duration-fast) var(--ui-ease); }
 .ui-spotlight[data-pressed] .ui-spotlight__ring { outline-offset: calc(var(--ui-motion) * -0.125rem); }

@@ -61,6 +61,7 @@ Do not load:
 | `placement` | `bottom \| top \| right \| left` | none | the side it takes if it has room there; without it below, above, beside |
 | `missingText` | `string` | `ui.notHereYet` | what it says while the target is not there |
 | `acting` | `boolean` | `false` | somebody else acts (AgentCursor): one line instead of a card, nothing dimmed, the focus stays |
+| `wide` | `boolean` | `false` | what is asked for goes over more of the page than the target, a card that is moved: nothing dimmed, the bubble at the edge of the screen |
 | `pointer` | `boolean` | `false` | draws the agent's pointer on the target |
 | `speed` | `number` | `1` | how fast ring and pointer travel |
 
