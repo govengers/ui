@@ -156,6 +156,7 @@ function tell(): void {
   .ui-badge__remove { width: var(--ui-touch-min); }
 }
 @media (forced-colors: active) {
-  .ui-badge .ui-badge__dot { forced-color-adjust: none; background: CanvasText; }
+  .ui-badge[data-variant] { --_dot: CanvasText; }
+  .ui-badge__dot { forced-color-adjust: none; }
 }
 </style>
