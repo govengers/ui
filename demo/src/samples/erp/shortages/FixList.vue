@@ -61,10 +61,12 @@ legend { display: flex; align-items: center; justify-content: space-between; gap
 .what { display: grid; min-width: 0; }
 .title { font-weight: var(--ui-weight-medium); }
 .note, .over { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.over { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
+.over { flex-basis: 100%; display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
 .day, .cost, .effect { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .effect[data-none] { color: var(--ui-muted); }
 @media (hover: hover) { .fix:hover { background: var(--ui-surface-2); } }
+/* Room for the fix and its note in one line. */
+@container (min-width: 48rem) { .what { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); } }
 /* Too narrow for columns: the facts stand under the sentence, each with room of its own. */
 @container (max-width: 34rem) {
   .head { display: none; }

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // One part that runs out, from top to bottom: how much is missing and why, the days it is missing
 // on, what helps, who waits for it, and the one button that settles it.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
 import type { FixKind } from '../rules/fixes'
 import { useWords } from '../words'
@@ -26,8 +26,9 @@ const props = defineProps<{
   /** The figures are not from now: nothing can be done with them. */
   locked: boolean
 }>()
+/** Back to the list. */
+const emit = defineEmits<{ leave: [] }>()
 const { t } = useI18n()
-const router = useRouter()
 const words = useWords()
 const send = useCommands()
 
@@ -62,17 +63,27 @@ const bookIn = (): Promise<void> => {
 const approve = (): Promise<void> => run(() => send('approvePurchase', { id: String(props.detail.cause!.data['order']) }))
 
 const promising = ref(false)
-defineExpose({ apply: () => apply(picks.value) })
+
+const root = useTemplateRef<HTMLElement>('root')
+useShortcuts(() => t('erp.shortages.title'), () => [
+  { keys: 'mod+enter', label: t('erp.shortages.keys.apply'), when: picks.value.length > 0 && !props.locked, run: () => void apply(picks.value) },
+])
+useShortcuts(() => t('erp.shortages.title'), () => [{ keys: 'escape', label: t('erp.shortages.keys.leave'), run: () => emit('leave') }], { scope: root })
+defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden: () => root.value?.offsetParent === null })
 </script>
 
 <template>
-  <article class="detail" :aria-label="detail.name">
+  <article ref="root" class="detail" tabindex="-1" :aria-label="detail.name">
     <div class="scroll">
+      <Button class="back" variant="ghost" size="sm" :to="{ query: {} }"><template #icon><Icon name="arrow-left" /></template>{{ t('erp.shortages.back') }}</Button>
       <header>
         <div class="name"><h2 class="ui-display">{{ detail.name }}</h2><code>{{ detail.item }}</code></div>
         <dl><div v-for="place in places" :key="place.key"><dt>{{ t(`erp.shortages.${place.key}`) }}</dt><dd>{{ words.quantity(place.amount, detail.unit) }}</dd></div></dl>
         <div v-if="detail.cause" class="why"><strong>{{ missing }}</strong> <CauseLine :cause="detail.cause" /></div>
-        <p v-else class="why covered"><Icon name="circle-check" />{{ waited > 0 ? t('erp.shortages.coveredAll', { n: waited }, waited) : t('erp.shortages.coveredHall') }}</p>
+        <template v-else>
+          <p class="why covered" role="status"><Icon name="circle-check" />{{ waited > 0 ? t('erp.shortages.coveredAll', { n: waited }, waited) : t('erp.shortages.coveredHall') }}</p>
+          <Button v-if="next" class="next" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
+        </template>
       </header>
 
       <section :aria-label="t('erp.shortages.balance')">
@@ -88,10 +99,9 @@ defineExpose({ apply: () => apply(picks.value) })
       </section>
     </div>
 
-    <ActionBar v-if="detail.shortage || next" class="bar" :sticky="false" align="between">
+    <ActionBar v-if="detail.shortage" class="bar" :sticky="false" align="between">
       <template #lead><FixBar :detail="detail" /></template>
-      <template v-if="detail.shortage === null"><Button v-if="next" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button></template>
-      <template v-else-if="picks.length > 0">
+      <template v-if="picks.length > 0">
         <Button :disabled="busy" @click="picks = []">{{ t('erp.shortages.clear') }}</Button>
         <Button variant="primary" data-action="applyFixes" :loading="busy" :disabled="locked" @click="apply(picks)">{{ t('erp.shortages.apply', { n: picks.length }, picks.length) }}</Button>
       </template>
@@ -107,9 +117,13 @@ defineExpose({ apply: () => apply(picks.value) })
 </template>
 
 <style scoped>
-.detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--ui-surface); }
-.scroll { --_pad: var(--ui-space-5); display: grid; align-content: start; gap: var(--ui-space-6); flex: 1; min-height: 0; padding: var(--_pad); overflow: auto; overscroll-behavior: contain; }
+.detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--ui-surface); container: part / inline-size; }
+.detail:focus { outline: 0; }
+.detail:focus-visible h2 { outline: 2px solid var(--ui-focus); }
+.scroll { display: grid; align-content: start; gap: var(--ui-space-5); flex: 1; min-height: 0; padding: var(--ui-page-p); overflow: auto; overscroll-behavior: contain; }
 .scroll > * { min-width: 0; }
+/* The way back is there where the list is not. */
+.back { display: none; justify-self: start; margin-block: calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-4)); margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
 header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2) var(--ui-space-6); align-items: baseline; }
 .name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); }
 h2 { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); }
@@ -119,9 +133,18 @@ section > h3 { margin-block-end: var(--ui-space-3); }
 dl { display: flex; gap: var(--ui-space-5); margin: 0; }
 dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabular-nums lining-nums; }
-.why { grid-column: 1 / -1; max-width: var(--ui-measure); margin: 0; }
+.why, .next { grid-column: 1 / -1; margin: 0; }
+.next { justify-self: start; margin-block-start: var(--ui-space-2); }
 .why :deep(p) { display: inline; }
 .why strong { color: var(--ui-danger); }
-.covered { display: flex; gap: var(--ui-space-2); color: var(--ui-success-ink); }
-.bar { padding-inline: var(--ui-space-5); background: var(--ui-surface); }
+.covered { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-success-ink); font-weight: var(--ui-weight-medium); }
+.bar { padding-inline: var(--ui-page-p); background: var(--ui-surface); }
+
+/* The sentence over its buttons, which share the row. */
+@container part (max-width: 40rem) {
+  header { grid-template-columns: minmax(0, 1fr); }
+  dl { grid-row: 3; margin-block-start: var(--ui-space-2); }
+  .bar { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); }
+}
+@container shortages (max-width: 42rem) { .back { display: inline-flex; } }
 </style>

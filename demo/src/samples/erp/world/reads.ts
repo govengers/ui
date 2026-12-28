@@ -8,6 +8,7 @@ import { lateOrders, plan, days, round, sum, type OrderForecast } from '../rules
 import { offersFor } from '../rules/promise'
 import { causeOf, shortageOf, shortages, whereabouts, type Cause, type Shortage } from '../rules/shortages'
 import { placeFor } from '../rules/stock'
+import { notFound } from '../../../fake/query'
 import { spoken, visitCalendar } from './rows'
 
 interface Context { tables: Tables }
@@ -61,7 +62,7 @@ export interface ShortageDetail {
 export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item: string; fixes?: string }): ShortageDetail {
   const { dateOf } = visitCalendar()
   const now = plan(tables)
-  const cover = now.coverage.find((each) => each.item === item)!
+  const cover = now.coverage.find((each) => each.item === item) ?? notFound()
   const { name, unit, safety } = itemOf(item)
   const offered = fixesFor(tables, item)
   const picks = offered.filter((fix) => fixes.split(',').includes(fix.key))

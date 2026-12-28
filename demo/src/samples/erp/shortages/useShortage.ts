@@ -15,6 +15,8 @@ export interface OpenShortage {
   loading: ComputedRef<boolean>
   /** The last figures are on the screen, but they are not from now. */
   failed: ComputedRef<boolean>
+  /** There is no such part. */
+  unknown: ComputedRef<boolean>
   retry: () => void
 }
 
@@ -29,10 +31,12 @@ export function useShortage(part: Ref<string | undefined>, picks: Ref<readonly F
     if (is) timer = setTimeout(() => { late.value = true }, patience)
   })
   onScopeDispose(() => clearTimeout(timer))
+  const unknown = computed(() => read.error.value !== undefined && 'code' in read.error.value && read.error.value.code === 'not_found')
   return {
+    unknown,
     detail: computed(() => (other.value && late.value ? undefined : read.data.value)),
     loading: computed(() => read.error.value === undefined && (read.data.value === undefined || (other.value && late.value))),
-    failed: computed(() => read.error.value !== undefined),
+    failed: computed(() => read.error.value !== undefined && !unknown.value),
     retry: read.retry,
   }
 }

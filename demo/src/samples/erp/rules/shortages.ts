@@ -13,6 +13,8 @@ export interface Shortage {
   day: number; lasts: boolean
   /** The customer orders it makes late. */
   orders: number
+  /** The production orders that cannot go on without it. */
+  waits: string[]
   /** `soon`: the last day an order, or its approval, helps in time. */
   act?: { what: 'order' | 'approve'; by: number }
 }
@@ -22,12 +24,12 @@ export function shortageOf(state: State, plan: Plan, item: string): Shortage | u
   if (cover === undefined || cover.firstShort === null) return undefined
   const { firstShort: day, short } = cover
   const orders = lateFor(plan, item).length
-  const waits = plan.production.some((each) => each.waits.some((wait) => wait.part === item))
+  const waits = plan.production.filter((each) => each.waits.some((wait) => wait.part === item)).map(({ order }) => order.id)
   const lasts = (cover.balance[day + 1] ?? 0) < 0
-  if (orders > 0 || waits) return { item, group: orders > 0 ? 'late' : 'waits', short, day, lasts, orders }
+  if (orders > 0 || waits.length > 0) return { item, group: orders > 0 ? 'late' : 'waits', short, day, lasts, orders, waits }
   const asked = state.purchases.some((order) => order.status === 'approval' && order.lines.some((line) => line.item === item))
   const by = proposalFor(state, item)?.orderBy ?? Math.max(0, day - itemOf(item).lead!)
-  return { item, group: 'soon', short, day, lasts, orders, act: { what: asked ? 'approve' : 'order', by } }
+  return { item, group: 'soon', short, day, lasts, orders, waits, act: { what: asked ? 'approve' : 'order', by } }
 }
 
 const order: readonly Group[] = ['late', 'waits', 'soon']

@@ -17,7 +17,8 @@ const sentence = computed(() => {
   if (shortage === null) return ''
   if (draft === null) {
     const total = orders.reduce((sum, order) => sum + order.total, 0)
-    return orders.length > 0 ? say('noPick', { total }, orders.length) : say(shortage.group === 'waits' ? 'noPickHall' : 'noPickSoon')
+    if (orders.length > 0) return say('noPick', { total }, orders.length)
+    return shortage.waits.length > 0 ? say('noPickHall', { orders: words.value.list(shortage.waits) }, shortage.waits.length) : say('noPickSoon')
   }
   return orders.length === 0 ? draft.short === 0 ? say('covers') : say('stillShort', { quantity: draft.short, unit }) : draft.late === 0 ? say('allBack', {}, orders.length) : say('someLate', { total: draft.lateTotal }, draft.late)
 })
