@@ -135,6 +135,8 @@ defineExpose({ ask, inside, scale })
 <style scoped>
 .view { position: relative; overflow: hidden; background: var(--ui-surface-2); }
 iframe { position: absolute; inset-block-start: 0; left: 0; display: block; border: 0; opacity: 0; transform-origin: 0 0; transition: opacity var(--ui-duration) var(--ui-ease-out); }
-iframe[data-stands] { opacity: 1; }
+/* Not 1: Chrome takes an opaque frame as covering its whole box, and after a look with rounder corners it
+   leaves the page behind them unpainted. */
+iframe[data-stands] { opacity: 0.999; }
 iframe[inert] { pointer-events: none; }
 </style>

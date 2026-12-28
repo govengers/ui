@@ -30,7 +30,7 @@ export const about: Readonly<Record<string, About>> = {
   documents: {
     kind: 'Documents',
     scene: 'Nine documents wait on the desk. The first is an invoice, €288.00 above the offer it was ordered on.',
-    attempt: 'Press Show on page: line 4 charges 22 hours, the offer said 19. Then send the invoice back.',
+    attempt: 'See the offer beside it: line 4 charges 22 hours, 19 were offered. Then send the invoice back.',
     pieces: ['FileUpload', 'ApprovalRoute', 'DecisionCard', 'FacetFilter', 'Combobox', 'DateField', 'ActionBar', 'Sheet', 'CommandPalette', 'AppShell'],
   },
   projects: {
