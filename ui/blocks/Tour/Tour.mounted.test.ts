@@ -327,8 +327,14 @@ test('a form that refuses leads back to the field it means, and on from there', 
   const { page, heard, by, end } = stage('<form><input id="a" name="a" required><input id="b" name="b" required><button id="s">Save</button></form>', [type('a', 'x'), type('b', 'y'), press('s')])
   page.addEventListener('submit', event => event.preventDefault())
   await wait(40)
-  button('Skip')!.click()
+  // The page insists on this one: passing over it would only end in its complaint.
+  expect(buttons()).toEqual([])
+  by('a').value = 'x'
+  by('a').dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  button('Next')!.click()
   await wait(60)
+  by('a').value = ''
   by('b').value = 'y'
   by('b').dispatchEvent(new Event('change', { bubbles: true }))
   await wait(460)
@@ -367,5 +373,76 @@ test('one stop alone is a hint: no count, and a button that says so', async () =
   const { end } = stage('<input id="a">', [type('a', 'x')])
   await wait(40)
   expect([buttons(), document.querySelector('.ui-spotlight__count')]).toEqual([['Got it'], null])
+  end()
+})
+
+test('taken up on another page where something like the target stands: it says so and does not go on there', async () => {
+  sessionStorage.setItem('ui.tour.twin', JSON.stringify({ outline: outlineOf({ goal: 'x', steps: [press('save'), look('row')] }), index: 0, path: '/orders' }))
+  const { heard, by, router, end } = stage('<button id="save" type="button">Save</button><p id="row">Row</p>', [press('save'), look('row')], { remember: 'twin' })
+  await wait(60)
+  expect([words(), buttons()]).toEqual(['This is on another page.', ['Take me there']])
+  by('save').click()
+  await wait(460)
+  expect(heard).toEqual(['step 0'])
+  await router().push('/orders')
+  await wait(500)
+  expect(words()).toBe('press save')
+  end()
+})
+
+test('Do it for me: a button that is out of use is no step done, and the agent\'s own are not pressed', async () => {
+  for (const [html, says] of [['<button id="s" type="button" aria-disabled="true">Save</button>', 'Save is not available right now.'], ['<div data-agent-ui><button id="s" type="button">Approve</button></div>', 'The assistant does not press its own buttons.']] as const) {
+    const { heard, by, end } = stage(html, [press('s')], { acts: true })
+    let presses = 0
+    by('s').addEventListener('click', () => { presses += 1 })
+    await wait(40)
+    button('Do it for me')!.click()
+    await wait(560)
+    expect([words(), presses, heard]).toEqual([says, 0, ['step 0']])
+    end()
+  }
+})
+
+test('while the page answers there is no way back either, by the arrow neither: its No is still heard', async () => {
+  const { heard, by, page, end } = stage('<p id="a">A</p><button id="s" type="button">Save</button>', [look('a'), press('s')])
+  by('s').addEventListener('click', () => {
+    by('s').setAttribute('aria-busy', 'true')
+    setTimeout(() => { by('s').removeAttribute('aria-busy'); page.insertAdjacentHTML('beforeend', '<p role="alert">The year is closed.</p>') }, 300)
+  })
+  await wait(40)
+  button('Next')!.click()
+  await wait(60)
+  by('s').click()
+  await wait(20)
+  key(document.querySelector('.ui-spotlight__bubble')!, 'ArrowLeft')
+  button('Back')?.click()
+  await wait(600)
+  expect([words(), heard]).toEqual(['Save: The year is closed.', ['step 0', 'step 1']])
+  end()
+})
+
+test('two waits for the same thing pass one after the other', async () => {
+  const { heard, page, end } = stage('', [{ kind: 'wait', target: at('b'), say: 'It is on its way.' }, { kind: 'wait', target: at('b'), say: 'Almost.' }, look('b')])
+  await wait(40)
+  page.insertAdjacentHTML('beforeend', '<p id="b">B</p>')
+  await wait(200)
+  expect([heard.at(-1), words()]).toEqual(['step 2', 'look b'])
+  end()
+})
+
+test('Back never leads past a form that was sent: what lies before it is done', async () => {
+  const { by, write, end } = shop(whole)
+  await wait(40)
+  by('open').click()
+  await wait(460)
+  write('name', 'Hartwig')
+  key(by('name'), 'Enter')
+  await wait(60)
+  write('city', 'Fulda')
+  key(by('city'), 'Enter')
+  await wait(60)
+  by('save').click()
+  await wait(560)
+  expect([words(), buttons()]).toEqual(['look row', ['Done']])
   end()
 })

@@ -73,7 +73,7 @@ None.
 | `navigate` | nothing: the page is opened before the next stop. The stops after it stand where the person has come to by then |
 | `spotlight` | a sentence and Next |
 | `click`, `pause` | a sentence and a quiet Skip; a press on the target goes on, and so does another way that brings what the next stop shows |
-| `fill` | a sentence, the focus in the field; a value goes on, for a tick or a switch the state the plan names. Next stands there as soon as the field holds it |
+| `fill` | a sentence, the focus in the field; a value goes on, for a tick or a switch the state the plan names. Next stands there as soon as the field holds it, Skip before that, but not where the field is `required`: the form would only refuse later |
 | `wait` | the sentence, no button; goes on as soon as the target is there, and is not counted |
 
 The sentence is the step's `ask`, else its `say`. It says what to do, not that it is easy: "Press Take in: the
@@ -112,7 +112,10 @@ The card carries `data-agent-ui`: no plan can press its buttons. The plan is the
 - It follows the person. Who sends the form early, or opens the page of a later stop, finds the tour there;
   who closes the dialog a press had opened is asked for that press again.
 - A target that is gone for another reason offers Back to the last stop that can be shown, and Skip; the
-  tour goes on by itself once the target is there. On another page it offers the way back.
+  tour goes on by itself once the target is there. On another page it offers the way back, also where
+  something with the same name stands on that page.
+- Back leads to the stop before, and not past one that is over: once a form is sent and closed there is no Back.
+- With `acts` a button that is out of use, or one of the agent's own, is no step done: the card says why and stays.
 - A press goes on once the page has answered: it waits while the button, its form or its dialog says
   `aria-busy`, and offers no Skip meanwhile. A form that refuses leads back to the field it means, where the
   tour has asked for it; else, and for a server that refuses, it stays at its button and the card says why.

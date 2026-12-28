@@ -28,36 +28,47 @@ const days = [{ value: '29.12.2026', label: 'Tomorrow' }, { value: '04.01.2027',
 
 const taking = ref(false)
 const entry = reactive({ bike: '', owner: '', ready: '29.12.2026' })
+const nextId = (): string => String(Math.max(...repairs.value.map(({ id }) => Number(id))) + 1)
+/** The one the running tour took in. */
+let taken: string | undefined
 function take(): void {
-  repairs.value = [{ id: '1183', ...entry }, ...repairs.value.filter(repair => repair.id !== '1183')]
+  const id = nextId()
+  if (plan.value) taken = id
+  repairs.value = [{ id, ...entry }, ...repairs.value]
   taking.value = false
 }
+function open(): void {
+  Object.assign(entry, { bike: '', owner: '' })
+  taking.value = true
+}
+/** What was only shown leaves the list again; what they took in themselves stays. */
+function away(): void {
+  if (acts.value) repairs.value = repairs.value.filter(({ id }) => id !== taken)
+  taken = undefined
+}
 
-const firstRepair: DrivePlan = {
+/** The last stop shows the bike this very tour takes in, by the number it is going to get. */
+const firstRepair = (id: string): DrivePlan => ({
   goal: 'Take in a bike',
   steps: [
     { kind: 'spotlight', target: { selector: '[data-page="demo.repairs"] tbody' }, say: 'Every bike in the workshop, the newest on top.' },
-    { kind: 'click', target: { action: 'takeRepair' }, say: 'A bike comes in: press here.' },
+    { kind: 'click', target: { action: 'takeRepair' }, say: 'Press Take in a bike when somebody brings one.' },
     { kind: 'fill', target: { field: 'repairBike' }, value: 'Cargo bike, rear brake', say: 'What kind of bike, and what is wrong with it?' },
     { kind: 'fill', target: { field: 'repairOwner' }, value: 'Johanna Thiele', say: 'Who brought it? We write to them when it is ready.' },
     { kind: 'click', target: { action: 'saveRepair' }, say: 'Press Take in: the bike goes on the list and gets its number.' },
-    { kind: 'spotlight', target: { selector: '[data-page="demo.repairs"] [data-key="1183"]' }, say: 'There it is. The number 1183 goes on the tag at the handlebar.' },
+    { kind: 'spotlight', target: { selector: '[data-page="demo.repairs"] [data-key="' + id + '"]' }, say: `There it is. The number ${id} goes on the tag at the handlebar.` },
   ],
-}
+})
 const plan = shallowRef<DrivePlan | null>(null)
 const acts = ref(false)
-const without = (): void => { repairs.value = repairs.value.filter(repair => repair.id !== '1183') }
 function begin(doing = false): void {
   acts.value = doing
   taking.value = false
-  Object.assign(entry, { bike: '', owner: '' })
-  without()
-  plan.value = { ...firstRepair }
+  plan.value = firstRepair(nextId())
 }
-/** What was only shown is gone afterwards; what they took in themselves stays. */
 function end(): void {
   plan.value = null
-  if (acts.value) without()
+  away()
 }
 onMounted(() => begin())
 
@@ -83,7 +94,7 @@ function forget(): void {
     <div class="page" data-page="demo.repairs">
       <div class="bar">
         <Button :disabled="plan !== null" @click="begin()"><template #icon><Icon name="play" /></template>Start the tour</Button>
-        <Button variant="primary" data-action="takeRepair" @click="taking = true"><template #icon><Icon name="plus" /></template>Take in a bike</Button>
+        <Button variant="primary" data-action="takeRepair" @click="open"><template #icon><Icon name="plus" /></template>Take in a bike</Button>
       </div>
       <Table :columns="columns" :rows="repairs" row-key="id" caption="Repairs" />
     </div>
@@ -98,11 +109,14 @@ function forget(): void {
         <Button variant="primary" type="submit" form="repair" data-action="saveRepair">Take in</Button>
       </template>
     </Dialog>
-    <Tour :plan="plan" :acts="acts" :closing="acts ? 'That was an example: the cargo bike leaves the list again.' : undefined" @done="end" @close="end" />
+    <Tour
+      :plan="plan" :acts="acts" :closing="acts ? 'That was an example: the cargo bike leaves the list again.' : undefined"
+      @step="at => { if (at === 0) away() }" @done="end" @close="end"
+    />
   </section>
 
   <section>
-    <h2>The button does the step</h2>
+    <h2>The same tour, done for you</h2>
     <Button :disabled="plan !== null" @click="begin(true)"><template #icon><Icon name="play" /></template>Show me with an example</Button>
   </section>
 
