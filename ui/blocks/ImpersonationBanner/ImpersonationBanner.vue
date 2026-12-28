@@ -116,7 +116,7 @@ async function run(): Promise<void> {
   .ui-impersonation-banner__actor { display: none; }
   /* A long word on the Button goes under the sentence before it presses it into a column. */
   .ui-impersonation-banner__line { flex-wrap: wrap; justify-content: flex-end; }
-  .ui-impersonation-banner__text { flex-basis: 8rem; }
+  .ui-impersonation-banner__text { flex-basis: min(8rem, 100% - 2.75rem); }
   /* What went wrong needs the room; the two ways out stand under it. */
   [data-failed] > * > * > .ui-impersonation-banner__text { flex-basis: 70%; }
 }
