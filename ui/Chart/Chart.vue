@@ -222,7 +222,7 @@ const steps = computed(() => (props.values ? [] : scale.value))
           :key="scene" class="ui-chart__marks" :data-fresh="scene > 0 || undefined" :style="behind === 0 ? undefined : { transform: `translateX(${behind * (across(1) - across(0))}%)` }"
           :categories="categories" :series="drawn" :places="places" :zero="zero" :across="across" :grouped="grouped" :reading="open ? index : undefined" :highlight="picked ?? highlight" :followed="followed" :values="texts"
         />
-        <span v-if="bracket" class="ui-chart__gap" :data-side="bracket.left > 60 ? 'before' : 'after'" :style="{ left: `${bracket.left}%`, bottom: `${bracket.low}%`, height: `${bracket.height}%` }"><span>{{ bracket.label }}</span></span>
+        <span v-if="bracket" class="ui-chart__gap" :data-side="bracket.left > 60 ? 'before' : 'after'" :data-tall="bracket.height > 13 || undefined" :style="{ left: `${bracket.left}%`, bottom: `${bracket.low}%`, height: `${bracket.height}%` }"><span>{{ bracket.label }}</span></span>
         <span v-for="mark in levels" :key="mark.label" class="ui-chart__at" :style="{ bottom: `${up(mark.value)}%` }" />
       </div>
       <div v-if="ends.length > 0" class="ui-chart__ends" aria-hidden="true">

@@ -49,7 +49,9 @@
 /* The distance between two series: a measure with its two ends, its words beside it on the card's ground. */
 .ui-chart__gap { position: absolute; width: var(--ui-space-2); border: 1px solid var(--ui-ink); border-inline-start: 0; transform: translateX(-50%); pointer-events: none; }
 .ui-chart__gap span { position: absolute; top: var(--ui-space-1); inset-inline-start: calc(100% + var(--ui-space-1)); padding-inline: var(--ui-space-1); background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
-.ui-chart__gap[data-side="before"] span { inset-inline: auto calc(100% + var(--ui-space-1)); }
+.ui-chart__gap[data-side="before"] span { inset-inline: auto calc(100% + var(--ui-space-1)); text-align: end; }
+/* With the height for it the words take two lines, and less of what stands beside them. */
+.ui-chart__gap[data-tall] span { width: min-content; min-width: 4rem; white-space: normal; text-wrap: balance; line-height: var(--ui-leading-tight); }
 
 /* While the window goes on, what leaves and what comes is cut at the edges of the plot. */
 .ui-chart__plot[data-moving] { clip-path: inset(-2rem 0); }
