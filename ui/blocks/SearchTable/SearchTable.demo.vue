@@ -48,7 +48,7 @@ const picked = ref<TableKey[]>([])
 const pair = useLivePair()
 /** The server writes the file: the filter names what goes into it, all that match or the ticked ones. */
 async function download(filter: CustomersFilter | undefined): Promise<void> {
-  const { blob } = await pair.value.client.download(downloads.customers, { filter, format: 'csv' })
+  const { blob } = await pair.value.client.download(downloads.customers, { ...(filter && { filter }), format: 'csv' })
   const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'customers.csv' })
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href))
