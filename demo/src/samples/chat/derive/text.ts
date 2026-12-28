@@ -39,11 +39,14 @@ export function hasWord(text: string, word: string): boolean {
 
 /** Letters as one compares them: small, without their marks. */
 export const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-/** Every word of the query stands somewhere in the text; `-` and `_` part words in file names. */
+/**
+ * Every word of the query stands somewhere in the text; `-` and `_` part words in file names. A letter beside
+ * other words is a word of its own: "rev D" is not in "rev C is in #drawings".
+ */
 export function holds(query: string, ...texts: readonly (string | undefined)[]): boolean {
   const text = fold(texts.filter(Boolean).join(' ')).replace(/[-_]/g, ' ')
   const words = fold(query).replace(/[-_#@]/g, ' ').split(/\s+/).filter(Boolean)
-  return words.length > 0 && words.every((word) => text.includes(word))
+  return words.length > 0 && words.every((word) => (word.length === 1 && words.length > 1 ? hasWord(text, word) : text.includes(word)))
 }
 /** One of the `wanted` ones, if any are, and none of the `unwanted`. */
 export const allows = (values: readonly string[], wanted: readonly string[] = [], unwanted: readonly string[] = []): boolean =>

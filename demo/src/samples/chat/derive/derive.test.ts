@@ -107,7 +107,9 @@ describe('search', () => {
   })
   test('the valid plan stands before the one it replaced', () => {
     expect(search(state, 'floor plan').files.map(({ id }) => id)).toEqual(['f1', 'f2'])
-    expect(search(state, 'rev D').files[0]?.id).toBe('f1')
+    // D is a word of its own: no other revision, and no message that only names #drawings.
+    expect(search(state, 'rev D').files.map(({ id }) => id)).toEqual(['f1'])
+    expect(searchMessages(state, 'rev D').every(({ text }) => /rev D/i.test(text))).toBe(true)
   })
   test('nothing found: the filter that costs the most', () => {
     const filters = { in: ['deliveries'], from: ['petra'] }
