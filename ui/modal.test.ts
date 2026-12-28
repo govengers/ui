@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, KeepAlive, nextTick, ref, type Ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../scripts/test/mount'
-import { modalUnder, topModal, useModal, type ModalOptions } from './modal'
+import { modalUnder, topModal, topOpening, useModal, type ModalOptions } from './modal'
 
 const page = document.documentElement
 let views: Mounted[] = []
@@ -350,13 +350,43 @@ describe('the way out without `overlay`', () => {
     const open = ref(true)
     const { dialog } = show(open)
     await settle(1)
+    const before = topOpening.value
     open.value = false
     await settle(1)
     open.value = true
     await settle(1)
+    // Another opening: what was done in the one before is not taken back in this one.
+    expect(topOpening.value !== null && topOpening.value !== before).toBe(true)
     end()
     await settle(1)
     expect([dialog.open, dialog.dataset['closing'], closed, topModal.value === dialog]).toEqual([true, undefined, 0, true])
+    open.value = false
+    await settle(1)
+    end()
+    await settle(1)
+    expect([dialog.open, topModal.value, page.style.overflow]).toEqual([false, null, ''])
+  })
+  test('its page is put away by <KeepAlive> half way: opened again it can be seen', async () => {
+    motion()
+    const [open, at] = [ref(true), ref('one')]
+    const One = defineComponent({ name: 'One', setup() {
+      const dialog = ref<HTMLDialogElement | null>(null)
+      const modal = useModal(dialog, open)
+      return () => h('div', h('dialog', { ref: dialog, ...modal.bind.value }, h('input')))
+    } })
+    views.push(mount(defineComponent(() => () => h(KeepAlive, () => (at.value === 'one' ? h(One) : h('p', 'Two'))))))
+    await settle(1)
+    const dialog = topModal.value!
+    open.value = false
+    await settle(1)
+    expect(dialog.dataset['closing']).toBe('')
+    at.value = 'two'
+    await settle(1)
+    at.value = 'one'
+    await settle(1)
+    open.value = true
+    await settle(1)
+    expect([topModal.value === dialog, dialog.open, dialog.dataset['closing']]).toEqual([true, true, undefined])
   })
   test('opened again on its way out: the answer about the opening before closes nothing', async () => {
     motion()

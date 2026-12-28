@@ -82,8 +82,12 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     const dialog = element.value
     // Kept by <KeepAlive> on no page: it opens when that comes back.
     if (!dialog?.isConnected || inline()) return
-    // Opened again on its way out: it turns round where it is.
-    if (dialog.open) return void delete dialog.dataset['closing']
+    if (dialog.open) {
+      // Opened again on its way out: it turns round where it is, and is another opening, maybe for another record.
+      delete dialog.dataset['closing']
+      if (entry) stack.splice(stack.indexOf(entry), 1, (entry = { ...entry }))
+      return
+    }
     // Safari gives a pressed button no focus: then it is the control pressed last.
     const from = (document.activeElement?.matches('body, dialog') && pressed?.isConnected && pressed) || document.activeElement
     entry = { dialog, close: () => (open.value = false), from, back: rememberFocus(from) }
@@ -161,7 +165,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     const at = stack.indexOf(entry)
     stack.splice(at, 1)
     order()
-    delete dialog.dataset['under']
+    // The way out may be under way still: the next opening would begin unseen.
+    for (const mark of ['under', 'closing']) delete dialog.dataset[mark]
     entry = undefined
     offKeyboard()
     if (dialog.open) dialog.close()
