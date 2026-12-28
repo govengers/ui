@@ -4,7 +4,7 @@ tier: layout
 group: Actions
 line: Save and Cancel of a form, in reach at the bottom while there is something to save
 intent: [save bar, sticky footer, form actions, sticky bottom bar, cancel and save, unsaved changes bar, contextual save bar, approve and reject]
-uses: [beyond, Icon]
+uses: [beyond, focus, Icon]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, zeigarnik-effect]
@@ -64,10 +64,21 @@ None: the Buttons are the page's.
 | `lead` | in place of the words of the state: "Step 2 of 4", "3 of 12 checked" |
 | `danger` | far from the others, at the start: delete, reject |
 
+## Keys
+
+None of its own. A form somebody works in is saved with `Ctrl S` or `Cmd S`:
+[`useShortcuts`](../shortcuts.md) with the `<form>` as its scope, and `keys="mod+s"` on the submit Button,
+which shows it. [DetailForm](../blocks/DetailForm/DetailForm.md) has it already.
+
+```vue
+useShortcuts('Customer', () => [{ keys: 'mod+s', label: t('ui.save'), run: () => void submit(), inFields: true }], { scope: form })
+```
+
 ## Motion
 
 It comes up from the edge in `--ui-duration` and leaves in `--ui-duration-fast`; it gets its ground and
-shadow only while the form goes on under it. Its Buttons do not move sideways.
+shadow only while the form goes on under it, and closes the edge of the screen then. Its Buttons do not
+move sideways.
 
 ## Texts
 
@@ -75,7 +86,8 @@ shadow only while the form goes on under it. Its Buttons do not move sideways.
 
 ## Agent
 
-The words are a `role="status"`: a screen reader hears "Saved" without leaving the field.
+The words are a `role="status"`: a screen reader hears "Saved" without leaving the field. When the Button
+with the focus goes (Discard, once there is nothing left to discard), the last Button of the bar takes it.
 
 ## Gotchas
 

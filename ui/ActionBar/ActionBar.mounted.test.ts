@@ -1,7 +1,7 @@
 // ActionBar mounted: it sticks only while there is something to save, says where the form stands, and
-// "saved" for a moment after a save that went through.
+// "saved" for a moment after a save that went through; and the keyboard stays in it.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, reactive, type Component } from 'vue'
+import { defineComponent, h, reactive, ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import ActionBar from './ActionBar.vue'
 
@@ -53,4 +53,21 @@ test('the dangerous one has a place of its own, before the words and the others'
   await show({ sticky: false }, { danger: () => h('button', 'Reject'), lead: () => '3 of 12 checked' })
   expect(bar().hasAttribute('data-sticky')).toBe(false)
   expect([...bar().querySelector('.ui-action-bar__row')!.children].map(part => part.textContent)).toEqual(['Reject', '3 of 12 checked', 'Save'])
+})
+
+test('Discard goes with what it discarded, and the focus stays in the bar; a click does not move the page', async () => {
+  const changed = ref(true)
+  const given = await show({ state: 'dirty' }, { default: () => [changed.value ? h('button', { class: 'discard' }, 'Discard') : null, h('button', { class: 'save' }, 'Save')] })
+  const save = bar().querySelector<HTMLElement>('.save')!
+  const asked: (FocusOptions | undefined)[] = []
+  const focus = save.focus.bind(save)
+  save.focus = options => { asked.push(options); focus(options) }
+  const discard = bar().querySelector<HTMLElement>('.discard')!
+  discard.focus()
+  // jsdom knows no pointer: this one was pressed with it.
+  discard.matches = () => false
+  changed.value = false
+  given['state'] = 'clean'
+  await settle()
+  expect([document.activeElement === save, asked]).toEqual([true, [{ preventScroll: true }]])
 })

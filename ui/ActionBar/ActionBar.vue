@@ -3,9 +3,10 @@
 // something to save. `state` says where the form stands: the bar comes when something has changed and
 // goes when it is saved. It must come AFTER the content in DOM order: position sticky only engages
 // with preceding scrollable content.
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBeyond } from '../beyond'
+import { controlsIn } from '../focus'
 import Icon from '../Icon/Icon.vue'
 
 const props = withDefaults(defineProps<{
@@ -52,6 +53,17 @@ watch(stays, async (now) => {
   await Promise.allSettled((bar.value?.getAnimations?.() ?? []).map(motion => motion.finished))
   leaves.value = false
 })
+
+// Discard goes with what it discarded: the focus stays in the bar, on the Button that is left. The page
+// follows it to the end of the form only for somebody at the keyboard, who has to see where it is.
+onBeforeUpdate(() => {
+  const held = document.activeElement
+  if (!held || !bar.value?.contains(held)) return
+  const preventScroll = !held.matches(':focus-visible')
+  void nextTick(() => {
+    if (!held.isConnected && document.activeElement === document.body && bar.value) controlsIn(bar.value).at(-1)?.focus({ preventScroll })
+  })
+})
 </script>
 
 <template>
@@ -76,14 +88,15 @@ watch(stays, async (now) => {
   padding: var(--ui-space-3) var(--_pad);
 }
 /* Above what else sticks to the bottom: AppShell's phone bar sets --ui-sticky-bottom. */
-.ui-action-bar[data-sticky] { position: sticky; bottom: calc(var(--ui-sticky-bottom, 0px) + var(--_lift, 0px)); z-index: var(--ui-z-sticky); }
+.ui-action-bar[data-sticky] { position: sticky; bottom: var(--ui-sticky-bottom, 0px); z-index: var(--ui-z-sticky); }
 .ui-action-bar::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  border: var(--ui-border-width) solid var(--ui-raised-line);
-  border-radius: var(--ui-radius-card);
+  border: solid var(--ui-raised-line);
+  border-width: var(--ui-border-width) var(--ui-border-width) 0;
+  border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
   background: var(--ui-raised);
   box-shadow: var(--ui-shadow-lg);
   opacity: 0;
@@ -93,7 +106,7 @@ watch(stays, async (now) => {
 /* The first change brings the bar in from the edge it stands on. */
 .ui-action-bar[data-over][data-state="dirty"] { animation: ui-action-bar-in var(--ui-duration) var(--ui-ease-out) backwards; }
 .ui-action-bar[data-leaves] { animation: ui-action-bar-in var(--ui-duration-fast) var(--ui-ease-out) reverse forwards; }
-@keyframes ui-action-bar-in { from { translate: 0 calc(var(--ui-moves) * (100% + var(--_lift, 0px))); opacity: var(--ui-moves); } }
+@keyframes ui-action-bar-in { from { translate: 0 calc(var(--ui-moves) * 100%); opacity: var(--ui-moves); } }
 
 .ui-action-bar__row { display: flex; align-items: center; gap: var(--ui-space-3); }
 .ui-action-bar__lead { flex: 1; min-width: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
@@ -109,14 +122,13 @@ watch(stays, async (now) => {
    whose bodies scroll themselves; a body that sets --ui-sticky-bottom below 0 (flush) pads 0. */
 :global(:root:has(.ui-action-bar[data-sticky]:not(dialog *, [popover] *))),
 :global(:is(.ui-dialog__body, .ui-sheet__body):has(.ui-action-bar[data-sticky])) {
-  scroll-padding-bottom: calc(max(0px, var(--ui-sticky-bottom, 0px)) + var(--ui-control-h) + 6 * var(--ui-space-3) + var(--ui-border-width));
+  scroll-padding-bottom: calc(max(0px, var(--ui-sticky-bottom, 0px)) + var(--ui-control-h) + 5 * var(--ui-space-3) + var(--ui-border-width));
 }
 
-/* On a wide page it floats a little above the edge; on a narrow one it closes it, from side to side. */
-@media (min-width: 48.0625rem) { .ui-action-bar { --_lift: var(--ui-space-3); } }
+/* It closes the edge of the screen, so that no half line of the form shows under it: on a narrow page from side to side. */
 @media (max-width: 48rem) { .ui-action-bar::before { border-width: var(--ui-border-width) 0 0; border-radius: 0; } }
 /* In a dialog or a panel it closes the edge at every width, over the padding of the body. */
-:global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar) { --_pad: var(--ui-card-p); --_lift: 0px; }
+:global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar) { --_pad: var(--ui-card-p); }
 :global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar::before) { border-width: var(--ui-border-width) 0 0; border-radius: 0; }
 
 /* Narrow: the words over the Buttons, and the last Button, the submit, takes the room that is left. */
