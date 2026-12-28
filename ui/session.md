@@ -47,6 +47,23 @@ Do not load:
 | `session.test.ts` | the test is not copied and not needed to use it |
 | other pieces | one piece per need |
 
+It needs a server with govengers/auth: the requests go to `/auth/` directly, not through `@/api/api`, and the server that runs in the browser does not
+answer them. `node copy.mjs start <look> --livewire` writes `src/session.ts` and the routes with it.
+
+```ts
+// src/session.ts
+import { createLivePair } from '@/api/runtime'
+import { createSession } from '@/ui/session'
+
+export const session = createSession({
+  createPair: (key, onUnauthorized) => createLivePair({
+    identity: () => key,
+    client: { baseURL: '/api/v1', onUnauthorized },
+    connection: { url: () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/v1/socket`, onUnauthorized },
+  }),
+})
+```
+
 ## API
 
 | Export | What |
