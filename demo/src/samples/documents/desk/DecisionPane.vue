@@ -108,8 +108,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 
 <style>
 /* The toast that offers Undo stands above the buttons for the next document, not on them. */
-:root:has(.documents-foot) .ui-toast:not([data-preview]) { inset-block-end: calc(var(--ui-control-h) + 2 * var(--ui-space-3) + var(--ui-space-4)); }
-:root:has([data-narrow] > .documents-foot) .ui-toast:not([data-preview]) { inset-block-end: calc(2 * var(--ui-control-h) + 2 * var(--ui-space-3) + var(--ui-space-4)); }
+:root:has(.documents-foot) { --ui-toast-lift: calc(var(--ui-control-h) + 2 * var(--ui-space-3)); }
+:root:has([data-narrow] > .documents-foot) { --ui-toast-lift: calc(2 * var(--ui-control-h) + 3 * var(--ui-space-3)); }
 </style>
 
 <style scoped>
