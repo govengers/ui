@@ -1,0 +1,61 @@
+// amount: what people write into a field for a number, in six languages, and what must not be guessed.
+import { describe, expect, test } from 'bun:test'
+import { currencyDigits, formatAmount, isSum, parseAmount } from './amount'
+
+const read = (locale: string, digits = 2) => (text: string) => parseAmount(text, locale, digits)
+
+describe('one number', () => {
+  test.each([
+    ['de', '1.234,5', 123450], ['de', '1234.5', 123450], ['de', '1234,5', 123450], ['de', '1.234', 123400], ['de', '12.5', 1250], ['de', '0.125', 13], ['de', '1.234.567,89', 123456789],
+    ['de', '12500.75', 1250075], ['de', '1234.567', 123457], ['de', ',5', 50], ['de', '5,', 500],
+    ['en', '1,234.5', 123450], ['en', '1.234,5', 123450], ['en', '1234,5', 123450], ['en', '1,234', 123400], ['en', '1.234', 123], ['en', '1.234.567', 123456700],
+    ['fr', '1 234,50', 123450], ['fr', '1\u202f234,50 €', 123450], ['de-CH', "1'234.50", 123450], ['de-CH', '1’234.50', 123450], ['en-IN', '12,34,567.80', 123456780],
+    ['ja', '1,234', 123400],
+  ])('%s: %s', (locale, text, units) => expect(read(locale)(text)).toBe(units))
+
+  test('with its currency, in front or behind, and from a copied cell', () => {
+    expect(['1.234,50 €', '€1.234,50', 'EUR 1.234,50', '1.234,50 EUR', '\u200e1.234,50\u00a0€'].map(read('de'))).toEqual(Array(5).fill(123450))
+  })
+  test('below zero, as people and as bookkeepers write it', () => {
+    expect(['-120', '\u2212120,00', '120,00-', '(120,00)', '-€120', '- 120'].map(read('de'))).toEqual(Array(6).fill(-12000))
+    expect(Object.is(read('de')('-0'), 0)).toBe(true)
+  })
+  test('rounds half up on the digits, not on a binary fraction', () => {
+    expect(['1.005', '2.675', '-1.005'].map(read('en'))).toEqual([101, 268, -101])
+    expect(['1,0125', '1.5'].map(read('de', 4))).toEqual([10125, 15000])
+    expect(read('ja', 0)('1,234.6')).toBe(1235)
+  })
+  test('nothing is null, no number is undefined: nobody guesses', () => {
+    expect(['', '  ', '€'].map(read('de'))).toEqual([null, null, null])
+    for (const text of ['abc', '12abc', '28.12.2026', '2026-12-28', '1.23.456', '1,2,3', '12 34', '-', '(', '1..2', '10:30', '19%', '99999999999999999']) expect([text, read('de')(text)]).toEqual([text, undefined])
+    expect(read('en')('12/28/2026')).toBeUndefined()
+  })
+})
+
+describe('a small sum', () => {
+  test('is worked out exactly', () => {
+    expect(['45+44,25', '3*12,50', '3 x 12,50', '(120+30)/2', '100-2*7,5', '10/3', '0,1+0,2', '-5+8', '2*(3+4)*1,5'].map(read('de'))).toEqual([8925, 3750, 3750, 7500, 8500, 333, 30, 300, 2100])
+  })
+  test('a percentage is of what stands before it: a discount, a tax', () => {
+    expect(['2.380-2%', '100+19%', '1200*19%'].map(read('de'))).toEqual([233240, 11900, 22800])
+  })
+  test('that is not finished, or cannot be, is none', () => {
+    for (const text of ['45+', '*3', '(1+2', '1+2)', '5/0', '3**2']) expect([text, read('de')(text)]).toEqual([text, undefined])
+  })
+  test('is told from a number', () => {
+    expect(['45+44,25', '3x12', '2380-2%', '2*(3)'].map(isSum)).toEqual([true, true, true, true])
+    expect(['-45', '1.234,50', '120-', '(120)', ''].map(isSum)).toEqual([false, false, false, false, false])
+  })
+})
+
+test('an amount written out, with the decimals of its currency', () => {
+  expect([formatAmount(123450, 'de'), formatAmount(123450, 'en'), formatAmount(123450, 'de', 2, true), formatAmount(-5, 'en'), formatAmount(1234, 'ja', 0)]).toEqual(['1.234,50', '1,234.50', '1234,50', '-0.05', '1,234'])
+  expect(['EUR', 'JPY', 'KWD'].map(currencyDigits)).toEqual([2, 0, 3])
+})
+
+test('what is written out is read back as the same', () => {
+  for (const locale of ['de', 'en', 'fr', 'de-CH', 'en-IN', 'ja', 'sv']) for (const units of [0, 5, -5, 99, 100000, 123456789, -98765432101]) {
+    expect([locale, parseAmount(formatAmount(units, locale), locale)]).toEqual([locale, units])
+    expect([locale, parseAmount(formatAmount(units, locale, 2, true), locale)]).toEqual([locale, units])
+  }
+})
