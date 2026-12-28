@@ -1,9 +1,9 @@
 # design-direction (L1)
 
-From a product brief to a design direction, a preset and the sentences of the contract: the "design language first" step of a full `start-project`, or a later re-direction of a
-project. Produces words and tokens, never pages. Uses the Laws of UX knowledge base to argue
-the direction and the impeccable skill's artefacts when the human wants them, without depending
-on either.
+From a product brief to a design direction, a preset and the sentences of the contract: a step of
+`start-project` when one of the eight looks is not enough, or a new direction for a project that has
+one. Produces words and tokens, never pages. Uses the Laws of UX knowledge base to argue the
+direction and the impeccable skill's artefacts when the human wants them, without depending on either.
 
 ## Load
 

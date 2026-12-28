@@ -12,8 +12,8 @@
 3. Order the implementation plan for this product: strike what it does not need, name the first real
    list and record. Keep "stop after any step".
 4. In the target project: copy `brands/<name>/` to `docs/brand/` (sheet, preset, no screenshots of
-   other people's pages), then `start-project` in full mode. It takes `DESIGN.md` and the preset as
-   they are and skips `design-direction`.
+   other people's pages), then `start-project` with the look the brand was blended from. Its stage 03
+   takes `DESIGN.md` and the preset as they are; `design-direction` is not needed.
 5. Deriving again later overwrites `DESIGN.md` next to the sheet, never the project's copy: carry the
    "Brand to interface" table over by hand.
 
