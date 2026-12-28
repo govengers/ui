@@ -113,7 +113,7 @@ function tell(): void {
 .ui-badge[data-count][data-size="sm"] { min-width: var(--ui-space-5); padding-inline: var(--ui-space-1); }
 .ui-badge__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) min(9%, calc(0.56 * var(--ui-badge-tint))), transparent); color: var(--ui-ink-2); }
+.ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) min(9%, calc(0.56 * var(--ui-badge-tint))), transparent); color: var(--ui-badge-neutral-ink, var(--ui-ink-2)); }
 .ui-badge[data-variant="accent"] { --_dot: var(--ui-accent); background: var(--ui-badge-accent); color: var(--ui-on-badge-accent); }
 .ui-badge[data-variant="info"] { --_dot: var(--ui-info); color: var(--ui-on-badge, var(--ui-on-info-soft)); }
 .ui-badge[data-variant="success"] { --_dot: var(--ui-success); color: var(--ui-on-badge, var(--ui-on-success-soft)); }
@@ -151,11 +151,11 @@ function tell(): void {
 .ui-badge__remove:focus-visible { outline-offset: calc(var(--ui-border-width) * -1); }
 @media (pointer: coarse) {
   .ui-badge[data-removable] { min-height: var(--ui-touch-min); font-size: var(--ui-text-sm); }
-  /* It is high enough for two lines, and no pointer rests on it that could ask for the rest. */
-  .ui-badge[data-removable] .ui-badge__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+  /* It is high enough for two lines, and no pointer rests on it that could ask for the rest: none is missing. */
+  .ui-badge[data-removable] .ui-badge__text { padding-block: var(--ui-space-1); white-space: normal; overflow-wrap: anywhere; }
   .ui-badge__remove { width: var(--ui-touch-min); }
 }
 @media (forced-colors: active) {
-  .ui-badge__dot { forced-color-adjust: none; background: CanvasText; }
+  .ui-badge .ui-badge__dot { forced-color-adjust: none; background: CanvasText; }
 }
 </style>

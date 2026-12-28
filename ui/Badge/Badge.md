@@ -57,7 +57,7 @@ Do not load:
 | `count` | `number` | none | a number instead of the slot, round (square in a look without round corners), written in the reader's language |
 | `max` | `number` | none | the highest number written out: 99 shows 120 as "99+" |
 | `label` | `string` | none | what a screen reader says instead of the bare number: "3 cards" |
-| `removable` | `boolean` | `false` | a cross at its end, whose tooltip has the whole text; on touch screens the whole is 44px high, and a text too long for one line has two |
+| `removable` | `boolean` | `false` | a cross at its end, whose tooltip has the whole text; on touch screens the whole is at least 44px high, and a text too long for one line takes as many as it needs |
 
 ```vue
 <Badge :variant="late ? 'danger' : 'neutral'" :plain="!late">{{ late ? `${days} days late` : 'Paid' }}</Badge>

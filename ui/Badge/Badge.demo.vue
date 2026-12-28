@@ -42,7 +42,7 @@ const tags = ref([...all])
     <h2>Only what is late stands out</h2>
     <Card class="list" title="Invoices">
       <table>
-        <thead><tr><th>Number</th><th>Customer</th><th class="end">Total</th><th>State</th></tr></thead>
+        <thead><tr><th>Number</th><th>Customer</th><th class="end">Total €</th><th>State</th></tr></thead>
         <tbody>
           <tr v-for="{ number, customer, total, state, late } in invoices" :key="number">
             <td>{{ number }}</td>
@@ -94,13 +94,14 @@ const tags = ref([...all])
   <section>
     <h2>The state changes: the colour goes over</h2>
     <div class="row">
-      <Badge :variant="steps[step]![1]">{{ steps[step]![0] }}</Badge>
       <Button size="sm" @click="step = (step + 1) % steps.length">Next step</Button>
+      <span role="status"><Badge :variant="steps[step]![1]">{{ steps[step]![0] }}</Badge></span>
     </div>
   </section>
   <section>
-    <h2>A name longer than its place stays on one line</h2>
-    <div class="narrow"><Badge>Frame contract for ropes, fenders and deck equipment</Badge></div>
+    <h2>Words too long for their place end in dots, so the whole stands beside them</h2>
+    <div class="narrow"><Badge variant="warning">Waits for the signature of both owners</Badge></div>
+    <p class="quiet">Both owners have to sign. Kirsten Lund signed on 14.12.2026, Per Lindqvist has not.</p>
   </section>
 </template>
 
@@ -111,7 +112,7 @@ const tags = ref([...all])
 .list :is(th, td) { padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-2) 0; text-align: start; }
 .list :is(th, td):last-child { padding-inline-end: 0; white-space: nowrap; }
 .list tbody tr { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.list .end { padding-inline-end: var(--ui-space-8); text-align: end; }
+.list .end { white-space: nowrap; padding-inline-end: var(--ui-space-8); text-align: end; }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
 .row + .row { margin-block-start: var(--ui-space-3); }
 .says { display: grid; max-width: 32rem; margin: 0; font-size: var(--ui-text-sm); }
