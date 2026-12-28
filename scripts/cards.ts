@@ -1,14 +1,28 @@
-// Reads the front matter of every component, block, page and pattern card (D10). Shared by the
-// index generator, the screenshot runner and the presence check.
+// The cards (D10): what each component, block, page and pattern says about itself in its front
+// matter. `readCards` is the list the index, the screenshots, the site and the published files share;
+// `readContract` in contract.ts reads one card, its code and its demo to the end.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { bullets, firstParagraph, frontMatter, links, list, sections } from './markdown'
 
-export type Tier = 'primitive' | 'layout' | 'block' | 'page' | 'pattern'
+export const tiers = ['primitive', 'layout', 'block', 'page', 'pattern'] as const
+export type Tier = (typeof tiers)[number]
+
+/** The groups of the site and of INDEX.md, in their order. A pattern belongs to Patterns by its tier. */
+export const groups = ['Frame', 'Actions', 'Input', 'Lists', 'Figures', 'Overlays', 'Messages', 'Surfaces', 'Records', 'Conversation', 'Files', 'Agents', 'Accounts', 'Modules', 'Pages', 'Patterns'] as const
+export type Group = (typeof groups)[number]
+
+/** The longest `line:` a card may have. */
+export const lineLimit = 110
 
 export interface Card {
   name: string
   tier: Tier
+  group: Group
+  /** What it is, in one line of at most 110 characters. */
+  line: string
+  /** Words people say for it, the most telling first. */
   intent: string[]
   uses: string[]
   livewire: boolean
@@ -19,86 +33,79 @@ export interface Card {
   path: string
   /** Path of the .vue file next to the card, if there is one. */
   component?: string
-  /** First paragraph after the heading: the one-line summary shown in the index. */
+  /** First paragraph after the heading. */
   summary: string
 }
 
-const tiers: Tier[] = ['primitive', 'layout', 'block', 'page', 'pattern']
-
+/** Every card, by tier and name. Throws one error that names every broken card, not only the first. */
 export function readCards(root: string): Card[] {
-  const files = [...walk(join(root, 'ui')), ...walk(join(root, 'pages')), ...walk(join(root, 'patterns'))]
+  const files = ['ui', 'pages', 'patterns'].flatMap(dir => walk(join(root, dir)))
     .filter(file => file.endsWith('.md') && !file.endsWith('README.md'))
-  return files.map(file => parseCard(root, file)).sort(byTierThenName)
+  const problems: string[] = []
+  const cards = files.flatMap(file => {
+    try { return [parseCard(root, file)] } catch (error) { problems.push((error as Error).message); return [] }
+  })
+  if (problems.length > 0) throw new Error(problems.join('\n'))
+  return cards.sort((a, b) => tiers.indexOf(a.tier) - tiers.indexOf(b.tier) || a.name.localeCompare(b.name))
 }
 
 export function parseCard(root: string, file: string): Card {
-  const text = readFileSync(file, 'utf8')
-  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text)
-  if (!match) throw new Error(`${file}: no front matter`)
-  const front = parseFrontMatter(match[1] ?? '')
-  const body = match[2] ?? ''
-  const tier = front['tier']
-  if (!tiers.includes(tier as Tier)) throw new Error(`${file}: tier must be one of ${tiers.join(', ')}`)
-  const status = front['status'] ?? 'draft'
-  if (status !== 'draft' && status !== 'ready') throw new Error(`${file}: status must be draft or ready`)
-  const name = front['name']
-  if (!name) throw new Error(`${file}: name missing`)
+  const path = relative(root, file)
+  const parsed = frontMatter(readFileSync(file, 'utf8'))
+  if (!parsed) throw new Error(`${path}: no front matter`)
+  const { fields, body } = parsed
+  const { name, line = '', status = 'draft' } = fields
+  const tier = tiers.find(known => known === fields['tier'])
+  const group = tier === 'pattern' ? 'Patterns' : groups.find(known => known === fields['group'] && known !== 'Patterns')
+  const problems = [
+    !name && 'name missing',
+    !tier && `tier must be one of ${tiers.join(', ')}`,
+    tier && !group && `group must be one of ${groups.filter(known => known !== 'Patterns').join(', ')}`,
+    line === '' && `line missing: what it is, in at most ${lineLimit} characters`,
+    line.length > lineLimit && `line has ${line.length} characters, at most ${lineLimit}`,
+    /\bD\d+\b/.test(line) && 'line names a decision (Dnn), which says nothing to its reader',
+    status !== 'draft' && status !== 'ready' && 'status must be draft or ready',
+    tier && tier !== 'pattern' && !/^## Load$/m.test(body) && 'a piece card needs a "## Load" table (D53)',
+    tier && tier !== 'pattern' && !/^## When to use it$/m.test(body) && 'a piece card needs "## When to use it", a list of at least one line',
+  ].filter(problem => typeof problem === 'string')
+  if (problems.length > 0) throw new Error(problems.map(problem => `${path}: ${problem}`).join('\n'))
   const vue = file.replace(/\.md$/, '.vue')
-  if (tier !== 'pattern' && !/^## Load$/m.test(body)) throw new Error(`${file}: a piece card needs a "## Load" table (D53)`)
   return {
-    name,
-    tier: tier as Tier,
-    intent: list(front['intent']),
-    uses: list(front['uses']),
-    livewire: front['livewire'] === 'true',
-    status,
-    laws: list(front['laws']),
-    path: relative(root, file),
-    ...(exists(vue) ? { component: relative(root, vue) } : {}),
+    name: name!,
+    tier: tier!,
+    group: group!,
+    line,
+    intent: list(fields['intent']),
+    uses: list(fields['uses']),
+    livewire: fields['livewire'] === 'true',
+    status: status as Card['status'],
+    laws: list(fields['laws']),
+    path,
+    ...(existsSync(vue) ? { component: relative(root, vue) } : {}),
     summary: firstParagraph(body),
   }
 }
 
-function parseFrontMatter(text: string): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const line of text.split('\n')) {
-    const colon = line.indexOf(':')
-    if (colon < 0) continue
-    out[line.slice(0, colon).trim()] = line.slice(colon + 1).trim()
-  }
-  return out
-}
-
-/** `[a, b, c]` or `a, b, c` to a list; empty for `[]` or nothing. */
-function list(value: string | undefined): string[] {
-  if (!value) return []
-  return value.replace(/^\[|\]$/g, '').split(',').map(item => item.trim()).filter(Boolean)
-}
-
-function firstParagraph(body: string): string {
-  const lines = body.split('\n')
-  const start = lines.findIndex((line, index) => line.trim() !== '' && !line.startsWith('#') && index > 0)
-  if (start < 0) return ''
-  const paragraph: string[] = []
-  for (const line of lines.slice(start)) {
-    if (line.trim() === '') break
-    paragraph.push(line.trim())
-  }
-  return paragraph.join(' ')
+/** What one card says about another: a `uses` without a card, an alternative without a link, a link to no card. */
+export function crossProblems(root: string, cards: readonly Card[]): string[] {
+  const names = new Set(cards.map(card => card.name))
+  const paths = new Set(cards.map(card => card.path))
+  return cards.flatMap(card => {
+    const parts = sections(readFileSync(join(root, card.path), 'utf8'))
+    const target = (to: string): string => relative(root, join(root, dirname(card.path), to))
+    const alternatives = bullets(parts.get('Use something else when'))
+    return [
+      ...card.uses.filter(name => !names.has(name)).map(name => `uses ${name}, which has no card`),
+      ...alternatives.filter(line => links(line).length === 0).map(line => `"Use something else when" names no piece: ${line}`),
+      ...[...alternatives, ...bullets(parts.get('When to use it'))].flatMap(line => links(line)).filter(link => !paths.has(target(link.to))).map(link => `links ${link.to}, which is no card`),
+    ].map(problem => `${card.path}: ${problem}`)
+  })
 }
 
 function walk(dir: string): string[] {
-  if (!exists(dir)) return []
+  if (!existsSync(dir)) return []
   return readdirSync(dir).flatMap(entry => {
     const path = join(dir, entry)
     return statSync(path).isDirectory() ? walk(path) : [path]
   })
-}
-
-function exists(path: string): boolean {
-  try { statSync(path); return true } catch { return false }
-}
-
-function byTierThenName(a: Card, b: Card): number {
-  return tiers.indexOf(a.tier) - tiers.indexOf(b.tier) || a.name.localeCompare(b.name)
 }

@@ -4,8 +4,9 @@
 The request: a new piece, a change to one, a token, a preset, a message, a pattern, a note.
 
 ## Process
-1. `INDEX.md` "By intent": a piece that answers the intent already is extended, not duplicated
-   (P2, one way per job).
+1. `INDEX.md`, then `grep -ril "<word>" ui pages patterns --include='*.md'`: a piece that answers
+   the intent already is extended, not duplicated (P2, one way per job). A new piece takes its entry
+   out of `scripts/not-here.ts`.
 2. Tier and directory: primitive or layout `ui/<Name>/`, block `ui/blocks/<Name>/`, recipe
    `pages/<Name>/`, module `ui/<name>.ts` with `ui/<name>.md`, pattern `patterns/<slug>.md`,
    knowledge `knowledge/<area>/<slug>.md`.

@@ -4,7 +4,7 @@ Browsable, copy-paste Vue 3 components, blocks and page recipes for govengers ap
 the skills and templates that keep a project's pages looking like one product. Not a package:
 you copy the directory you need.
 
-- [INDEX.md](INDEX.md) - the finder: every piece by intent, generated from the cards
+- [INDEX.md](INDEX.md) - the finder: every piece in one line, by group, generated from the cards
 - [CLAUDE.md](CLAUDE.md) - the routing table (ICM L0): task shape to workbook, and the rules
 - [workbooks/](workbooks/) - staged instructions per task (ICM L1 and L2), with a mandatory learn stage
 - [knowledge/laws-of-ux/](knowledge/laws-of-ux/) - the design knowledge base, one note per law, mapped to our pieces

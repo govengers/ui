@@ -9,7 +9,7 @@ table (ICM, `workbooks/README.md`); procedure lives in the workbooks, facts in t
 
 | Path | What |
 |------|------|
-| `INDEX.md` | generated finder: every piece by tier and intent; read it before touching a piece |
+| `INDEX.md` | generated finder, one read of 16 KB: every piece by group with other words for it, and what to use for what is not here; read it before touching a piece |
 | `ui/<Name>/` | primitives and layout pieces: `<Name>.vue`, `<Name>.md` (the card), `<Name>.demo.vue` |
 | `ui/blocks/<Name>/` | livewire-wired blocks, same three files |
 | `pages/<Name>/` | page recipes with `actions.ts`, `messages.ts` and the entity config |
@@ -47,8 +47,8 @@ names. Do not browse other workbooks or pieces.
 1. **Copy, never import** (P1). Nothing here becomes a package; a project's copy is its own,
    stamped with the source commit. Improvements come back here as a `maintain-collection` run.
 2. **The card is the contract.** Props, slots, events, livewire props, agent attributes and
-   gotchas live in `<Name>.md`; the code must not know more than the card says. A card without a
-   `## Load` table or without front matter fails `just index`.
+   gotchas live in `<Name>.md`; the code must not know more than the card says. `just index` fails a
+   card without `group:`, `line:`, `## When to use it` or `## Load`, and a link to no card.
 3. **Tokens are the only knob** (P4): components read `var(--ui-*)`; presets override tokens;
    `ui-lint` fails hex, raw px, font-family, colour functions, literal font sizes, bare `vh`,
    `:hover` outside `@media (hover: hover)`, an icon-only Button without `label` (D89), `:dir()`

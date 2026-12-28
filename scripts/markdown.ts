@@ -1,0 +1,76 @@
+// The little Markdown the cards are written in: front matter, sections, tables and lists. Code
+// fences are respected (a `## 2.4.1` or a pipe inside one is not a heading or a row).
+
+/** The front matter as flat `key: value` lines, and what follows it; `undefined` without one. */
+export function frontMatter(text: string): { fields: Record<string, string>; body: string } | undefined {
+  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text)
+  if (!match) return undefined
+  const fields: Record<string, string> = {}
+  for (const line of match[1]!.split('\n')) {
+    const colon = line.indexOf(':')
+    if (colon > 0) fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim()
+  }
+  return { fields, body: match[2]! }
+}
+
+/** `[a, b, c]` or `a, b, c` to a list; empty for `[]` or nothing. */
+export function list(value: string | undefined): string[] {
+  return (value ?? '').replace(/^\[|\]$/g, '').split(',').map(item => item.trim()).filter(Boolean)
+}
+
+/** The text under each `## Heading`, in the order of the file; what stands before the first is under `''`. */
+export function sections(body: string): Map<string, string> {
+  const out = new Map<string, string[]>([['', []]])
+  let current = out.get('')!
+  let fenced = false
+  for (const line of body.split('\n')) {
+    if (/^\s*```/.test(line)) fenced = !fenced
+    const heading = fenced ? null : /^## (.+?)\s*$/.exec(line)
+    if (heading) out.set(heading[1]!, current = [])
+    else current.push(line)
+  }
+  return new Map([...out].map(([title, lines]) => [title, lines.join('\n').trim()]))
+}
+
+/** The rows of the first table in a text, each keyed by the table's own column heads. */
+export function table(text: string | undefined): Record<string, string>[] {
+  const lines = (text ?? '').split('\n')
+  const start = lines.findIndex(line => line.startsWith('|'))
+  if (start < 0) return []
+  const end = lines.findIndex((line, index) => index > start && !line.startsWith('|'))
+  const [head, , ...rows] = lines.slice(start, end < 0 ? undefined : end).map(cells)
+  return rows.map(row => Object.fromEntries((head ?? []).map((title, index) => [title, row[index] ?? ''])))
+}
+
+/** Splits at pipes that are not escaped, and takes the escape away. */
+function cells(row: string): string[] {
+  return row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, '|'))
+}
+
+/** The entries of the first list in a text; a wrapped entry is one line again. */
+export function bullets(text: string | undefined): string[] {
+  const out: string[] = []
+  for (const line of (text ?? '').split('\n')) {
+    if (/^- /.test(line)) out.push(line.slice(2).trim())
+    else if (/^ {2}\S/.test(line) && out.length > 0) out[out.length - 1] += ` ${line.trim()}`
+    else if (line.trim() !== '' && out.length > 0) break
+  }
+  return out
+}
+
+/** The first paragraph as one line, headings skipped. */
+export function firstParagraph(text: string): string {
+  const paragraph = text.split(/\n\s*\n/).map(part => part.trim()).find(part => part !== '' && !part.startsWith('#'))
+  return (paragraph ?? '').replace(/\s*\n\s*/g, ' ')
+}
+
+/** `` `code` `` without its backticks, when the whole text is one. */
+export function plain(text: string | undefined): string {
+  return /^`[^`]*`$/.test(text ?? '') ? text!.slice(1, -1) : text ?? ''
+}
+
+export interface Link { text: string; to: string }
+
+export function links(text: string): Link[] {
+  return [...text.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)].map(match => ({ text: match[1]!, to: match[2]! }))
+}

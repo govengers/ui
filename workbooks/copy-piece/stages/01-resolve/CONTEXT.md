@@ -6,8 +6,10 @@ Piece names, or a need in the human's words ("I need a file upload").
 ## Process
 1. Source checkout as in `start-project` 01 (`$GOVENGERS_UI`, `~/github.com/govengers/ui`, or a
    shallow clone); record the commit.
-2. A need instead of a name: find it in `<source>/INDEX.md` "By intent"; propose the piece, do
-   not copy a second candidate "just in case".
+2. A need instead of a name: read `<source>/INDEX.md` (one read, 16 KB), else grep the word in the
+   cards' `intent`; "Not here, use this" at its end says what stands in for a piece that does not
+   exist. Check the choice against the card's "Use something else when"; propose the piece, do not
+   copy a second candidate "just in case".
 3. For each name read its card; take `uses`; repeat until closed. Order the closure: modules
    (`format`, `theme`, `agent`), primitives, layout, blocks, pages.
 4. For each piece in the closure check the project (`src/ui/<Name>/`, `src/ui/blocks/<Name>/`,
