@@ -45,8 +45,8 @@
   /* No column, no edge that the words of a Badge could keep: its ground stays in the line. */
   .ui-table__cell[data-phone="detail"] > :deep(.ui-badge[data-hang]) { margin-inline-start: 0; }
   .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
-  /* No pointer rests on a name here to ask for the rest of it, so it has three lines before it is cut. */
-  .ui-table__cell[data-phone="title"] .ui-table__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+  /* No pointer rests on a name here to ask for the rest of it, so it is not cut. */
+  .ui-table__cell[data-phone="title"] .ui-table__text { display: block; -webkit-line-clamp: none; line-clamp: none; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
   .ui-table__row[data-state="selected"] .ui-table__cell[data-phone="detail"] { color: inherit; }
 
   /* For a screen reader each value still has the name of its column. */
@@ -94,9 +94,6 @@
   .ui-table__count { margin-inline: var(--ui-space-1) var(--ui-space-2); }
   .ui-table__label, .ui-table__count { unicode-bidi: isolate; }
   .ui-table__fold > .ui-table__chevron { display: inline-block; vertical-align: -0.125em; }
-  /* All of the bar at the lower edge has two lines. */
-  .ui-table[data-selecting]:has(> .ui-table__top > [data-alone]) .ui-table__row,
-  .ui-table[data-selecting]:has(> .ui-table__top > [data-alone]) .ui-table__row :deep(*) { scroll-margin-block-end: calc(var(--_bottom) + 2 * var(--ui-touch-min) + var(--ui-space-8)); }
   /* What can be done stands there now. */
   .ui-table[data-selecting] .ui-table__foot { position: static; }
   .ui-table__group > .ui-table__select { flex: none; margin-inline-end: calc(-1 * var(--ui-space-3)); }

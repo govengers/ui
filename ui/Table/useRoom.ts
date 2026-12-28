@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 export function useRoom(root: Ref<HTMLElement | null>, box: Ref<HTMLElement | null>) {
   /** How wide the table is itself, in rem. */
   const width = ref(Infinity)
+  const px = ref(Infinity)
   /** The columns need more than there is, so the box scrolls. Only then: a box that scrolls holds the head in itself. */
   const wide = ref(false)
   /** What is not in sight at its two sides. */
@@ -25,7 +26,8 @@ export function useRoom(root: Ref<HTMLElement | null>, box: Ref<HTMLElement | nu
   function measure(): void {
     // Not on the screen, in a closed tab: nothing to go by.
     if (!root.value?.clientWidth || !box.value) return
-    width.value = root.value.clientWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+    px.value = root.value.clientWidth
+    width.value = px.value / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
     wide.value = box.value.querySelector('table')!.offsetWidth > box.value.clientWidth + 1
     look()
     const heads = [...box.value.querySelectorAll<HTMLElement>('thead th')]
@@ -43,5 +45,5 @@ export function useRoom(root: Ref<HTMLElement | null>, box: Ref<HTMLElement | nu
     observer.observe(box.value!.querySelector('table')!)
   })
   onBeforeUnmount(() => observer?.disconnect())
-  return { width, wide, acts, beside, scrolled, more, look }
+  return { width, px, wide, acts, beside, scrolled, more, look }
 }

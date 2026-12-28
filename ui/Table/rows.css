@@ -53,7 +53,7 @@
 .ui-table__cell[data-edit][data-align="end"] :deep(input) { text-align: end; }
 
 /* What gets the focus comes to rest clear of what sticks above and below it. */
-.ui-table__row, .ui-table__link, .ui-table__open, .ui-table__check :deep(input) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head)); }
+.ui-table__row, .ui-table__link, .ui-table__open, .ui-table__check :deep(input) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head) + var(--_bar)); }
 [data-grouped] .ui-table__row { --_stack: 2; }
 
 /* ---- Rows: one ground for the whole row, which its sticking cells take over ---- */
@@ -76,7 +76,8 @@
 /* ---- What opens ---- */
 .ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
 .ui-table__open { position: relative; z-index: 1; flex: none; justify-content: center; width: var(--_opener, var(--ui-space-8)); min-height: min(var(--ui-table-row-min), var(--ui-control-h)); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
-@media (pointer: coarse) { .ui-table__open { margin-inline-start: calc(var(--_open) - 2.5rem + var(--_level, 0) * var(--ui-space-5)); } }
+/* Wider than its column, which it must not widen: the names of the rows stand under the name of their group, the chevrons, too. */
+@media (pointer: coarse) { .ui-table__open { justify-content: flex-start; margin-inline: calc(var(--_open) - 2.5rem + var(--_level, 0) * var(--ui-space-5)) calc(2.5rem - var(--_opener)); padding-inline-start: var(--ui-space-3); } }
 .ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
 [dir="rtl"] .ui-table__chevron { rotate: 180deg; }
 [data-open] > * > * > .ui-table__chevron { rotate: 90deg; }

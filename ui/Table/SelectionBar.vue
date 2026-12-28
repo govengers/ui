@@ -16,7 +16,7 @@ defineProps<{
   matching?: number | undefined
   /** There are more than `matching`, nobody has counted them. */
   capped?: boolean | undefined
-  /** Narrow rows have no line for the order it could lie on: it stands as a whole at the lower edge. */
+  /** Over narrow rows there is no other box that ticks all of them. */
   alone?: boolean | undefined
   /** It lies on the toolbar, and a pointer has no other way back to the search. */
   covers?: boolean | undefined
@@ -30,7 +30,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
 <template>
   <div class="ui-selection-bar" role="group" :aria-label="t('ui.selection')" :data-alone="alone || undefined">
     <div class="ui-selection-bar__lead">
-      <Checkbox class="ui-selection-bar__check" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :label="t('ui.selectAll')" hide-label @update:model-value="emit('all')" />
+      <Checkbox class="ui-selection-bar__check" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="here === 0" :label="t('ui.selectAll')" hide-label @update:model-value="emit('all')" />
       <span class="ui-selection-bar__words"><slot name="words">{{ words }}</slot></span>
       <Button v-if="matching !== undefined" class="ui-selection-bar__more" variant="ghost" size="sm" @click="emit('matching')">{{ t('ui.selectMatching', { n: `${number(matching)}${capped ? '+' : ''}` }) }}</Button>
       <!-- The box of the head is still in sight, so the bar has words for it: one step further each time. -->
@@ -52,22 +52,18 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
 .ui-selection-bar .ui-selection-bar__check { display: none; }
 .ui-selection-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding-inline: var(--ui-space-2) max(var(--ui-space-2), calc(var(--ui-table-inset) - var(--ui-space-1))); }
 
-/* Narrow: what is ticked stands where the order stood, and what can be done with it at the lower edge of
-   the screen, under the thumb. Both stick to the whole table, so the boxes around them are none. */
+/* Narrow: one card at the lower edge of the screen, under the thumb, so that the search, the order and the box
+   over the rows stay in reach. */
 @container (max-width: 34rem) {
-  .ui-selection-bar { display: contents; }
-  .ui-selection-bar .ui-selection-bar__check { display: flex; justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-inline: 0; padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
-  .ui-selection-bar__lead { position: sticky; top: var(--_top); z-index: calc(var(--ui-z-sticky) + 1); min-height: var(--ui-touch-min); margin-block-start: calc(-1 * var(--ui-touch-min)); margin-inline: calc(-1 * var(--_bleed)); padding-inline-start: calc(var(--ui-table-inset) - var(--ui-space-3)); background: var(--ui-selected); border-radius: var(--ui-radius-control); box-shadow: 0 var(--ui-border-width) var(--ui-border); }
+  .ui-selection-bar { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: var(--ui-space-2); padding: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
+  .ui-selection-bar__lead { min-height: var(--ui-touch-min); padding-inline-start: var(--ui-space-2); }
+  .ui-selection-bar[data-alone] > .ui-selection-bar__lead { padding-inline-start: 0; }
+  .ui-selection-bar[data-alone] .ui-selection-bar__check { display: flex; justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-inline: 0; padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
   .ui-selection-bar__here, .ui-selection-bar__look { display: none; }
   .ui-selection-bar__words { flex: 1; white-space: normal; }
-  .ui-selection-bar__clear { margin-inline-end: var(--ui-space-2); }
-  .ui-selection-bar__actions { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; gap: var(--ui-space-2); margin-block-start: var(--ui-space-2); padding: var(--ui-space-2); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
+  .ui-selection-bar__actions { gap: var(--ui-space-2); padding: var(--ui-space-1); }
   .ui-selection-bar__actions > :deep(.ui-button) { flex: 1 1 auto; }
   /* The one that opens a menu stands in that. */
   .ui-selection-bar__actions > :deep(.ui-button), .ui-selection-bar__actions > :deep(* > .ui-button) { font-size: var(--ui-text-control); }
-  /* One card for both, so that the search over the rows stays in reach. */
-  .ui-selection-bar[data-alone] { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: var(--ui-space-2); padding: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
-  .ui-selection-bar[data-alone] > .ui-selection-bar__lead { position: static; margin: 0; padding-inline-start: 0; background: none; box-shadow: none; }
-  .ui-selection-bar[data-alone] > .ui-selection-bar__actions { position: static; margin: 0; padding: var(--ui-space-1); border: 0; box-shadow: none; }
 }
 </style>

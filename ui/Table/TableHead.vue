@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The head of a Table: the names of the columns on the edge of what stands under them, the buttons that
 // sort, the box that ticks all, the edges that make a column wider.
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
@@ -20,6 +21,8 @@ defineProps<{
   resizable: boolean
   /** How wide the columns are now, in px, for who hears the edge instead of seeing it. */
   now: Widths
+  /** How wide one can get. */
+  most: (key: string) => number
 }>()
 const emit = defineEmits<{ sort: [sort: TableSort]; all: []; drag: [event: PointerEvent, key: string]; press: [event: KeyboardEvent, key: string]; reset: []; hold: [] }>()
 const { t } = useI18n()
@@ -27,6 +30,17 @@ const { t } = useI18n()
 const ariaSort = (column: TableColumn, sort: TableSort | null) => (sort?.key !== column.key ? undefined : sort.direction === 'asc' ? 'ascending' : 'descending')
 /** The order it has, or the one the next press gives. */
 const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === column.key ? sort : nextSort(column, sort)).direction === 'asc' ? 'arrow-up' : 'arrow-down')
+
+/** All edges are one stop of the Tab key, or a table of many columns has as many before its first row. Left and right move
+    an edge, so up and down go to the next one. */
+const stop = ref(0)
+function onEdge(event: KeyboardEvent, key: string): void {
+  const to = { ArrowUp: -1, ArrowDown: 1 }[event.key]
+  if (!to) return emit('press', event, key)
+  event.preventDefault()
+  const edges = [...(event.currentTarget as HTMLElement).closest('tr')!.querySelectorAll<HTMLElement>('.ui-table-head__edge')]
+  edges[edges.indexOf(event.currentTarget as HTMLElement) + to]?.focus()
+}
 </script>
 
 <template>
@@ -42,9 +56,9 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
           <Icon :name="arrow(column, sort)" size="sm" class="ui-table-head__arrow" />
         </button>
         <span v-else class="ui-table-head__name">{{ column.label }}</span>
-        <span v-if="resizable && index < columns.length - 1" class="ui-table-head__edge" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t('ui.columnWidth', { column: column.label })"
-          :aria-valuemin="least" :aria-valuenow="now[column.key] ?? least" :aria-valuetext="`${now[column.key] ?? least} px`" @focus="emit('hold')"
-          @pointerdown="emit('drag', $event, column.key)" @keydown="emit('press', $event, column.key)" @dblclick="emit('reset')" />
+        <span v-if="resizable && index < columns.length - 1" class="ui-table-head__edge" role="separator" aria-orientation="vertical" :tabindex="index === Math.min(stop, columns.length - 2) ? 0 : -1" :aria-label="t('ui.columnWidth', { column: column.label })"
+          :aria-valuemin="least()" :aria-valuemax="most(column.key)" :aria-valuenow="now[column.key] ?? least()" :aria-valuetext="`${now[column.key] ?? least()} px`" @focus="stop = index; emit('hold')"
+          @pointerdown="emit('drag', $event, column.key)" @keydown="onEdge($event, column.key)" @dblclick="emit('reset')" />
       </th>
       <th v-if="actions" class="ui-table-head__actions" role="columnheader" scope="col"><span class="ui-visually-hidden">{{ t('ui.actions') }}</span></th>
     </tr>
@@ -135,7 +149,11 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 /* A wide place to take hold of, a thin line to see. */
 .ui-table-head__edge { --_hold: var(--ui-space-6); position: absolute; inset-block: 0; inset-inline-end: calc(-0.5 * var(--_hold)); z-index: 2; width: var(--_hold); cursor: col-resize; touch-action: none; }
 .ui-table-head__edge::after { content: ""; position: absolute; inset-block: 30%; inset-inline-start: calc(50% - 1px); width: 1px; background: color-mix(in srgb, var(--ui-on-table-head) 40%, transparent); }
-@media (pointer: coarse) { .ui-table-head__edge { --_hold: var(--ui-touch-min); } }
+/* Half of a column is left for what sorts it. */
+@media (pointer: coarse) {
+  .ui-table-head__edge { --_hold: var(--ui-touch-min); }
+  .ui-table-head th:has(> .ui-table-head__edge) { min-width: calc(2 * var(--ui-touch-min)); }
+}
 @media (hover: hover) { .ui-table-head__edge:hover::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); } }
 .ui-table-head__edge:active::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); }
 

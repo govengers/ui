@@ -691,3 +691,115 @@ test('a row is drawn again only when something of its own changed', async () => 
   await nextTick()
   expect(drawn).toEqual(['c'])
 })
+
+// ---- What a second reading found ----
+test('the bar that goes cannot be pressed again, or a payment would be recorded twice', async () => {
+  const { state, view } = show({ selectable: true, selected: ['a'] }, { bulk: () => h('button', 'Record payment') })
+  const bar = view.root.querySelector('.ui-selection-bar')!
+  expect(bar.hasAttribute('inert')).toBe(false)
+  state['selected'] = []
+  await nextTick()
+  expect(bar.hasAttribute('inert')).toBe(true)
+})
+
+test('all that match are chosen without what was ticked under another filter', async () => {
+  const { state, view } = show({ selectable: true, selected: ['z', 'a', 'b', 'c', 'd'], matching: 90 })
+  view.root.querySelector<HTMLButtonElement>('.ui-selection-bar__more')!.click()
+  await nextTick()
+  expect([state['selected'], state['allMatching']]).toEqual([['a', 'b', 'c', 'd'], true])
+  state['rows'] = [...customers, { id: 'e', name: 'Edda', city: 'Kiel', owed: 1 }]
+  await nextTick()
+  state['selected'] = ['b', 'c', 'd', 'e']
+  await nextTick()
+  expect(state['allMatching']).toBe(false)
+})
+
+test('what the application says of the ticked rows is heard as well as seen', () => {
+  const { view } = show({ selectable: true, selected: ['a'] }, { selection: (({ words }: { words: string }) => `${words}, EUR 120.00`) as never })
+  expect(view.root.querySelector('[role="status"]')!.textContent).toBe('1 selected, EUR 120.00')
+})
+
+test('the last row goes with what was done to it: the focus stays in the table', async () => {
+  const { state, view } = show({ selectable: true, rows: [customers[0]], selected: ['a'] }, { bulk: () => h('button', { class: 'pay' }, 'Record payment'), empty: () => h('p', 'Everything is paid') })
+  view.root.querySelector<HTMLElement>('.pay')!.focus()
+  Object.assign(state, { rows: [], selected: [] })
+  await settle(1)
+  expect(view.root.querySelector('.ui-table__box')!.contains(document.activeElement)).toBe(true)
+})
+
+test('what an empty table offers goes when it is done: the focus stays in the table, not on what follows it', async () => {
+  const { state, view } = show({ rows: [] }, { empty: () => h('button', { class: 'book' }, 'Book a delivery') })
+  view.root.after(Object.assign(document.createElement('button'), { textContent: 'Next' }))
+  view.root.querySelector<HTMLElement>('.book')!.focus()
+  state['rows'] = customers
+  await settle(1)
+  expect(view.root.querySelector('.ui-table__box')!.contains(document.activeElement)).toBe(true)
+  view.root.nextElementSibling!.remove()
+})
+
+test('a slot for what is inside a row may come later', async () => {
+  const slots = reactive<{ detail?: () => unknown }>({})
+  const view = mount(Table as Component, () => ({ columns, rows: customers, rowKey: 'id', opened: ['a'] }), slots as never)
+  expect(view.root.querySelector('.ui-table__open')).toBeNull()
+  slots.detail = () => h('p', 'Since 2019')
+  await nextTick()
+  expect([view.root.querySelectorAll('.ui-table__open').length, view.root.querySelectorAll('.ui-table__inside').length]).toEqual([4, 1])
+})
+
+test('two keys that read the same are two rows: the number 1 and the text "1"', async () => {
+  const pressed: string[] = []
+  const { state, all } = show({ rows: [{ id: 1, name: 'Lift' }, { id: '1', name: 'Leak' }], columns: [{ key: 'name', label: 'Name' }], current: null, onRowClick: (each: Customer) => pressed.push(each.name) })
+  const [, second] = all('.ui-table__row')
+  second!.focus()
+  key(second!, 'Enter')
+  await nextTick()
+  expect([state['current'], pressed, all('[aria-current]').map((each) => each.textContent)]).toEqual(['1', ['Leak'], ['Leak']])
+})
+
+test('left and right open and close from the box, too; by key into a row makes that one the current one', async () => {
+  const grouped = show({ selectable: true, groupBy: 'city' })
+  const group = grouped.all<HTMLInputElement>('.ui-table__group .ui-table__select input')[0]!
+  group.focus()
+  key(group, 'ArrowLeft')
+  await nextTick()
+  expect(grouped.state['folded']).toEqual(['Kiel'])
+  const { state, row } = tree({ current: '1' })
+  await nextTick()
+  row('Frame').focus()
+  key(row('Frame'), 'ArrowRight')
+  expect([focused(), state['current']]).toEqual(['row:11', '11'])
+})
+
+test('an open row with both a detail and rows inside: right goes to the first of them', async () => {
+  const view = show({ columns: [{ key: 'name', label: 'Part' }], rows: parts, children: (part: Part) => part.parts, opened: ['1'] }, { detail: () => h('p', 'Welded') })
+  const open = view.row('Frame').querySelector<HTMLElement>('.ui-table__open')!
+  open.focus()
+  key(open, 'ArrowRight')
+  expect(focused()).toBe('row:11')
+})
+
+test('as one stop, what an open row shows comes and goes with the row', async () => {
+  const { all, row } = show({ oneStop: true, opened: ['a', 'b'], onRowClick: () => undefined }, { detail: (({ row: each }: { row: Customer }) => h('button', { class: 'note' }, each.name)) as never })
+  await nextTick()
+  const stops = () => all('.note').map((each) => each.tabIndex)
+  expect(stops()).toEqual([0, -1])
+  key(row('Alder Media'), 'ArrowDown')
+  await nextTick()
+  expect(stops()).toEqual([-1, 0])
+})
+
+test('all edges of the head are one stop of the Tab key: up and down go to the next', async () => {
+  const { all } = show({ resizable: true })
+  const edges = all('.ui-table-head__edge')
+  expect(edges.map((each) => each.tabIndex)).toEqual([0, -1])
+  edges[0]!.focus()
+  key(edges[0]!, 'ArrowDown')
+  await nextTick()
+  expect([document.activeElement === edges[1], edges.map((each) => each.tabIndex)]).toEqual([true, [-1, 0]])
+})
+
+test('a matrix keeps its columns on a phone: no bar in place of the head, and no column is missing', async () => {
+  const gone: string[][] = []
+  const { view } = show({ narrow: 'columns', selectable: true, columns: columns.map((column) => ({ ...column, hideOnPhone: true })), onAbsent: (keys: string[]) => gone.push(keys) })
+  expect([view.root.querySelector('.ui-table-phone-bar'), gone]).toEqual([null, [[]]])
+})

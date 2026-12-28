@@ -16,6 +16,8 @@
   --_open: 0px;
   --_name: calc(var(--ui-space-3) + var(--_shift));
   --_fold: calc(var(--ui-space-3) + var(--_shift));
+  /* What a bar of ticked rows takes of the lower edge: of what sticks there, and of a row that has the focus. */
+  --_bar: 0px;
   /* In a Card: how far the ground of the rows reaches past their text. */
   --_bleed: var(--ui-table-out, 0px);
   /* The names of the rows stand under the name of their group, past its chevron. */
@@ -56,6 +58,7 @@
   /* In the middle of the toolbar's last line. */
   .ui-table[data-selecting="top"] > .ui-table__top { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); position: sticky; top: calc(var(--_top) + var(--_head) + var(--_lift)); }
   .ui-table[data-selecting="top"] > .ui-table__box { --_under: var(--_head); }
+  .ui-table[data-selecting="foot"] > :is(.ui-table__box, .ui-table__stale) { --_bar: calc(var(--_head) + var(--ui-space-5)); }
   .ui-table__top:not([data-place="foot"]) > .ui-table__bar { position: absolute; inset-block-end: var(--_lift, 0px); inset-inline: calc(-1 * var(--_bleed)); }
   /* Over tiles it lies on the order, and nothing else is there to stick under it. */
   .ui-table[data-selecting="order"] > .ui-table__top { position: sticky; top: var(--_top); }
@@ -81,8 +84,11 @@
 [dir="rtl"] .ui-table__box { --_way: -90deg; }
 .ui-table[data-own-box] { max-height: var(--_height); min-height: 0; }
 .ui-table[data-own-box] > .ui-table__box { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; --_top: 0px; --_bottom: 0px; }
-/* What sticks to the page sticks outside of it. */
-.ui-table[data-own-box][data-own-box] > .ui-table__box { --_under: 0px; }
+/* What sticks to the page sticks outside of it, and so does the bar of the ticked rows. */
+.ui-table[data-own-box][data-own-box] > .ui-table__box { --_under: 0px; --_bar: 0px; }
+/* On a phone, too, the columns of a matrix stand beside each other: what is in here is laid out as in a table that is
+   wide enough for that. A whole rem more, because WebKit rounds the width it asks about. */
+.ui-table[data-columns] > .ui-table__box > .ui-table__sheet { container-type: inline-size; min-width: 35rem; }
 .ui-table__box:focus-visible { outline-offset: 0; }
 
 /* Separate, because collapsed lines belong to the table and stay behind when a row slides or a cell sticks. */
@@ -131,7 +137,7 @@
 /* The rows are from before: said at the lower edge of what is on the screen, so nothing moves. */
 .ui-table__stale {
   position: sticky;
-  bottom: calc(max(0px, var(--ui-sticky-bottom, 0px)) + var(--ui-space-2));
+  bottom: calc(max(0px, var(--ui-sticky-bottom, 0px)) + var(--_bar) + var(--ui-space-2));
   z-index: var(--ui-z-sticky);
   display: flex;
   align-items: center;
@@ -147,16 +153,16 @@
 .ui-table__stale[data-quiet] { position: static; padding: 0 calc(var(--ui-table-inset) - var(--_bleed)); background: none; color: var(--ui-muted); }
 
 @container (max-width: 34rem) {
-  .ui-table__box, .ui-table > .ui-table__box[data-wide] { overflow: clip; }
-  /* The line of the ticked rows sticks over the head of a group, unless all of the bar stands at the foot. */
-  .ui-table[data-selecting]:not(:has(> .ui-table__top > [data-alone])) > .ui-table__box { --_under: var(--ui-touch-min); }
+  .ui-table:not([data-columns]) > .ui-table__box { overflow: clip; }
+  /* Its two lines: what is ticked and what can be done with it. */
+  .ui-table[data-selecting] > :is(.ui-table__box, .ui-table__stale) { --_bar: calc(2 * var(--ui-touch-min) + var(--ui-space-6)); }
   /* No room to stand under the name of the group. */
-  .ui-table[data-grouped]:not([data-opens]) > .ui-table__box { --_name: var(--ui-space-3); }
-  .ui-table[data-grouped]:not([data-opens], [data-selectable]) > .ui-table__box { --_name: var(--ui-table-inset); }
+  .ui-table[data-grouped]:not([data-opens], [data-columns]) > .ui-table__box { --_name: var(--ui-space-3); }
+  .ui-table[data-grouped]:not([data-opens], [data-selectable], [data-columns]) > .ui-table__box { --_name: var(--ui-table-inset); }
   .ui-table[data-own-box] > .ui-table__box { overflow: auto; }
   .ui-table__table { display: block; min-width: 0 !important; border-block-start: var(--ui-table-edge) solid var(--ui-ink); }
   .ui-table__table > colgroup { display: none; }
-  /* The two parts of the bar stick to the whole table. */
+  /* The bar sticks to the whole table. */
   .ui-table__top { display: contents; }
   .ui-table__busy { --_row: 2px; }
 }
