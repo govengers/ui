@@ -19,6 +19,8 @@ export interface ListItem {
   unread?: boolean | undefined
   /** The row is a link then. */
   to?: RouteLocationRaw | undefined
+  /** Nothing opens: the row can be gone to and is read out, only its action can be pressed. */
+  still?: boolean | undefined
 }
 
 /** What pulling a row aside does, on a phone. Whoever cannot pull finds it in `action` or in what the row opens. */

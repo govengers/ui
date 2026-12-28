@@ -75,6 +75,7 @@ Do not load:
 | `icon` | before the lines, where rows are of different kinds |
 | `unread` | `true` stands out and is said, `false` steps back; without it rows are all the same |
 | `to` | the row is a link |
+| `still` | nothing opens: the keys go to the row and it is read out, only its `action` can be pressed |
 
 `ItemGroup`: `id`, `label`, `items`, `count` (when more exist than are here; `false` shows none), `folds`, `empty`.
 

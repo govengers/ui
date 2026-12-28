@@ -52,6 +52,8 @@
 .ui-item__press:focus-visible { outline: none; }
 .ui-item__press:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; border-radius: var(--ui-item-radius); }
 .ui-item > :is(.ui-item__check, .ui-item__action) { position: relative; z-index: 1; }
+/* Nothing opens, so nothing says that it would. */
+.ui-item[data-still] > .ui-item__press { cursor: default; }
 
 /* ---- what it says ---- */
 .ui-item__lead { flex: none; display: grid; place-items: center; min-width: var(--ui-icon-md); min-height: 1lh; color: var(--ui-muted); }
@@ -73,8 +75,8 @@
 
 /* ---- what is chosen ---- */
 .ui-item[data-ticked] { background: color-mix(in srgb, var(--ui-selected) 55%, var(--_ground)); }
-@media (hover: hover) { .ui-item:not([data-current]):hover { background: var(--ui-surface-2); } .ui-item[data-ticked]:not([data-current]):hover { background: color-mix(in srgb, var(--ui-selected) 80%, var(--_ground)); } }
-.ui-item:not([data-current]):has(> .ui-item__press:active) { background: var(--ui-surface-3); }
+@media (hover: hover) { .ui-item:not([data-current], [data-still]):hover { background: var(--ui-surface-2); } .ui-item[data-ticked]:not([data-current]):hover { background: color-mix(in srgb, var(--ui-selected) 80%, var(--_ground)); } }
+.ui-item:not([data-current], [data-still]):has(> .ui-item__press:active) { background: var(--ui-surface-3); }
 .ui-item[data-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-item[data-current] :is(.ui-item__title, .ui-item__end, .ui-item__lead, .ui-item__line[data-second]) { color: inherit; }
 /* A rule beside a coloured ground is a line too many. */

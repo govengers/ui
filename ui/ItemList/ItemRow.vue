@@ -43,8 +43,8 @@ onUpdated(parkAll)
 </script>
 
 <template>
-  <li ref="row" class="ui-item" :data-row="item.id" :data-current="current || undefined" :data-ticked="ticked || undefined" :data-unread="item.unread" :data-swaps="(led && ticked !== undefined) || undefined">
-    <component :is="tag" class="ui-item__press" v-bind="item.to === undefined ? { type: 'button' } : { to: item.to }" :tabindex="stop ? 0 : -1" :aria-current="current ? 'true' : undefined" @click="emit('press', $event)">
+  <li ref="row" class="ui-item" :data-row="item.id" :data-current="current || undefined" :data-ticked="ticked || undefined" :data-unread="item.unread" :data-swaps="(led && ticked !== undefined) || undefined" :data-still="item.still || undefined">
+    <component :is="tag" class="ui-item__press" v-bind="item.to === undefined ? { type: 'button' } : { to: item.to }" :tabindex="stop ? 0 : -1" :aria-current="current ? 'true' : undefined" :aria-disabled="item.still || undefined" @click="item.still || emit('press', $event)">
       <span v-if="led" class="ui-item__lead"><slot name="lead" :item="item"><Icon :name="item.icon!" /></slot></span>
       <span class="ui-item__lines">
         <span class="ui-item__line">

@@ -101,6 +101,19 @@ test('where a row opens a page of its own, the keys move the focus alone and a p
   expect([now.current, now.opened]).toEqual(['b', ['b']])
 })
 
+test('a row behind which nothing stands is gone to and read out, and pressing it does nothing', async () => {
+  const { now, press, at } = list({ groups: [{ id: 'one', label: 'One', items: [item('a'), item('b', { still: true }), item('c')] }], more: { follow: false } })
+  await settle()
+  press('a').focus()
+  key(press('a'), 'ArrowDown')
+  await settle()
+  expect(at()).toBe('b')
+  expect(press('b').getAttribute('aria-disabled')).toBe('true')
+  click(press('b'))
+  await settle()
+  expect([now.opened, now.current]).toEqual([[], 'a'])
+})
+
 test('a row that is gone hands the mark and the focus to the next in its group, on the same control', async () => {
   const { now, row, without } = list({ current: 'b' }, { action: () => h(Button, null, () => 'Do it') })
   await settle()
