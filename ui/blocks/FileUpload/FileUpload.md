@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: Drop, paste, choose or photograph files; progress, Cancel and Retry for each
 intent: [drag and drop upload, retry all, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload, drop overlay, paste screenshot, camera, cancel upload]
-uses: [Button, changed, Dialog, Field, FileTile, focus, format, Icon, modal, ProgressBar, submit, undo]
+uses: [Button, changed, Dialog, Field, FileTile, focus, format, Icon, modal, ProgressBar, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
