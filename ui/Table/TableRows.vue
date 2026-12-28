@@ -113,7 +113,7 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
       <tr v-for="line in loadingRows" :key="line" class="ui-table__waiting" role="row">
         <td v-if="selectable" class="ui-table__select" role="cell" />
         <td v-if="opens" class="ui-table__opener" role="cell" />
-        <td v-for="column in columns" :key="column.key" class="ui-table__cell" role="cell" :data-phone="roles[column.key]" :data-align="column.align"><Skeleton class="ui-table__bone" /></td>
+        <td v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" role="cell" :data-first="index === 0 || undefined" :data-phone="roles[column.key]" :data-align="column.align"><Skeleton class="ui-table__bone" /></td>
         <td v-if="acts" class="ui-table__actions" role="cell" />
       </tr>
     </template>

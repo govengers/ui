@@ -6,7 +6,7 @@ export function useRoom(root: Ref<HTMLElement | null>, box: Ref<HTMLElement | nu
   const width = ref(Infinity)
   /** The columns need more than there is, so the box scrolls. Only then: a box that scrolls holds the head in itself. */
   const wide = ref(false)
-  /** What the button at the end of a narrow row takes of it: a menu or a word. */
+  /** What the buttons at the end of the narrow rows take of it, the widest one: a menu or a word. */
   const acts = ref<string>()
 
   function measure(): void {
@@ -14,8 +14,8 @@ export function useRoom(root: Ref<HTMLElement | null>, box: Ref<HTMLElement | nu
     if (!root.value?.clientWidth || !box.value) return
     width.value = root.value.clientWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
     wide.value = box.value.querySelector('table')!.offsetWidth > box.value.clientWidth + 1
-    const cell = box.value.querySelector<HTMLElement>('.ui-table__row > .ui-table__actions')
-    acts.value = cell ? `${cell.offsetWidth}px` : undefined
+    const cells = [...box.value.querySelectorAll<HTMLElement>('.ui-table__row > .ui-table__actions')]
+    acts.value = cells.length > 0 ? `${Math.max(...cells.map((cell) => cell.offsetWidth))}px` : undefined
   }
 
   let observer: ResizeObserver | undefined
