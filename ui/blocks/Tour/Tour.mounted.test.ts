@@ -3,12 +3,11 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { h, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
-import { key, mount, settle } from '../../../scripts/test/mount'
+import { answers, key, mount, settle, wait } from '../../../scripts/test/mount'
 import type { DrivePlan, DriveStep, DriveTarget } from '../../agent/types'
 import Tour from './Tour.vue'
 import { outlineOf, tourSeen } from './tour'
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const { showPopover } = HTMLElement.prototype
 beforeEach(() => { HTMLElement.prototype.showPopover = function () { this.removeAttribute('popover') } })
 afterEach(() => { HTMLElement.prototype.showPopover = showPopover })
@@ -263,41 +262,34 @@ test('they go ahead of the tour to another page: it follows', async () => {
 })
 
 test('a server that takes its time and then refuses: the tour waits, and stays', async () => {
-  const { heard, by, page, end } = stage('<button id="pay" type="button">Pay</button><p id="done">Done</p>', [press('pay'), look('done')])
+  const { heard, by, end } = stage('<button id="pay" type="button">Pay</button><p id="done">Done</p>', [press('pay'), look('done')])
   await wait(40)
-  let answer = 'The bank did not take it.'
-  by('pay').addEventListener('click', () => {
-    by('pay').setAttribute('aria-busy', 'true')
-    setTimeout(() => { by('pay').removeAttribute('aria-busy'); if (answer) page.insertAdjacentHTML('beforeend', `<p role="alert">${answer}</p>`) }, 600)
-  })
+  const answer = answers(by('pay'))
   by('pay').click()
   await wait(520)
   expect(heard).toEqual(['step 0'])
-  await wait(320)
+  answer('The bank did not take it.')
+  await wait(300)
   expect([heard.length, words()]).toEqual([1, 'Pay: The bank did not take it.'])
-  answer = ''
   by('pay').click()
-  await wait(900)
+  await wait(40)
+  answer()
+  await wait(500)
   expect(heard).toEqual(['step 0', 'step 1'])
   end()
 })
 
 test('while the server thinks nothing can be passed over; its No still arrives', async () => {
   const { heard, by, end } = stage('<div id="room"><button id="s" type="button">Save</button></div>', [press('s'), look('s')])
-  by('s').addEventListener('click', () => {
-    by('s').setAttribute('aria-busy', 'true')
-    setTimeout(() => {
-      by('s').removeAttribute('aria-busy')
-      by('room').insertAdjacentHTML('beforeend', '<p role="alert">The year is closed.</p>')
-    }, 1100)
-  })
+  const answer = answers(by('s'))
   await wait(40)
   by('s').click()
   await wait(100)
   button('Skip')?.click()
   await wait(700)
   expect([words(), buttons()]).toEqual(['One moment, the page has not answered yet.', []])
-  await wait(700)
+  answer('The year is closed.')
+  await wait(300)
   expect([words(), heard]).toEqual(['Save: The year is closed.', ['step 0']])
   end()
 })
@@ -404,11 +396,8 @@ test('Do it for me: a button that is out of use is no step done, and the agent\'
 })
 
 test('while the page answers there is no way back either, by the arrow neither: its No is still heard', async () => {
-  const { heard, by, page, end } = stage('<p id="a">A</p><button id="s" type="button">Save</button>', [look('a'), press('s')])
-  by('s').addEventListener('click', () => {
-    by('s').setAttribute('aria-busy', 'true')
-    setTimeout(() => { by('s').removeAttribute('aria-busy'); page.insertAdjacentHTML('beforeend', '<p role="alert">The year is closed.</p>') }, 300)
-  })
+  const { heard, by, end } = stage('<p id="a">A</p><button id="s" type="button">Save</button>', [look('a'), press('s')])
+  const answer = answers(by('s'))
   await wait(40)
   button('Next')!.click()
   await wait(60)
@@ -416,7 +405,9 @@ test('while the page answers there is no way back either, by the arrow neither: 
   await wait(20)
   key(document.querySelector('.ui-spotlight__bubble')!, 'ArrowLeft')
   button('Back')?.click()
-  await wait(600)
+  await wait(100)
+  answer('The year is closed.')
+  await wait(500)
   expect([words(), heard]).toEqual(['Save: The year is closed.', ['step 0', 'step 1']])
   end()
 })

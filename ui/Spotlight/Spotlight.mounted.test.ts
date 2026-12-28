@@ -2,11 +2,10 @@
 // the focus goes afterwards, and that a page which renders again does not start a step over.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { ref, type Component } from 'vue'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { key, mount, settle, wait } from '../../scripts/test/mount'
 import type { DriveTarget } from '../agent/types'
 import Spotlight from './Spotlight.vue'
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const { hasFocus } = document
 const { showPopover } = HTMLElement.prototype
 beforeEach(() => {

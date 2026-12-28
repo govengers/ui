@@ -81,3 +81,20 @@ export function key(target: Element, name: string, init: KeyboardEventInit = {})
   target.dispatchEvent(event)
   return event
 }
+
+/**
+ * Lets time pass in small steps: after a stall of a loaded machine everything that came due meanwhile, and
+ * what follows from it, has its turn before the test looks. One long timer would look first.
+ */
+export async function wait(ms: number): Promise<void> {
+  for (let left = ms; left > 0; left -= 20) await new Promise((resolve) => setTimeout(resolve, Math.min(20, left)))
+}
+
+/** A button whose server answers when the test says so: busy from the press on, then it went through, or was refused in these words. */
+export function answers(button: HTMLElement): (refusal?: string) => void {
+  button.addEventListener('click', () => button.setAttribute('aria-busy', 'true'))
+  return (refusal = '') => {
+    button.removeAttribute('aria-busy')
+    if (refusal) button.parentElement!.insertAdjacentHTML('beforeend', `<p role="alert">${refusal}</p>`)
+  }
+}

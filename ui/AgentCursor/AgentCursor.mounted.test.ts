@@ -2,7 +2,7 @@
 // plan makes. The engine's own logic is in cursor.test.ts.
 import { expect, test } from 'bun:test'
 import { ref, shallowRef, type Component } from 'vue'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { answers, key, mount, settle, wait as pass } from '../../scripts/test/mount'
 import type { DrivePlan, DriveStep, DriveTarget } from '../agent/types'
 import AgentCursor from './AgentCursor.vue'
 
@@ -19,7 +19,7 @@ async function run(html: string, step: DriveStep) {
   const errors: string[] = []
   let go = false
   const view = mount(AgentCursor as Component, () => ({ plan: { goal: 'x', steps: [step] }, speed: 1000, onAsks: (waiting: boolean) => { go = waiting }, onError: (message: string) => errors.push(message) }))
-  await new Promise(resolve => setTimeout(resolve, 40)) // two waits of under 1 ms at this speed, and the page's answer
+  await pass(40) // two waits of under 1 ms at this speed, and the page's answer
   await settle()
   const waits = go
   view.unmount()
@@ -66,7 +66,7 @@ function stage(html: string, first: DrivePlan, more: Record<string, unknown> = {
   }))
   const bubble = () => document.querySelector('.ui-spotlight__bubble')
   const press = (label: string) => [...bubble()?.querySelectorAll('button') ?? []].find(button => (button.textContent || button.getAttribute('aria-label') || '').trim() === label)!.click()
-  const wait = async (ms = 60) => { await new Promise(resolve => setTimeout(resolve, ms)); await settle() }
+  const wait = async (ms = 60) => { await pass(ms); await settle() }
   return { page, plan, told, asked, view, cursor, bubble, press, wait }
 }
 const pay: DrivePlan = { goal: 'x', steps: [{ kind: 'click', target: { action: 'pay' }, say: 'Pay 1,840.00 EUR to Lindqvist Boats?' }] }
@@ -118,18 +118,13 @@ test('Escape stops the plan and nothing else; Continue takes it up where it stop
 test('the person presses the button itself: the same answer counts, and a refused one is not done', async () => {
   const { page, told, asked, wait } = stage(buttons, pay)
   const button = page.querySelector('button')!
-  button.addEventListener('click', () => {
-    button.setAttribute('aria-busy', 'true')
-    setTimeout(() => {
-      button.removeAttribute('aria-busy')
-      page.insertAdjacentHTML('beforeend', '<p role="alert">The bank did not take it.</p>')
-    }, 100)
-  })
+  const answer = answers(button)
   await wait()
   expect(asked).toEqual([true])
   button.click()
-  await wait(30)
+  await wait()
   expect([told, asked]).toEqual([[], [true, false]])
+  answer('The bank did not take it.')
   await wait(300)
   expect(told).toEqual(['Pay now: The bank did not take it.'])
 })
@@ -172,15 +167,9 @@ test('taken over while the server answers: Continue waits for that answer and pr
   for (const refuses of [false, true]) {
     const { page, told, press, wait, cursor, view, bubble } = stage(buttons, pay)
     const button = page.querySelector('button')!
+    const answer = answers(button)
     let paid = 0
-    button.addEventListener('click', () => {
-      paid += 1
-      button.setAttribute('aria-busy', 'true')
-      setTimeout(() => {
-        button.removeAttribute('aria-busy')
-        if (refuses) page.insertAdjacentHTML('beforeend', '<p role="alert">The bank did not take it.</p>')
-      }, 400)
-    })
+    button.addEventListener('click', () => { paid += 1 })
     await wait()
     button.click()
     await wait()
@@ -190,7 +179,8 @@ test('taken over while the server answers: Continue waits for that answer and pr
     press('Continue')
     await wait()
     expect(bubble()?.textContent).toContain('the page has not answered yet')
-    await wait(700)
+    answer(refuses ? 'The bank did not take it.' : '')
+    await wait(300)
     expect([paid, told]).toEqual([1, refuses ? ['stopped 0'] : ['stopped 0', 'done']])
     if (refuses) expect(bubble()?.textContent).toContain('Press Pay now if that is right.')
     view.unmount()
@@ -203,16 +193,16 @@ const city: DrivePlan = { goal: 'x', steps: [{ kind: 'fill', target: { field: 'c
 
 test('Continue leaves what the person has written meanwhile, and takes up what they have not touched', async () => {
   for (const own of ['Kassel', '', undefined]) {
-    const { page, told, bubble, press, wait, cursor, view } = stage(field, city, { speed: 1 })
+    const { page, told, bubble, press, wait, cursor, view } = stage(field, city, { speed: 2 })
     const input = page.querySelector('input')!
-    await wait(300)
+    await wait(200)
     cursor.value!.stop()
     await wait()
     expect(told).toEqual(['stopped 0'])
     expect(input.value.length).toBeLessThan(35)
     if (own !== undefined) input.value = own
     press('Continue')
-    await wait(own === undefined ? 2200 : 200)
+    await wait(own === undefined ? 1200 : 200)
     expect(input.value).toBe(own ?? 'Fulda an der Fulda, Hessen, Germany')
     if (own !== undefined) expect(bubble()?.textContent).toContain('Save it?')
     view.unmount()
@@ -251,17 +241,12 @@ test('a value the field does not have ends the plan with a sentence at the field
 test('a server that refuses: the plan is not done, and its own words stand there', async () => {
   const { page, told, bubble, wait } = stage(buttons, pay)
   const button = page.querySelector('button')!
-  button.addEventListener('click', () => {
-    button.setAttribute('aria-busy', 'true')
-    setTimeout(() => {
-      button.removeAttribute('aria-busy')
-      page.insertAdjacentHTML('beforeend', '<p role="alert">The bank did not take it.</p>')
-    }, 150)
-  })
+  const answer = answers(button)
   await wait()
   button.click()
   await wait()
   expect(told).toEqual([]) // not yet
+  answer('The bank did not take it.')
   await wait(300)
   expect(told).toEqual(['Pay now: The bank did not take it.'])
   expect(bubble()?.textContent).toContain('The bank did not take it.')
