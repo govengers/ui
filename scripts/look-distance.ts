@@ -78,7 +78,7 @@ async function measure(browser: Browser, address: Address, base: string, look: s
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
     const page = await context.newPage()
     await page.goto(`${base}/${address(look, screens[screen])}`, { waitUntil: 'load', timeout: 20000 })
-    await page.locator('[data-page]').first().waitFor({ timeout: 8000 })
+    await page.locator('[data-page]').first().waitFor({ timeout: 20000 }).catch(() => { throw new Error(`${look}: ${screen} did not come: ${page.url()}`) })
     await page.addStyleTag({ content: '* { font-family: "Liberation Sans", Arial, sans-serif !important; letter-spacing: normal !important; }' })
     await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
     await page.waitForTimeout(500)
