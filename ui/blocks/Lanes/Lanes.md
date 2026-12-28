@@ -21,7 +21,7 @@ for it gives way in the same move, and before it is dropped everything that woul
 beside it. At the pointer, or with the focus, a bar shows how far
 it may still go before it runs into a date that will not move; a column can say it of every row. Where there
 is no room for a time line, on a phone, it is a table with the same rows, dates and
-menus; of a run it says how long each step took and from when on, and only what went otherwise than well.
+menus; of a run, how long each step took and what failed.
 
 ## When to use it
 
@@ -62,7 +62,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar; `away` is `{ start, end, label? }[]`, without a label only the ground, where the page says once why all of them rest |
+| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar; `away` without a `label` is only ground |
 | `label` | `string` | required | what it is, for a screen reader: "Plan of the release" |
 | `heading` | `string` | none | what the rows are, over their names: "Phase", "Machine" |
 | `scale` | `'hours' \| 'days' \| 'weeks' \| 'months' \| 'elapsed'` | `'days'` | what one looks at; `elapsed` counts from the start of a run |
