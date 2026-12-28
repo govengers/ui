@@ -42,7 +42,8 @@ const hasSide = computed(() => props.run.plan.length + props.run.files.length > 
 /** One that is asked for by its address may be an old one: then all of them stand there. */
 const limit = computed(() => (route.query['step'] === undefined ? 14 : entries.value.length))
 const story = useTemplateRef<HTMLElement>('story')
-useFollow(story, () => works.value && route.query['step'] === undefined)
+const tell = useTemplateRef<InstanceType<typeof TellBox>>('tell')
+useFollow(story, { starts: () => works.value && route.query['step'] === undefined, under: () => tell.value?.$el })
 /** From the trace, or from a link: the step that is meant stands open. */
 async function showStep(): Promise<void> {
   const step = route.query['step']
@@ -83,7 +84,7 @@ useShortcuts(() => t('agents.run.activity'), () => [
           <template #end="{ entry }"><Button v-if="entry.id === lastFailure" size="sm" data-action="retryFrom" @click="retry(entry.id)">{{ t('agents.run.retry') }}</Button></template>
         </Activity>
       </div>
-      <PaneFoot v-if="works && !loading"><TellBox :run="run" /></PaneFoot>
+      <PaneFoot v-if="works && !loading"><TellBox ref="tell" :run="run" /></PaneFoot>
     </template>
     <template v-if="hasSide" #side="{ room }">
       <PaneHead v-if="room === 'narrow'" :title="run.title" />
