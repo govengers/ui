@@ -14,9 +14,9 @@ export function mentioned(text: string, people: readonly Person[]): Id[] {
 
 export const firstName = (person: Pick<Person, 'name'>): string => person.name.split(' ')[0]!
 
-/** Sentences of running text; tables, list signs and marks are left out. "Wed 20.01., 14:00" is not an end. */
+/** Sentences of running text; tables, list signs and marks are left out. "Wed 20.01., 14:00" is not an end, and "50 %" stays in one piece. */
 export function sentencesOf(text: string): string[] {
-  const plain = text.split('\n').filter((line) => !line.trimStart().startsWith('|')).join(' ').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim()
+  const plain = text.split('\n').filter((line) => !line.trimStart().startsWith('|')).join(' ').replace(/[*_`]/g, '').replace(/[^\S\u00a0]+/g, ' ').trim()
   return plain.split(/(?<=[.?!])\s+(?=[\p{Lu}@\d])/u).filter(Boolean)
 }
 

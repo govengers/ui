@@ -15,7 +15,7 @@ import type { Place } from '../types'
 import { useWords } from '../words'
 import ThreadTitle from './ThreadTitle.vue'
 
-const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined; /** No room for what a channel is for: how many are in it. */ brief?: boolean }>()
+const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined; /** No room for what a channel is for: how many are in it; and of a person what they say of themselves before what they do. */ brief?: boolean }>()
 const emit = defineEmits<{ news: [] }>()
 defineSlots<{ default?: () => unknown }>()
 const { t } = useI18n()
@@ -34,7 +34,7 @@ const about = computed(() => {
   const who = person.value
   if (who === undefined) return t('chat.talk.channel', props.talk.count.value)
   const time = who.hoursAhead === 0 ? undefined : t('chat.person.localTime', { time: words.clock(later(momentOf(minute.value), who.hoursAhead * 60)), name: words.short(who.id) })
-  return [who.role, who.status, time].filter(Boolean).join('. ')
+  return [props.brief && who.status ? undefined : who.role, who.status, time].filter(Boolean).join('. ')
 })
 </script>
 

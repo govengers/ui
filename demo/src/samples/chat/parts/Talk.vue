@@ -4,10 +4,12 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
 import type { ComposerMessage, ComposerSendOption } from '../../../../../ui/blocks/Composer/composer'
 import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
+import { useSample } from '../../sample'
 import { useAct } from '../act'
 import { deliver, editMessage, deleteMessage } from '../commands/write'
 import { personIn, personOf } from '../derive/places'
@@ -60,6 +62,7 @@ defineSlots<{ actions?: () => unknown }>()
 const { t } = useI18n()
 const words = useWords()
 const { act, quietly } = useAct()
+const { show } = useSample()
 const talk = useTalk(() => props.place)
 const signs = useSigns(() => talk.conversation.value)
 const list = useTemplateRef('list')
@@ -148,6 +151,8 @@ defineExpose({
 <template>
   <section ref="page" class="talk" :aria-label="words.titleOf(place)">
     <TalkHead :talk="talk" :place="place" :level="level" :brief="brief" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
+    <!-- The conversation lies over the frame and its banner: the line that is cut is said here. -->
+    <Banner v-if="covers && show === 'offline'" variant="warning" wide>{{ t('chat.talk.offline') }}</Banner>
     <MessageList
       ref="list" :key="talk.id.value" class="messages" :messages="loading.state.value === 'ready' ? talk.messages.value : []" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
       :new-from="newFrom" :opening="place.thread" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked"

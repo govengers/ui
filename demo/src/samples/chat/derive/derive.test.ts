@@ -138,6 +138,7 @@ describe('text', () => {
   })
   test('sentences, past dates and numbers with full stops', () => {
     expect(sentencesOf('It arrives Wed 20.01., 14:00. Fine?')).toEqual(['It arrives Wed 20.01., 14:00.', 'Fine?'])
+    expect(sentencesOf('Good:  50\u00a0% humidity.')).toEqual(['Good: 50\u00a0% humidity.'])
     expect(firstSentence(state.messages['r4']!.text)).toBe('They can cut it today')
     expect(questionIn('No question here.')).toBeUndefined()
   })
