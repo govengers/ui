@@ -56,6 +56,18 @@ test('loading a title that has no subtitle: one bar, so that nothing moves when 
   expect(parts(view.root)).toEqual({ busy: 'true', title: 'Loading', titleBar: true, subtitle: null, subtitleBar: false })
 })
 
+test('a page with a name of its own: a bar for the line under it alone, and the line when it is there', async () => {
+  view = mount(PageHeader as Component, () => ({ title: 'Sharing', loading: 'subtitle' }))
+  await settle()
+  expect(view.root.querySelector('h1')!.textContent).toBe('Sharing')
+  expect(view.root.querySelectorAll('.ui-page-header .ui-skeleton')).toHaveLength(1)
+  expect(view.root.querySelector('.ui-page-header__subtitle .ui-skeleton')).toBeTruthy()
+  view.unmount()
+  view = mount(PageHeader as Component, () => ({ title: 'Sharing', loading: 'subtitle', subtitle: '7 documents' }))
+  await settle()
+  expect(view.root.querySelector('.ui-page-header .ui-skeleton')).toBeNull()
+})
+
 test('no subtitle and not loading: no subtitle line', async () => {
   view = mount(PageHeader as Component, () => ({ title: 'Customers' }))
   await settle(1)

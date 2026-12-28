@@ -57,7 +57,7 @@ Do not load:
 | `actions` | `readonly PageAction[]` | `[]` | see below |
 | `facts` | `readonly Fact[]` | `[]` | `{ label, value?, to? }`, three to six; without a value a bar while `loading`, else a dash |
 | `sticky` | `boolean` | on with `back` or `trail` | the bar with title and actions that stays; needs a `Page` around it |
-| `loading` | `boolean \| 'title' \| 'facts'` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107). `'title'`: the title alone, on a page that never has a subtitle. `'facts'`: the page has a name of its own, only the values in `facts` are on their way |
+| `loading` | `boolean \| 'title' \| 'subtitle' \| 'facts'` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107). `'title'`: the title alone, on a page that never has a subtitle. `'subtitle'`: the page has a name of its own, the line under it is on its way, and the actions stand where they will stand then. `'facts'`: the same for the values in `facts` |
 
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
 (one at most: at the end of the row, the last to fold), `loading` and `folded` (always in the menu). The

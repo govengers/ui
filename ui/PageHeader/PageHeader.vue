@@ -42,13 +42,15 @@ const props = withDefaults(defineProps<{
   facts?: readonly Fact[] | undefined
   /** Keeps title and actions in a bar when they have scrolled away. On when there is a way up. */
   sticky?: boolean | undefined
-  /** The record behind the title is on its way: bars instead of the title and of what is not known. `title`: there will be no subtitle. `facts`: the title is known, their values are not. */
-  loading?: boolean | 'title' | 'facts' | undefined
+  /** The record behind the title is on its way: bars instead of the title and of what is not known. `title`: there will be no subtitle. `subtitle`, `facts`: the title is known, that or their values are not. */
+  loading?: boolean | 'title' | 'subtitle' | 'facts' | undefined
 }>(), { actions: () => [], facts: () => [], sticky: undefined, loading: false })
 const slots = defineSlots<{ /** Beside the way up: RecordNav. */ nav?: () => unknown; title?: () => unknown; subtitle?: () => unknown; status?: () => unknown; actions?: () => unknown; tabs?: () => unknown }>()
 const { t } = useI18n()
 
 const untitled = computed(() => props.loading === true || props.loading === 'title')
+/** A line will stand under the title: until then a bar holds it, and what stands beside it stands where it will then. */
+const unsaid = computed(() => !props.subtitle && !slots.subtitle && ((props.loading === true && props.facts.length === 0) || props.loading === 'subtitle'))
 const levels = computed<readonly Crumb[]>(() => props.trail ?? (props.back ? [{ label: props.backLabel ?? t('ui.back'), to: props.back }] : []))
 const up = computed(() => levels.value.at(-1))
 
@@ -127,7 +129,7 @@ onBeforeUnmount(() => parts?.disconnect())
           <span v-if="$slots.status && !untitled" class="ui-page-header__status" data-fit="status"><slot name="status" /></span>
         </div>
         <p v-if="subtitle || $slots.subtitle" class="ui-page-header__subtitle"><slot name="subtitle">{{ subtitle }}</slot></p>
-        <p v-else-if="loading === true && facts.length === 0" class="ui-page-header__subtitle">
+        <p v-else-if="unsaid" class="ui-page-header__subtitle">
           <span class="ui-page-header__pending" data-width="subtitle">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /></span>
         </p>
       </div>
@@ -136,7 +138,7 @@ onBeforeUnmount(() => parts?.disconnect())
         <PageActions v-if="actions.length > 0" :actions="actions" :count="count" />
       </div>
       <!-- The texts in one line each, unseen: how wide they would like to be. -->
-      <div class="ui-page-header__twin" data-fit="title" aria-hidden="true"><span class="ui-page-header__title ui-display">{{ title }}</span><span>{{ subtitle }}</span></div>
+      <div class="ui-page-header__twin" data-fit="title" aria-hidden="true"><span class="ui-page-header__title ui-display">{{ title }}</span><span v-if="unsaid" class="ui-page-header__pending" data-width="subtitle" /><span v-else>{{ subtitle }}</span></div>
     </div>
     <dl v-if="facts.length > 0" class="ui-page-header__facts">
       <div v-for="fact in facts" :key="fact.label" class="ui-page-header__fact">
