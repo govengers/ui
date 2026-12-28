@@ -7,7 +7,8 @@ import { state } from '../state'
 
 const open = (path: string, options: Parameters<typeof openSample>[2] = {}) => openSample('chat', path, options)
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const talks = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('section.talk')]
+/** A pane that slides out is still there for a moment, and nobody can press it. */
+const talks = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('section.talk')].filter((talk) => talk.closest('[inert]') === null)
 /** The question about the pane, asked in a thread of the museum's channel. */
 const question = () => Object.values(state.messages).find(({ decision }) => decision?.of === state.me)!
 
