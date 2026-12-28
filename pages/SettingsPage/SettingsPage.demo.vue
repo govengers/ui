@@ -13,7 +13,12 @@ const deleted = ref(false)
   <Toast />
   <section>
     <h2>The company, and what a customer will read</h2>
-    <div class="frame"><SettingsPage /></div>
+    <div class="frame">
+      <EmptyState v-if="deleted" kind="not-found" title="The workspace is gone" description="An application signs out here, or leads to another workspace.">
+        <template #action><Button @click="deleted = false">Back to the settings</Button></template>
+      </EmptyState>
+      <SettingsPage v-else @deleted="deleted = true" />
+    </div>
   </section>
   <section>
     <h2>Choices that show at once</h2>
@@ -26,15 +31,6 @@ const deleted = ref(false)
   <section>
     <h2>The person</h2>
     <div class="frame"><SettingsPage tab="profile" sections="tabs" /></div>
-  </section>
-  <section>
-    <h2>The end of a workspace</h2>
-    <div class="frame">
-      <EmptyState v-if="deleted" kind="not-found" title="The workspace is gone" description="An application signs out here, or leads to another workspace.">
-        <template #action><Button @click="deleted = false">Back to the settings</Button></template>
-      </EmptyState>
-      <SettingsPage v-else sections="tabs" @deleted="deleted = true" />
-    </div>
   </section>
 </template>
 

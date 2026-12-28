@@ -15,7 +15,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <DetailForm class="profile" :form="form" :title="t('settings.profile.title')" :description="t('settings.profile.what')" :rows="3" action="updateMe">
+  <DetailForm class="profile" :form="form" :title="t('settings.profile.title')" :rows="3" action="updateMe">
     <template #default="{ fields, errors }">
       <Field row group :label="t('settings.profile.picture')" :hint="t('settings.profile.pictureHint')">
         <PictureField v-if="form.item.value" :name="form.item.value.name" :src="form.item.value.avatar" />

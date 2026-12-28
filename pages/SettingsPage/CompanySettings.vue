@@ -15,7 +15,7 @@ import DetailForm from '../../ui/blocks/DetailForm/DetailForm.vue'
 import type { LiveFormState } from '../../ui/blocks/LiveForm/liveForm'
 import { useNow } from '../../ui/now'
 import DeleteWorkspace from './DeleteWorkspace.vue'
-import MailPreview from './MailPreview.vue'
+import MailPreview, { type MailOrder } from './MailPreview.vue'
 import { languages, timeThere, timezones } from './choices'
 
 defineProps<{ form: LiveFormState<Settings, UpdateSettings> }>()
@@ -23,9 +23,11 @@ const emit = defineEmits<{ deleted: [] }>()
 
 const { t, locale } = useI18n()
 const now = useNow('minute')
-/** The newest one: a preview of something real. */
+/** The newest one: a preview of something real. On the first day, when all of this is set up, there is none yet. */
 const orders = useLive(live.orders, { limit: 1 })
-const order = computed(() => orders.data.value?.items[0])
+const order = computed(() => orders.data.value?.items[0] ?? (orders.data.value || orders.error.value ? example.value : undefined))
+/** REPLACE: an order as your customers place it. */
+const example = computed((): MailOrder => ({ number: 'SO-10001', customerName: t('settings.mail.example'), total: 128.4, currency: 'EUR', createdAt: now.value.toISOString() }))
 
 const about = ref<string>()
 function follow(event: FocusEvent): void {
@@ -36,7 +38,7 @@ function follow(event: FocusEvent): void {
 
 <template>
   <div class="company"><div class="company__parts" data-panes>
-    <DetailForm class="company__form" :form="form" :title="t('settings.company.title')" :description="t('settings.company.what')" action="updateSettings" @focusin="follow" @focusout="follow">
+    <DetailForm class="company__form" :form="form" :title="t('settings.company.title')" action="updateSettings" @focusin="follow" @focusout="follow">
       <template #default="{ fields, errors }">
         <Field row :label="t('settings.company.companyName')" :hint="t('settings.company.companyNameHint')" :error="errors.companyName" required>
           <Input v-model="fields.companyName" name="companyName" autocomplete="off" />
@@ -64,6 +66,8 @@ function follow(event: FocusEvent): void {
 @container (min-width: 54rem) {
   .company__parts { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); column-gap: var(--ui-space-8); }
   .company__mail { grid-row: 1 / span 2; grid-column: 2; position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
+  /* The sheet begins where the form begins, what it is stands under it. */
+  .company__mail { flex-direction: column-reverse; justify-content: flex-end; }
   .company__delete { grid-column: 1; }
 }
 </style>

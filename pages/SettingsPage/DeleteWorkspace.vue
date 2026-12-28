@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The way to delete everything: what goes, by name and number, the way to take it along first, and a
-// question that wants the name of the company typed.
+// question that wants the name of the company typed. Whoever may not do it reads who can.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive, useLivePair } from '@/api/vue'
@@ -18,17 +18,23 @@ const emit = defineEmits<{ deleted: [] }>()
 const { t, locale } = useI18n()
 const pair = useLivePair()
 
+/** REPLACE: who may delete it. */
+const me = useLive(live.me)
+const mine = computed(() => me.data.value?.role === 'admin')
+const admins = useLive(live.users, { filter: { where: { field: 'role', op: 'eq', value: 'admin' } }, limit: 3 })
+const others = computed(() => t('settings.delete.others', { who: new Intl.ListFormat(locale.value, { type: 'disjunction' }).format((admins.data.value?.items ?? []).map(({ name }) => name)) }))
+
 // REPLACE: what your workspace holds.
 const customers = useLive(live.customers, { limit: 1 })
 const orders = useLive(live.orders, { limit: 1 })
 const users = useLive(live.users, { limit: 1 })
-const counts = computed(() => [['customers', customers], ['orders', orders], ['people', users]] as const)
-/** "90 customers", "617 orders", "8 people"; nothing while one of them is not read. */
+/** "90 customers and 617 orders", and what becomes of the 8 people. As long as a number is not here the sentence says "everything". */
 const what = computed(() => {
-  const all = counts.value.map(([key, read]) => ({ key, n: read.data.value?.total }))
-  if (all.some(({ n }) => n === undefined)) return undefined
-  const [goes, who] = [all.slice(0, 2), all[2]!].map((each) => [each].flat().map(({ key, n }) => t(`settings.delete.${key}`, { n: n!.toLocaleString(locale.value) }, n!)))
-  return t('settings.delete.what', { things: new Intl.ListFormat(locale.value).format(goes!), people: who![0] })
+  const all = [['customers', customers], ['orders', orders], ['people', users]] as const
+  const counted = all.map(([key, read]) => ({ key, n: read.data.value?.total ?? NaN }))
+  if (counted.some(({ n }) => Number.isNaN(n))) return t('settings.delete.all')
+  const [people = '', ...things] = counted.filter(({ key, n }) => key === 'people' || n > 0).reverse().map(({ key, n }) => t(`settings.delete.${key}`, { n: n.toLocaleString(locale.value) }, n))
+  return things.length > 0 ? t('settings.delete.what', { things: new Intl.ListFormat(locale.value).format(things.reverse()), people }) : t('settings.delete.empty', { people })
 })
 
 const { submit: save, busy: saving, done: saved, error: failed } = useSubmit(async () => {
@@ -40,8 +46,9 @@ const { submit: save, busy: saving, done: saved, error: failed } = useSubmit(asy
 
 const confirm = useConfirm()
 async function ask(): Promise<void> {
+  if (!mine.value) throw new Error(others.value)
   const gone = await confirm({
-    title: t('settings.delete.title', { name: props.name }), text: what.value ?? t('settings.delete.all'), action: t('settings.delete.action'),
+    title: t('settings.delete.title', { name: props.name }), text: what.value, action: t('settings.delete.action'),
     danger: true, call: 'deleteWorkspace', type: props.name, run: () => pair.value.connection.call(calls.deleteWorkspace, {}, undefined),
   })
   if (gone) emit('deleted')
@@ -50,10 +57,10 @@ useAgentAction(deleteWorkspace, ask)
 </script>
 
 <template>
-  <Card as="section" :title="t('settings.delete.heading')">
-    <p class="what">{{ what ?? t('settings.delete.all') }}</p>
-    <div class="ways">
-      <Button :loading="saving" :done="saved" @click="save">{{ t('settings.delete.save') }}</Button>
+  <Card v-if="mine || (me.data.value && admins.data.value)" as="section" :title="t('settings.delete.heading')">
+    <p class="what">{{ mine ? what : others }}</p>
+    <div v-if="mine" class="ways">
+      <Button v-if="customers.data.value?.total !== 0" :loading="saving" :done="saved" @click="save">{{ t('settings.delete.save') }}</Button>
       <Button variant="danger-quiet" data-action="deleteWorkspace" @click="ask">{{ t('settings.delete.action') }}</Button>
     </div>
     <p v-if="failed" class="failed" role="alert">{{ failed }}</p>

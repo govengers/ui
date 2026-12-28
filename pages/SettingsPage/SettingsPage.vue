@@ -89,11 +89,11 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
       <div v-if="sections === 'list'" class="settings-page__list"><NavList :entries="entries" :current="entries.find(({ id }) => id === active) ?? null" :label="t('settings.title')" /></div>
       <CompanySettings v-if="active === 'company'" :form="company" @deleted="gone" />
       <ProfileSettings v-else-if="active === 'profile'" :form="profile" />
-      <AppearanceSettings v-else-if="active === 'appearance'" :looks="looks" :look="look" @update:look="emit('update:look', $event)">
+      <AppearanceSettings v-else-if="active === 'appearance'" :looks="looks" :look="look" :nav="sections === 'list' ? 'bar' : 'column'" @update:look="emit('update:look', $event)">
         <template v-if="$slots.look" #look="scope"><slot name="look" v-bind="scope" /></template>
       </AppearanceSettings>
       <MailSettings v-else-if="active === 'mails'" />
-      <ApiKeyManager v-else class="settings-page__keys" :target="live.apiKeys" :create="calls.createApiKey" :revoke="calls.revokeApiKey" :scopes="scopes" />
+      <ApiKeyManager v-else class="settings-page__keys" :title="t('settings.keys.title')" :target="live.apiKeys" :create="calls.createApiKey" :revoke="calls.revokeApiKey" :scopes="scopes" />
     </div>
   </Page>
 </template>
@@ -102,6 +102,8 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
 .settings-page { container-type: inline-size; }
 .settings-page__body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .settings-page__list { display: none; }
+/* While the parts are tabs, their line is the rule over the part. */
+@container (max-width: 55.99rem) { .settings-page__list + :deep(.ui-card), .settings-page__list + :deep(* .ui-card:first-child) { --ui-card-rule: transparent; } }
 .settings-page__keys { max-width: var(--ui-content-max); }
 
 /* Room for a column of names: the list stays while the part scrolls, and the tabs go. */

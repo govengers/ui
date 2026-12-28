@@ -3,7 +3,9 @@
 import { afterEach, expect, test } from 'bun:test'
 import { nextTick, reactive, type Component } from 'vue'
 import { company } from '../../demo/src/fake/people'
-import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { createFakeEngine } from '../../demo/src/fake/engine'
+import { starter } from '../../demo/src/fake/starter'
+import { mount, settle, type Mounted, type StarterEngine } from '../../scripts/test/mount'
 import { useTheme } from '../../ui/theme'
 import SettingsPage from './SettingsPage.vue'
 
@@ -13,9 +15,11 @@ afterEach(() => {
   view = undefined
 })
 
-async function open(props: Record<string, unknown> = {}): Promise<{ root: HTMLElement; props: Record<string, unknown> }> {
+async function open(props: Record<string, unknown> = {}, prepare?: (engine: StarterEngine) => void): Promise<{ root: HTMLElement; props: Record<string, unknown> }> {
   const own = reactive<Record<string, unknown>>({ tab: 'company', ...props })
-  view = mount(SettingsPage as Component, () => ({ ...own }))
+  const engine = createFakeEngine(starter, { latency: 0 })
+  prepare?.(engine)
+  view = mount(SettingsPage as Component, () => ({ ...own }), {}, engine)
   await settle()
   return { root: view.root, props: own }
 }
@@ -95,7 +99,7 @@ test('deleting names what goes, wants the name typed, and drops what was not sav
   let gone = 0
   const { root } = await open({ onDeleted: () => { gone += 1 } })
   await type(at(root, 'input[name="companyName"]'), 'Something else')
-  expect(text(root, '.company__delete')).toMatch(/\d+ customers and \d+ orders are deleted for good, and all \d+ people/)
+  expect(text(root, '.company__delete')).toMatch(/This deletes \d+ customers and \d+ orders for good, and all \d+ people can no longer sign in/)
   at(root, '.company__delete [data-action="deleteWorkspace"]').click()
   await settle()
   const dialog = at(document, 'dialog[open]')
@@ -112,4 +116,39 @@ test('deleting names what goes, wants the name typed, and drops what was not sav
   await settle()
   expect(gone).toBe(1)
   expect(asks()).toBe(false)
+})
+
+test('on the first day there is a preview, too, and the way out speaks of what is there', async () => {
+  const { root } = await open({}, ({ store }) => {
+    for (const table of ['orders', 'customers'] as const) for (const { id } of [...store.tables[table]]) store.remove(table, id)
+  })
+  expect(text(root, '.mail')).toContain('We have your order')
+  expect(text(root, '.mail')).toContain('Café Morgenrot')
+  expect(text(root, '.company__delete')).toMatch(/There is nothing in it yet, but all \d+ people can no longer sign in/)
+  expect(text(root, '.company__delete')).not.toContain('Save the customers')
+})
+
+test('whoever may not delete the workspace reads who can, and is asked nothing', async () => {
+  const { root } = await open({}, ({ store }) => { store.update('users', store.tables.users[0]!.id, { role: 'member' }) })
+  expect(text(root, '.company__delete')).toMatch(/^Delete the workspace\s*Only Jonas Behrendt can do that\.$/)
+  expect(root.querySelector('.company__delete button')).toBeNull()
+})
+
+test('a name that is taken out leaves no mark in the email', async () => {
+  const { root } = await open()
+  const name = at<HTMLInputElement>(root, 'input[name="companyName"]')
+  name.focus()
+  await type(name, '')
+  expect([...root.querySelectorAll('.mail [data-about]')].map((mark) => mark.childNodes.length > 0 && mark.textContent !== '')).toEqual([false, false])
+})
+
+test('no part is called what its tab is called: its title says for whom it counts', async () => {
+  const { root, props } = await open()
+  const titles: string[] = []
+  for (const tab of ['company', 'profile', 'appearance', 'mails', 'keys']) {
+    props['tab'] = tab
+    await settle()
+    titles.push(text(root, '.settings-page__body h2'))
+  }
+  expect(titles).toEqual(['For everybody who works here', 'How the others see you', 'Only for you, on this device', 'What you get by email', 'For scripts and agents that work as you'])
 })

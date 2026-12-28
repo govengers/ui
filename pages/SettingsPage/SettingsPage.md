@@ -13,8 +13,9 @@ laws: [chunking, law-of-common-region, millers-law, pareto-principle, serial-pos
 # SettingsPage
 
 The settings of a workspace and of the person in it, in five parts on `?tab=`: company, profile,
-appearance, emails and API keys. What a choice does is seen while it is made: the name of the company
-in the email a customer gets, the theme on the page itself, the picture in the shell.
+appearance, emails and API keys. The title of a part says for whom it counts ("For everybody who works
+here", "Only for you, on this device"). What a choice does is seen while it is made: the name of the
+company in the email a customer gets, the theme on the page itself, the picture in the shell.
 
 ## When to use it
 
@@ -46,7 +47,7 @@ Do not load:
 
 | `?tab=` | What stands there | How it is saved |
 |---------|-------------------|-----------------|
-| `company` (also an unknown value) | name, support email, time zone with the time there now, language of emails; beside it the confirmation of the newest order as the customer reads it, with what the focused field changes marked; last the way to delete the workspace | one Save for the form, only what was changed is sent |
+| `company` (also an unknown value) | name, support email, time zone with the time there now, language of emails; beside it (below it on a narrow page) the confirmation of the newest order as the customer reads it, an example while there is no order, with what the focused field changes marked; last the way to delete the workspace, for an administrator; others read who can do it | one Save for the form, only what was changed is sent |
 | `profile` | picture, name, and the address one signs in with | the picture at once, the name with a Save |
 | `appearance` | look (when `looks` is given), theme, density, motion, language | nothing to save: each choice is worn at once and kept on this device |
 | `mails` | one Switch per event, with when the email comes | each switch by its press; a refusal puts it back and says why |
@@ -75,7 +76,7 @@ part, and leaving the page asks first.
 
 | Slot | What |
 |------|------|
-| `look` | the picture of a look in its choice, with `{ look }`; without it the choice shows names |
+| `look` | the picture of a look in its choice, with `{ look }`; without it the choice shows names. Where there is room four stand in a row |
 
 ## Agent
 
@@ -85,7 +86,7 @@ part, and leaving the page asks first.
 |--------|----------|-------|
 | `updateSettings` | the Save of the company | runs `calls.updateSettings` with the fields given |
 | `updateMe` | the Save of the profile, the picture, each Switch | runs `calls.updateMe` with the fields given |
-| `deleteWorkspace` | the button and the dialog's Delete | only asks; the person types the name and confirms |
+| `deleteWorkspace` | the button and the dialog's Delete | only asks; the person types the name and confirms. Whoever may not do it has neither, and the call is refused with the sentence that says who can |
 
 Field names equal the names the server knows (`companyName`, `supportEmail`, `timezone`, `language`,
 `name`, `mailOrders`, ...); on the device alone are `look`, `theme`, `density`, `motion`, `locale`.
@@ -94,8 +95,9 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
 
 1. `node copy.mjs SettingsPage` writes it to `src/pages/SettingsPage/`.
 2. A part you do not have: delete its file, its line in `parts` and its tag in `SettingsPage.vue`.
-3. Resolve every `// REPLACE:`: the scopes of a key, the events somebody gets an email for, what the workspace
-   holds (the sentence that says what is deleted counts it), the words of the previewed email.
+3. Resolve every `// REPLACE:`: the scopes of a key, the events somebody gets an email for, who may delete the
+   workspace, what it holds (the sentence that says what is deleted counts it), the words of the previewed email
+   and the example in it.
 4. The fields of a form are in its `pick` and in its part; add one to both, with a `Field row`.
 5. Keep language, theme, density and motion for the person: `useTheme({ persist })` in the shell, the locale
    next to it.
@@ -106,11 +108,12 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
 - The two forms live in the page and not in their parts: a part that is not shown is not mounted, and its
   edits would go with it.
 - The preview speaks the language and the time zone of the emails, not those of the page: that is what is
-  being chosen. Its paper stays white in a dark theme, as emails do.
+  being chosen. It wears the colours of the page: a white sheet in a dark theme would be the brightest thing on it.
 - `useTheme()` is one state for the whole application, whoever calls it. A choice made here is worn by the
   shell in the same moment.
 - `Intl.supportedValuesOf('timeZone')` lacks `UTC` in Chrome; `choices.ts` adds it, and puts the zone of
   this computer first.
 - Delete is never disabled (D95): a wrong name says so under the field.
 - The counts in the danger text are live reads with `limit: 1`; until all are here the text says
-  "everything" and not a number that is wrong.
+  "everything" and not a number that is wrong. What there is none of is not named, and there is no file of it.
+- The title of a part names whom it counts for and not the part: the tab over it has said that already.

@@ -13,7 +13,12 @@ import { languages } from './choices'
 
 export interface LookOption { value: string; label: string }
 
-defineProps<{ looks?: readonly LookOption[] | undefined; look?: string | undefined }>()
+defineProps<{
+  looks?: readonly LookOption[] | undefined
+  look?: string | undefined
+  /** Where the application has its navigation: the pictures of the themes have it there, too. */
+  nav?: 'bar' | 'column' | undefined
+}>()
 const emit = defineEmits<{ 'update:look': [look: string] }>()
 defineSlots<{ look?(scope: { look: string }): unknown }>()
 
@@ -35,7 +40,7 @@ const motions = computed(() => words('motions', ['system', 'reduced', 'full'] as
       </Field>
       <Field row group :label="t('settings.appearance.theme')">
         <RadioGroup layout="pictures" name="theme" :options="themes" :model-value="theme" @update:model-value="theme = $event as Theme">
-          <template #extra="{ option }"><ThemePicture :theme="option.value as Theme" /></template>
+          <template #extra="{ option }"><ThemePicture :theme="option.value as Theme" :nav="nav" /></template>
         </RadioGroup>
       </Field>
       <Field row group :label="t('settings.appearance.density')" :hint="t('settings.appearance.densityHint')">
@@ -53,5 +58,6 @@ const motions = computed(() => words('motions', ['system', 'reduced', 'full'] as
 
 <style scoped>
 .appearance { max-width: var(--ui-content-max); }
-.appearance__choices { display: grid; gap: var(--ui-space-6); }
+/* The pictures lead: the words beside them take what they need, and eight looks stand four by four. */
+.appearance__choices { --ui-field-label: 10rem; display: grid; gap: var(--ui-space-6); }
 </style>
