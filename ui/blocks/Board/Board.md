@@ -86,7 +86,9 @@ Do not load:
 />
 ```
 
-`--ui-board-h` (80dvh) is how high the columns get before they scroll inside themselves.
+`--ui-board-h` (80dvh) is how high the columns get before they scroll inside themselves. `none` in a flex column of a
+given height, such as a `Page` with `width="fill"`: then they take what is left.
+`--ui-board-column` (14rem) is the least width of a column before the board scrolls sideways.
 
 ## Events
 

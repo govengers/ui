@@ -143,6 +143,8 @@ in `actions`. With `sync-query` a link with `?item=<id>` opens a record over its
 
 - The list gets narrower when a record opens. Give its columns a `from`, so that the least important ones
   go and no row gets a second line. The slot is looked at once, when the piece is made: a list does not come later.
+- In a `Page` with `width="fill"` the list and the record are as high as what the page leaves, and the record scrolls in
+  itself. The list does so when it can: `height="100%"` of a Table, `--ui-board-h: none` of a Board.
 - Rows whose name is a link (`rowTo` of the list): a press on the rest of the row opens it here, Enter and a press on the name
   lead to its page, and the arrow keys open as they go.
 - Opening is a step in the history, going on is none: Back closes it, wherever one has gone. The X takes the same step back.

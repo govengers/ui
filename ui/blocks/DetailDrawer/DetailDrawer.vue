@@ -261,6 +261,10 @@ if (props.syncQuery) {
 /* The list has its new width at once: what moves is the record alone. */
 .ui-detail-drawer[data-list]:has(> .ui-detail-beside) { grid-template-columns: minmax(0, 1fr) clamp(20rem, 34%, 26rem); }
 .ui-detail-drawer__list { min-width: 0; }
+/* A page as high as the screen (`fill`) does not scroll: both are as high as what it leaves, and each scrolls in itself. */
+:global(.ui-page[data-width="fill"] .ui-detail-drawer[data-list]) { grid-template-rows: minmax(0, 1fr); align-items: stretch; height: 100%; min-height: 0; }
+:global(.ui-page[data-width="fill"] .ui-detail-drawer__list) { min-height: 0; }
+:global(.ui-page[data-width="fill"] .ui-detail-beside) { position: static; align-self: start; max-height: 100%; }
 
 .ui-detail-drawer__tools { display: flex; align-items: center; min-width: 0; }
 /* The signs stand on the edge of the text, not the boxes around them. */
