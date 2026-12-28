@@ -76,12 +76,12 @@ describe('INDEX.md', () => {
     expect([...text.matchAll(/^## (.+)$/gm)].map(match => match[1]!)).toEqual(groups.filter(group => cards.some(card => card.group === group)))
   })
 
-  test('is one read: 16 KB now, and with forty more pieces, which still keep a few words', () => {
+  test('is one read: 16 KB now, and with 130 pieces, of which a new one still has a few words', () => {
     expect(Buffer.byteLength(render(cards, stillMissing(cards)))).toBeLessThanOrEqual(indexBudget)
-    const more = Array.from({ length: Math.max(0, 128 - cards.length) }, (_, index): Card => ({ ...cards[0]!, name: `NewPiece${index}`, tier: 'block', path: `ui/blocks/NewPiece${index}/NewPiece${index}.md`, line: 'A piece of its own whose line has the eighty characters that most lines will have', intent: ['first word', 'second word', 'third word'] }))
+    const more = Array.from({ length: Math.max(1, 130 - cards.length) }, (_, index): Card => ({ ...cards[0]!, name: `NewPiece${index}`, tier: 'block', path: `ui/blocks/NewPiece${index}/NewPiece${index}.md`, line: 'A piece of its own whose line has the eighty characters that most lines will have', intent: ['first word', 'second word', 'third word'] }))
     const text = render([...cards, ...more], stillMissing(cards))
     expect(Buffer.byteLength(text)).toBeLessThanOrEqual(indexBudget)
-    expect(text.split('\n').find(line => line.startsWith('- ui/blocks/NewPiece1:'))).toContain('(first word')
+    expect(text.split('\n').find(line => line.startsWith('- ui/blocks/NewPiece0:'))).toContain('(first word')
   })
 
   test('drops the search words before it breaks the budget', () => {
