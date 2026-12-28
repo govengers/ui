@@ -78,8 +78,9 @@
   --ui-focus: light-dark(#141414, #ffcc00);
   --ui-focus-band: 0 0 0 2px light-dark(var(--ui-primary), transparent);
 
-  --ui-nav-signal: var(--ui-primary);
-  --ui-on-nav-signal: var(--ui-on-primary);
+  /* A number is no place and nothing to press, so it is white, at the bell as at an area. */
+  --ui-nav-signal: var(--ui-nav-count);
+  --ui-on-nav-signal: var(--ui-on-nav-count);
 
   --ui-primary: light-dark(#ffcc00, #ffcc00);
   --ui-primary-hover: light-dark(#f0b800, #ffdb4d);
@@ -179,8 +180,9 @@
   --ui-table-frame: 0px;
   --ui-table-head: var(--ui-chrome);
   --ui-table-head-scheme: dark;
-  --ui-on-table-head: var(--ui-on-chrome);
-  --ui-on-table-head-active: light-dark(#ffcc00, #ffcc00);
+  /* The column that gives the order is the white one; yellow is kept for the area, the tab and the Button. */
+  --ui-on-table-head: color-mix(in srgb, var(--ui-on-chrome) 78%, var(--ui-chrome));
+  --ui-on-table-head-active: var(--ui-on-chrome);
   --ui-font-table-head: var(--ui-font-display);
   --ui-table-head-weight: 700;
   --ui-table-head-text: 1.0625rem;
