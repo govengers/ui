@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { isShown, usePopovers } from '../../../scripts/test/popover'
 import { calls, live, type Notification } from '../../../demo/src/fake/api'
+import { toasts } from '../../Toast/toast'
 import NotificationInbox from './NotificationInbox.vue'
 
 usePopovers()
@@ -165,6 +166,25 @@ describe('NotificationInbox', () => {
     expect(panel(view).textContent).not.toContain('internal')
     expect(panel(view).querySelector('.ui-popover__body [role="alert"]')).toBeNull()
     expect(titles(view)).toEqual(before)
+  })
+
+  test('refused after the press led away, a toast says it: nobody looks into the closed panel', async () => {
+    const view = await open()
+    view.engine.show('refuse')
+    const [title] = titles(view)
+    await press(panel(view).querySelector('[data-row] a'))
+    await settle(4)
+    expect(isShown(panel(view))).toBe(false)
+    expect(toasts.map(({ message, detail }) => [message, detail])).toEqual([[`“${title}” is still unread`, expect.stringContaining('Something went wrong on the server')]])
+    toasts.splice(0)
+  })
+
+  test('where the first row leads nowhere, its mark has the focus, and not what marks all of them', async () => {
+    const view = mount(NotificationInbox, wide)
+    for (const { id } of view.engine.store.tables.notifications) view.engine.store.update('notifications', id, { route: null })
+    await settle(6)
+    await press(bell(view))
+    expect(document.activeElement?.closest('[data-row]')).toBe(panel(view).querySelector('[data-row]'))
   })
 
   test('the way to all of them stays in sight, whatever is loaded', async () => {

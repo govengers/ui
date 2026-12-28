@@ -17,7 +17,7 @@ const props = defineProps<{
   waits: boolean
   /** The rows of this list have a sign, so one without gets the general one. */
   signed: boolean
-  /** The first one: it takes the focus when the list opens. */
+  /** The first one with something to press: that takes the focus when the list opens. */
   first: boolean
   /** The names of the calls behind the mark; without the second one nothing can be marked as unread. */
   actions: { read: string; unread?: string | undefined }
@@ -54,10 +54,10 @@ function onAuxclick(event: MouseEvent): void {
       <span v-if="entry.unread" class="ui-visually-hidden">, {{ t('ui.unread') }}, </span>
       <time class="ui-inbox-row__when" :datetime="when.at" :title="when.full" :data-late="when.late || undefined">{{ when.text }}</time>
     </span>
-    <span v-if="entry.item.body" class="ui-inbox-row__body">{{ entry.item.body }}</span>
+    <span v-if="entry.item.body" class="ui-inbox-row__body" :data-whole="waits || undefined">{{ entry.item.body }}</span>
   </component>
   <span class="ui-inbox-row__end">
-    <Button v-if="entry.unread || actions.unread" variant="ghost" size="sm" :label="t(entry.unread ? 'ui.markRead' : 'ui.markUnread')" :aria-describedby="id" :data-action="entry.unread ? actions.read : actions.unread" @click="onMark">
+    <Button v-if="entry.unread || actions.unread" variant="ghost" size="sm" :label="t(entry.unread ? 'ui.markRead' : 'ui.markUnread')" :aria-describedby="id" :autofocus="first && !entry.item.route ? true : undefined" :data-action="entry.unread ? actions.read : actions.unread" @click="onMark">
       <template #icon><span class="ui-inbox-row__dot" /></template>
     </Button>
   </span>
@@ -79,8 +79,10 @@ a.ui-inbox-row__main:focus-visible::after { outline: 2px solid var(--ui-focus); 
 .ui-inbox-row__when { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-inbox-row__when[data-late] { color: var(--ui-danger); }
 .ui-inbox-row__body { color: var(--ui-muted); overflow-wrap: anywhere; }
-/* The rest is said where it leads; one that leads nowhere says all of it here. */
-a > .ui-inbox-row__body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* On a phone held upright no two of them have the same room beside the title: there all of them stand under it. */
+@container ui-inbox (max-width: 23rem) { .ui-inbox-row__title { flex-basis: 100%; } }
+/* The rest is said where it leads; one that leads nowhere says all of it here, and one that waits, for its last words are the question. */
+a > .ui-inbox-row__body:not([data-whole]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* Only as wide as the dot: the Button around it, larger under a finger, reaches over its place. */
 .ui-inbox-row__end { position: relative; z-index: 1; align-self: start; display: grid; justify-content: center; align-content: center; width: 1.25rem; height: 1.75rem; }

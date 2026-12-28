@@ -237,7 +237,7 @@ export const messages = {
       markRead: 'Mark as read',
       markAllRead: 'Mark all as read',
       noNotifications: 'No notifications',
-      noNotificationsHint: 'What waits for you, and what happens in the things you follow, will stand here.',
+      noNotificationsHint: 'Requests for you, and news about what you follow, appear here.',
       allNotifications: 'All notifications',
       unread: 'Unread',
       feedback: 'Send feedback',
@@ -867,6 +867,8 @@ export const messages = {
       inboxNew: '1 new | {n} new',
       inboxArrived: 'New notification: {what}',
       inboxOlder: 'Show older',
+      inboxFailed: 'The notifications could not be loaded',
+      inboxStillUnread: '“{title}” is still unread',
 
       // LoadGrid
       loadTray: 'Not planned yet',
@@ -1490,7 +1492,7 @@ export const messages = {
       markRead: 'Als gelesen markieren',
       markAllRead: 'Alle als gelesen',
       noNotifications: 'Keine Benachrichtigungen',
-      noNotificationsHint: 'Was auf dich wartet und was sich in deinen Sachen tut, steht dann hier.',
+      noNotificationsHint: 'Anfragen an dich und Neues zu dem, was du verfolgst, erscheinen hier.',
       allNotifications: 'Alle Benachrichtigungen',
       unread: 'Ungelesen',
       feedback: 'Feedback senden',
@@ -2120,6 +2122,8 @@ export const messages = {
       inboxNew: '1 neue | {n} neue',
       inboxArrived: 'Neue Benachrichtigung: {what}',
       inboxOlder: 'Ältere zeigen',
+      inboxFailed: 'Die Benachrichtigungen konnten nicht geladen werden',
+      inboxStillUnread: '„{title}“ ist noch ungelesen',
 
       // LoadGrid
       loadTray: 'Noch nicht verplant',

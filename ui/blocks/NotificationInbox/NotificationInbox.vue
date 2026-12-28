@@ -2,7 +2,7 @@
 // NotificationInbox: the bell, and what happened while the person was elsewhere. What waits for them
 // stands apart from what is only news, one press leads to the thing, and the number on the bell is the
 // one the rows say. On a phone it opens as a Sheet.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ListQuery, ListResponse, LiveTarget, MutationTarget, NoParameters } from '@/api/runtime'
@@ -16,6 +16,7 @@ import { useFailure } from '../../failure'
 import { useNow } from '../../now'
 import { useSteady } from '../../steady'
 import { errorText } from '../../submit'
+import { toast } from '../../Toast/toast'
 import { sectionsOf, short, type NotificationLike, type NotificationSigns } from './inbox'
 import InboxList from './InboxList.vue'
 import { useHeld, useMarks } from './useInbox'
@@ -48,20 +49,31 @@ const at = useNow()
 
 const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
 const rows = useTemplateRef<{ focusRow: (at: number) => Promise<void> }>('rows')
+const root = useTemplateRef<HTMLElement>('root')
 const open = ref(false)
 const sheet = ref(false)
 const reading = computed(() => open.value || sheet.value)
 
 const set = (current: typeof connection.value, call: MutationTarget<{ id: string }, undefined, Item>, item: Item, readAt: string | null): Promise<Item> =>
   current.call(call, { id: item.id }, undefined, { optimistic: { ...item, readAt } })
+const { shown, held, arrived, letIn } = useHeld(() => list.items.value, () => reading.value, () => connection.value, () => !list.loading.value)
 const marks = useMarks(connection, () => list.items.value, () => counted?.data.value?.unread, () => list.total.value, {
   read: (current, item) => set(current, props.markRead, item, new Date().toISOString()),
   unread: props.markUnread && ((current, item) => set(current, props.markUnread!, item, null)),
   all: (current) => current.call(props.markAllRead, {}, undefined),
+}, () => shown.value)
+watch(reading, async (reads) => {
+  if (!reads) return marks.forget()
+  // It begins where one begins to read, not where somebody was the last time.
+  await nextTick()
+  const body = root.value?.querySelector('.ui-popover__body')
+  if (body) body.scrollTop = 0
 })
-const { shown, held, arrived, letIn } = useHeld(() => list.items.value, () => reading.value)
-watch(reading, (reads) => { if (!reads) marks.forget() })
-const news = computed(() => (arrived.value.length > 0 ? t('ui.inboxArrived', { what: arrived.value.map(({ title }) => title).join('. ') }) : ''))
+/** A few by their names, many as a number: nobody listens to twenty of them. */
+const news = computed(() => {
+  const n = arrived.value.length
+  return n === 0 ? '' : n > 3 ? t('ui.inboxNew', { n }, n) : t('ui.inboxArrived', { what: arrived.value.map(({ title }) => title).join('. ') })
+})
 
 const waits = (item: Item): boolean => props.needsYou?.(item) ?? false
 const waiting = computed(() => list.items.value.filter(waits).length)
@@ -98,10 +110,15 @@ function hide(): void {
 }
 defineExpose({ open: show, close: hide })
 
-function follow(item: Item, event: MouseEvent): void {
-  void marks.mark(item, true)
+async function follow(item: Item, event: MouseEvent): Promise<void> {
+  const marked = marks.mark(item, true)
   // Opened in another tab: the person is still here, and goes on to the next one.
   if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) hide()
+  await marked
+  // Refused after the panel was closed: the bell counts it again, and nothing there would say why.
+  if (marks.failure.value === undefined || reading.value) return
+  toast({ variant: 'danger', message: t('ui.inboxStillUnread', { title: item.title }), detail: errorText(marks.failure.value, t) })
+  marks.forget()
 }
 
 /** The Button that let them in is gone: the newest of them takes the focus. */
@@ -143,11 +160,11 @@ const listed = computed(() => ({
 </script>
 
 <template>
-  <div class="ui-inbox">
+  <div ref="root" class="ui-inbox">
     <Popover ref="popover" v-model="open" class="ui-inbox__popover" align="end" :label="t('ui.notifications')">
       <template #trigger="{ toggle, expanded }">
         <span class="ui-inbox__bell">
-          <Button variant="ghost" :label="name" v-bind="{ ...expanded, 'aria-expanded': reading }" @click="narrow() ? show() : toggle()">
+          <Button variant="ghost" :label="name" v-bind="{ ...expanded, 'aria-expanded': reading, 'aria-controls': sheet ? undefined : expanded['aria-controls'] }" @click="narrow() ? show() : toggle()">
             <template #icon><Icon name="bell" class="ui-inbox__sign" :data-cut="figure ? 'count' : unread.n > 0 ? 'dot' : undefined" /></template>
           </Button>
           <span v-if="figure" class="ui-inbox__count" aria-hidden="true">{{ figure }}</span>

@@ -190,6 +190,43 @@ describe('useMarks', () => {
     scope.stop()
   })
 
+  test('two marks on their way: the one that is refused gives back only itself, whichever is answered first', async () => {
+    const answers: ((error?: Error) => void)[] = []
+    const scope = effectScope()
+    const marks = scope.run(() => useMarks(ref('ada'), () => rows, () => 2, () => 3, {
+      read: () => new Promise<void>((done, fail) => answers.push((error) => (error ? fail(error) : done()))), unread: () => Promise.resolve(), all: () => Promise.resolve(),
+    }))!
+    for (const order of [[0, 1], [1, 0]]) {
+      answers.length = 0
+      const going = [marks.mark(rows[0]!, true), marks.mark(rows[2]!, true)]
+      for (const at of order) answers[at]!(at === 0 ? new Error('no') : undefined)
+      await Promise.all(going)
+      expect(rows.map(marks.isUnread)).toEqual([true, false, false])
+      await marks.mark(rows[2]!, false)
+      expect(rows.map(marks.isUnread)).toEqual([true, false, true])
+    }
+    scope.stop()
+  })
+
+  test('all of them are those that stand there, too, when new ones have pushed them off the page', async () => {
+    const [items, there] = [shallowRef<readonly NotificationLike[]>(rows.slice(0, 1)), shallowRef<readonly NotificationLike[]>(rows)]
+    const scope = effectScope()
+    const marks = scope.run(() => useMarks(ref('ada'), () => items.value, () => 2, () => 3, { read: () => Promise.resolve(), unread: () => Promise.resolve(), all: () => Promise.resolve() }, () => there.value))!
+    await marks.markAll()
+    expect(rows.map(marks.isUnread)).toEqual([false, false, false])
+    expect(marks.undoAll.value).toBeDefined()
+    scope.stop()
+  })
+
+  test('an offer to take back does not come after the panel was closed, or after another mark', async () => {
+    const { marks, answer, scope } = world({ counted: 2, total: 3 })
+    void marks.markAll()
+    marks.forget()
+    await answer()
+    expect(marks.undoAll.value).toBeUndefined()
+    scope.stop()
+  })
+
   test('taken back in part: what went through is unread, and Undo stands there for the rest', async () => {
     const items = shallowRef<readonly NotificationLike[]>(rows)
     const asked: string[] = []
@@ -258,6 +295,37 @@ describe('useHeld', () => {
     items.value = [row('newer'), row('new')]
     await tick()
     expect(ids(shown.value)).toEqual(['newer', 'new'])
+    scope.stop()
+  })
+  test('a whole page of new ones waits as well: the rows somebody reads stay', async () => {
+    const { items, shown, held, scope } = setup(rows)
+    items.value = [row('x'), row('y'), row('z')]
+    await tick()
+    expect([ids(shown.value), ids(held.value)]).toEqual([['a', 'b', 'c'], ['x', 'y', 'z']])
+    scope.stop()
+  })
+  test('the first answer is no news, the first one after it is, and nothing of it is there for the next person', async () => {
+    const items = ref<NotificationLike[]>([])
+    const [whose, loaded] = [ref('ada'), ref(false)]
+    const scope = effectScope()
+    const { arrived, shown } = scope.run(() => useHeld(() => items.value, () => true, () => whose.value, () => loaded.value))!
+    items.value = rows
+    loaded.value = true
+    await tick()
+    expect(ids(arrived.value)).toEqual([])
+    items.value = [row('new'), ...rows]
+    await tick()
+    expect(ids(arrived.value)).toEqual(['new'])
+    whose.value = 'bob'
+    expect(arrived.value).toEqual([])
+    loaded.value = false
+    items.value = []
+    await tick()
+    loaded.value = true
+    await tick()
+    items.value = [row('first')]
+    await tick()
+    expect([ids(shown.value), ids(arrived.value)]).toEqual([['first'], ['first']])
     scope.stop()
   })
   test('it comes at once where nobody reads, or where there was nothing to read', async () => {

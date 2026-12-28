@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
-import { controlsIn } from '../../focus'
+import { controlsIn, hold } from '../../focus'
 import type { InboxSection, NotificationLike } from './inbox'
 import InboxRow from './InboxRow.vue'
 
@@ -29,6 +29,9 @@ const { t } = useI18n()
 const id = useId()
 const root = useTemplateRef<HTMLElement>('root')
 const signed = computed(() => props.sections.some(({ entries }) => entries.some(({ signs }) => signs)))
+
+/** Where one begins: the first row with something to press. */
+const begin = computed(() => props.sections.flatMap(({ entries }) => entries).find(({ item, unread }) => item.route || unread || props.actions.unread)?.item.id)
 
 const rowsIn = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('[data-row]:not([inert])') ?? []]
 /** On which of the two one goes from row to row: the way there, or the mark. */
@@ -54,7 +57,8 @@ function onKeydown(event: KeyboardEvent): void {
 async function focusRow(at: number): Promise<void> {
   await nextTick()
   const row = rowsIn()[at]
-  if (row) controlsIn(row)[0]?.focus()
+  // One that leads nowhere and was read has nothing to press: the row itself.
+  if (row) hold(controlsIn(row)[0] ?? row)
 }
 defineExpose({ focusRow })
 </script>
@@ -62,24 +66,24 @@ defineExpose({ focusRow })
 <template>
   <div ref="root" class="ui-inbox-list" @keydown="onKeydown">
     <template v-if="sections.length > 0">
-      <section v-for="(section, nth) in sections" :key="section.key" :data-waits="section.waits || undefined">
+      <section v-for="section in sections" :key="section.key" :data-waits="section.waits || undefined">
         <h3 :id="`${id}-${section.key}`" class="ui-inbox-list__heading">{{ section.label }}</h3>
         <TransitionGroup tag="ul" name="ui-list" class="ui-inbox-list__rows" :aria-labelledby="`${id}-${section.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
-          <li v-for="(entry, index) in section.entries" :key="entry.item.id" class="ui-inbox-list__row" data-row :data-state="entry.unread ? 'unread' : 'read'" :data-link="entry.item.route ? '' : undefined" :data-signed="signed || undefined">
-            <InboxRow :entry="entry" :waits="section.waits" :signed="signed" :first="nth === 0 && index === 0" :actions="actions" @follow="emit('follow', entry.item, $event)" @mark="emit('mark', entry.item, $event)" />
+          <li v-for="entry in section.entries" :key="entry.item.id" class="ui-inbox-list__row" data-row :data-state="entry.unread ? 'unread' : 'read'" :data-link="entry.item.route ? '' : undefined" :data-signed="signed || undefined">
+            <InboxRow :entry="entry" :waits="section.waits" :signed="signed" :first="entry.item.id === begin" :actions="actions" @follow="emit('follow', entry.item, $event)" @mark="emit('mark', entry.item, $event)" />
           </li>
         </TransitionGroup>
       </section>
       <Button v-if="more || growing" variant="ghost" size="sm" class="ui-inbox-list__older" :loading="growing" @click="emit('older')">{{ t('ui.inboxOlder') }}</Button>
     </template>
     <Skeleton v-else-if="loading" class="ui-inbox-list__loading" shape="row" :lead="signs ? 'circle' : 'none'" :count="4" />
-    <EmptyState v-else-if="error" kind="failed" class="ui-inbox-list__none" :description="error"><template #action><Button size="sm" @click="emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <EmptyState v-else-if="error" kind="failed" class="ui-inbox-list__none" :title="t('ui.inboxFailed')" :description="error"><template #action><Button size="sm" @click="emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else kind="all-clear" class="ui-inbox-list__none" :title="t('ui.noNotifications')" :description="t('ui.noNotificationsHint')" />
   </div>
 </template>
 
 <style scoped>
-.ui-inbox-list { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.ui-inbox-list { display: flex; flex-direction: column; gap: var(--ui-space-4); container: ui-inbox / inline-size; }
 .ui-inbox-list__heading { padding-inline: var(--ui-space-2); margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-family: inherit; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); letter-spacing: normal; }
 [data-waits] > .ui-inbox-list__heading { color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 .ui-inbox-list__rows { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -112,5 +116,7 @@ defineExpose({ focusRow })
 }
 /* Its word stands on the edge of the rows' words. */
 .ui-inbox-list__older { align-self: start; margin-inline-start: calc(-1 * var(--ui-space-1) - var(--ui-border-width)); }
+/* The row that just came, where nothing in it can be pressed. */
+.ui-inbox-list__row:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-inbox-list__loading, .ui-inbox-list__none { padding: var(--ui-space-2); }
 </style>

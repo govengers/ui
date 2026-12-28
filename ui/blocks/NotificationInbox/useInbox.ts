@@ -26,8 +26,8 @@ export interface Marks<Item> {
   failure: Ref<unknown>
 }
 
-/** `counted` is the server's number, `total` how many rows there are. */
-export function useMarks<Connection, Item extends NotificationLike>(connection: Readonly<Ref<Connection>>, items: () => readonly Item[], counted: () => number | undefined, total: () => number | undefined, calls: MarkCalls<Connection, Item>): Marks<Item> {
+/** `counted` is the server's number, `total` how many rows there are; `beside`: rows that stand there still, pushed off the loaded page. */
+export function useMarks<Connection, Item extends NotificationLike>(connection: Readonly<Ref<Connection>>, items: () => readonly Item[], counted: () => number | undefined, total: () => number | undefined, calls: MarkCalls<Connection, Item>, beside: () => readonly Item[] = () => []): Marks<Item> {
   const failure = shallowRef<unknown>()
   /** Marked with all the others: the server's answer names no rows, so they count as read until each says so itself. */
   const covered = shallowRef<ReadonlySet<string>>(new Set())
@@ -37,6 +37,16 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
   const expected = ref<number>()
   let running = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  /** A new one with every mark, and when the panel closes: an offer to take back that comes later is not wanted any more. */
+  let turn = {}
+  const nextTurn = (): object => {
+    last.value = undefined
+    return (turn = {})
+  }
+  /** Row by row: another mark may be on its way meanwhile, and keeps what it changed. */
+  function cover(ids: readonly string[], on: boolean): void {
+    covered.value = new Set(on ? [...covered.value, ...ids] : [...covered.value].filter((id) => !ids.includes(id)))
+  }
 
   const isUnread = (item: Item): boolean => item.readAt === null && !covered.value.has(item.id)
   const complete = computed(() => total() !== undefined && total()! <= items().length)
@@ -63,7 +73,7 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
     running = 0
     settle()
     covered.value = new Set()
-    last.value = undefined
+    nextTurn()
     failure.value = undefined
   }, { flush: 'sync' })
   onScopeDispose(() => clearTimeout(timer))
@@ -91,30 +101,31 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
 
   async function mark(item: Item, read: boolean): Promise<void> {
     if (isUnread(item) !== read || (!read && !calls.unread)) return
-    last.value = undefined
-    const before = covered.value
+    nextTurn()
+    const was = covered.value.has(item.id)
     // Read in both ways until the row says so itself: one that is no longer in the list never will.
-    covered.value = new Set(read ? [...before, item.id] : [...before].filter((id) => id !== item.id))
-    await run(read ? -1 : 1, (current) => (read ? calls.read : calls.unread!)(current, item), () => { covered.value = before })
+    cover([item.id], read)
+    await run(read ? -1 : 1, (current) => (read ? calls.read : calls.unread!)(current, item), () => cover([item.id], was))
   }
 
   async function markAll(): Promise<void> {
-    const rows = items().filter(isUnread)
+    const loaded = items()
+    const rows = [...loaded, ...beside().filter(({ id }) => !loaded.some((row) => row.id === id))].filter(isUnread)
+    const ids = rows.map(({ id }) => id)
     const { n, exact } = unread.value
-    const before = covered.value
-    covered.value = new Set([...before, ...rows.map(({ id }) => id)])
-    last.value = undefined
-    const went = await run(-n, calls.all, () => { covered.value = before })
+    const mine = nextTurn()
+    cover(ids, true)
+    const went = await run(-n, calls.all, () => cover(ids, false))
     // Only when every one of them is here can each be marked as unread again.
-    if (went && calls.unread && exact && rows.length === n) last.value = rows
+    if (went && mine === turn && calls.unread && exact && rows.length === n) last.value = rows
   }
 
   const undoAll = computed(() => {
     const rows = last.value
     if (!rows || rows.length === 0) return undefined
     return async () => {
-      last.value = undefined
-      covered.value = new Set([...covered.value].filter((id) => !rows.some((row) => row.id === id)))
+      const mine = nextTurn()
+      cover(rows.map(({ id }) => id), false)
       let lost: readonly Item[] = []
       await run(rows.length, async (current) => {
         const answers = await Promise.allSettled(rows.map((row) => calls.unread!(current, row)))
@@ -123,35 +134,38 @@ export function useMarks<Connection, Item extends NotificationLike>(connection: 
         if (refused) throw refused.reason
       }, () => {
         // What went through stays; the rest is read as before, and can be tried again.
-        covered.value = new Set([...covered.value, ...lost.map(({ id }) => id)])
+        cover(lost.map(({ id }) => id), true)
         if (expected.value !== undefined) expected.value += rows.length - lost.length
-        last.value = lost
+        if (mine === turn) last.value = lost
       })
     }
   })
 
-  return { isUnread, unread, mark, markAll, undoAll, failure, forget: () => { last.value = undefined; failure.value = undefined } }
+  return { isUnread, unread, mark, markAll, undoAll, failure, forget: () => { nextTurn(); failure.value = undefined } }
 }
 
 /**
  * New rows move nothing while somebody reads: they wait until they are let in, and what they push off the end of
  * the page stays as long. `items` newest first.
- * Older ones that were asked for come in at once. `arrived` are the last ones that came by themselves.
+ * Older ones that were asked for come in at once. `arrived` are the last ones that came by themselves. `whose` is
+ * another one with every person: nothing of the one before waits, stays or is said. `loaded`: the first answer is there.
  */
-export function useHeld<Item extends NotificationLike>(items: () => readonly Item[], reading: () => boolean): { shown: ComputedRef<Item[]>; held: ComputedRef<Item[]>; arrived: Readonly<Ref<readonly Item[]>>; letIn: () => void } {
+export function useHeld<Item extends NotificationLike>(items: () => readonly Item[], reading: () => boolean, whose: () => unknown = () => undefined, loaded: () => boolean = () => true): { shown: ComputedRef<Item[]>; held: ComputedRef<Item[]>; arrived: Readonly<Ref<readonly Item[]>>; letIn: () => void } {
   const arrived = shallowRef<readonly Item[]>([])
   const waiting = shallowRef<ReadonlySet<string>>(new Set())
   /** Pushed off the end of the page by new ones, not gone. */
   const pushed = shallowRef<readonly Item[]>([])
   let before = items()
   let known = new Set(before.map(({ id }) => id))
+  /** There was an answer before this one: what comes now is new, and not what was there all the time. */
+  let begun = loaded()
   watch(items, (rows) => {
     const first = rows.findIndex(({ id }) => known.has(id))
-    // Nothing stood there yet, or another person's list: nobody is reading a row of it.
-    const fresh = rows.slice(0, Math.max(0, first))
+    // More than a page at once: not one of those that stood there is left.
+    const fresh = first >= 0 ? rows.slice(0, first) : begun ? rows : []
     if (fresh.length > 0) arrived.value = fresh
     known = new Set(rows.map(({ id }) => id))
-    if (first < 0 || !reading()) letIn()
+    if (before.length === 0 || rows.length === 0 || !reading()) letIn()
     else {
       waiting.value = new Set([...waiting.value, ...fresh.map(({ id }) => id)])
       const off = fresh.length > 0 ? before.slice(-fresh.length) : []
@@ -159,6 +173,15 @@ export function useHeld<Item extends NotificationLike>(items: () => readonly Ite
     }
     before = rows
   })
+  // After the one above, in the same moment: the first answer itself is not new.
+  watch(loaded, (is) => { begun = is })
+  watch(whose, () => {
+    before = []
+    known = new Set()
+    begun = false
+    arrived.value = []
+    letIn()
+  }, { flush: 'sync' })
   watch(reading, (reads) => { if (!reads) letIn() })
   function letIn(): void {
     waiting.value = new Set()

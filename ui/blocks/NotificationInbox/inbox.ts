@@ -2,7 +2,7 @@
 // number on the bell. No Vue in here.
 import { dayOf, daysBetween, formatDay } from '../../dates'
 import { dueIn } from '../../due'
-import { formatAge, formatDateTime, formatTime } from '../../format'
+import { formatAge, formatDate, formatDateTime, formatTime } from '../../format'
 import type { IconName } from '../../Icon/icons'
 
 /** A notification as the block reads it; a project's row may carry more. */
@@ -76,7 +76,7 @@ export function whenOf(entry: InboxEntry, waits: boolean, { locale, t, at }: Wor
   const made = new Date(item.createdAt)
   if (waits && signs?.due) {
     const due = dueIn(signs.due, locale, at)
-    return { text: t('ui.due', { when: due.text }), full: formatDateTime(made, locale), at: signs.due, late: due.state === 'late' }
+    return { text: t('ui.due', { when: due.text }), full: signs.due.length > 10 ? formatDateTime(signs.due, locale) : formatDate(signs.due, locale), at: signs.due, late: due.state === 'late' }
   }
   const minutes = Math.max(0, Math.floor((at.getTime() - made.getTime()) / 60_000))
   // Those that wait stand under no day, so "09:41" alone would not say which one.
