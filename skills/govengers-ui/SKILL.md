@@ -12,7 +12,8 @@ Everything stands under https://govengers.github.io/ui/ as plain files:
 
 | Read | For |
 |------|-----|
-| `llms.txt` (13 KB) | every piece in one line, and what to take for what is not there |
+| `llms.txt` | every piece in one line, by group |
+| `not-here.md` | what to take for what is not there: a map, a carousel, a colour picker |
 | `ui/<Name>.md`, `ui/blocks/<Name>.md`, `pages/<Name>.md` | one piece: when to take it, an example, props, slots, events, gotchas |
 | `patterns/<name>.md` | one task: `building-a-list-page`, `building-a-form`, `showing-live-data`, `working-without-a-backend`, `adding-to-an-app-that-exists`, `showing-figures` |
 | `looks.md`, `looks/<look>.md` | which look for whom; what goes with one |
@@ -25,10 +26,10 @@ curl -fsSO https://govengers.github.io/ui/copy.mjs
 node copy.mjs --help
 ```
 
-It writes files with their folders, adds the tokens and texts they need, keeps `src/ui/INDEX.md`, never overwrites a file
-that is there, and prints what is left to do. Do what it prints. It is one readable file without dependencies. Where
-no command can be run, `r/<Name>.json` holds the files (`files[].target`, `files[].content`) and `meta.order` the items
-to write before it.
+It writes files with their folders and keeps the list `src/ui/INDEX.md`. What you or somebody else wrote stays: to `tokens.css`,
+`messages.ts` and `package.json` it only adds what is missing. It prints what is left to do: do that. It is one readable file
+without dependencies. Where no command can be run, `r/<Name>.json` has it as data: write the files of every item in `meta.order`,
+the last one is the piece itself, to `files[].target` with `~/` read as the project's folder, and install the `dependencies` of all of them.
 
 The project has `docs/ui/workbooks/` already: follow `copy-piece`, `build-page` or `review-ui` there instead of this page.
 
@@ -38,11 +39,12 @@ The project has `docs/ui/workbooks/` already: follow `copy-piece`, `build-page` 
    Say which and why in one sentence. Do not mix looks.
 2. `node copy.mjs start <look> --name "<Product>"` in the project's folder, empty or not. In a folder with files, those stay;
    the new version lies beside each as `<file>.new` to merge.
-3. `bun install`, `bun run dev`, look at it, then `bun run check` and `bun run lint`.
+3. With `--livewire` the generated client comes first, see below. `bun install`, `bun run dev`, look at it, then `bun run check` and `bun run lint`.
 4. Fill the lines in angle brackets in `DESIGN.md`. It is the contract every later page is built against.
 
 The frame (`src/App.vue`) has the areas in `nav`, the most used first, and the person in `account`. The data lives in
-`src/mock/data.ts` until there is a server. With a govengers/livewire server and sign-in: `start <look> --livewire`.
+`src/mock/data.ts` until there is a server. With a govengers/livewire server and sign-in: `start <look> --livewire`; that project
+compiles once livewire's generator has written `src/api/`.
 
 ## Add a piece
 
@@ -52,9 +54,9 @@ places to change and leaves the page around it as it is.
 1. Find it: `node copy.mjs list <word>` or `llms.txt`. Read its page; check "Use something else when".
 2. `node copy.mjs <Name...>`. What it needs comes along; no need to read those pages unless you call them.
 3. Use it as the example on its page does. Props and slots are those of the page, no others.
-4. It shows live data (`*`): pass the descriptors `live.x`, `calls.y`, `uploads.z` from `@/api/api` as props, never fetch in a
-   page. Missing ones are added in `src/mock/data.ts`; without that folder and without a server, `node copy.mjs mock-server`
-   writes it.
+4. It works over livewire (`*`): its page says which descriptors it takes (`live.x`, `calls.y`, `uploads.z` from `@/api/api`); pass
+   those as props, never fetch in a page. Missing ones are added in `src/mock/data.ts`; without that folder and without a server,
+   `node copy.mjs mock-server` writes it.
 
 ## Build a page
 
@@ -70,14 +72,18 @@ places to change and leaves the page around it as it is.
    | sign-in | `LoginPage` |
    | anything else: a plan, a conversation, a document beside its fields | the view of a sample application, `apps.md` |
 
-2. The data first, in `src/mock/data.ts`: the record's interface, its rows, its fields, its calls, the exported types.
-   `patterns/working-without-a-backend.md` has one kind of record from end to end. Rows are believable and add up.
-3. `node copy.mjs ListPage --as invoice,invoices` puts the recipe into `src/pages/Invoices/`, renamed. Then, in this order:
-   the columns, facets, tabs and actions in `invoices.list.ts`; the texts in `messages.ts`, every language; the cells,
-   the drawer and the create form in `ListPage.vue`; the parameters in `actions.ts`. "When copying" on the recipe's page
-   lists every place. Take out what your records do not have; leave how it works.
-4. The route in `src/router.ts` with `meta: { page, title, intent }`, the area in `nav` of `src/App.vue`.
-5. Every state: loading is a skeleton in the shape of the result, an error a `Banner` with Retry, empty says what will
+2. Read the recipe's page; "When copying" lists every place that is yours to change. `node copy.mjs <Recipe> --dry` writes nothing and
+   names the reads and calls it takes. The three over one kind of record (`ListPage`, `DetailPage`, `Directory`) come under the name of
+   yours: `--as invoice,invoices`.
+3. The data first, in `src/mock/data.ts`: the record's interface, its rows, its fields, its calls, the exported types.
+   `patterns/working-without-a-backend.md` has one kind of record from end to end. Rows are believable and add up. A sign-in and a
+   settings page have no records: go on.
+4. Copy it, then work through "When copying". For `ListPage --as invoice,invoices`, in `src/pages/Invoices/`: columns, filters, views and the
+   menu of a row in `invoices.list.ts` (`hasDetail = false` while an invoice has no page of its own); `messages.ts`, every language; the
+   cells and sums in `ListPage.vue`; the form in `NewInvoice.vue`; the examples in `FirstInvoice.vue`; the parameters in `actions.ts`.
+   Take out what your records do not have; leave how it works.
+5. The route in `src/router.ts` with `meta: { page, title, intent }`, the area in `nav` of `src/App.vue`.
+6. Every state: loading is a skeleton in the shape of the result, an error a `Banner` with Retry, empty says what will
    stand here and gives one action, a filter without result offers to clear it. A failed read never looks empty.
 
 ## Rules
@@ -96,7 +102,8 @@ places to change and leaves the page around it as it is.
 
 ## Before you say it is done
 
-- `bun run check` and `bun run lint` print nothing but their name. `lint` names the rule and the line.
+- `bun run check` finds nothing, `bun run lint` ends with `ui-lint: clean`; else it names the rule and the line. A project that was not made
+  with `start` has its own type check and no `lint` of this kind: run what it has.
 - Look at the page at 1280 and 390 pixels, light and dark. One thing leads; nothing is cut; nothing scrolls sideways.
 - Press through it once: open, filter, create, delete, reload, Back.
 - Asked to judge a page, or it matters: `checklist.md` (12 KB), from the picture to the code.
@@ -104,5 +111,5 @@ places to change and leaves the page around it as it is.
 
 ## Something is missing
 
-`llms.txt` ends with "Not here, use this". Not in that list either: build it from the primitives, and say so. Never import a
-package for it, never invent a prop.
+`node copy.mjs list <word>` and `not-here.md` say what to take instead. Not there either: build it from the primitives, and say so.
+Never import a package for it, never invent a prop.
