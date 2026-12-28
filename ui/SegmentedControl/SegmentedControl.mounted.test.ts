@@ -29,6 +29,11 @@ test('a press emits the value in its own type and the marker slides there', asyn
   expect(view.root.querySelector('.ui-segmented__marker')).toBeNull()
 })
 
+test('the marker of a chosen option that is locked steps back with it', () => {
+  const marker = (modelValue: number) => mount(SegmentedControl as Component, () => ({ modelValue, options: [{ value: 7, label: 'Week' }, { value: 30, label: 'Month', disabled: true }] })).root.querySelector('.ui-segmented__marker')!
+  expect([marker(7), marker(30)].map(each => each.hasAttribute('data-disabled'))).toEqual([false, true])
+})
+
 test('a parent that keeps its value gets its choice back', async () => {
   const asked: number[] = []
   const view = mount(SegmentedControl as Component, () => ({ modelValue: 7, options, 'onUpdate:modelValue': (value: number) => asked.push(value) }))

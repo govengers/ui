@@ -22,7 +22,7 @@ keys move the choice and a form can post it. As high as a `Button` and an `Input
 - In a form, a short choice of a few words: `block` in a `Field` with `group`.
 
 ```vue
-<SegmentedControl v-model="view" :label="t('orders.view')" name="view" icon-only
+<SegmentedControl v-model="view" :label="t('orders.view')" name="view"
   :options="[{ value: 'list', label: t('orders.list'), icon: 'list' }, { value: 'plan', label: t('orders.timeline'), icon: 'chart-no-axes-gantt' }]" />
 ```
 
@@ -57,11 +57,11 @@ Do not load:
 | `modelValue` | one of the options' values, or `null` | `null` | without a match no segment is marked |
 | `options` | `{ value: string \| number; label: string; icon?: IconName; count?: number; disabled?: boolean }[]` | required | labels of one or two words, already translated; `count` stands muted behind the label |
 | `label` | `string` | none | what is chosen here ("View"), for assistive technology; leave it out in a `Field group`, whose label is the name |
-| `iconOnly` | `boolean` | `false` | icons alone; each label becomes the tooltip and stays the name |
+| `iconOnly` | `boolean` | `false` | icons alone; each label becomes the tooltip and stays the name. A finger gets no tooltip: only for signs that need no word, a list and tiles |
 | `size` | `sm \| md` | `md` | as Button's |
-| `block` | `boolean` | `false` | as wide as its box |
+| `block` | `boolean` | `false` | as wide as its box; without it as wide as its words, also in a Field |
 | `disabled` | `boolean` | `false` | all of it; one segment through its option |
-| `name` | `string` | a generated id | shared by the radios; the agent's handle (D23) |
+| `name` | `string` | a generated id | shared by the radios; the agent's handle (D23). Once on the page or in its form: two groups of one name turn each other off |
 
 ## Events
 
@@ -86,7 +86,7 @@ name is the label, with the count behind it ("Unread 3").
 ## Gotchas
 
 - All segments are as wide as the widest. One long word makes all of them wide: find a shorter one.
-- With too little room (four words with icons on a phone) the icon goes above its word and both get
+- With too little room (four words with icons on a phone) the icon goes above its word and the word gets
   smaller, by itself. Do not switch to `iconOnly` for that. A word that is still too long breaks, with a hyphen where the
   page's `lang` is right.
 - In a row that does not wrap it gives way down to 60 px a segment, then the row is too long: let toolbars wrap.

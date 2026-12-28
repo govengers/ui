@@ -87,7 +87,7 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
     :data-slides="slides || undefined"
     :style="{ '--ui-segmented-n': options.length, '--ui-segmented-at': Math.max(0, at), '--ui-segmented-needed': needed ? `${needed}px` : undefined }"
   >
-    <span v-if="at >= 0" class="ui-segmented__marker" :data-disabled="disabled || undefined" />
+    <span v-if="at >= 0" class="ui-segmented__marker" :data-disabled="disabled || options[at]?.disabled || undefined" />
     <label v-for="option in options" :key="option.value" class="ui-segmented__segment" :data-disabled="disabled || option.disabled || undefined">
       <input
         class="ui-segmented__control"
@@ -119,7 +119,8 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  /* In a row that does not wrap it gives way, as far as short words can be read. */
+  /* Its own width, also where the box would stretch it (a Field). In a row that does not wrap it gives way, as far as short words can be read. */
+  width: max-content;
   min-width: min(100%, var(--ui-segmented-needed, 100%), calc(var(--ui-segmented-n) * 3.75rem));
   max-width: 100%;
   min-height: var(--_height);
@@ -132,8 +133,6 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
 .ui-segmented[data-tight] { display: grid; width: min(100%, var(--ui-segmented-needed)); }
 .ui-segmented[data-block] { display: grid; width: 100%; }
 .ui-segmented[data-measured] { width: max-content; min-width: 0; max-width: none; }
-/* The legend of a Field group leaves no gap of its own. */
-legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
 .ui-segmented::before {
   content: "";
   position: absolute;
@@ -197,6 +196,9 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
   inset: var(--_in);
   border-radius: max(0px, calc(var(--ui-radius-control) - var(--_in)));
 }
+/* A line between two that are not chosen: without a choice the words would stand in one box like the text of a field. */
+.ui-segmented__segment + .ui-segmented__segment::after { content: ""; position: absolute; inset-inline-start: 0; inset-block: calc(var(--_height) / 4); border-inline-start: var(--ui-border-width) solid var(--ui-border); }
+.ui-segmented__segment:has(:checked)::after, .ui-segmented__segment:has(:checked) + .ui-segmented__segment::after { visibility: hidden; }
 @media (hover: hover) {
   .ui-segmented__segment:not(:has(:checked), [data-disabled]):hover { color: var(--ui-ink); }
   .ui-segmented__segment:not(:has(:checked), [data-disabled]):hover::before { background: var(--ui-surface-2); }
@@ -218,6 +220,7 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
 @media (forced-colors: active) {
   .ui-segmented__marker { background: Highlight; border-color: Highlight; forced-color-adjust: none; }
   .ui-segmented__segment:has(:checked), .ui-segmented__segment:has(:checked) > .ui-segmented__count { color: HighlightText; forced-color-adjust: none; }
+  .ui-segmented__segment:has(:focus-visible) { outline-color: CanvasText; }
   .ui-segmented__segment[data-disabled] { color: GrayText; }
 }
 </style>
