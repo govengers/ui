@@ -145,6 +145,12 @@ const foot = computed(() => [
   .login-page[data-split] .login-page__main { --_top: max(var(--ui-space-8), (var(--_h) - 29rem) * 0.4); }
 }
 
+/* In a look whose blocks touch the sign-in is a pane itself: no box in it, and its words stand on the edge of what is below them. */
+@container style(--ui-page-blocks: touch) {
+  .login-page .login-page__page > :deep(.ui-card) { --ui-card-box: 0; --ui-card-rule: transparent; margin-inline: 0; box-shadow: none; }
+  .login-page__foot { background: none; }
+}
+
 /* Small print, but a finger's height. A strip over the whole width, so that a look can give it a ground; its text keeps the
    edges of the card. */
 .login-page__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-5); margin-block-start: auto; padding: var(--ui-space-4) max(var(--ui-page-p), (100% - 26rem) / 2); background: var(--ui-strip); font-size: var(--ui-text-xs); }
