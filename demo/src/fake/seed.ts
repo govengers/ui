@@ -5,6 +5,7 @@
 
 import { addDays, isWeekend, startOfMonth, subMonths } from 'date-fns'
 import type { ApiKey, CustomerRow, FileItem, Job, Message, Notification, OrderLine, OrderRow, Settings, Tables, Task, TaskStatus, User } from './data'
+import { dayOf } from '../../../ui/dates'
 import { articles, company, left, locals, newcomers, occasionals, onHold, people, regulars, type Article, type Client } from './people'
 
 /** Days until an order is due. */
@@ -169,11 +170,12 @@ function everythingElse(now: number, customers: readonly CustomerRow[], orders: 
   const fresh = [...customers].sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))[0]
   const asked = customers.find((customer) => customer.status === 'onHold')
   const notifications: Notification[] = [
-    { id: 'ntf-1', title: 'Export finished', body: 'The customer export is ready to download.', route: null, createdAt: at(2), readAt: at(1.9) },
-    { id: 'ntf-2', title: 'Import failed', body: 'Row 214 names a customer that does not exist.', route: null, createdAt: at(1), readAt: at(0.9) },
-    { id: 'ntf-3', title: `${users[2]?.name ?? ''} mentioned you`, body: `Can you look at ${asked?.name ?? ''} before Friday?`, route: `/customers/${asked?.id ?? ''}`, createdAt: at(0.2), readAt: null },
-    { id: 'ntf-4', title: `Order ${paid?.number ?? ''} was paid`, body: null, route: `/orders/${paid?.id ?? ''}`, createdAt: at(0.05), readAt: null },
-    { id: 'ntf-5', title: 'New customer assigned to you', body: `${fresh?.name ?? ''} now belongs to your accounts.`, route: `/customers/${fresh?.id ?? ''}`, createdAt: at(0.01), readAt: null },
+    { id: 'ntf-1', title: 'The customer export is ready', body: null, route: null, kind: 'export', by: null, open: false, due: null, createdAt: at(2.1), readAt: at(1.9) },
+    { id: 'ntf-2', title: 'The import of the address list stopped', body: 'Row 214 names a customer that does not exist. Nothing was changed.', route: null, kind: 'import', by: null, open: false, due: null, createdAt: at(1), readAt: at(0.9) },
+    { id: 'ntf-6', title: `${users[4]?.name ?? ''} asks for a price`, body: `“What do we take from ${asked?.name ?? ''} for 40 kg a month?”`, route: `/customers/${asked?.id ?? ''}`, kind: 'request', by: users[4]?.name ?? null, open: true, due: dayOf(new Date(now + day)), createdAt: at(0.9), readAt: at(0.8) },
+    { id: 'ntf-3', title: `${users[2]?.name ?? ''} asks you to release ${asked?.name ?? ''}`, body: '“They promised to pay by Friday. May we ship the next order?”', route: `/customers/${asked?.id ?? ''}`, kind: 'request', by: users[2]?.name ?? null, open: true, due: null, createdAt: at(0.14), readAt: null },
+    { id: 'ntf-4', title: `Order ${paid?.number ?? ''} was paid`, body: null, route: `/orders/${paid?.id ?? ''}`, kind: 'payment', by: null, open: false, due: null, createdAt: at(0.05), readAt: null },
+    { id: 'ntf-5', title: `${users[1]?.name ?? ''} handed you ${fresh?.name ?? ''}`, body: `A new customer from ${fresh?.city ?? ''}.`, route: `/customers/${fresh?.id ?? ''}`, kind: 'customer', by: users[1]?.name ?? null, open: false, due: null, createdAt: at(0.01), readAt: null },
   ]
   const settings: Settings[] = [{ id: 'settings', companyName: company.name, supportEmail: company.email, timezone: 'Europe/Berlin', language: 'en', notifyByEmail: true, weeklyDigest: false }]
   const apiKeys: ApiKey[] = [

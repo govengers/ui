@@ -86,7 +86,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/ConnectionBanner*: Says what keeps the page from its server (network, server, session, version) and what still works (offline)
 - ui/blocks/FeedbackCapture*: Report dialog that adds errors and environment, and shows what it sends (bug report)
 - ui/blocks/JobProgress*: Background job with its progress, result, Cancel and Retry (progress bar)
-- ui/blocks/NotificationInbox*: Bell with the unread count and a panel of the newest notifications (mark as read)
+- ui/blocks/NotificationInbox*: A bell that counts what waits for you, and a panel with the news of the last days behind it (unread, mark as read)
 - ui/blocks/UpdateHint*: Notice that a newer version is deployed, with Reload (new version)
 - ui/blocks/WhatsNew: Release notes in a dialog, once per user and version (changelog dialog)
 

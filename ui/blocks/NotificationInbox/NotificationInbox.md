@@ -2,9 +2,9 @@
 name: NotificationInbox
 tier: block
 group: Messages
-line: Bell with the unread count and a panel of the newest notifications
-intent: [unread, mark as read, mentions, notifications, notification bell, inbox, unread count, mark all read, alerts menu]
-uses: [Popover, Button, Icon, Banner, EmptyState, Skeleton, format]
+line: A bell that counts what waits for you, and a panel with the news of the last days behind it
+intent: [unread, mark as read, mentions, notifications, notification bell, inbox, unread count, mark all read, alerts menu, approvals waiting]
+uses: [Avatar, Banner, Button, EmptyState, Icon, Popover, Sheet, Skeleton, dates, due, focus, format, now, steady]
 livewire: true
 status: ready
 laws: [selective-attention, zeigarnik-effect, fittss-law]
@@ -12,31 +12,32 @@ laws: [selective-attention, zeigarnik-effect, fittss-law]
 
 # NotificationInbox
 
-The bell in the top bar (D64): an icon button with the unread count, and a popover with the
-newest notifications, live. Unread rows carry a dot and a mark-read button; opening a row marks
-it read and follows its route; the header marks all read. One list subscription, plus an
-optional count read for the true unread total.
+What happened while the person was elsewhere. What waits for their answer stands on top until it is settled; the rest is
+news, by day. One press on a row leads to the thing and marks it as read. New ones move no row while somebody reads, and
+the number on the bell is the one the rows say, from the press on. On a phone it is a Sheet from below.
 
 ## When to use it
 
-- News that waits until the person comes back: a mention, an approval, a finished export.
-- Once, in the top bar.
+- Things that others do and that concern this person: a request, a mention, a payment, a failed import.
+- Once per application, in the actions of the top bar.
 
 ## Use something else when
 
-- The outcome of the person's own action: [Toast](../../Toast/Toast.md).
-- A state that concerns everyone now: [Banner](../../Banner/Banner.md).
-- Release notes: [WhatsNew](../WhatsNew/WhatsNew.md).
+- The answer to the person's own action: [Toast](../../Toast/Toast.md).
+- Something that holds for everybody right now: [Banner](../../Banner/Banner.md).
+- What happened on one record: [Activity](../Activity/Activity.md).
+- What is new in the application itself: [WhatsNew](../WhatsNew/WhatsNew.md).
+- Work that is planned and taken up in an order: a page with a list, [SearchTable](../SearchTable/SearchTable.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `NotificationInbox.vue`, `inbox.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Popover`, `Button`, `Icon`, `Banner`, `EmptyState`, `Skeleton`, `format` | when their props show up here | what the composed pieces do |
+| `inbox.ts` | always | the types of a row and its signs |
+| `NotificationInbox.vue`, `useInbox.ts`, `InboxList.vue`, `InboxRow.vue` | to change it | the bell and its panel, reading and counting, the rows |
+| the cards of `Popover`, `Sheet`, `EmptyState` | when their props show up here | what the parts do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
-| `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
 
@@ -49,60 +50,67 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `target` | `LiveTarget<Query, ListResponse<NotificationLike>>` | required | the user's notifications, e.g. `live.notifications`; its default sort must be newest first |
-| `count` | `LiveTarget<NoParameters, { unread }> \| undefined` | none | the server's unread count, e.g. `live.notificationCount`; without it the bell counts the loaded rows |
-| `markRead` | `MutationTarget<{ id }, undefined, NotificationLike>` | required | marks one read, answering the row; give it an `upserts` effect on the list's target |
-| `markAllRead` | `MutationTarget<NoParameters, undefined, unknown>` | required | marks every unread row read |
-| `limit` | `number` | `20` | rows in the popover |
-| `to` | `RouteLocationRaw \| undefined` | none | the full notifications page, "All notifications" |
+| `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the person's notifications, e.g. `live.notifications`; its default sort must be newest first |
+| `count` | `LiveTarget<NoParameters, { unread, needsYou? }>` | none | the numbers of the server; without it the bell counts the loaded rows and says `20+` where there are more |
+| `needsYou` | `(item) => boolean` | none | whether somebody waits for this person. With it the bell counts those, and news is a dot |
+| `signs` | `(item) => NotificationSigns` | none | `by` (a face), `icon`, `failed`, `due`; without it a row is words only |
+| `markRead` | `MutationTarget<{ id }, undefined, Item>` | required | answers the row; give it an `upserts` effect on the target |
+| `markUnread` | `MutationTarget<{ id }, undefined, Item>` | none | takes that back: a row can be marked as unread, and "Mark all as read" be undone |
+| `markAllRead` | `MutationTarget<NoParameters, undefined, unknown>` | required | marks every unread row, also those not loaded |
+| `limit` | `number` | `20` | rows loaded at once; "Show older" adds as many |
+| `to` | `RouteLocationRaw` | none | the page with all of them |
 
-`NotificationLike` (`inbox.ts`): `{ id, title, body?, route?, createdAt, readAt: string | null }`.
-`inbox.ts` also exports `isUnread`, `unreadCount` (the bell's number and label: `99+` above the
-cap, `3+` when the loaded page is all unread and the list has more; `exact` when the number is the
-whole truth) and `useMarkAll` (the mark-all state of one connection).
+`Item` is `NotificationLike`: `{ id, title, body?, route?, createdAt, readAt: string | null }`, and whatever else the server's
+row has. Write the `title` as the whole message: "Mirela Popescu asks you to release Gasthof Zur Linde".
 
-## Exposes
+`open()` and `close()` are exposed, for a key or a Toast that leads here.
 
-`open()`, `close()`: a keyboard shortcut or a "you have mail" toast can open the inbox.
+## Keys
+
+| Key | Does |
+|-----|------|
+| Up, Down, Home, End | to the same control of another row |
+| Tab | every row and its mark |
+| Enter | goes there; with Cmd or Ctrl in another tab, and the panel stays |
+| Escape | closes, the focus goes back to the bell |
 
 ## With livewire
 
-The server declares three things on the notifications table, scoped to the caller:
-
 ```ts
-// api.ts (generated)
-live.notifications        // list, default sort -createdAt
-live.notificationCount    // object read { unread }, Tables: notifications
-calls.markNotificationRead      // POST /notifications/{id}/read, effect upserts notifications
-calls.markAllNotificationsRead  // POST /notifications/read
+live.notifications               // list, default sort -createdAt, scoped to the caller
+live.notificationCount           // object read { unread, needsYou }, Tables: notifications
+calls.markNotificationRead       // POST /notifications/{id}/read, effect upserts notifications
+calls.markNotificationUnread     // DELETE /notifications/{id}/read, effect upserts notifications
+calls.markAllNotificationsRead   // POST /notifications/read
 ```
 ```vue
 <NotificationInbox :target="live.notifications" :count="live.notificationCount"
-  :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
+  :needs-you="(item) => item.open" :signs="signsOf"
+  :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread"
+  :mark-all-read="calls.markAllNotificationsRead" />
 ```
 
-Mark read is optimistic through the runtime (the row turns read at once, an error takes it back).
-Mark all shows the rows it was pressed on read at once and keeps them so; rows that arrive later
-stay unread whatever their createdAt; an error takes it back and shows the message. Another
-connection (another identity) forgets it, and the answer of a call made before changes nothing.
-Mark all is disabled only when nothing can be unread: the count read says 0, or the whole list is
-loaded and none is unread.
+A mark shows at once and is given back with a sentence when the server refuses it. The number follows the press and is the
+server's again as soon as its count has caught up, so it never goes up for a moment in between. A refusal, or another
+person signing in, forgets what was marked here.
+
+## Motion
+
+The panel grows out of the bell. Rows slide only when the person lets new ones in or something is settled. The number
+changes without a pulse.
 
 ## Agent
 
-The bell is a button named "Notifications, 3 unread". Mark read carries `data-action` =
-`markRead.name`, mark all `markAllRead.name`. An unread row's title ends in a visually hidden
-", unread". Rows with a route are links.
-
-## Messages
-
-`ui.notifications`, `ui.notificationsUnread`, `ui.markRead`, `ui.markAllRead`, `ui.unread`,
-`ui.noNotifications`, `ui.noNotificationsHint`, `ui.allNotifications`, `ui.retry`.
+The bell is a button named "Notifications, 2 wait for you, 3 unread". The marks carry `data-action` = `markRead.name` or
+`markUnread.name`, "Mark all as read" `markAllRead.name`. An arrival is read out politely with its title.
 
 ## Gotchas
 
-- Put it in `AppShell`'s top bar actions, once. Two inboxes are two subscriptions.
-- Without `count`, the number is a lower bound: unread rows beyond `limit` are not counted.
-- The count read and the list update on their own pushes; for a moment after mark read the bell
-  and the dot may disagree by one.
-- A row without `route` is plain text; mark it read with its button.
+- `needsYou` is a fact of the record, not of the reading: reading a request does not settle it. Let the server set it back
+  when the answer is given, by whomever.
+- Send `needsYou` in the count, too: with it older pages are loaded until every one that waits is in the panel.
+- There is no deciding in the panel. The row leads to where the facts are.
+- "Undo" is offered only while every row that was marked is loaded; otherwise a part would stay read.
+- A row without `route` is no link: for news that leads nowhere, like a finished import. Better give it a place to go.
+- Every notification costs attention. Leave out what the person did themselves, and put together what belongs together
+  ("4 orders were paid") on the server.

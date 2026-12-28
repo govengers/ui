@@ -124,6 +124,8 @@ export type NotificationsListQuery = ListQuery<NotificationsFilter, Notification
 /** The signed-in user's unread notifications, counted by the server (an object read beside the list). */
 export interface NotificationCount {
   unread: number
+  /** Those that wait for this user's answer, read or not. */
+  needsYou: number
 }
 
 export interface ItemParameters {
@@ -304,6 +306,7 @@ export const calls = {
   createTask: runtime.mutation<runtime.NoParameters, CreateTask, Task>({ name: 'createTask', method: 'POST', path: '/tasks', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'tasks' }, clientID: 7 }),
   moveTask: runtime.mutation<ItemParameters, MoveTask, Task>({ name: 'moveTask', method: 'PATCH', path: '/tasks/{id}/move', pathParameters: ['id'], body: true, content: true, effect: { kind: 'upserts', target: 'tasks' } }),
   markNotificationRead: runtime.mutation<ItemParameters, undefined, Notification>({ name: 'markNotificationRead', method: 'POST', path: '/notifications/{id}/read', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'notifications' } }),
+  markNotificationUnread: runtime.mutation<ItemParameters, undefined, Notification>({ name: 'markNotificationUnread', method: 'DELETE', path: '/notifications/{id}/read', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'notifications' } }),
   createFeedback: runtime.mutation<runtime.NoParameters, CreateFeedback, FeedbackReceipt>({ name: 'createFeedback', method: 'POST', path: '/feedback', pathParameters: [], body: true, content: true }),
   markAllNotificationsRead: runtime.mutation<runtime.NoParameters, undefined, NotificationCount>({ name: 'markAllNotificationsRead', method: 'POST', path: '/notifications/read', pathParameters: [], body: false, content: true }),
 } as const

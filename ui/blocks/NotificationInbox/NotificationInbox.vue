@@ -1,32 +1,38 @@
-<script setup lang="ts" generic="Query extends ListQuery">
-// NotificationInbox (D64): the bell with the unread count and a popover with the newest
-// notifications, live. Opening one marks it read and follows its route; each unread row has its
-// own mark-read button, the header marks all read. One list subscription plus an optional count
-// read; mark read shows at once (optimistic upsert), mark all at once for the rows shown.
-import { computed, ref, watch } from 'vue'
+<script setup lang="ts" generic="Query extends ListQuery, Item extends NotificationLike">
+// NotificationInbox: the bell, and what happened while the person was elsewhere. What waits for them
+// stands apart from what is only news, one press leads to the thing, and the number on the bell is the
+// one the rows say. On a phone it opens as a Sheet.
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import type { RouteLocationRaw } from 'vue-router'
 import type { ListQuery, ListResponse, LiveTarget, MutationTarget, NoParameters } from '@/api/runtime'
 import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
-import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
-import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
 import Popover from '../../Popover/Popover.vue'
-import Skeleton from '../../Skeleton/Skeleton.vue'
-import { formatAge } from '../../format'
-import { isUnread, unreadCount, useMarkAll, type NotificationLike } from './inbox'
+import Sheet from '../../Sheet/Sheet.vue'
+import { useNow } from '../../now'
+import { useSteady } from '../../steady'
+import { sectionsOf, short, type NotificationLike, type NotificationSigns } from './inbox'
+import InboxList from './InboxList.vue'
+import { useHeld, useMarks } from './useInbox'
 
 const props = withDefaults(defineProps<{
   /** The user's notifications, newest first by the read's default sort, e.g. live.notifications. */
-  target: LiveTarget<Query, ListResponse<NotificationLike>>
-  /** The server's unread count, e.g. live.notificationCount; without it the bell counts the loaded rows. */
-  count?: LiveTarget<NoParameters, { unread: number }> | undefined
-  /** Marks one read; an Upserts effect on the list's target shows it at once. */
-  markRead: MutationTarget<{ id: string }, undefined, NotificationLike>
+  target: LiveTarget<Query, ListResponse<Item>>
+  /** The server's numbers, e.g. live.notificationCount; without it the bell counts the loaded rows. */
+  count?: LiveTarget<NoParameters, { unread: number; needsYou?: number }> | undefined
+  /** Whether somebody or something waits for this person: those stand on top until this says no, and the bell counts them. */
+  needsYou?: ((item: Item) => boolean) | undefined
+  /** Who or what a row is about, and until when. */
+  signs?: ((item: Item) => NotificationSigns) | undefined
+  /** Marks one read; an upserts effect on the list's target shows it at once. */
+  markRead: MutationTarget<{ id: string }, undefined, Item>
+  /** Takes that back. With it a row can be marked as unread, and "mark all" be undone. */
+  markUnread?: MutationTarget<{ id: string }, undefined, Item> | undefined
   markAllRead: MutationTarget<NoParameters, undefined, unknown>
-  /** Rows in the popover. */
-  limit?: number
+  /** Rows loaded at once. */
+  limit?: number | undefined
   /** The full notifications page, shown as "All notifications". */
   to?: RouteLocationRaw | undefined
 }>(), { limit: 20 })
@@ -35,136 +41,172 @@ const { t, locale } = useI18n()
 const connection = useLiveConnection()
 const list = useLiveList(props.target, { limit: props.limit })
 const counted = props.count ? useLive(props.count) : undefined
-const markAll = useMarkAll(connection, (current) => current.call(props.markAllRead, {}, undefined))
-const failure = ref<string>()
-watch(connection, () => { failure.value = undefined })
+const at = useNow()
 
-const items = computed(() => list.items.value)
-const count = computed(() => unreadCount(items.value, {
-  server: counted?.data.value?.unread,
-  total: list.total.value,
-  covered: markAll.covered.value,
-  markingAll: markAll.marking.value,
+const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
+const rows = useTemplateRef<{ focusRow: (at: number) => Promise<void> }>('rows')
+const open = ref(false)
+const sheet = ref(false)
+const reading = computed(() => open.value || sheet.value)
+
+const set = (current: typeof connection.value, call: MutationTarget<{ id: string }, undefined, Item>, item: Item, readAt: string | null): Promise<Item> =>
+  current.call(call, { id: item.id }, undefined, { optimistic: { ...item, readAt } })
+const marks = useMarks(connection, () => list.items.value, () => counted?.data.value?.unread, () => list.total.value, {
+  read: (current, item) => set(current, props.markRead, item, new Date().toISOString()),
+  unread: props.markUnread && ((current, item) => set(current, props.markUnread!, item, null)),
+  all: (current) => current.call(props.markAllRead, {}, undefined),
+})
+const { shown, held, arrived, letIn } = useHeld(() => list.items.value, () => reading.value)
+watch(reading, (reads) => { if (!reads) marks.forget() })
+
+const waits = (item: Item): boolean => props.needsYou?.(item) ?? false
+const waiting = computed(() => list.items.value.filter(waits).length)
+const words = computed(() => ({ locale: locale.value, t, at: at.value }))
+const sections = computed(() => sectionsOf(shown.value.map((item) => ({ item, unread: marks.isUnread(item), signs: props.signs?.(item) })), waits, words.value))
+
+/** Older ones come by a longer page, which every list read answers; at the server's longest one the page `to` goes on. */
+const more = computed(() => (list.total.value ?? 0) > list.items.value.length && (list.stale.value || list.items.value.length >= (list.limit.value ?? 0)))
+function grow(): void {
+  list.limit.value = (list.limit.value ?? 0) + props.limit
+}
+/** Those that wait are never left out: it grows until all of them are here. */
+const missing = computed(() => reading.value && !list.stale.value && more.value && (counted?.data.value?.needsYou ?? 0) > waiting.value)
+watch(missing, (is) => { if (is) grow() })
+
+const needs = computed(() => (props.needsYou ? Math.max(waiting.value, counted?.data.value?.needsYou ?? 0) : 0))
+const unread = marks.unread
+/** The application says what waits for a person: then that is the number, and a dot says that there is news. */
+const figure = computed(() => (props.needsYou ? (needs.value > 0 ? short(needs.value) : undefined) : unread.value.n > 0 ? short(unread.value.n, unread.value.exact) : undefined))
+const name = computed(() => [
+  t('ui.notifications'),
+  ...(needs.value > 0 ? [t('ui.inboxNeedCount', { n: needs.value }, needs.value)] : []),
+  ...(unread.value.n > 0 ? [t('ui.inboxUnread', { n: short(unread.value.n, unread.value.exact) })] : []),
+].join(', '))
+
+const narrow = (): boolean => matchMedia('(max-width: 48rem)').matches
+function show(): void {
+  if (narrow()) sheet.value = true
+  else popover.value?.open()
+}
+function hide(): void {
+  popover.value?.close()
+  sheet.value = false
+}
+defineExpose({ open: show, close: hide })
+
+function follow(item: Item, event: MouseEvent): void {
+  void marks.mark(item, true)
+  // Opened in another tab: the person is still here, and goes on to the next one.
+  if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) hide()
+}
+
+/** The Button that let them in is gone: the newest of them takes the focus. */
+async function showNew(): Promise<void> {
+  const first = held.value[0]?.id
+  letIn()
+  await rows.value?.focusRow(sections.value.flatMap(({ entries }) => entries).findIndex(({ item }) => item.id === first))
+}
+/** The first of the older ones takes the focus, right where the Button was. */
+const from = ref<number>()
+function older(): void {
+  from.value = shown.value.length
+  grow()
+}
+watch([shown, list.stale], ([now, stale]) => {
+  if (from.value === undefined || stale) return
+  if (now.length > from.value) void rows.value?.focusRow(from.value)
+  from.value = undefined
+})
+const nothing = computed(() => !marks.undoAll.value && unread.value.n === 0 && unread.value.exact)
+const all = (): void => void (marks.undoAll.value ?? marks.markAll)()
+const steady = useSteady(() => marks.undoAll.value !== undefined)
+
+const listed = computed(() => ({
+  sections: sections.value, loading: list.loading.value, error: list.error.value?.message, failure: marks.failure.value, more: more.value, growing: from.value !== undefined,
+  actions: { read: props.markRead.name, unread: props.markUnread?.name },
+  onFollow: follow, onMark: marks.mark, onOlder: older, onRetry: () => list.retry(),
 }))
-const unread = (item: NotificationLike): boolean => isUnread(item, markAll.covered.value)
-
-async function read(item: NotificationLike): Promise<void> {
-  if (!unread(item)) return
-  const mine = connection.value
-  failure.value = undefined
-  try {
-    await mine.call(props.markRead, { id: item.id }, undefined, { optimistic: { ...item, readAt: new Date().toISOString() } })
-  } catch (error) {
-    if (connection.value === mine) failure.value = (error as Error).message
-  }
-}
-
-async function readAll(): Promise<void> {
-  failure.value = undefined
-  try {
-    await markAll.run(items.value) // rethrows only for the current connection
-  } catch (error) {
-    failure.value = (error as Error).message
-  }
-}
-
-const popover = ref<InstanceType<typeof Popover> | null>(null)
-defineExpose({ open: () => popover.value?.open(), close: () => popover.value?.close() })
-
-function follow(item: NotificationLike, close: () => void): void {
-  void read(item)
-  close()
-}
 </script>
 
 <template>
-  <Popover ref="popover" class="ui-notification-inbox" align="end" :label="t('ui.notifications')">
-    <template #trigger="{ toggle, expanded }">
-      <span class="ui-notification-inbox__trigger">
-        <Button
-          variant="ghost"
-          :label="count.n > 0 ? t('ui.notificationsUnread', { n: count.label }) : t('ui.notifications')"
-          v-bind="expanded"
-          @click="toggle"
-        >
-          <template #icon><Icon name="bell" /></template>
-        </Button>
-        <span v-if="count.n > 0" class="ui-notification-inbox__count" aria-hidden="true">{{ count.label }}</span>
-      </span>
-    </template>
-    <template #default="{ close }">
-      <div class="ui-notification-inbox__panel">
-        <header class="ui-notification-inbox__head">
-          <h2 class="ui-notification-inbox__heading">{{ t('ui.notifications') }}</h2>
-          <Button variant="ghost" size="sm" :disabled="count.n === 0 && count.exact" :loading="markAll.marking.value" :data-action="markAllRead.name" @click="readAll">
-            {{ t('ui.markAllRead') }}
+  <div class="ui-inbox">
+    <Popover ref="popover" v-model="open" class="ui-inbox__popover" align="end" :label="t('ui.notifications')">
+      <template #trigger="{ toggle, expanded }">
+        <span class="ui-inbox__bell">
+          <Button variant="ghost" :label="name" v-bind="expanded" @click="narrow() ? show() : toggle()">
+            <template #icon><Icon name="bell" class="ui-inbox__sign" :data-cut="figure ? 'count' : unread.n > 0 ? 'dot' : undefined" /></template>
           </Button>
+          <span v-if="figure" class="ui-inbox__count" aria-hidden="true">{{ figure }}</span>
+          <span v-else-if="unread.n > 0" class="ui-inbox__count" data-dot aria-hidden="true" />
+        </span>
+      </template>
+      <div v-if="!sheet" class="ui-inbox__panel">
+        <header class="ui-inbox__head">
+          <h2 class="ui-inbox__title">{{ t('ui.notifications') }}</h2>
+          <Button v-if="held.length > 0" size="sm" @click="showNew">{{ t('ui.inboxNew', { n: held.length }, held.length) }}</Button>
+          <span v-if="sections.length > 0" class="ui-inbox__all" v-bind="steady">
+            <Button variant="ghost" size="sm" :disabled="nothing" :data-action="markAllRead.name" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button>
+          </span>
         </header>
-        <Banner v-if="failure" variant="danger">{{ failure }}</Banner>
-        <Banner v-if="list.error.value" variant="danger">
-          {{ list.error.value.message }}
-          <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
-        </Banner>
-        <Skeleton v-else-if="list.loading.value" :lines="3" />
-        <EmptyState v-else-if="items.length === 0" icon="bell" :title="t('ui.noNotifications')" :description="t('ui.noNotificationsHint')" />
-        <ul v-else class="ui-notification-inbox__list">
-          <li v-for="item in items" :key="item.id" class="ui-notification-inbox__item" :data-state="unread(item) ? 'unread' : 'read'">
-            <span class="ui-notification-inbox__dot" aria-hidden="true" />
-            <RouterLink v-if="item.route" :to="item.route" class="ui-notification-inbox__body" @click="follow(item, close)">
-              <span class="ui-notification-inbox__title">{{ item.title }}<span v-if="unread(item)" class="ui-visually-hidden">, {{ t('ui.unread') }}</span></span>
-              <span v-if="item.body" class="ui-notification-inbox__text">{{ item.body }}</span>
-              <time class="ui-notification-inbox__time" :datetime="item.createdAt">{{ formatAge(item.createdAt, locale) }}</time>
-            </RouterLink>
-            <div v-else class="ui-notification-inbox__body">
-              <span class="ui-notification-inbox__title">{{ item.title }}<span v-if="unread(item)" class="ui-visually-hidden">, {{ t('ui.unread') }}</span></span>
-              <span v-if="item.body" class="ui-notification-inbox__text">{{ item.body }}</span>
-              <time class="ui-notification-inbox__time" :datetime="item.createdAt">{{ formatAge(item.createdAt, locale) }}</time>
-            </div>
-            <Button v-if="unread(item)" variant="ghost" size="sm" :label="t('ui.markRead')" :data-action="markRead.name" @click="read(item)">
-              <template #icon><Icon name="check" /></template>
-            </Button>
-          </li>
-        </ul>
-        <footer v-if="to" class="ui-notification-inbox__foot">
-          <Button variant="ghost" size="sm" :to="to" @click="close">{{ t('ui.allNotifications') }}</Button>
-        </footer>
+        <InboxList ref="rows" v-bind="listed">
+          <template v-if="to" #end><Button variant="ghost" size="sm" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button></template>
+        </InboxList>
       </div>
-    </template>
-  </Popover>
+    </Popover>
+    <Sheet v-model="sheet" :title="t('ui.notifications')">
+      <template #header>
+        <div class="ui-inbox__head" data-sheet>
+          <h2 class="ui-inbox__title">{{ t('ui.notifications') }}</h2>
+          <Button v-if="held.length > 0" size="sm" @click="showNew">{{ t('ui.inboxNew', { n: held.length }, held.length) }}</Button>
+        </div>
+      </template>
+      <InboxList v-if="sheet" ref="rows" class="ui-inbox__sheet" v-bind="listed" />
+      <template v-if="sections.length > 0" #actions>
+        <Button v-if="to" variant="ghost" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
+        <span v-bind="steady"><Button :disabled="nothing" :data-action="markAllRead.name" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
+      </template>
+    </Sheet>
+    <p class="ui-visually-hidden" role="status">{{ arrived.length > 0 ? t('ui.inboxArrived', { what: arrived.map(({ title }) => title).join('. ') }) : '' }}</p>
+  </div>
 </template>
 
 <style scoped>
-.ui-notification-inbox__trigger { position: relative; display: inline-flex; }
-.ui-notification-inbox__count {
+.ui-inbox { display: contents; --ui-popover-h: min(36rem, 75dvh); }
+.ui-inbox__bell { position: relative; display: inline-flex; }
+/* On the shoulder of the bell, which is cut out around it: the bar behind may have any colour. */
+.ui-inbox__count {
+  --_r: 0.5625rem;
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  min-width: 1.25rem;
-  padding: 0 var(--ui-space-1);
+  inset-block-end: calc(50% + var(--ui-icon-md) / 2 - var(--_r));
+  inset-inline-start: calc(50% + var(--ui-icon-md) / 2 - var(--_r));
+  min-width: calc(2 * var(--_r));
+  padding-inline: 0.3125rem;
   border-radius: var(--ui-radius-pill);
-  background: var(--ui-danger-fill);
-  color: var(--ui-on-danger-fill);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-semibold);
-  line-height: 1.25rem;
+  line-height: calc(2 * var(--_r));
   text-align: center;
   pointer-events: none;
 }
-.ui-notification-inbox__panel { display: flex; flex-direction: column; gap: var(--ui-space-2); width: min(24rem, 90vw); max-height: min(32rem, 70dvh); padding: var(--ui-space-3); }
-.ui-notification-inbox__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); }
-.ui-notification-inbox__heading { font-size: var(--ui-text-md); }
-.ui-notification-inbox__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
-.ui-notification-inbox__item { display: flex; align-items: flex-start; gap: var(--ui-space-2); padding: var(--ui-space-2) 0; }
-.ui-notification-inbox__item + .ui-notification-inbox__item { border-top: var(--ui-border-width) solid var(--ui-border); }
-.ui-notification-inbox__dot { flex: none; width: var(--ui-space-2); height: var(--ui-space-2); margin-top: var(--ui-space-2); border-radius: var(--ui-radius-pill); }
-.ui-notification-inbox__item[data-state="unread"] .ui-notification-inbox__dot { background: var(--ui-accent); }
-.ui-notification-inbox__body { display: flex; flex: 1; flex-direction: column; gap: var(--ui-space-1); min-width: 0; color: inherit; text-decoration: none; border-radius: var(--ui-radius-sm); }
-@media (hover: hover) {
-  a.ui-notification-inbox__body:hover .ui-notification-inbox__title { text-decoration: underline; }
+.ui-inbox__count[data-dot] { --_r: 0.25rem; height: calc(2 * var(--_r)); padding: 0; translate: -0.125rem 0.125rem; }
+.ui-inbox__sign { --_x: 100%; }
+[dir="rtl"] .ui-inbox__sign { --_x: 0%; }
+.ui-inbox__sign[data-cut="count"] { mask-image: radial-gradient(circle at var(--_x) 0, transparent 0.65rem, black 0.6875rem); }
+.ui-inbox__sign[data-cut="dot"] { mask-image: radial-gradient(circle at calc(var(--_x) - 0.125rem) 0.125rem, transparent 0.34rem, black 0.375rem); }
+@media (forced-colors: active) {
+  .ui-inbox__count { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
-.ui-notification-inbox__title { color: var(--ui-ink-2); }
-.ui-notification-inbox__item[data-state="unread"] .ui-notification-inbox__title { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
-.ui-notification-inbox__text { color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
-.ui-notification-inbox__time { color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.ui-notification-inbox__foot { display: flex; justify-content: center; border-top: var(--ui-border-width) solid var(--ui-border); padding-top: var(--ui-space-2); }
+
+.ui-inbox__panel { width: min(26rem, 100vw - 2 * var(--ui-space-2)); padding: 0 var(--ui-space-2) var(--ui-space-2); }
+.ui-inbox__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+.ui-inbox__panel > .ui-inbox__head { position: sticky; inset-block-start: 0; z-index: 2; min-height: calc(var(--ui-control-h-sm) + 2 * var(--ui-space-3)); margin-block-end: var(--ui-space-1); padding-inline: var(--ui-space-2) 0; background: var(--ui-raised); }
+/* It keeps its height when the Button for new ones comes. */
+.ui-inbox__head[data-sheet] { min-height: var(--ui-control-h-sm); }
+.ui-inbox__title { font-size: var(--ui-text-md); }
+.ui-inbox__head[data-sheet] > .ui-inbox__title { font-size: var(--ui-text-lg); }
+.ui-inbox__all { margin-inline-start: auto; }
+/* The ground of a pressed row reaches beyond the words, which keep the edge of the title. */
+.ui-inbox__sheet { margin-inline: calc(-1 * var(--ui-space-2)); }
 </style>

@@ -256,11 +256,12 @@ const calls = {
       return notification.readAt === null ? context.update('notifications', id, { readAt: context.now() }) ?? notification : notification
     },
   }),
+  markNotificationUnread: call({ run: (context, { id }: { id: string }) => context.update('notifications', id, { readAt: null }) ?? context.get('notifications', id) }),
   markAllNotificationsRead: call({
     run(context) {
       const at = context.now()
       for (const notification of context.tables.notifications.filter((candidate) => candidate.readAt === null)) context.update('notifications', notification.id, { readAt: at })
-      return { unread: 0 }
+      return { unread: 0, needsYou: context.tables.notifications.filter((notification) => notification.open).length }
     },
   }),
   sendMessage: call({
@@ -360,7 +361,10 @@ export const starter = define({
     billing: read((): never => {
       throw new Refusal('forbidden')
     }),
-    notificationCount: read((context) => ({ unread: context.tables.notifications.filter((notification) => notification.readAt === null).length })),
+    notificationCount: read((context) => ({
+      unread: context.tables.notifications.filter((notification) => notification.readAt === null).length,
+      needsYou: context.tables.notifications.filter((notification) => notification.open).length,
+    })),
     /** The last 30 calendar days, today included, oldest first (D117): a read that aggregates every order. */
     ordersPerDay: read((context): OrdersDay[] => {
       const today = startOfDay(context.clock.now())

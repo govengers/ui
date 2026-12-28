@@ -1,13 +1,17 @@
-// NotificationInbox's logic: which rows show as unread after "mark all read", what the bell's
-// count says, and the mark-all state that belongs to one connection.
-import { ref, shallowRef, watch, type Ref } from 'vue'
+// What the inbox shows and says: which rows wait for the person, how the others stand by day, and the
+// number on the bell. No Vue in here.
+import { dayOf, daysBetween, formatDay } from '../../dates'
+import { dueIn } from '../../due'
+import { formatAge, formatDateTime, formatTime } from '../../format'
+import type { IconName } from '../../Icon/icons'
 
-/** A notification row as the block reads it; a project's row may carry more. */
+/** A notification as the block reads it; a project's row may carry more. */
 export interface NotificationLike {
   id: string
+  /** The whole message in one line: "Mia Brandt asks for your approval". */
   title: string
   body?: string | null | undefined
-  /** Where the notification points; none for a notice without a target. */
+  /** Where it leads; none for a notice without a target. */
   route?: string | null | undefined
   /** ISO time. */
   createdAt: string
@@ -15,62 +19,73 @@ export interface NotificationLike {
   readAt: string | null
 }
 
-/**
- * Unread, unless "mark all read" covers it: `covered` holds the ids of the rows the list showed
- * when the user pressed it, so a row that arrives later stays unread whatever its createdAt.
- */
-export function isUnread(item: NotificationLike, covered?: ReadonlySet<string>): boolean {
-  return item.readAt === null && !(covered?.has(item.id) ?? false)
+/** What a row shows beside its words. */
+export interface NotificationSigns {
+  /** Who did it: their face stands at the start. */
+  by?: { name: string; src?: string | undefined; kind?: 'person' | 'company' | 'agent' | undefined } | undefined
+  /** What it is about, where nobody did it. */
+  icon?: IconName | undefined
+  /** Something went wrong: the sign takes the colour of failure. */
+  failed?: boolean | undefined
+  /** Until when, for one that waits: `2027-01-15` or an ISO time. */
+  due?: string | null | undefined
 }
 
-export interface Count {
-  n: number
-  /** The bell's text: "99+" above the cap, "5+" when only a part of the list is loaded and no count read exists. */
+export interface InboxEntry<Item extends NotificationLike = NotificationLike> {
+  item: Item
+  unread: boolean
+  signs?: NotificationSigns | undefined
+}
+
+export interface InboxSection<Item extends NotificationLike = NotificationLike> {
+  key: string
   label: string
-  /** Whether n is the whole truth (the server's count, or the list is loaded completely); a 0 that is not exact may hide older unread rows. */
-  exact: boolean
+  /** The ones that wait for the person: on top until they are settled, read or not. */
+  waits: boolean
+  entries: InboxEntry<Item>[]
 }
 
-/**
- * The bell's count: the server's count read when there is one and no "mark all" is in flight,
- * else the unread rows of the loaded page (a lower bound when the list has more rows).
- */
-export function unreadCount(items: readonly NotificationLike[], options: { server?: number | undefined; total?: number | undefined; covered?: ReadonlySet<string> | undefined; markingAll?: boolean; cap?: number } = {}): Count {
-  const cap = options.cap ?? 99
-  const local = items.filter((item) => isUnread(item, options.covered)).length
-  const useServer = options.server !== undefined && !options.markingAll
-  const n = useServer ? options.server! : local
-  const complete = options.total !== undefined && options.total <= items.length
-  const partial = !useServer && !complete && options.total !== undefined && local === items.length && local > 0
-  return { n, label: n > cap ? `${cap}+` : partial ? `${n}+` : String(n), exact: useServer || complete }
-}
+interface Words { locale: string; t: (key: string, values?: Record<string, unknown>) => string; at: Date }
 
-/**
- * Mark all read: the rows shown count as read at once and stay so (the server marked them); an
- * error gives them back and rethrows. Another connection (another identity) forgets them, and the
- * answer of a call made on the connection before changes nothing.
- */
-export function useMarkAll<Connection>(connection: Readonly<Ref<Connection>>, call: (connection: Connection) => Promise<unknown>) {
-  const covered = shallowRef<ReadonlySet<string>>()
-  const marking = ref(false)
-  watch(connection, () => {
-    covered.value = undefined
-    marking.value = false
-  }, { flush: 'sync' })
-  async function run(items: readonly NotificationLike[]): Promise<void> {
-    const mine = connection.value
-    const before = covered.value
-    covered.value = new Set([...(before ?? []), ...items.map((item) => item.id)])
-    marking.value = true
-    try {
-      await call(mine)
-    } catch (error) {
-      if (connection.value !== mine) return
-      covered.value = before
-      throw error
-    } finally {
-      if (connection.value === mine) marking.value = false
-    }
+/** Those that wait first, the others by day. The order in a section is the server's: newest first. */
+export function sectionsOf<Item extends NotificationLike>(entries: readonly InboxEntry<Item>[], waits: (item: Item) => boolean, words: Words): InboxSection<Item>[] {
+  const waiting = entries.filter(({ item }) => waits(item))
+  const days = new Map<string, InboxEntry<Item>[]>()
+  for (const entry of entries) {
+    if (waits(entry.item)) continue
+    const day = dayOf(new Date(entry.item.createdAt))
+    days.set(day, [...(days.get(day) ?? []), entry])
   }
-  return { covered, marking, run }
+  return [
+    ...(waiting.length > 0 ? [{ key: 'waits', label: words.t('ui.inboxNeeds'), waits: true, entries: waiting }] : []),
+    ...[...days].map(([day, list]) => ({ key: day, label: dayName(day, words), waits: false, entries: list })),
+  ]
+}
+
+/** "Today", "Yesterday", "Monday, January 4"; the year only when it is another one. */
+function dayName(day: string, { locale, t, at }: Words): string {
+  const today = dayOf(at)
+  const ago = daysBetween(day, today)
+  if (ago === 0 || ago === 1) return t(ago === 0 ? 'ui.today' : 'ui.yesterday')
+  return formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
+}
+
+/** The words at the end of the first line: until when, else how long ago, else the time of its day. */
+export function whenOf(entry: InboxEntry, waits: boolean, { locale, t, at }: Words): { text: string; full: string; at: string; late: boolean } {
+  const { item, signs } = entry
+  const made = new Date(item.createdAt)
+  if (waits && signs?.due) {
+    const due = dueIn(signs.due, locale, at)
+    return { text: t('ui.due', { when: due.text }), full: formatDateTime(made, locale), at: signs.due, late: due.state === 'late' }
+  }
+  const minutes = Math.max(0, Math.floor((at.getTime() - made.getTime()) / 60_000))
+  // Those that wait stand under no day, so "09:41" alone would not say which one.
+  const text = minutes < 60 ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' }).format(-minutes, minutes === 0 ? 'second' : 'minute')
+    : waits && dayOf(made) !== dayOf(at) ? formatAge(made, locale, at) : formatTime(made, locale)
+  return { text, full: formatDateTime(made, locale), at: item.createdAt, late: false }
+}
+
+/** "99+": a number of three figures says no more, and does not fit on a bell. */
+export function short(n: number, exact = true): string {
+  return n > 99 ? '99+' : exact ? String(n) : `${n}+`
 }

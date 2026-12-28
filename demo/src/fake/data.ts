@@ -191,6 +191,14 @@ export interface Notification {
   title: string
   body: string | null
   route: string | null
+  /** What happened; the application draws its icon from it. */
+  kind: 'request' | 'customer' | 'payment' | 'export' | 'import'
+  /** The user who did it, by name. */
+  by: string | null
+  /** Somebody waits for an answer, until it is given. */
+  open: boolean
+  /** Until when. */
+  due: string | null
   createdAt: string
   readAt: string | null
 }
