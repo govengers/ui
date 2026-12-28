@@ -36,10 +36,12 @@ test('what makes the blocks of a page panes is asked of the look, so nothing of 
 test('what a page sets on its children is made of names no other piece uses for itself', async () => {
   const ui = join(import.meta.dir, '..')
   const own = new Set([...(await Bun.file(join(import.meta.dir, 'Page.vue')).text()).matchAll(/> \* \{([^}]*)\}/g)].flatMap(([, rule]) => [...rule!.matchAll(/var\((--_[\w-]+)/g)].map(([, name]) => name!)))
-  expect([...own]).toEqual(['--_page-top'])
+  // The line of a pane is read by the cards themselves: they had a --_line of their own, and drew none.
+  for (const [, name] of (await Bun.file(join(import.meta.dir, 'panes.css')).text()).matchAll(/box-shadow: var\((--_[\w-]+)/g)) own.add(name!)
+  expect([...own]).toEqual(['--_page-top', '--_pane-ring', '--_pane-below'])
   const clashes: string[] = []
   for await (const file of new Glob('**/*.{vue,css}').scan(ui)) {
-    if (file === 'Page/Page.vue') continue
+    if (file === 'Page/Page.vue' || file === 'Page/panes.css') continue
     const text = await Bun.file(join(ui, file)).text()
     for (const name of own) if (new RegExp(`${name}\\s*:`).test(text)) clashes.push(`${file} ${name}`)
   }

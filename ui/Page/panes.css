@@ -4,8 +4,8 @@
    children, whichever piece they are. */
 @container style(--ui-page-blocks: touch) {
   .ui-page {
-    --_line: 0 0 0 var(--ui-border-width) var(--ui-border);
-    --_line-below: 0 var(--ui-border-width) var(--ui-border), var(--ui-border-width) 0 var(--ui-border), calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
+    --_pane-ring: 0 0 0 var(--ui-border-width) var(--ui-border);
+    --_pane-below: 0 var(--ui-border-width) var(--ui-border), var(--ui-border-width) 0 var(--ui-border), calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
   }
 
   /* A pane, or a row of them: a box that holds cards and nothing else, a list of cards, or one that says so. */
@@ -13,23 +13,26 @@
     margin-inline: calc(-1 * var(--ui-page-p));
     border-color: transparent;
     border-radius: 0;
-    box-shadow: var(--_line);
+    box-shadow: var(--_pane-ring);
 
+    /* A page without a header begins with its first pane. */
+    &:first-child { margin-block-start: calc(-1 * var(--ui-page-p)); }
     & + & { margin-block-start: calc(var(--ui-border-width) - var(--ui-page-p)); }
     /* The line under the tabs is the upper one of the pane they belong to. */
-    .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); box-shadow: var(--_line-below); }
+    .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); box-shadow: var(--_pane-below); }
 
     /* A row: one line between two of them. Another row may stand in it. */
     &:not(.ui-card, .ui-detail-form), & [data-panes] {
       gap: var(--ui-border-width);
       align-items: stretch;
 
-      & > *, & > :not(.ui-detail-form) > .ui-card { border-color: transparent; border-radius: 0; box-shadow: var(--_line); }
+      /* A pane is a box, also where the cards of this place are sections under a rule. */
+      & > *, & > :not(.ui-detail-form) > .ui-card { --ui-card-box: 1; border-color: transparent; border-radius: 0; box-shadow: var(--_pane-ring); }
       /* A column of cards in it. */
       & > :has(> .ui-card):not(li, .ui-detail-form, [data-panes]) { display: grid; align-content: start; gap: var(--ui-border-width); }
     }
     /* What is neither a card nor holds any has no room of its own. */
-    &[data-panes] > *, & [data-panes] > * { &:not(.ui-card, .ui-detail-form, :has(> .ui-card, > [data-panes])) { padding: var(--ui-card-p); } }
+    &[data-panes] > *, & [data-panes] > * { &:not(.ui-card, .ui-brand-panel, .ui-detail-form, :has(> .ui-card, > .ui-brand-panel, > [data-panes])) { padding: var(--ui-card-p); } }
 
     /* A form that is a pane: its card and its bar are parts of it. */
     &.ui-detail-form, &:not(.ui-card) > .ui-detail-form, & [data-panes] > .ui-detail-form {
@@ -46,7 +49,7 @@
     --ui-table-inset: var(--ui-page-p);
 
     & > .ui-table__toolbar { padding-inline: var(--ui-page-p); }
-    &:not([data-frameless]) > .ui-table__box { box-shadow: var(--_line); }
+    &:not([data-frameless]) > .ui-table__box { box-shadow: var(--_pane-ring); }
   }
   /* A list and the record beside it: two panes, the record as high as the screen. */
   .ui-page > .ui-detail-drawer:has(> .ui-detail-drawer__list) {
