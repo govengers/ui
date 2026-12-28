@@ -19,11 +19,11 @@ export interface Derived {
   notes: string[]
 }
 
-const ratio = (a: string, b: string): number => contrast(parseHex(a), parseHex(b))
+export const ratio = (a: string, b: string): number => contrast(parseHex(a), parseHex(b))
 const chromatic = (hex: string): boolean => hexToOklch(hex).c >= 0.04
 const chromaOf = (hex: string): number => hexToOklch(hex).c
 const isRed = (hex: string): boolean => { const { c, h } = hexToOklch(hex); return c >= 0.1 && hueDistance(h, 27) <= 16 }
-const at = (colour: Oklch, change: Partial<Oklch>): string => oklchToHex({ ...colour, ...change })
+export const at = (colour: Oklch, change: Partial<Oklch>): string => oklchToHex({ ...colour, ...change })
 
 /** Moves a colour's lightness, and nothing else, until it stands off every ground; undefined when no lightness does. */
 export function standOff(hex: string, grounds: readonly string[], min: number, scheme: Scheme): string | undefined {
@@ -43,7 +43,7 @@ export function standOff(hex: string, grounds: readonly string[], min: number, s
 }
 
 /** The readable text colour on a ground: near-white or the brand's near-black, whichever stands off further. */
-const textOn = (ground: string, dark: string): string => (ratio('#ffffff', ground) >= ratio(dark, ground) ? '#ffffff' : dark)
+export const textOn = (ground: string, dark: string): string => (ratio('#ffffff', ground) >= ratio(dark, ground) ? '#ffffff' : dark)
 
 const stacks: Record<Face['category'], string> = {
   sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',

@@ -1,0 +1,38 @@
+import { describe, expect, test } from 'bun:test'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { readTokens } from '../../../../scripts/contrast-core'
+import { block, hexOf, leadingOf, ownTokens, readable, verdict } from './own'
+
+const ui = join(import.meta.dir, '..', '..', '..', '..', 'ui')
+const defaults = readFileSync(join(ui, 'tokens.css'), 'utf8')
+const looks = readdirSync(join(ui, 'presets')).map((file) => ({ look: file.replace('.css', ''), css: `${defaults}\n${readFileSync(join(ui, 'presets', file), 'utf8')}` }))
+const colours = ['#0f766e', '#b3261e', '#7c3aed', '#0057b8', '#e4572e', '#f2c200', '#1f6f3d', '#c2185b', '#5b6b7a', '#111827']
+
+describe('make it yours', () => {
+  test('nothing chosen is no block', () => {
+    for (const { css } of looks) {
+      const tokens = readTokens(css)
+      expect(block(ownTokens(tokens, { colour: hexOf(tokens, leadingOf(tokens), 'light') }))).toBe('')
+    }
+  })
+  test('the picked colour stays exactly as it was picked in the light theme', () => {
+    for (const { look, css } of looks) {
+      const own = ownTokens(readTokens(css), { colour: '#e4572e' })
+      expect([look, own.get(leadingOf(readTokens(css)))?.includes('#e4572e')]).toEqual([look, true])
+    }
+  })
+  test('a colour made readable passes every pair of every look, in both themes', () => {
+    const failed = looks.flatMap(({ look, css }) => colours.flatMap((colour) => {
+      const tokens = readTokens(css)
+      const own = block(ownTokens(tokens, { colour: readable(tokens, colour) }))
+      return verdict(`${css}\n${own}`).failing.map(({ fg, bg, scheme, ratio, min, max }) => `${look} ${colour} ${scheme} ${fg} on ${bg} ${ratio.toFixed(2)} (${min}${max ? ` to ${max}` : ''})`)
+    }))
+    expect(failed).toEqual([])
+  })
+  test('a colour too faint for text is named, not repaired behind the back', () => {
+    const { css } = looks.find(({ look }) => look === 'neutral')!
+    const { failing } = verdict(`${css}\n${block(ownTokens(readTokens(css), { colour: '#f2c200' }))}`)
+    expect(failing.map(({ fg, bg, scheme }) => [fg, bg, scheme])).toContainEqual(['--ui-accent', '--ui-bg', 'light'])
+  })
+})

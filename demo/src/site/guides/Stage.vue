@@ -1,0 +1,106 @@
+<script setup lang="ts">
+// The starter application, large and alive, in the look the page is about. A second look, or the
+// other theme, can lie under the same view: the line between them moves by pointer and arrow keys.
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import Button from '../../../../ui/Button/Button.vue'
+import Select from '../../../../ui/Select/Select.vue'
+import Tabs from '../../../../ui/Tabs/Tabs.vue'
+import { looks } from '../../looks'
+import { density, theme } from '../../presets'
+import type { Told } from '../../samples/bridge'
+import { darkNow } from './dark'
+import LiveView from './LiveView.vue'
+import { groundOf } from './presets'
+import Segments from './Segments.vue'
+import { views } from './views'
+import { nameOf } from './words'
+
+const props = defineProps<{ look: string; tokens: string }>()
+const route = useRoute()
+const router = useRouter()
+
+// Where the application is: a tab leads there, and so does whatever is pressed inside it.
+const path = ref<string>(views.find(({ value }) => value === route.query['view'])?.path ?? '/')
+const view = computed({
+  get: () => views.find((each) => each.path === path.value)?.value ?? '',
+  set: (value: string) => { path.value = views.find((each) => each.value === value)?.path ?? '/' },
+})
+watch(view, (value) => void router.replace({ query: { ...route.query, view: value === 'home' || value === '' ? undefined : value } }))
+const follow = (told: Told): void => { path.value = told.path }
+
+const widths = [{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }] as const
+const width = ref<'desktop' | 'phone'>('desktop')
+const themes = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const
+const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (value) => { theme.value = value } })
+
+const other = ref('')
+const others = computed(() => [
+  { value: '', label: 'Nothing' },
+  { value: 'theme', label: `${nameOf(props.look)}, ${darkNow.value ? 'light' : 'dark'}` },
+  ...looks.filter(({ preset }) => preset !== props.look).map(({ preset }) => ({ value: preset, label: nameOf(preset) })),
+])
+watch(() => props.look, (look) => { if (other.value === look) other.value = '' })
+const beside = computed(() => (other.value === 'theme' ? { look: props.look, theme: darkNow.value ? 'light' as const : 'dark' as const } : other.value === '' ? undefined : { look: other.value, theme: theme.value }))
+
+const cut = ref(50)
+const box = ref<HTMLElement>()
+function drag(event: PointerEvent): void {
+  if (!(event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId) || !box.value) return
+  const { left, width: whole } = box.value.getBoundingClientRect()
+  cut.value = Math.min(97, Math.max(3, ((event.clientX - left) / whole) * 100))
+}
+function press(event: KeyboardEvent): void {
+  const step = { ArrowLeft: -5, ArrowRight: 5, Home: -100, End: 100 }[event.key]
+  if (step === undefined) return
+  event.preventDefault()
+  cut.value = Math.min(97, Math.max(3, cut.value + step))
+}
+const base = import.meta.env.BASE_URL
+</script>
+
+<template>
+  <section class="stage" aria-label="The look in use">
+    <div class="tools">
+      <Tabs v-model="view" :items="views.map(({ value, label }) => ({ value, label }))" label="View" />
+      <div class="set">
+        <Segments v-model="width" label="Width" :options="widths" />
+        <Segments v-model="shade" label="Theme" :options="themes" />
+      </div>
+    </div>
+    <div class="frame" :data-width="width">
+      <div ref="box" class="box">
+        <LiveView class="view" :look="look" :path="path" :theme="theme" :density="density" :tokens="tokens" :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(look)" :title="`An application in the look ${nameOf(look)}`" @told="follow" />
+        <LiveView
+          v-if="beside" :key="other" class="view second" :style="{ clipPath: `inset(0 0 0 ${cut}%)` }" :look="beside.look" :path="path" :theme="beside.theme" :density="density"
+          :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(beside.look)" title="The same view for comparison" @told="follow"
+        />
+        <div
+          v-if="beside" class="cut" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Line between the two" :aria-valuenow="Math.round(cut)" aria-valuemin="0" aria-valuemax="100" :style="{ left: `${cut}%` }"
+          @pointerdown="($event.currentTarget as HTMLElement).setPointerCapture($event.pointerId)" @pointermove="drag" @keydown="press"
+        ><span /></div>
+      </div>
+    </div>
+    <div class="foot">
+      <label>Compare with <Select v-model="other" size="sm" :options="others" /></label>
+      <Button size="sm" variant="ghost" :href="`${base}app/starter${path}${path.includes('?') ? '&' : '?'}look=${look}`">Open it in the whole window</Button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
+.tools, .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-4); }
+.tools > :first-child { min-width: 0; }
+.set { display: flex; gap: var(--ui-space-3); }
+.frame { height: clamp(26rem, calc(100dvh - 20rem), 50rem); }
+.box { position: relative; height: 100%; margin-inline: auto; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 12px); overflow: hidden; }
+.frame[data-width="phone"] .box { max-width: 390px; }
+.view { position: absolute; inset: 0; }
+.cut { position: absolute; inset-block: 0; width: 24px; margin-inline-start: -12px; cursor: ew-resize; touch-action: none; }
+.cut::before { content: ""; position: absolute; inset-block: 0; left: 11px; width: 2px; background: var(--ui-ink); }
+.cut span { position: absolute; inset-block-start: 50%; left: 0; width: 24px; height: 40px; margin-block-start: -20px; border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: var(--ui-ink); }
+.cut:focus-visible { outline: none; }
+.cut:focus-visible span { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.foot label { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+</style>

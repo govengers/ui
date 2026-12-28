@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { pieces } from '../scripts/pieces/plugin'
 import { catalog } from './plugins/catalog'
+import { guidesPlugin } from './plugins/guides'
 import { head } from './plugins/head'
 
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')
@@ -21,7 +22,7 @@ const spaFallback: Plugin = {
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: process.env['DEMO_BASE'] ?? '/',
-  plugins: [pieces(root), vue(), catalog(root), head(root), spaFallback],
+  plugins: [pieces(root), vue(), catalog(root), guidesPlugin(root), head(root), spaFallback],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

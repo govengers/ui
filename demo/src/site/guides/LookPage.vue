@@ -1,0 +1,123 @@
+<script setup lang="ts">
+// /looks/<look>: one look, large and alive, with what it is made of, and beside it the few things a
+// project changes. Opening the page puts the site into the look; choosing another look in the
+// header leads to that one's page.
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import Button from '../../../../ui/Button/Button.vue'
+import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
+import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../ui/Icon/Icon.vue'
+import { instruction, looks as shipped } from '../../looks'
+import { brandLooks, preset } from '../../presets'
+import Letters from './Letters.vue'
+import LookFiles from './LookFiles.vue'
+import MotionBoard from './MotionBoard.vue'
+import OwnLook from './OwnLook.vue'
+import Pairs from './Pairs.vue'
+import Shapes from './Shapes.vue'
+import Stage from './Stage.vue'
+import { useOwn } from './useOwn'
+import { nameOf, words } from './words'
+
+const props = defineProps<{ look: string }>()
+const route = useRoute()
+const router = useRouter()
+const looks = [...brandLooks, ...shipped]
+const index = computed(() => looks.findIndex(({ preset: name }) => name === props.look))
+const look = computed(() => looks[index.value])
+const to = (step: 1 | -1) => looks[(index.value + step + looks.length) % looks.length]!.preset
+
+watch(() => props.look, (name) => { if (look.value) preset.value = name }, { immediate: true })
+watch(preset, (name) => { if (name !== props.look && look.value) void router.replace({ path: `/looks/${name}`, query: route.query }) })
+
+const own = useOwn(() => (look.value ? props.look : 'neutral'))
+const said = computed(() => words[props.look])
+const text = computed(() => {
+  if (!look.value) return ''
+  const own_ = own.css.value ? `\n\nPut these tokens of ours after the preset, in src/ui/presets/own.css:\n\n${own.css.value}` : ''
+  return `${instruction(look.value, brandLooks.includes(look.value))}${own_}`
+})
+const frames = { bar: 'a bar on top and a sidebar', sidebar: 'a sidebar of full height', top: 'the areas in a row on top', tiles: 'large tiles at the side' }
+const patterns = { ruled: 'ruled lines', stripes: 'stripes', contours: 'contour lines', seeds: 'seeds', none: '' }
+</script>
+
+<template>
+  <EmptyState v-if="!look" icon="search" :title="`There is no look “${props.look}”`" description="Eight looks ship with the collection.">
+    <template #action><Button to="/looks">See all of them</Button></template>
+  </EmptyState>
+  <article v-else class="page">
+    <header class="head">
+      <div>
+        <h1 class="ui-display">{{ nameOf(props.look) }}</h1>
+        <p class="lead">{{ look.suits }}</p>
+      </div>
+      <nav aria-label="Looks">
+        <Button variant="ghost" :to="{ path: `/looks/${to(-1)}`, query: route.query }"><template #icon><Icon name="chevron-left" size="sm" /></template>{{ nameOf(to(-1)) }}</Button>
+        <Button variant="ghost" :to="{ path: `/looks/${to(1)}`, query: route.query }">{{ nameOf(to(1)) }}<Icon name="chevron-right" size="sm" /></Button>
+      </nav>
+    </header>
+
+    <div class="body">
+      <div class="main">
+        <Stage :look="props.look" :tokens="own.worn.value" />
+
+        <section v-if="said" class="for">
+          <div>
+            <h2>What makes it {{ nameOf(props.look) }}</h2>
+            <p>{{ said.decision }}</p>
+            <p>The frame is {{ frames[look.shell] }}, the start page is <RouterLink :to="`/pages/${look.dashboard}`">{{ look.dashboard }}</RouterLink>, the main list <RouterLink :to="`/pages/${look.list}`">{{ look.list }}</RouterLink>{{ look.pattern === 'none' ? '' : `, and the sign-in stands beside a panel with ${patterns[look.pattern]}` }}.</p>
+          </div>
+          <div>
+            <h2>When not to take it</h2>
+            <p>{{ said.not.why }} Then <RouterLink :to="`/looks/${said.not.take}`">{{ nameOf(said.not.take) }}</RouterLink> serves better.</p>
+          </div>
+        </section>
+
+        <section><h2>Letters</h2><Letters :tokens="own.tokens.value" /></section>
+        <section><h2>Colours, one on the other</h2><p class="about">The number is the measured contrast. Text needs 4.5, a mark or a line needs 3.</p><Pairs :tokens="own.tokens.value" /></section>
+        <section><h2>Corners and depth</h2><Shapes :tokens="own.tokens.value" /></section>
+        <section><h2>Movement</h2><p class="about">Press them. This is how the pieces move in this look, without a line of code on the page.</p><MotionBoard :key="props.look" :tokens="own.tokens.value" /></section>
+        <section><h2>Files to copy</h2><LookFiles :look="props.look" /></section>
+      </div>
+
+      <aside class="side">
+        <OwnLook :look="props.look" :own="own" />
+        <div class="take">
+          <h2>Take it</h2>
+          <pre tabindex="0" aria-label="Instruction for a coding agent">{{ text }}</pre>
+          <CopyButton size="md" variant="secondary" :value="text" :label="`Copy the ${nameOf(props.look)} instruction`" />
+        </div>
+      </aside>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
+.head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-5); }
+h1 { font-size: var(--ui-text-3xl); line-height: 1.05; }
+.lead { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-lg); }
+nav { display: flex; gap: var(--ui-space-1); }
+
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--ui-space-8); align-items: start; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); }
+h2 { font-size: var(--ui-text-xl); }
+section > h2 { margin-block-end: var(--ui-space-4); }
+.about { max-width: var(--ui-measure); margin-block: calc(-1 * var(--ui-space-2)) var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.for { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--ui-space-8); }
+.for h2 { margin-block-end: var(--ui-space-2); font-size: var(--ui-text-lg); }
+.for p + p { margin-block-start: var(--ui-space-2); }
+.for p { max-width: var(--ui-measure); color: var(--ui-ink-2); }
+
+.side { position: sticky; top: calc(max(var(--ui-sticky-top), var(--ui-topbar-h)) + var(--ui-space-4)); max-height: calc(100dvh - var(--ui-topbar-h) - var(--ui-space-8)); overflow: auto; overscroll-behavior: contain; display: grid; gap: var(--ui-space-6); padding-inline-start: var(--ui-space-6); border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+.take { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
+.take h2 { font-size: var(--ui-text-lg); }
+.take pre { max-height: 9rem; margin: 0; padding: var(--ui-space-3); overflow: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); font-size: var(--ui-text-xs); white-space: pre-wrap; }
+
+@media (max-width: 64rem) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; max-height: none; padding: var(--ui-space-6) 0 0; border-inline-start: 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+  .for { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
+}
+</style>

@@ -31,7 +31,7 @@ const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (va
 
 const chosen = computed(() => looks.find((look) => look.preset === preset.value) ?? shipped[0]!)
 const said = computed(() => words[chosen.value.preset])
-const text = computed(() => instruction(chosen.value, { derived: brandLooks.includes(chosen.value) }))
+const text = computed(() => instruction(chosen.value, brandLooks.includes(chosen.value)))
 const whole = ref(false)
 const base = import.meta.env.BASE_URL
 </script>
