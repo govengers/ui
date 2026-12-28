@@ -19,7 +19,7 @@
 .ui-board__card[data-lifted="pointer"] { display: none; }
 .ui-board__card[data-marked] { border-color: var(--ui-border-strong); }
 .ui-board__card[data-lifted="keyboard"] { border-color: var(--ui-focus); box-shadow: var(--ui-shadow-md); }
-.ui-board__card[data-current] { border-color: var(--ui-accent); background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-board__card[data-current] { border-color: var(--ui-accent); background: var(--ui-selected-page); color: var(--ui-on-selected); }
 
 .ui-board__name {
   display: -webkit-box;

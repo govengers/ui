@@ -45,6 +45,8 @@
   --ui-focus: light-dark(#17171a, #f3f3f5);
   /* On a white card and on the grey page. */
   --ui-selected: light-dark(#dedee3, #39393f);
+  /* On the page itself grey on grey said "locked". White is where one is, as in the navigation and in the tabs. */
+  --ui-selected-page: light-dark(var(--ui-surface), var(--ui-selected));
 
   --ui-primary: light-dark(#17171a, #f3f3f5);
   --ui-primary-hover: light-dark(#3a3a40, #ffffff);

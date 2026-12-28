@@ -99,6 +99,6 @@ strong { font-weight: var(--ui-weight-semibold); }
 time, .end { white-space: nowrap; }
 .row:focus-visible { outline-offset: calc(var(--ui-space-1) * -1); }
 @media (hover: hover) { .row:hover { background: var(--ui-surface-2); } }
-.row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.row[aria-current] { background: var(--ui-selected-page); color: var(--ui-on-selected); }
 .row[aria-current] :is(.title, time, .end) { color: inherit; }
 </style>

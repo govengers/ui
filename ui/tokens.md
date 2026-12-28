@@ -58,7 +58,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-surface-3` | the same, pressed |
 | `--ui-sunk` | lower than the page: a well, a code block |
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Menu, Dialog, Toast) and its line; lighter than the surface in the dark |
-| `--ui-selected`, `--ui-on-selected` | a chosen row, option or item. Never the hover ground |
+| `--ui-selected`, `--ui-on-selected`, `--ui-selected-page` | a chosen row, option or item, never the hover ground; the last where it lies on the page, not on a card |
 | `--ui-current`, `--ui-on-current`, `--ui-on-current-count`, `--ui-current-line` | what is on in a control: a segment, a page, a pressed Button; its words, number, line |
 | `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel. `dark`: also by day; `inherit` where it is pale |
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |

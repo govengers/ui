@@ -61,6 +61,8 @@
      --ui-surface-2 of a hovered one. */
   --ui-selected: light-dark(color-mix(in srgb, var(--ui-accent) 13%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 15%, var(--ui-surface)));
   --ui-on-selected: var(--ui-ink);
+  /* The same where it lies on the page itself: a row of the list beside what is open, a card among cards. */
+  --ui-selected-page: var(--ui-selected);
   /* The one that is on among a few in one control: a segment, the page one is on, a weekday, a Button that is
      pressed; its number, and the line around it. Quiet like a chosen row, unless a look lets it speak. */
   --ui-current: var(--ui-selected);

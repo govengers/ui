@@ -50,6 +50,9 @@ describe('contrast', () => {
       for (const scheme of ['light', 'dark'] as const) {
         const apart = distance(toHex(resolve(tokens, '--ui-selected', scheme)), toHex(resolve(tokens, '--ui-surface-2', scheme)))
         expect([preset, scheme, apart >= 0.03]).toEqual([preset, scheme, true])
+        // The one that is open in a list that lies on the page itself.
+        const onPage = distance(toHex(resolve(tokens, '--ui-selected-page', scheme)), toHex(resolve(tokens, '--ui-bg', scheme)))
+        expect([preset, scheme, onPage >= 0.035]).toEqual([preset, scheme, true])
         // The one bar that counts beside the grey of the others.
         const counts = distance(toHex(resolve(tokens, '--ui-chart', scheme)), toHex(resolve(tokens, '--ui-chart-quiet', scheme)))
         expect([preset, scheme, counts >= 0.1]).toEqual([preset, scheme, true])

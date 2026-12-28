@@ -50,7 +50,7 @@
 .ui-panes > :deep(.ui-pane[data-bare]) { overflow: hidden; }
 .ui-panes > :deep(.ui-pane[data-bare] > .ui-pane__inner) { height: 100%; }
 /* The list lies a step lower than what is open from it. */
-.ui-panes > :deep(.ui-pane[data-pane="list"]) { --_pane-ground: var(--ui-bg); --ui-list-ground: var(--ui-bg); grid-column: 1; }
+.ui-panes > :deep(.ui-pane[data-pane="list"]) { --_pane-ground: var(--ui-bg); --ui-list-ground: var(--ui-bg); --ui-selected: var(--ui-selected-page); grid-column: 1; }
 /* A Table goes to the edges of a pane, its text stands on the margin. Where a look lets tables lie on the ground of the
    page, they lie on the ground of the pane here. */
 .ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-head: var(--ui-table-head-card); --ui-table-inset: var(--_p); --ui-table-out: var(--_p); }

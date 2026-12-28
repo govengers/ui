@@ -46,6 +46,8 @@ export const pairs: Pair[] = [
   ...seen('--ui-surface-2', 1.06, '--ui-surface', '--ui-raised'),
   ...text('--ui-on-selected', '--ui-selected'),
   { fg: '--ui-selected', bg: '--ui-surface', min: 1.1, max: 1.35 },
+  // On the page itself. That it is seen there is a distance of colours, not of brightness: contrast.test.ts.
+  ...text('--ui-on-selected', '--ui-selected-page'), ...text('--ui-muted', '--ui-selected-page'),
   ...seen('--ui-selected', 1.05, '--ui-raised'),
   // The one that is on in a control: quiet or full, its words and its number are read.
   ...text('--ui-on-current', '--ui-current'),
