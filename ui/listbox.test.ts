@@ -27,12 +27,27 @@ test('moveActive skips disabled options in both directions and answers -1 when n
   expect(moveActive(0, 4, 'Home', () => false)).toBeUndefined()
 })
 
+test('moveActive goes on by a page where one is asked for, stops at the ends and passes disabled ones over', () => {
+  expect(moveActive(0, 20, 'PageDown')).toBeUndefined()
+  const all = (): boolean => true
+  expect(moveActive(-1, 20, 'PageDown', all, 6)).toBe(6)
+  expect(moveActive(6, 20, 'PageDown', all, 6)).toBe(12)
+  expect(moveActive(17, 20, 'PageDown', all, 6)).toBe(19)
+  expect(moveActive(8, 20, 'PageUp', all, 6)).toBe(2)
+  expect(moveActive(2, 20, 'PageUp', all, 6)).toBe(0)
+  expect(moveActive(0, 20, 'PageDown', (index) => index !== 6 && index !== 5, 6)).toBe(4)
+  expect(moveActive(8, 20, 'PageUp', (index) => index !== 2, 6)).toBe(3)
+})
+
 test.each([
   ['Müller', 'muller'],
   ['STRASSE', 'strasse'],
   ['Straße', 'strasse'],
   ['Éléonore', 'eleonore'],
   ['Łódź', 'łodz'],
+  // A sigma at the end of a word is written in another way.
+  ['ΙΩΑΝΝΗΣ', 'ιωαννησ'],
+  ['Ιωάννης', 'ιωαννησ'],
   // A voiced sound mark tells one Japanese word from another, so it stays.
   ['が', 'が'.normalize('NFD')],
 ])('fold %s', (text, expected) => {
@@ -51,6 +66,9 @@ describe('matchOptions', () => {
   })
   test('labels that start with the text come first', () => {
     expect(matchOptions([{ label: 'West Berlin' }, { label: 'Berlin' }, { label: 'Bern' }], 'berl').map((option) => option.label)).toEqual(['Berlin', 'West Berlin'])
+  })
+  test('the label that is the text comes before those that go on', () => {
+    expect(matchOptions([{ label: 'Bo Li Consulting' }, { label: 'Haus Bo Li' }, { label: 'Bo Li' }], 'bo li').map((option) => option.label)).toEqual(['Bo Li', 'Bo Li Consulting', 'Haus Bo Li'])
   })
   test('every word occurs in the label or the hint, in any order, accents and case aside', () => {
     expect(found('koln anna')).toEqual(['Anna Mustermann'])
@@ -79,6 +97,8 @@ describe('highlight', () => {
     ['a letter that is two when compared', 'Weißbach', 'eiss', 'W[eiß]bach'],
     ['half of such a letter marks all of it', 'Weiß', 'eis', 'W[eiß]'],
     ['astral characters, overlapping hits', '😀😀 a', '😀', '[😀😀] a'],
+    ['an accent that stands as a letter of its own stays with its letter', 'Cafe\u0301 Rot', 'cafe', '[Cafe\u0301] Rot'],
+    ['Greek, as it was matched', 'ΙΩΑΝΝΗΣ Ο.', 'ιωαννης', '[ΙΩΑΝΝΗΣ] Ο.'],
   ])('%s', (_, label, query, expected) => {
     expect(marks(label, query)).toBe(expected)
   })
@@ -93,6 +113,8 @@ test('grouped: a group stands where it first appears, places count through', () 
     [undefined, ['0b']], ['Recent', ['1a', '2d']], ['All', ['3c']],
   ])
   expect(grouped([])).toEqual([])
+  // Options without any group are no type error either.
+  expect(grouped([{ value: 'bo', label: 'Bo Li' }])[0]!.rows[0]!.option.label).toBe('Bo Li')
 })
 
 describe('typeAhead', () => {
@@ -108,6 +130,9 @@ describe('typeAhead', () => {
     expect(typeAhead(labels, 'in r', 2)).toBe(3)
     expect(typeAhead(labels, 'x', 2)).toBe(-1)
     expect(typeAhead(labels, ' ', 2)).toBe(-1)
+  })
+  test('a letter that is two when compared is one press', () => {
+    expect(typeAhead(['Saal', 'SSB'], 'ß', -1)).toBe(1)
   })
   test('a disabled option is passed over', () => {
     expect(typeAhead(labels, 'i', -1, (index) => index !== 2)).toBe(3)

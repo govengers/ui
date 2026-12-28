@@ -5,16 +5,21 @@ import type { IconName } from './Icon/icons'
 
 /**
  * The active option after a key. Arrows wrap, Home and End jump, options that are not `enabled`
- * are skipped. An arrow answers -1 when no option is enabled; undefined is a key that is not the list's.
+ * are skipped. With `page`, Page up and Page down go on by so many and stop at the ends. An arrow
+ * answers -1 when no option is enabled; undefined is a key that is not the list's.
  */
-export function moveActive(active: number, count: number, key: string, enabled: (index: number) => boolean = () => true): number | undefined {
+export function moveActive(active: number, count: number, key: string, enabled: (index: number) => boolean = () => true, page = 0): number | undefined {
   let start: number
   let step = 1
+  if (key.startsWith('Page') && page === 0) return undefined
   switch (key) {
     case 'ArrowDown': start = active < 0 ? 0 : active + 1; break
     case 'ArrowUp': start = active < 0 ? count - 1 : active - 1; step = -1; break
     case 'Home': start = 0; break
     case 'End': start = count - 1; step = -1; break
+    // Where the page ends, else the nearest one on the way back.
+    case 'PageDown': start = Math.min(count - 1, Math.max(0, active) + page); step = -1; break
+    case 'PageUp': start = Math.max(0, active - page); break
     default: return undefined
   }
   for (let tried = 0; tried < count; tried++) {
@@ -24,26 +29,28 @@ export function moveActive(active: number, count: number, key: string, enabled: 
   return key === 'ArrowDown' || key === 'ArrowUp' ? -1 : undefined
 }
 
-/** Text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), ß as ss. For matching, never for display. */
+/** Text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), ß as ss, one sigma. For matching, never for display. */
 export function fold(text: string): string {
   // Only the combining marks of those scripts: in others a mark tells one word from another.
-  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss')
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/ς/g, 'σ')
 }
 
-/** The options whose label and hint hold every typed word, folded; labels that start with the text come first, else the order stays. */
+/** The options whose label and hint hold every typed word, folded; the label that is the text comes first, then those that start with it, else the order stays. */
 export function matchOptions<Option extends { label: string; hint?: string | undefined }>(options: readonly Option[], text: string): Option[] {
   const words = fold(text).split(/\s+/).filter(Boolean)
   const typed = words.join(' ')
+  const named: Option[] = []
   const first: Option[] = []
   const rest: Option[] = []
   for (const option of options) {
     const label = fold(option.label)
     const haystack = `${label} ${fold(option.hint ?? '')}`
     if (!words.every((word) => haystack.includes(word))) continue
-    if (label.startsWith(typed)) first.push(option)
+    if (typed !== '' && label.trim() === typed) named.push(option)
+    else if (label.startsWith(typed)) first.push(option)
     else rest.push(option)
   }
-  return [...first, ...rest]
+  return [...named, ...first, ...rest]
 }
 
 /** One thing to choose, for Select, Combobox, TokenField and ValuePicker alike. */
@@ -65,10 +72,10 @@ export interface ListOption {
 }
 
 /** The options by group, those without one first, each with its place in the whole list; read out flat, they are in the order they are drawn. */
-export function grouped<Option extends { group?: string | undefined }>(options: readonly Option[]): { name: string | undefined; rows: { option: Option; index: number }[] }[] {
+export function grouped<Option extends object>(options: readonly Option[]): { name: string | undefined; rows: { option: Option; index: number }[] }[] {
   const groups = new Map<string | undefined, Option[]>([[undefined, []]])
   for (const option of options) {
-    const group = option.group || undefined
+    const group = (option as { group?: string | undefined }).group || undefined
     if (!groups.has(group)) groups.set(group, [])
     groups.get(group)!.push(option)
   }
@@ -81,12 +88,12 @@ export function grouped<Option extends { group?: string | undefined }>(options: 
  * starts with them after `active`, around the end. The same letter again goes on to the next one.
  */
 export function typeAhead(labels: readonly string[], typed: string, active: number, enabled: (index: number) => boolean = () => true): number {
-  const letters = fold(typed)
-  if (!letters.trim()) return -1
-  const repeated = [...letters].every((letter) => letter === letters[0])
-  const looked = repeated ? letters[0]! : letters
+  const pressed = [...typed.toLowerCase()]
+  if (!typed.trim()) return -1
+  const repeated = pressed.every((letter) => letter === pressed[0])
+  const looked = fold(repeated ? pressed[0]! : typed)
   // More letters of a word may still mean the option they already found.
-  const start = looked.length === 1 ? active + 1 : Math.max(0, active)
+  const start = repeated ? active + 1 : Math.max(0, active)
   for (let step = 0; step < labels.length; step++) {
     const index = (start + step) % labels.length
     if (enabled(index) && fold(labels[index]!).startsWith(looked)) return index
@@ -114,6 +121,8 @@ export function highlight(label: string, query: string): { text: string; match: 
     // A search from every position, so overlapping hits count ("aa" marks all of "aaa").
     for (let at = folded.indexOf(word); at !== -1; at = folded.indexOf(word, at + 1)) marked.fill(true, from[at]!, from[at + word.length - 1]! + 1)
   }
+  // An accent that stands as a letter of its own belongs to the one before it.
+  letters.forEach((letter, index) => { if (index > 0 && fold(letter) === '') marked[index] = marked[index - 1]! })
   const runs: { text: string; match: boolean }[] = []
   for (let start = 0, end = 0; start < letters.length; start = end) {
     while (end < letters.length && marked[end] === marked[start]) end++
