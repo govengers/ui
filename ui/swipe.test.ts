@@ -102,6 +102,17 @@ test('a second finger makes it a pinch: it comes back, and neither lifted pushes
   expect([gone, state()]).toEqual([[], ['', '', undefined]])
 })
 
+test('what was taken off the page while the finger held it is pushed away by nobody', () => {
+  start(['left'])
+  send('pointermove', -60, 100)
+  element.remove()
+  at += 20
+  const up = new PointerEvent('pointerup', { pointerId: 1, clientX: -60, clientY: 100 })
+  Object.defineProperty(up, 'timeStamp', { value: at })
+  window.dispatchEvent(up)
+  expect([gone, state()]).toEqual([[], ['', '', undefined]])
+})
+
 test('the browser takes the finger for scrolling: it comes back', () => {
   start(['down'])
   send('pointermove', 100, 300)

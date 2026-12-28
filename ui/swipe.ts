@@ -67,7 +67,8 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     // A quick flick can be a single step: then from where it began.
     const first = recent.length > 1 ? recent[0]! : { at: event.timeStamp, by: 0 }
     const speed = recent.length > 0 ? (by - first.by) / Math.max(1, now.timeStamp - first.at) : 0
-    const leaves = way !== undefined && by > 0 && (isFar() || (!pulled && speed > enough.speed))
+    // What was taken off the page meanwhile has nothing left to push away.
+    const leaves = way !== undefined && element.isConnected && by > 0 && (isFar() || (!pulled && speed > enough.speed))
     // A mouse sends a click after it, on whatever it was let go over.
     if (way) {
       const swallow = (click: Event): void => { click.preventDefault(); click.stopPropagation() }
