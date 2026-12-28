@@ -240,8 +240,8 @@
 
 /* top: brand, areas and person in one bar, on the edges of the page's column at every width. */
 .ui-app-shell[data-layout="top"] .ui-app-shell__line { gap: var(--ui-space-6); padding-inline: max(var(--ui-page-p), var(--_start), calc((100% - var(--ui-page-max)) / 2)); }
-/* A page as wide as the screen takes the bar along. */
-.ui-app-shell[data-layout="top"]:has(.ui-page:is([data-width="full"], [data-width="fill"])) .ui-app-shell__line { padding-inline: max(var(--ui-page-p), var(--_start)); }
+/* A page as wide as the screen takes the bar along; with `wide` it stands there on every page. */
+.ui-app-shell[data-layout="top"]:is([data-wide], :has(.ui-page:is([data-width="full"], [data-width="fill"]))) .ui-app-shell__line { padding-inline: max(var(--ui-page-p), var(--_start)); }
 /* No areas stand in it on a phone: the name takes the room. */
 .ui-app-shell[data-size="phone"] .ui-app-shell__line { gap: var(--ui-space-2); }
 .ui-app-shell__line > .ui-app-shell__nav { flex: 1; min-width: 0; display: flex; }

@@ -57,6 +57,13 @@ async function shell(nav: NavEntry[], { at = desktop, path = '/area-1', slots = 
   await settle()
   return view.root
 }
+test('with `wide` the bar reaches the edges whatever the page is: the areas stay where they are', async () => {
+  const root = await shell(areas(3), { layout: 'top', wide: true })
+  expect(root.querySelector('.ui-app-shell')!.hasAttribute('data-wide')).toBe(true)
+  const css = await Bun.file(`${import.meta.dir}/AppShell.css`).text()
+  const [, max] = /\[data-layout="top"\]:is\(\[data-wide\][^{]*\{ padding-inline: ([^;]*);/.exec(css)!
+  expect(max).not.toContain('--ui-page-max')
+})
 test('a page has a margin for its head only under a bar with the areas, on a wide screen, with nothing beside it', async () => {
   const root = await shell(areas(3), { layout: 'top' })
   const granted = () => root.querySelector('.ui-app-shell')!.hasAttribute('data-margin')

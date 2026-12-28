@@ -55,6 +55,7 @@ Do not load:
 | `account` | `Account` | - | `{ name, detail?, src?, menu }`: who is signed in. `menu` holds what belongs to the person: profile, theme, language, sign out |
 | `bare` | `boolean` | `false` | no navigation, at no width |
 | `layout` | `'bar' \| 'sidebar' \| 'top' \| 'tiles'` | `'bar'` | see below; once per application |
+| `wide` | `boolean` | `false` | in `top`: the bar reaches both edges on every page. Set it where some pages are `full` or `fill` and others are not: without it the areas stand elsewhere from page to page |
 | `tabs` | `boolean` | `true` | `false` takes the phone's tabs away while a conversation or a form is open over them; that page needs a way back (`back` of PageHeader) |
 | `dockCollapsed` | `boolean` | `false` | on tablets and phones the dock is a strip, so that a guide reaches the page |
 | `remember` | `string` | `'ui.nav'` for the column | the key under which this browser keeps which groups are folded, and with `.column` whether the column is. Give one where two applications share an address |

@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
    * bar. top: brand and areas in one bar. tiles: a column of large icons over their names.
    */
   layout?: 'bar' | 'sidebar' | 'top' | 'tiles' | undefined
+  /** `top`: the bar reaches both edges on every page. For an application in which some pages do and some do not, or its areas would jump. */
+  wide?: boolean | undefined
   /** `false` takes the phone's tabs away: a conversation or a form that was opened over them. */
   tabs?: boolean | undefined
   /** On tablets and phones the dock shrinks to a strip so a guide or drive plan can reach the page. */
@@ -93,6 +95,7 @@ function skip(): void {
     :data-size="size"
     :data-bare="bare || undefined"
     :data-whole="page || undefined"
+    :data-wide="wide || undefined"
     :data-margin="(margin && inBar && !bare && !$slots.navList && !$slots.dock) || undefined"
     :data-dock-over="room !== 'wide' || undefined"
     :data-dock-collapsed="dockCollapsed || undefined"
