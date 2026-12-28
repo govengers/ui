@@ -86,8 +86,8 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
   }
 }
 
-/** It stands in a dialog that is closed. The keys that open a dialog are the dialog's own. */
-const shut = (entry: Entry): boolean => entry.root()?.parentElement?.closest('dialog:not([open])') != null
+/** It stands in a dialog that is closed or on its way out. The keys that open a dialog are the dialog's own. */
+const shut = (entry: Entry): boolean => entry.root()?.parentElement?.closest('dialog:not([open]), dialog[data-closing]') != null
 
 /** Everything that can be pressed on this page, in the order it was registered: the overview. */
 export const shortcuts: ComputedRef<readonly ShortcutGroup[]> = computed(() => {
@@ -104,17 +104,22 @@ export const shortcuts: ComputedRef<readonly ShortcutGroup[]> = computed(() => {
 const stored = 'ui.single-keys'
 const single = ref<boolean>()
 /**
- * Whether letters, digits and signs act on their own (WCAG 2.1.4): speech input and a heavy hand set
- * them off by mistake. Kept in this browser. Keys with Ctrl or Cmd, arrows, Enter and F keys stay.
+ * Whether letters, digits and signs act on their own, also with Shift (WCAG 2.1.4): speech input and a
+ * heavy hand set them off by mistake. Kept in this browser. Keys with Ctrl, Cmd or Alt, arrows, Enter and F keys stay.
  */
 export const singleKeys = computed<boolean>({
-  get: () => (single.value ??= localStorage.getItem(stored) !== 'off'),
+  get: () => (single.value ??= remembered()),
   set: (on) => {
     single.value = on
-    if (on) localStorage.removeItem(stored)
-    else localStorage.setItem(stored, 'off')
+    try {
+      if (on) localStorage.removeItem(stored)
+      else localStorage.setItem(stored, 'off')
+    } catch { /* A browser that keeps nothing: until the page is loaded again. */ }
   },
 })
+function remembered(): boolean {
+  try { return localStorage.getItem(stored) !== 'off' } catch { return true }
+}
 
 // ---- What a key press means ----
 
@@ -132,7 +137,7 @@ const isSign = (key: string): boolean => key.length === 1 && !/[a-z0-9]/.test(ke
 
 /** False for keys that write a character by themselves while the person has turned those off. */
 export function worksNow(keys: Keys): boolean {
-  return singleKeys.value || !pressesOf(keys).some(({ modifiers, key }) => key.length === 1 && !modifiers.includes('mod') && !modifiers.includes('ctrl'))
+  return singleKeys.value || !pressesOf(keys).some(({ modifiers, key }) => key.length === 1 && !modifiers.some((modifier) => modifier !== 'shift'))
 }
 
 export const isApple = (): boolean => /mac|iphone|ipad|ipod/i.test((navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform)
@@ -185,6 +190,7 @@ interface Found { shortcut: Shortcut; scope: Element | null; presses: Pressed[] 
 function* inReach(target: Element): Generator<Found> {
   const field = isField(target)
   for (const entry of entries) {
+    if (shut(entry)) continue
     const scope = toValue(entry.scope) ?? null
     if (entry.scope !== undefined && !scope?.contains(target)) continue
     if (topModal.value && !entry.overModals && !topModal.value.contains(scope ?? entry.root())) continue
@@ -212,8 +218,10 @@ function find(target: Element, event: KeyboardEvent): Found | 'begun' | undefine
   const best = (found: Found[]): Found | undefined => found.reduce<Found | undefined>((one, other) => (!one || !one.scope || (other.scope !== null && one.scope.contains(other.scope)) ? other : one), undefined)
   for (const name of namesOf(event)) {
     if (takes(target, name, event)) {
-      // Unless the list asked for it itself: J and K in a list of choices.
-      const own = best(all.filter(({ scope, presses }) => scope !== null && presses.length === 1 && matches(presses[0]!, name, event) && name.length === 1))
+      // Unless the list asked for it itself: J and K in a list of choices. A menu keeps its letters, also
+      // one that stands in a row of such a list.
+      const menu = target.closest('[role="menu"], [role="menubar"]')
+      const own = best(all.filter(({ scope, presses }) => scope !== null && (!menu || menu.contains(scope)) && presses.length === 1 && matches(presses[0]!, name, event) && name.length === 1))
       if (own) return own
       continue
     }
@@ -267,10 +275,10 @@ export function keyName(key: string, t: (key: string) => string): string {
   return key in names ? t(names[key]!) : key.toUpperCase()
 }
 
-/** For `aria-keyshortcuts` on the control that does the same. Two keys after each other cannot be said there. */
+/** For `aria-keyshortcuts` on the control that does the same. Nothing while the person has turned such keys off, and nothing for two keys after each other: they cannot be said there. */
 export function ariaKeys(keys: Keys): string | undefined {
   const [press, second] = pressesOf(keys)
-  if (!press || second) return undefined
+  if (!press || second || !worksNow(keys)) return undefined
   const aria: Readonly<Record<string, string>> = {
     mod: isApple() ? 'Meta' : 'Control', ctrl: 'Control', alt: 'Alt', shift: 'Shift',
     arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', pageup: 'PageUp', pagedown: 'PageDown', '+': 'Plus',

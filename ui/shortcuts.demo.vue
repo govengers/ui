@@ -6,8 +6,11 @@ import Button from './Button/Button.vue'
 import Input from './Input/Input.vue'
 import Kbd from './Kbd/Kbd.vue'
 import ShortcutSheet from './ShortcutSheet/ShortcutSheet.vue'
+import Toast from './Toast/Toast.vue'
 import { formatCurrency } from './format'
+import { swallowRest } from './modal'
 import { ariaKeys, useShortcuts } from './shortcuts'
+import { provideUndo } from './undo'
 
 const { locale } = useI18n()
 type State = 'open' | 'approved' | 'sent back'
@@ -24,19 +27,28 @@ const current = ref(bills.value[0]!.id)
 const bill = computed(() => found.value.find((one) => one.id === current.value) ?? found.value[0])
 const list = useTemplateRef<HTMLElement>('list')
 
-async function go(by: number) {
-  const at = bill.value ? found.value.indexOf(bill.value) : -1
-  current.value = found.value[Math.min(found.value.length - 1, Math.max(0, at + by))]?.id ?? ''
+/** Another one is open. The focus goes along where it stood in the list, so that the two never differ. */
+async function show(id: string | undefined, always = false) {
+  if (id === undefined) return
+  const inList = always || list.value?.contains(document.activeElement)
+  current.value = id
   await nextTick()
-  list.value?.querySelector<HTMLElement>('[aria-current="true"]')?.focus()
+  if (inList) list.value?.querySelector<HTMLElement>('[aria-current="true"]')?.focus()
 }
+function go(by: number) {
+  const at = bill.value ? found.value.indexOf(bill.value) : -1
+  void show(found.value[Math.min(found.value.length - 1, Math.max(0, at + by))]?.id, true)
+}
+const { change } = provideUndo()
 /** Decides and goes on to the next one that waits. */
 function decide(state: State) {
-  if (!bill.value) return
-  bill.value.state = state
-  const at = found.value.indexOf(bill.value)
-  const next = [...found.value.slice(at + 1), ...found.value.slice(0, at)].find((one) => one.state === 'open')
-  if (next) current.value = next.id
+  const one = bill.value
+  if (one?.state !== 'open') return
+  void change({ text: `${one.from}, ${one.id} ${state}`, undone: `${one.from}, ${one.id} waits again`, do: () => { one.state = state }, undo: () => { one.state = 'open' } })
+  const at = found.value.indexOf(one)
+  void show([...found.value.slice(at + 1), ...found.value.slice(0, at)].find((other) => other.state === 'open')?.id)
+  // The second half of a double click would decide about the next one, which nobody has read.
+  swallowRest()
 }
 const waits = computed(() => bill.value?.state === 'open')
 
@@ -48,7 +60,7 @@ useShortcuts('Invoices to approve', () => [
   { keys: '/', label: 'Search', run: () => document.querySelector<HTMLInputElement>('[name="bills"]')?.focus() },
 ])
 useShortcuts('Go to', [
-  { keys: 'g t', label: 'The first invoice', run: () => { current.value = bills.value[0]!.id } },
+  { keys: 'g t', label: 'The first invoice', run: () => void show(found.value[0]?.id) },
 ])
 const sheet = ref(false)
 </script>
@@ -61,10 +73,9 @@ const sheet = ref(false)
         <Input v-model="search" type="search" name="bills" placeholder="Number, supplier" aria-label="Search invoices" />
         <ul ref="list" class="list">
           <li v-for="one in found" :key="one.id">
-            <button type="button" class="row" :aria-current="one.id === bill?.id" @click="current = one.id">
+            <button type="button" class="row" :aria-current="one.id === bill?.id" @click="show(one.id)">
               <span class="who">{{ one.from }}<span class="muted">{{ one.id }}</span></span>
-              <Badge v-if="one.state !== 'open'" size="sm" :variant="one.state === 'approved' ? 'success' : 'warning'">{{ one.state }}</Badge>
-              <span v-else class="muted">{{ formatCurrency(one.amount, locale, 'EUR') }}</span>
+              <span class="sum">{{ formatCurrency(one.amount, locale, 'EUR') }}<Badge v-if="one.state !== 'open'" size="sm" :variant="one.state === 'approved' ? 'success' : 'warning'">{{ one.state }}</Badge></span>
             </button>
           </li>
         </ul>
@@ -82,6 +93,7 @@ const sheet = ref(false)
     </div>
     <p class="foot"><Button variant="ghost" size="sm" aria-haspopup="dialog" @click="sheet = true">All shortcuts <Kbd keys="?" hint /></Button></p>
     <ShortcutSheet v-model="sheet" />
+    <Toast />
   </section>
 </template>
 
@@ -94,6 +106,8 @@ const sheet = ref(false)
 .row[aria-current="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .row[aria-current="true"] .muted { color: inherit; }
 .who { display: grid; }
+.sum { display: grid; justify-items: end; gap: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.row[aria-current="true"] .sum { color: inherit; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .bill { padding: var(--ui-space-6); }
 .amount { margin-block: var(--ui-space-4) var(--ui-space-6); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-semibold); }

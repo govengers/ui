@@ -14,8 +14,8 @@ laws: [jakobs-law, paradox-of-the-active-user]
 
 `useShortcuts(group, list)` gives a component its keys for as long as it is on the page. One listener
 decides what a press means here and now, on every keyboard layout. The same list fills
-[ShortcutSheet](ShortcutSheet/ShortcutSheet.md), so what is shown is what works. A single file,
-`ui/shortcuts.ts`.
+[ShortcutSheet](ShortcutSheet/ShortcutSheet.md), so what is shown is what works. A file,
+`ui/shortcuts.ts`, that asks [modal](modal.md) which dialog is on top.
 
 ## When to use it
 
@@ -75,16 +75,18 @@ useShortcuts(() => t('approvals.title'), () => [
   Cmd on a Mac and Ctrl elsewhere.
 - Two letters after each other, within a second: `'g i'`.
 - A sign is named by what comes out: `'?'`, never `'shift+/'`. Wrong notation, keys the browser keeps for
-  itself (`'mod+w'`) and a letter with `inFields` do not compile.
+  itself (`mod` or `ctrl` with N, Q, T or W, also with Shift: tabs and windows) and a letter with `inFields` do not compile. Others
+  that browsers use, `'mod+l'` or `'mod+p'`, are yours to leave alone.
 
 ## When a key does nothing
 
 - In a field, unless `inFields`; while an input method composes; when a piece on the page used it already.
 - Under an open modal, except for what is registered by a component inside it, with a `scope`
-  inside it, or with `overModals`.
+  inside it, or with `overModals`. In a dialog that is closed or on its way out nothing answers, and nothing of it is listed.
 - Enter and Space on a focused button or link, arrows on radios and sliders, letters in a menu or a list of
   choices (a `scope` on that list wins).
-- Letters, digits and signs on their own while the person has turned them off.
+- Letters, digits and signs on their own, also with Shift and in pairs, while the person has turned them off. Those with Ctrl,
+  Cmd or Alt, arrows, Enter and F keys stay.
 
 Where two answer to one key, the inner `scope` wins, then the one that came later.
 
@@ -93,7 +95,7 @@ Where two answer to one key, the inner `scope` wins, then the one that came late
 | Name | What |
 |------|------|
 | `singleKeys` | a writable ref: letters and signs on their own, on or off, kept in this browser |
-| `ariaKeys(keys)` | for `aria-keyshortcuts` on the control that does the same |
+| `ariaKeys(keys)` | for `aria-keyshortcuts` on the control that does the same; undefined while such keys are turned off |
 | `shortcuts` | all groups as they are now |
 | `worksNow(keys)`, `keyName(key, t)`, `pressesOf(keys)` | for pieces that draw keys, as [Kbd](Kbd/Kbd.md) does |
 
@@ -104,4 +106,4 @@ Where two answer to one key, the inner `scope` wins, then the one that came late
 - Do not give a letter a meaning of its own and in a pair: with `'g'` there is no `'g i'`.
 - Greek, Russian and other layouts work by the place of the key. A sign that a layout does not have is not
   replaced: give such a shortcut a second notation, `['mod+]', 'mod+arrowright']`.
-- Nothing opened by a key is animated: it is pressed a hundred times a day.
+- What a key does a hundred times a day (next, approve, a palette) has no motion. A dialog that it opens now and then may have its own.

@@ -139,6 +139,18 @@ describe('what the focused element does itself', () => {
     press('j', {}, view.root.querySelector('ul')!)
     expect(ran).toEqual(['j'])
   })
+  test('a menu in a row of that list keeps its letters', () => {
+    ran = []
+    view = mount(defineComponent(() => {
+      const list = ref<HTMLElement | null>(null)
+      useShortcuts('List', does('j'), { scope: list })
+      return () => h('div', { ref: list }, [h('button', 'Row'), h('div', { role: 'menu' }, h('div', { role: 'menuitem', tabindex: -1 }))])
+    }))
+    press('j', {}, view.root.querySelector('[role="menuitem"]')!)
+    expect(ran).toEqual([])
+    press('j', {}, view.root.querySelector('button')!)
+    expect(ran).toEqual(['j'])
+  })
   test('Escape closes an open panel first', () => {
     const root = page(does('escape'), () => h('div', { popover: 'auto' }))
     const panel = root.querySelector('div')!
@@ -214,6 +226,22 @@ test('under an open dialog the page is silent; what stands in the dialog is not'
   expect(ran.length).toBe(3)
 })
 
+test('what stands in a dialog that is closed answers to nothing, though it came later', async () => {
+  const open = ref(false)
+  const Form = defineComponent(() => { useShortcuts('Form', [{ keys: 'mod+enter', label: 'Send', inFields: true, run: () => void ran.push('form') }]); return () => h('input') })
+  const root = page([{ keys: 'mod+enter', label: 'Send', inFields: true, run: () => void ran.push('page') }], () => [h('input', { class: 'reply' }), h(Dialog, { modelValue: open.value, title: 'New supplier' }, { default: () => h(Form) })])
+  await settle(2)
+  const send = (selector: string): boolean => press('Enter', { ctrlKey: true }, root.querySelector(selector)!)
+  send('.reply')
+  open.value = true
+  await settle(2)
+  send('dialog input')
+  open.value = false
+  await settle(2)
+  send('.reply')
+  expect(ran).toEqual(['page', 'form', 'page'])
+})
+
 describe('other keyboards', () => {
   test('a letter is where the keyboard has it: Z on a German one', () => {
     page(does('mod+z', 'mod+y'))
@@ -263,14 +291,16 @@ describe('other keyboards', () => {
 
 describe('letters and signs on their own', () => {
   test('can be turned off; the rest keeps working, and it is remembered', () => {
-    page(does('j', '?', '7', 'shift+j', 'g i', 'mod+k', 'arrowdown', 'f2'))
+    page(does('j', '?', '7', 'shift+j', 'g i', 'mod+k', 'alt+n', 'arrowdown', 'f2'))
     singleKeys.value = false
     expect(localStorage.getItem('ui.single-keys')).toBe('off')
     press('j'); press('?'); press('7'); press('J', { shiftKey: true }); press('g'); press('i')
     expect(ran).toEqual([])
-    press('k', { ctrlKey: true }); press('ArrowDown'); press('F2')
-    expect(ran).toEqual(['mod+k', 'arrowdown', 'f2'])
+    press('k', { ctrlKey: true }); press('n', { altKey: true }); press('ArrowDown'); press('F2')
+    expect(ran).toEqual(['mod+k', 'alt+n', 'arrowdown', 'f2'])
     expect([worksNow('g i'), worksNow('mod+k')]).toEqual([false, true])
+    // A control does not promise a key that is off.
+    expect([ariaKeys('j'), ariaKeys('mod+k')]).toEqual([undefined, 'Control+K'])
     singleKeys.value = true
     expect(localStorage.getItem('ui.single-keys')).toBeNull()
     press('j')
@@ -295,6 +325,19 @@ test('the overview: groups in their order, one name one group, following what ch
   expect(seen.value).toEqual(['List: j x k'])
   german.value = true
   expect(seen.value).toEqual(['Liste: j x', 'List: k'])
+})
+
+test('a browser that keeps nothing does not take the keys away', () => {
+  const { getItem, setItem } = Storage.prototype
+  Storage.prototype.setItem = Storage.prototype.getItem = () => { throw new DOMException('denied', 'SecurityError') }
+  try {
+    page(does('j', 'mod+k'))
+    singleKeys.value = false
+    press('j'); press('k', { ctrlKey: true })
+    expect(ran).toEqual(['mod+k'])
+  } finally {
+    Object.assign(Storage.prototype, { getItem, setItem })
+  }
 })
 
 test('the overview leaves out what stands in a closed dialog, and keeps the keys that open one', async () => {
