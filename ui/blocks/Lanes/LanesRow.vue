@@ -38,14 +38,15 @@ const props = defineProps<{
   /** The bar a new link would lead to. */
   tied?: string | undefined
   loading: boolean
-  /** Far out of sight: only its name and its height. */
-  far?: boolean | undefined
 }>()
 
 const lanes = inject(lanesKey)!
 const { axis, calendar, measure, words, moving, ties } = lanes
 const { t } = words
+const row = ref<HTMLElement | null>(null)
 const lane = ref<HTMLElement | null>(null)
+/** Out of sight in a long plan: only its name and its height. */
+const far = lanes.useRow(row, () => props.stop !== undefined || props.draft !== undefined)
 const actions = ref<InstanceType<typeof Menu>[]>([])
 
 const pushed = computed(() => new Map(props.draft?.pushed.map((shift) => [shift.id, shift])))
@@ -67,7 +68,7 @@ const comes = (id: string): boolean => elsewhere.value && id === props.draft!.id
 const left = (id: string): boolean => elsewhere.value && id === props.draft!.id && stays(id)
 /** Where what moves came from. */
 const origins = computed(() => (props.draft === undefined ? [] : props.line.items.filter((item) => (item.id === props.draft!.id && !elsewhere.value) || pushed.value.has(item.id)).map((item) => ({ id: item.id, mark: item.mark, track: props.line.trackOf.get(item.id) ?? 0, ...stand(item, axis.value) }))))
-const drawn = computed(() => drawnOf({ items: props.far ? [] : props.items, trackOf: props.line.trackOf, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
+const drawn = computed(() => drawnOf({ items: far.value ? [] : props.items, trackOf: props.line.trackOf, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
 const slack = computed(() => {
   if (!props.spare) return undefined
   const at = axis.value.at(props.spare.from)
@@ -101,7 +102,7 @@ function sentence({ shown }: Drawn): string {
 // ---- What it adds up to ----
 
 const capacity = computed(() => props.line.row.capacity)
-const loads = computed(() => (capacity.value === undefined || props.far ? [] : loadsIn(props.summed ?? props.items, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value).map((cell) => ({ ...cell, ...sumOf(cell.load) }))))
+const loads = computed(() => (capacity.value === undefined || far.value ? [] : loadsIn(props.summed ?? props.items, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value).map((cell) => ({ ...cell, ...sumOf(cell.load) }))))
 /** As much as there is room for: a mark and "26.8 of 24 h", the mark and "26.8", the figure, or only the line under it. */
 function sumOf(load: number): { mark: boolean; text: string } {
   const over = load > capacity.value!
@@ -170,7 +171,7 @@ defineExpose({ onMenu })
 
 <template>
   <div
-    class="ui-lanes__row" role="row" :data-lane-row="line.row.id" :aria-rowindex="index + 2" :aria-level="tree ? line.level : undefined" :aria-expanded="line.open"
+    ref="row" class="ui-lanes__row" role="row" :data-lane-row="line.row.id" :aria-rowindex="index + 2" :aria-level="tree ? line.level : undefined" :aria-expanded="line.open"
     :data-selected="selected === line.row.id || undefined" :style="{ '--tracks': line.tracks, '--sums': capacity === undefined ? 0 : 1 }"
   >
     <div class="ui-lanes__name" role="rowheader" :style="{ '--level': line.level - 1 }">

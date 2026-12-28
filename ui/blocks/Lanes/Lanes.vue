@@ -351,8 +351,9 @@ function openItem(item: LaneItem, row: LaneRow): void {
   // On a touch screen nothing else shows the card.
   if (elementOf({ row: row.id, item: item.id })) show(item.id)
 }
+const useRow = useFar(box, () => lines.value.length, () => props.height !== undefined)
 provide(lanesKey, {
-  axis, calendar, measure, words, moving, ties, waiting, conflicts, loadText, spareText, menuOf, glide, goTo, fold, near,
+  useRow, axis, calendar, measure, words, moving, ties, waiting, conflicts, loadText, spareText, menuOf, glide, goTo, fold, near,
   nameOf, itemOf: (id) => items.value.get(id),
   columns: () => props.columns ?? [],
   opens: () => opens,
@@ -401,11 +402,6 @@ const empty = computed(() => !props.loading && !props.error && props.rows.length
 const placeholders: LaneRow[] = Array.from({ length: 6 }, (_, index) => ({ id: `ui-lanes-${index}`, label: '', bars: [] }))
 const drawn = computed(() => (props.loading && lines.value.length === 0 ? linesOf(placeholders, [], () => []) : lines.value))
 
-const rowIds = computed(() => drawn.value.map((line) => line.row.id))
-const away = useFar(box, () => rowIds.value, () => props.height !== undefined)
-/** The row of the tab stop is always there, for the focus that goes to it, and so is one with something in the hand. */
-const isFar = (row: string): boolean => away.value.has(row) && stop.value?.row !== row && !drafted.value.has(row)
-
 defineExpose({
   /** Scrolls to now. */
   toNow: sight.toNow,
@@ -435,10 +431,10 @@ defineExpose({
         </div>
         <!-- v-memo: a component with a slot is drawn anew at each step of a drag, a hundred times for one row that changed. -->
         <LanesRow
-          v-for="(line, index) in drawn" :key="line.row.id" v-memo="[line, drafted.get(line.row.id), drafted.has(line.row.id) && draft, summed(line.row), spans.get(line.row.id), index, tree, waits, stop?.row === line.row.id && stop.item, stop?.row === line.row.id, selected, marks, menuAt(line), spare?.row === line.row.id && spare, ties.now.value?.id !== undefined && lineOf.get(ties.now.value.id) === line.row.id && ties.now.value.id, isFar(line.row.id), $slots.label]"
+          v-for="(line, index) in drawn" :key="line.row.id" v-memo="[line, drafted.get(line.row.id), drafted.has(line.row.id) && draft, summed(line.row), spans.get(line.row.id), index, tree, waits, stop?.row === line.row.id && stop.item, stop?.row === line.row.id, selected, marks, menuAt(line), spare?.row === line.row.id && spare, ties.now.value?.id !== undefined && lineOf.get(ties.now.value.id) === line.row.id && ties.now.value.id, $slots.label]"
           :line="line" :items="drafted.get(line.row.id) ?? line.items" :summed="summed(line.row)" :span="spans.get(line.row.id)" :index="index" :tree="tree" :loading="waits"
           :draft="drafted.has(line.row.id) ? draft : undefined" :stop="stop?.row === line.row.id ? stop.item ?? '' : undefined" :selected="selected" :marked="marks" :menu="menuAt(line)"
-          :spare="spare?.row === line.row.id ? spare : undefined" :tied="ties.now.value?.id" :far="isFar(line.row.id)"
+          :spare="spare?.row === line.row.id ? spare : undefined" :tied="ties.now.value?.id"
         >
           <template v-if="$slots.label" #label="scope"><slot name="label" v-bind="scope" /></template>
         </LanesRow>

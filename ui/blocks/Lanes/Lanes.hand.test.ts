@@ -219,6 +219,7 @@ describe('a long plan', () => {
       constructor(private readonly tell: typeof see) {}
       observe(target: Element): void { if (target.matches('.ui-lanes__row')) see = this.tell }
       disconnect(): void {}
+      unobserve(): void {}
     } as unknown as typeof IntersectionObserver
     const rows = Array.from({ length: 60 }, (_, n): LaneRow => ({ id: `r${n}`, label: `Row ${n}`, bars: [{ id: `b${n}`, label: `Job ${n}`, start: '2027-03-04', end: '2027-03-05' }] }))
     const { root, bar, row } = show({ rows })

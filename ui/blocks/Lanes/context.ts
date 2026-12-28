@@ -3,6 +3,7 @@
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
 import type { Axis } from './axis'
+import type { UseRow } from './far'
 import type { LaneItem, LaneRow, Place, Shown } from './lanes'
 import type { Measure } from './measure'
 import type { Moving } from './moving'
@@ -12,6 +13,8 @@ import type { Calendar } from './time'
 import type { LaneWords } from './words'
 
 export interface LanesContext {
+  /** Whether a row is far out of sight and leaves out its bars. */
+  useRow: UseRow
   axis: ComputedRef<Axis>
   calendar: ComputedRef<Calendar>
   measure: Measure
