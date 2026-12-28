@@ -1,6 +1,6 @@
 // amount: what people write into a field for a number, in six languages, and what must not be guessed.
 import { describe, expect, test } from 'bun:test'
-import { currencyDigits, formatAmount, isSum, parseAmount } from './amount'
+import { currencyDigits, formatAmount, isForeign, isSum, parseAmount } from './amount'
 
 const read = (locale: string, digits = 2) => (text: string) => parseAmount(text, locale, digits)
 
@@ -19,6 +19,14 @@ describe('one number', () => {
   test('below zero, as people and as bookkeepers write it', () => {
     expect(['-120', '\u2212120,00', '120,00-', '(120,00)', '-€120', '- 120'].map(read('de'))).toEqual(Array(6).fill(-12000))
     expect(Object.is(read('de')('-0'), 0)).toBe(true)
+  })
+  test('a price without cents is no negative one', () => {
+    expect(['120,-', '1.200,--', '50,- €', '50,\u2013', '-50,-', '3*12,-'].map(read('de'))).toEqual([12000, 120000, 5000, 5000, -5000, 3600])
+    expect(['120.-', "1'200.-", '1.234,-'].map(read('de-CH'))).toEqual([12000, 120000, 123400])
+  })
+  test('from a Japanese or an Arabic keyboard', () => {
+    expect(['１，２３４', '＋５００', '￥1,234'].map(read('ja', 0))).toEqual([1234, 500, 1234])
+    expect(['١٬٢٣٤٫٥', '۱۲٫۵', '1,234.5'].map(read('ar-EG'))).toEqual([123450, 1250, 123450])
   })
   test('rounds half up on the digits, not on a binary fraction', () => {
     expect(['1.005', '2.675', '-1.005'].map(read('en'))).toEqual([101, 268, -101])
@@ -48,13 +56,19 @@ describe('a small sum', () => {
   })
 })
 
+test('an amount in another currency is told from one in this', () => {
+  expect(['USD 120', '$120', '120 CHF', '120 € / $130'].map((text) => isForeign(text, 'EUR'))).toEqual([true, true, true, true])
+  expect(['120', '€120', '120 EUR', '3x40', 'ABCD'].map((text) => isForeign(text, 'EUR'))).toEqual([false, false, false, false, false])
+  expect([isForeign('$120', 'CAD'), isForeign('￥120', 'JPY'), isForeign('120 €', 'CHF')]).toEqual([false, false, true])
+})
+
 test('an amount written out, with the decimals of its currency', () => {
-  expect([formatAmount(123450, 'de'), formatAmount(123450, 'en'), formatAmount(123450, 'de', 2, true), formatAmount(-5, 'en'), formatAmount(1234, 'ja', 0), formatAmount(250, 'en', 2, false, 0)]).toEqual(['1.234,50', '1,234.50', '1234,50', '-0.05', '1,234', '2.5'])
+  expect([formatAmount(123450, 'de'), formatAmount(123450, 'en'), formatAmount(123450, 'de', 2, true), formatAmount(-5, 'en'), formatAmount(1234, 'ja', 0), formatAmount(250, 'en', 2, false, 0), formatAmount(123450, 'ar-EG')]).toEqual(['1.234,50', '1,234.50', '1234,50', '-0.05', '1,234', '2.5', '1,234.50'])
   expect(['EUR', 'JPY', 'KWD'].map(currencyDigits)).toEqual([2, 0, 3])
 })
 
 test('what is written out is read back as the same', () => {
-  for (const locale of ['de', 'en', 'fr', 'de-CH', 'en-IN', 'ja', 'sv']) for (const units of [0, 5, -5, 99, 100000, 123456789, -98765432101]) {
+  for (const locale of ['de', 'en', 'fr', 'de-CH', 'en-IN', 'ja', 'sv', 'ar-EG', 'fa']) for (const units of [0, 5, -5, 99, 100000, 123456789, -98765432101]) {
     expect([locale, parseAmount(formatAmount(units, locale), locale)]).toEqual([locale, units])
     expect([locale, parseAmount(formatAmount(units, locale, 2, true), locale)]).toEqual([locale, units])
   }

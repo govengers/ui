@@ -77,6 +77,7 @@ const { text, read, finer, type, commit, put, on } = useTypedAmount({
   digits: () => digits.value,
   least: () => least.value,
   locale: () => locale.value,
+  unit: () => props.unit,
   take,
   settle(value) {
     const settled = props.pack ? packed(value, whole(props.pack), grid.value.max) : value
@@ -144,15 +145,12 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Enter') return done()
   let steps = keys[event.key] ?? 0
   if (event.shiftKey) steps = Math.sign(steps) * 10
-  // The signs are the buttons, unless a minus can belong to the number.
-  if (props.buttons && event.key === '+') steps = 1
-  if (props.buttons && event.key === '-' && props.min !== undefined && props.min >= 0) steps = -1
   if (steps === 0) return
   event.preventDefault()
   stepBy(steps)
 }
 function onKeyup(event: KeyboardEvent): void {
-  if (event.key in keys || event.key === '+' || event.key === '-') done()
+  if (event.key in keys) done()
 }
 
 defineExpose({ focus: () => input.value?.focus() })
@@ -182,7 +180,7 @@ defineExpose({ focus: () => input.value?.focus() })
         @input="write"
         @focus="enter"
         @blur="leave"
-        @click="on.click"
+        @mousedown="on.mousedown"
         @keydown="onKeydown"
         @keyup="onKeyup"
       >

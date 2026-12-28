@@ -84,7 +84,7 @@ Do not load:
 |-----|------|
 | Up, Down | one step |
 | Page up, Page down, Shift with Up or Down | ten steps |
-| `+`, `-` | one step, while it has buttons; a minus is typed where the number may be below 0 |
+| Tab into it, or the first press | selects the number, the next digit replaces it. A second press sets the cursor |
 | Enter | takes the number as it stands, then sends the form |
 
 ## Agent
@@ -99,4 +99,5 @@ text field; the buttons are named "Increase Castors" and "Decrease Castors".
 - The buttons are not stops for the Tab key: the arrow keys do the same.
 - In a row of a table too: a `Field` with `hideLabel` around it. Without one a refused number has a red
   line and the browser's own bubble.
-- `3*12` is worked out, three boxes of twelve ([amount](../amount.md)).
+- `3*12` is worked out, three boxes of twelve ([amount](../amount.md)). So `+` and `-` are typed, they are no steps.
+- Its own unit may stand behind the number: `24 pcs`, `3%`. Another one is refused.

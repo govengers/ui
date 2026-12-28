@@ -3,10 +3,10 @@
 // people write ("1.234,5", "1234.5", "(120.00)", "45+44.25", "2380-2%", see ui/amount.ts) and writes it as
 // the page does when they leave. No wheel, no arrows: an amount changes only when somebody types.
 // Attributes land on the <input>, class and style on the box.
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { currencyDigits, formatAmount, useTypedAmount } from '../amount'
-import { useRefusal } from '../Field/field'
+import { currencyDigits, formatAmount, isForeign, useTypedAmount } from '../amount'
+import { useField, useRefusal } from '../Field/field'
 import Input from '../Input/Input.vue'
 
 const props = withDefaults(defineProps<{
@@ -25,12 +25,14 @@ const props = withDefaults(defineProps<{
   restLabel?: string | undefined
   /** The currency stands elsewhere: in the head of the column. */
   hideCurrency?: boolean | undefined
+  /** Where the amount stands: at the end, or at the start among fields of words. */
+  align?: 'start' | 'end' | undefined
   name?: string | undefined
   placeholder?: string | undefined
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
-}>(), { modelValue: null, currency: 'EUR', size: 'md' })
+}>(), { modelValue: null, currency: 'EUR', align: 'end', size: 'md' })
 
 const emit = defineEmits<{
   /** With every keystroke that makes sense, so that totals follow. */
@@ -44,6 +46,8 @@ const control = useTemplateRef<InstanceType<typeof Input>>('control')
 const element = (): HTMLInputElement | null | undefined => control.value?.input
 const digits = computed(() => props.digits ?? currencyDigits(props.currency))
 const written = (units: number): string => formatAmount(units, locale.value, digits.value)
+/** In a sentence, where no currency stands beside it. */
+const named = (units: number): string => `${written(units)} ${props.currency}`
 
 /** What stands in the field for the page, also before it has drawn it. */
 let current = props.modelValue
@@ -53,27 +57,40 @@ function take(units: number | null): void {
   current = units
   emit('update:modelValue', units)
 }
-const { text, read, result, type, commit, put, on } = useTypedAmount({
+const { text, read, result, finer, type, commit, put, on } = useTypedAmount({
   units: () => props.modelValue ?? null,
   digits: () => digits.value,
   locale: () => locale.value,
+  refuse: (typed) => isForeign(typed, props.currency),
   take,
   element,
 })
 useRefusal(element, () => {
   const units = read.value
-  if (units === undefined) return t('ui.fieldAmount', { example: written(12345 * 10 ** (digits.value - 1)) })
+  if (units === undefined) return t('ui.fieldAmount', { example: named(12345 * 10 ** (digits.value - 1)) })
   if (units === null) return undefined
-  if (props.min !== undefined && units < props.min) return t('ui.fieldMin', { n: `${written(props.min)} ${props.currency}` })
-  if (props.max !== undefined && units > props.max) return t('ui.fieldMax', { n: `${written(props.max)} ${props.currency}` })
+  if (props.min !== undefined && units < props.min) return t('ui.fieldMin', { n: named(props.min) })
+  if (props.max !== undefined && units > props.max) return t('ui.fieldMax', { n: named(props.max) })
   return undefined
 })
 
+/** What was too fine for the currency: somebody who wrote 1.234 for a thousand must not find 1.23 later. */
+const field = useField()
+function say(sentence: string): void {
+  if (field) field.note.value = sentence
+}
+onScopeDispose(() => say(''))
+
+function write(value: string): void {
+  say('')
+  type(value)
+}
 function enter(): void {
   current = told = props.modelValue
   on.focus()
 }
 function done(): void {
+  if (finer.value) say(t('ui.numberRounded', { value: named(read.value!) }))
   commit()
   if (current === told) return
   told = current
@@ -87,6 +104,7 @@ function leave(): void {
 const rests = computed(() => typeof props.rest === 'number' && props.rest !== props.modelValue && result.value === undefined && !props.disabled && !props.readonly)
 function takeRest(event: MouseEvent): void {
   told = props.modelValue
+  say('')
   put(props.rest!)
   done()
   // The button goes with the press. A finger wants no keyboard for it, a key goes on from the field.
@@ -106,28 +124,38 @@ defineExpose({ focus: () => control.value?.focus() })
     :disabled="disabled"
     :readonly="readonly"
     :size="size"
-    align="end"
+    :align="align"
     :inputmode="min !== undefined && min < 0 ? 'text' : 'decimal'"
     autocomplete="off"
-    @update:model-value="type"
+    @update:model-value="write"
     @focus="enter"
     @blur="leave"
-    @click="on.click"
+    @mousedown="on.mousedown"
     @keydown.enter="done"
   >
-    <template v-if="result !== undefined || rests" #prefix>
-      <span v-if="result !== undefined" class="ui-money-input__result" role="status">= {{ written(result) }}</span>
-      <button v-else type="button" class="ui-money-input__rest" @click="takeRest">
+    <template v-if="rests" #prefix>
+      <button type="button" class="ui-money-input__rest" @click="takeRest">
         <span>{{ restLabel ?? t('ui.rest') }}</span> <span>{{ written(rest!) }}</span>
       </button>
     </template>
-    <template v-if="!hideCurrency" #suffix>{{ currency }}</template>
+    <template v-if="!hideCurrency || result !== undefined" #suffix>
+      <!-- Read on from what is typed: 45+44.25 = 89.25 EUR. -->
+      <span v-if="result !== undefined" class="ui-money-input__result" role="status">= {{ written(result) }}</span>
+      <template v-if="!hideCurrency">{{ currency }}</template>
+    </template>
   </Input>
 </template>
 
 <style scoped>
 .ui-money-input { font-variant-numeric: tabular-nums lining-nums; }
-.ui-money-input__result { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.ui-money-input__result { color: var(--ui-ink); animation: ui-money-input-in var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-money-input :deep(.ui-input__affix) { column-gap: var(--ui-space-2); }
+@keyframes ui-money-input-in { from { opacity: 0; } }
+/* Among words the currency follows the amount, not the end of the box. */
+@supports (field-sizing: content) {
+  .ui-money-input[data-align="start"] :deep(.ui-control__native) { flex: 0 1 auto; min-width: 1.5rem; field-sizing: content; }
+  .ui-money-input[data-align="start"] :deep(.ui-control__native ~ .ui-input__affix) { flex: 1; }
+}
 /* As high as the field with its border: a full target for a finger. Where both amounts have no room,
    the one of the rest wraps under the edge: what somebody enters comes first. */
 .ui-money-input__rest {
@@ -152,6 +180,9 @@ defineExpose({ focus: () => control.value?.focus() })
 .ui-money-input[data-size="lg"] .ui-money-input__rest { --_h: var(--ui-control-h-lg); }
 .ui-money-input :deep(.ui-input__affix:has(> .ui-money-input__rest)) { flex: 0 1 auto; min-width: 0; }
 .ui-money-input:has(.ui-money-input__rest) :deep(.ui-control__native) { min-width: 6rem; }
+@supports (field-sizing: content) {
+  .ui-money-input:has(.ui-money-input__rest) :deep(.ui-control__native) { flex: 1 0 auto; min-width: 3rem; field-sizing: content; }
+}
 .ui-money-input__rest:focus-visible { outline-offset: calc(-3 * var(--ui-border-width)); }
 .ui-money-input__rest:active { color: var(--ui-accent-active); }
 @media (hover: hover) {

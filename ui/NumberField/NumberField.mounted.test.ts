@@ -101,15 +101,52 @@ test('beyond a limit it stays as typed and is refused; no number is no value', a
   expect([value.value, said()]).toEqual([40, ''])
 })
 
-test('the keys: a step, ten, the signs of the buttons, and a minus where it belongs to the number', async () => {
-  const counted = show({ modelValue: 5, min: 0 })
-  for (const [name, init] of [['ArrowUp', {}], ['PageUp', {}], ['ArrowDown', { shiftKey: true }], ['+', {}], ['+', {}], ['-', {}]] as const) key(counted.input, name, init)
-  expect(counted.value.value).toBe(7)
-  key(counted.input, 'ArrowDown', { altKey: true })
-  expect(counted.value.value).toBe(7)
-  const signed = show({ modelValue: 5 })
-  expect(key(signed.input, '-').defaultPrevented).toBe(false)
-  expect(key(show({ modelValue: 5, min: 0, buttons: false }).input, '+').defaultPrevented).toBe(false)
+test('the keys: a step, ten; plus and minus are typed', async () => {
+  const { input, value } = show({ modelValue: 5, min: 0 })
+  for (const [name, init] of [['ArrowUp', {}], ['PageUp', {}], ['ArrowDown', { shiftKey: true }]] as const) key(input, name, init)
+  expect(value.value).toBe(6)
+  key(input, 'ArrowDown', { altKey: true })
+  // They were steps once: -5 over 31 became 305.
+  expect(['+', '-'].map((sign) => key(input, sign).defaultPrevented)).toEqual([false, false])
+  expect(value.value).toBe(6)
+})
+
+test('a minus where the number cannot be below 0 is refused, a sum is worked out', async () => {
+  const { root, input, value, type } = show({ modelValue: 31, min: 0 }, 'Castors')
+  await type('-5')
+  expect([input.value, root.querySelector('.ui-field__error')!.textContent]).toEqual(['-5', 'At least 0.'])
+  await type('12+6')
+  expect(value.value).toBe(18)
+})
+
+test('its own unit may stand behind the number', async () => {
+  for (const [unit, text, number] of [['pcs', '24 pcs', 24], ['%', '3%', 3], ['h', '2 H ', 2], ['kg', '7', 7]] as const) {
+    const { type, value } = show({ unit })
+    await type(text)
+    expect([text, value.value]).toEqual([text, number])
+  }
+  const { type, value } = show({ unit: 'pcs' })
+  await type('24 kg')
+  expect(value.value).toBeNull()
+})
+
+test('a press and a step select the number, so the next digit replaces it', async () => {
+  const { input } = show({ modelValue: 31 })
+  const selected = (): string => input.value.slice(input.selectionStart!, input.selectionEnd!)
+  const press = (): MouseEvent => {
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    input.dispatchEvent(event)
+    return event
+  }
+  // The browser may not set its cursor: Safari does it after the click, and joins 20 and 31 to 2031.
+  expect(press().defaultPrevented).toBe(true)
+  await settle(1)
+  expect([document.activeElement === input, selected()]).toEqual([true, '31'])
+  input.setSelectionRange(2, 2)
+  key(input, 'ArrowUp')
+  await settle(1)
+  expect(selected()).toBe('32')
+  expect(press().defaultPrevented).toBe(false)
 })
 
 test('Enter takes the number before the form is sent; a wheel does nothing', async () => {

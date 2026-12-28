@@ -53,6 +53,7 @@ Do not load:
 | `rest` | `number \| null` | none | what is left to settle: a button in the field takes it, as long as the field holds something else |
 | `restLabel` | `string` | `Rest` | the word on that button: "Full amount" |
 | `hideCurrency` | `boolean` | `false` | the currency stands in the head of the column |
+| `align` | `start \| end` | `end` | where the amount stands: at the end, so that amounts stand under each other, or at the start for a single one among fields of words |
 | `size` | `sm \| md \| lg` | `md` | the height of the Button of that size |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
 | `placeholder`, `disabled`, `readonly` | native | | passed through |
@@ -70,11 +71,15 @@ Do not load:
 | `1.234` | 1.234,00 | 1.23 |
 | `45+44,25` | 89,25 | 89.25 |
 | `2380-2%` | 2.332,40 | 2,332.40 |
+| `120,-`, `120.--` | 120,00 | 120.00 |
 | `(120)`, `120-`, `-120` | -120,00 | -120.00 |
 | `28.12.2026`, `12 34` | refused | refused |
+| `$120` in a field for euros | refused | refused |
 
 What cannot be read stays as it was typed, is refused with an example, and the value is `null`: nobody
-guesses with money. While a sum is typed, its result stands at the start of the field.
+guesses with money. While a sum is typed, or an amount with more decimals than the currency has, what it
+comes to stands behind it: `45+44.25 = 89.25 EUR`. An amount that was rounded is said in the Field:
+whoever means a thousand by `1.234` sees `= 1.23` at once.
 
 ## Events
 
@@ -91,7 +96,7 @@ guesses with money. While a sum is typed, its result stands at the start of the 
 
 | Key | What |
 |-----|------|
-| Tab into it | selects the amount, the next digit replaces it |
+| Tab into it, or the first press | selects the amount, the next digit replaces it. A second press sets the cursor |
 | Enter | takes the amount as it stands, then sends the form |
 
 ## Gotchas

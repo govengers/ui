@@ -66,11 +66,31 @@ test('a small sum shows its result while it is typed; an unfinished one keeps th
 test('what is no amount stays, has no value, and is refused with an example', async () => {
   const { type, value, input, said, root, sent } = show({ modelValue: 500 })
   await type('28.12.2026')
-  expect([value.value, input.value, said()]).toEqual([null, '28.12.2026', 'Write an amount, like 1,234.50.'])
+  expect([value.value, input.value, said()]).toEqual([null, '28.12.2026', 'Write an amount, like 1,234.50 EUR.'])
   root.querySelector('form')!.requestSubmit()
   expect(sent()).toBe(0)
   await type('28.12')
   expect([value.value, said()]).toEqual([2812, ''])
+})
+
+test('an amount in another currency is refused, its own one is read', async () => {
+  const { type, value, said } = show()
+  await type('USD 120')
+  expect([value.value, said()]).toEqual([null, 'Write an amount, like 1,234.50 EUR.'])
+  await type('120,- EUR')
+  expect([value.value, said()]).toEqual([12000, ''])
+})
+
+test('more decimals than the currency has: what it comes to stands there while typing, and is said after', async () => {
+  const { root, type, input } = show()
+  await type('1.234', false)
+  expect(root.querySelector('.ui-money-input__result')!.textContent).toBe('= 1.23')
+  input.blur()
+  await settle(1)
+  const note = (): string => root.querySelector('.ui-field__note')?.textContent ?? ''
+  expect([input.value, note()]).toEqual(['1.23', 'Rounded to 1.23 EUR.'])
+  await type('1234', false)
+  expect([note(), root.querySelector('.ui-money-input__result') === null]).toEqual(['', true])
 })
 
 test('limits in the words of the amount', async () => {

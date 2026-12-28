@@ -46,6 +46,7 @@ Do not load:
 | `parseAmount(text, locale, digits = 2)` | whole units of the last decimal: `parseAmount('1.234,5', 'de')` is 123450. `null` for an empty text, `undefined` for what is no number |
 | `formatAmount(units, locale, digits = 2, plain?, least?)` | the way back: `1,234.50`; `plain` without marks between thousands; `least` decimals that always stand there, all by default |
 | `currencyDigits(currency)` | decimals of a currency: 2 for EUR, 0 for JPY |
+| `isForeign(text, currency)` | whether the text names another currency: `$120` where euros are counted |
 | `isSum(text)` | whether the text was worked out: `45+44,25` |
 | `useTypedAmount(options)` | the text of a field that holds a number: as typed while somebody types, written out else |
 
@@ -54,6 +55,8 @@ Do not load:
 - With both marks the last one is the decimal mark: `1.234,50` and `1,234.50` mean the same everywhere.
 - With one mark the language decides, unless it cannot be thousands: `1234.5` in German is 1.234,50,
   `1.234` is 1.234,00.
+- `120,-` and `120.--` are 120.00: the dash stands for the zeros.
+- Full-width signs and Arabic figures are read, 0 to 9 are written.
 - Spaces, apostrophes, currencies and invisible characters of copied cells are no matter.
 - Plus, minus, times, divided by, brackets, and a percentage of what stands before it: `2380-2%`.
 - A date, a time, thousands in the wrong places: `undefined`. It never guesses.

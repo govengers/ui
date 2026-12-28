@@ -3,6 +3,7 @@
 // number of the smallest unit (cents, grams), so nothing is lost to binary fractions on the way.
 // Idea of the reading rules: adobe/react-spectrum, packages/@internationalized/number/src/NumberParser.ts
 // (Apache-2.0, https://github.com/adobe/react-spectrum); written anew, no code taken.
+// In a field every language has the figures 0 to 9: the ones that every keyboard can type.
 import { computed, nextTick, ref, watch, type ComputedRef } from 'vue'
 
 /** How many decimals a currency has: 2 for EUR, 0 for JPY, 3 for KWD. */
@@ -12,7 +13,7 @@ export function currencyDigits(currency: string): number {
 
 /** 123450 with 2 digits as "1,234.50"; `plain` without the marks between thousands, as one types it; `least` decimals where zeros at the end say nothing. */
 export function formatAmount(units: number, locale: string, digits = 2, plain = false, least = digits): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, useGrouping: !plain }).format(units / 10 ** digits)
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, useGrouping: !plain, numberingSystem: 'latn' }).format(units / 10 ** digits)
 }
 
 /** An exact fraction; `percent` as long as it is a bare "2%". */
@@ -87,7 +88,10 @@ function readSum(text: string, decimal: string): Ratio | undefined {
 function tidy(text: string): string {
   return text
     .replace(/\p{Cf}/gu, '')
-    .replace(/[\u2212\u2013]/g, '-').replace(/[×x]/g, '*').replace(/÷/g, '/')
+    // What a Japanese and an Arabic keyboard write: full-width signs, other figures, marks of their own.
+    .replace(/[\uff01-\uff5e]/g, (sign) => String.fromCharCode(sign.charCodeAt(0) - 0xfee0))
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf)).replace(/\u066b/g, '.').replace(/\u066c/g, ',')
+    .replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[×x]/g, '*').replace(/÷/g, '/')
     .replace(/\p{Sc}|^\s*[A-Z]{3}(?=[\s\d(-])|[A-Z]{3}\s*$/gu, '')
     .trim()
     // A space between two digits may part thousands, any other means nothing.
@@ -102,7 +106,9 @@ export function parseAmount(text: string, locale: string, digits = 2): number | 
   let raw = tidy(text)
   if (raw === '') return null
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return undefined // A date from another cell, not a sum.
-  const decimal = new Intl.NumberFormat(locale).formatToParts(0.5).find((part) => part.type === 'decimal')?.value ?? '.'
+  const decimal = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).formatToParts(0.5).find((part) => part.type === 'decimal')?.value ?? '.'
+  // A price without cents: 120,- and 120.--. The dash stands for the zeros, it is no minus.
+  raw = raw.replace(/([.,])-{1,2}$/, '$100')
   // The two ways of bookkeeping to write a negative number: (120.00) and 120.00-.
   const negative = /^\(([\d.,'’ ]+)\)$|^([\d.,'’ ]+)-$/.exec(raw)
   if (negative) raw = `-${negative[1] ?? negative[2]}`
@@ -115,6 +121,14 @@ export function parseAmount(text: string, locale: string, digits = 2): number | 
   return below && units !== 0 ? -units : units
 }
 
+/** Whether a text names another currency: "USD 120" or "$120" where euros are counted. Such an amount is not this many euros. */
+export function isForeign(text: string, currency: string): boolean {
+  const sign = (name: string): string => name.normalize('NFKC')
+  const own = new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((part) => part.type === 'currency')!.value
+  const named = [...text.matchAll(/\p{Sc}|(?<!\p{L})[A-Z]{3}(?!\p{L})/gu)].map(([name]) => sign(name))
+  return named.some((name) => name !== currency && name !== sign(own))
+}
+
 /** Whether a text is worked out, not only read: "45+44,25". */
 export function isSum(text: string): boolean {
   return /[\d%)][+*/-]+[\d(.,]/.test(tidy(text))
@@ -125,7 +139,7 @@ export interface TypedAmount {
   text: ComputedRef<string>
   /** What the text means now: null for nothing, undefined for no number. */
   read: ComputedRef<number | null | undefined>
-  /** The result, while the text is a sum. */
+  /** What the text comes to, while that is not what it says: a sum, or more decimals than there is room for. */
   result: ComputedRef<number | undefined>
   /** The text has more decimals than there is room for: "2.5" pieces. */
   finer: ComputedRef<boolean>
@@ -135,7 +149,7 @@ export interface TypedAmount {
   /** A value by a button or a key. */
   put(units: number): void
   /** For the native element. */
-  on: { focus: () => void; blur: () => void; click: (event: MouseEvent) => void }
+  on: { focus: () => void; blur: () => void; mousedown: (event: MouseEvent) => void }
 }
 
 /**
@@ -148,6 +162,10 @@ export function useTypedAmount(options: {
   /** Decimals that always stand there; default all of them. */
   least?: (() => number) | undefined
   locale: () => string
+  /** What stands behind the number: "24 pcs" is typed as well. */
+  unit?: (() => string | undefined) | undefined
+  /** A text that is no number here, whatever it says: an amount in another currency. */
+  refuse?: ((text: string) => boolean) | undefined
   take: (units: number | null) => void
   /** What becomes of a typed value on leaving: whole packs. */
   settle?: ((units: number) => number) | undefined
@@ -162,10 +180,17 @@ export function useTypedAmount(options: {
     // The page may keep its value.
     void nextTick(() => (units.value = options.units()))
   }
+  function parse(text: string, places = digits()): number | null | undefined {
+    if (options.refuse?.(text)) return undefined
+    const unit = options.unit?.()?.toLowerCase()
+    const end = text.trimEnd()
+    return parseAmount(unit && end.toLowerCase().endsWith(unit) ? end.slice(0, -unit.length) : text, locale(), places)
+  }
   const typed = ref<string | null>(null)
   const inside = ref(false)
   const text = computed(() => typed.value ?? (units.value === null ? '' : formatAmount(units.value, locale(), digits(), inside.value, options.least?.())))
-  const read = computed(() => (typed.value === null ? units.value : parseAmount(typed.value, locale(), digits())))
+  const read = computed(() => (typed.value === null ? units.value : parse(typed.value)))
+  const finer = computed(() => typed.value !== null && typeof read.value === 'number' && parse(typed.value, digits() + 3) !== read.value * 1000)
   // From outside: another record, "take the rest". What was typed is over, unless this is our own answer to it.
   watch(options.units, (now) => {
     units.value = now
@@ -180,11 +205,13 @@ export function useTypedAmount(options: {
     typed.value = null
     if (settled !== units.value) take(settled)
   }
-  let fresh = false
+  /** A number is replaced far more often than corrected: all of it is selected, the next digit replaces it. */
+  function select(): void {
+    void nextTick(() => options.element()?.select())
+  }
   return {
-    text, read, commit,
-    result: computed(() => (typed.value !== null && typeof read.value === 'number' && isSum(typed.value) ? read.value : undefined)),
-    finer: computed(() => typed.value !== null && typeof read.value === 'number' && parseAmount(typed.value, locale(), digits() + 3) !== read.value * 1000),
+    text, read, finer, commit,
+    result: computed(() => (typed.value !== null && typeof read.value === 'number' && (finer.value || isSum(typed.value)) ? read.value : undefined)),
     type(next) {
       typed.value = next
       if (read.value !== undefined && read.value !== units.value) take(read.value)
@@ -192,22 +219,24 @@ export function useTypedAmount(options: {
     put(next) {
       typed.value = null
       if (next !== units.value) take(next)
+      if (inside.value) select()
     },
     on: {
-      // An amount is replaced far more often than corrected: all of it is selected, a second press sets the cursor.
       focus: () => {
         inside.value = true
-        fresh = true
-        void nextTick(() => options.element()?.select())
+        select()
       },
       blur: () => {
         commit()
         inside.value = false
       },
-      click: (event) => {
-        const { selectionStart, selectionEnd } = event.target as HTMLInputElement
-        if (fresh && selectionStart === selectionEnd) options.element()?.select()
-        fresh = false
+      // The first press only means the field, the second one sets the cursor. The browser's own way would
+      // set it at once, and Safari gives the selection up even after the click.
+      mousedown: (event) => {
+        const input = event.target as HTMLInputElement
+        if (event.button !== 0 || document.activeElement === input) return
+        event.preventDefault()
+        input.focus()
       },
     },
   }
