@@ -165,7 +165,8 @@ async function show() {
   if (props.press === 'show') document.addEventListener('pointerdown', onElsewhere, true)
   await nextTick()
   if (!shown.value || !panel.value) return
-  panel.value.showPopover()
+  // While another panel is on its way in the browser may refuse this one: then that panel has the word.
+  try { panel.value.showPopover() } catch { return hide() }
   if (props.kind === 'description') describe(true)
   // A show, hide and show in one task reaches this line twice: one loop only.
   leave()

@@ -300,6 +300,23 @@ test('press="show": a press of the mouse shows it at once and leaves it, a finge
   expect(panels()).toHaveLength(0)
 })
 
+test('the browser refuses it while another panel is on its way in: it is gone, and comes the next time', async () => {
+  const show = HTMLElement.prototype.showPopover
+  view = wrapped()
+  HTMLElement.prototype.showPopover = () => { throw new DOMException('during another show operation', 'InvalidStateError') }
+  try {
+    button('Export').focus()
+    await flush()
+  } finally {
+    HTMLElement.prototype.showPopover = show
+  }
+  expect([button('Export').getAttribute('aria-describedby'), panels().length]).toEqual([null, 0])
+  button('Export').blur()
+  button('Export').focus()
+  await flush()
+  expect(panels()).toHaveLength(1)
+})
+
 test('description adds the panel to aria-describedby while shown and keeps the trigger\'s own ids', async () => {
   view = wrapped({}, { 'aria-describedby': 'hint' })
   button('Export').focus()
