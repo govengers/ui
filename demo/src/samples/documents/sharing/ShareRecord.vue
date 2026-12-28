@@ -2,7 +2,7 @@
 // One link beside the list: the address itself, what they see through it, and when they did.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -19,7 +19,6 @@ import { useShareActs } from './useShareActs'
 
 const props = defineProps<{ share: ShownShare }>()
 const { t } = useI18n()
-const router = useRouter()
 const words = useWords()
 const acts = useShareActs()
 const link = computed(() => acts.addressOf(props.share.token))
@@ -46,10 +45,10 @@ const old = computed(() => props.share.outdated)
     </Field>
     <Banner v-if="share.active && old.length > 0" variant="warning" live="off">
       {{ old.length === 1 ? t('documents.sharing.outdated', { shared: old[0]!.shared, current: old[0]!.current }) : t('documents.sharing.outdatedMany', { n: old.length }) }}
-      <template #action><Button size="sm" data-action="shareCurrentVersion" @click="acts.shareCurrent(share)">{{ t('documents.sharing.act.current') }}</Button></template>
+      <template #action><Button v-if="old.length === 1" size="sm" variant="ghost" :to="{ name: 'compare', params: { id: old[0]!.id }, query: { from: old[0]!.shared, to: old[0]!.current } }">{{ t('documents.compare.title') }}</Button><Button size="sm" data-action="shareCurrentVersion" @click="acts.shareCurrent(share)">{{ t('documents.sharing.act.current') }}</Button></template>
     </Banner>
     <div v-if="share.items.length === 1" class="top">
-      <PageButton :page="share.items[0]!.page" :label="t('documents.sharing.shared')" @click="router.push(acts.previewOf(share))" />
+      <PageButton :page="share.items[0]!.page" :label="t('documents.sharing.shared')" :to="acts.previewOf(share)" />
       <DescriptionList :items="facts" :columns="1" stacked />
     </div>
     <template v-else>

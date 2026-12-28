@@ -52,6 +52,7 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
       ...(ownDraft ? [ask] : []),
       ...(onDesk ? [{ label: text('actions.file'), primary: true, to: { name: 'desk', query: { doc: id } } }] : []),
       { label: text('actions.newVersion'), icon: 'upload', action: 'uploadVersion', run: dialog('newVersion') },
+      ...(onDesk ? [] : [{ label: text('actions.share'), icon: 'link' as const, action: 'createShareLink', run: dialog('share') }]),
       version()?.file ? { label: text('actions.download'), icon: 'download', folded: true, run: download } : { label: text('actions.print'), icon: 'printer', folded: true, run: () => window.print() },
       ...(known.task === null ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', run: dialog('handOver') }]),
       ...(ownDraft || onDesk || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),

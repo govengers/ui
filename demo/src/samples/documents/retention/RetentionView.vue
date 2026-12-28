@@ -16,6 +16,7 @@ import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText } from '../../../../../ui/submit'
+import { documentAt } from '../document/address'
 import OtherDocument from '../parts/OtherDocument.vue'
 import { useWords } from '../words'
 import { live, type RetentionData, type ShownDocument } from '../world'
@@ -117,7 +118,7 @@ useShortcuts(() => t('documents.retention.title'), () => [
     <div v-else class="view">
       <Destruction v-if="kind === 'decide' && destruction.data.value && (running || destruction.data.value.last)" :data="destruction.data.value" @read="show" />
       <EmptyState v-if="kind === 'decide' && read.data.value && !running && data.decide.length === 0" kind="all-clear" :title="next ? t('documents.retention.nothing', { day: words.day(next.day) }) : t('documents.retention.nothingAtAll')" :description="next ? t('documents.retention.nothingText', { n: next.count }, next.count) : undefined" />
-      <DetailDrawer v-else-if="!(kind === 'decide' && running)" v-model="open" :ids="ids" :item="item" :target="live['documents.item']" :title="(row) => row.title" :gone="t('documents.retention.gone')" sync-query>
+      <DetailDrawer v-else-if="!(kind === 'decide' && running)" v-model="open" :ids="ids" :item="item" :target="live['documents.item']" :title="(row) => row.title" :to="(id) => documentAt(String(id))" :gone="t('documents.retention.gone')" sync-query>
         <template #list>
           <DecideList v-if="kind === 'decide'" v-model:open="open" v-model:selected="selected" :data="data" :loading="read.loading.value" :error="error" :menu-of="menuOf" @keep="keep" @destroy="destroy" @retry="read.retry" />
           <HeldList v-else-if="kind === 'hold'" v-model:open="open" :data="data" :loading="read.loading.value" :error="error" @release="keep('release', [$event])" @retry="read.retry" />

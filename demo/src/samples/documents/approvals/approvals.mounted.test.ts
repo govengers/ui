@@ -28,6 +28,7 @@ test('by person, the longest wait first; what is late is said once', async () =>
 test('one reminder a day, for one or for all that somebody has', async () => {
   const { root, engine } = await openView('/approvals?item=route-DOC-1177')
   expect(text(record(root))).toContain('Do we have 260 places')
+  expect(button('Open as a page', record(root)).getAttribute('href')).toEndWith('/documents/DOC-1177?tab=approval')
   await press(button('Remind Henrik Aldag', record(root)))
   expect(said()).toContain('Henrik Aldag reminded of Storage agreement 2027')
   expect(text(record(root))).toContain('reminded now')

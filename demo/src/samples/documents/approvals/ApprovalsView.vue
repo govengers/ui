@@ -24,6 +24,7 @@ import RangePicker from '../../../../../ui/blocks/RangePicker/RangePicker.vue'
 import { calendarRange, rangeToConditions } from '../../../../../ui/blocks/RangePicker/range'
 import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
+import { documentAt } from '../document/address'
 import { me, personOf } from '../model/people'
 import type { Id, Person } from '../model/types'
 import DocumentCell from '../parts/DocumentCell.vue'
@@ -78,7 +79,7 @@ const defaultSort = computed(() => (kind.value === 'finished' ? { key: 'finished
 // ---- the open one ----
 const list = useTemplateRef('list')
 const open = ref<TableKey | null>(null)
-const current = computed(() => list.value?.walk.row as ShownRoute | undefined)
+const current = computed((): ShownRoute | undefined => list.value?.walk.row as ShownRoute | undefined)
 watch(kind, () => { open.value = null })
 const reading = ref(false)
 const read = ref<ShownRoute>()
@@ -126,7 +127,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.approvals.title')" /></template>
     </PageHeader>
 
-    <DetailDrawer v-model="open" :walk="list?.walk" :item="(list?.walk.row as ShownRoute | undefined)" :target="live['routes.item']" :title="(row) => row.title" :gone="t('documents.approvals.gone')" sync-query>
+    <DetailDrawer v-model="open" :walk="list?.walk" :item="current" :target="live['routes.item']" :title="(row) => row.title" :to="current && documentAt(current.document, { tab: 'approval' })" :gone="t('documents.approvals.gone')" sync-query>
       <template #list>
         <SearchTable :key="`${kind} ${order}`" ref="list" v-model:open="open" :target="live.routes" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :group-by="kind === 'finished' || byDate ? undefined : 'holder'"
           :row-actions="menuOf" searchable :search-label="t('documents.approvals.search')" :caption="t('documents.approvals.title')" :noun="(n) => t('documents.approvals.noun', n)" sync-query>

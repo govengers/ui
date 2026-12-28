@@ -29,6 +29,7 @@ import DocumentPages from '../parts/DocumentPages.vue'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import { useRoom } from '../parts/panes'
 import { providePlaceOf } from '../parts/place'
+import ShareDialog from '../sharing/ShareDialog.vue'
 import { covered } from '../shell/covered'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -63,7 +64,7 @@ const decisions = useDecisions({ decided: () => undefined, undone: () => undefin
 const approval = useSubmit(() => decisions.approve(data.value!.task!))
 const actions = useActions(() => data.value, () => version.value, { approve: () => void approval.submit(), deciding: () => approval.busy.value, apart: () => narrow.value })
 const dialog = (name: NonNullable<typeof actions.open.value>) => computed({ get: () => actions.open.value === name, set: (open) => { actions.open.value = open ? name : undefined } })
-const [asking, sendingBack, handingOver, adding, renaming] = [dialog('ask'), dialog('sendBack'), dialog('handOver'), dialog('newVersion'), dialog('rename')]
+const [asking, sendingBack, handingOver, adding, sharing, renaming] = [dialog('ask'), dialog('sendBack'), dialog('handOver'), dialog('newVersion'), dialog('share'), dialog('rename')]
 
 // ---- the way up: the folder it lies in, once the library is there ----
 const folders = useLive(live.folders)
@@ -173,6 +174,7 @@ onBeforeUnmount(() => { covered.value = false })
         <template v-if="data">
           <AskDialog v-model="asking" :document="data.document" @asked="open('approval')" />
           <NewVersionDialog v-model="adding" :data="data" @added="of.show(data.document.version)" />
+          <ShareDialog v-model="sharing" :documents="[data.document]" />
           <RenameDialog v-model="renaming" :document="data.document" />
           <template v-if="data.task?.route">
             <SendBackDialog v-model="sendingBack" :item="data.task" :send-back="decisions.sendBack" />

@@ -32,6 +32,17 @@ describe('the links', () => {
     expect(titles(root)[0]).toBe('Temperature logs Ostertor, December')
     expect(engine.context.shown('shares', 'logs-ostertor')).toMatchObject({ active: true, token })
   })
+  test('a newer version since: what changed is one press away, and so is showing it to them', async () => {
+    const { root, engine, router, go } = await openView('/sharing')
+    engine.context.update('shares', 'lease-v3', { ends: '2027-02-01' })
+    await go('/sharing?item=lease-v3')
+    expect(text(record(root))).toContain('They see version 3. The current one is 4.')
+    await press(button('Share the current version', record(root)))
+    expect(engine.context.shown('shares', 'lease-v3').items[0]!.version).toBe(4)
+    await press(button('Undo'))
+    await press(button('What changed', record(root)))
+    expect(router.currentRoute.value.fullPath).toBe('/documents/DOC-0412/compare?from=3&to=4')
+  })
   test('more time, from the keyboard', async () => {
     const { root, engine } = await openView('/sharing?item=logs-ostertor')
     await key('l')
@@ -55,6 +66,17 @@ describe('the links', () => {
     await press(button('Done', dialog()))
     expect(text(record(root))).toContain('Nobody has opened it yet')
   })
+})
+
+test('a document is shared from its own page, as long as it is filed', async () => {
+  const { root, engine, go } = await openView('/documents/DOC-0412')
+  await press(button('Share', root))
+  expect(text(dialog())).toContain('Share Lease Ostertor cold hall')
+  await write('forWhom', 'Kanzlei Osterkamp', dialog())
+  await submit('dialog[open] form')
+  expect(engine.context.rows('shares').at(-1)).toMatchObject({ forWhom: 'Kanzlei Osterkamp', documents: [{ id: 'DOC-0412', version: 4 }] })
+  await go(`/documents/${engine.context.tables.documents.find(({ state }) => state === 'incoming')!.id}`)
+  expect(button('Share', root)).toBeUndefined()
 })
 
 describe('the page behind a link', () => {
