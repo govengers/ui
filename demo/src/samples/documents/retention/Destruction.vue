@@ -72,7 +72,7 @@ h2 { margin: 0; outline: none; font-family: var(--ui-font-headline); font-size: 
 .words p { margin: 0; color: var(--ui-ink-2); }
 .after[data-risen] .page { animation: rise var(--ui-duration-slow) var(--ui-ease-out) backwards; }
 .after[data-risen] .words { animation: come var(--ui-duration) var(--ui-ease-out) backwards; }
-@keyframes rise { from { translate: 0 60%; opacity: 0; } }
+@keyframes rise { from { translate: 0 calc(60% * var(--ui-motion)); opacity: 0; } }
 @keyframes come { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .after[data-risen] .page, .after[data-risen] .words { animation: none; } }
 </style>

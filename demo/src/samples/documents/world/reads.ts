@@ -194,7 +194,7 @@ export const reads = {
       // The small classes first, where no document is like the other; what comes every month stands together, by sender.
       decide: free.sort((one, other) => size(one) - size(other) || name(one).localeCompare(name(other))),
       onHold: all.filter(({ hold }) => hold !== null).sort((one, other) => other.hold!.at.localeCompare(one.hold!.at)).map((document) => ({ ...document, heldBy: personOf(document.hold!.by) })),
-      records: all.filter(({ type }) => type === 'record').sort((one, other) => (other.date ?? '').localeCompare(one.date ?? '')).map((record) => ({ ...record, destroyed: recordOf(record.paper)?.documents.length ?? 0, by: recordOf(record.paper)?.by ?? '' })),
+      records: all.filter(({ type }) => type === 'record').sort((one, other) => other.arrivedAt.localeCompare(one.arrivedAt)).map((record) => ({ ...record, destroyed: recordOf(record.paper)?.documents.length ?? 0, by: recordOf(record.paper)?.by ?? '' })),
     }
   }),
   /** The run that goes on, and the last one that ended with the record it left. */
