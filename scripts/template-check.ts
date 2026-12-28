@@ -7,6 +7,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import typescript from 'typescript'
+import { parse } from 'vue/compiler-sfc'
 import { parseChangelogs } from '../ui/releases'
 import { checkout } from './copy'
 import { run } from './copy/run'
@@ -15,6 +17,23 @@ import { exampleCode } from './site/pieces'
 
 const root = join(import.meta.dir, '..')
 const source = checkout()
+
+/** The packages a project imports and does not name in its package.json. */
+function undeclared(target: string): string[] {
+  const { dependencies, devDependencies } = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8')) as Record<'dependencies' | 'devDependencies', Record<string, string>>
+  const known = new Set([...Object.keys(dependencies), ...Object.keys(devDependencies)])
+  const files = [...new Bun.Glob('{src,scripts}/**/*.{ts,vue}').scanSync(target), 'vite.config.ts']
+  const code = (file: string): string => {
+    const text = readFileSync(join(target, file), 'utf8')
+    if (!file.endsWith('.vue')) return text
+    const { script, scriptSetup } = parse(text).descriptor
+    return `${script?.content ?? ''}\n${scriptSetup?.content ?? ''}`
+  }
+  return files.flatMap(file => typescript.preProcessFile(code(file)).importedFiles.map(({ fileName }) => fileName)
+    .filter(from => !/^(\.|@\/|node:|bun(:|$)|virtual:)/.test(from))
+    .map(from => from.split('/').slice(0, from.startsWith('@') ? 2 : 1).join('/'))
+    .filter(name => !known.has(name)).map(name => `${file}: ${name}`))
+}
 
 async function check(shape: 'prototype' | 'livewire', prepare: (target: string) => Promise<void>): Promise<void> {
   const target = mkdtempSync(join(tmpdir(), `govengers-ui-${shape}-`))
@@ -25,6 +44,9 @@ async function check(shape: 'prototype' | 'livewire', prepare: (target: string) 
   try {
     const said: string[] = []
     if (await run(['start', 'ledger', '--name', 'Check', '--to', target, ...(shape === 'livewire' ? ['--livewire'] : [])], source, line => said.push(line)) !== 0) throw new Error(`${shape}: ${said.join('\n')}`)
+    const missing = undeclared(target)
+    if (missing.length > 0) throw new Error(`${shape}: its package.json does not have what the project imports:\n${missing.join('\n')}`)
+    // Everything of this repository lies there, more than the project asks for: hence the look at its imports before.
     symlinkSync(join(root, 'node_modules'), join(target, 'node_modules'))
     await prepare(target)
     gate('bunx', 'vue-tsc', '--noEmit')

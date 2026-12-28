@@ -13,7 +13,6 @@ const app = samples.find(({ id }) => id === 'accounting')!
 let Row: Component
 beforeAll(async () => {
   mockAppearance({ chosen: ref(true), dressOf: () => ({ look: worn.value, theme: 'auto', density: 'comfortable' }) })
-  mock.module(join(import.meta.dir, '..', 'screen.ts'), () => ({ phone: ref(false) }))
   mock.module(join(import.meta.dir, '..', 'guides', 'LiveView.vue'), () => ({ default: { render: () => null } }))
   Row = (await import('./AppRow.vue')).default
 })

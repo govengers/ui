@@ -6,6 +6,7 @@ import { babelParse, compileScript, parse, registerTS } from 'vue/compiler-sfc'
 import { readCards, type Card } from './cards'
 import { filesOf, foundation, importsOf, readContract, type Contract } from './contract'
 import { forProject, readExamples, source } from './examples'
+import { around, table } from './markdown'
 import { declared as declaredBy } from './names'
 
 /** As much of a syntax tree as the test reads. */
@@ -142,6 +143,18 @@ const items: MenuItem[] = [{ label: 'Send', run: send }]
 function send() { due.value -= 1 }
 const menu = ref()
 onMounted(() => menu.value?.toggle())`)
+  })
+
+  test('an example keeps the import of a tag written with a dash', () => {
+    const [example] = readExamples(`<script setup lang="ts">\nimport SaveButton from '../SaveButton/SaveButton.vue'\nimport Icon from '../Icon/Icon.vue'\n</script>\n<template><section><h2>A</h2><save-button /></section></template>`, 'ui/A/A.demo.vue')
+    expect(example!.script).toBe("import SaveButton from '@/ui/SaveButton/SaveButton.vue'")
+  })
+
+  test('a table in a code fence is an example, not the table of the section', () => {
+    const text = 'As in\n\n```md\n| Prop | Type |\n| --- | --- |\n| fake | x |\n```\n\n| Prop | Type |\n| --- | --- |\n| real | y |\n\nAnd more.'
+    expect(table(text)).toEqual([{ Prop: 'real', Type: 'y' }])
+    expect(around(text)).toEqual({ before: expect.stringContaining('| fake | x |'), after: 'And more.' })
+    expect([table('No table.'), around('No table.')]).toEqual([[], { before: 'No table.', after: '' }])
   })
 
   test('a class of the section stays around the example, with its rule', () => {

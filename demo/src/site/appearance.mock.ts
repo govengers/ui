@@ -12,11 +12,12 @@ export function mockAppearance(own: Partial<Names> = {}): void {
   const worn = { theme: ref('light'), density: ref('comfortable'), motion: ref('system') }
   const names: Names = {
     ...worn, look: ref('neutral'), wanted: ref('neutral'), missed: ref(), missedText: ref(''), chosen: ref(false), changed: ref(false), themeChosen: ref(false),
-    looks: [{ preset: 'neutral' }, { preset: 'ledger' }], apps: [], addressKeys: [],
-    titleOf: (look: string) => look, appAddress: (id: string) => `/app/${id}/`,
+    looks: [{ preset: 'neutral' }, { preset: 'ledger' }], apps: [], addressKeys: ['look', 'theme', 'density'],
+    titleOf: (look: string) => look, appAddress: (id: string, path = '/') => `/app/${id}${path}`,
     choose: () => undefined, resetAt: () => undefined, settingsFor: () => ({}), dressFor: () => undefined,
     dressOf: () => ({ look: 'neutral', theme: 'light', density: 'comfortable' }), ...own,
   }
   mock.module(join(import.meta.dir, '..', 'presets.ts'), () => ({ ...worn, preset: ref('neutral') }))
   mock.module(join(import.meta.dir, 'appearance.ts'), () => names)
+  mock.module(join(import.meta.dir, 'screen.ts'), () => ({ phone: ref(false), narrow: ref(false) }))
 }

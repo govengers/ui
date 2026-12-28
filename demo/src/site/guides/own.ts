@@ -61,10 +61,10 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       set('--ui-accent', scheme, accent)
       set('--ui-on-accent', scheme, on)
       set('--ui-accent-hover', scheme, away(accent, on, 0.06))
-      // Words a look writes in it stand on grounds of their own as well: an area without a plate on the navigation, a
-      // field the browser filled in, whose tint is mixed from the colour itself.
-      for (const [name, ground] of [['--ui-on-nav-current', '--ui-nav'], ['--ui-field-ink', '--ui-field-autofill']] as const) {
-        if (tokens.get(name) === 'var(--ui-accent)') set(name, scheme, standOff(accent, [...grounds, hexOf(new Map([...tokens, ['--ui-accent', accent]]), ground, scheme)], 4.52, scheme) ?? accent)
+      // Words a look writes in it stand on grounds of their own as well: an area without a plate on the navigation, the
+      // number on the plate of a tab, a field the browser filled in, whose tint is mixed from the colour itself.
+      for (const [name, ground] of [['--ui-on-nav-current', '--ui-nav'], ['--ui-field-ink', '--ui-field-autofill'], ['--ui-on-tab-count', '--ui-tab-ground']] as const) {
+        if (tokens.get(name) === 'var(--ui-accent)' && tokens.get(ground) !== 'transparent') set(name, scheme, standOff(accent, [...grounds, hexOf(new Map([...tokens, ['--ui-accent', accent]]), ground, scheme)], 4.52, scheme) ?? accent)
       }
       const soft = at(picked, scheme === 'dark' ? { l: 0.33, c: Math.min(picked.c, 0.07) } : { l: 0.925, c: Math.min(picked.c, 0.045) })
       set('--ui-accent-soft', scheme, soft)
