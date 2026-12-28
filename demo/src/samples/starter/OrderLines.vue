@@ -39,11 +39,15 @@ const sums = computed(() => amounts(props.order.lines ?? []))
 </template>
 
 <style scoped>
-.box { container-type: inline-size; }
+/* As a Table in a Card: the head in the letters and on the ground of the look, which reaches past the text as far as
+   there (--ui-table-out). */
+.box { container-type: inline-size; margin-inline: calc(-1 * var(--ui-table-out)); }
 table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
 th { font-weight: var(--ui-weight-normal); text-align: start; }
 th, td { padding: var(--ui-space-3) 0; vertical-align: baseline; }
 th + *, td + * { padding-inline-start: var(--ui-space-4); }
+tr > :first-child { padding-inline-start: var(--ui-table-out); }
+tr > :last-child { padding-inline-end: var(--ui-table-out); }
 .end { text-align: end; white-space: nowrap; }
 td.end { font-family: var(--ui-font-figures); }
 tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-size); }
@@ -52,7 +56,7 @@ tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-s
   tr > .end:last-child { border-inline-start: var(--ui-table-figure-rule); }
   tr > :nth-last-child(2) { padding-inline-end: var(--ui-space-4); }
 }
-thead th { padding-block: 0 var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+thead th { padding-block: var(--ui-space-2); background: var(--ui-table-head-card); border-block-end: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-on-table-head); font-family: var(--ui-font-table-head); font-size: var(--ui-table-head-text); font-weight: var(--ui-table-head-weight); }
 tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .detail { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 .each { display: none; margin-inline-start: var(--ui-space-2); }
