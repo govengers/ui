@@ -71,6 +71,10 @@ const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${st
 .orders :deep(.before > *) { font-weight: var(--ui-weight-normal); }
 /* Seven lines at the most: the sum ends them, and does not lie over them at the foot of the screen. */
 .orders :deep(.ui-table__foot) { position: static; }
-.all { color: inherit; text-decoration-color: var(--ui-border-strong); }
+/* All of it is the link, as a row is. */
+.orders :deep(.ui-table__foot > tr) { position: relative; }
+.all { color: inherit; text-decoration-color: var(--ui-border-strong); outline: none; }
+.all::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-table-bleed)); }
+.all:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) { .all:hover { text-decoration-color: currentColor; } }
 </style>
