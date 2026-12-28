@@ -116,7 +116,7 @@ The list, the steps and the folds are buttons with names, a fold with `aria-expa
 marks but one block with a ground and that word in front of its first line. `data-change` on a change is its place in
 the list, counted from 0.
 
-## Messages
+## Texts
 
 `ui.diffSteps`, `ui.diffPrevious`, `ui.diffNext`, `ui.diffShow`, `ui.diffChanges`, `ui.positionOf`, `ui.diffSeen`,
 `ui.diffWasSeen`, `ui.diffLayout`, `ui.diffSplit`, `ui.diffUnified`, `ui.diffBefore`, `ui.diffAfter`,

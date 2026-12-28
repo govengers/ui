@@ -108,7 +108,7 @@ The card carries `data-agent-ui`, so a running AgentCursor does not take a press
 taking over, and no plan can press its buttons. It is a `role="dialog"` that is not modal, named by its
 sentence, which is read out when it changes.
 
-## Messages
+## Texts
 
 `ui.stepOf`, `ui.positionOf`, `ui.back`, `ui.next`, `ui.done`, `ui.close`, `ui.notHereYet`.
 

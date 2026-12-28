@@ -46,6 +46,8 @@ describe('three real cards', () => {
     expect(combobox.keys.find(({ keys }) => keys === 'Enter')!.does).toStartWith('List closed: submits the form. List open: chooses the active option')
     expect(combobox.props.find(({ name }) => name === 'modelValue')).toMatchObject({ type: 'string | number | null', kind: 'other', default: 'null' })
     expect(combobox.messages.find(({ key }) => key === 'ui.clear')).toEqual({ key: 'ui.clear', en: 'Clear', de: 'Leeren' })
+    // One that the code puts together stands on the card, and a copy brings it.
+    expect(readContract(root, cards.find(({ name }) => name === 'RangePicker')!, cards).messages.map(({ key }) => key)).toContain('ui.lastWeeks')
     expect(combobox.when.length).toBeGreaterThan(0)
     expect(combobox.gotchas.length).toBeGreaterThan(3)
   })

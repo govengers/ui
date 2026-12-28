@@ -206,7 +206,7 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
     gotchas: contract.gotchas.map(text => inline(leading(text))),
     ...(motion ? { motion: block(motion) } : {}),
     more: Object.entries({ [contract.usual.includes('```') ? 'The usual call' : 'Copied with it']: contract.usual, ...contract.sections })
-      .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)) && !(title === 'Messages' && onlyNames(text)))
+      .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)) && !(title === 'Texts' && onlyNames(text)))
       // Its props stand among the props.
       .map(([title, text]) => [title, Object.keys(table(text)[0] ?? {})[0] === 'Prop' ? Object.values(around(text)).filter(Boolean).join('\n\n') : text] as const)
       .filter(([, text]) => text !== '')

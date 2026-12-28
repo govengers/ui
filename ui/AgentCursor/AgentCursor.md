@@ -149,7 +149,7 @@ a field that did not keep its value fails. A press waits for the answer of the s
 the server refused stands there in its own words. Plans come from the server-side agent on the message; the
 cursor only carries them out.
 
-## Messages
+## Texts
 
 `ui.positionOf`, `ui.stepOf`, `ui.takeOver`, `ui.continue`, `ui.done`, `ui.retry`, `ui.close`, `ui.confirmStep`,
 `ui.planLooking`, `ui.planStopped`, `ui.planPress`, `ui.planRefused`, `ui.planFailed`, `ui.planOwn`, `ui.planMoved`, `ui.planDisabled`, `ui.planReadOnly`,

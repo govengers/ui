@@ -85,7 +85,7 @@ a margin (`--ui-card-title: beside`, neutral) they stand under each other over t
 `data-page="home.dashboard"`. `actions.ts` lists `cancelJob` and `retryJob` of the jobs; everything else is a link the
 agent follows by name.
 
-## Messages
+## Texts
 
 `messages.ts` holds every string under `home.dashboard.*` in `en` and `de`, mounted with
 `useI18n({ useScope: 'global', messages })`: one `t` for the page's keys and the `ui.*` keys.

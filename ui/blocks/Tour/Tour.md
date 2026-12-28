@@ -100,7 +100,7 @@ moved the page stays bright and the card stands at its edge. Under reduced motio
 The card carries `data-agent-ui`: no plan can press its buttons. The plan is the one AgentCursor runs, so
 "Show me" and "Do it" on the same answer need no second list of steps.
 
-## Messages
+## Texts
 
 `ui.next`, `ui.back`, `ui.done`, `ui.close`, `ui.planLooking`, `ui.notHereYet`, `ui.tourElsewhere`, `ui.tourThere`,
 `ui.tourSkip`, `ui.tourDo`, `ui.tourAgain`, `ui.tourLeave`, `ui.tourGotIt`, `ui.tourWaits`, and the reasons `ui.plan…` of `agent`.
