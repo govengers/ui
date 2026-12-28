@@ -1,7 +1,7 @@
 // focus: where the keyboard goes when the element that had it is gone. A deleted row, a removed
 // chip, a closed dialog whose opener vanished: without this the focus falls to the page and a
 // person with a keyboard starts again at the top.
-import { nextTick, onBeforeUpdate, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, onBeforeUpdate, type Ref } from 'vue'
 
 const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 
@@ -14,12 +14,15 @@ const said = '[role="status"], [role="alert"], [aria-live]'
 /** Takes the focus: a control, or something that was given a tabindex. A link that lost its address does not. */
 const takesFocus = (element: Element): boolean => element.matches(`${controls}, [tabindex]`)
 
-/** On the page, drawn, and not in a part that is inert, kept from a screen reader or on its way out. */
-function usable(element: Element): element is HTMLElement {
+/** On the page, drawn, and not in a part that is inert or on its way out. */
+function drawn(element: Element): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected || element.matches(':disabled')) return false
-  if (element.closest('[inert], [aria-hidden="true"], dialog:not([open]), dialog[data-closing]')) return false
+  if (element.closest('[inert], dialog:not([open]), dialog[data-closing]')) return false
   return element.checkVisibility?.({ visibilityProperty: true }) ?? true
 }
+
+/** And not kept from a screen reader, which would say nothing there. */
+const usable = (element: Element): element is HTMLElement => drawn(element) && !element.closest('[aria-hidden="true"]')
 
 /** The controls inside an element a person can reach, in the order of the page; the element itself counts. Also those the Tab key leaves out: for that one ask for `tabIndex >= 0`. */
 export function controlsIn(element: Element): HTMLElement[] {
@@ -79,6 +82,29 @@ export function goOnAt(element: Element | null | undefined): boolean {
   if (control?.matches(texts) && matchMedia('(pointer: coarse)').matches) return false
   hold(control ?? element, true)
   return document.activeElement === (control ?? element)
+}
+
+let ended = (): void => undefined
+/**
+ * Call it when a press opens or closes something and the focus moves with it. A key that is still held
+ * would press what has the focus now, again and again: its repeats end here, until it comes up or another
+ * key goes down.
+ */
+export function endRepeats(): void {
+  ended()
+  const guard = (event: KeyboardEvent): void => {
+    if (event.type === 'keyup' || !event.repeat) return ended()
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  window.addEventListener('keydown', guard, true)
+  window.addEventListener('keyup', guard, true)
+  ended = () => {
+    window.removeEventListener('keydown', guard, true)
+    window.removeEventListener('keyup', guard, true)
+    ended = () => undefined
+  }
 }
 
 /** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */
@@ -146,7 +172,7 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
 }
 
 /**
- * For a piece that takes one of its own controls away, like Retry when the numbers have come: while the
+ * For a piece that takes one of its own controls away or shuts it, like Retry when the numbers have come: while the
  * piece stands, the focus stays in it. `to` is what takes it, and without an answer the piece itself,
  * from where Tab goes on with what is in it. Call it in the `setup` of the component that draws the control:
  * it looks when that one renders, not when a component inside it does.
@@ -161,6 +187,18 @@ export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () =
       const next = to?.()
       hold(next && usable(next) ? next : piece.value)
     })
+  })
+}
+
+/**
+ * For a piece whose panel can hold the focus: when a live update takes the row it stands in, `back`, the answer of
+ * `rememberFocus`, says where it goes on. Not when the whole page goes: the next one says itself where one begins.
+ * Call it in `setup`.
+ */
+export function useFocusHandedOn(piece: Readonly<Ref<HTMLElement | null>>, back: () => void): void {
+  const { pathname } = location
+  onBeforeUnmount(() => {
+    if (piece.value?.contains(document.activeElement) && location.pathname === pathname) void nextTick(back)
   })
 }
 
@@ -183,8 +221,8 @@ export function handFocusOn(part: Element | null | undefined): (() => void) | un
     let instead = true
     for (let next = before?.isConnected ? before.nextElementSibling : parent?.firstElementChild; next; next = next.nextElementSibling) {
       instead &&= next !== after
-      if (next === part || !usable(next)) continue
-      const target = stops(next, touch)[0] ?? (next.matches(said) || !next.textContent?.trim() ? undefined : next)
+      if (next === part || !drawn(next)) continue
+      const target = stops(next, touch)[0] ?? (!usable(next) || next.matches(said) || !next.textContent?.trim() ? undefined : next)
       if (target) return hold(target, touch)
       if (instead && !next.matches(said) && parent) return hold(parent, true)
     }
