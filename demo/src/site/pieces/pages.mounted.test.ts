@@ -53,6 +53,36 @@ describe('the gallery', () => {
     expect(view.root.querySelector('[role="status"]')!.textContent).toContain('No carousel here.')
     expect(names(view)).toContain('Pagination')
   })
+  test('a piece of exactly that name is the answer: nothing says that it is not here', async () => {
+    const view = mount(Gallery)
+    for (const word of ['calendar', 'Table', 'focus', 'format']) {
+      await type(view, word)
+      expect([word, names(view)[0]!.toLowerCase()]).toEqual([word, word.toLowerCase()])
+      expect(view.root.querySelector('[role="status"]')!.textContent).not.toContain('here.')
+    }
+  })
+  test('counts everything it found, and shows it', async () => {
+    const view = mount(Gallery)
+    await type(view, 'co')
+    const count = Number(/^\d+/.exec(view.root.querySelector('[role="status"]')!.textContent.trim())![0])
+    expect(count).toBeGreaterThan(24)
+    expect(names(view)).toHaveLength(count)
+  })
+  test('a group chosen while something is typed is where the page goes, and "Show all" leaves the person in the field', async () => {
+    const view = mount(Gallery)
+    await type(view, 'date')
+    await new Promise(done => setTimeout(done, 20))
+    view.root.querySelector<HTMLAnchorElement>('.groups a[href*="#"]')!.click()
+    await new Promise(done => setTimeout(done, 20))
+    expect(view.root.querySelector<HTMLInputElement>('input[name="find"]')!.value).toBe('')
+    expect(view.root.querySelectorAll('h2').length).toBeGreaterThan(5)
+    expect(view.router.currentRoute.value.hash).not.toBe('')
+    await type(view, 'date')
+    ;[...view.root.querySelectorAll('button')].find(button => button.textContent.includes('Show all'))!.click()
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(view.root.querySelector('input[name="find"]'))
+  })
   test('a word nobody knows gets a sentence and the way back', async () => {
     const view = mount(Gallery)
     await type(view, 'xqzzy')

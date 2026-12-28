@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Every piece as it looks now, by what it is for. The groups stand beside it, typing narrows it by the
 // words people use, and the address keeps both.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { elsewhere } from 'virtual:catalog'
 import { groups, pieces } from 'virtual:pieces'
@@ -14,7 +14,7 @@ import Button from '../../../../ui/Button/Button.vue'
 import { find, findElsewhere } from '../search/find'
 import { phone } from '../screen'
 import { useArrival } from './arrival'
-import { columnsIn, packed, span } from './gallery'
+import { columnsIn, packed, ranked, span } from './gallery'
 import { anchorOf, groupTitle } from './groups'
 import PieceTile from './PieceTile.vue'
 import { useSpy } from './spy'
@@ -23,13 +23,17 @@ import type { Entry } from './types'
 const route = useRoute()
 const router = useRouter()
 
-const text = ref(String(route.query['find'] ?? ''))
-watch(text, find => { void router.replace({ query: find.trim() ? { find } : {}, hash: '' }) })
-watch(() => route.query['find'], find => { if (String(find ?? '') !== text.value.trim()) text.value = String(find ?? '') })
+/** The address decides: a link to a group takes the words with it, and only typing writes them there. */
+const inAddress = (): string => String(route.query['find'] ?? '')
+const text = ref(inAddress())
+watch(text, find => { if (find.trim() !== inAddress().trim()) void router.replace({ query: find.trim() ? { find } : {}, hash: '' }) })
+watch(inAddress, find => { if (find.trim() !== text.value.trim()) text.value = find })
 
-const hits = computed(() => find(pieces, ({ name, intent, line }) => ({ name, words: intent, line }), text.value, 24))
+const hits = computed(() => find(pieces, ({ name, intent, line }) => ({ name, words: intent, line }), text.value, pieces.length))
+/** Its whole name was typed. */
+const exact = computed(() => { const [best] = hits.value; return best?.score === 100 && best.by === undefined })
 /** What people look for and is not here, with the pieces to take instead in front of everything else. */
-const instead = computed(() => findElsewhere(elsewhere, text.value))
+const instead = computed(() => (exact.value ? [] : findElsewhere(elsewhere, text.value)))
 const found = computed(() => {
   const named = pieces.filter(({ name }) => instead.value.some(({ thing }) => thing.pieces.includes(name)))
   return [...named.map(thing => ({ thing, by: undefined })), ...hits.value.filter(({ thing }) => !named.includes(thing))]
@@ -46,7 +50,7 @@ onBeforeUnmount(() => sizes.disconnect())
 type Row = { key: string; group?: (typeof groups)[number]; entry?: Entry; by?: string | undefined }
 /** Headings and tiles in one list, so that a tile keeps its live picture while the list narrows. */
 const rows = computed<Row[]>(() => searching.value
-  ? packed(found.value.map(({ thing, by }) => ({ ...thing, thing, by })), columns.value).map(({ thing, by }) => ({ key: thing.path, entry: thing, by }))
+  ? ranked(found.value.map(({ thing, by }) => ({ ...thing, thing, by })), columns.value).map(({ thing, by }) => ({ key: thing.path, entry: thing, by }))
   : groups.flatMap(group => [{ key: `# ${group}`, group }, ...packed(pieces.filter(piece => piece.group === group), columns.value).map(entry => ({ key: entry.path, entry }))]))
 
 const seen = useSpy(() => (searching.value ? [] : groups.map(anchorOf)))
@@ -55,16 +59,21 @@ const count = new Map(groups.map(group => [anchorOf(group) as string | undefined
 const current = computed(() => (searching.value ? null : entries.find(({ id }) => id === seen.value) ?? null))
 
 const jump = computed({
-  get: () => seen.value ?? null,
-  set: id => { if (id) { text.value = ''; void router.push({ hash: `#${id}` }) } },
+  get: () => (searching.value ? null : seen.value ?? null),
+  set: id => { if (id) void router.push({ query: {}, hash: `#${id}` }) },
 })
 /** The first one without a picture opens a row: words do not stand beside pictures. */
 const place = (row: Row, index: number): string => {
+  if (searching.value && index === 0 && !row.entry!.preview) return '1 / -1'
   const across = `span ${span(row.entry!, columns.value)}`
   return !row.entry!.preview && (rows.value[index - 1]?.entry?.preview ?? true) ? `1 / ${across}` : across
 }
-/** A press on a group while something is typed shows all pieces again. */
-function all(): void { if (searching.value) text.value = '' }
+const field = useTemplateRef<InstanceType<typeof Input>>('field')
+/** The button goes with the search: the next thing somebody does is typing something else. */
+function all(): void {
+  text.value = ''
+  void nextTick(() => field.value?.focus())
+}
 </script>
 
 <template>
@@ -76,10 +85,10 @@ function all(): void { if (searching.value) text.value = '' }
 
     <aside class="side">
       <div class="tools">
-        <Input v-model="text" type="search" name="find" aria-label="Find a piece" placeholder="Find a piece"><template #prefix><Icon name="search" /></template></Input>
+        <Input ref="field" v-model="text" type="search" name="find" aria-label="Find a piece" placeholder="Find a piece"><template #prefix><Icon name="search" /></template></Input>
         <Select v-if="phone" v-model="jump" name="group" aria-label="Group" placeholder="All groups" :options="entries.map(({ id, label }) => ({ value: id, label: `${label} (${count.get(id)})` }))" />
       </div>
-      <NavList v-if="!phone" class="groups" :entries="entries" label="Groups of pieces" size="sm" :current="current" @click="all">
+      <NavList v-if="!phone" class="groups" :entries="entries" label="Groups of pieces" size="sm" :current="current">
         <template #trail="{ item }"><span class="count">{{ count.get(item.id) }}</span></template>
       </NavList>
     </aside>
@@ -94,7 +103,7 @@ function all(): void { if (searching.value) text.value = '' }
         <h2 v-if="row.group" :id="anchorOf(row.group)" tabindex="-1">{{ groupTitle(row.group) }}</h2>
         <PieceTile v-else-if="row.entry" :entry="row.entry" :by="row.by" :style="{ gridColumn: place(row, index) }" />
       </template>
-      <Button v-if="searching" class="back" @click="text = ''">Show all {{ pieces.length }} pieces</Button>
+      <Button v-if="searching" class="back" @click="all">Show all {{ pieces.length }} pieces</Button>
     </div>
   </article>
 </template>

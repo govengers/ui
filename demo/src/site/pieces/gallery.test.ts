@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { columnsIn, packed, span } from './gallery'
+import { columnsIn, packed, ranked, span } from './gallery'
 import { stageAddress, stateOf } from './stage-frame'
 
 const tile = (name: string, more: Partial<{ wide: boolean; tier: 'primitive' | 'page'; preview: boolean }> = {}) => ({ name, wide: false, tier: 'primitive' as 'primitive' | 'page', preview: true, ...more })
@@ -14,6 +14,11 @@ describe('the order of the tiles', () => {
   })
   test('what has no picture stands behind what has one', () => {
     expect(names(packed([tile('words', { preview: false }), tile('a'), tile('more', { preview: false }), tile('b')], 2))).toBe('a b words more')
+  })
+  test('the best answer of a search stays first, also when it has no picture', () => {
+    expect(names(ranked([tile('focus', { preview: false }), tile('Wide', { wide: true }), tile('a'), tile('more', { preview: false }), tile('b')], 2))).toBe('focus Wide a b more')
+    expect(names(ranked([tile('Wide', { wide: true }), tile('words', { preview: false }), tile('a')], 3))).toBe('Wide a words')
+    expect(ranked([], 3)).toEqual([])
   })
   test('nothing is lost and nothing is wider than the row', () => {
     const items = Array.from({ length: 40 }, (_, index) => tile(String(index), { wide: index % 3 === 0, tier: index % 7 === 0 ? 'page' : 'primitive' }))

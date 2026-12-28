@@ -5,6 +5,7 @@
 // leave the picture: open popovers lie over the whole page.
 import { computed, defineAsyncComponent, getCurrentInstance, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { previews } from 'virtual:previews'
+import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import { density, preset, theme } from '../../presets'
 import { stageAddress, type ToStage } from './stage-frame'
 import type { Entry } from './types'
@@ -24,6 +25,9 @@ provideOwnRouter(`/${props.entry.path}`)
 const frame = ref<HTMLElement>()
 const inner = ref<HTMLElement>()
 const state = ref<'waiting' | 'here' | 'framed' | 'failed'>('waiting')
+/** It is asked for: from now on an empty picture is one that loads. */
+const asked = ref(false)
+const loaded = ref(false)
 const view = shallowRef<ReturnType<typeof defineAsyncComponent>>()
 /** What the picture does not show at once would jump in later: it appears when it is laid out. */
 const settled = ref(false)
@@ -98,7 +102,7 @@ function give(): void {
   })
 }
 onErrorCaptured(error => { console.error(error); state.value = 'failed'; return false })
-onMounted(() => { cancel = whenNear(frame.value!, () => { cancel = later(() => void make()) }) })
+onMounted(() => { cancel = whenNear(frame.value!, () => { asked.value = true; cancel = later(() => void make()) }) })
 onBeforeUnmount(() => { cancel(); clearTimeout(again); sizes.disconnect() })
 watch([preset, density], () => nextTick(measure))
 
@@ -113,10 +117,12 @@ watch([preset, theme, density], tell)
 
 <template>
   <div ref="frame" class="preview" inert aria-hidden="true" :data-top="(state === 'here' && fit.top) || undefined" :data-page="entry.tier === 'page' || undefined">
-    <iframe v-if="state === 'framed'" ref="document" class="document" :src="address" :style="page" title="" @load="tell" loading="lazy" tabindex="-1" />
+    <iframe v-if="state === 'framed'" ref="document" class="document" :src="address" :style="page" title="" @load="loaded = true; tell()" loading="lazy" tabindex="-1" />
     <div v-else-if="state === 'here'" ref="inner" class="inner" :data-settled="settled || undefined" :style="{ width: layout ? `${layout}px` : undefined, height: fit.height, '--_scale': fit.scale, '--_up': fit.up }">
       <component :is="view" />
     </div>
+    <p v-if="state === 'failed'" class="failed">No picture of it. The page has the example.</p>
+    <Skeleton v-else-if="asked && !(state === 'here' ? settled : loaded)" class="loads" :lines="3" />
   </div>
 </template>
 
@@ -130,5 +136,7 @@ watch([preset, theme, density], tell)
 .preview[data-page] { --_pad: 0px; }
 .preview[data-page] .inner { overflow: hidden; }
 .inner:not([data-settled]) { visibility: hidden; }
+.failed, .loads { position: absolute; inset: 0; display: grid; align-content: center; gap: var(--ui-space-3); padding: var(--ui-space-6); }
+.failed { color: var(--ui-muted); font-size: var(--ui-text-sm); text-align: center; }
 .document { position: absolute; top: 0; left: 0; max-width: none; border: 0; transform-origin: 0 0; }
 </style>

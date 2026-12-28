@@ -26,5 +26,11 @@ export function packed<Item extends Pick<Entry, 'wide' | 'tier' | 'preview'>>(it
   return out
 }
 
+/** What a search found: the best answer first, whatever it looks like, and the others as they fill the rows. */
+export function ranked<Item extends Pick<Entry, 'wide' | 'tier' | 'preview'>>(items: readonly Item[], columns: number): Item[] {
+  const [best, ...others] = items
+  return best && !best.preview ? [best, ...packed(others, columns)] : packed(items, columns)
+}
+
 /** How many columns of at least `least` pixels fit. */
 export const columnsIn = (width: number, least: number, gap: number, most: number): number => Math.max(1, Math.min(most, Math.floor((width + gap) / (least + gap))))
