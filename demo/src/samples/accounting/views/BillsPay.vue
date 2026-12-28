@@ -40,11 +40,12 @@ const { at, sort, rows, chosen, payments, total, lowestSure, lowestHoped, nameOf
 const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
 const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => !loading.value && Object.keys(books.bills).length === 0)
+const discounts = computed(() => rows.value.some(({ discount }) => discount))
 const columns = computed((): TableColumn[] => [
   { key: 'supplier', label: t('accounting.pay.column.supplier'), sortable: true },
-  { key: 'number', label: t('accounting.pay.column.number'), figures: true, from: 50, hideOnPhone: true },
+  { key: 'number', label: t('accounting.pay.column.number'), figures: true, from: discounts.value ? 52 : 44, hideOnPhone: true },
   { key: 'due', label: t('accounting.pay.column.due'), sortable: true, width: '7rem' },
-  ...(rows.value.some(({ discount }) => discount) ? [{ key: 'discount', label: t('accounting.pay.column.discount'), from: 44 }] : []),
+  ...(discounts.value ? [{ key: 'discount', label: t('accounting.pay.column.discount'), from: 44 }] : []),
   { key: 'on', label: t('accounting.pay.column.payOn'), sortable: true, edit: true, width: '9rem', hideOnPhone: true },
   { key: 'amount', label: t('accounting.pay.column.amount'), sortable: 'desc', align: 'end', width: '6rem' },
 ])
@@ -91,7 +92,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
           @update:selected="tick" @row-click="at.id = $event.id"
         >
           <template #toolbar><span class="hint" :data-done="payments.length > 0 || undefined">{{ t('accounting.pay.hint') }}</span></template>
-          <template #bulk><Button variant="primary" size="sm" keys="mod+enter" @click="order">{{ t('accounting.pay.order') }}</Button></template>
+          <template #bulk><Button variant="primary" keys="mod+enter" @click="order">{{ t('accounting.pay.order') }}</Button></template>
           <template #cell-due="{ row }"><span :class="{ late: row.late }" :title="date(row.due)">{{ due(row.due) }}</span><span class="goes-on">{{ t('accounting.pay.goesOn', { date: shortDate(row.on) }) }}</span></template>
           <template #cell-discount="{ row }"><template v-if="row.discount">{{ row.saved > 0 ? t('accounting.pay.saves', { amount: money(row.saved), date: shortDate(row.discount.until) }) : t('accounting.pay.lost', { amount: money(row.discount.amount) }) }}</template></template>
           <template #cell-on="{ row }"><PayDay v-if="books.bills[row.id]" :bill="books.bills[row.id]!" class="day" size="sm" /></template>
