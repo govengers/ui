@@ -42,7 +42,10 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
     const keys = order()
     const ends = [keys.indexOf(from.from), keys.indexOf(to)]
     if (ends.includes(-1)) return start(to, !chosen.value.has(to))
-    return { ...from, end: to, after: change(from.before, keys.slice(Math.min(...ends), Math.max(...ends) + 1), from.on) }
+    // What it took and nobody sees now, in a group that was folded since: nobody gave that back.
+    const [less, more] = from.on ? [from.before, from.after] : [from.after, from.before]
+    const seen = new Set([...less, ...keys])
+    return { ...from, end: to, after: change(from.before, [...keys.slice(Math.min(...ends), Math.max(...ends) + 1), ...more.filter((key) => !seen.has(key))], from.on) }
   }
 
   // The model may answer only with the next render, so a step sets it once.

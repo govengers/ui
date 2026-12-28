@@ -1,20 +1,21 @@
 <script setup lang="ts" generic="Row extends object">
 // What stands between the head of a Table and its end: the lines of lines.ts, the sums at the foot, and
 // what is there instead of rows while they load, when there are none and when they could not be read.
-import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
+import { computed, h, nextTick, onScopeDispose, ref, TransitionGroup, useTemplateRef, watch, type Component, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import type { RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
-import type { Line } from './lines'
+import { idOf, type GroupLine, type Line, type RowLine } from './lines'
 import { isOwn } from '../changed'
-import { arrivals, follows } from './moves'
-import { phoneRoles, textOf, valueOf, type TableColumn, type TableGroup, type TableKey } from './table'
-import { tickBox, useRowActs } from './useRowActs'
-import { useRowFocus } from './useRowFocus'
-import type { useSelection } from '../selection'
+import { arrivals, follows, limit } from './moves'
+import { phoneRoles, textOf, valueOf, type PhoneRole, type TableColumn, type TableGroup, type TableKey } from './table'
+import TableCells from './TableCells.vue'
+import { useRowActs } from './useRowActs'
+import { tickBox, useRowFocus } from './useRowFocus'
+import type { Ticked, useSelection } from '../selection'
 
 const props = defineProps<{
   columns: readonly TableColumn[]
@@ -37,6 +38,9 @@ const props = defineProps<{
   onRowClick: ((row: Row) => void) | undefined
   rowTo: ((row: Row) => RouteLocationRaw | undefined) | undefined
   rowAttrs: ((row: Row) => Record<string, unknown>) | undefined
+  rowName: ((row: Row) => string) | undefined
+  /** Another number when the application hands in other slots. */
+  drawing: number
 }>()
 const folded = defineModel<TableKey[]>('folded', { required: true })
 const opened = defineModel<TableKey[]>('opened', { required: true })
@@ -52,10 +56,14 @@ const slots = defineSlots<{
 }>()
 const { t, locale } = useI18n()
 
-const roles = computed(() => phoneRoles(props.columns, props.sortedBy))
+/** The same object as before where another order changes nothing in it, or every cell of every row would be drawn again. */
+const roles = computed<Record<string, PhoneRole>>((before) => {
+  const now = phoneRoles(props.columns, props.sortedBy)
+  return before && Object.keys(now).length === Object.keys(before).length && Object.entries(now).every(([key, role]) => before[key] === role) ? before : now
+})
 /** The column that names a row: the title of a narrow row, the first one unless a column says otherwise. */
 const title = computed(() => props.columns.find((column) => roles.value[column.key] === 'title')?.key)
-const nameOf = (row: Row): string => (title.value === undefined ? '' : textOf(valueOf(row, title.value))) || String(props.keyOf(row))
+const nameOf = (row: Row): string => props.rowName?.(row) || (title.value === undefined ? '' : textOf(valueOf(row, title.value))) || String(props.keyOf(row))
 const linkOf = (row: Row): RouteLocationRaw | undefined => props.rowTo?.(row)
 const hasSum = (column: TableColumn): boolean => slots[`total-${column.key}`] !== undefined
 /** The name of a group and the word Total reach up to the first sum. What the first column says instead of the word is none. */
@@ -63,14 +71,21 @@ const before = computed(() => {
   const first = props.columns.findIndex((column, index) => index > 0 && hasSum(column))
   return first < 0 ? props.columns.length : Math.max(1, first)
 })
+/** At the foot only up to the first figure: a rule in front of the figures goes on down to the sums. */
+const beforeFoot = computed(() => {
+  const first = props.columns.findIndex((column, index) => index > 0 && column.align === 'end')
+  return first < 0 ? before.value : Math.min(first, before.value)
+})
 const span = computed(() => props.columns.length + [props.selectable, props.opens, props.acts].filter(Boolean).length)
 
-const list = useTemplateRef<{ $el: HTMLElement }>('list')
+const list = useTemplateRef<{ $el: HTMLElement } | HTMLElement>('list')
+const body = computed(() => (list.value && '$el' in list.value ? list.value.$el : list.value))
 const pressable = computed(() => props.onRowClick !== undefined || props.rowTo !== undefined || current.value !== undefined)
-const focus = useRowFocus(computed(() => list.value?.$el ?? null), {
+const focus = useRowFocus(body, {
   lines: () => props.lines.map((line) => line.id),
-  oneStop: () => props.oneStop || current.value !== undefined,
-  home: () => (current.value == null ? undefined : `row:${current.value}`),
+  // Rows without a stop of their own, only with fields in them, keep the order of Tab.
+  oneStop: () => current.value !== undefined || (props.oneStop && (pressable.value || props.selectable || props.opens)),
+  home: () => (current.value == null ? undefined : idOf('row', current.value)),
 })
 const { hold, press, onKey, unfold } = useRowActs<Row>({
   lines: () => props.lines, focus, current,
@@ -79,24 +94,62 @@ const { hold, press, onKey, unfold } = useRowActs<Row>({
   open: () => props.onRowClick,
 }, folded, opened)
 
-/** Shift was held when the box was pressed: its change event does not say so. */
-let shift = false
-function note(event: MouseEvent): void {
-  shift = event.shiftKey
+// ---- What stands in a row: TableCells, with one object of slots for all of them, so only what is its own draws it again ----
+const handed = computed(() => {
+  void props.drawing
+  const names = Object.keys(slots).filter((name) => name === 'actions' || name.startsWith('cell-')) as ('actions' | `cell-${string}`)[]
+  return { ...Object.fromEntries(names.map((name) => [name, (scope: { row: Row; value: unknown }) => slots[name]?.(scope)])), $stable: true }
+})
+const cellsOf = (line: RowLine<Row>): VNode => h(TableCells as Component, {
+  row: line.row, name: nameOf(line.row), within: line.within && nameOf(line.within), columns: props.columns, roles: roles.value, title: title.value,
+  opens: line.opens, open: line.open, ticked: props.selection.chosen.value.has(line.key), to: linkOf(line.row), stops: !pressable.value,
+  selectable: props.selectable, opener: props.opens, acts: props.acts, drawing: props.drawing,
+  onTick: (range: boolean) => props.selection[range ? 'extend' : 'toggle'](line.key), onUnfold: () => unfold(line), onDrawn: () => focus.drawnAgain(line.id),
+}, handed.value)
+/** A row without a link is a stop itself when a press does something. Beside rows that open, the arrow keys go to the others, too. */
+function tabOf(line: RowLine<Row>): number | undefined {
+  if (pressable.value) return linkOf(line.row) ? undefined : 0
+  if (line.opens || (props.selectable && line.level === 0) || !props.opens) return undefined
+  return props.oneStop ? 0 : -1
 }
-const tick = (key: TableKey): void => props.selection[shift ? 'extend' : 'toggle'](key)
+/** Of a group with more rows than are here not all can be ticked, so its box never says so. */
+function groupTicked(line: GroupLine<Row>): Ticked {
+  const ticked = props.selection.tickedOf(line.rows.map(props.keyOf))
+  return ticked === 'all' && line.count > line.rows.length ? 'some' : ticked
+}
+/** A press on it does something. */
+const answers = (line: RowLine<Row>): boolean => props.onRowClick !== undefined || current.value !== undefined || line.opens || linkOf(line.row) !== undefined
 
-/** For the moment when the bar over the rows leaves with the focus: the row that was ticked last, or what has its place then. */
-function placeOfLast(): () => void {
-  const key = String(props.selection.last())
-  const at = focus.rows().findIndex((line) => line.dataset['key'] === key)
+const lastTicked = (): HTMLElement | undefined => {
+  const key = props.selection.last()
+  return key === undefined ? undefined : focus.rows().find((line) => line.dataset['line'] === idOf('row', key))
+}
+/** For the moment when the bar over the rows leaves with the focus: the row that was ticked last, or what has its place then. False: there is none. */
+function placeOfLast(): () => boolean {
+  const last = lastTicked()
+  const at = last ? focus.rows().indexOf(last) : -1
   return () => {
     const rows = focus.rows().filter((line) => line.querySelector(tickBox))
-    const row = rows.find((line) => line.dataset['key'] === key) ?? rows[Math.min(Math.max(0, at), rows.length - 1)]
+    const row = last && rows.includes(last) ? last : rows[Math.min(Math.max(0, at), rows.length - 1)]
     row?.querySelector<HTMLElement>(tickBox)?.focus({ preventScroll: true })
+    return row !== undefined
   }
 }
-defineExpose({ placeOfLast })
+/** The row that was ticked last comes out from under what sticks at the top. */
+function showLast(): void {
+  lastTicked()?.scrollIntoView({ block: 'nearest' })
+}
+defineExpose({ placeOfLast, showLast })
+
+/** Of so many rows none slides. Then they stand in a plain <tbody>: to find out what may slide, Vue measures every row at every tick, a tenth of a second with 500 of them. A list that was once so long stays plain. */
+const many = ref(props.lines.length > limit)
+watch(() => props.lines.length > limit, (now) => {
+  if (!now || many.value) return
+  many.value = true
+  // All rows are made anew, so the focus goes to the one it was on.
+  const id = focus.lineAt(document.activeElement)?.dataset['line']
+  if (id !== undefined) void nextTick(() => focus.focus(focus.rows().find((line) => line.dataset['line'] === id)))
+})
 
 // Rows slide and a new one fades in (D118) on the change of a list that stays the same one; other
 // columns change the heights of the rows. A change that starts above the screen swaps at once: the
@@ -111,6 +164,8 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
   clearTimeout(timer)
   timer = setTimeout(() => (arrived.value = new Set()), 1500)
 })
+/** A row that goes is gone at once. */
+const slides = computed(() => ({ tag: 'tbody', name: moves.value ? 'ui-list' : 'ui-still', css: moves.value, onLeave: (_row: Element, done: () => void) => done() }))
 /** What the person's own act brought, tinted for a moment. */
 const arrived = ref<ReadonlySet<TableKey>>(new Set())
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -135,12 +190,12 @@ onScopeDispose(() => clearTimeout(timer))
     </tr>
   </tbody>
 
-  <TransitionGroup v-else ref="list" tag="tbody" class="ui-table__rows" :name="moves ? 'ui-list' : 'ui-still'" :css="moves" role="rowgroup" :data-moves="moves || undefined" :data-pressable="pressable || undefined" :data-selectable="selectable || undefined"
-    @leave="(_row, done) => done()" @mousedown="hold" @click="press" @keydown="onKey" @focusin="focus.enter">
+  <component :is="many ? 'tbody' : TransitionGroup" v-else ref="list" class="ui-table__rows" v-bind="many ? {} : slides" role="rowgroup" :data-moves="moves || undefined" :data-selectable="selectable || undefined"
+    @mousedown="hold" @click="press" @keydown="onKey" @focusin="focus.enter">
     <template v-for="line in lines" :key="line.id">
       <tr v-if="line.kind === 'group'" class="ui-table__group" role="row" :data-line="line.id" :data-group="line.group.key" :data-open="line.open || undefined">
-        <td v-if="selectable" class="ui-table__select" role="cell">
-          <Checkbox v-if="line.rows.length > 0" class="ui-table__check" :model-value="selection.tickedOf(line.rows.map(keyOf)) === 'all'" :indeterminate="selection.tickedOf(line.rows.map(keyOf)) === 'some'"
+        <td v-if="selectable" class="ui-table__select" role="cell" @click.self="selection.toggleAll(line.rows.map(keyOf))">
+          <Checkbox v-if="line.rows.length > 0" class="ui-table__check" :model-value="groupTicked(line) === 'all'" :indeterminate="groupTicked(line) === 'some'"
             :label="t('ui.selectRow', { row: line.group.label })" hide-label @update:model-value="selection.toggleAll(line.rows.map(keyOf))" />
         </td>
         <th :colspan="before + (opens ? 1 : 0)" class="ui-table__name" role="rowheader" scope="colgroup">
@@ -156,38 +211,23 @@ onScopeDispose(() => clearTimeout(timer))
         <td v-if="acts" class="ui-table__actions" role="cell"><slot name="group-actions" :group="line.group" :rows="line.rows" /></td>
       </tr>
 
-      <tr v-else-if="line.kind === 'row'" v-bind="rowAttrs?.(line.row)" :class="['ui-table__row', { 'ui-changed': arrived.has(line.id) }]" role="row" :data-line="line.id" :data-key="line.key" :data-even="line.nth % 2 === 1 || undefined" :data-open="line.open || undefined"
-        :style="{ '--_level': line.level || undefined }" :data-state="selection.chosen.value.has(line.key) ? 'selected' : undefined" :aria-current="current === line.key || undefined" :tabindex="pressable && !linkOf(line.row) ? 0 : undefined" :data-plain="(rowTo && !onRowClick && current === undefined && !linkOf(line.row)) || undefined">
-        <td v-if="selectable" class="ui-table__select" role="cell" @click.capture="note">
-          <Checkbox v-if="line.level === 0" class="ui-table__check" :model-value="selection.chosen.value.has(line.key)" :label="t('ui.selectRow', { row: nameOf(line.row) })" hide-label @update:model-value="tick(line.key)" />
-        </td>
-        <td v-if="opens" class="ui-table__opener" role="cell">
-          <button v-if="line.opens" type="button" class="ui-table__open" :data-stop="pressable ? undefined : ''" :aria-expanded="line.open" :aria-label="t('ui.tableDetailsOf', { row: nameOf(line.row) })" @click="unfold(line)"><Icon name="chevron-right" size="sm" class="ui-table__chevron" /></button>
-        </td>
-        <component :is="column.key === title ? 'th' : 'td'" v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" :role="column.key === title ? 'rowheader' : 'cell'" :scope="column.key === title ? 'row' : undefined"
-          :data-first="index === 0 || undefined" :data-label="column.label" :data-align="column.align" :data-figures="column.figures || undefined" :data-phone="roles[column.key]" :data-edit="column.edit || undefined" :data-wrap="column.wrap || undefined">
-          <RouterLink v-if="column.key === title && linkOf(line.row)" :to="linkOf(line.row)!" class="ui-table__link" data-stop>
-            <slot :name="`cell-${column.key}`" :row="line.row" :value="valueOf(line.row, column.key)"><span class="ui-table__text" :data-long="nameOf(line.row).length > 16 || undefined">{{ nameOf(line.row) }}</span></slot>
-          </RouterLink>
-          <slot v-else :name="`cell-${column.key}`" :row="line.row" :value="valueOf(line.row, column.key)">
-            <span v-if="textOf(valueOf(line.row, column.key))" class="ui-table__text" :data-long="textOf(valueOf(line.row, column.key)).length > 16 || undefined">{{ textOf(valueOf(line.row, column.key)) }}</span>
-          </slot>
-        </component>
-        <td v-if="acts" class="ui-table__actions" role="cell"><slot name="actions" :row="line.row" /></td>
+      <tr v-else-if="line.kind === 'row'" v-bind="rowAttrs?.(line.row)" :class="['ui-table__row', { 'ui-changed': arrived.has(line.id) }]" role="row" :data-line="line.id" :data-key="line.key" :data-even="line.nth % 2 === 1 || undefined" :data-level="line.level || undefined" :data-open="line.open || undefined"
+        :style="{ '--_level': line.level || undefined }" :data-state="selection.chosen.value.has(line.key) ? 'selected' : undefined" :aria-current="current === line.key || undefined" :tabindex="tabOf(line)" :data-pressable="answers(line) || undefined">
+        <component :is="cellsOf(line)" />
       </tr>
 
       <tr v-else class="ui-table__inside" role="row">
-        <td :colspan="span" role="cell"><slot v-if="line.kind === 'detail'" name="detail" :row="line.row" /><Skeleton v-else width="12rem" /></td>
+        <td :colspan="span" role="cell"><slot v-if="line.kind === 'detail'" name="detail" :row="line.row" /><template v-else><span class="ui-visually-hidden">{{ t('ui.loading') }}</span><Skeleton width="12rem" /></template></td>
       </tr>
     </template>
-  </TransitionGroup>
+  </component>
 
   <tfoot v-if="rows.length > 0 && !noTotal && columns.some(hasSum)" class="ui-table__foot" role="rowgroup">
     <tr role="row">
       <td v-if="selectable" class="ui-table__select" role="cell" />
       <td v-if="opens" class="ui-table__opener" role="cell" />
-      <th :colspan="before" class="ui-table__name" role="rowheader" scope="row"><slot v-if="hasSum(columns[0]!)" :name="`total-${columns[0]!.key}`" :rows="rows" :group="undefined" /><template v-else>{{ t('ui.tableTotal') }}</template></th>
-      <td v-for="column in columns.slice(before)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-phone="roles[column.key]" :data-label="column.label">
+      <th :colspan="beforeFoot" class="ui-table__name" role="rowheader" scope="row"><slot v-if="hasSum(columns[0]!)" :name="`total-${columns[0]!.key}`" :rows="rows" :group="undefined" /><template v-else>{{ t('ui.tableTotal') }}</template></th>
+      <td v-for="column in columns.slice(beforeFoot)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-phone="roles[column.key]" :data-label="column.label" :data-unit="hasSum(column) ? column.unit : undefined">
         <slot v-if="hasSum(column)" :name="`total-${column.key}`" :rows="rows" :group="undefined" />
       </td>
       <td v-if="acts" class="ui-table__actions" role="cell" />

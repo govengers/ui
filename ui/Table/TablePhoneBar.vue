@@ -20,20 +20,27 @@ const sortable = computed(() => props.columns.filter((column) => column.sortable
 const sorted = computed(() => props.columns.find((column) => column.key === props.sort?.key))
 /** Which way round it is: "Newest first". */
 const direction = computed(() => (sorted.value ? orderWords(sorted.value, t)[props.sort!.direction === 'asc' ? 0 : 1] : undefined))
-/** The one in use says which way round it is; a press on it turns it. */
-const choices = computed<MenuEntry[]>(() => [{
-  heading: t('ui.sortBy'), single: true,
-  items: sortable.value.map((column) => ({
-    label: column.label, checked: column === sorted.value, detail: column === sorted.value ? direction.value : undefined, run: () => emit('sort', nextSort(column, props.sort)),
-  })),
-}])
+/** The columns, and under them both ways round of the one in use. */
+const choices = computed<MenuEntry[]>(() => {
+  const now = sorted.value
+  const by: MenuEntry = {
+    heading: t('ui.sortBy'), single: true,
+    items: sortable.value.map((column) => ({ label: column.label, checked: column === now, run: () => { if (column !== now) emit('sort', nextSort(column, props.sort)) } })),
+  }
+  if (!now) return [by]
+  const ways = orderWords(now, t).map((label, index) => {
+    const way = index === 0 ? 'asc' : 'desc'
+    return { label, checked: props.sort!.direction === way, run: () => emit('sort', { key: now.key, direction: way }) } as const
+  })
+  return [by, { single: true, items: ways }]
+})
 /** What is seen, "Total", with what it means. */
 const name = computed(() => (sorted.value ? `${t('ui.sortBy')}: ${sorted.value.label}, ${inSentence(direction.value!, locale.value)}` : t('ui.sortBy')))
 </script>
 
 <template>
   <div class="ui-table-phone-bar">
-    <Checkbox v-if="selectable" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="disabled" :label="t('ui.selectAll')" @update:model-value="emit('all')" />
+    <Checkbox v-if="selectable" class="ui-table-phone-bar__all" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="disabled" :label="t('ui.selectAll')" @update:model-value="emit('all')" />
     <div v-if="sortable.length > 0" class="ui-table-phone-bar__sort"><Menu :items="choices" :label="t('ui.sortBy')">
       <template #trigger="{ toggle, expanded }">
         <Button variant="ghost" v-bind="expanded" :label="name" @click="toggle">
@@ -45,8 +52,12 @@ const name = computed(() => (sorted.value ? `${t('ui.sortBy')}: ${sorted.value.l
 </template>
 
 <style scoped>
-/* Its box stands over the boxes of the rows, the name of the order ends where their figures do. */
-.ui-table-phone-bar { display: none; align-items: center; min-height: var(--ui-touch-min); padding-inline-start: calc(var(--ui-table-inset) + var(--ui-table-frame)); font-size: var(--ui-text-sm); }
-.ui-table-phone-bar__sort { margin-inline-start: auto; }
+/* Its box stands over the boxes of the rows, "Select all" over their names, and the name of the order ends
+   where their figures do. */
+.ui-table-phone-bar { display: none; align-items: center; min-height: var(--ui-touch-min); padding-inline: calc(var(--ui-table-inset) + var(--ui-table-frame) - var(--_bleed)); font-size: var(--ui-text-sm); }
+/* Where rows have a menu, their figures end before it. */
+.ui-table[data-acts] .ui-table-phone-bar { padding-inline-end: calc(var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))) + var(--ui-table-frame) - var(--_bleed)); }
+.ui-table-phone-bar > .ui-table-phone-bar__all { gap: var(--ui-space-6); }
+.ui-table-phone-bar__sort { margin-inline: auto calc(var(--ui-control-h) * -0.4); }
 @container (max-width: 34rem) { .ui-table-phone-bar { display: flex; } }
 </style>

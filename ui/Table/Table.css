@@ -8,7 +8,7 @@
   /* Where the head and the sums stop while the page scrolls. */
   --_top: var(--ui-sticky-top, 0px);
   --_bottom: max(0px, var(--ui-sticky-bottom, 0px));
-  --_head: calc(var(--ui-table-row-min) + var(--ui-table-edge) + var(--ui-border-width));
+  --_head: calc(var(--ui-table-row-min) + var(--ui-table-edge));
   /* The columns before the names, and how far the names stand from their column's edge. The first column
      carries what the table's own inset is more or less than the padding of a cell. */
   --_shift: calc(var(--ui-table-inset) - var(--ui-space-3));
@@ -18,13 +18,15 @@
   --_fold: calc(var(--ui-space-3) + var(--_shift));
   /* In a Card: how far the ground of the rows reaches past their text. */
   --_bleed: var(--ui-table-out, 0px);
+  /* The names of the rows stand under the name of their group, past its chevron. */
+  --_nested: calc(var(--ui-space-6) + var(--ui-icon-sm));
 }
-/* The names of the rows stand under the name of their group, past its chevron. */
-.ui-table[data-grouped] { --_name: calc(var(--ui-space-10) + var(--_shift)); }
+.ui-table[data-grouped] { --_name: calc(var(--_nested) + var(--_shift)); }
 .ui-table[data-opens] { --_open: calc(2.25rem + var(--_shift)); --_name: var(--ui-space-1); }
 .ui-table[data-selectable] { --_select: calc(var(--ui-touch-min) + var(--_shift)); --_name: var(--ui-space-3); --_fold: var(--ui-space-3); }
-.ui-table[data-selectable][data-grouped] { --_name: var(--ui-space-10); }
+.ui-table[data-selectable][data-grouped] { --_name: var(--_nested); }
 .ui-table[data-selectable][data-opens] { --_open: 2.25rem; --_name: var(--ui-space-1); }
+.ui-table[data-selectable][data-opens][data-grouped] { --_name: calc(var(--_nested) - var(--_open)); }
 
 .ui-table[data-density="compact"] { --ui-table-row-min: 2.25rem; --ui-row-py: var(--ui-space-1); }
 .ui-table[data-density="comfortable"] { --ui-table-row-min: var(--ui-touch-min); --ui-row-py: var(--ui-space-3); }
@@ -40,17 +42,18 @@
 /* ---- Toolbar and selection bar: one place for both, so the rows never move ---- */
 .ui-table__toolbar { margin-block-end: var(--ui-space-3); border-radius: var(--ui-radius-control); transition: background var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-table__tools { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), visibility 0s; }
-/* No height of its own, except where the order stands in it. With ticked rows it stays in sight, over the
-   head once the toolbar has scrolled away. */
+/* No height of its own, except where the order stands in it. With ticked rows it stays in sight, and where the
+   toolbar has scrolled away the head stops under it: the figures keep the names of their columns. */
 .ui-table__top { position: relative; z-index: calc(var(--ui-z-sticky) + 1); }
-.ui-table[data-selecting] > .ui-table__top { position: sticky; top: var(--_top); }
-.ui-table__bar { position: absolute; inset-inline: calc(-1 * var(--_bleed)); min-height: var(--_head); border-radius: var(--ui-radius-control); }
-.ui-table__top[data-over="head"] > .ui-table__bar { inset-block-start: var(--ui-table-frame); inset-inline: calc(var(--ui-table-frame) - var(--_bleed)); border-radius: max(0px, var(--ui-table-radius) - var(--ui-table-frame)) max(0px, var(--ui-table-radius) - var(--ui-table-frame)) 0 0; }
 @container (min-width: 34.01rem) {
+  .ui-table__bar { min-height: var(--_head); border-radius: var(--ui-radius-control); }
   /* In the middle of the toolbar's last line. */
-  .ui-table__top { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); }
-  .ui-table[data-selecting] > .ui-table__top[data-over="toolbar"] { top: calc(var(--_top) + var(--_head) + var(--_lift)); }
-  .ui-table__top[data-over="toolbar"] > .ui-table__bar { inset-block-end: var(--_lift); }
+  .ui-table[data-selecting="top"] > .ui-table__top { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); position: sticky; top: calc(var(--_top) + var(--_head) + var(--_lift)); }
+  .ui-table[data-selecting="top"] > .ui-table__box { --_under: var(--_head); }
+  .ui-table__toolbar + .ui-table__top > .ui-table__bar { position: absolute; inset-block-end: var(--_lift, 0px); inset-inline: calc(-1 * var(--_bleed)); }
+  /* Without a toolbar at the lower edge of the screen, or under the table where that ends before it. */
+  .ui-table > .ui-table__top:first-child { display: contents; }
+  .ui-table__top:first-child > .ui-table__bar { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; margin-block-start: var(--ui-space-2); margin-inline: calc(-1 * var(--_bleed)); padding-block: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
   /* One of several lines is covered whole: its ground goes on over the others. */
   .ui-table[data-selecting] > .ui-table__toolbar { background: var(--ui-selected); }
   .ui-table[data-selecting] > .ui-table__toolbar > .ui-table__tools { visibility: hidden; opacity: 0; transition-delay: 0s, var(--ui-duration-fast); }
@@ -61,10 +64,15 @@
 /* ---- The box ---- */
 /* clip rounds the corners and hides a row that slides in from below, and unlike hidden it does not
    hold the head: that one sticks to the page. */
-.ui-table__box { overflow: clip; margin-inline: calc(-1 * var(--_bleed)); background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-radius: var(--ui-table-radius); }
-.ui-table__box[data-wide] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; --_top: 0px; --_bottom: 0px; }
+.ui-table__box { --_under: 0px; overflow: clip; margin-inline: calc(-1 * var(--_bleed)); background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-radius: var(--ui-table-radius); }
+.ui-table > .ui-table__box[data-wide] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; --_top: 0px; --_bottom: 0px; --_under: 0px; scroll-snap-type: inline proximity; scroll-padding-inline-start: var(--_beside); }
+/* A column that ends at the edge looks like the last one: where more follow, the edge fades. The ring of the box stands on it. */
+.ui-table__box[data-more]:not(:focus-visible) { mask-image: linear-gradient(var(--_way, 90deg), black calc(100% - var(--ui-space-8)), color-mix(in srgb, black 15%, transparent)); }
+[dir="rtl"] .ui-table__box { --_way: -90deg; }
 .ui-table[data-own-box] { max-height: var(--_height); min-height: 0; }
 .ui-table[data-own-box] > .ui-table__box { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; --_top: 0px; --_bottom: 0px; }
+/* What sticks to the page sticks outside of it. */
+.ui-table[data-own-box][data-own-box] > .ui-table__box { --_under: 0px; }
 .ui-table__box:focus-visible { outline-offset: 0; }
 
 /* Separate, because collapsed lines belong to the table and stay behind when a row slides or a cell sticks. */
@@ -77,18 +85,33 @@
 .ui-table__col-select { width: var(--_select); }
 .ui-table__col-open { width: var(--_open); }
 
-/* New rows are on their way and the old ones stay: a line runs under the head. */
-.ui-table__busy { position: sticky; top: var(--_top); z-index: calc(var(--ui-z-sticky) + 1); display: block; height: 0; animation: ui-table-appear 0s var(--ui-loading-delay) backwards; }
+/* New rows are on their way and the old ones stay: a line runs along the lower edge of the head, as in a
+   ProgressBar. Where nothing may travel its part rests in the middle, pale. */
+.ui-table__busy {
+  --_row: var(--_head);
+  position: sticky;
+  top: calc(var(--_top) + var(--_under) + var(--_row) - 2px);
+  z-index: calc(var(--ui-z-sticky) + 1);
+  display: block;
+  height: 2px;
+  margin-block: calc(var(--_row) - 2px) calc(-1 * var(--_row));
+  overflow: clip;
+  background: var(--ui-track);
+  animation: ui-table-appear 0s var(--ui-loading-delay) backwards;
+}
 .ui-table__busy::after {
   content: "";
   position: absolute;
-  inset-block-start: calc(var(--_head) - 2px);
-  inset-inline: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--ui-accent), transparent) 0 0 / 40% 100% no-repeat var(--ui-track);
-  animation: ui-table-run 1.2s linear infinite;
+  inset: 0 75% 0 0;
+  background: var(--ui-info);
+  opacity: 0.35;
+  translate: 150% 0;
+  animation: ui-table-run calc(var(--ui-duration-slow) * 5) linear infinite;
 }
-@keyframes ui-table-run { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@keyframes ui-table-run {
+  from { opacity: calc(0.35 + 0.65 * var(--ui-moves)); translate: calc(150% - var(--ui-moves) * 250%) 0; }
+  to { opacity: calc(0.35 + 0.65 * var(--ui-moves)); translate: calc(150% + var(--ui-moves) * 250%) 0; }
+}
 @keyframes ui-table-appear { from { visibility: hidden; } }
 
 /* The rows are from before: said at the lower edge of what is on the screen, so nothing moves. */
@@ -110,7 +133,9 @@
 .ui-table__stale[data-quiet] { position: static; padding-block: 0; background: none; color: var(--ui-muted); }
 
 @container (max-width: 34rem) {
-  .ui-table__box, .ui-table__box[data-wide] { overflow: clip; }
+  .ui-table__box, .ui-table > .ui-table__box[data-wide] { overflow: clip; }
+  /* The line of the ticked rows sticks over the head of a group. */
+  .ui-table[data-selecting] > .ui-table__box { --_under: var(--ui-touch-min); }
   /* No room to stand under the name of the group. */
   .ui-table[data-grouped]:not([data-opens]) > .ui-table__box { --_name: var(--ui-space-3); }
   .ui-table[data-grouped]:not([data-opens], [data-selectable]) > .ui-table__box { --_name: var(--ui-table-inset); }
@@ -119,11 +144,11 @@
   .ui-table__table > colgroup { display: none; }
   /* The two parts of the bar stick to the whole table. */
   .ui-table__top { display: contents; }
-  .ui-table__busy::after { inset-block-start: 0; }
+  .ui-table__busy { --_row: 2px; }
 }
 @media print {
   .ui-table__top, .ui-table__toolbar { display: none; }
-  .ui-table__box, .ui-table__box[data-wide], .ui-table[data-own-box] > .ui-table__box { overflow: visible; }
+  .ui-table__box, .ui-table > .ui-table__box[data-wide], .ui-table[data-own-box] > .ui-table__box { overflow: visible; mask-image: none; }
   .ui-table__stale { position: static; }
   .ui-table[data-own-box] { max-height: none; }
 }

@@ -48,7 +48,7 @@ test('a head sorts: the column starts as it says, a second press turns it round'
   expect(state['sort']).toEqual({ key: 'name', direction: 'asc' })
 })
 
-test('a narrow table has its head in a bar: the box for all agrees with the head\'s, the menu sorts and turns round', async () => {
+test('a narrow table has its head in a bar: the box for all agrees with the head\'s, the menu offers the columns and both ways round', async () => {
   const { state, view, all, box } = show({ selectable: true, sort: { key: 'name', direction: 'asc' } })
   const bar = view.root.querySelector<HTMLElement>('.ui-table-phone-bar')!
   const choice = (label: string) => all<HTMLButtonElement>('.ui-table-phone-bar [role="menuitemradio"]').find((item) => item.querySelector('.ui-menu__text')!.textContent!.trim() === label)!
@@ -57,8 +57,14 @@ test('a narrow table has its head in a bar: the box for all agrees with the head
   choice('Owed').click()
   await nextTick()
   expect(state['sort']).toEqual({ key: 'owed', direction: 'desc' })
+  const checked = () => all('.ui-table-phone-bar [aria-checked="true"]').map((item) => item.querySelector('.ui-menu__text')!.textContent!.trim())
+  expect(checked()).toEqual(['Owed', 'Largest first'])
   choice('Owed').click()
-  expect(state['sort']).toEqual({ key: 'owed', direction: 'asc' })
+  await nextTick()
+  expect(checked(), 'the one in use is no switch').toEqual(['Owed', 'Largest first'])
+  choice('Smallest first').click()
+  await nextTick()
+  expect([state['sort'], ...checked()]).toEqual([{ key: 'owed', direction: 'asc' }, 'Owed', 'Smallest first'])
   box('Bo Li').click()
   await nextTick()
   expect([allBox.checked, allBox.indeterminate]).toEqual([false, true])
@@ -158,8 +164,8 @@ test('the bar gives the focus back when it goes: to the row that was ticked, or 
   box('Bo Li').click()
   await nextTick()
   expect(bar()!.textContent).toContain('1 selected')
-  bar()!.querySelector<HTMLButtonElement>('.ui-button')!.focus()
-  bar()!.querySelector<HTMLButtonElement>('.ui-button')!.click()
+  bar()!.querySelector<HTMLButtonElement>('.ui-selection-bar__clear')!.focus()
+  bar()!.querySelector<HTMLButtonElement>('.ui-selection-bar__clear')!.click()
   await settle(1)
   expect([state['selected'], focused()]).toEqual([[], 'row:b'])
   box('Bo Li').click()
@@ -363,6 +369,16 @@ test('Retry that goes with a good answer leaves the focus in the table', async (
   expect(view.root.querySelector('table')!.contains(document.activeElement)).toBe(true)
 })
 
+test('where nothing in the table can be pressed, the table itself has the focus after Retry, and not what follows it on the page', async () => {
+  const { state, view } = show({ columns: [{ key: 'name', label: 'Name' }], rows: [], error: 'No connection.', onRetry: () => undefined })
+  view.root.after(Object.assign(document.createElement('button'), { textContent: 'Next' }))
+  view.root.querySelector<HTMLButtonElement>('[role="alert"] button')!.focus()
+  Object.assign(state, { error: undefined, rows: customers })
+  await settle(1)
+  expect(document.activeElement?.className).toBe('ui-table__box')
+  view.root.nextElementSibling!.remove()
+})
+
 test('rows that may be old say so quietly under them, and a failed read takes that place', async () => {
   const { state, view } = show({ stale: 'Connection lost.' })
   const line = () => [...view.root.querySelectorAll('.ui-table__stale')].map((each) => [each.getAttribute('role'), each.textContent!.trim()])
@@ -445,4 +461,152 @@ test('rows keep room for a menu at their end only when they have one, not for wh
   const groups = { groupBy: 'city' }
   expect(show(groups, { 'group-actions': () => h('button', 'New') }).view.root.querySelector('.ui-table')!.hasAttribute('data-acts')).toBe(false)
   expect(show(groups, { actions: () => h('button', 'More') }).view.root.querySelector('.ui-table')!.hasAttribute('data-acts')).toBe(true)
+})
+
+// ---- Keys and presses where a row does nothing but be ticked, or open ----
+const target = (): string => { const it = document.activeElement!; return `${it.closest('[data-line]')?.getAttribute('data-line')} ${it.tagName.toLowerCase()}` }
+
+test('rows that can only be ticked: the arrows go from box to box, Ctrl and A ticks all, and as one stop every row can be had', async () => {
+  const { state, box, all } = show({ selectable: true, selected: [], groupBy: 'city', oneStop: true })
+  await nextTick()
+  expect(all('tbody input, tbody button').filter((each) => each.tabIndex === 0).map((each) => each.closest('[data-line]')!.getAttribute('data-line'))).toEqual(['group:Kiel', 'group:Kiel'])
+  box('Alder Media').focus()
+  key(box('Alder Media'), 'ArrowDown')
+  expect(target()).toBe('row:c input')
+  key(document.activeElement!, 'ArrowDown', { shiftKey: true })
+  expect(target()).toBe('group:Bremen input')
+  key(document.activeElement!, 'a', { ctrlKey: true })
+  await nextTick()
+  expect(state['selected']).toHaveLength(4)
+})
+
+test('Shift with the arrows goes on over the head of a group', async () => {
+  const { state, row } = show({ selectable: true, selected: [], groupBy: 'city', onRowClick: () => undefined })
+  row('Café Süd').focus()
+  key(row('Café Süd'), ' ')
+  await nextTick()
+  key(row('Café Süd'), 'ArrowDown', { shiftKey: true })
+  key(document.activeElement!, 'ArrowDown', { shiftKey: true })
+  expect([state['selected'], focused()]).toEqual([['c', 'b'], 'row:b'])
+})
+
+test('rows with fields and no stop of their own keep the order of Tab; Enter goes down the column, with Shift up again', async () => {
+  const { all } = show({ oneStop: true, columns: [columns[0], { ...columns[1], edit: true }] }, { 'cell-city': (({ row: each }: { row: Customer }) => h('input', { name: each.id })) as never })
+  await nextTick()
+  const fields = all<HTMLInputElement>('tbody input')
+  expect(fields.map((each) => each.tabIndex)).toEqual([0, 0, 0, 0])
+  fields[0]!.focus()
+  expect(key(fields[0]!, 'Enter').defaultPrevented).toBe(true)
+  expect(document.activeElement).toBe(fields[1]!)
+  key(fields[1]!, 'Enter', { shiftKey: true })
+  expect(document.activeElement).toBe(fields[0]!)
+  key(fields[0]!, 'Enter', { isComposing: true })
+  expect(document.activeElement).toBe(fields[0]!)
+  fields[3]!.focus()
+  expect([key(fields[3]!, 'Enter').defaultPrevented, document.activeElement === fields[3]]).toEqual([false, true])
+})
+
+test('a current row that is not here leaves the first one to Tab', async () => {
+  const { state, all } = show({ current: 'a' })
+  state['rows'] = customers.slice(1)
+  await nextTick()
+  expect(all('.ui-table__row').map((each) => each.tabIndex)).toEqual([0, -1, -1])
+})
+
+interface Part { id: string; name: string; parts?: Part[] }
+const parts: Part[] = [{ id: '1', name: 'Frame', parts: [{ id: '11', name: 'Tube' }, { id: '12', name: 'Beam' }] }, { id: '2', name: 'Worktop' }, { id: '3', name: 'Motor', parts: [] }]
+const tree = (more: Record<string, unknown> = {}) => show({ columns: [{ key: 'name', label: 'Part' }], rows: parts, children: (part: Part) => part.parts, opened: ['1'], ...more })
+
+test('rows inside rows: a press opens and closes, the arrows reach every row, go in and out, and a child says whose it is', async () => {
+  const { state, row } = tree()
+  expect(row('Tube').querySelector('th')!.textContent).toBe('Tube, in Frame')
+  const open = row('Frame').querySelector<HTMLElement>('.ui-table__open')!
+  open.focus()
+  key(open, 'ArrowRight')
+  expect(focused()).toBe('row:11')
+  key(document.activeElement!, 'ArrowDown')
+  key(document.activeElement!, 'ArrowDown')
+  expect(focused()).toBe('row:2')
+  row('Beam').focus()
+  key(row('Beam'), 'ArrowLeft')
+  expect(document.activeElement).toBe(open)
+  row('Frame').querySelector('th')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+  row('Frame').querySelector('th')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+  await nextTick()
+  expect([state['opened'], row('Worktop').hasAttribute('data-pressable'), row('Frame').hasAttribute('data-pressable')]).toEqual([[], false, true])
+})
+
+test('rows inside a row have no box, and nothing else ticks them', async () => {
+  const { state, row } = tree({ selectable: true, selected: [], onRowClick: () => undefined })
+  row('Tube').querySelector('th')!.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+  row('Tube').focus()
+  key(row('Tube'), ' ')
+  key(row('Tube'), 'ArrowDown', { shiftKey: true })
+  await nextTick()
+  expect(state['selected']).toEqual([])
+})
+
+test('the whole cell of a box ticks, with Shift a range', async () => {
+  const { state, row } = show({ selectable: true, selected: [] })
+  const cell = (name: string) => row(name).querySelector<HTMLElement>('.ui-table__select')!
+  cell('Alder Media').click()
+  await nextTick()
+  cell('Café Süd').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+  expect(state['selected']).toEqual(['a', 'b', 'c'])
+})
+
+// ---- What is said about rows that nobody sees, or nobody knows ----
+test('all that match, brought back with the page: the rows are ticked from the start', () => {
+  const { state, view } = show({ selectable: true, allMatching: true, matching: 90 })
+  expect([state['selected'], view.root.querySelector('.ui-selection-bar__words')!.textContent]).toEqual([['a', 'b', 'c', 'd'], 'All 90 selected'])
+})
+
+test('ticked rows in a folded group are not in sight, and that is said', async () => {
+  const { state, view } = show({ selectable: true, selected: ['a', 'b'], groupBy: 'city' })
+  state['folded'] = ['Kiel']
+  await nextTick()
+  expect(view.root.querySelector('.ui-selection-bar__words')!.textContent).toBe('2 selected, 1 not shown')
+})
+
+test('named groups without rows are no answer: while the first read runs there are placeholders, and its failure says so', async () => {
+  const { state, view, all } = show({ rows: [], groupBy: 'city', groups: [{ key: 'Kiel', label: 'Kiel' }], loading: true, loadingRows: 2 })
+  expect([all('.ui-table__waiting').length, all('.ui-table__group').length, view.root.querySelector('[role="status"]')!.textContent]).toEqual([2, 0, 'Loading'])
+  Object.assign(state, { loading: false, error: 'No connection.' })
+  await nextTick()
+  expect([view.root.querySelector('[role="alert"]')!.closest('tbody') !== null, all('.ui-table__group').length]).toEqual([true, 0])
+  state['error'] = undefined
+  await nextTick()
+  expect(all('.ui-table__group').length).toBe(1)
+})
+
+test('two rows of one name can be told apart where they are ticked', () => {
+  const { all } = show({ selectable: true, rowName: (each: Customer) => `${each.name}, ${each.id}` })
+  expect(all('.ui-table__row .ui-checkbox').map((each) => each.textContent)[0]).toBe('Select Alder Media, a')
+  expect(all('.ui-table__row th')[0]!.textContent).toBe('Alder Media')
+})
+
+test('the edge of a column says how wide it is, and how narrow it can get', async () => {
+  const { all } = show({ resizable: true })
+  for (const [index, head] of all('th[data-column]').entries()) head.getBoundingClientRect = () => ({ width: 100 + index * 50 }) as DOMRect
+  const edge = all('.ui-table-head__edge')[0]!
+  edge.focus()
+  await nextTick()
+  expect([edge.getAttribute('aria-valuenow'), edge.getAttribute('aria-valuemin')]).toEqual(['100', '64'])
+  key(edge, 'ArrowRight')
+  await nextTick()
+  expect(edge.getAttribute('aria-valuetext')).toBe('120 px')
+})
+
+test('a row is drawn again only when something of its own changed', async () => {
+  const drawn: string[] = []
+  const slot = Object.assign(({ row: each }: { row: Customer }) => { drawn.push(each.id); return [h('span', each.city)] }, { _n: true })
+  const { state, box } = show({ selectable: true, selected: [], oneStop: true }, { 'cell-city': slot as never })
+  drawn.length = 0
+  box('Bo Li').click()
+  await nextTick()
+  expect(drawn).toEqual(['b'])
+  drawn.length = 0
+  state['rows'] = customers.map((each) => (each.id === 'c' ? { ...each, city: 'Bremen' } : each))
+  await nextTick()
+  expect(drawn).toEqual(['c'])
 })

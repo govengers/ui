@@ -25,7 +25,9 @@ export interface TableColumn {
    */
   phone?: 'title' | 'figure' | 'detail' | undefined
   hideOnPhone?: boolean | undefined
-  /** How wide the table itself has to be for this column to be there, in rem: what matters least steps aside before the names are cut. */
+  /** What the figure across from the title counts, "pcs": a narrow row has no column names. */
+  unit?: string | undefined
+  /** How wide the table itself has to be for this column to be there, in rem: what matters least steps aside before the names are cut. With `phone` it has its place in the two lines all the same. */
   from?: number | undefined
 }
 

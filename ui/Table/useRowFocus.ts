@@ -1,5 +1,5 @@
-// The keyboard in the rows of a Table. A line has one stop: its link, its button, or the row itself. The
-// arrow keys go from stop to stop; as one tab stop, Tab goes in at the row it left and out again after
+// The keyboard in the rows of a Table. A line has one stop: its link, its button, the row itself, or else
+// the box that ticks it. The arrow keys go from stop to stop; as one tab stop, Tab goes in at the row it left and out again after
 // that row's own controls.
 import { nextTick, onBeforeUpdate, onMounted, onUpdated, ref, watch, type Ref } from 'vue'
 import { rememberFocus } from '../focus'
@@ -13,10 +13,16 @@ export interface RowFocusOptions {
   home: () => string | undefined
 }
 
+export const tickBox = '.ui-table__select input'
 /** What of a line takes the focus. */
-export const stopOf = (line: Element): HTMLElement | null => line.querySelector<HTMLElement>('[data-stop]') ?? (line.hasAttribute('tabindex') ? line as HTMLElement : null)
+export const stopOf = (line: Element): HTMLElement | null => line.querySelector<HTMLElement>('[data-stop]') ?? (line.hasAttribute('tabindex') ? line as HTMLElement : line.querySelector<HTMLElement>(tickBox))
 const controls = 'a[href], button, input, select, textarea, [tabindex]'
-const page = 10
+/** PageDown goes as far as is seen between the head and the foot, less a row that stays in sight. */
+function pageOf(line: HTMLElement): number {
+  const box = line.closest<HTMLElement>('.ui-table__box')
+  const high = box && box.scrollHeight > box.clientHeight + 1 ? box.clientHeight : window.innerHeight
+  return line.offsetHeight === 0 ? 10 : Math.max(1, Math.floor(high / line.offsetHeight) - 4)
+}
 
 export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, oneStop, home }: RowFocusOptions) {
   const active = ref<string>()
@@ -26,25 +32,49 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
     return line?.parentElement === body.value ? line : null
   }
 
-  /** Only the line that Tab goes to keeps its controls in the order of Tab. */
-  function park(): void {
-    if (!body.value) return
-    const known = lines()
-    const wanted = oneStop() ? (active.value && known.includes(active.value) ? active.value : home() ?? known[0]) : undefined
-    for (const line of rows()) {
-      const on = wanted === undefined || line.dataset['line'] === wanted
-      for (const control of [line, ...line.querySelectorAll<HTMLElement>(controls)]) {
-        const parked = control.dataset['parked']
-        if (on && parked !== undefined) {
-          delete control.dataset['parked']
-          if (parked) control.setAttribute('tabindex', parked)
-          else control.removeAttribute('tabindex')
-        } else if (!on && parked === undefined && control.tabIndex >= 0) {
-          control.dataset['parked'] = control.getAttribute('tabindex') ?? ''
-          control.tabIndex = -1
-        }
+  /** What a row shows under it when it is open: its controls come and go with those of the row. */
+  const insideOf = (line: HTMLElement): HTMLElement | null => (line.nextElementSibling?.matches('.ui-table__inside') ? line.nextElementSibling as HTMLElement : null)
+
+  /** Which lines are done, and how; what stands in a row that is drawn again starts anew. */
+  const parked = new WeakMap<HTMLElement, boolean>()
+  const again = new Set<string>()
+
+  /** Takes the controls of a line out of the order of Tab, or puts them back. */
+  function set(line: HTMLElement, on: boolean): void {
+    parked.set(line, on)
+    for (const control of [line, ...line.querySelectorAll<HTMLElement>(controls), ...insideOf(line)?.querySelectorAll<HTMLElement>(controls) ?? []]) {
+      const before = control.dataset['parked']
+      if (on && before !== undefined) {
+        delete control.dataset['parked']
+        if (before) control.setAttribute('tabindex', before)
+        else control.removeAttribute('tabindex')
+      } else if (!on && before === undefined && control.tabIndex >= 0) {
+        control.dataset['parked'] = control.getAttribute('tabindex') ?? ''
+        control.tabIndex = -1
       }
     }
+  }
+
+  /** The one line that Tab goes to; undefined: to all of them. */
+  function open(): string | undefined {
+    const known = lines()
+    // The current row may be on another page, or gone: then Tab goes to the first one.
+    return oneStop() ? [active.value, home()].find((id) => id !== undefined && known.includes(id)) ?? known[0] : undefined
+  }
+
+  /** Only the line that Tab goes to keeps its controls in the order of Tab. */
+  function park(): void {
+    const only = open()
+    for (const line of rows()) {
+      const on = only === undefined || line.dataset['line'] === only
+      // The head of a group and what a row shows when it is open are drawn with the whole list.
+      if (parked.get(line) !== on || line.dataset['key'] === undefined || insideOf(line) || again.has(line.dataset['line']!)) set(line, on)
+    }
+    again.clear()
+  }
+  function drawnAgain(line: string): void {
+    if (again.size === 0) void nextTick(() => again.size > 0 && park())
+    again.add(line)
   }
   onMounted(park)
   onUpdated(park)
@@ -61,8 +91,13 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
   function goal(key: string, from: HTMLElement): HTMLElement | undefined {
     const all = rows().filter((line) => stopOf(line))
     const at = all.indexOf(from)
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + page, PageUp: at - page, Home: 0, End: all.length - 1 }[key]
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + pageOf(from), PageUp: at - pageOf(from), Home: 0, End: all.length - 1 }[key]
     return to === undefined ? undefined : all[Math.max(0, Math.min(to, all.length - 1))]
+  }
+
+  function enter(event: FocusEvent): void {
+    const line = lineAt(event.target) ?? lineAt((event.target as Element).closest('.ui-table__inside')?.previousElementSibling ?? null)
+    active.value = line?.dataset['line'] ?? active.value
   }
 
   function focus(line: Element | undefined | null): void {
@@ -86,5 +121,5 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
     })
   })
 
-  return { rows, lineAt, goal, focus, enter: (event: FocusEvent) => { active.value = lineAt(event.target)?.dataset['line'] ?? active.value } }
+  return { rows, lineAt, goal, focus, drawnAgain, enter }
 }

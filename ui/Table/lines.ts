@@ -10,6 +10,8 @@ export interface RowLine<Row> {
   row: Row
   /** 0 for the rows of the list, 1 for the rows inside one of them. */
   level: number
+  /** The row it is inside of. */
+  within: Row | undefined
   /** Its place among the rows of its group, for a striped ground. */
   nth: number
   /** Something is inside it. */
@@ -20,6 +22,9 @@ export interface DetailLine<Row> { kind: 'detail'; id: string; key: TableKey; ro
 /** The rows inside a row are still on their way. */
 export interface PendingLine { kind: 'pending'; id: string; level: number }
 export type Line<Row> = GroupLine<Row> | RowLine<Row> | DetailLine<Row> | PendingLine
+
+/** What a line is known by. The number 1 and the text "1" are two keys. */
+export const idOf = (kind: Line<object>['kind'], key: TableKey): string => `${kind}${typeof key === 'number' ? '#' : ':'}${key}`
 
 export interface LineSource<Row> {
   rows: readonly Row[]
@@ -53,18 +58,18 @@ export function linesOf<Row>(source: LineSource<Row>): Line<Row>[] {
   const lines: Line<Row>[] = []
   let nth = 0
 
-  function add(list: readonly Row[], level: number): void {
+  function add(list: readonly Row[], level: number, within?: Row): void {
     for (const row of list) {
       const key = keyOf(row)
       const inside = childrenOf?.(row)
       const detail = hasDetail?.(row) ?? false
       const opens = inside !== undefined || detail
       const open = opens && opened.has(key)
-      lines.push({ kind: 'row', id: `row:${key}`, key, row, level, nth: nth++, opens, open })
+      lines.push({ kind: 'row', id: idOf('row', key), key, row, level, within, nth: nth++, opens, open })
       if (!open) continue
-      if (detail) lines.push({ kind: 'detail', id: `detail:${key}`, key, row })
-      if (inside?.length === 0) lines.push({ kind: 'pending', id: `pending:${key}`, level: level + 1 })
-      else if (inside) add(inside, level + 1)
+      if (detail) lines.push({ kind: 'detail', id: idOf('detail', key), key, row })
+      if (inside?.length === 0) lines.push({ kind: 'pending', id: idOf('pending', key), level: level + 1 })
+      else if (inside) add(inside, level + 1, row)
     }
   }
 
@@ -72,7 +77,7 @@ export function linesOf<Row>(source: LineSource<Row>): Line<Row>[] {
   else {
     for (const { group, rows: own } of grouped(source)) {
       const open = !folded.has(group.key)
-      lines.push({ kind: 'group', id: `group:${group.key}`, group, rows: own, count: group.count ?? own.length, open })
+      lines.push({ kind: 'group', id: idOf('group', group.key), group, rows: own, count: group.count ?? own.length, open })
       // The stripes begin anew, so folding one group changes no other.
       nth = 0
       if (open) add(own, 0)

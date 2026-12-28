@@ -6,6 +6,7 @@ import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
 import { nextSort, type TableColumn, type TableSort } from './table'
 import type { Ticked } from '../selection'
+import { least, type Widths } from './useWidths'
 
 defineProps<{
   columns: readonly TableColumn[]
@@ -17,8 +18,10 @@ defineProps<{
   opens: boolean
   actions: boolean
   resizable: boolean
+  /** How wide the columns are now, in px, for who hears the edge instead of seeing it. */
+  now: Widths
 }>()
-const emit = defineEmits<{ sort: [sort: TableSort]; all: []; drag: [event: PointerEvent, key: string]; press: [event: KeyboardEvent, key: string]; reset: [] }>()
+const emit = defineEmits<{ sort: [sort: TableSort]; all: []; drag: [event: PointerEvent, key: string]; press: [event: KeyboardEvent, key: string]; reset: []; hold: [] }>()
 const { t } = useI18n()
 
 const ariaSort = (column: TableColumn, sort: TableSort | null) => (sort?.key !== column.key ? undefined : sort.direction === 'asc' ? 'ascending' : 'descending')
@@ -40,6 +43,7 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
         </button>
         <span v-else class="ui-table-head__name">{{ column.label }}</span>
         <span v-if="resizable && index < columns.length - 1" class="ui-table-head__edge" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t('ui.columnWidth', { column: column.label })"
+          :aria-valuemin="least" :aria-valuenow="now[column.key] ?? least" :aria-valuetext="`${now[column.key] ?? least} px`" @focus="emit('hold')"
           @pointerdown="emit('drag', $event, column.key)" @keydown="emit('press', $event, column.key)" @dblclick="emit('reset')" />
       </th>
       <th v-if="actions" class="ui-table-head__actions" role="columnheader" scope="col"><span class="ui-visually-hidden">{{ t('ui.actions') }}</span></th>
@@ -49,7 +53,7 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
 
 <style scoped>
 /* It stays in sight while its rows pass under it: under the bars of the page, or in the table's own box. */
-.ui-table-head { position: sticky; top: var(--_top); z-index: var(--ui-z-sticky); }
+.ui-table-head { position: sticky; top: calc(var(--_top) + var(--_under)); z-index: var(--ui-z-sticky); }
 .ui-table-head th {
   height: var(--ui-table-row-min);
   padding: 0 var(--ui-space-3);
@@ -113,7 +117,7 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 @media (hover: none) { th:not([aria-sort]) > .ui-table-head__sort > .ui-table-head__arrow { opacity: 0.6; } }
 
 .ui-table-head .ui-table-head__select { width: var(--_select); padding: 0; }
-.ui-table-head .ui-table-head__check { color-scheme: var(--ui-table-head-scheme); align-items: center; justify-content: center; width: var(--ui-touch-min); min-height: max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor)); margin-inline: auto 0; padding-block: 0; }
+.ui-table-head .ui-table-head__check { color-scheme: var(--ui-table-head-scheme); align-items: center; justify-content: center; width: var(--ui-touch-min); min-height: max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor)); margin-inline: var(--_shift) 0; padding-block: 0; }
 .ui-table-head .ui-table-head__opener { width: var(--_open); padding: 0; }
 .ui-table-head .ui-table-head__actions { width: 1%; }
 
@@ -122,9 +126,15 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 .ui-table-head .ui-table-head__opener { position: sticky; inset-inline-start: var(--_select); z-index: 3; }
 .ui-table-head th[data-first] { position: sticky; inset-inline-start: calc(var(--_select) + var(--_open)); z-index: 3; }
 
+[data-scrolled] .ui-table-head th[data-first]::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
+[dir="rtl"] .ui-table-head { --_way: -90deg; }
+/* Scrolled sideways it comes to rest where a column begins. */
+.ui-table-head th[data-column]:not([data-first]) { scroll-snap-align: start; }
+
 /* A wide place to take hold of, a thin line to see. */
-.ui-table-head__edge { position: absolute; inset-block: 0; inset-inline-end: calc(-1 * var(--ui-space-2)); z-index: 2; width: var(--ui-space-4); cursor: col-resize; touch-action: none; }
+.ui-table-head__edge { --_hold: var(--ui-space-6); position: absolute; inset-block: 0; inset-inline-end: calc(-0.5 * var(--_hold)); z-index: 2; width: var(--_hold); cursor: col-resize; touch-action: none; }
 .ui-table-head__edge::after { content: ""; position: absolute; inset-block: 30%; inset-inline-start: calc(50% - 1px); width: 1px; background: color-mix(in srgb, var(--ui-on-table-head) 40%, transparent); }
+@media (pointer: coarse) { .ui-table-head__edge { --_hold: var(--ui-touch-min); } }
 @media (hover: hover) { .ui-table-head__edge:hover::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); } }
 .ui-table-head__edge:active::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); }
 

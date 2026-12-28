@@ -3,7 +3,7 @@
 // are a new list, and more rows than the limit are too many to follow by eye; both swap at once.
 import type { TableKey } from './table'
 
-const limit = 50
+export const limit = 50
 
 export function follows(before: readonly TableKey[], now: readonly TableKey[]): boolean {
   const longer = Math.max(before.length, now.length)

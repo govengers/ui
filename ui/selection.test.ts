@@ -58,3 +58,18 @@ test('all, some, none; all of them twice is none, and other pages stay', () => {
   toggleAll(order)
   expect(selected.value).toEqual(['other page'])
 })
+
+test('a range that goes on after a group was folded keeps what it took in there', () => {
+  const selected = ref<string[]>([])
+  const order = ref(['a', 'b', 'c', 'd'])
+  const { toggle, extend } = useSelection(selected, () => order.value)
+  toggle('a')
+  extend('c')
+  order.value = ['a', 'd']
+  extend('d')
+  expect([...selected.value].sort()).toEqual(['a', 'b', 'c', 'd'])
+  toggle('d')
+  order.value = ['a', 'b', 'c', 'd']
+  extend('b')
+  expect(selected.value).toEqual(['a'])
+})

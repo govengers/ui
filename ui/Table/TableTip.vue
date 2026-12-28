@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The whole of a text that a cell had to cut, on hover and when its link or its row has the focus. One
+// The whole of a text that a cell had to cut, on hover and when the keyboard is on its row. One
 // Tooltip for the table instead of one per cell: it goes into the cell that needs it.
 import { nextTick, onScopeDispose, shallowRef, watch } from 'vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
@@ -11,12 +11,14 @@ const isCut = (text: Element): boolean => text.scrollWidth > text.clientWidth ||
 
 async function look(event: Event): Promise<void> {
   const target = event.target as Element
-  if (target.closest('[role="tooltip"]')) return
-  // Of a row that has the focus: what of it is cut first.
-  const text = [...(target.closest('td, th') ?? target).querySelectorAll('.ui-table__text')].find(isCut)
-  const cell = text?.closest<HTMLElement>('td, th')
+  const byKey = event.type === 'focusin'
+  if (target.closest('[role="tooltip"]') || (byKey && !target.matches(':focus-visible'))) return
+  // By key a person is in a row, at its box, its button or its link: then all that is cut in it is said.
+  const within = (byKey && target.closest('tbody > tr')) || (target.closest('td, th') ?? target)
+  const texts = [...within.querySelectorAll('.ui-table__text, .ui-table-head__name')].filter(isCut)
+  const cell = texts[0]?.closest<HTMLElement>('td, th')
   if (cell && cell === cut.value?.cell) return
-  cut.value = text && cell ? { cell, text: text.textContent ?? '' } : undefined
+  cut.value = cell ? { cell, text: texts.map((text) => text.textContent).join(', ') } : undefined
   if (!cell) return
   await nextTick()
   // The tooltip came after the event it waits for. For a row it waits like for a pointer: the arrow
@@ -25,7 +27,8 @@ async function look(event: Event): Promise<void> {
   else cell.dispatchEvent(new PointerEvent('pointerover', { pointerType: event instanceof PointerEvent ? event.pointerType : 'mouse' }))
 }
 function leave(event: Event): void {
-  if ((event.target as Element).matches('tr')) cut.value = undefined
+  const next = (event as FocusEvent).relatedTarget as Node | null
+  if (!(event.target as Element).closest('tr')?.contains(next)) cut.value = undefined
 }
 
 function listen(root: HTMLElement | null, on: boolean): void {

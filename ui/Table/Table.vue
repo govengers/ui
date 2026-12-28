@@ -11,7 +11,7 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
-import { rememberFocus } from '../focus'
+import { goOnAt } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import { linesOf } from './lines'
 import SelectionBar from './SelectionBar.vue'
@@ -55,6 +55,8 @@ const props = withDefaults(defineProps<{
   rowTo?: ((row: Row) => RouteLocationRaw | undefined) | undefined
   /** Bound by `@row-click`; a prop, so that rows look and act pressable only when someone listens. */
   onRowClick?: ((row: Row) => void) | undefined
+  /** What names a row in its box, its button and its menu, where the first column alone would name two alike. */
+  rowName?: ((row: Row) => string) | undefined
   /** Attributes and listeners for a row: a class, what `useDrag` binds. */
   rowAttrs?: ((row: Row) => Record<string, unknown>) | undefined
   /** All rows together are one tab stop and the arrow keys go through them; so always with `current`. */
@@ -94,14 +96,25 @@ const cells = () => Object.keys(slots).filter((name): name is `cell-${string}` =
 
 const read = (row: Row, by: keyof Row | ((row: Row) => TableKey)): TableKey => (typeof by === 'function' ? by(row) : row[by] as TableKey)
 const keyOf = (row: Row): TableKey => read(row, props.rowKey)
-const lines = computed(() => linesOf<Row>({
+/** Heads of groups without rows say "none": not while nobody knows. */
+const unknown = computed(() => props.rows.length === 0 && (props.loading || props.error !== undefined))
+const lines = computed(() => (unknown.value ? [] : linesOf<Row>({
   rows: props.rows, keyOf, groups: props.groups, childrenOf: props.children, folded: new Set(folded.value), opened: new Set(opened.value),
   groupOf: props.groupBy === undefined ? undefined : (row) => read(row, props.groupBy!),
   hasDetail: slots.detail && ((row) => props.hasDetail?.(row) ?? true),
-}))
+})))
 const opens = computed(() => slots.detail !== undefined || props.children !== undefined)
 /** Asked in the template: a slot that goes, or comes, is nothing a computed hears of. */
 const acts = (): boolean => slots.actions !== undefined || slots['group-actions'] !== undefined
+/** Another number when the application hands in other slots: every row is drawn again then, and otherwise only those with a change of their own. */
+let given: unknown[] = []
+let drawing = 0
+function drawn(): number {
+  const now = Object.entries(slots).flat()
+  if (now.length !== given.length || now.some((each, index) => each !== given[index])) drawing += 1
+  given = now
+  return drawing
+}
 
 // ---- The ticked rows ----
 const body = useTemplateRef('body')
@@ -110,18 +123,21 @@ const selection = useSelection(selected, () => lines.value.flatMap((line) => (li
 const ticked = computed(() => selection.tickedOf(here.value))
 const selecting = computed(() => selected.value.length > 0)
 const matchingToo = computed(() => (ticked.value === 'all' && (props.matching ?? 0) > props.rows.length ? props.matching : undefined))
-// All that match stay chosen from page to page, until one of them is unticked.
-watch(here, (keys) => { if (allMatching.value) selected.value = [...new Set([...selected.value, ...keys])] })
+// All that match stay chosen from page to page, until one of them is unticked; also when the page comes back with it.
+watch([here, allMatching], ([keys, all]) => {
+  if (all && selection.tickedOf(keys) !== 'all') selected.value = [...new Set([...selected.value, ...keys])]
+}, { immediate: true })
 watch(selected, (now, was) => {
   const left = new Set(now)
   if (was.some((key) => !left.has(key))) allMatching.value = false
 })
 const tickedRows = computed(() => props.rows.filter((row) => selection.chosen.value.has(keyOf(row))))
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
-/** Rows that were ticked and are not here now, under another filter or on another page, are said: what is done with the ticked ones is done with them too. */
+const inSight = computed(() => new Set(lines.value.flatMap((line) => (line.kind === 'row' ? [line.key] : []))))
+/** Ticked rows that nobody sees now, on another page, under another filter or in a folded group, are said: what is done with the ticked ones is done with them too. */
 const words = computed(() => {
   if (allMatching.value) return t('ui.selectedAll', { n: number(props.matching ?? selected.value.length) })
-  const away = selected.value.length - tickedRows.value.length
+  const away = selected.value.filter((key) => !inSight.value.has(key)).length
   return t(away > 0 ? 'ui.selectedAway' : 'ui.selectedCount', { n: number(selected.value.length), away: number(away) })
 })
 const toggleAll = (): void => selection.toggleAll(here.value)
@@ -131,6 +147,8 @@ const top = useTemplateRef<HTMLElement>('top')
 watch(selecting, (now) => {
   const back = !now && top.value?.contains(document.activeElement) && body.value?.placeOfLast()
   if (back) void nextTick(back)
+  // Where the page has scrolled, the bar and the head under it take the room of one row more.
+  if (now && slots.toolbar) void nextTick(() => body.value?.showLast())
 })
 function onEscape(event: KeyboardEvent): void {
   if (!selecting.value || event.defaultPrevented || (event.target as Element).closest('[popover], dialog, input:not([type="checkbox"]), textarea')) return
@@ -141,10 +159,10 @@ function onEscape(event: KeyboardEvent): void {
 // ---- The box and its columns ----
 const root = useTemplateRef<HTMLElement>('root')
 const box = useTemplateRef<HTMLElement>('box')
-const { width, wide, acts: room } = useRoom(root, box)
+const { width, wide, acts: room, beside, scrolled, more, look: atSides } = useRoom(root, box)
 /** What the rows are in the order of stays, however narrow it is: an order by something that cannot be seen looks like none. */
-const shown = computed(() => props.columns.filter((column) => column.from === undefined || width.value >= column.from || column.key === sort.value?.key))
-const { held, total, measured, drag, press, reset } = useWidths(root, widths, () => shown.value.map((column) => column.key))
+const shown = computed(() => props.columns.filter((column) => column.from === undefined || width.value >= column.from || (width.value <= 34 && column.phone) || column.key === sort.value?.key))
+const { held, total, now, measured, look, drag, press, reset } = useWidths(root, widths, () => shown.value.map((column) => column.key))
 /** Where the columns stood when the last row went: they stay there until new ones come. */
 const kept = shallowRef<Widths>()
 watch(() => lines.value.length > 0, (some) => { kept.value = some ? undefined : measured() })
@@ -153,31 +171,30 @@ const widthOf = (column: TableColumn, index: number): string | undefined => {
   if (!px) return column.width
   return index < shown.value.length - 1 ? `${px}px` : undefined
 }
-const scrolled = ref(false)
-// Retry goes when the read goes on; the focus stays with the table.
+// Retry goes when the read goes on; the focus stays with the table, also where nothing in it can be pressed.
 watch(() => props.error, (now) => {
-  if (!now && root.value?.querySelector('.ui-table__failed, .ui-table__stale')?.contains(document.activeElement)) void nextTick(rememberFocus())
+  if (!now && root.value?.querySelector('.ui-table__failed, .ui-table__stale')?.contains(document.activeElement)) void nextTick(() => goOnAt(box.value))
 })
 </script>
 
 <template>
   <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-acts="$slots.actions ? '' : undefined" :data-grouped="groupBy !== undefined || undefined"
-    :data-own-box="height !== undefined || undefined" :data-selecting="selecting || undefined" :style="{ '--_height': height, '--_acts': room }" @keydown.esc="onEscape">
+    :data-own-box="height !== undefined || undefined" :data-selecting="selecting ? ($slots.toolbar ? 'top' : 'foot') : undefined" :style="{ '--_height': height, '--_acts': room, '--_beside': beside }" @keydown.esc="onEscape">
     <div v-if="$slots.toolbar" class="ui-table__toolbar"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
-    <div ref="top" class="ui-table__top" :data-over="$slots.toolbar ? 'toolbar' : 'head'">
-      <TablePhoneBar v-if="phoneBar && (rows.length > 0 || loading) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="selecting || undefined" @sort="sort = $event" @all="toggleAll" />
+    <div ref="top" class="ui-table__top">
+      <TablePhoneBar v-if="phoneBar && (rows.length > 0 || loading || selecting) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="selecting || undefined" @sort="sort = $event" @all="toggleAll" />
       <Transition name="ui-table-bar">
-        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :over="$slots.toolbar ? 'toolbar' : 'head'" :alone="!phoneBar" @all="toggleAll" @matching="allMatching = true" @clear="clear">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :alone="!phoneBar" @all="toggleAll" @matching="allMatching = true" @clear="clear">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
           <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
         </SelectionBar>
       </Transition>
       <!-- It is there before its words are, or the first tick goes unheard. -->
-      <p v-if="selectable" class="ui-visually-hidden" role="status">{{ selecting ? words : '' }}</p>
+      <p class="ui-visually-hidden" role="status">{{ selecting ? words : loading && rows.length === 0 ? t('ui.loading') : '' }}</p>
     </div>
 
-    <div ref="box" class="ui-table__box" :data-wide="wide || undefined" :data-scrolled="scrolled || undefined" :tabindex="wide ? 0 : undefined" :role="wide ? 'group' : undefined" :aria-label="wide ? caption : undefined"
-      @scroll.passive="scrolled = box!.scrollLeft !== 0">
+    <div ref="box" class="ui-table__box" :data-wide="wide || undefined" :data-scrolled="scrolled || undefined" :data-more="more || undefined" :tabindex="wide ? 0 : undefined" :role="wide ? 'group' : undefined" :aria-label="wide ? caption : undefined"
+      @scroll.passive="atSides">
       <span v-if="loading && lines.length > 0" class="ui-table__busy" />
       <table class="ui-table__table" role="table" :aria-busy="loading || undefined" :data-held="held || undefined" :style="{ minWidth: held ? `${total}px` : undefined }">
         <caption v-if="caption" class="ui-visually-hidden">{{ caption }}</caption>
@@ -187,10 +204,10 @@ watch(() => props.error, (now) => {
           <col v-for="(column, index) in shown" :key="column.key" :style="{ width: widthOf(column, index) }">
           <col v-if="acts()" class="ui-table__col-actions">
         </colgroup>
-        <TableHead :columns="shown" :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :opens :actions="acts()" :resizable="!!resizable" :inert="(selecting && !$slots.toolbar) || undefined"
-          @sort="sort = $event" @all="toggleAll" @drag="drag" @press="press" @reset="reset" />
+        <TableHead :columns="shown" :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :opens :actions="acts()" :resizable="!!resizable" :now
+          @sort="sort = $event" @all="toggleAll" @drag="drag" @press="press" @reset="reset" @hold="look" />
         <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns="shown" :sorted-by="sort?.key" :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts="acts()" :one-stop="!!oneStop"
-          :no-total="!!groupTotalsOnly" :loading="!!loading" :loading-rows="loadingRows" :error :on-retry="onRetry" :on-row-click="onRowClick" :row-to="rowTo" :row-attrs="rowAttrs">
+          :no-total="!!groupTotalsOnly" :loading="!!loading" :loading-rows="loadingRows" :error :on-retry="onRetry" :on-row-click="onRowClick" :row-to="rowTo" :row-attrs="rowAttrs" :row-name="rowName" :drawing="drawn()">
           <template v-for="name in cells()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
           <template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template>
           <template v-if="$slots.detail" #detail="scope"><slot name="detail" v-bind="scope" /></template>

@@ -44,7 +44,7 @@
 .ui-panes :deep(.ui-pane__inner:has(> .ui-pane-head)) { --ui-sticky-top: var(--ui-pane-head-h); }
 .ui-panes > :deep(.ui-pane:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-panes :deep(.ui-pane__inner) { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100%; padding: var(--_pane-p); }
-.ui-panes > :deep(:is(.ui-pane[data-pane="list"], .ui-pane[data-bare])) { --_pane-p: 0px; }
+.ui-panes > :deep(:is(.ui-pane[data-pane="list"], .ui-pane[data-bare])) { --_pane-p: 0px; --ui-table-inset: var(--ui-page-p); --ui-table-out: 0px; }
 .ui-panes > :deep(.ui-pane[data-bare]) { overflow: hidden; }
 .ui-panes > :deep(.ui-pane[data-bare] > .ui-pane__inner) { height: 100%; }
 /* The list lies a step lower than what is open from it. */

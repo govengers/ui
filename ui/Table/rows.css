@@ -1,4 +1,4 @@
-/* The rows of a Table as a table. Scoped to TableRows.vue. */
+/* The rows of a Table as a table. Scoped to TableRows.vue and to TableCells.vue. */
 .ui-table__cell, .ui-table__name, .ui-table__select, .ui-table__opener, .ui-table__actions {
   height: var(--ui-table-row-min);
   padding: var(--ui-row-py) var(--ui-space-3);
@@ -17,13 +17,16 @@
   .ui-table__cell[data-align="end"] + .ui-table__cell[data-align="end"] { border-inline-start: var(--ui-table-figure-part); }
 }
 .ui-table__cell[data-first] { padding-inline-start: calc(var(--_name) + var(--_level, 0) * var(--ui-space-5)); }
-/* One name leads: that of the row, and under a group that of the group. */
+/* One name leads: that of the row, under a group that of the group, and over the rows inside a row that of the
+   row: what they cost is in its figure already. */
 .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-medium); }
-[data-grouped] .ui-table__row > .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-normal); }
+:is([data-grouped] .ui-table__row, .ui-table__row[data-level]) > .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-normal); }
+.ui-table__row[data-level]:not([aria-current]) > .ui-table__cell[data-align="end"] { color: var(--ui-muted); }
 
 .ui-table__select { width: var(--_select); padding: 0; user-select: none; }
 /* The whole cell is the target, and the box stands where the text of a first column would begin. It makes no row higher. */
-.ui-table__select .ui-table__check { align-items: center; justify-content: center; width: var(--ui-touch-min); min-height: max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor)); margin-inline: auto 0; padding-block: 0; }
+.ui-table__select .ui-table__check { align-items: center; justify-content: center; width: var(--ui-touch-min); min-height: max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor)); margin-inline: var(--_shift) 0; padding-block: 0; }
+.ui-table__select:has(> .ui-table__check) { cursor: pointer; }
 .ui-table__opener { width: var(--_open); padding: 0; }
 .ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; --_usual: var(--ui-control-h); --_low: min(var(--ui-control-h), var(--ui-table-row-min)); }
 /* Its Button is no higher than the row: a dense look keeps its rows. What it opens has the usual size. */
@@ -47,15 +50,19 @@
 .ui-table__cell[data-edit][data-align="end"] { padding-inline: var(--ui-space-2) 0; }
 .ui-table__cell[data-edit][data-align="end"] :deep(input) { text-align: end; }
 
+/* What gets the focus comes to rest clear of what sticks above and below it. */
+.ui-table__row, .ui-table__link, .ui-table__open, .ui-table__check :deep(input) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head)); }
+[data-grouped] .ui-table__row { --_stack: 2; }
+
 /* ---- Rows: one ground for the whole row, which its sticking cells take over ---- */
 .ui-table__waiting { background: var(--ui-table-ground); }
-.ui-table__row { background: var(--ui-table-ground); scroll-margin-block: calc(var(--_top) + var(--_head)) calc(var(--_bottom) + var(--_head)); }
+.ui-table__row { background: var(--ui-table-ground); }
 .ui-table__row[data-even] { background: var(--ui-table-stripe); }
-.ui-table__rows[data-pressable] > .ui-table__row:not([data-plain]) { cursor: pointer; }
+.ui-table__row[data-pressable] { cursor: pointer; }
 .ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 @media (hover: hover) {
   .ui-table__rows > .ui-table__row:hover { background: var(--ui-surface-2); }
-  .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 94%, var(--ui-ink)); }
+  .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 97%, var(--ui-ink)); }
   .ui-table__row:hover .ui-table__link { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
 }
 /* The row in the pane beside the list, where others can be ticked. */
@@ -76,7 +83,10 @@
 @keyframes ui-table-open { from { opacity: 0; } }
 
 /* ---- Groups: the head of one stays under the head of the table until the next one comes ---- */
-.ui-table__group { position: sticky; top: calc(var(--_top) + var(--_head)); z-index: 2; background: var(--ui-table-group); }
+/* A stronger line ends the rows of the one before. */
+.ui-table__row:has(+ .ui-table__group), .ui-table__inside:has(+ .ui-table__group) { --_rule: var(--ui-border-strong); }
+.ui-table__row:has(+ .ui-table__group) > *, .ui-table__inside:has(+ .ui-table__group) > * { border-block-end-color: var(--ui-border-strong); }
+.ui-table__group { position: sticky; top: calc(var(--_top) + var(--_under) + var(--_head)); z-index: 2; background: var(--ui-table-group); }
 .ui-table__group > * { padding-block: 0; background: var(--ui-table-group); font-weight: var(--ui-weight-semibold); }
 .ui-table__group > .ui-table__name { padding-inline-start: 0; }
 /* Its width is the columns': a long name is cut and makes none of them wider. */
@@ -88,6 +98,8 @@
 
 /* ---- The sums ---- */
 .ui-table__foot { position: sticky; bottom: var(--_bottom); z-index: 3; }
+/* What can be done with the ticked rows stands there now. */
+.ui-table[data-selecting="foot"]:not([data-own-box]) .ui-table__foot { position: static; }
 .ui-table__foot > tr { background: var(--ui-table-ground); }
 .ui-table__foot > tr > * { background: inherit; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); font-weight: var(--ui-weight-semibold); }
 .ui-table__foot .ui-table__name { padding-inline-start: var(--_name); }
@@ -109,8 +121,11 @@
 [data-wide] .ui-table__row > [data-first], [data-wide] .ui-table__foot .ui-table__name { inset-inline-start: calc(var(--_select) + var(--_open)); }
 [data-wide] .ui-table__group > .ui-table__name { inset-inline-start: var(--_select); }
 [data-scrolled] .ui-table__row > [data-first], [data-scrolled] .ui-table__name { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
+/* Half a figure reads as another one: what goes under the names fades before it is cut. */
+[data-scrolled] .ui-table__row > [data-first]::after, [data-scrolled] .ui-table__name::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-border-width)); width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
+[dir="rtl"] .ui-table__row > [data-first]::after, [dir="rtl"] .ui-table__name::after { --_way: -90deg; }
 /* A sticking cell lies over the ring of its row, so it draws its part of it. */
-[data-wide] .ui-table__row:focus-visible > :is(.ui-table__select, .ui-table__opener, [data-first]) { box-shadow: inset 0 2px var(--ui-focus), inset 0 -2px var(--ui-focus); }
+[data-wide] .ui-table__row:focus-visible > .ui-table__select, [data-wide] .ui-table__row:focus-visible > .ui-table__opener, [data-wide] .ui-table__row:focus-visible > [data-first] { box-shadow: inset 0 2px var(--ui-focus), inset 0 -2px var(--ui-focus); }
 
 /* ---- Instead of rows ---- */
 .ui-table__bone { width: 60%; }

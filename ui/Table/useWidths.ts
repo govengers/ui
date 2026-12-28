@@ -1,16 +1,21 @@
 // Columns with a width of their own: the edge of a head is dragged, or moved with the arrow keys. The
 // first change holds every column at the width it has, so that only the one in the hand moves; the last
 // column takes what is left.
-import { computed, onScopeDispose, type Ref } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, type Ref } from 'vue'
 
 export type Widths = Record<string, number>
 
-const least = 64
+/** No column gets narrower, in px. */
+export const least = 64
 const step = 20
 const smallStep = 4
 
 /** `table`: its heads carry `data-column`. `shown`: the columns that are there now. */
 export function useWidths(table: Readonly<Ref<HTMLElement | null>>, widths: Ref<Widths>, shown: () => readonly string[]) {
+  /** The widths as they came out, for the columns that nobody gave one. */
+  const seen = shallowRef<Widths>({})
+  const now = computed(() => ({ ...seen.value, ...widths.value }))
+  const look = (): void => { seen.value = measured() }
   const held = computed(() => Object.keys(widths.value).length > 0)
   const total = computed(() => shown().reduce((sum, key) => sum + (widths.value[key] ?? least), 0))
 
@@ -49,8 +54,9 @@ export function useWidths(table: Readonly<Ref<HTMLElement | null>>, widths: Ref<
   /** Every column as its content asks for again. */
   function reset(): void {
     widths.value = {}
+    void nextTick(look)
   }
 
   onScopeDispose(() => letGo())
-  return { held, total, measured, drag, press, reset }
+  return { held, total, now, measured, look, drag, press, reset }
 }
