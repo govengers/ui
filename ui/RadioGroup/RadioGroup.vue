@@ -39,22 +39,31 @@ const root = ref<HTMLElement | null>(null)
 const inputs = (): HTMLInputElement[] => [...root.value?.querySelectorAll<HTMLInputElement>('.ui-radio-group__control') ?? []]
 
 // The dot moves for the person who chooses: then the browser has already turned the radio when the
-// model follows. What a push changes is there at once.
+// model follows. What an arrow key or a push changes is there at once.
 const moves = ref(false)
-watch(() => props.modelValue, now => { moves.value = props.options[inputs().findIndex(input => input.checked)]?.value === now })
+/** The last thing that was used here is a key. Safari does not count a radio as `:focus-visible` that an arrow key went to: the ring goes by this. */
+const keyed = ref(false)
+watch(() => props.modelValue, now => { moves.value = !keyed.value && props.options[inputs().findIndex(input => input.checked)]?.value === now })
 
 // Vue patches `checked` only when modelValue changes, so a parent that keeps its value would leave
 // the clicked radio checked: after the parent had its turn, every radio follows modelValue again.
 async function choose(value: string | number): Promise<void> {
-  moves.value = true
+  moves.value = !keyed.value
   emit('update:modelValue', value)
   await nextTick()
   inputs().forEach((input, index) => { input.checked = props.options[index]?.value === props.modelValue })
+  follow()
 }
+/** The focus in the group is on the choice, also when the parent did not take the one an arrow key went to. */
+function follow(): void {
+  const all = inputs()
+  if (all.includes(document.activeElement as HTMLInputElement)) all.find(input => input.checked)?.focus()
+}
+watch(() => props.modelValue, follow, { flush: 'post' })
 </script>
 
 <template>
-  <div ref="root" class="ui-radio-group" :data-layout="layout" :data-moves="moves || undefined" :style="{ '--ui-radio-group-n': options.length }">
+  <div ref="root" class="ui-radio-group" @keydown="keyed = true" @pointerdown="keyed = false" :data-layout="layout" :data-moves="moves || undefined" :data-keys="keyed || undefined" :style="{ '--ui-radio-group-n': options.length }">
     <label v-for="(option, index) in options" :key="option.value" class="ui-radio-group__option" :data-disabled="disabled || option.disabled || undefined">
       <input
         type="radio"
@@ -65,7 +74,7 @@ async function choose(value: string | number): Promise<void> {
         :disabled="disabled || option.disabled"
         :required="field?.required.value || undefined"
         :aria-labelledby="`${id}-${index}`"
-        :aria-describedby="[option.detail && `${id}-${index}-detail`, option.description && `${id}-${index}-description`].filter(Boolean).join(' ') || undefined"
+        :aria-describedby="[option.detail && `${id}-${index}-detail`, option.description && `${id}-${index}-description`, $slots.extra && `${id}-${index}-extra`].filter(Boolean).join(' ') || undefined"
         :aria-invalid="field?.invalid.value || undefined"
         @change="choose(option.value)"
       >
@@ -74,7 +83,7 @@ async function choose(value: string | number): Promise<void> {
         <span v-if="option.detail" :id="`${id}-${index}-detail`" class="ui-radio-group__detail">{{ option.detail }}</span>
       </span>
       <span v-if="option.description" :id="`${id}-${index}-description`" class="ui-radio-group__description">{{ option.description }}</span>
-      <span v-if="$slots.extra" class="ui-radio-group__extra"><slot name="extra" :option="option" :checked="option.value === modelValue" /></span>
+      <span v-if="$slots.extra" :id="`${id}-${index}-extra`" class="ui-radio-group__extra"><slot name="extra" :option="option" :checked="option.value === modelValue" /></span>
     </label>
   </div>
 </template>
@@ -153,6 +162,7 @@ async function choose(value: string | number): Promise<void> {
 .ui-radio-group:not(:has(:checked)) .ui-radio-group__control:is([aria-invalid="true"], :user-invalid):enabled { --_line: var(--ui-danger); --_line-over: var(--ui-danger); }
 .ui-radio-group__control[aria-invalid="true"]:checked { --_ground: var(--ui-danger); --_line: var(--ui-danger); --_dot: var(--ui-surface); --_ground-over: var(--ui-danger); --_line-over: var(--ui-danger); --_ground-down: var(--ui-danger); }
 
+.ui-radio-group[data-keys] .ui-radio-group__control:focus { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .ui-radio-group[data-moves] .ui-radio-group__control { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-radio-group[data-moves] .ui-radio-group__control::before { transition: scale calc(var(--ui-moves) * var(--ui-duration-fast)) var(--ui-ease), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
 .ui-radio-group[data-moves] .ui-radio-group__control:checked::before { transition: scale calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
@@ -184,15 +194,15 @@ async function choose(value: string | number): Promise<void> {
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has([aria-invalid="true"]:checked) { background: var(--ui-surface); border-color: var(--ui-danger); box-shadow: inset 0 0 0 1px var(--ui-danger); }
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option[data-disabled] { background: transparent; border-color: var(--ui-divider); color: var(--ui-placeholder); }
 @media (hover: hover) {
-  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):hover { border-color: var(--ui-border-strong); }
+  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):hover { background: var(--ui-surface-2); border-color: var(--ui-border-strong); }
 }
-.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):active { background: var(--ui-surface-2); transition: none; }
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):active { background: var(--ui-surface-3); transition: none; }
 /* The whole card has the focus. */
-.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
-.ui-radio-group[data-layout="cards"] .ui-radio-group__control:focus-visible { outline: 0; }
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:is(:focus-visible, [data-keys] :focus)) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.ui-radio-group[data-layout="cards"] .ui-radio-group__control:is(:focus-visible, [data-keys] :focus) { outline: 0; }
 
 /* Pictures: what is chosen between can be seen. The picture has the frame, its name stands under it with the circle; no
-   card around both, so that they may stand in one. Three beside each other on a phone, four at most, and none left over:
+   card around both, so that they may stand in one. The line of the chosen one keeps off a picture that has its colour. Three beside each other on a phone, four at most, and none left over:
    four go two and two where they have no room in one row, five and nine go in threes. */
 .ui-radio-group[data-layout="pictures"] { --_gap: var(--ui-space-3); --_n: 4; --_least: calc((100% - (var(--_n) - 1) * var(--_gap)) / var(--_n)); display: grid; grid-template-columns: repeat(auto-fill, minmax(max(5.25rem, var(--_least)), 1fr)); gap: var(--ui-space-4) var(--_gap); margin-block-start: var(--ui-space-2); }
 .ui-radio-group[data-layout="pictures"]:has(> :is(:nth-child(5), :nth-child(9)):last-child) { --_n: 3; }
@@ -202,21 +212,22 @@ async function choose(value: string | number): Promise<void> {
 .ui-radio-group[data-layout="pictures"] .ui-radio-group__extra { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--ui-space-2); overflow: hidden; border: var(--ui-border-width) solid var(--ui-choice-line); border-radius: var(--ui-radius-control); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option[data-disabled] > .ui-radio-group__extra { opacity: var(--ui-disabled-opacity); }
 .ui-radio-group[data-moves][data-layout="pictures"] .ui-radio-group__extra { transition: border-color var(--ui-duration-fast) var(--ui-ease); }
-.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has([aria-invalid="true"]:checked) > .ui-radio-group__extra { outline-color: var(--ui-danger); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
 @media (hover: hover) {
   .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):hover > .ui-radio-group__extra { border-color: var(--ui-border-strong); }
 }
-.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: var(--ui-space-1); border-radius: var(--ui-radius-sm); }
-.ui-radio-group[data-layout="pictures"] .ui-radio-group__control:focus-visible { outline: 0; }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:is(:focus-visible, [data-keys] :focus)) { outline: 2px solid var(--ui-focus); outline-offset: calc(var(--ui-space-1) * 1.5); border-radius: var(--ui-radius-sm); }
+.ui-radio-group[data-layout="pictures"] .ui-radio-group__control:is(:focus-visible, [data-keys] :focus) { outline: 0; }
 @media (pointer: coarse) { .ui-radio-group[data-layout="pictures"] .ui-radio-group__head { min-height: var(--ui-space-6); } }
 
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
 @media (forced-colors: active) {
   .ui-radio-group .ui-radio-group__control:checked { --_ground: Highlight; --_line: Highlight; --_dot: HighlightText; --_ground-over: Highlight; --_line-over: Highlight; --_ground-down: Highlight; forced-color-adjust: none; }
   .ui-radio-group__control:not(:checked)::before { visibility: hidden; }
-  .ui-radio-group__control:focus-visible { outline-color: CanvasText; }
-  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked), .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: Highlight; }
+  .ui-radio-group__control:is(:focus-visible, [data-keys] :focus) { outline-color: CanvasText; }
+  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked), .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: Highlight; outline-color: Highlight; }
   .ui-radio-group__option[data-disabled] { color: GrayText; }
 }
 </style>

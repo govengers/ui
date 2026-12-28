@@ -32,7 +32,7 @@ const deliveries = computed<RadioOption[]>(() => ways.map(({ cents, ...option })
 const payment = ref<string | number | null>(30)
 const terms: RadioOption[] = [
   { value: 0, label: 'In advance', description: 'Work starts when the payment has arrived.' },
-  { value: 30, label: '30 days', description: 'What we agree with customers of more than a year.' },
+  { value: 30, label: '30 days', description: 'Due 30 days after the date of the invoice.' },
   { value: -1, label: 'Direct debit', description: 'This customer has not signed a mandate yet.', disabled: true },
 ]
 
@@ -44,6 +44,8 @@ const sheets: RadioOption[] = [{ value: 'left', label: 'Logo on the left' }, { v
 
 const cover = ref<string | number | null>('band')
 const covers: RadioOption[] = [{ value: 'plain', label: 'Plain' }, { value: 'middle', label: 'Centred' }, { value: 'band', label: 'Band' }, { value: 'dark', label: 'Dark' }]
+/** What the eye sees, for those who hear it. */
+const seen: Record<string, string> = { plain: 'White, the title at the bottom left', middle: 'White, the title in the middle', band: 'White, a coloured band across the top, the title at the bottom left', dark: 'Dark, a white title at the top left' }
 
 const plan = ref<string | number | null>('team')
 const reason = ref<string | number | null>(null)
@@ -83,7 +85,7 @@ const reason = ref<string | number | null>(null)
     <h2>How something looks, by its picture alone</h2>
     <Field label="Cover of the report" group class="covers">
       <RadioGroup v-model="cover" name="cover" layout="pictures" :options="covers">
-        <template #extra="{ option }"><span class="cover" :data-cover="option.value" aria-hidden="true"><b>Annual report</b><span>2026</span></span></template>
+        <template #extra="{ option }"><span class="cover" :data-cover="option.value" role="img" :aria-label="seen[option.value]"><b>Annual report</b><span>2026</span></span></template>
       </RadioGroup>
     </Field>
   </section>
@@ -112,12 +114,13 @@ const reason = ref<string | number | null>(null)
 .facts { max-width: 20rem; }
 .pictures { max-width: 30rem; }
 .covers { max-width: 34rem; }
-.cover { position: relative; display: grid; align-content: end; aspect-ratio: 4 / 3; padding: 8%; background: var(--ui-paper); color: var(--ui-on-paper); font-size: var(--ui-text-xs); line-height: var(--ui-leading-tight); direction: ltr; forced-color-adjust: none; }
+/* A sheet of paper is as it is, whatever the look around it: the light colours, also in the dark. */
+.cover { position: relative; display: grid; align-content: end; aspect-ratio: 4 / 3; padding: 8%; color-scheme: light; background: var(--ui-paper); color: var(--ui-on-paper); font-size: var(--ui-text-xs); line-height: var(--ui-leading-tight); direction: ltr; forced-color-adjust: none; }
 .cover[data-cover="middle"] { align-content: center; text-align: center; }
-.cover[data-cover="dark"] { align-content: start; background: var(--ui-chrome); color: var(--ui-on-chrome); }
+.cover[data-cover="dark"] { align-content: start; background: var(--ui-on-paper); color: var(--ui-paper); }
 .cover[data-cover="band"]::before { content: ""; position: absolute; inset: 0 0 auto; height: 40%; background: var(--ui-accent); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-6) var(--ui-space-10); align-items: flex-start; }
-.sheet { direction: ltr; display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1); width: 5rem; padding: var(--ui-space-2); background: var(--ui-paper); border: 1px solid var(--ui-paper-line); forced-color-adjust: none; }
+.sheet { direction: ltr; display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1); width: 5rem; max-width: 100%; padding: var(--ui-space-2); background: var(--ui-paper); border: 1px solid var(--ui-paper-line); forced-color-adjust: none; }
 .sheet i { grid-column: 1 / -1; height: var(--ui-space-1); background: var(--ui-paper-line); }
 .sheet i:first-child { grid-column: 1; height: var(--ui-space-3); background: var(--ui-on-paper); }
 .sheet[data-logo="right"] i:first-child { grid-column: 2; }
