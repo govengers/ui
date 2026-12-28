@@ -37,7 +37,7 @@
 //   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
 // Rules on a page (the <Name>/<Name>.vue file under a pages directory):
 //   UL-010 the root carries data-page
-//   UL-011 the page uses Page and PageHeader
+//   UL-011 the page uses Page and PageHeader; where something else holds the h1, a comment says so: <!-- No PageHeader: why -->
 //   UL-012 a submit or danger Button carries data-action
 // With --strict: UL-020 no <style> block outside the ui directory (D47).
 // tokens.css, base.css, the presets and fonts/ declare the values and are exempt from all but UL-008.
@@ -90,7 +90,7 @@ export function lintSource(file: string, source: string, options: LintOptions): 
   }
   if (options.page) {
     if (!/data-page=/.test(body)) findings.push({ file, line: 1, rule: 'UL-010', message: 'a page root carries data-page="<area>.<page>"' })
-    if (!/<Page\b/.test(body) || !/<PageHeader\b/.test(body)) findings.push({ file, line: 1, rule: 'UL-011', message: 'a page uses Page and PageHeader' })
+    if (!/<Page\b/.test(body) || !/<PageHeader\b|<!-- No PageHeader: \S/.test(source)) findings.push({ file, line: 1, rule: 'UL-011', message: 'a page uses Page and PageHeader, or says what holds its h1: <!-- No PageHeader: why -->' })
     for (const match of body.matchAll(/<Button\b[^>]*>/g)) {
       const tag = match[0]
       if ((/type="submit"/.test(tag) || /variant="danger"/.test(tag)) && !/data-action=/.test(tag)) {

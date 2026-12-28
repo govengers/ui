@@ -19,6 +19,8 @@ describe('ui-lint', () => {
     expect(rules).toEqual(['UL-010', 'UL-011', 'UL-012'])
     const good = `<template>\n<Page data-page="x.list">\n<PageHeader title="X" />\n<Button type="submit" data-action="saveX">Save</Button>\n</Page>\n</template>`
     expect(lintSource('pages/X/X.vue', good, { ...options, page: true })).toEqual([])
+    const said = good.replace('<PageHeader title="X" />', '<!-- No PageHeader: the sentence of the large tile is the h1. -->')
+    expect(lintSource('pages/X/X.vue', said, { ...options, page: true })).toEqual([])
   })
 
   test('a page finding names the line in the file, below a script block', () => {

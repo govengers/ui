@@ -2,22 +2,24 @@
 name: MosaicDashboard
 tier: page
 group: Pages
-line: Start page of unlike tiles, one of which leads
-intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page]
-uses: [Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, Chart, EmptyState, ProgressRing, Skeleton, JobProgress, StatusTile, format, agent]
+line: Start page of unlike tiles, each one sentence and what it speaks of, with the work of the day in the large one
+intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page, to do today, morning]
+uses: [Page, AvatarGroup, Badge, Banner, BarList, BrandPanel, Button, Card, ItemList, RangePicker, Skeleton, Sparkline, agent, dates, due, format, now, undo]
 livewire: true
 status: ready
-laws: [von-restorff-effect, law-of-common-region]
+laws: [von-restorff-effect, law-of-common-region, goal-gradient-effect]
 ---
 
 # MosaicDashboard
 
-A start page of unlike tiles on one grid: a large lead in the chrome colours (a sentence and bars),
-a share as a ring, a count, a ranking and the running jobs.
+A start page that speaks: every tile is one sentence, what is so in the ink and what to know about it muted, and
+under it what the sentence speaks of. The large one, in the chrome colours, holds the work of the day and lets
+it be done there: orders to ship, each with its Button. Beside it the month so far and who is new, below it the
+money that is still to come in and the largest customers.
 
 ## When to use it
 
-- The day is made of several kinds of figures and one of them leads.
+- The day begins with something to do, and unlike things are to be known beside it.
 - A project has one start page.
 
 ## Use something else when
@@ -31,9 +33,10 @@ a share as a ring, a count, a ranking and the running jobs.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `MosaicDashboard.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Badge`, `Banner`, `BarList`, `BrandPanel`, `Button`, `Card`, `Chart`, `EmptyState`, `ProgressRing`, `Skeleton`, `JobProgress`, `StatusTile`, `format` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `MosaicDashboard.vue`, `messages.ts`, `actions.ts` | to use it: read | the reads, the grid, the sentences |
+| `Tile.vue`, `Says.vue` | to add a tile: read | the frame of a tile and its sentence |
+| `ToShip.vue`, `MonthSoFar.vue`, `Arrivals.vue`, `Waiting.vue`, `Largest.vue` | the one you replace or change: read | one tile each, about 50 lines |
+| the cards of `ItemList`, `BarList`, `Sparkline`, `AvatarGroup`, `undo` | when their props show up here | what the composed pieces do |
 
 Do not load:
 
@@ -42,28 +45,58 @@ Do not load:
 | `MosaicDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+## The tiles
+
+| Tile | Place | Says | Leads to |
+|------|-------|------|----------|
+| `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", five rows, the longest waiting first, each with "Ship" | the paid orders |
+| `MonthSoFar` | small | "25 orders so far in January. December had 46.", the twelve months before as bars | the orders of this month |
+| `Arrivals` | small | "5 new customers in January.", their faces | the customers of this month |
+| `Waiting` | wide | "€7,091.05 to come in. €3,644.55 of it is late.", five rows, the longest late first | the open orders |
+| `Largest` | wide | "The 7 largest customers paid €163,113 so far.", a `BarList` | the customers by revenue |
+
+A tile of your own: the read in `MosaicDashboard.vue`, a component that turns it into a `Sentence` and puts it into
+`<Tile :sentence="sentence">` with what it speaks of in the slot. `small` for one without a list. Which tile stands
+where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
 
 ## States
 
-Loading: a Skeleton per tile. Failure: one Banner with one Retry for every failed read, and
-"This could not be loaded" in each tile it concerns, never its sentence for "nothing there". Stale: a Badge in the
-header. Empty: a sentence in the tile.
+- Loading: two lines for each sentence and the shape of what comes under it.
+- Failed: one Banner with one Retry for all reads. A tile then names what it is about, "Orders waiting for payment", and says
+  "This could not be loaded", never "Every order is paid". Rows that were there stay.
+- Empty: a sentence of its own each. "Nothing to ship. Everything that is paid is on its way." is another one than "No
+  orders yet", which has the way to the customers.
+- More than five rows: "11 more" leads to the rest.
+- Stale: a Badge above the tiles.
 
 ## Layout
 
-Four columns, the lead three wide and two high; two columns under 64rem, one under 48rem. Exactly
+The page's own width decides: four columns from 56rem, the lead three wide and two high; under that two, with the
+small tiles side by side; under 40rem one, and a small tile has its sentence at the start and the rest beside it. Exactly
 one lead: two would cancel each other out.
+
+## Motion
+
+Ship takes the row out, the others close up, and the sentence counts along; the toast offers Undo, and Ctrl or
+Cmd and Z does the same. Bars go from their old value to the new one. What others do comes without any of it.
 
 ## Agent
 
-`data-page="home.dashboard"`; `actions.ts` is empty, the page only reads.
+`data-page="home.dashboard"`. The Buttons carry `data-action="shipOrders"` and the number of the order in their name;
+the registered action takes several ids at once.
 
 ## When copying
 
 1. `node copy.mjs MosaicDashboard` writes it to `src/pages/MosaicDashboard/`; it takes the place of `src/pages/Home/` at the route `/`.
-2. Write the lead's sentence for the product: a whole sentence with the number in it, not a label.
+2. Write the sentences for the product, whole ones with the number in them, and put the work of its day into the lead.
+3. The application's root calls `provideUndo()` once ([undo](../../ui/undo.md)). `calls.undo` is the demo's: name the call that
+   takes a shipment back, or leave `undo` out and use [submit](../../ui/submit.md).
 
 ## Gotchas
 
-- The bars come from `live.ordersPerMonth`, a read the server aggregates (D117): `{ month: '2026-12', orders, revenue }`, the running month last. The page shows the six whole months before it; one that has just begun would look like a fall.
-- The lead reads the chrome tokens: only a `Chart` with `ground="chrome"` and plain text belong in it.
+- There is no `PageHeader`: the sentence of the lead is the `h1`, and the name of the page stands in the navigation already.
+- Every number leads to a list with the same filter, so both count the same rows: `t=thisMonth` in the address is what
+  `rangeToConditions` says here. Change one, change both.
+- `ordersPerMonth` and `ordersWaiting` are reads the server aggregates (D117); a page of five rows must not be added up. `Largest`
+  adds up what it shows and says so: "the 7 largest".
+- The rounded amounts in `Largest` are rounded before they are added, or the sum would be a euro off what one can add up.

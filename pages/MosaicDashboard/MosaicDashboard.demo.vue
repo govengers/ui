@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { provideUndo } from '../../ui/undo'
 import MosaicDashboard from './MosaicDashboard.vue'
+
+// An application does this once, in its root component.
+provideUndo()
 </script>
 
 <template>
   <section>
-    <h2>The page, framed</h2>
+    <h2>The morning at a roastery</h2>
     <div class="frame"><MosaicDashboard /></div>
   </section>
 </template>

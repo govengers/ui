@@ -1,0 +1,55 @@
+<script setup lang="ts">
+// The money that is still to come in: how much, how much of it is late, and who to ask first.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import type { LiveList } from '@/api/vue'
+import type { Order, OrdersListQuery, OrdersWaiting } from '@/fake/api'
+import ItemList from '../../ui/ItemList/ItemList.vue'
+import { dayOf, daysBetween } from '../../ui/dates'
+import { dueIn } from '../../ui/due'
+import { formatCurrency, formatNumber } from '../../ui/format'
+import { useNow } from '../../ui/now'
+import type { Sentence } from './Says.vue'
+import Tile from './Tile.vue'
+
+const props = defineProps<{
+  /** Open orders, the one that is due first or longest late at the top. */
+  orders: LiveList<OrdersListQuery, Order>
+  /** What the server adds up over all of them. */
+  sums: OrdersWaiting | undefined
+}>()
+const { t, locale } = useI18n()
+const minute = useNow()
+
+const to = { path: '/orders', query: { tab: 'open' } }
+const euro = (value: number): string => formatCurrency(value, locale.value, 'EUR')
+const sentence = computed<Sentence>(() => {
+  const { sums } = props
+  if (!sums) return { says: t('home.mosaic.waiting.list'), to }
+  if (sums.orders === 0) return { says: t('home.mosaic.waiting.none'), rest: t('home.mosaic.waiting.noneRest') }
+  return { says: t('home.mosaic.waiting.says', { sum: euro(sums.total) }), rest: sums.late > 0 ? t('home.mosaic.waiting.late', { sum: euro(sums.lateTotal) }) : t('home.mosaic.waiting.onTime'), to }
+})
+const items = computed(() => props.orders.items.value.map((order) => {
+  const day = dayOf(new Date(order.dueAt ?? order.createdAt))
+  const late = order.late ? Math.max(1, daysBetween(day, dayOf(minute.value))) : 0
+  return {
+    id: order.id, title: order.customerName, to: `/orders/${order.id}`, end: formatCurrency(order.total, locale.value, order.currency),
+    text: late ? order.number : t('home.mosaic.waiting.row', { number: order.number, when: dueIn(day, locale.value, minute.value).text }),
+    ...(late ? { note: t('home.mosaic.waiting.daysLate', { count: formatNumber(late, locale.value) }, late), tone: 'danger' as const } : {}),
+  }
+}))
+const more = computed(() => (props.orders.total.value ?? 0) - items.value.length)
+</script>
+
+<template>
+  <Tile :sentence="sentence" :loading="orders.loading.value">
+    <ItemList v-if="orders.total.value !== 0" class="rows" :label="t('home.mosaic.waiting.list')" :items="items" :follow="false" of="open" :loading="orders.loading.value" :loading-rows="5" :error="orders.error.value && t('ui.emptyFailed')" />
+    <RouterLink v-if="more > 0" class="more" :to="to">{{ t('home.mosaic.more', { n: formatNumber(more, locale) }) }}</RouterLink>
+  </Tile>
+</template>
+
+<style scoped>
+.rows { --ui-list-p: var(--ui-card-p); margin-inline: calc(-1 * var(--ui-card-p)); }
+.more { display: inline-block; margin-block-start: var(--ui-space-3); color: var(--ui-ink); font-size: var(--ui-text-sm); }
+</style>

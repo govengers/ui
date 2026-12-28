@@ -1,0 +1,38 @@
+<script lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
+
+/** The heading of a tile, one sentence in two parts: what is so, and what to know about it. */
+export interface Sentence {
+  says: string
+  rest?: string | undefined
+  /** The rest goes on in the same sentence; without it a full stop stands between them. */
+  joins?: boolean | undefined
+  /** The list that holds the same rows. */
+  to?: RouteLocationRaw | undefined
+}
+</script>
+
+<script setup lang="ts">
+// What is so stands in the ink and is the link to its list; what to know about it is muted.
+import { RouterLink } from 'vue-router'
+import Skeleton from '../../ui/Skeleton/Skeleton.vue'
+
+withDefaults(defineProps<{ sentence: Sentence; loading?: boolean | undefined; /** The heading of the page: large. */ leads?: boolean | undefined }>(), { loading: false, leads: false })
+</script>
+
+<template>
+  <component :is="leads ? 'h1' : 'h2'" class="says" :data-leads="leads || undefined">
+    <Skeleton v-if="loading" :lines="2" />
+    <template v-else><RouterLink v-if="sentence.to" :to="sentence.to" class="says__so">{{ sentence.says }}</RouterLink><template v-else>{{ sentence.says }}</template>{{ sentence.joins ? '' : sentence.rest ? '.' : '' }}<span v-if="sentence.rest" class="says__rest">{{ ` ${sentence.rest}` }}</span></template>
+  </component>
+</template>
+
+<style scoped>
+.says { font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); text-wrap: pretty; overflow-wrap: anywhere; }
+.says[data-leads] { font-size: clamp(var(--ui-text-xl), 5.5cqi, var(--ui-text-3xl)); line-height: 1.15; }
+.says[data-leads] > .says__rest { display: block; text-wrap: balance; }
+.says__so { color: inherit; text-decoration-color: var(--ui-border-strong); text-decoration-thickness: max(1px, 0.04em); text-underline-offset: 0.18em; }
+.says__rest { color: var(--ui-muted); }
+@media (hover: hover) { .says__so:hover { text-decoration-color: currentColor; } }
+@media (pointer: coarse) { .says__so { padding-block: var(--ui-space-2); } }
+</style>
