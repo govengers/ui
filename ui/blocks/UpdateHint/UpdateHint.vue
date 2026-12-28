@@ -1,16 +1,19 @@
 <script setup lang="ts">
-// UpdateHint (D63): tells the user a newer build was deployed and offers a reload. Compares the
-// bundle's version with the server's: a value pushed over livewire (`latest`), or a `check` it
-// runs every `interval`, when the tab is shown again and when the socket reconnects (a deploy
-// restarts the server), at most once a minute (or per half interval when shorter); a trigger inside
-// that gap runs at its end. Never reloads by itself: the user may be typing.
-import { computed, onBeforeUnmount, onMounted, ref, watch, type MaybeRefOrGetter } from 'vue'
+// UpdateHint: a newer build is on the server. A small Button in the top bar says so and moves nothing;
+// behind it stands which version, and what a reload would lose on this page. The version is pushed over
+// livewire (`latest`) or asked for (`check`): in an interval, when the tab is seen again and when the
+// socket reconnects, for a deploy restarts the server. It never reloads under somebody's hands.
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { routerKey } from 'vue-router'
 import type { LiveConnection } from '@/api/runtime'
 import { useLiveStatus } from '@/api/vue'
-import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
+import Popover from '../../Popover/Popover.vue'
+import { compareVersions, plainVersion } from '../../changelog'
 import { createVersionCheck, outdated } from './updateHint'
+import { load, useUnsaved, type Loss } from './unsaved'
 
 const props = withDefaults(defineProps<{
   /** The bundle's version, import.meta.env.VITE_APP_VERSION. */
@@ -20,20 +23,20 @@ const props = withDefaults(defineProps<{
   /** Asks the server for its version: a version endpoint or a livewire read. */
   check?: (() => Promise<string | null | undefined>) | undefined
   /** How often `check` runs while the tab is visible, in ms. */
-  interval?: number
-  reload?: (() => void) | undefined
+  interval?: number | undefined
+  /** What only this application knows to be unsaved, a drawing for one. Guarded forms, uploads and typed text are known. */
+  unsaved?: (() => boolean) | undefined
+  /** Loads the new version by itself with the next page the person opens, if nothing would be lost. */
+  withNextPage?: boolean | undefined
+  /** Loads the page anew; with an address, that one. */
+  reload?: ((href?: string) => void) | undefined
   /** The connection whose reconnects trigger a check; the provided pair's by default. */
   connection?: MaybeRefOrGetter<LiveConnection> | undefined
-  /** Shows the hint as if the server ran this version; docs and previews only. */
-  force?: string | undefined
 }>(), { interval: 15 * 60_000 })
 
 const { t } = useI18n()
 const server = ref<string>()
-const dismissed = ref<string>()
-const current = computed(() => props.force ?? server.value)
-const shown = computed(() => outdated(props.version, current.value) && current.value !== dismissed.value)
-
+const shown = computed(() => outdated(props.version, server.value))
 watch(() => props.latest, (value) => { if (value) server.value = value }, { immediate: true })
 
 const versions = props.check ? createVersionCheck(props.check, Math.min(60_000, props.interval / 2)) : undefined
@@ -65,15 +68,83 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibility)
 })
 
-function doReload(): void {
-  if (props.reload) props.reload()
-  else window.location.reload()
+/** Numbers only where both sides have them: a commit says nothing to a person. */
+const numbers = computed(() => {
+  const [mine, theirs] = [plainVersion(props.version), plainVersion(server.value)]
+  return mine && theirs ? { mine, theirs, back: compareVersions(theirs, mine) < 0 } : undefined
+})
+const title = computed(() => (numbers.value ? t(numbers.value.back ? 'ui.updateBack' : 'ui.updateVersion', { version: numbers.value.theirs }) : t('ui.updateReady')))
+
+const { loss: lossOf, allow } = useUnsaved(() => props.unsaved?.() ?? false)
+const loss = ref<Loss>()
+const warning = computed(() => (loss.value && (loss.value.typed === undefined ? t('ui.updateUnsaved') : loss.value.typed === true ? t('ui.updateTyped') : t('ui.updateTypedIn', { field: loss.value.typed }))))
+
+const loading = ref(false)
+let given: ReturnType<typeof setTimeout> | undefined
+/** The page is still here: the browser did not go, or the version is taken over without it. */
+function stay(): void {
+  clearTimeout(given)
+  allow(false)
+  loading.value = false
 }
+watch(shown, stay)
+onBeforeUnmount(stay)
+function reload(): void {
+  const now = lossOf()
+  // Something came to be unsaved while this stood open: it is said before it is done.
+  if (now && !loss.value) return void (loss.value = now)
+  loading.value = true
+  allow(true)
+  given = setTimeout(stay, 10_000)
+  ;(props.reload ?? load)()
+}
+
+// The next page is loaded from the server instead of from the old build, while there is one. Once per version: a server
+// that still hands out the old page would be asked with every page otherwise.
+const tried = 'ui.update.tried'
+const router = inject(routerKey, undefined)
+const stop = router?.beforeResolve((to, from) => {
+  if (!props.withNextPage || !shown.value || to.path === from.path || !['open', 'idle'].includes(status.value) || lossOf()) return true
+  try {
+    if (sessionStorage.getItem(tried) === server.value) return true
+    sessionStorage.setItem(tried, server.value!)
+  } catch {
+    return true
+  }
+  ;(props.reload ?? load)(router.resolve(to).href)
+  return false
+})
+onBeforeUnmount(() => stop?.())
 </script>
 
 <template>
-  <Banner :open="shown" wide class="ui-update-hint" variant="info" icon="refresh-cw" dismissible @dismiss="dismissed = current">
-    {{ t('ui.updateAvailable') }}
-    <template #action><Button size="sm" variant="primary" data-action="reload" @click="doReload">{{ t('ui.reload') }}</Button></template>
-  </Banner>
+  <div class="ui-update-hint">
+    <Popover v-if="shown" align="end" :title="title" @open="loss = lossOf()">
+      <template #trigger="{ toggle, expanded }">
+        <Button variant="ghost" class="ui-update-hint__button" :aria-label="t('ui.update')" v-bind="expanded" @click="toggle"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.update') }}</Button>
+      </template>
+      <div class="ui-update-hint__words">
+        <p>{{ numbers ? t('ui.updateFrom', { version: numbers.mine }) : t('ui.updateHow') }}</p>
+        <p v-if="warning" class="ui-update-hint__loss"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ warning }}</span></p>
+      </div>
+      <template #actions><Button :variant="loss ? 'danger-quiet' : 'primary'" data-action="reload" :loading="loading" @click="reload">{{ t(loss ? 'ui.updateAnyway' : 'ui.reload') }}</Button></template>
+    </Popover>
+    <p class="ui-visually-hidden" role="status">{{ shown ? title : '' }}</p>
+  </div>
 </template>
+
+<style scoped>
+.ui-update-hint { display: contents; }
+.ui-update-hint__words { display: flex; flex-direction: column; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.ui-update-hint__words > :first-child { color: var(--ui-ink-2); }
+.ui-update-hint__loss { display: flex; gap: var(--ui-space-2); }
+.ui-update-hint__loss > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-warning-ink); }
+/* It comes once, and nothing else on the page does. */
+.ui-update-hint__button { animation: ui-update-hint-in var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes ui-update-hint-in { from { opacity: 0; } }
+/* A phone's bar has room for the sign only; its name stays. */
+@media (max-width: 48rem) {
+  .ui-update-hint__button { padding: 0; }
+  .ui-update-hint__button :deep(.ui-button__label) { display: none; }
+}
+</style>

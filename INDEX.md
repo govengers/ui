@@ -89,7 +89,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/FeedbackCapture*: Report dialog that adds errors and environment, and shows what it sends (bug report)
 - ui/blocks/JobProgress*: Background job with its progress, result, Cancel and Retry (progress bar)
 - ui/blocks/NotificationInbox*: A bell that counts what waits for you, and a panel with the news of the last days behind it (unread)
-- ui/blocks/UpdateHint*: Notice that a newer version is deployed, with Reload (new version)
+- ui/blocks/UpdateHint*: A quiet Button in the top bar when a newer version waits, and what a reload would lose (app update)
 - ui/blocks/WhatsNew: After an update, once: what is new and the way there, in the corner of the page (what's new)
 
 ## Surfaces

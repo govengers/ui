@@ -11,6 +11,7 @@ import { releases } from './changelog'
 import AppShell, { type Account, type NavEntry } from './ui/AppShell/AppShell.vue'
 import Button from './ui/Button/Button.vue'
 import Icon from './ui/Icon/Icon.vue'
+import Kbd from './ui/Kbd/Kbd.vue'
 import Toast from './ui/Toast/Toast.vue'
 import { toast } from './ui/Toast/toast'
 import CommandPalette from './ui/blocks/CommandPalette/CommandPalette.vue'
@@ -21,13 +22,14 @@ import ImpersonationBanner from './ui/blocks/ImpersonationBanner/ImpersonationBa
 import NotificationInbox from './ui/blocks/NotificationInbox/NotificationInbox.vue'
 import UpdateHint from './ui/blocks/UpdateHint/UpdateHint.vue'
 import WhatsNew from './ui/blocks/WhatsNew/WhatsNew.vue'
+import { ariaKeys } from './ui/shortcuts'
 import { logout, signOutState } from './router'
 import { session } from './session'
 
 const { t } = useI18n()
 const route = useRoute()
-// Phones (AppShell's bottom-bar width): the top-bar buttons show their icon alone, named by `label`.
-// Their word leaves the slot rather than being hidden by CSS, so Button treats them as icon-only.
+// Phones (AppShell's bottom-bar width): the Search button shows its icon alone, named by `label`.
+// Its word leaves the slot rather than being hidden by CSS, so Button treats them as icon-only.
 const narrow = matchMedia('(max-width: 48rem)')
 const phone = ref(narrow.matches)
 const followNarrow = (event: MediaQueryListEvent): void => {
@@ -53,6 +55,8 @@ const account = computed<Account | undefined>(() => {
     menu: [
       // FeedbackCapture's trigger.
       { label: t('ui.feedback'), icon: 'message-square', action: 'openFeedback', run: () => { feedbackOpen.value = true } },
+      // WhatsNew: the way back to the release notes.
+      { label: t('ui.whatsNew'), icon: 'info', run: () => { allChanges.value = true } },
       { label: '-' },
       { label: t('ui.signOut'), icon: 'log-out', action: 'logout', run: () => void logout(t) },
     ],
@@ -61,19 +65,18 @@ const account = computed<Account | undefined>(() => {
 /** The build's version (VITE_APP_VERSION at build time); `development` in `vite dev`. */
 const version: string = import.meta.env.VITE_APP_VERSION ?? 'development'
 
+const allChanges = ref(false)
+
 // UpdateHint: the server's version from an endpoint answering { version } (or `:latest` from a live read).
 const checkVersion = async (): Promise<string | undefined> => ((await (await fetch('/version', { cache: 'no-store' })).json()) as { version?: string }).version
 
 // FeedbackCapture: needs `calls.createFeedback` and installFeedbackBuffer() in main.ts.
 const feedbackOpen = ref(false)
 
-// CommandPalette (Cmd/Ctrl+K, or the Search button): the page's bound actions, plus a search group per searchable list read:
+// CommandPalette (Cmd/Ctrl+K, or the Search button): places and actions go into `commands`, the page's bound actions come by themselves; a search group per searchable list read:
 // searchGroup({ key: 'tasks', label: 'Tasks', target: live.tasks, result: (task) => ({ id: task.id, label: task.title }) })
 const paletteGroups: PaletteGroup[] = []
 const paletteOpen = ref(false)
-/** The shortcut as the keyboard labels it: the command sign on Apple platforms, else Ctrl in the locale's word. */
-const apple = /Mac|iPhone|iPad/.test(navigator.userAgent)
-const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
 </script>
 
 <template>
@@ -86,15 +89,17 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
     <template #banners>
       <ConnectionBanner />
       <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" :sign-out="() => logout(t)" @expired="session.resume()" />
-      <UpdateHint :version="version" :check="checkVersion" />
     </template>
     <template #actions>
-      <!-- CommandPalette's opener: the shortcut is named for assistive technology and shown where a keyboard is likely. -->
-      <Button variant="ghost" :label="t('ui.paletteOpen')" aria-keyshortcuts="Control+K Meta+K" @click="paletteOpen = true">
+      <!-- UpdateHint stands first: it takes free room when it comes, and moves nothing. -->
+      <UpdateHint :version="version" :check="checkVersion" />
+      <!-- CommandPalette's opener: the shortcut is named for assistive technology and shown where there is a keyboard. -->
+      <Button variant="ghost" :label="t('ui.paletteOpen')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="paletteOpen = true">
         <template #icon><Icon name="search" /></template>
-        <template v-if="!phone" #default>{{ t('ui.paletteOpen') }}<kbd class="app-palette-key" aria-hidden="true">{{ paletteKey }}</kbd></template>
+        <template v-if="!phone" #default>{{ t('ui.paletteOpen') }} <Kbd keys="mod+k" hint /></template>
       </Button>
-      <!-- NotificationInbox: needs live.notifications, live.notificationCount and the two mark calls. -->
+      <!-- NotificationInbox: needs live.notifications, live.notificationCount and the two mark calls. `needs-you` says which
+           of them wait for an answer, `signs` who or what they are about, `mark-unread` takes a mark back. -->
       <NotificationInbox :target="live.notifications" :count="live.notificationCount"
         :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
     </template>
@@ -103,7 +108,7 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
   </AppShell>
   <template v-if="!route.meta.public">
     <!-- WhatsNew: the release notes of changelog/<major>.<minor>.md, once per minor line. -->
-    <WhatsNew :version="version" :releases="releases" />
+    <WhatsNew v-model:open="allChanges" :version="version" :releases="releases" />
     <FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version"
       @sent="toast({ message: 'Thanks, your feedback was sent.', variant: 'success' })" />
     <CommandPalette v-model:open="paletteOpen" :groups="paletteGroups" />
@@ -112,10 +117,6 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
 </template>
 
 <style scoped>
-.app-palette-key { margin-inline-start: var(--ui-space-2); }
-@media (pointer: coarse) {
-  .app-palette-key { display: none; }
-}
 /* Shows after --ui-loading-delay like every placeholder, so a quick sign-out shows nothing. */
 .app-signing-out {
   display: flex;

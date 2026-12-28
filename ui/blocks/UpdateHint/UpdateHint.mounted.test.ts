@@ -1,0 +1,142 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { defineComponent, h, ref } from 'vue'
+import { useRouter, type Router } from 'vue-router'
+import { mount, settle } from '../../../scripts/test/mount'
+import { isShown, usePopovers } from '../../../scripts/test/popover'
+import UpdateHint from './UpdateHint.vue'
+
+usePopovers()
+beforeEach(() => sessionStorage.clear())
+/** What stands on the page beside the hint; gone after each test. */
+const page: (() => void)[] = []
+afterEach(() => { for (const clean of page.splice(0)) clean() })
+
+function hint(props: Record<string, unknown> = {}) {
+  const latest = ref<string | undefined>('2.4.1')
+  const loads: (string | undefined)[] = []
+  let router!: Router
+  const view = mount(defineComponent(() => {
+    router = useRouter()
+    return () => h(UpdateHint, { version: '2.4.1', latest: latest.value, reload: (href?: string) => void loads.push(href), ...props })
+  }))
+  return { ...view, latest, loads, router }
+}
+const panel = (root: HTMLElement): HTMLElement | null => root.querySelector('[popover]')
+const opener = (root: HTMLElement): HTMLElement | null => root.querySelector('.ui-update-hint__button')
+const reload = (root: HTMLElement): HTMLElement => root.querySelector('[data-action="reload"]')!
+/** Vue drops an event of the millisecond its listener was attached in. */
+async function press(element: HTMLElement | null): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle()
+}
+function write(html: string, text: string): HTMLTextAreaElement {
+  const box = document.createElement('div')
+  box.innerHTML = html
+  document.body.append(box)
+  page.push(() => box.remove())
+  const field = box.querySelector<HTMLTextAreaElement>('textarea, input')!
+  field.value = text
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  return field
+}
+
+describe('UpdateHint', () => {
+  test('nothing for the same version, a Button for another one, and which one behind it', async () => {
+    const { root, latest, loads } = hint()
+    await settle()
+    expect(opener(root)).toBeNull()
+    latest.value = '2.5.0'
+    await settle()
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Version 2.5.0 is ready')
+    await press(opener(root))
+    expect(isShown(panel(root)!)).toBe(true)
+    expect(panel(root)!.textContent).toContain('This page still runs 2.4.1.')
+    expect(reload(root).textContent).toContain('Reload')
+    await press(reload(root))
+    expect(loads).toEqual([undefined])
+    expect(reload(root).getAttribute('aria-busy')).toBe('true')
+  })
+
+  test('an older version is not called new, and a commit is no number', async () => {
+    const { root, latest } = hint({ version: '2.5.0' })
+    await settle()
+    expect(panel(root)!.textContent).toContain('Version 2.4.1 is running again')
+    latest.value = 'a1b2c3d'
+    await settle()
+    expect(panel(root)!.textContent).toContain('A new version is ready')
+  })
+
+  test('typed text is named before it is lost', async () => {
+    const { root, latest, loads } = hint()
+    await settle()
+    latest.value = '2.5.0'
+    await settle()
+    const field = write('<label for="note">Delivery note</label><textarea id="note"></textarea>', 'Ring twice')
+    await press(opener(root))
+    expect(panel(root)!.textContent).toContain('What you typed in “Delivery note” is lost')
+    expect(reload(root).textContent).toContain('Reload anyway')
+    await press(reload(root))
+    expect(loads).toHaveLength(1)
+    field.value = ''
+  })
+
+  test('a search, an emptied field and one that is gone lose nothing', async () => {
+    const { root } = hint({ latest: '2.5.0' })
+    await settle()
+    write('<form><input type="search"></form>', 'linde')
+    write('<textarea></textarea>', 'x').value = ''
+    write('<textarea></textarea>', 'gone').remove()
+    await press(opener(root))
+    expect(reload(root).textContent).not.toContain('anyway')
+  })
+
+  test('a page that would hold the browser back is asked as the browser asks it', async () => {
+    const guard = (event: Event): void => event.preventDefault()
+    window.addEventListener('beforeunload', guard)
+    page.push(() => window.removeEventListener('beforeunload', guard))
+    const { root } = hint({ latest: '2.5.0' })
+    await settle()
+    await press(opener(root))
+    expect(panel(root)!.textContent).toContain('Something on this page is not saved.')
+    // After "Reload anyway" the browser does not ask the same again.
+    await press(reload(root))
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
+  })
+
+  test('what came to be unsaved while it stood open is said first', async () => {
+    const dirty = ref(false)
+    const { root, loads } = hint({ latest: '2.5.0', unsaved: () => dirty.value })
+    await settle()
+    await press(opener(root))
+    dirty.value = true
+    await press(reload(root))
+    expect(loads).toEqual([])
+    expect(reload(root).textContent).toContain('Reload anyway')
+    await press(reload(root))
+    expect(loads).toHaveLength(1)
+  })
+
+  test('with the next page only where that was asked for, once, and never over something typed', async () => {
+    const { root, router, loads } = hint({ latest: '2.5.0', withNextPage: true })
+    await settle(6)
+    const field = write('<textarea></textarea>', 'half a sentence')
+    await router.push('/orders')
+    expect(loads).toEqual([])
+    field.value = ''
+    await router.push('/orders?tab=paid')
+    expect(loads).toEqual([])
+    await router.push('/customers?q=linde')
+    expect(loads).toEqual(['/customers?q=linde'])
+    // The server handed out the old build again: from here on the pages open as ever.
+    await router.push('/customers')
+    expect(loads).toHaveLength(1)
+    expect(router.currentRoute.value.path).toBe('/customers')
+    expect(opener(root)).not.toBeNull()
+
+    const plain = hint({ latest: '2.6.0' })
+    await settle(6)
+    await plain.router.push('/orders')
+    expect(plain.loads).toEqual([])
+  })
+})
