@@ -190,7 +190,8 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
 }
 .ui-segmented__segment:has(:checked) { --_count: var(--ui-on-current-count); color: var(--ui-on-current); }
 .ui-segmented__segment[data-disabled] { cursor: not-allowed; }
-.ui-segmented__segment[data-disabled] > :is(.ui-segmented__icon, .ui-segmented__label, .ui-segmented__count) { opacity: var(--ui-disabled-opacity); }
+/* What is chosen can still be read: its ground has stepped back already. */
+.ui-segmented__segment[data-disabled]:not(:has(:checked)) > :is(.ui-segmented__icon, .ui-segmented__label, .ui-segmented__count) { opacity: var(--ui-disabled-opacity); }
 .ui-segmented__segment:has(.ui-segmented__label), .ui-segmented[data-size="sm"] > .ui-segmented__segment { --ui-icon-md: var(--ui-icon-sm); }
 /* The radio lies over its segment, unseen: what it answers to the pointer and to a screen magnifier is the segment. */
 .ui-segmented__control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
@@ -235,7 +236,7 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   .ui-segmented__segment:has(:is(:focus-visible, [data-keys] :focus)) { outline-color: CanvasText; }
   /* GrayText says it alone; what is chosen and locked has the frame without the ground, or its word is lost in it. */
   .ui-segmented__segment[data-disabled], .ui-segmented__segment[data-disabled] > .ui-segmented__count { color: GrayText; }
-  .ui-segmented__segment[data-disabled] > :is(.ui-segmented__icon, .ui-segmented__label, .ui-segmented__count) { opacity: 1; }
+  .ui-segmented__segment[data-disabled]:not(:has(:checked)) > :is(.ui-segmented__icon, .ui-segmented__label, .ui-segmented__count) { opacity: 1; }
   .ui-segmented__marker[data-disabled] { background: Canvas; border: 2px solid GrayText; opacity: 1; }
 }
 </style>
