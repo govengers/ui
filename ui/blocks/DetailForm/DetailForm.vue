@@ -79,12 +79,9 @@ function cancel(): void {
         </template>
       </div>
     </Card>
-    <ActionBar v-if="form.item.value !== undefined">
-      <template #lead>
-        <span v-if="form.conflicts.value.length > 0" class="ui-detail-form__hint">
-          <Icon name="triangle-exclamation-point" /> {{ t('ui.changedElsewhere') }}
-        </span>
-        <span v-else-if="form.dirty.value" class="ui-detail-form__hint">{{ t('ui.unsavedChanges') }}</span>
+    <ActionBar v-if="form.item.value !== undefined" :state="form.saving.value ? 'saving' : form.saveError.value ? 'error' : form.dirty.value ? 'dirty' : 'clean'">
+      <template v-if="form.conflicts.value.length > 0" #lead>
+        <span class="ui-detail-form__hint"><Icon name="triangle-exclamation-point" /> {{ t('ui.changedElsewhere') }}</span>
       </template>
       <Button @click="cancel">{{ cancelLabel ?? t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" :data-action="action" :loading="form.saving.value">{{ saveLabel ?? t('ui.save') }}</Button>

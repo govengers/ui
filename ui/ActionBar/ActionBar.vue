@@ -1,47 +1,130 @@
 <script setup lang="ts">
-// ActionBar: the sticky row of a form's actions (save, cancel). It must come AFTER the content
-// in DOM order: position sticky only engages with preceding scrollable content.
-withDefaults(defineProps<{
-  /** Sticks to the bottom of the viewport while the form scrolls. */
+// ActionBar: what one can do with a form (save, cancel), in reach at the bottom while there is
+// something to save. `state` says where the form stands: the bar comes when something has changed and
+// goes when it is saved. It must come AFTER the content in DOM order: position sticky only engages
+// with preceding scrollable content.
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useBeyond } from '../beyond'
+import Icon from '../Icon/Icon.vue'
+
+const props = withDefaults(defineProps<{
+  /** Stays at the bottom of the screen while the form scrolls. With a `state`, while there is something to save. */
   sticky?: boolean | undefined
-  align?: 'start' | 'end' | 'between' | undefined
-}>(), { sticky: true, align: 'end' })
+  /** Without it the bar says nothing by itself: a wizard, a form that is always complete. */
+  state?: 'clean' | 'dirty' | 'saving' | 'error' | undefined
+}>(), { sticky: true })
+const slots = defineSlots<{
+  /** In place of the words of the state. */
+  lead?: () => unknown
+  /** Far from the others: delete, reject. */
+  danger?: () => unknown
+  default?: () => unknown
+}>()
+const { t } = useI18n()
+
+/** From saving to clean: it is saved, and says so for a moment. */
+const saved = ref(false)
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.state, (now, before) => {
+  clearTimeout(timer)
+  saved.value = before === 'saving' && now === 'clean'
+  if (saved.value) timer = setTimeout(() => { saved.value = false }, 2000)
+})
+onBeforeUnmount(() => clearTimeout(timer))
+
+const shown = computed(() => saved.value ? 'saved' as const : props.state)
+const words = computed(() => ({ dirty: t('ui.unsavedChanges'), saving: t('ui.barSaving'), saved: t('ui.barSaved'), error: t('ui.barFailed'), clean: undefined })[shown.value ?? 'clean'])
+/** The Button that saves turns by itself. */
+const sign = computed(() => shown.value === 'saved' ? 'check' : shown.value === 'error' ? 'circle-exclamation-point' : undefined)
+
+const stays = computed(() => props.sticky && shown.value !== 'clean')
+// Over the page while the end of the form is still below: only then it has a ground of its own.
+const bar = ref<HTMLElement | null>(null)
+const stuck = useBeyond(bar, 'bottom', () => 1 + (stays.value && bar.value ? parseFloat(getComputedStyle(bar.value).bottom) || 0 : 0), true)
+const over = computed(() => (stays.value || leaves.value) && stuck.value)
+/** Nothing left to save: it goes down over the edge before it takes its place at the end of the form. */
+const leaves = ref(false)
+watch(stays, async (now) => {
+  leaves.value = !now && stuck.value
+  if (!leaves.value) return
+  await nextTick()
+  await Promise.allSettled((bar.value?.getAnimations?.() ?? []).map(motion => motion.finished))
+  leaves.value = false
+})
 </script>
 
 <template>
-  <div class="ui-action-bar" :data-sticky="sticky || undefined" :data-align="align">
-    <div v-if="$slots.lead" class="ui-action-bar__lead"><slot name="lead" /></div>
-    <div class="ui-action-bar__actions"><slot /></div>
+  <div ref="bar" class="ui-action-bar" :data-sticky="stays || leaves || undefined" :data-over="over || undefined" :data-leaves="leaves || undefined" :data-state="shown">
+    <div class="ui-action-bar__row">
+      <div v-if="slots.danger" class="ui-action-bar__danger"><slot name="danger" /></div>
+      <div class="ui-action-bar__lead" role="status"><slot name="lead"><span v-if="words" :key="words" class="ui-action-bar__words"><Icon v-if="sign" :name="sign" size="sm" />{{ words }}</span></slot></div>
+      <div class="ui-action-bar__actions"><slot /></div>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* Wider than the form by its padding on both sides, so its Buttons keep the form's edges whether it
+   has a ground or not and nothing moves sideways when it gets one. */
 .ui-action-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  padding: var(--ui-space-3) 0;
-  background: var(--ui-bg);
-  border-top: var(--ui-border-width) solid var(--ui-divider);
+  --_pad: min(var(--ui-space-4), var(--ui-page-p));
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  margin-inline: calc(-1 * var(--_pad));
+  padding: var(--ui-space-3) var(--_pad);
 }
 /* Above what else sticks to the bottom: AppShell's phone bar sets --ui-sticky-bottom. */
-.ui-action-bar[data-sticky] { position: sticky; bottom: var(--ui-sticky-bottom, 0px); z-index: var(--ui-z-sticky); }
+.ui-action-bar[data-sticky] { position: sticky; bottom: calc(var(--ui-sticky-bottom, 0px) + var(--_lift, 0px)); z-index: var(--ui-z-sticky); }
+.ui-action-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: var(--ui-border-width) solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-lg);
+  opacity: 0;
+  transition: opacity var(--ui-duration-fast) var(--ui-ease-out);
+}
+.ui-action-bar[data-over]::before { opacity: 1; }
+/* The first change brings the bar in from the edge it stands on. */
+.ui-action-bar[data-over][data-state="dirty"] { animation: ui-action-bar-in var(--ui-duration) var(--ui-ease-out) backwards; }
+.ui-action-bar[data-leaves] { animation: ui-action-bar-in var(--ui-duration-fast) var(--ui-ease-out) reverse forwards; }
+@keyframes ui-action-bar-in { from { translate: 0 calc(var(--ui-moves) * (100% + var(--_lift, 0px))); opacity: var(--ui-moves); } }
+
+.ui-action-bar__row { display: flex; align-items: center; gap: var(--ui-space-3); }
+.ui-action-bar__lead { flex: 1; min-width: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.ui-action-bar__words { min-height: 1.5rem; display: inline-flex; align-items: center; gap: var(--ui-space-2); animation: ui-action-bar-words var(--ui-duration-fast) var(--ui-ease-out) backwards; }
+.ui-action-bar[data-state="error"] .ui-action-bar__words { color: var(--ui-danger); }
+.ui-action-bar[data-state="saved"] .ui-action-bar__words { color: var(--ui-success-ink); }
+@keyframes ui-action-bar-words { from { opacity: 0; translate: 0 var(--ui-travel-sm); } }
+.ui-action-bar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
+
 /* A field the browser (native validation), a script or Tab focuses scrolls clear of the bar and of
    what it stands on, with a little room for the field's error line (WCAG 2.2 SC 2.4.11): the scroll
    padding of the box the bar sticks in. The page's, unless the bar sits in a dialog or a popover,
    whose bodies scroll themselves; a body that sets --ui-sticky-bottom below 0 (flush) pads 0. */
 :global(:root:has(.ui-action-bar[data-sticky]:not(dialog *, [popover] *))),
 :global(:is(.ui-dialog__body, .ui-sheet__body):has(.ui-action-bar[data-sticky])) {
-  scroll-padding-bottom: calc(max(0px, var(--ui-sticky-bottom, 0px)) + var(--ui-control-h) + 3 * var(--ui-space-3) + var(--ui-border-width));
+  scroll-padding-bottom: calc(max(0px, var(--ui-sticky-bottom, 0px)) + var(--ui-control-h) + 6 * var(--ui-space-3) + var(--ui-border-width));
 }
-.ui-action-bar[data-align="end"] { justify-content: flex-end; }
-.ui-action-bar[data-align="start"] { justify-content: flex-start; }
-.ui-action-bar[data-align="between"] { justify-content: space-between; }
-.ui-action-bar__lead { color: var(--ui-muted); font-size: var(--ui-text-sm); margin-right: auto; }
-.ui-action-bar__actions { display: flex; gap: var(--ui-space-2); flex-wrap: wrap; }
-@media (max-width: 48rem) {
-  .ui-action-bar[data-sticky] { margin: 0 calc(-1 * var(--ui-page-p)); padding: var(--ui-space-3) var(--ui-page-p); }
-  .ui-action-bar__actions { width: 100%; }
-  .ui-action-bar__actions > :deep(*) { flex: 1; }
+
+/* On a wide page it floats a little above the edge; on a narrow one it closes it, from side to side. */
+@media (min-width: 48.0625rem) { .ui-action-bar { --_lift: var(--ui-space-3); } }
+@media (max-width: 48rem) { .ui-action-bar::before { border-width: var(--ui-border-width) 0 0; border-radius: 0; } }
+/* In a dialog or a panel it closes the edge at every width, over the padding of the body. */
+:global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar) { --_pad: var(--ui-card-p); --_lift: 0px; }
+:global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar::before) { border-width: var(--ui-border-width) 0 0; border-radius: 0; }
+
+/* Narrow: the words over the Buttons, and the last Button, the submit, takes the room that is left. */
+@container (max-width: 30rem) {
+  .ui-action-bar__row { flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-3); }
+  .ui-action-bar__lead { order: -1; flex-basis: 100%; }
+  .ui-action-bar__lead:empty { display: none; }
+  .ui-action-bar__actions { flex: 1; }
+  .ui-action-bar__actions > :deep(:last-child) { flex: 1; }
 }
 </style>

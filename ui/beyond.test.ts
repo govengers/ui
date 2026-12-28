@@ -1,0 +1,69 @@
+// beyond: past an edge only on that side, and the edge is read again when the box changes its size.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { defineComponent, h, ref, type Ref } from 'vue'
+import { mount, settle, type Mounted } from '../scripts/test/mount'
+import { TestResizeObserver } from '../scripts/test/resize'
+import { useBeyond } from './beyond'
+
+type Entry = Pick<IntersectionObserverEntry, 'isIntersecting' | 'intersectionRatio' | 'boundingClientRect' | 'rootBounds'>
+let see: (entries: Entry[]) => void
+let options: IntersectionObserverInit[] = []
+let view: Mounted | undefined
+beforeEach(() => {
+  options = []
+  ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+    constructor(callback: typeof see, given: IntersectionObserverInit) { see = callback; options.push(given) }
+    observe() {}
+    disconnect() {}
+  }
+})
+afterEach(() => { view?.unmount(); delete (globalThis as Record<string, unknown>)['IntersectionObserver'] })
+
+const entry = (isIntersecting: boolean, top: number, intersectionRatio = isIntersecting ? 1 : 0): Entry => ({ isIntersecting, intersectionRatio, boundingClientRect: { top, bottom: top + 20 } as DOMRect, rootBounds: { top: 56, bottom: 800 } as DOMRect })
+function show(side: 'top' | 'bottom', edge: () => number, part = false): Ref<boolean> {
+  let beyond!: Ref<boolean>
+  view = mount(defineComponent({ setup() { const element = ref<HTMLElement | null>(null); beyond = useBeyond(element, side, edge, part); return () => h('div', { style: 'overflow: auto', class: 'box' }, h('h1', { ref: element })) } }))
+  return beyond
+}
+
+test('at the top: gone upwards, not still below', async () => {
+  const beyond = show('top', () => 56)
+  await settle(1)
+  expect(options[0]).toMatchObject({ root: view!.root.querySelector('.box'), rootMargin: '-56px 0px 0px' })
+  see([entry(false, 900)])
+  expect(beyond.value).toBe(false)
+  see([entry(false, 10)])
+  expect(beyond.value).toBe(true)
+  see([entry(true, 40)])
+  expect(beyond.value).toBe(false)
+})
+
+test('at the bottom: still below, not gone upwards', async () => {
+  const beyond = show('bottom', () => 54)
+  await settle(1)
+  see([entry(false, 900)])
+  expect(beyond.value).toBe(true)
+  see([entry(false, 10)])
+  expect(beyond.value).toBe(false)
+})
+
+test('a sticky element is past while a part of it is over the edge', async () => {
+  const beyond = show('bottom', () => 1, true)
+  await settle(1)
+  see([entry(true, 781, 0.95)])
+  expect(beyond.value).toBe(true)
+  see([entry(true, 700)])
+  expect(beyond.value).toBe(false)
+  see([entry(true, 40, 0.5)])
+  expect(beyond.value).toBe(false)
+})
+
+test('another edge after the box changed its size is observed anew', async () => {
+  let edge = 0
+  show('top', () => edge)
+  await settle(1)
+  edge = 56
+  TestResizeObserver.last!.report()
+  TestResizeObserver.last!.report()
+  expect(options.map(({ rootMargin }) => rootMargin)).toEqual(['0px 0px 0px', '-56px 0px 0px'])
+})

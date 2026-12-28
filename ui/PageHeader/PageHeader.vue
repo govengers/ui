@@ -23,9 +23,9 @@ import Breadcrumb, { type Crumb } from '../Breadcrumb/Breadcrumb.vue'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
+import { useBeyond } from '../beyond'
 import { howManyFit, useFit, widthOf } from '../fit'
 import PageActions, { type PageAction } from './PageActions.vue'
-import { usePast } from './past'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
@@ -80,10 +80,10 @@ const count = computed(() => Math.max(0, fits.value - (hasPrimary.value ? 1 : 0)
 const head = ref<HTMLElement | null>(null)
 const heading = ref<HTMLElement | null>(null)
 const bar = ref<HTMLElement | null>(null)
-const inPage = ref(true)
+const inPage = ref(false)
 onMounted(() => { inPage.value = !!head.value?.parentElement?.classList.contains('ui-page') })
 const stays = computed(() => inPage.value && (props.sticky ?? levels.value.length > 0))
-const past = usePast(heading, bar)
+const past = useBeyond(heading, 'top', () => bar.value ? parseFloat(getComputedStyle(bar.value).top) || 0 : 0)
 // Back at the top: whoever stood in the bar stands on the way up now, not nowhere.
 watch(past, (gone) => {
   if (!gone && bar.value?.contains(document.activeElement)) head.value?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })

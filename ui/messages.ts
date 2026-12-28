@@ -336,6 +336,9 @@ export const messages = {
       redoFailed: 'Not done again: {change}. {reason}',
       breadcrumb: 'Breadcrumb',
       breadcrumbMore: 'Levels in between',
+      barSaving: 'Saving',
+      barSaved: 'Saved',
+      barFailed: 'Not saved',
     },
   },
   de: {
@@ -672,6 +675,9 @@ export const messages = {
       redoFailed: 'Nicht wiederholt: {change}. {reason}',
       breadcrumb: 'Pfad',
       breadcrumbMore: 'Ebenen dazwischen',
+      barSaving: 'Wird gespeichert',
+      barSaved: 'Gespeichert',
+      barFailed: 'Nicht gespeichert',
     },
   },
 } as const

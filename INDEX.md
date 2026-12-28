@@ -19,7 +19,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/CopyButton: Button that copies one value and says whether it worked (clipboard, share link, copy button, copy link)
 - ui/Kbd: The keys of a shortcut as caps, with the words of this computer's keyboard (keyboard key, shortcut hint, key cap, ctrl, cmd)
 - ui/Menu: List of actions behind one button, for table rows, cards and the top bar (dropdown, kebab menu, context menu, row actions)
-- ui/ActionBar: Save and Cancel of a form, in reach at the bottom while it scrolls (save bar, sticky footer, form actions)
+- ui/ActionBar: Save and Cancel of a form, in reach at the bottom while there is something to save (save bar, sticky footer, form actions)
 
 ## Input
 - ui/Checkbox: Native checkbox with its own label and an optional description (tick box, multi select, opt in, select all)
@@ -99,6 +99,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/session.ts*: Who is signed in, with login, logout, impersonation and the live pair (current user, who am i, sign out, livewire pair)
 
 ## Modules
+- ui/beyond.ts: Whether an element has left the screen at the top or is still below it (scroll position, stuck, sticky state)
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (highlight change, value changed, changed total)
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes, version history, parse changelog)
 - ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines (drag and drop, reorder, sortable list, move rows)

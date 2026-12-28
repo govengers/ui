@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays
 intent: [heading, back link, page actions, page title, page header, counted tabs row, loading title, record header, sticky header, overflow actions, key facts]
-uses: [Breadcrumb, Button, fit, Icon, Menu, Skeleton]
+uses: [beyond, Breadcrumb, Button, fit, Icon, Menu, Skeleton]
 livewire: false
 status: ready
 laws: [fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-restorff-effect]
@@ -34,7 +34,7 @@ have scrolled away.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `PageHeader.vue`, `PageActions.vue`, `past.ts` | to use it: skim; to change it: read | the header, the row of actions, whether the title is out of sight |
+| `PageHeader.vue`, `PageActions.vue` | to use it: skim; to change it: read | the header, the row of actions |
 | the cards of `Breadcrumb`, `Menu`, `fit` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
