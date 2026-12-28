@@ -196,6 +196,15 @@ describe('two keys after each other', () => {
     press('i')
     expect(ran).toEqual(['two'])
   })
+  test('are over when a piece had a use for the key between them', () => {
+    page(does('g i'))
+    press('g')
+    const own = (event: Event) => event.preventDefault()
+    document.body.addEventListener('keydown', own, { once: true })
+    press('x')
+    press('i')
+    expect(ran).toEqual([])
+  })
   test('a second key that belongs to nothing means what it means alone', () => {
     page(does('g i', 'j'))
     press('g')
@@ -238,6 +247,22 @@ test('turned off in the inner part, a key goes on to the wider one: Escape untic
   press('Escape', {}, view.root.querySelector('button')!)
   press('Escape', {}, view.root.querySelector('button')!)
   expect(ran).toEqual(['untick', 'close'])
+})
+
+test('keys of a dialog that is not drawn (`within`) do nothing on the page, and nobody reads of them', async () => {
+  ran = []
+  const open = ref(true)
+  view = mount(defineComponent(() => {
+    const body = ref<HTMLElement | null>(null)
+    useShortcuts('Send', does('mod+enter'), { within: body })
+    return () => h('main', open.value ? [h('div', { ref: body })] : [])
+  }))
+  press('Enter', { ctrlKey: true })
+  expect([ran, shortcuts.value.length]).toEqual([['mod+enter'], 1])
+  open.value = false
+  await nextTick()
+  press('Enter', { ctrlKey: true })
+  expect([ran, shortcuts.value.length]).toEqual([['mod+enter'], 0])
 })
 
 test('F2 and Shift F2 are two keys, whichever came first', () => {

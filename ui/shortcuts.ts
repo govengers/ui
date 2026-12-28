@@ -54,8 +54,8 @@ interface Entry {
   scope: MaybeRefOrGetter<HTMLElement | null> | undefined
   overModals: boolean
   listed: boolean
-  /** The component's element: tells whether it stands in the dialog that is open. */
-  root: () => Node | null
+  /** The component's element: tells whether it stands in the dialog that is open. Undefined: `within` is not on the page now, and nothing answers. */
+  root: () => Node | null | undefined
 }
 
 const entries = shallowReactive<Entry[]>([])
@@ -66,7 +66,7 @@ const entries = shallowReactive<Entry[]>([])
  */
 export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGetter<readonly Shortcut[]>, options: ShortcutOptions = {}): void {
   const component = getCurrentInstance()
-  const entry: Entry = { group, list, scope: options.scope, overModals: options.overModals ?? false, listed: options.listed ?? true, root: () => toValue(options.within) ?? (component?.proxy?.$el as Node | undefined) ?? null }
+  const entry: Entry = { group, list, scope: options.scope, overModals: options.overModals ?? false, listed: options.listed ?? true, root: () => (options.within === undefined ? (component?.proxy?.$el as Node | undefined) ?? null : toValue(options.within) ?? undefined) }
   const add = (): void => {
     if (entries.includes(entry)) return
     if (entries.length === 0) window.addEventListener('keydown', onKeydown)
@@ -86,8 +86,11 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
   }
 }
 
-/** It stands in a dialog that is closed or on its way out. The keys that open a dialog are the dialog's own. */
-const shut = (entry: Entry): boolean => entry.root()?.parentElement?.closest('dialog:not([open]), dialog[data-closing]') != null
+/** It stands in a dialog that is closed or on its way out, or not at all. The keys that open a dialog are the dialog's own. */
+function shut(entry: Entry): boolean {
+  const root = entry.root()
+  return root === undefined || root?.parentElement?.closest('dialog:not([open]), dialog[data-closing]') != null
+}
 
 /** Everything that can be pressed on this page, in the order it was registered: the overview. */
 export const shortcuts: ComputedRef<readonly ShortcutGroup[]> = computed(() => {
@@ -193,7 +196,7 @@ function* inReach(target: Element): Generator<Found> {
     if (shut(entry)) continue
     const scope = toValue(entry.scope) ?? null
     if (entry.scope !== undefined && !scope?.contains(target)) continue
-    if (topModal.value && !entry.overModals && !topModal.value.contains(scope ?? entry.root())) continue
+    if (topModal.value && !entry.overModals && !topModal.value.contains(scope ?? entry.root() ?? null)) continue
     for (const shortcut of toValue(entry.list)) {
       if (shortcut.when === false || (field && !shortcut.inFields)) continue
       for (const keys of [shortcut.keys].flat() as Keys[]) {
@@ -240,9 +243,10 @@ function find(target: Element, event: KeyboardEvent): Found | 'begun' | undefine
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  // While an input method composes, keys choose characters; 229 is how Safari reports the last one.
-  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return
   if (['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'].includes(event.key)) return
+  // Somebody had a use for it. While an input method composes, keys choose characters; 229 is how Safari
+  // reports the last one. Either way the pair that was begun is over.
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return begin()
   const target = event.composedPath()[0]
   if (!(target instanceof Element)) return
   // Escape closes an open panel; the next one is for us.

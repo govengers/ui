@@ -48,7 +48,8 @@ Do not load:
 because the overview says no more about a `scope`. `list` is an array or a function that gives one. `scope` is a template ref: the keys work only while the focus is inside it.
 `overModals` keeps them alive under an open dialog, for what is not about the page behind it. `listed: false`
 keeps them out of the overview: the same keys with a wider `scope`, which stand there already.
-`within` is an element in the dialog the component opens, where its keys have to work while that is open.
+`within` is an element in the dialog the component opens, where its keys have to work while that is open; while there is no
+such element nothing answers.
 
 | Field | What |
 |-------|------|
@@ -63,7 +64,7 @@ keeps them out of the overview: the same keys with a wider `scope`, which stand 
 useShortcuts(() => t('approvals.title'), () => [
   { keys: ['j', 'arrowdown'], label: t('approvals.next'), run: next, repeat: true },
   { keys: 'a', label: t('approvals.approve'), run: approve, when: waits.value },
-  { keys: 'mod+enter', label: t('approvals.send'), run: send, inFields: true },
+  { keys: 'mod+enter', label: t('approvals.send'), run: () => void submit(), when: !busy.value, inFields: true }, // useSubmit: once, and says why not
   { keys: 'g i', label: t('nav.inbox'), run: () => router.push('/inbox') },
 ], { scope: list })
 ```
@@ -106,6 +107,9 @@ by the component it was begun in.
 
 - Mount [ShortcutSheet](ShortcutSheet/ShortcutSheet.md) once in the app: it holds the switch WCAG 2.1.4 asks for.
 - Every shortcut has a button that does the same: a key alone is found by nobody.
+- Nothing waits for what `run` answers: a call goes through [useSubmit](submit.md) or `change` of [undo](undo.md), which show a
+  refusal. Two quick presses are two; only a held key is one.
+- What is hidden with `v-show` or by a class still answers. Two editors on one page: `scope`, or `when`.
 - Do not give a letter a meaning of its own and in a pair: with `'g'` there is no `'g i'`.
 - Greek, Russian and other layouts work by the place of the key. A sign that a layout does not have is not
   replaced: give such a shortcut a second notation, `['mod+]', 'mod+arrowright']`.

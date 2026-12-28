@@ -8,8 +8,7 @@ import Kbd from './Kbd/Kbd.vue'
 import ShortcutSheet from './ShortcutSheet/ShortcutSheet.vue'
 import Toast from './Toast/Toast.vue'
 import { formatCurrency } from './format'
-import { swallowRest } from './modal'
-import { ariaKeys, useShortcuts } from './shortcuts'
+import { useShortcuts, worksNow } from './shortcuts'
 import { provideUndo } from './undo'
 
 const { locale } = useI18n()
@@ -40,15 +39,15 @@ function go(by: number) {
   void show(found.value[Math.min(found.value.length - 1, Math.max(0, at + by))]?.id, true)
 }
 const { change } = provideUndo()
-/** Decides and goes on to the next one that waits. */
+let decided = -Infinity
+/** Decides and goes on to the next one that waits. That one came by itself: a second press in the same moment was meant for the first. */
 function decide(state: State) {
   const one = bill.value
-  if (one?.state !== 'open') return
+  if (one?.state !== 'open' || performance.now() - decided < 400) return
+  decided = performance.now()
   void change({ text: `${one.from}, ${one.id} ${state}`, undone: `${one.from}, ${one.id} waits again`, do: () => { one.state = state }, undo: () => { one.state = 'open' } })
   const at = found.value.indexOf(one)
   void show([...found.value.slice(at + 1), ...found.value.slice(0, at)].find((other) => other.state === 'open')?.id)
-  // The second half of a double click would decide about the next one, which nobody has read.
-  swallowRest()
 }
 const waits = computed(() => bill.value?.state === 'open')
 
@@ -86,8 +85,8 @@ const sheet = ref(false)
         <p class="muted">{{ bill.id }}, {{ bill.what }}</p>
         <p class="amount">{{ formatCurrency(bill.amount, locale, 'EUR') }}</p>
         <div class="actions">
-          <Button variant="primary" :disabled="!waits" :aria-keyshortcuts="ariaKeys('a')" @click="decide('approved')">Approve <Kbd keys="a" hint /></Button>
-          <Button :disabled="!waits" :aria-keyshortcuts="ariaKeys('r')" @click="decide('sent back')">Send back <Kbd keys="r" hint /></Button>
+          <Button variant="primary" :disabled="!waits" :keys="worksNow('a') ? 'a' : 'mod+enter'" @click="decide('approved')">Approve</Button>
+          <Button :disabled="!waits" keys="r" @click="decide('sent back')">Send back</Button>
         </div>
       </article>
     </div>
