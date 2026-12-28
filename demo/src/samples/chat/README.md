@@ -2,7 +2,7 @@
 
 A sample application: the chat of a firm that builds showcases, on the morning a pane arrives cracked. It
 opens on Catch up, the conversations that wait for the visitor, each with the reason. Read this, then the
-one file your change is about.
+one file your change is about; `../chat.md` says which view shows which pattern.
 
 ## Where things are
 
@@ -25,6 +25,7 @@ one file your change is about.
 | A notice on the screen, quiet for a while | `notices.ts` (follows `derive/notify.ts`), `pause.ts` |
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
 | A phone or not, and how much room a conversation has | `room.ts`: `usePhone`, `useAlone`, `useWidth`; an open conversation covers the frame of a phone by `covers="opened"` of Panes |
+| The guided story, by hand and as a test | `story.ts`, its sentences in `messages/story.ts` |
 | Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList`, whose rows a finger pulls aside on a phone), `Conversation.vue` (channel, direct, thread beside it, else what there is to know in `about/`: `derive/about.ts` says what was settled in a channel; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes. `Files.vue` with `files/` (`FileTable`, `FileTiles` for pictures, `FileList` where a table has no room), `Search.vue` with `search/` (`looking.ts`: what is asked and what came back; `typed.ts`: "from:petra"; `rows.ts`: a result as a row). `Channels.vue` with `channels/` (`rows.ts`: tab, search and order in the address; `NewChannel.vue`, open at `?new=<name>`). `Notifications.vue` with `notifications/` (`rules.ts`: every change; `aloud.ts`: the settings as sentences; `WouldHave.vue`: what they would have done) |
 
 ## The shared parts
