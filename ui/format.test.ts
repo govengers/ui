@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatSpan } from './format'
+import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatSpan, inSentence } from './format'
 
 describe('format', () => {
   test('formatSpan picks the two leading units', () => {
@@ -42,6 +42,11 @@ describe('format', () => {
     expect([ago(5, 'de'), ago(2 * 86400, 'de'), ago(35 * 86400, 'de')]).toEqual(['jetzt', 'vorgestern', '20.10.2026'])
     expect([ago(-30), ago(-90 * 60), ago(-90 * 86400)]).toEqual(['now', 'in 1 hour', 'Feb 22, 2027'])
   })
+})
+
+test('inSentence: a word that began a line goes on small, a letter, a code and a name in capitals stay', () => {
+  expect(['This month', 'Newest first', 'A to Z', 'Q3 2026', 'CSV', '14.12.2026', ''].map((text) => inSentence(text, 'en'))).toEqual(['this month', 'newest first', 'A to Z', 'Q3 2026', 'CSV', '14.12.2026', ''])
+  expect(inSentence('Ältestes zuerst', 'de')).toBe('ältestes zuerst')
 })
 
 describe('countries', () => {

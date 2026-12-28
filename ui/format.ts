@@ -60,6 +60,9 @@ export function formatBytes(bytes: number, locale: string, of: number = bytes): 
   return new Intl.NumberFormat(locale, { style: 'unit', unit: units[index]!, unitDisplay: 'short', maximumFractionDigits: 1 }).format(value)
 }
 
+/** Words that go on in a sentence begin small: "This month", "Newest first". "A to Z" and "Q3 2026" stay as they are. */
+export const inSentence = (text: string, locale: string): string => (/^\p{Lu}\p{Ll}/u.test(text) ? text.charAt(0).toLocaleLowerCase(locale) + text.slice(1) : text)
+
 export function formatNumber(value: number, locale: string, options: Intl.NumberFormatOptions = {}): string {
   return new Intl.NumberFormat(locale, options).format(value)
 }

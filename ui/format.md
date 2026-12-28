@@ -43,6 +43,7 @@ Do not load:
 
 ## Gotchas
 
+- `inSentence(text, locale)`: words that stood alone go on in a sentence, "This month" as "this month"; "A to Z" and "Q3 2026" stay.
 - Always pass the app locale; never format with a hard-coded one in a component.
 - `formatAge` says "now" under a minute, never more than has passed (100 minutes are "1 hour ago"), days
   up to a week, then the date. It changes only when its third argument does: on a page that stays open

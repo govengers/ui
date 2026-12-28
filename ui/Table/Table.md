@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone
 intent: [data grid, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, subtotals, totals row, expandable rows, tree table, master detail list, frozen column, resizable columns, shift select, inline editing, statement, ledger]
-uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, changed, focus, selection]
+uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, changed, focus, format, selection]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
@@ -101,6 +101,7 @@ A model works unbound too: the table then keeps it.
 | Field | Notes |
 |-------|-------|
 | `sortable` | `true`, or `'desc'` where the largest or latest comes first |
+| `kind` | `'text'`, `'number'` or `'date'`: what its order is called where a narrow table offers it, "A to Z", "Largest first", "Newest first". Figures at the end are numbers without it, everything else is "Ascending" |
 | `align` | `'end'` for figures: one line, in `--ui-font-figures`, the head on the same edge |
 | `figures` | a date or a number that stands at the start: in `--ui-font-figures` as well |
 | `width` | a CSS length; without one the content decides and a long text gives way |

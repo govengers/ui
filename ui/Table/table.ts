@@ -7,6 +7,8 @@ export interface TableColumn {
   label: string
   /** The head sorts by it. 'desc': the first press puts the largest or the latest on top. */
   sortable?: boolean | 'desc' | undefined
+  /** What it holds, for the words of its order: "Newest first", "Largest first", "A to Z". Figures at the end are numbers without it. */
+  kind?: 'text' | 'number' | 'date' | undefined
   /** 'end' for figures: one line, in --ui-font-figures, the head on the same edge. */
   align?: 'start' | 'end' | undefined
   /** Dates and numbers that stand at the start (an order's number): in --ui-font-figures too. */
@@ -47,6 +49,12 @@ export function phoneRoles(columns: readonly TableColumn[], sortedBy?: string): 
 export function nextSort(column: TableColumn, sort: TableSort | null | undefined): TableSort {
   if (sort?.key === column.key) return { key: column.key, direction: sort.direction === 'asc' ? 'desc' : 'asc' }
   return { key: column.key, direction: column.sortable === 'desc' ? 'desc' : 'asc' }
+}
+
+/** What the order by it is called, ascending and descending: "Oldest first", "Newest first". */
+export function orderWords({ kind, align }: TableColumn, t: (key: string) => string): [ascending: string, descending: string] {
+  const [up, down] = { text: ['firstToLast', 'lastToFirst'], number: ['smallestFirst', 'largestFirst'], date: ['oldestFirst', 'newestFirst'], other: ['sortAscending', 'sortDescending'] }[kind ?? (align === 'end' ? 'number' : 'other')]
+  return [t(`ui.${up}`), t(`ui.${down}`)]
 }
 
 export const valueOf = (row: object, key: string): unknown => (row as Record<string, unknown>)[key]

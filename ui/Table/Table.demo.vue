@@ -132,7 +132,7 @@ const branches: Branch[] = [
   { name: 'Osnabrück, opened in May', months: [0, 0, 0, 0, 12, 19, 23, 24, 26, 28, 27, 36] },
 ]
 const monthColumns: TableColumn[] = [
-  { key: 'name', label: 'Branch', sortable: true },
+  { key: 'name', label: 'Branch', sortable: true, kind: 'text' },
   ...months.map((month): TableColumn => ({ key: month, label: month, align: 'end', hideOnPhone: true })),
   { key: 'year', label: 'Year', align: 'end', sortable: 'desc' },
 ]
@@ -154,10 +154,10 @@ const orders = ref<Order[]>([
   { id: 'SO-4155', customer: 'Lindqvist Boats', promised: '2027-02-03', state: 'Waits for oak', total: 12930.75 },
 ])
 const orderListColumns: TableColumn[] = [
-  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'customer', label: 'Customer', sortable: true, kind: 'text' },
   { key: 'id', label: 'Order' },
   { key: 'state', label: 'State' },
-  { key: 'promised', label: 'Promised', sortable: true, hideOnPhone: true },
+  { key: 'promised', label: 'Promised', sortable: true, kind: 'date', hideOnPhone: true },
   { key: 'total', label: 'Total', align: 'end', sortable: 'desc' },
 ]
 const orderSort = ref<TableSort | null>({ key: 'total', direction: 'desc' })

@@ -5,6 +5,7 @@ import { createVNode, h, nextTick, reactive, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
+import { orderWords, type TableColumn } from './table'
 import Table from './Table.vue'
 
 interface Customer { id: string; name: string; city: string; owed: number }
@@ -52,7 +53,7 @@ test('a narrow table has its head in a bar: the box for all agrees with the head
   const bar = view.root.querySelector<HTMLElement>('.ui-table-phone-bar')!
   const choice = (label: string) => all<HTMLButtonElement>('.ui-table-phone-bar [role="menuitemradio"]').find((item) => item.querySelector('.ui-menu__text')!.textContent!.trim() === label)!
   const allBox = bar.querySelector<HTMLInputElement>('input')!
-  expect(bar.querySelector('.ui-button')!.getAttribute('aria-label')).toBe('Sort by: Name, Ascending')
+  expect(bar.querySelector('.ui-button')!.getAttribute('aria-label')).toBe('Sort by: Name, ascending')
   choice('Owed').click()
   await nextTick()
   expect(state['sort']).toEqual({ key: 'owed', direction: 'desc' })
@@ -413,4 +414,11 @@ test('a removed row leaves in the same tick, whatever order the props arrive in'
   await nextTick()
   expect([...view.root.querySelectorAll('.ui-table__row')].map((line) => line.textContent)).toEqual(['Alder Media', 'Bo Li', 'Dock 9'])
   expect(moves(view)).toBe('true')
+})
+
+test('the order is called by what the column holds, figures at the end are numbers', () => {
+  const words = (column: Partial<TableColumn>) => orderWords({ key: 'a', label: 'A', ...column }, (key) => key.slice(3))
+  expect([words({ kind: 'date' }), words({ kind: 'text' }), words({ align: 'end' }), words({ align: 'end', kind: 'date' }), words({})]).toEqual([
+    ['oldestFirst', 'newestFirst'], ['firstToLast', 'lastToFirst'], ['smallestFirst', 'largestFirst'], ['oldestFirst', 'newestFirst'], ['sortAscending', 'sortDescending'],
+  ])
 })
