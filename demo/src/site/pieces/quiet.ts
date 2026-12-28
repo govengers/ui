@@ -19,4 +19,16 @@ HTMLElement.prototype.focus = function (options) { if (!quiet) focus.call(this, 
 // Marking the text of a field focuses it as well.
 HTMLInputElement.prototype.select = function () { if (!quiet) select.call(this) }
 
+/** A document in a frame scrolls itself, never the page it stands in: a tour looks for its target here only. */
+export function stay(): void {
+  const page = window.parent
+  if (page === window) return
+  const { scrollIntoView } = Element.prototype
+  Element.prototype.scrollIntoView = function (options) {
+    const { scrollX: left, scrollY: top } = page
+    scrollIntoView.call(this, options)
+    if (page.scrollY !== top || page.scrollX !== left || (typeof options === 'object' && options.behavior === 'smooth')) page.scrollTo({ left, top, behavior: 'instant' })
+  }
+}
+
 export function hush(on: boolean): void { quiet = on }

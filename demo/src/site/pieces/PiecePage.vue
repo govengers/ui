@@ -13,7 +13,7 @@ import { home, piecePrompt, repository } from '../files/prompts'
 import { useArrival } from './arrival'
 import ExampleBlock from './ExampleBlock.vue'
 import { anchorOf, groupTitle } from './groups'
-import { nameOf, neighbour } from './neighbours'
+import { inOrder, nameOf, neighbour } from './neighbours'
 import PieceNav from './PieceNav.vue'
 import PieceRow from './PieceRow.vue'
 import PlayGround from './PlayGround.vue'
@@ -53,9 +53,9 @@ const ways = computed<MenuItem[]>(() => (piece.value ? [
   { label: 'Source on GitHub', icon: 'external-link', run: open(`${repository}/tree/main/${piece.value.card.replace(/\/[^/]+$/, '')}`) },
 ] : []))
 
-const at = computed(() => pieces.findIndex(each => each.path === entry.value?.path))
-const before = computed(() => pieces[at.value - 1])
-const after = computed(() => pieces[at.value + 1])
+const at = computed(() => inOrder.findIndex(each => each.path === entry.value?.path))
+const before = computed(() => inOrder[at.value - 1])
+const after = computed(() => inOrder[at.value + 1])
 
 const parts = computed(() => {
   const it = piece.value
@@ -173,10 +173,11 @@ h1:focus { outline: none; }
 h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4); }
 .examples { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-8); }
 .examples > h2 { margin-block-end: calc(-1 * var(--ui-space-4)); }
-.gotchas { margin: 0; }
+.gotchas { margin: 0; color: var(--ui-ink-2); }
+.gotchas :deep(strong) { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .more p { max-width: var(--ui-measure); margin-block-start: var(--ui-space-4); color: var(--ui-ink-2); }
 .up { display: none; }
-.name p a { color: inherit; }
+.name p a { color: inherit; white-space: nowrap; }
 .contents { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-space-5)); align-self: start; max-height: calc(100dvh - var(--ui-sticky-top) - var(--ui-space-8)); overflow-y: auto; font-size: var(--ui-text-sm); }
 .contents ul { margin: 0; padding: 0; list-style: none; }
 .contents a { display: block; padding-block: var(--ui-space-1); color: var(--ui-muted); text-decoration: none; }

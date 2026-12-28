@@ -2,10 +2,10 @@
 // The stage of a piece with its props beside its code: what is set on the left stands on the stage and
 // in the code on the right.
 import { computed, ref, watch } from 'vue'
+import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import CodeView from './CodeView.vue'
 import PieceStage from './PieceStage.vue'
 import PropControls from './PropControls.vue'
-import Segments from './Segments.vue'
 import { rewrite, wholeOf } from './code'
 import type { PageModule } from './types'
 
@@ -27,12 +27,12 @@ const more = computed(() => Boolean(example.value?.script || example.value?.styl
 
 <template>
   <section class="ground" :aria-label="`${piece.name}, live`">
-    <PieceStage :entry="piece" :title="`${piece.name}: ${example?.title ?? 'example'}`" :set="set" :moves="Boolean(piece.motion)" />
+    <PieceStage :entry="piece" :title="`${piece.name}: ${example?.title ?? 'example'}`" :set="set" :moves="Boolean(piece.motion)" :speaks="piece.messages.length > 0" />
     <!-- The example of a whole page is the page: its own files stand under "Copy it". -->
     <div v-if="piece.tier !== 'page'" class="below" :data-controls="(piece.target && controls.length > 0) || undefined">
       <PropControls v-if="piece.target && controls.length > 0" class="controls" :props="controls" :target="piece.target" v-model="set" @changed="name => (last = name)" />
       <div class="code">
-        <Segments v-if="more" v-model="part" class="part" small label="Code to show" :options="[{ value: 'template', label: 'Template' }, { value: 'file', label: 'Whole file' }]" />
+        <SegmentedControl v-if="more" v-model="part" class="part" size="sm" label="Code to show" :options="[{ value: 'template', label: 'Template' }, { value: 'file', label: 'Whole file' }]" />
         <CodeView :html="code" :label="`Copy the code of ${piece.name}`" />
       </div>
     </div>

@@ -10,6 +10,8 @@ export interface StageState {
   theme: 'light' | 'dark' | 'auto'
   density: 'comfortable' | 'compact'
   dir: 'ltr' | 'rtl'
+  /** The language of the words a piece brings along. */
+  lang: 'en' | 'de'
   motion: 'full' | 'slow' | 'reduced' | 'system'
   props: Record<string, unknown>
   /** Counts up: the example starts again. */
@@ -28,6 +30,7 @@ export function stageAddress(base: string, state: Pick<StageState, 'piece' | 'ex
   if (state.theme && state.theme !== 'auto') query.set('theme', state.theme)
   if (state.density === 'compact') query.set('density', 'compact')
   if (state.dir === 'rtl') query.set('dir', 'rtl')
+  if (state.lang === 'de') query.set('lang', 'de')
   if (state.motion && state.motion !== 'system') query.set('motion', state.motion)
   if (state.open) query.set('open', '1')
   if (state.props && Object.keys(state.props).length > 0) query.set('props', JSON.stringify(state.props))
@@ -47,6 +50,7 @@ export function stateOf(piece: string, search: string, look: string): StageState
     theme: one(['auto', 'light', 'dark'], query.get('theme')),
     density: one(['comfortable', 'compact'], query.get('density')),
     dir: one(['ltr', 'rtl'], query.get('dir')),
+    lang: one(['en', 'de'], query.get('lang')),
     motion: one(['system', 'full', 'slow', 'reduced'], query.get('motion')),
   }
 }

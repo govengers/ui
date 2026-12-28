@@ -2,13 +2,14 @@
 // One example alone in its document: the frame in a stage, or a tab of its own. It does what the page
 // around it says and answers with its height.
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { pages, previews } from 'virtual:previews'
 import { pieces } from 'virtual:pieces'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Toast from '../../../../ui/Toast/Toast.vue'
 import { preset } from '../../presets'
 import { override } from './overrides'
-import { hush } from './quiet'
+import { hush, stay } from './quiet'
 import type { FromStage, StageState, ToStage } from './stage-frame'
 
 const props = defineProps<{ start: StageState }>()
@@ -36,6 +37,8 @@ watch(() => [state.piece, state.example, state.run, state.props], () => { failed
 
 watchEffect(() => override(state.props))
 watchEffect(() => { preset.value = state.look })
+const { locale } = useI18n({ useScope: 'global' })
+watchEffect(() => { locale.value = state.lang; document.documentElement.lang = state.lang })
 const attribute = (name: string, value: string | undefined): void => {
   if (value === undefined) document.documentElement.removeAttribute(name)
   else document.documentElement.setAttribute(name, value)
@@ -78,17 +81,23 @@ async function open(): Promise<void> {
   await new Promise(requestAnimationFrame)
   if (piece !== state.piece || run !== state.run || document.querySelector(':popover-open, dialog[open]')) return
   const button = box.value?.querySelector<HTMLElement>('[aria-haspopup]') ?? box.value?.querySelector('button')
-  hush(true)
   if (behind === 'hover') button?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
   else button?.click()
 }
-// Some examples open by themselves as they come up: nobody asked for that either.
-if (props.start.open) hush(true)
-/** From here on a person is at work in it. */
+// What opens or starts by itself leaves the focus on the page around it, until somebody is at work here.
+hush(window.parent !== window)
+stay()
 const touches = ['pointerdown', 'keydown', 'focusin'] as const
 const speak = (): void => hush(false)
 watch(() => [state.piece, state.run, state.open], () => void open(), { flush: 'post' })
-const observer = new ResizeObserver(([entry]) => { if (entry) say({ from: 'stage', height: Math.ceil(entry.contentRect.height) }) })
+/** What asks its container for its width has none to offer, and would stand there as narrow as it can. */
+const roomy = ref(false)
+watch(() => [state.piece, state.example], () => { roomy.value = false })
+const observer = new ResizeObserver(([size]) => {
+  if (!size) return
+  roomy.value ||= [...box.value!.querySelectorAll('*')].some(element => getComputedStyle(element).containerType === 'inline-size')
+  say({ from: 'stage', height: Math.ceil(size.contentRect.height) })
+})
 onMounted(() => {
   window.addEventListener('message', hear)
   for (const name of touches) window.addEventListener(name, speak, true)
@@ -101,7 +110,7 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const 
 
 <template>
   <main class="stage" :data-page="entry?.tier === 'page' ? '' : undefined" :data-wide="entry?.wide && !entry.behind ? '' : undefined" :data-behind="entry?.behind && state.example === 0 ? '' : undefined">
-    <div ref="box" class="box">
+    <div ref="box" class="box" :data-roomy="roomy || undefined">
       <EmptyState v-if="failed" icon="circle-alert" title="This example does not start" :description="failed" />
       <component :is="view" v-else-if="view" :key="`${state.piece} ${state.example} ${state.run}`" />
       <EmptyState v-else icon="inbox" title="Nothing to show" :description="entry ? `${entry.name} has no picture: it is code that pieces share.` : `There is no piece at ${state.piece}.`" />
@@ -113,6 +122,7 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const 
 <style scoped>
 .stage { display: grid; min-height: 100dvh; align-content: center; justify-items: center; padding: var(--ui-space-6); }
 .box { width: fit-content; min-width: min(100%, 18rem); max-width: 100%; }
+.box[data-roomy] { width: min(100%, 44rem); }
 .stage[data-wide] .box { width: 100%; max-width: 70rem; }
 /* What opens under its button gets the room there. */
 .stage[data-behind] { align-content: start; padding-block-start: max(var(--ui-space-6), 16dvh); }

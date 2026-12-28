@@ -29,7 +29,7 @@ describe('the order of the tiles', () => {
 })
 
 describe('the address of a stage', () => {
-  const state = { piece: 'ui/Button', example: 2, look: 'ledger', theme: 'dark', density: 'compact', dir: 'rtl', motion: 'slow', props: { variant: 'ghost', block: true }, run: 0, open: true } as const
+  const state = { piece: 'ui/Button', example: 2, look: 'ledger', theme: 'dark', density: 'compact', dir: 'rtl', lang: 'de', motion: 'slow', props: { variant: 'ghost', block: true }, run: 0, open: true } as const
   test('says all of it and is read back the same', () => {
     const url = new URL(stageAddress('/ui/', state), 'https://site.example')
     expect(url.pathname).toBe('/ui/ui/Button')

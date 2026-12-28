@@ -7,8 +7,8 @@ import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import { density, look, looks, motion, theme, titleOf } from '../appearance'
+import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import { stageAddress, type FromStage, type StageState, type ToStage } from './stage-frame'
-import Segments from './Segments.vue'
 import type { Entry } from './types'
 
 const props = withDefaults(defineProps<{
@@ -20,16 +20,18 @@ const props = withDefaults(defineProps<{
   set?: Record<string, unknown>
   /** It moves: a button starts it again, another slows it down. */
   moves?: boolean
-}>(), { example: 0, set: () => ({}), moves: false })
+  /** It brings words along, in English and German. */
+  speaks?: boolean
+}>(), { example: 0, set: () => ({}), moves: false, speaks: false })
 
 type Width = 'full' | '768' | '390'
 const width = ref<Width>('full')
 /** What was turned here; what is missing follows the site. */
-const own = reactive<{ look?: string | undefined; dark?: boolean | undefined; compact?: boolean | undefined; rtl: boolean; slow: boolean }>({ rtl: false, slow: false })
+const own = reactive<{ look?: string | undefined; dark?: boolean | undefined; compact?: boolean | undefined; rtl: boolean; slow: boolean; german: boolean }>({ rtl: false, slow: false, german: false })
 const run = ref(0)
-const turned = computed(() => own.look !== undefined || own.dark !== undefined || own.compact !== undefined || own.rtl || own.slow || width.value !== 'full')
+const turned = computed(() => own.look !== undefined || own.dark !== undefined || own.compact !== undefined || own.rtl || own.slow || own.german || width.value !== 'full')
 function reset(): void {
-  Object.assign(own, { look: undefined, dark: undefined, compact: undefined, rtl: false, slow: false })
+  Object.assign(own, { look: undefined, dark: undefined, compact: undefined, rtl: false, slow: false, german: false })
   width.value = 'full'
 }
 
@@ -42,7 +44,7 @@ const chosen = computed({ get: () => own.look ?? look.value, set: value => { own
 
 const state = computed<StageState>(() => ({
   piece: props.entry.path, example: props.example, look: chosen.value, theme: dark.value ? 'dark' : 'light', density: compact.value ? 'compact' : 'comfortable',
-  dir: own.rtl ? 'rtl' : 'ltr', motion: own.slow ? 'slow' : motion.value, props: { ...props.set }, run: run.value, open: props.entry.behind !== undefined,
+  dir: own.rtl ? 'rtl' : 'ltr', lang: own.german && props.speaks ? 'de' : 'en', motion: own.slow ? 'slow' : motion.value, props: { ...props.set }, run: run.value, open: props.entry.behind !== undefined,
 }))
 const alone = computed(() => stageAddress(import.meta.env.BASE_URL, state.value))
 /** The document loads once; what changes afterwards is told to it, also another piece. */
@@ -76,12 +78,13 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
 <template>
   <div class="stage">
     <div class="bar" role="toolbar" aria-label="How it is shown">
-      <Segments v-model="width" class="widths" small label="Width" :options="widths" />
+      <SegmentedControl v-model="width" class="widths" size="sm" label="Width" :options="widths" />
       <Select v-model="chosen" class="look" size="sm" name="stage-look" aria-label="Look" :options="options" />
       <div class="toggles">
         <Button class="toggle" size="sm" variant="ghost" :aria-pressed="dark" @click="own.dark = !dark">Dark</Button>
         <Button class="toggle" size="sm" variant="ghost" :aria-pressed="compact" @click="own.compact = !compact">Compact</Button>
         <Button class="toggle" size="sm" variant="ghost" :aria-pressed="own.rtl" @click="own.rtl = !own.rtl">Right to left</Button>
+        <Button v-if="speaks" class="toggle" size="sm" variant="ghost" :aria-pressed="own.german" @click="own.german = !own.german">German</Button>
         <Button v-if="moves" class="toggle" size="sm" variant="ghost" :aria-pressed="own.slow" @click="own.slow = !own.slow">Slowly</Button>
       </div>
       <div class="end">
@@ -107,7 +110,12 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
 .floor[data-narrow] { background: var(--ui-sunk); }
 .frame { display: block; max-width: 100%; border: 0; background: var(--ui-bg); opacity: 0; }
 .frame[data-ready] { opacity: 1; }
-.floor[data-narrow] .frame { border-inline: var(--ui-border-width) solid var(--ui-border); }
+/* The two lines beside it are not part of its 390 pixels. */
+.floor[data-narrow] .frame { box-sizing: content-box; border-inline: var(--ui-border-width) solid var(--ui-border); }
 @container (max-width: 50rem) { .widths :deep(label:nth-of-type(2)) { display: none; } }
-@media (max-width: 48rem) { .widths { display: none; } .look { flex: 1 1 8rem; } }
+@media (max-width: 48rem) {
+  .widths { display: none; }
+  .look { flex: 1 1 8rem; }
+  .toggles { order: 1; flex: 1 1 100%; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+}
 </style>
