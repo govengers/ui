@@ -38,11 +38,18 @@ const asSheet = ref(false)
 let leave = (): void => undefined
 /** The side is chosen by the tallest it has been: rows that narrow down to one must not make it jump over the field. */
 let tallest = 0
+/** And as wide as its longest row has been, so that it stands still while rows come and go. */
+let widest = 0
 let sizes: ResizeObserver | undefined
 function measure(): void {
-  if (!panel.value) return
-  panel.value.style.maxHeight = ''
-  tallest = Math.max(tallest, panel.value.offsetHeight)
+  const { value: element } = panel
+  if (!element) return
+  element.style.width = 'fit-content'
+  // offsetWidth is rounded: one more, or the longest row wraps.
+  widest = Math.max(widest, element.offsetWidth + 1)
+  element.style.width = `${widest}px`
+  element.style.maxHeight = ''
+  tallest = Math.max(tallest, element.offsetHeight)
 }
 
 async function enter(): Promise<void> {
@@ -53,7 +60,7 @@ async function enter(): Promise<void> {
   if (!props.open) return
   if (element) {
     if (!element.matches(':popover-open')) element.showPopover()
-    tallest = 0
+    tallest = widest = 0
     const anchor = props.anchor()
     // The final width first: narrower rows wrap and count too high.
     if (props.matchWidth && anchor) element.style.minWidth = `${anchor.offsetWidth}px`
@@ -123,9 +130,9 @@ onBeforeUnmount(stay)
 .ui-option-panel {
   inset: auto;
   z-index: var(--ui-z-overlay);
-  /* Fixed, so the panel stands still while the rows change. */
-  width: var(--ui-option-panel-w, 16rem);
-  max-width: calc(100vw - 2 * var(--ui-space-2));
+  /* measure() sets the width between the two. */
+  min-width: min(16rem, 100vw - 2 * var(--ui-space-2));
+  max-width: min(24rem, 100vw - 2 * var(--ui-space-2));
   margin: 0;
   padding: 0;
   overflow: hidden;

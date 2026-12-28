@@ -252,6 +252,8 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list__row[data-chosen] .ui-option-list__box { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); }
 .ui-option-list__row[aria-disabled] .ui-option-list__box { border-color: var(--ui-disabled-ink); }
 
+/* The rows say how wide the list is, not a sentence and not what is being typed. */
+.ui-option-list__nothing, .ui-option-list__line, .ui-option-list__row[data-create] { width: 0; min-width: 100%; }
 .ui-option-list__nothing { padding: var(--ui-space-3) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .ui-option-list__line { display: flex; flex: none; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); }
 .ui-option-list__rows + .ui-option-list__line { border-block-start: var(--ui-border-width) solid var(--ui-divider); }

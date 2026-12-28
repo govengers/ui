@@ -25,6 +25,7 @@ draws it, `OptionPanel` opens it beside a field or, on a phone, as a sheet from 
 
 - One value in a form: [Combobox](../Combobox/Combobox.md), or [Select](../Select/Select.md) for a
   short list.
+- A value that is changed where it stands, one or several: [ValuePicker](../ValuePicker/ValuePicker.md).
 - A list of actions: [Menu](../Menu/Menu.md).
 - Searching the whole application: [CommandPalette](../blocks/CommandPalette/CommandPalette.md).
 - Records to read, sort and open: [Table](../Table/Table.md).
