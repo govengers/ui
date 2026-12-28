@@ -53,8 +53,21 @@ export interface ShownRoute extends Omit<Route, 'steps'> {
   /** Sorts by who has had something longest, then by how long they have had each of theirs. */
   pile: string
 }
+/** A document in the version somebody outside sees. */
+export interface SharedItem {
+  id: Id
+  title: string
+  version: number
+  /** The newest one we have. */
+  current: number
+  page: Pick<ShownDocument, 'paper' | 'file' | 'state'>
+}
 export interface ShownShare extends Share {
   active: boolean
+  /** The day it ended: its last one, or the one on which somebody ended it. */
+  endedOn: Day | null
+  byName: string
+  items: SharedItem[]
   lastOpened: Moment | null
   opened: number
   /** A document in it has a newer version than the one they see. */
@@ -118,13 +131,34 @@ export function showRoute({ tables, clock, user }: Context): (route: Route) => S
 
 export function showShare({ tables, clock }: Context): (share: Share) => ShownShare {
   const now = dayOf(clock.now())
-  return (share) => ({
-    ...share, active: share.revokedAt === null && share.ends >= now, lastOpened: share.visits.at(-1)?.at ?? null, opened: share.visits.length,
-    outdated: share.documents.flatMap(({ id, version }) => {
+  return (share) => {
+    const active = share.revokedAt === null && share.ends >= now
+    const items = share.documents.flatMap(({ id, version }): SharedItem[] => {
       const document = tables.documents.find((candidate) => candidate.id === id)
-      return document !== undefined && document.version > version ? [{ id, title: document.title, shared: version, current: document.version }] : []
+      return document === undefined ? [] : [{ id, title: document.title, version, current: document.version, page: pageOf(tables.versions.find((each) => each.id === `${id}/${version}`), document.state) }]
+    })
+    return {
+      ...share, active, endedOn: active ? null : share.revokedAt === null ? share.ends : dayOf(share.revokedAt), byName: personOf(share.by).name, lastOpened: share.visits.at(-1)?.at ?? null, opened: share.visits.length, items,
+      outdated: items.filter(({ version, current }) => current > version).map(({ id, title, version, current }) => ({ id, title, shared: version, current })),
+    }
+  }
+}
+
+/** What stands on the page of a link: the documents in the version that is shared, and what was said about them. */
+export interface SharedContent {
+  title: string
+  note: string
+  download: boolean
+  documents: Pick<ShownDocument, 'id' | 'title' | 'type' | 'version' | 'paper' | 'file' | 'size'>[]
+}
+export function contentOf(context: Context, id: Id): SharedContent {
+  const { title, note, download, documents } = context.get('shares', id)
+  return {
+    title, note, download, documents: documents.map(({ id: each, version }) => {
+      const row = context.tables.versions.find((candidate) => candidate.id === `${each}/${version}`)
+      return { id: each, title: context.get('documents', each).title, type: context.get('documents', each).type, version, paper: row?.paper ?? null, file: row?.file ?? null, size: row?.size ?? 0 }
     }),
-  })
+  }
 }
 
 export const customersOf = ({ documents }: Readonly<Tables>): Id[] => [...new Set(documents.filter(({ folder, partner }) => folder === 'contracts-customers' && partner !== null).map(({ partner }) => partner!))]

@@ -15,6 +15,8 @@ import { showDocument, showRoute, showShare, type Shown } from './shown'
 
 /** Marta answers by herself, once, while the visitor looks round; ?still=1 and an undo hold it back. */
 const martaAnswers = 150_000
+/** And the electrician looks at his plan. */
+const lohrmannOpens = 80_000
 
 export const archive = worldOf<Tables, Shown>().define({
   name: 'documents',
@@ -31,7 +33,7 @@ export const archive = worldOf<Tables, Shown>().define({
       sort: ['-date'], facets: ['type', 'state', 'from', 'tags'], show: showDocument,
     },
     routes: { fields: { title: { type: 'string', search: true }, from: { type: 'string', search: true }, state: { type: 'enum', enum: ['open', 'sentBack', 'done', 'withdrawn'] }, type: { type: 'enum', enum: documentTypes }, document: 'string', askedBy: 'string', holder: 'string', pile: 'string', since: 'time', due: 'time', finishedAt: 'time', mine: 'bool', overdue: 'bool' }, sort: ['since'], show: showRoute, maximum: 500 },
-    shares: { fields: { title: { type: 'string', search: true }, forWhom: { type: 'string', search: true }, active: 'bool', ends: 'time', lastOpened: 'time' }, sort: ['ends'], show: showShare },
+    shares: { fields: { title: { type: 'string', search: true }, forWhom: { type: 'string', search: true }, active: 'bool', ends: 'time', endedOn: 'time', lastOpened: 'time' }, sort: ['ends'], show: showShare },
     notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'] },
     people: { fields: { name: { type: 'string', search: true }, role: 'string' }, sort: ['name'] },
     partners: { fields: { name: { type: 'string', search: true }, short: { type: 'string', search: true } }, sort: ['name'] },
@@ -40,6 +42,13 @@ export const archive = worldOf<Tables, Shown>().define({
   calls: { ...approvalCalls, ...postCalls, ...libraryCalls, ...documentCalls, ...retentionCalls, ...sharingCalls, ...searchCalls, ...inboxCalls },
   uploads: { ...postUploads, ...documentUploads },
   start(context) {
+    // Somebody outside opens a link for the first time, while one looks on or not.
+    context.after(lohrmannOpens, () => {
+      const plan = context.rows('shares').find(({ id }) => id === 'lighting-hall-2')
+      if (plan?.active !== true || plan.opened > 0) return
+      context.update('shares', plan.id, { visits: [{ at: context.now(), pages: 1 }] })
+      context.insert('notifications', { id: context.id(), by: { name: 'Lohrmann & Sohn', kind: 'company' }, title: 'Lohrmann & Sohn opened the lighting plan for hall 2', body: null, route: `/sharing?item=${plan.id}`, createdAt: context.now(), readAt: null })
+    })
     const renewal = context.tables.routes.find(({ document }) => context.tables.documents.find(({ id }) => id === document)?.title === 'Insurance renewal 2027')
     if (renewal === undefined) return
     context.after(martaAnswers, () => {
@@ -50,6 +59,6 @@ export const archive = worldOf<Tables, Shown>().define({
   },
 })
 export const { live, calls, uploads } = archive
-export type { ApprovalsData, Changes, DeskData, DeskItem, DestructionData, DocumentData, FolderRow, RetentionData, RetentionGroup, SearchHit, ShownNote, ShownVersion } from './reads'
+export type { ApprovalsData, Changes, DeskData, DeskItem, DestructionData, DocumentData, DoorData, FolderRow, RetentionData, RetentionGroup, SearchHit, ShownNote, ShownVersion } from './reads'
 export type { HistoryEntry } from './history'
-export type { Shown, ShownDocument, ShownRoute, ShownShare, ShownStep } from './shown'
+export type { SharedContent, SharedItem, Shown, ShownDocument, ShownRoute, ShownShare, ShownStep } from './shown'

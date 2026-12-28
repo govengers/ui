@@ -16,10 +16,14 @@ export interface Words {
   day(day: Day): string
   /** "Friday" within a week, else "Jan 29", with the year when it is another one. */
   soon(day: Day): string
-  /** "Yesterday", "Today", "Friday", "Jan 29": until when, to stand alone in a cell. */
+  /** "yesterday", "today", "Friday", "Jan 29": as near as it is, inside a sentence. */
+  near(day: Day): string
+  /** The same to stand alone in a cell: "Yesterday". */
   until(day: Day): string
   /** "yesterday, 15:42" */
   since(moment: Moment): string
+  /** The same to stand alone in a cell: "Yesterday, 15:42". */
+  when(moment: Moment): string
   /** "8 days", "today": how long it has been so. */
   lasting(moment: Moment): string
   due(day: Day): string
@@ -43,6 +47,7 @@ export function useWords(): ComputedRef<Words> {
     const noon = (day: Day): Date => new Date(`${day}T12:00`)
     const relative = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
     const word = (key: string, named: Record<string, unknown> = {}, plural = 1): string => t(`documents.words.${key}`, named, plural)
+    const capital = (text: string): string => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1)
     const words: Words = {
       money: (cents) => formatCurrency(cents / 100, lang, 'EUR'),
       day: (day) => formatDate(noon(day), lang),
@@ -56,11 +61,12 @@ export function useWords(): ComputedRef<Words> {
         const away = daysBetween(today, day)
         return word('at', { day: away > -2 ? relative.format(away, 'day') : words.soon(day), time: formatTime(moment, lang).replace(/\s/g, '\u00a0') })
       },
-      until(day) {
+      near(day) {
         const away = daysBetween(today, day)
-        const text = away > -7 && away < 2 ? relative.format(away, 'day') : words.soon(day)
-        return text.charAt(0).toLocaleUpperCase(lang) + text.slice(1)
+        return away > -7 && away < 2 ? relative.format(away, 'day') : words.soon(day)
       },
+      until: (day) => capital(words.near(day)),
+      when: (moment) => capital(words.since(moment)),
       lasting(moment) {
         const days = daysBetween(dayOf(moment), today)
         return days === 0 ? relative.format(0, 'day') : new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(days)

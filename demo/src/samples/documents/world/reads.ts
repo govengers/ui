@@ -13,7 +13,7 @@ import { recordOf, sheetsOf } from '../papers'
 import { hasWords, matches, passagesOf, wordsOf, type Passage } from '../rules/search'
 import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
-import { customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
+import { contentOf, customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
 
 const { read } = worldOf<Tables, Shown>()
 
@@ -203,6 +203,21 @@ export const reads = {
     const last = destructions.filter(({ status }) => status !== 'running').at(-1)
     return { running: destructions.find(({ status }) => status === 'running') ?? null, last: last === undefined ? null : { ...last, left: last.documents.length - last.done, paper: last.record === null ? null : context.shown('documents', last.record) } }
   }),
+  /** What can be seen from outside, and which link ends first. */
+  sharing: read((context) => {
+    const active = context.rows('shares').filter((share) => share.active).sort((one, other) => one.ends.localeCompare(other.ends))
+    return { active: active.length, ended: context.tables.shares.length - active.length, documents: new Set(active.flatMap(({ items }) => items.map(({ id }) => id))).size, next: active[0] ?? null }
+  }),
+  /** What somebody outside is told before the link opens: who shares, not what. */
+  door: read((context, { token }: { token: string }) => {
+    const share = context.rows('shares').find((each) => each.token === token)
+    return share === undefined ? { state: 'unknown' as const } : { state: share.active ? 'open' as const : 'ended' as const, by: share.byName, ends: share.ends, endedOn: share.endedOn, password: share.password !== null }
+  }),
+  /** The same page for whoever shares it: with what they need to get in, and not counted. */
+  preview: read((context, { token }: { token: string }) => {
+    const share = context.rows('shares').find((each) => each.token === token)
+    return share === undefined ? null : { forWhom: share.forWhom, password: share.password, content: contentOf(context, share.id) }
+  }),
   /** The names for a folder's path, from the top. */
   path: read(({ tables }, { id }: { id: string }) => pathOf(tables.folders, id)),
   unread: read(({ tables }) => ({ unread: tables.notifications.filter(({ readAt }) => readAt === null).length })),
@@ -222,3 +237,4 @@ export function searchIn(context: Context, { query, where }: Pick<SavedSearch, '
 }
 export type RetentionData = ReturnType<(typeof reads)['retention']>
 export type DestructionData = ReturnType<(typeof reads)['destruction']>
+export type DoorData = ReturnType<(typeof reads)['door']>

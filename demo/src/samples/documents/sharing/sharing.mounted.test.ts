@@ -1,0 +1,106 @@
+// Links as Ines makes and ends them, and the page behind a link as somebody outside sees it: nothing is
+// told before the password is right, each visit counts, and the preview does not.
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { button, key, openView, press, said, submit, text, wide, write } from '../acting'
+
+let narrow: () => void
+beforeEach(() => { narrow = wide() })
+afterEach(() => narrow())
+
+const rows = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.ui-table__row')]
+const titles = (root: ParentNode): string[] => rows(root).map((each) => text(each.querySelector('.title')))
+const record = (root: ParentNode): HTMLElement => root.querySelector('.ui-detail-beside:not(.ui-detail-beside-leave-active)')!
+const dialog = (): HTMLElement => [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)!
+const hartig = '/s/b3wfy9pdz6c5kn'
+
+describe('the links', () => {
+  test('the one that ends first stands on top, and it says how much can be seen', async () => {
+    const { root, go } = await openView('/sharing')
+    expect(titles(root)).toEqual(['Temperature logs Ostertor, December', 'Lighting plan hall 2', 'Annual accounts 2025', 'Inspection reports Nordhafen'])
+    expect(text(root.querySelector('.ui-page-header'))).toContain('7 documents can be seen from outside. One link ends tomorrow: Brunnhuber Eiskrem, quality.')
+    await go('/sharing?tab=ended')
+    expect(titles(root)).toEqual(['Lease Ostertor cold hall'])
+  })
+  test('ended at once, and Undo gives the same address back', async () => {
+    const { root, engine } = await openView('/sharing?item=logs-ostertor')
+    const { token } = engine.context.shown('shares', 'logs-ostertor')
+    expect(record(root).querySelector<HTMLInputElement>('[name="link"]')!.value).toEndWith(`/s/${token}`)
+    await press(button('End now', record(root)))
+    expect(said()).toContain('The link for Brunnhuber Eiskrem, quality has ended')
+    expect(titles(root)).toHaveLength(3)
+    await press(button('Undo'))
+    expect(titles(root)[0]).toBe('Temperature logs Ostertor, December')
+    expect(engine.context.shown('shares', 'logs-ostertor')).toMatchObject({ active: true, token })
+  })
+  test('more time, from the keyboard', async () => {
+    const { root, engine } = await openView('/sharing?item=logs-ostertor')
+    await key('l')
+    expect(text(dialog())).toContain('More time for Brunnhuber Eiskrem, quality')
+    await submit('dialog[open] form')
+    expect(said()).toContain('ends on Feb 11, 2027')
+    expect(engine.context.shown('shares', 'logs-ostertor').ends).toBe('2027-02-11')
+    expect(titles(root).indexOf('Temperature logs Ostertor, December')).toBe(2)
+  })
+  test('an ended one is shared again: the dialog knows what and for whom, and ends with a new link', async () => {
+    const { root, engine } = await openView('/sharing?tab=ended&item=lease-v3')
+    await press(button('Share again', record(root)))
+    expect(text(dialog())).toContain('Share Lease Ostertor cold hall')
+    expect(dialog().querySelector<HTMLInputElement>('[name="forWhom"]')!.value).toBe('Kanzlei Osterkamp, lawyer of the landlord')
+    await submit('dialog[open] form')
+    const made = engine.context.rows('shares').at(-1)!
+    expect(made).toMatchObject({ active: true, documents: [{ id: 'DOC-0412', version: 4 }], ends: '2027-02-11', password: null })
+    expect(text(dialog())).toContain('The link is ready')
+    expect(dialog().querySelector<HTMLInputElement>('[name="link"]')!.value).toEndWith(`/s/${made.token}`)
+    expect(text(document.activeElement)).toBe('Copy the link')
+    await press(button('Done', dialog()))
+    expect(text(record(root))).toContain('Nobody has opened it yet')
+  })
+})
+
+describe('the page behind a link', () => {
+  test('says who shares something, and what it is only after the password', async () => {
+    const { root, engine } = await openView(hartig)
+    expect(text(root)).toContain('Ines Kollmar of Velbrink Cold Storage GmbH has shared something with you.')
+    expect(root.textContent).not.toContain('Annual accounts')
+    for (const attempt of ['a', 'b', 'c']) {
+      await write('password', attempt, root)
+      await submit('.door')
+    }
+    expect(text(root.querySelector('.door'))).toContain('That is not the password. Ask Ines Kollmar for it.')
+    expect(engine.context.shown('shares', 'accounts-2025').opened).toBe(3)
+    await write('password', 'Fischmarkt-22', root)
+    await submit('.door')
+    expect(text(root.querySelector('h1'))).toBe('Annual accounts 2025')
+    expect(text(document.activeElement)).toBe('Annual accounts 2025')
+    expect(button('Print or save', root)).toBeUndefined()
+    expect(engine.context.shown('shares', 'accounts-2025').opened).toBe(4)
+  })
+  test('the preview shows the same page with the way back and is no visit', async () => {
+    const { root, engine } = await openView(`${hartig}?preview=yes`)
+    expect(text(root.querySelector('h1'))).toBe('Annual accounts 2025')
+    expect(text(root)).toContain('Dr. Pauline Hartig, tax adviser sees this page after typing the password Fischmarkt-22.')
+    expect(engine.context.shown('shares', 'accounts-2025').opened).toBe(3)
+    await press(button('Back to Sharing', root))
+    expect(titles(root)).toHaveLength(4)
+  })
+  test('several documents: one lies open, the address knows which', async () => {
+    const { root, router, engine } = await openView('/s/m8tgh4r2qxv7ep')
+    expect(engine.context.shown('shares', 'inspections-nordhafen').visits.at(-1)).toMatchObject({ pages: 4 })
+    await press([...root.querySelectorAll<HTMLElement>('nav button')].find((each) => text(each).includes('Pump separator S1')))
+    expect(router.currentRoute.value.query['document']).toBeTruthy()
+    expect(text(root.querySelector('nav [aria-current]'))).toContain('Pump separator S1')
+  })
+  test('ended while somebody has it, never been: both say what to do, neither what it was', async () => {
+    const { root, go, engine } = await openView('/s/t2vd8bmx4rqh7g')
+    expect(text(root)).toContain('This link ended on Jan 11, 2027')
+    expect(text(root)).toContain('ask Ines Kollmar of Velbrink Cold Storage GmbH for a new one')
+    expect(root.textContent).not.toContain('Lease')
+    await go('/s/x7kq2mvn84hrtb')
+    expect(text(root.querySelector('h1'))).toBe('Temperature logs Ostertor, December')
+    engine.context.update('shares', 'logs-ostertor', { revokedAt: engine.context.now() })
+    await key('Shift')
+    expect(text(root.querySelector('h1'))).toBe('This link ended on Jan 12, 2027')
+    await go('/s/nothing')
+    expect(text(root)).toContain('There is nothing at this address')
+  })
+})

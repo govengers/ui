@@ -20,7 +20,7 @@ const facts = computed((): Description[] => [
   ...(props.route.amount === null ? [] : [{ key: 'amount', label: t('documents.approvals.facts.amount'), value: words.value.money(props.route.amount) }]),
   { key: 'asked', label: t('documents.approvals.facts.asked'), value: t('documents.approvals.askedMessage', { person: words.value.person({ id: props.route.askedBy, name: props.route.askedByName }), when: words.value.since(props.route.at) }) },
   over.value
-    ? { key: 'finished', label: t('documents.approvals.facts.finished'), value: words.value.since(props.route.finishedAt!) }
+    ? { key: 'finished', label: t('documents.approvals.facts.finished'), value: words.value.when(props.route.finishedAt!) }
     : { key: 'due', label: t('documents.approvals.facts.due'), value: words.value.day(props.route.due) },
 ])
 </script>

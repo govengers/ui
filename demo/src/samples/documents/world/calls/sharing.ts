@@ -2,8 +2,9 @@
 import { anything, flag, nonEmpty, nullable, optional, text } from '../../../../fake/rules'
 import type { SearchWhere } from '../../model/types'
 import { mayOpen } from '../../model/folders'
+import { sheetsOf } from '../../papers'
 import { refuse } from '../refuse'
-import { today, type Context } from '../shown'
+import { contentOf, today, type Context, type SharedContent } from '../shown'
 import { aDay, call, ids } from './shared'
 
 const letters = 'abcdefghjkmnpqrstuvwxyz23456789'
@@ -36,15 +37,18 @@ export const sharingCalls = {
   shareCurrentVersion: call({
     run: (context, { id }: { id: string }) => context.update('shares', id, { documents: context.get('shares', id).documents.map((shared) => ({ ...shared, version: context.get('documents', shared.id).version })) })!,
   }),
-  /** Somebody outside opens the link (the recipient page). */
+  /** Somebody outside opens the link (the recipient page): counted, and nothing about it is told before the password is right. */
   openShare: call({
     body: { password: optional(nullable(text)) },
-    run(context, { id }: { id: string }, { password = null }) {
+    run(context, { id }: { id: string }, { password = null }): { open: boolean; content: SharedContent | null } {
       const share = context.tables.shares.find((each) => each.token === id) ?? context.get('shares', id)
       if (share.revokedAt !== null || share.ends < today(context)) refuse('shareEnded', { title: '' })
       const right = share.password === null || share.password === password
-      if (right) context.update('shares', share.id, { visits: [...share.visits, { at: context.now(), pages: share.documents.length }] })
-      return { open: right }
+      if (!right) return { open: false, content: null }
+      const content = contentOf(context, share.id)
+      const pages = content.documents.reduce((sum, { paper }) => sum + (paper === null ? 1 : sheetsOf(paper).length), 0)
+      context.update('shares', share.id, { visits: [...context.get('shares', share.id).visits, { at: context.now(), pages }] })
+      return { open: true, content }
     },
   }),
 }

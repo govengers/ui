@@ -150,7 +150,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
           </template>
           <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-alert" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ words.lasting(row.since) }}</span></template>
           <template #cell-askedByName="{ row }">{{ words.person(personOf(row.askedBy)) }}</template>
-          <template #cell-finishedAt="{ row }"><Badge v-if="row.state === 'withdrawn'" variant="neutral">{{ t('documents.approvals.state.withdrawn') }}</Badge><template v-else>{{ words.since(row.finishedAt!) }}</template></template>
+          <template #cell-finishedAt="{ row }"><Badge v-if="row.state === 'withdrawn'" variant="neutral">{{ t('documents.approvals.state.withdrawn') }}</Badge><template v-else>{{ words.when(row.finishedAt!) }}</template></template>
 
           <template #empty="{ search, clear }">
             <EmptyState v-if="search" kind="filtered" :query="search"><template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template></EmptyState>

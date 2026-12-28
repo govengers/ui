@@ -14,6 +14,7 @@ const sample: Sample = {
     { name: 'desk', label: t('documents.shell.nav.desk'), icon: 'inbox' },
     { name: 'approvals', label: t('documents.shell.nav.approvals'), icon: 'list-checks' },
     { name: 'retention', label: t('documents.shell.nav.retention'), icon: 'archive' },
+    { name: 'sharing', label: t('documents.shell.nav.sharing'), icon: 'link' },
   ],
   routes: [
     { path: '/', redirect: { name: 'desk' } },
@@ -22,6 +23,9 @@ const sample: Sample = {
     { path: '/documents/:id', name: 'document', component: () => import('./document/DocumentView.vue'), props: true },
     { path: '/documents/:id/compare', name: 'compare', component: () => import('./compare/CompareView.vue'), props: true },
     { path: '/retention', name: 'retention', component: () => import('./retention/RetentionView.vue'), meta: { title: 'documents.shell.nav.retention' } },
+    { path: '/sharing', name: 'sharing', component: () => import('./sharing/SharingView.vue'), meta: { title: 'documents.shell.nav.sharing' } },
+    // What somebody outside sees: no navigation, no names of ours before the link opens.
+    { path: '/s/:token', name: 'share', component: () => import('./sharing/GuestPage.vue'), props: true, meta: { bare: true, title: 'documents.sharing.guest.page' } },
   ],
   messages,
   world: archive,

@@ -10,7 +10,7 @@ defineProps<{ page: Pick<ShownDocument, 'paper' | 'file' | 'state'> | undefined;
 <template>
   <span class="cell">
     <PageThumb v-if="page" :document="page" />
-    <span class="words"><span class="title" :title="title">{{ title }}</span><span v-if="note" class="note">{{ note }}</span></span>
+    <span class="words"><span class="title" :title="title">{{ title }}</span><span v-if="note" class="note">{{ note }}</span><slot /></span>
   </span>
 </template>
 
