@@ -2,7 +2,7 @@ import '../../../scripts/test/setup'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { ref } from 'vue'
 import { key, mount, settle } from '../../../scripts/test/mount'
-import type { DiffBlock, DiffRow } from './diff'
+import { quoteOf, type DiffBlock, type DiffChange, type DiffRow } from './diff'
 import Diff from './Diff.vue'
 import DiffFields from './DiffFields.vue'
 
@@ -45,7 +45,7 @@ test('next goes from change to change and around the end, and each one it showed
   await settle()
   expect(current(root)).toBe('Rent')
   expect(went).toEqual(['0', '2', '0'])
-  expect(seen.value).toEqual(['rent.1', 'option'])
+  expect(seen.value.map((id) => id.split('~')[0])).toEqual(['rent.1', 'option'])
   expect(root.textContent).toContain('2 of 3 seen')
   expect(root.querySelector('[role="status"]')!.textContent).toBe('1 of 3: Rent, Reworded')
 })
@@ -142,6 +142,43 @@ test('it says when nothing changed, when there is no text and when it did not lo
   expect(root.textContent).toContain('The server did not answer.')
   ;[...root.querySelectorAll('button')].find((button) => button.textContent!.includes('Retry'))!.click()
   expect(retried).toBe(1)
+})
+
+test('what was seen is what it said: the same clause in another wording has not been seen', async () => {
+  const seen = ref<readonly string[]>([])
+  const now = ref<readonly DiffBlock[]>(after)
+  const { root } = mount(Diff, () => ({ before, after: now.value, seen: seen.value, 'onUpdate:seen': (ids: string[]) => { seen.value = ids } }))
+  await settle()
+  for (const change of root.querySelectorAll<HTMLElement>('ol button')) {
+    change.click()
+    await settle(1)
+  }
+  expect(root.textContent).toContain('3 of 3 seen')
+  now.value = [...clause('rent', 'Rent', 'The rent is 25,000.00 EUR.'), ...clause('term', 'Term', 'It ends in 2032.')]
+  await settle()
+  expect(root.textContent).toContain('2 of 3 seen')
+  now.value = after
+  await settle()
+  expect(root.textContent).toContain('3 of 3 seen')
+})
+
+test('a clause that went is one block that can be read, said once, not forty struck words', async () => {
+  const { root } = mount(Diff, () => ({ before, after, layout: 'unified' }))
+  await settle()
+  const [title, text] = root.querySelectorAll('[data-whole]')
+  expect([title!.textContent, text!.textContent]).toEqual(['RemovedOption', 'Removed: Once by three years.'])
+  expect(root.querySelectorAll('.ui-diff__text del')).toHaveLength(2)
+})
+
+test('the change that is looked at can be quoted', async () => {
+  let diff: { current: () => DiffChange | undefined; show: (at: number) => void } | undefined
+  mount(Diff, () => ({ before, after, ref: (instance: unknown) => { diff = instance as typeof diff } }))
+  await settle()
+  expect(diff!.current()).toBeUndefined()
+  diff!.show(0)
+  expect(quoteOf(diff!.current()!)).toBe('Rent\n> − The rent is 18,400.00 EUR.\n> + The rent is 19,136.00 EUR.')
+  diff!.show(2)
+  expect(quoteOf(diff!.current()!)).toBe('Option\n> − Once by three years.')
 })
 
 test('another version starts from the beginning', async () => {

@@ -57,7 +57,7 @@ thumb. `DiffFields` does the same for a record: the old value, the new one, what
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
-| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words: a clause that gets another wording has not been seen, one that stays has, also after a reload if the page keeps the list |
 
 `DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
 comes to, under its name in the list: "+736.00 a month"). Give both versions of a
@@ -84,7 +84,8 @@ and `label`. Values come formatted. Equal fields are one line that opens.
 
 ## Exposes
 
-`show(index)` and `step(1 | -1)`: go to a change.
+`show(index)` and `step(1 | -1)` go to a change; `current()` answers the one that is looked at. `quoteOf(change)`
+of `diff.ts` makes a quote of it, its name and the old and the new words, for the reason of a "Send back".
 
 ## Keys
 
@@ -104,7 +105,8 @@ around it fades in. Nothing else moves.
 ## Agent
 
 The list, the steps and the folds are buttons with names; a removed text is a `<del>`, a new one an
-`<ins>`, each with its word in front ("Removed:", "Added:"). `data-change` on a change is its place in
+`<ins>`, each with its word in front ("Removed:", "Added:"). A paragraph that came or went as a whole is no list of
+marks but one block with a ground and that word. `data-change` on a change is its place in
 the list, counted from 0.
 
 ## Messages
@@ -119,9 +121,11 @@ the list, counted from 0.
 
 ## Gotchas
 
-- It compares in the browser, at once up to about 3,000 changed lines on each side. Above that what
-  stands between the equal ends counts as rewritten.
+- It compares in the browser: 1,000 lines are there in 0.3 s, 3,000 with 1,000 changes in 0.9 s
+  (measured, with everything drawn). Over 3,000 changed lines on each side what stands between the equal ends
+  counts as rewritten.
 - A scan or a picture has no text: pass `null`, and show both pages beside each other.
+- Japanese, Chinese and Thai are compared letter by letter, all others word by word.
 - The texts are plain. For Markdown compare the source, or its paragraphs as blocks.
 - `seen` is only what the piece knows: that somebody was taken there. Who has to have seen every change
   before a yes checks it in the page.

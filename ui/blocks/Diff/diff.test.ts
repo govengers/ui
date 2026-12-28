@@ -19,6 +19,19 @@ test('the longest common part is found between equal ends', () => {
   expect(matches([], ['a'])).toEqual([])
 })
 
+test('a script without spaces is compared by its letters, an accent stays on its letter', () => {
+  expect(marked('賃料は月額18,400円です。', '賃料は月額19,136円です。')).toBe('賃料は月額[-18,400-][+19,136+]円です。')
+  expect(marked('契約は三月に終わる', '契約は六月に終わる')).toBe('契約は[-三-][+六+]月に終わる')
+  expect(marked('Cafe\u0301 am Tor', 'Cafe\u0301 am Markt')).toBe('Cafe\u0301 am [-Tor-][+Markt+]')
+})
+
+test('two equal changes are two, and each keeps its name when lines come in above it', () => {
+  const ids = (before: string, after: string) => changesOf(rowsOf(blocksOf(before, true), blocksOf(after, true)), named).map(({ id }) => id)
+  const once = ids('a\nold one\nb\nold one', 'a\nnew one\nb\nnew one')
+  expect(new Set(once).size).toBe(2)
+  expect(ids('a\nold one\nb\nold one', 'x\na\nnew one\nb\nnew one').slice(1)).toEqual(once)
+})
+
 const lease = (rent: string, option: boolean): DiffBlock[] => [
   { id: '2', text: '2 Rent', title: '2 Rent', heading: true },
   { id: '2.1', text: `The rent is ${rent} EUR.` },

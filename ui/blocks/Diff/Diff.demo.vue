@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, useTemplateRef } from 'vue'
 import Button from '../../Button/Button.vue'
+import Dialog from '../../Dialog/Dialog.vue'
+import Field from '../../Field/Field.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
-import type { DiffBlock, DiffRow } from './diff'
+import Textarea from '../../Textarea/Textarea.vue'
+import { quoteOf, type DiffBlock, type DiffRow } from './diff'
 import Diff from './Diff.vue'
 import DiffFields, { type DiffField } from './DiffFields.vue'
 
@@ -26,6 +29,15 @@ const proposed: DiffBlock[] = [
   ...clause('roof', '5 Solar panels', 'The landlord may put solar panels on the roof. Work on it is announced four weeks ahead and stops no delivery.'),
 ]
 const seen = ref<readonly string[]>([])
+const lease = useTemplateRef('lease')
+const refusing = ref(false)
+const reason = ref('')
+/** The change that is open goes along, so that nobody has to say which clause is meant. */
+function sendBack(): void {
+  const change = lease.value?.current()
+  reason.value = change ? `${quoteOf(change)}\n\n` : ''
+  refusing.value = true
+}
 
 /** What an agent is told, line by line, before and after a week of answers. */
 const oldInstructions = `# Order desk
@@ -86,7 +98,13 @@ const state = ref<State>('loading')
 <template>
   <section>
     <h2>Read what changed in a contract</h2>
-    <Diff v-model:seen="seen" title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3, signed 18.02.2025" after-label="Version 4, proposed 09.12.2026" />
+    <Diff ref="lease" v-model:seen="seen" title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3, signed 18.02.2025" after-label="Version 4, proposed 09.12.2026">
+      <template #actions><Button size="sm" @click="sendBack">Send back</Button></template>
+    </Diff>
+    <Dialog v-model="refusing" title="Send version 4 back">
+      <Field label="What has to change" hint="The landlord reads this."><Textarea v-model="reason" name="reason" :rows="8" /></Field>
+      <template #actions><Button @click="refusing = false">Cancel</Button><Button variant="primary" :disabled="reason.trim() === ''" @click="refusing = false">Send back</Button></template>
+    </Dialog>
   </section>
   <section>
     <h2>Go through new instructions line by line</h2>

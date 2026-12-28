@@ -9,7 +9,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../shortcuts'
-import { blocksOf, changesOf, kindKeys, partsOf, rowsOf, type DiffBlock, type DiffRow } from './diff'
+import { blocksOf, changesOf, kindKeys, partsOf, rowsOf, type DiffBlock, type DiffChange, type DiffRow } from './diff'
 import DiffLine from './DiffLine.vue'
 import DiffList from './DiffList.vue'
 import DiffSteps from './DiffSteps.vue'
@@ -120,7 +120,9 @@ onMounted(() => {
   measure()
 })
 onBeforeUnmount(() => observer?.disconnect())
-defineExpose({ show, step })
+/** The change that is looked at: `quoteOf` makes a quote of it. */
+const current = (): DiffChange | undefined => (at.value === undefined ? undefined : changes.value[at.value])
+defineExpose({ show, step, current })
 </script>
 
 <template>

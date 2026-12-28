@@ -31,11 +31,14 @@
   border: 2px solid var(--ui-accent);
   border-radius: var(--ui-radius-control);
   opacity: 0;
+  /* Over the ground of a clause that came or went. */
+  z-index: 1;
   pointer-events: none;
   transition: opacity var(--ui-duration) var(--ui-ease);
 }
 .ui-diff__change[data-current]::before { opacity: 1; }
-.ui-diff[data-kind="lines"] .ui-diff__change::before { inset: -1px 0; z-index: 1; border-radius: 0; }
+.ui-diff[data-kind="lines"] .ui-diff__change::before { inset: -1px 0; border-radius: 0; }
+.ui-diff[data-kind="text"] .ui-diff__change + .ui-diff__change { margin-block-start: var(--ui-space-2); }
 
 .ui-diff__fold { display: block; width: 100%; min-height: var(--ui-control-h-sm); padding: 0 var(--ui-space-3); border: 0; border-block: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface-2); color: var(--ui-muted); font-size: var(--ui-text-xs); text-align: center; }
 @media (hover: hover) { .ui-diff__fold:hover { color: var(--ui-ink); background: var(--ui-surface-3); } }

@@ -33,6 +33,7 @@ export interface DiffRow {
 
 /** Rows that changed together. */
 export interface DiffChange {
+  /** The part and what it says: another wording of the same part is another change, and nobody has seen it yet. */
   id: string
   kind: 'changed' | 'removed' | 'added'
   title: string
@@ -74,8 +75,14 @@ export function matches(a: readonly string[], b: readonly string[]): [number, nu
   return pairs
 }
 
-/** Words, numbers with their dots and commas ("18,400.00"), spaces, and every other sign by itself. */
-const tokens = (text: string): string[] => text.match(/\s+|[\p{L}\p{N}_]+(?:[.,:'’-][\p{L}\p{N}_]+)*|[^\s\p{L}\p{N}_]/gu) ?? []
+/**
+ * Words, numbers with their dots and commas ("18,400.00"), spaces, and every other sign by itself. A script
+ * that puts no spaces between its words goes letter by letter, or a sentence would be one word.
+ */
+const spaced = /\s+|[\p{L}\p{M}\p{N}_]+(?:[.,:'’-][\p{L}\p{M}\p{N}_]+)*|[^\s]/gu
+const dense = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]\p{M}*/u
+const letters = new RegExp(`(${dense.source})`, 'u')
+const tokens = (text: string): string[] => (text.match(spaced) ?? []).flatMap((word) => (dense.test(word) ? word.split(letters).filter(Boolean) : word))
 const wordy = (text: string): boolean => /[\p{L}\p{N}]/u.test(text)
 
 /** Both texts as one: what stayed, what was removed, what was added; a removed word stands before the new one. */
@@ -197,6 +204,19 @@ function placesOf(words: readonly Segment[]): Segment[][] {
   return places
 }
 
+/** A short sign of a text: the same for the same words, another one for others (cyrb53). */
+function signOf(text: string): string {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57]
+  for (let at = 0; at < text.length; at += 1) {
+    const code = text.charCodeAt(at)
+    a = Math.imul(a ^ code, 2654435761)
+    b = Math.imul(b ^ code, 1597334677)
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
+}
+
 /** The changes: rows after each other that differ, as far as they stand under the same title. */
 export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => string): DiffChange[] {
   const groups: DiffRow[][] = []
@@ -206,6 +226,7 @@ export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => st
     if (last && last.at(-1)!.index === row.index - 1 && last[0]!.title === row.title) last.push(row)
     else groups.push([row])
   }
+  const ids = new Map<string, number>()
   return groups.map((group) => {
     const kinds = new Set(group.map((row) => row.kind))
     const kind = kinds.size === 1 && !kinds.has('changed') ? (group[0]!.kind as 'removed' | 'added') : 'changed'
@@ -213,12 +234,24 @@ export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => st
     const said = places.length > 0 && places.length <= few && places.flat().every(({ text }) => text.length <= short)
     const first = group[0]!
     const note = group.map((row) => row.after?.note ?? row.before?.note).find((text) => text !== undefined)
+    const part = first.after?.id ?? first.before?.id
+    const sign = signOf(group.map((row) => `${row.before?.text ?? '\u0000'}\u0001${row.after?.text ?? '\u0000'}`).join('\u0002'))
+    const id = part === undefined ? sign : `${part}~${sign}`
+    // The same line changed the same way in two places.
+    ids.set(id, (ids.get(id) ?? 0) + 1)
     return {
-      id: first.after?.id ?? first.before?.id ?? `${first.beforeLine ?? '-'}:${first.afterLine ?? '-'}`,
+      id: ids.get(id) === 1 ? id : `${id}~${ids.get(id)}`,
       kind, title: first.title ?? nameOf(first), rows: group,
       ...(said ? { places } : {}), ...(note === undefined ? {} : { note }),
     }
   })
+}
+
+/** A change as a quote, for the reason of a No or a mail: its name, the old words after a minus, the new ones after a plus. */
+export function quoteOf(change: DiffChange): string {
+  const lines = (sign: string, text: string | undefined): string[] => (text === undefined ? [] : text.split('\n').map((line) => `> ${sign} ${line}`))
+  // The heading of a clause that came or went is its name, and stands there already.
+  return [change.title, ...change.rows.filter((row) => (row.after ?? row.before)!.text !== change.title).flatMap((row) => [...lines('−', row.before?.text), ...lines('+', row.after?.text)])].join('\n')
 }
 
 /** Paragraphs of a plain text, or its lines. */
