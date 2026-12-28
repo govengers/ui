@@ -6,6 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
+import Icon from '../../Icon/Icon.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../shortcuts'
@@ -31,7 +32,7 @@ const props = withDefaults(defineProps<{
   list?: boolean | undefined
   /** The keys work on the whole page, not only inside: for a page that is about this comparison. */
   pageKeys?: boolean | undefined
-  /** Every row offers a comment; the page puts what was said into `under`. */
+  /** Every row offers a comment, under a finger those that changed; the page puts what was said into `under`. */
   commentable?: boolean | undefined
   loading?: boolean | undefined
   /** Why it did not load. */
@@ -74,6 +75,11 @@ const shorten = (text: string): string => (text.length > 48 ? `${text.slice(0, 4
 
 /** The folds that were opened, by the first row in them. */
 const opened = ref<ReadonlySet<number>>(new Set())
+function fold(index: number): void {
+  const now = new Set(opened.value)
+  if (!now.delete(index)) now.add(index)
+  opened.value = now
+}
 const at = ref<number>()
 /** The text changed under it: another file, a new version. */
 watch(changes, (now, old) => {
@@ -84,7 +90,8 @@ watch(changes, (now, old) => {
 
 function show(index: number): void {
   const change = changes.value[index]
-  if (!change) return
+  // While it loads or has failed there is nothing to look at, whatever texts are still there.
+  if (!change || state.value !== 'ready') return
   at.value = index
   if (!seen.value.includes(change.id)) seen.value = [...seen.value, change.id]
   void nextTick(() => {
@@ -101,14 +108,19 @@ function step(by: 1 | -1): void {
 }
 
 useShortcuts(() => t('ui.diffSteps'), () => [
-  { keys: 'n', label: t('ui.diffNext'), run: () => step(1) },
-  { keys: 'p', label: t('ui.diffPrevious'), run: () => step(-1) },
-  { keys: '1', label: t('ui.diffSplit'), run: () => (layout.value = 'split'), when: !narrow.value },
-  { keys: '2', label: t('ui.diffUnified'), run: () => (layout.value = 'unified'), when: !narrow.value },
+  { keys: 'n', label: t('ui.diffNext'), run: () => step(1), when: state.value === 'ready' },
+  { keys: 'p', label: t('ui.diffPrevious'), run: () => step(-1), when: state.value === 'ready' },
+  { keys: '1', label: t('ui.diffSplit'), run: () => (layout.value = 'split'), when: !narrow.value && state.value === 'ready' },
+  { keys: '2', label: t('ui.diffUnified'), run: () => (layout.value = 'unified'), when: !narrow.value && state.value === 'ready' },
 ], { scope: () => (props.pageKeys ? document.documentElement : root.value) })
 
+/** The change that is looked at: `quoteOf` makes a quote of it. */
+const current = (): DiffChange | undefined => (at.value === undefined || state.value !== 'ready' ? undefined : changes.value[at.value])
+/** Those nobody was taken to yet: for a page that asks before a yes. */
+const unseen = (): DiffChange[] => changes.value.filter(({ id }) => !seen.value.includes(id))
+
 const said = computed(() => {
-  const change = at.value === undefined ? undefined : changes.value[at.value]
+  const change = current()
   return change ? `${t('ui.positionOf', { n: at.value! + 1, total: changes.value.length })}: ${change.title}, ${t(kindKeys[change.kind])}` : ''
 })
 
@@ -120,9 +132,7 @@ onMounted(() => {
   measure()
 })
 onBeforeUnmount(() => observer?.disconnect())
-/** The change that is looked at: `quoteOf` makes a quote of it. */
-const current = (): DiffChange | undefined => (at.value === undefined ? undefined : changes.value[at.value])
-defineExpose({ show, step, current })
+defineExpose({ show, step, current, unseen })
 </script>
 
 <template>
@@ -145,7 +155,7 @@ defineExpose({ show, step, current })
     <div v-else class="ui-diff__body" :data-listed="listed || undefined">
       <div class="ui-diff__text">
         <div v-if="beforeLabel || afterLabel" class="ui-diff__labels" :data-split="split || undefined">
-          <span>{{ beforeLabel ?? t('ui.diffBefore') }}</span><span v-if="!split" aria-hidden="true"> → </span><span>{{ afterLabel ?? t('ui.diffAfter') }}</span>
+          <span>{{ beforeLabel ?? t('ui.diffBefore') }}</span><Icon v-if="!split" name="arrow-right" size="sm" class="ui-diff__to" /><span>{{ afterLabel ?? t('ui.diffAfter') }}</span>
         </div>
         <template v-for="(part, index) in parts" :key="index">
           <div v-if="part.kind === 'change'" class="ui-diff__change" role="group" :aria-label="part.change.title" :data-change="part.at" :data-current="part.at === at || undefined">
@@ -156,7 +166,7 @@ defineExpose({ show, step, current })
           <template v-else>
             <template v-for="row in part.rows" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
             <template v-if="part.folded.length > 0">
-              <button v-if="!opened.has(part.folded[0]!.index)" type="button" class="ui-diff__fold" @click="opened = new Set([...opened, part.folded[0]!.index])">{{ t(lines ? 'ui.diffFoldLines' : 'ui.diffFold', { n: part.folded.length }, part.folded.length) }}</button>
+              <button type="button" class="ui-diff__fold" :aria-expanded="opened.has(part.folded[0]!.index)" @click="fold(part.folded[0]!.index)">{{ opened.has(part.folded[0]!.index) ? t('ui.diffHideSame') : t(lines ? 'ui.diffFoldLines' : 'ui.diffFold', { n: part.folded.length }, part.folded.length) }}</button>
               <template v-for="row in opened.has(part.folded[0]!.index) ? part.folded : []" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
               <template v-for="row in part.tail" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
             </template>

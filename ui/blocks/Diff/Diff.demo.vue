@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { reactive, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue'
+import after from '@/pictures/window-after.webp'
+import before from '@/pictures/window-before.webp'
+import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
 import Field from '../../Field/Field.vue'
@@ -30,13 +33,32 @@ const proposed: DiffBlock[] = [
 ]
 const seen = ref<readonly string[]>([])
 const lease = useTemplateRef('lease')
-const refusing = ref(false)
+/** What was decided, and which question is open about it. */
+const decision = ref<'open' | 'accepted' | 'returned'>('open')
+const asking = ref<'accept' | 'return'>()
+const quote = ref('')
 const reason = ref('')
-/** The change that is open goes along, so that nobody has to say which clause is meant. */
+const refused = ref<string>()
+const skipped = ref<string[]>([])
+/** What they wrote themselves: a quote alone does not say what is wrong with it. */
+const own = computed(() => reason.value.split('\n').filter((line) => !quote.value.split('\n').includes(line)).join('').trim())
+/** The change that is open goes along, so that nobody has to say which clause is meant. A draft stays. */
 function sendBack(): void {
   const change = lease.value?.current()
-  reason.value = change ? `${quoteOf(change)}\n\n` : ''
-  refusing.value = true
+  if (own.value === '') {
+    quote.value = change ? quoteOf(change) : ''
+    reason.value = change ? `${quote.value}\n\n` : ''
+  }
+  refused.value = undefined
+  asking.value = 'return'
+}
+function returned(): void {
+  if (own.value === '') refused.value = quote.value === '' ? 'Write what has to change.' : 'Write under the quote what has to change.'
+  else [decision.value, asking.value] = ['returned', undefined]
+}
+function accept(): void {
+  skipped.value = lease.value?.unseen().map(({ title }) => title) ?? []
+  asking.value = 'accept'
 }
 
 /** What an agent is told, line by line, before and after a week of answers. */
@@ -77,40 +99,84 @@ Offer a new date when a delivery is late.
 
 ## Handing over
 Hand over to a person when somebody is angry or asks twice.`
-const comments = reactive<Record<number, string[]>>({ 9: ['Jana Wirth: 30 EUR is most of our glassware. Is that on purpose?'] })
-const answer = (row: DiffRow): void => { (comments[row.afterLine ?? 0] ??= []).push('You: noted for the next version.') }
+/** What was said, by the line it is about: a line that went has a number in the old version only. */
+const lineOf = (row: DiffRow): string => (row.afterLine === undefined ? `old ${row.beforeLine}` : `new ${row.afterLine}`)
+const comments = reactive<Record<string, { by: string; text: string }[]>>({ 'new 9': [{ by: 'Jana Wirth', text: '30 EUR is most of our glassware. Is that on purpose?' }] })
+const writing = ref<string>()
+const draft = ref('')
+const lines = useTemplateRef('lines')
+function write(row: DiffRow): void {
+  if (writing.value !== lineOf(row)) draft.value = ''
+  writing.value = lineOf(row)
+  void nextTick(() => lines.value?.querySelector('textarea')?.focus())
+}
+function say(): void {
+  if (draft.value.trim() === '') return
+  ;(comments[writing.value!] ??= []).push({ by: 'You', text: draft.value.trim() })
+  writing.value = undefined
+}
 
 const invoice: DiffField[] = [
-  { key: 'total', label: 'Total', before: '18,400.00 EUR', after: '19,136.00 EUR', change: '+736.00' },
-  { key: 'quantity', label: 'Pallets', before: '24', after: '22', change: '−2' },
-  { key: 'due', label: 'Due', before: '14.12.2026', after: '30.11.2026', change: '14 days earlier' },
+  { key: 'total', label: 'Total', before: '18,427.63 EUR', after: '19,162.91 EUR', change: '+735.28', tone: 'danger' },
+  { key: 'quantity', label: 'Pallets', before: '24', after: '22', change: '2 missing', tone: 'danger' },
+  { key: 'due', label: 'Due', before: '14.12.2026', after: '30.11.2026', change: '14 days earlier', tone: 'warning' },
   { key: 'reference', label: 'Your reference', before: null, after: 'PO 2026-1187' },
-  { key: 'discount', label: 'Early payment', before: '2 % within 10 days', after: null },
+  { key: 'discount', label: 'Early payment', before: '2 % within 10 days', after: null, change: 'no discount', tone: 'warning' },
   { key: 'note', label: 'Delivery note', before: 'Unload at gate 4, the ramp at gate 3 is closed until the end of November.', after: 'Unload at gate 6, the ramp at gate 3 is closed until the middle of December.' },
   { key: 'seller', label: 'Seller', before: 'Brandt Packaging', after: 'Brandt Packaging' },
   { key: 'iban', label: 'IBAN', before: 'DE02 1203 0000 0000 2020 51', after: 'DE02 1203 0000 0000 2020 51' },
   { key: 'terms', label: 'Terms', before: 'Delivered at place', after: 'Delivered at place' },
 ]
-type State = 'loading' | 'failed' | 'same' | 'scan'
+
+/** Plain texts: which paragraph became which is found by its words. */
+const returnsBefore = `Send it back within 14 days.
+
+Glass travels in its own carton. Keep the carton until you are sure.
+
+We pay the way back when something is broken. Otherwise you do.`
+const returnsNow = `Send it back within 30 days.
+
+Glass travels in its own carton. Keep the carton until you are sure.
+
+We pay the way back when something is broken or wrong. Otherwise you do.
+
+The money is with you five working days after the parcel reached us.`
+
+type State = 'loading' | 'failed' | 'same' | 'pictures'
 const state = ref<State>('loading')
+const both = ref(false)
 </script>
 
 <template>
   <section>
-    <h2>Read what changed in a contract</h2>
+    <h2>Read what changed in a contract and decide</h2>
     <Diff ref="lease" v-model:seen="seen" title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3, signed 18.02.2025" after-label="Version 4, proposed 09.12.2026">
-      <template #actions><Button size="sm" @click="sendBack">Send back</Button></template>
+      <template #actions>
+        <template v-if="decision === 'open'"><Button size="sm" @click="sendBack">Send back</Button><Button size="sm" variant="primary" @click="accept">Accept version 4</Button></template>
+        <template v-else><Badge :variant="decision === 'accepted' ? 'success' : 'warning'">{{ decision === 'accepted' ? 'Accepted' : 'Sent back' }}</Badge><Button size="sm" variant="ghost" @click="decision = 'open'">Undo</Button></template>
+      </template>
     </Diff>
-    <Dialog v-model="refusing" title="Send version 4 back">
-      <Field label="What has to change" hint="The landlord reads this."><Textarea v-model="reason" name="reason" :rows="8" /></Field>
-      <template #actions><Button @click="refusing = false">Cancel</Button><Button variant="primary" :disabled="reason.trim() === ''" @click="refusing = false">Send back</Button></template>
+    <Dialog :model-value="asking === 'accept'" title="Accept version 4?" @update:model-value="asking = undefined">
+      <p v-if="skipped.length > 0">You have not looked at {{ skipped.join(', ') }}.</p>
+      <p v-else>You have looked at every change. The landlord gets your yes today.</p>
+      <template #actions><Button @click="asking = undefined">Cancel</Button><Button variant="primary" @click="decision = 'accepted'; asking = undefined">Accept version 4</Button></template>
+    </Dialog>
+    <Dialog :model-value="asking === 'return'" title="Send version 4 back" @update:model-value="asking = undefined">
+      <Field label="What has to change" hint="The landlord reads this." :error="refused"><Textarea v-model="reason" name="reason" :rows="8" @update:model-value="refused = undefined" /></Field>
+      <template #actions><Button @click="asking = undefined">Cancel</Button><Button variant="primary" @click="returned">Send back</Button></template>
     </Dialog>
   </section>
-  <section>
+  <section ref="lines">
     <h2>Go through new instructions line by line</h2>
-    <Diff title="order-desk.md" kind="lines" :before="oldInstructions" :after="newInstructions" before-label="Version 11, live" after-label="Version 12" commentable @comment="answer">
+    <Diff title="order-desk.md" kind="lines" :before="oldInstructions" :after="newInstructions" before-label="Version 11, live" after-label="Version 12" commentable @comment="write">
       <template #under="{ row }">
-        <div v-if="comments[row.afterLine ?? 0] && row.kind !== 'same' && row.kind !== 'removed'" class="thread"><p v-for="text in comments[row.afterLine ?? 0]" :key="text">{{ text }}</p></div>
+        <div v-if="comments[lineOf(row)] || writing === lineOf(row)" class="thread">
+          <p v-for="({ by, text }, index) in comments[lineOf(row)] ?? []" :key="index"><strong>{{ by }}</strong> {{ text }}</p>
+          <form v-if="writing === lineOf(row)" @submit.prevent="say">
+            <Field label="Comment" hide-label><Textarea v-model="draft" name="comment" :rows="2" placeholder="What should change here?" @keydown.esc="writing = undefined" /></Field>
+            <div class="buttons"><Button type="submit" size="sm" variant="primary">Comment</Button><Button size="sm" @click="writing = undefined">Cancel</Button></div>
+          </form>
+        </div>
       </template>
     </Diff>
   </section>
@@ -119,27 +185,35 @@ const state = ref<State>('loading')
     <DiffFields :fields="invoice" before-label="Order" after-label="Invoice" label="Differences between the order and the invoice" />
   </section>
   <section>
-    <h2>Both versions in one text</h2>
-    <Diff layout="unified" title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3" after-label="Version 4" :list="false" :context="1" />
-  </section>
-  <section>
-    <h2>In a narrow place</h2>
-    <div class="narrow"><Diff title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3" after-label="Version 4" /></div>
+    <h2>In a narrow place, from plain text</h2>
+    <div class="narrow"><Diff title="Returns" :before="returnsBefore" :after="returnsNow" before-label="Now" after-label="From 01.01.2027" /></div>
   </section>
   <section>
     <h2>Nothing to compare yet</h2>
-    <SegmentedControl v-model="state" label="State" :options="[{ value: 'loading', label: 'Loading' }, { value: 'failed', label: 'Failed' }, { value: 'same', label: 'No difference' }, { value: 'scan', label: 'A scan' }]" />
+    <SegmentedControl v-model="state" label="State" :options="[{ value: 'loading', label: 'Loading' }, { value: 'failed', label: 'Failed' }, { value: 'same', label: 'No difference' }, { value: 'pictures', label: 'Two pictures' }]" />
     <Diff
-      class="state" title="Delivery terms" :before="state === 'scan' ? null : 'Delivered at place, unloaded by the buyer.'" after="Delivered at place, unloaded by the buyer."
+      class="state" :title="state === 'pictures' ? 'Front window, 14 Kings Road' : 'Delivery terms'" :before="state === 'pictures' ? null : 'Delivered at place, unloaded by the buyer.'" :after="state === 'pictures' ? null : 'Delivered at place, unloaded by the buyer.'"
       :loading="state === 'loading'" :error="state === 'failed' ? 'The server did not answer for 30 seconds.' : undefined" @retry="state = 'same'"
     >
-      <template #actions><Button size="sm">Open both files</Button></template>
+      <template v-if="state === 'pictures'" #actions><Button size="sm" @click="both = true">Open both files</Button></template>
     </Diff>
+    <Dialog v-model="both" size="xl" title="Front window, 14 Kings Road">
+      <div class="both">
+        <figure><img :src="before" width="1200" height="800" alt="White sash window, the paint flaking, one pane cracked"><figcaption>03.03.2026</figcaption></figure>
+        <figure><img :src="after" width="1200" height="800" alt="The same opening with a new dark green sash window"><figcaption>21.05.2026</figcaption></figure>
+      </div>
+    </Dialog>
   </section>
 </template>
 
 <style scoped>
-.thread { padding: var(--ui-space-3) var(--ui-space-4); border-block: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
+.thread { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); border-block: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
+.thread form { display: grid; gap: var(--ui-space-2); max-width: var(--ui-measure); }
+.buttons { display: flex; gap: var(--ui-space-2); }
 .narrow { max-width: 24rem; }
 .state { margin-block-start: var(--ui-space-4); }
+.both { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--ui-space-4); }
+.both figure { margin: 0; }
+.both img { width: 100%; height: auto; border-radius: var(--ui-radius-control); }
+.both figcaption { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

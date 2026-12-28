@@ -880,7 +880,8 @@ export const messages = {
       diffChange: 'Difference',
       diffEmpty: 'empty',
       diffFieldsSame: '{n} field stayed the same | {n} fields stayed the same',
-      diffOnlyChanges: 'Only what changed',
+      diffHideSame: 'Hide what stayed the same',
+      diffNoFields: 'No fields to compare',
       // WhatsNew
       versionOf: 'Version {version}',
       whatsNewAlso: 'Since you were last here also: {what}.',
@@ -2012,7 +2013,8 @@ export const messages = {
       diffChange: 'Unterschied',
       diffEmpty: 'leer',
       diffFieldsSame: '{n} Feld ist gleich geblieben | {n} Felder sind gleich geblieben',
-      diffOnlyChanges: 'Nur was sich geändert hat',
+      diffHideSame: 'Unverändertes ausblenden',
+      diffNoFields: 'Keine Felder zum Vergleichen',
       // WhatsNew
       versionOf: 'Version {version}',
       whatsNewAlso: 'Seit deinem letzten Besuch außerdem: {what}.',

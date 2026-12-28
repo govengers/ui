@@ -58,8 +58,7 @@ const where = computed(() => (props.lines ? t('ui.diffCommentLine', { n: props.r
         <span class="ui-diff-line__number" aria-hidden="true">{{ !split && !narrow && cell.side === 'before' ? '' : cell.number }}</span>
         <span class="ui-diff-line__sign" aria-hidden="true">{{ cell.mark === 'removed' ? '−' : cell.mark === 'added' ? '+' : '' }}</span>
       </template>
-      <p v-if="cell.whole && cell.words && !split && !quiet" class="ui-diff-line__kind">{{ kindOf(cell) }}</p>
-      <component :is="lines ? 'code' : 'p'" v-if="cell.words" class="ui-diff-line__text" dir="auto" :data-heading="cell.heading || undefined"><span v-if="cell.mark && (lines || (cell.whole && (split || quiet)))" class="ui-visually-hidden">{{ kindOf(cell) }}: </span><DiffWords :words="cell.words" /></component>
+      <component :is="lines ? 'code' : 'p'" v-if="cell.words" class="ui-diff-line__text" dir="auto" :data-heading="cell.heading || undefined"><span v-if="cell.mark && (lines || cell.whole)" :class="lines || split || quiet ? 'ui-visually-hidden' : 'ui-diff-line__kind'">{{ kindOf(cell) }}: </span><DiffWords :words="cell.words" /></component>
       <p v-else-if="!lines && !quiet" class="ui-diff-line__none">{{ t(cell.side === 'before' ? 'ui.diffNotYet' : 'ui.diffGone') }}</p>
     </div>
     <button v-if="commentable" type="button" class="ui-diff-line__comment" :aria-label="where" :title="where" @click="emit('comment')"><Icon name="message-square" size="sm" /></button>
@@ -86,7 +85,7 @@ p.ui-diff-line__text { text-wrap: pretty; }
 .ui-diff-line:not([data-kind="removed"]:has(+ [data-kind="removed"]), [data-kind="added"]:has(+ [data-kind="added"])) > [data-whole] { padding-block-end: var(--ui-space-3); border-block-end-width: var(--ui-border-width); border-end-start-radius: var(--ui-radius-control); border-end-end-radius: var(--ui-radius-control); }
 .ui-diff-line:not([data-split]) > [data-whole] { max-width: calc(var(--ui-measure) + 2 * var(--ui-space-2)); }
 .ui-diff-line:is([data-kind="removed"] + [data-kind="added"], [data-kind="added"] + [data-kind="removed"]) > [data-whole] { margin-block-start: var(--ui-space-2); }
-.ui-diff-line__kind { margin: 0; color: var(--_kind); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+.ui-diff-line__kind { color: var(--_kind); font-weight: var(--ui-weight-medium); }
 .ui-diff-line__none { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
 /* Lines: numbers, a sign, the ground from edge to edge. */

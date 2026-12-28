@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import { key, mount, settle } from '../../../scripts/test/mount'
 import { quoteOf, type DiffBlock, type DiffChange, type DiffRow } from './diff'
 import Diff from './Diff.vue'
-import DiffFields from './DiffFields.vue'
+import DiffFields, { type DiffField } from './DiffFields.vue'
 
 const clause = (id: string, title: string, text: string): DiffBlock[] => [{ id, title, text: title, heading: true }, { id: `${id}.1`, text, title }]
 const before = [...clause('rent', 'Rent', 'The rent is 18,400.00 EUR.'), ...clause('term', 'Term', 'It ends in 2030.'), ...clause('option', 'Option', 'Once by three years.')]
@@ -115,9 +115,15 @@ test('lines have numbers and signs, and what stayed far from a change opens on a
   expect(root.querySelectorAll('.ui-diff-line')).toHaveLength(7)
   const folds = [...root.querySelectorAll<HTMLElement>('.ui-diff__fold')]
   expect(folds.map((fold) => fold.textContent)).toEqual(['7 unchanged lines', '6 unchanged lines'])
+  folds[0]!.focus()
   folds[0]!.click()
   await settle()
   expect(root.querySelectorAll('.ui-diff-line')).toHaveLength(14)
+  // The button stays where it was, with the focus on it, and closes again.
+  expect([document.activeElement, folds[0]!.isConnected, folds[0]!.getAttribute('aria-expanded'), folds[0]!.textContent]).toEqual([folds[0]!, true, 'true', 'Hide what stayed the same'])
+  folds[0]!.click()
+  await settle()
+  expect(root.querySelectorAll('.ui-diff-line')).toHaveLength(7)
   press(root, 'Comment on line 11')
   expect(asked.map(({ beforeLine, afterLine }) => [beforeLine, afterLine])).toEqual([[11, 11]])
   expect(root.textContent!.match(/a word on it/g)).toHaveLength(1)
@@ -144,6 +150,25 @@ test('it says when nothing changed, when there is no text and when it did not lo
   expect(retried).toBe(1)
 })
 
+test('a comparison that failed takes nobody to a change, by key or by call', async () => {
+  const seen = ref<readonly string[]>([])
+  const error = ref<string>()
+  let diff: { current: () => DiffChange | undefined; show: (at: number) => void; unseen: () => DiffChange[] } | undefined
+  const { root } = mount(Diff, () => ({ before, after, error: error.value, pageKeys: true, seen: seen.value, 'onUpdate:seen': (ids: string[]) => { seen.value = ids }, ref: (instance: unknown) => { diff = instance as typeof diff } }))
+  await settle()
+  key(document.body, 'n')
+  await settle()
+  expect(diff!.unseen().map(({ title }) => title)).toEqual(['Term', 'Option'])
+  error.value = 'The server did not answer.'
+  await settle()
+  key(document.body, 'n')
+  diff!.show(2)
+  await settle()
+  expect(seen.value).toHaveLength(1)
+  expect(diff!.current()).toBeUndefined()
+  expect(root.querySelector('[role="status"].ui-visually-hidden')!.textContent).toBe('')
+})
+
 test('what was seen is what it said: the same clause in another wording has not been seen', async () => {
   const seen = ref<readonly string[]>([])
   const now = ref<readonly DiffBlock[]>(after)
@@ -166,7 +191,10 @@ test('a clause that went is one block that can be read, said once, not forty str
   const { root } = mount(Diff, () => ({ before, after, layout: 'unified' }))
   await settle()
   const [title, text] = root.querySelectorAll('[data-whole]')
-  expect([title!.textContent, text!.textContent]).toEqual(['RemovedOption', 'Removed: Once by three years.'])
+  expect([title!.textContent, text!.textContent]).toEqual(['Removed: Option', 'Removed: Once by three years.'])
+  // One line, the word in front of the heading; for the rest of the block it is only heard.
+  expect(title!.querySelector('p')!.firstElementChild!.className).toBe('ui-diff-line__kind')
+  expect(text!.querySelector('p')!.firstElementChild!.className).toBe('ui-visually-hidden')
   expect(root.querySelectorAll('.ui-diff__text del')).toHaveLength(2)
 })
 
@@ -179,6 +207,14 @@ test('the change that is looked at can be quoted', async () => {
   expect(quoteOf(diff!.current()!)).toBe('Rent\n> − The rent is 18,400.00 EUR.\n> + The rent is 19,136.00 EUR.')
   diff!.show(2)
   expect(quoteOf(diff!.current()!)).toBe('Option\n> − Once by three years.')
+})
+
+test('a quote of a paragraph that is its own title keeps the old words', async () => {
+  let diff: { current: () => DiffChange | undefined; show: (at: number) => void } | undefined
+  mount(Diff, () => ({ before: 'Pay in 30 days.', after: 'Pay in 14 days.', ref: (instance: unknown) => { diff = instance as typeof diff } }))
+  await settle()
+  diff!.show(0)
+  expect(quoteOf(diff!.current()!)).toBe('Pay in 14 days.\n> − Pay in 30 days.\n> + Pay in 14 days.')
 })
 
 test('another version starts from the beginning', async () => {
@@ -204,13 +240,41 @@ test('fields: the changed ones with both values, a long text by its words, the r
   await settle()
   const rows = (): string[] => [...root.querySelectorAll('[role="row"]')].slice(1).map((row) => row.textContent!)
   expect(rows()).toEqual([
-    'TotalRemoved: 18,400.00Added: 19,136.00+736.00',
+    'Total18,400.0019,136.00+736.00',
     'NoteUnload at gate Removed: 4Added: 6, the ramp at gate 3 is closed until the end of the month.',
-    'ReferenceemptyAdded: PO 2026-1187',
+    'ReferenceemptyPO 2026-1187',
   ])
   const more = [...root.querySelectorAll('button')].find((button) => button.textContent === '1 field stayed the same')!
   more.click()
   await settle()
   expect(rows()).toHaveLength(4)
   expect(more.getAttribute('aria-expanded')).toBe('true')
+})
+
+test('fields: no fields is no result, all alike can be opened, and another record starts closed', async () => {
+  const fields = ref<DiffField[]>([])
+  const { root } = mount(DiffFields, () => ({ fields: fields.value }))
+  await settle()
+  expect(root.textContent).toBe('No fields to compare')
+  fields.value = [{ key: 'seller', label: 'Seller', before: 'Brandt', after: 'Brandt' }]
+  await settle()
+  expect(root.textContent).toBe('Nothing changed1 field stayed the same')
+  root.querySelector('button')!.click()
+  await settle()
+  expect([...root.querySelectorAll('[role="cell"]')].map((cell) => cell.textContent)).toEqual(['Brandt', 'Brandt'])
+  fields.value = [{ key: 'seller', label: 'Seller', before: 'Ryborg', after: 'Ryborg' }]
+  await settle()
+  expect(root.querySelector('[role="table"]')).toBeNull()
+})
+
+test('fields: a narrow place keeps the names of both sides, and both values of a row that is the same', async () => {
+  width = 340
+  const { root } = mount(DiffFields, () => ({ beforeLabel: 'Order', afterLabel: 'Invoice', fields: [{ key: 'a', label: 'Pallets', before: '24', after: '22', change: '2 missing', tone: 'danger' }, { key: 'b', label: 'Seller', before: 'Brandt', after: 'Brandt' }] }))
+  await settle()
+  const heads = [...root.querySelectorAll('[role="columnheader"]')]
+  expect(heads.map((head) => [head.textContent, head.querySelector('.ui-visually-hidden') !== null])).toEqual([['Field', true], ['Order', false], ['Invoice', false], ['Difference', true]])
+  root.querySelector('button')!.click()
+  await settle()
+  expect([...root.querySelectorAll('[data-same] [role="cell"]')].map((cell) => cell.textContent)).toEqual(['Brandt', 'Brandt', ''])
+  expect(root.querySelector('[data-tone="danger"]')!.textContent).toBe('2 missing')
 })

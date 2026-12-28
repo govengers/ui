@@ -33,7 +33,10 @@ export interface DiffRow {
 
 /** Rows that changed together. */
 export interface DiffChange {
-  /** The part and what it says: another wording of the same part is another change, and nobody has seen it yet. */
+  /**
+   * The part and what it says: another wording of the same part is another change, and nobody has seen it yet.
+   * A part without an id is known by the lines around it.
+   */
   id: string
   kind: 'changed' | 'removed' | 'added'
   title: string
@@ -217,6 +220,47 @@ function signOf(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 
+/** What stands around a change: the nearest `wide` rows with words, up and down, in their older wording. */
+function around(rows: readonly DiffRow[], group: readonly DiffRow[], wide: number): string {
+  const said = (from: number, by: 1 | -1): string[] => {
+    const texts: string[] = []
+    for (let at = from; at >= 0 && at < rows.length && texts.length < wide; at += by) {
+      const text = (rows[at]!.before ?? rows[at]!.after)!.text.trim()
+      if (text !== '') texts.push(text)
+    }
+    return texts
+  }
+  return [...said(group[0]!.index - 1, -1), '\u0003', ...said(group.at(-1)!.index + 1, 1)].join('\u0002')
+}
+
+/** Further than this nobody looks for what tells two equal changes apart. */
+const widest = 64
+
+/**
+ * The names of the changes. A page keeps them for "I have looked at this", so a name never passes from one
+ * change to another: where the same edit stands in several places, what is around it is read until each
+ * place is told apart, and when one of them goes, the others count as new rather than as looked at.
+ */
+function idsOf(rows: readonly DiffRow[], groups: readonly (readonly DiffRow[])[]): string[] {
+  const own = groups.map((group) => {
+    const part = group[0]!.after?.id ?? group[0]!.before?.id
+    return { part, said: group.map((row) => `${row.before?.text ?? '\u0000'}\u0001${row.after?.text ?? '\u0000'}`).join('\u0002') }
+  })
+  const ids = own.map(({ part, said }) => (part === undefined ? '' : `${part}~${signOf(said)}`))
+  const twins = (names: readonly string[]): Map<string, number[]> => {
+    const places = new Map<string, number[]>()
+    names.forEach((name, at) => places.set(name, [...(places.get(name) ?? []), at]))
+    return places
+  }
+  let open = own.flatMap(({ part }, at) => (part === undefined ? [at] : []))
+  for (let wide = 1; open.length > 0 && wide <= widest; wide *= 4) {
+    for (const at of open) ids[at] = signOf(`${own[at]!.said}\u0004${around(rows, groups[at]!, wide)}`)
+    open = [...twins(open.map((at) => ids[at]!)).values()].filter(({ length }) => length > 1).flatMap((same) => same.map((place) => open[place]!))
+  }
+  for (const [id, places] of twins(ids)) if (places.length > 1) places.forEach((at, nth) => { ids[at] = `${id}~${nth + 1}of${places.length}` })
+  return ids
+}
+
 /** The changes: rows after each other that differ, as far as they stand under the same title. */
 export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => string): DiffChange[] {
   const groups: DiffRow[][] = []
@@ -226,21 +270,16 @@ export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => st
     if (last && last.at(-1)!.index === row.index - 1 && last[0]!.title === row.title) last.push(row)
     else groups.push([row])
   }
-  const ids = new Map<string, number>()
-  return groups.map((group) => {
+  const ids = idsOf(rows, groups)
+  return groups.map((group, at) => {
     const kinds = new Set(group.map((row) => row.kind))
     const kind = kinds.size === 1 && !kinds.has('changed') ? (group[0]!.kind as 'removed' | 'added') : 'changed'
     const places = kinds.size === 1 && kind === 'changed' ? group.flatMap((row) => placesOf(row.words ?? [])) : []
     const said = places.length > 0 && places.length <= few && places.flat().every(({ text }) => text.length <= short)
     const first = group[0]!
     const note = group.map((row) => row.after?.note ?? row.before?.note).find((text) => text !== undefined)
-    const part = first.after?.id ?? first.before?.id
-    const sign = signOf(group.map((row) => `${row.before?.text ?? '\u0000'}\u0001${row.after?.text ?? '\u0000'}`).join('\u0002'))
-    const id = part === undefined ? sign : `${part}~${sign}`
-    // The same line changed the same way in two places.
-    ids.set(id, (ids.get(id) ?? 0) + 1)
     return {
-      id: ids.get(id) === 1 ? id : `${id}~${ids.get(id)}`,
+      id: ids[at]!,
       kind, title: first.title ?? nameOf(first), rows: group,
       ...(said ? { places } : {}), ...(note === undefined ? {} : { note }),
     }
@@ -250,8 +289,10 @@ export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => st
 /** A change as a quote, for the reason of a No or a mail: its name, the old words after a minus, the new ones after a plus. */
 export function quoteOf(change: DiffChange): string {
   const lines = (sign: string, text: string | undefined): string[] => (text === undefined ? [] : text.split('\n').map((line) => `> ${sign} ${line}`))
-  // The heading of a clause that came or went is its name, and stands there already.
-  return [change.title, ...change.rows.filter((row) => (row.after ?? row.before)!.text !== change.title).flatMap((row) => [...lines('−', row.before?.text), ...lines('+', row.after?.text)])].join('\n')
+  // The heading of a clause that came or went is its name, and stands there already. A paragraph never does:
+  // a short one is its own title.
+  const named = (row: DiffRow): boolean => row.kind !== 'changed' && (row.after ?? row.before)!.heading === true && (row.after ?? row.before)!.text === change.title
+  return [change.title, ...change.rows.filter((row) => !named(row)).flatMap((row) => [...lines('−', row.before?.text), ...lines('+', row.after?.text)])].join('\n')
 }
 
 /** Paragraphs of a plain text, or its lines. */

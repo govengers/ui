@@ -32,6 +32,26 @@ test('two equal changes are two, and each keeps its name when lines come in abov
   expect(ids('a\nold one\nb\nold one', 'x\na\nnew one\nb\nnew one').slice(1)).toEqual(once)
 })
 
+const names = (before: string, after: string): string[] => changesOf(rowsOf(blocksOf(before, true), blocksOf(after, true)), named).map(({ id }) => id)
+
+test('a name never passes to an equal change in another place', () => {
+  const limits = (retail: number, trade: number) => `Retail\nmax ${retail}\nTrade\nmax ${trade}`
+  const [, trade] = names(limits(50, 50), limits(80, 80))
+  expect(names(limits(50, 50), limits(50, 80))).toEqual([trade!])
+  // The lines beside both are the same: what stands further away tells them apart.
+  const deep = (retail: number, trade: number) => `Retail\n{\nmax ${retail}\n}\nTrade\n{\nmax ${trade}\n}`
+  const both = names(deep(50, 50), deep(80, 80))
+  expect(new Set(both).size).toBe(2)
+  const left = names(deep(50, 50), deep(50, 80))
+  expect(left).toHaveLength(1)
+  expect(left[0]).not.toBe(both[0])
+  // Nothing tells them apart within reach: with one gone, the other counts as new.
+  const row = 'x\n'.repeat(300)
+  const far = names(`${row}old\n${row}old\n${row}`, `${row}new\n${row}new\n${row}`)
+  expect(new Set(far).size).toBe(2)
+  expect(far).not.toContain(names(`${row}old\n${row}old\n${row}`, `${row}old\n${row}new\n${row}`)[0])
+})
+
 const lease = (rent: string, option: boolean): DiffBlock[] => [
   { id: '2', text: '2 Rent', title: '2 Rent', heading: true },
   { id: '2.1', text: `The rent is ${rent} EUR.` },

@@ -53,19 +53,21 @@ thumb. `DiffFields` does the same for a record: the old value, the new one, what
 | `context` | `number` | all for a text, `3` for lines | how many unchanged rows stay beside a change; the rest folds |
 | `list` | `boolean` | by room | the list of changes: a text with more than one change, from 960 px of its own box |
 | `pageKeys` | `boolean` | `false` | the keys work on the whole page |
-| `commentable` | `boolean` | `false` | every row offers a comment |
+| `commentable` | `boolean` | `false` | every row offers a comment, on hover or by Tab; under a finger, which has no hover, only the rows that changed, or a button would stand beside every line |
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
-| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words: a clause that gets another wording has not been seen, one that stays has, also after a reload if the page keeps the list |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of the words and the lines around them: a clause that gets another wording has not been seen, one that stays has, also after a reload if the page keeps the list. Where two equal changes cannot be told apart and one goes, the other counts as not seen |
 
 `DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
 comes to, under its name in the list: "+736.00 a month"). Give both versions of a
 clause the same `id`: it then stays one row, however much was rewritten. Without ids rows are found by
 their words.
 
-`DiffFields` takes `fields` (`key`, `label`, `before`, `after`, `change`), `beforeLabel`, `afterLabel`
-and `label`. Values come formatted. Equal fields are one line that opens.
+`DiffFields` takes `fields` (`key`, `label`, `before`, `after`, `change`, `tone`), `beforeLabel`, `afterLabel`
+and `label`. Values come formatted. Equal fields are one line that opens, also when all of them are equal. The two
+values have no colour: which side is right, and whether a difference is bad, is the page's to say, in the words
+of `change` ("2 missing") and with `tone` (`danger`, `warning`, `success`).
 
 ## Events
 
@@ -84,8 +86,9 @@ and `label`. Values come formatted. Equal fields are one line that opens.
 
 ## Exposes
 
-`show(index)` and `step(1 | -1)` go to a change; `current()` answers the one that is looked at. `quoteOf(change)`
-of `diff.ts` makes a quote of it, its name and the old and the new words, for the reason of a "Send back".
+`show(index)` and `step(1 | -1)` go to a change; `current()` answers the one that is looked at, `unseen()` those
+nobody was taken to yet, for the question before a yes. While it loads or has failed nothing can be gone to.
+`quoteOf(change)` of `diff.ts` makes a quote of it, its name and the old and the new words, for the reason of a "Send back".
 
 ## Keys
 
@@ -104,9 +107,9 @@ around it fades in. Nothing else moves.
 
 ## Agent
 
-The list, the steps and the folds are buttons with names; a removed text is a `<del>`, a new one an
+The list, the steps and the folds are buttons with names, a fold with `aria-expanded`; a removed text is a `<del>`, a new one an
 `<ins>`, each with its word in front ("Removed:", "Added:"). A paragraph that came or went as a whole is no list of
-marks but one block with a ground and that word. `data-change` on a change is its place in
+marks but one block with a ground and that word in front of its first line. `data-change` on a change is its place in
 the list, counted from 0.
 
 ## Messages
@@ -117,7 +120,7 @@ the list, counted from 0.
 `ui.diffLinesAdded`, `ui.diffLinesRemoved`, `ui.diffFoldLines`, `ui.diffFold`, `ui.diffComment`,
 `ui.diffCommentLine`, `ui.diffSame`, `ui.diffSameHint`, `ui.diffNoText`, `ui.diffNoTextHint`,
 `ui.diffFailed`, `ui.retry`, `ui.diffField`, `ui.diffChange`, `ui.diffEmpty`, `ui.diffFieldsSame`,
-`ui.diffOnlyChanges`.
+`ui.diffHideSame`, `ui.diffNoFields`.
 
 ## Gotchas
 
@@ -127,5 +130,5 @@ the list, counted from 0.
 - A scan or a picture has no text: pass `null`, and show both pages beside each other.
 - Japanese, Chinese and Thai are compared letter by letter, all others word by word.
 - The texts are plain. For Markdown compare the source, or its paragraphs as blocks.
-- `seen` is only what the piece knows: that somebody was taken there. Who has to have seen every change
-  before a yes checks it in the page.
+- `seen` is only what the piece knows: that somebody was taken there, not what they think of it. A page that wants
+  every change read before a yes asks `unseen()`; a yes or no to each single change is not part of this piece.

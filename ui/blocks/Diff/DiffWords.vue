@@ -22,6 +22,6 @@ const tags = { removed: 'del', added: 'ins' } as const
 .ui-diff-mark { padding: 0.05em 0.15em; margin-inline: -0.1em; border-radius: var(--ui-radius-sm); color: var(--ui-ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 /* The old word and the new one do not run into each other. */
 del.ui-diff-mark + ins.ui-diff-mark { margin-inline-start: 0.2em; }
-del.ui-diff-mark { background: color-mix(in srgb, var(--ui-danger) 24%, transparent); text-decoration-line: line-through; text-decoration-color: var(--ui-danger); text-decoration-thickness: 1px; }
-ins.ui-diff-mark { background: color-mix(in srgb, var(--ui-success) 24%, transparent); text-decoration-line: underline; text-decoration-color: var(--ui-success); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+del.ui-diff-mark { --_mark: var(--_out, var(--ui-danger)); background: color-mix(in srgb, var(--_mark) 24%, transparent); text-decoration-line: line-through; text-decoration-color: var(--_mark); text-decoration-thickness: 1px; }
+ins.ui-diff-mark { --_mark: var(--_in, var(--ui-success)); background: color-mix(in srgb, var(--_mark) 24%, transparent); text-decoration-line: underline; text-decoration-color: var(--_mark); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 </style>
