@@ -78,6 +78,21 @@ describe('the call', () => {
     await settle(1)
     expect(form.job.error.value).toBe('The address does not take mail.')
   })
+  test('a field that was locked while the call ran says itself what was refused, and has the focus', async () => {
+    const { calls, send } = call()
+    let form!: ReturnType<typeof show>
+    form = show(send, () => [h('textarea', { name: 'reason', disabled: form?.job.busy.value ?? false, value: 'Too dear' })])
+    form.field('reason').focus()
+    await form.send()
+    expect(form.field('reason').disabled).toBe(true)
+    calls[0]!.fail(refusal({ reason: 'Say which line.' }))
+    await settle(2)
+    expect([form.job.errors['reason'], form.job.error.value, document.activeElement]).toEqual(['Say which line.', '', form.field('reason')])
+    // Left as it was, it is still what was refused.
+    form.field('reason').blur()
+    await settle(1)
+    expect(form.job.errors['reason']).toBe('Say which line.')
+  })
   test('says for a moment that it went through, not after a failure, and not into the next call', async () => {
     const { calls, send } = call()
     const { job } = show(send)
@@ -471,6 +486,9 @@ describe('the focus', () => {
 describe('a failure as a sentence', () => {
   const { t } = createI18n({ legacy: false, locale: 'en', messages }).global
   const say = (failure: unknown) => errorText(failure, t)
+  test('the name of a fault in the code is no sentence for a person', () => {
+    expect(say(new ApiError(400, { code: 'invalid_request', message: 'TypeError: Cannot read total.' }))).not.toContain('TypeError')
+  })
   const status = (code: number) => Object.assign(new Error('x'), { status: code })
 
   test('says what happened and what to do', () => {

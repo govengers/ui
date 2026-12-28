@@ -127,8 +127,9 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
       if (!isTemporary(failure)) for (const key of asked) unanswered.delete(key)
       waiting = waits()
       const fields = fieldsOf(failure)
-      // As they are now: one may have been folded away meanwhile, or gone, and what is not there says nothing.
-      const there = form ? controlsOf(form) : []
+      // As they are now: one may have gone meanwhile, and what is not there says nothing. One that is only
+      // disabled while the call runs is there: whoever waits for the end of `busy` finds it refused already.
+      const there = form ? controlsOf(form, sent) : []
       for (const [name, raw] of Object.entries(fields)) {
         const control = there.find((each) => each.name === name)
         // Put right while the call ran: the field does not hold any more what was refused.
@@ -235,11 +236,11 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
 /** What the page calls it, without the star of a required one. */
 const labelOf = ({ labels, name }: Control): string => (labels?.[0]?.firstElementChild ?? labels?.[0])?.textContent?.trim() || name
 
-/** The named controls of a form that take part in it, in the order of the page. */
-function controlsOf(form: HTMLFormElement): Control[] {
+/** The named controls of a form that take part in it, in the order of the page; of those in `also` the disabled ones, too. */
+function controlsOf(form: HTMLFormElement, also?: ReadonlyMap<string, unknown>): Control[] {
   // Not those of a dialog that stands inside: closed, nobody could correct what is wrong there.
   const dialog = form.closest('dialog')
-  return ([...form.elements] as Control[]).filter((element) => element.name && element.willValidate && element.type !== 'submit' && element.type !== 'button' && element.closest('dialog') === dialog)
+  return ([...form.elements] as Control[]).filter((element) => element.name && (element.willValidate || (also?.has(element.name) && element.matches(':disabled'))) && element.type !== 'submit' && element.type !== 'button' && element.closest('dialog') === dialog)
 }
 
 /** The refused fields of a failure (`fields` of livewire's ApiError, or of any error shaped like it). */
@@ -267,8 +268,9 @@ export function errorText(failure: unknown, t: Translate): string {
   // A fetch that got no answer is a TypeError, with other words in every browser; so is a mistake in the code.
   const unanswered = name === 'NetworkError' || name === 'EndedError' || name === 'TimeoutError' || (failure instanceof TypeError && /fetch|network|load failed/i.test(failure.message))
   if (!answered && unanswered) return t(navigator.onLine === false ? 'ui.errorOffline' : 'ui.errorNoAnswer')
-  // It begins like a sentence, also with a number or in a script without capitals; "conflict: row locked" does not.
-  if (answered && status < 500 && typeof message === 'string' && /^["“„«¿¡]?[\p{Lu}\p{Lo}\p{N}]\S*\s.*[.!?]["”“»]?$/su.test(message)) return message
+  // It begins like a sentence, also with a number or in a script without capitals; "conflict: row locked" does not,
+  // and "TypeError: x is null." is none.
+  if (answered && status < 500 && typeof message === 'string' && /^(?!\w*(?:Error|Exception):)["“„«¿¡]?[\p{Lu}\p{Lo}\p{N}]\S*\s.*[.!?]["”“»]?$/su.test(message)) return message
   const known = typeof code === 'string' ? ofCode[code] : undefined
   if (known) return t(known)
   if (!answered) return t('ui.errorUnknown')
