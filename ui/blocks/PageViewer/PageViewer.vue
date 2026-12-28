@@ -289,7 +289,7 @@ defineExpose({ go, zoomTo: zoom.to })
 @container (max-width: 40rem) { .ui-pages__box { padding: var(--ui-space-3); gap: var(--ui-space-3); } }
 .ui-pages__box:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-pages__box[data-pulling] { cursor: grabbing; }
-.ui-pages__sheet { flex: none; color-scheme: light; box-shadow: var(--ui-shadow-sm); }
+.ui-pages__sheet { flex: none; color-scheme: light; forced-color-adjust: none; box-shadow: var(--ui-shadow-sm); }
 /* A long document: what is out of sight is not drawn, and can still be found with the browser's own search. */
 .ui-pages__box[data-many] .ui-pages__paper { content-visibility: auto; }
 /* Another version is the same sheet with other content. */
@@ -309,7 +309,9 @@ defineExpose({ go, zoomTo: zoom.to })
 
 @media print {
   .ui-pages, .ui-pages__body, .ui-pages__box { display: block; block-size: auto; max-block-size: none; overflow: visible; padding: 0; background: none; }
-  .ui-pages__strip, .ui-pages__lead, .ui-pages > :first-child { display: none; }
-  .ui-pages__sheet { inline-size: 100% !important; box-shadow: none; break-after: page; }
+  .ui-pages__strip, .ui-pages__lead, .ui-pages > :first-child, .ui-pages__sheet > :deep(.ui-marks) { display: none; }
+  .ui-pages__sheet { inline-size: 100% !important; box-shadow: none; break-inside: avoid; break-after: page; }
+  .ui-pages__sheet:last-child { break-after: auto; }
+  .ui-pages__box[data-many] .ui-pages__paper { content-visibility: visible; }
 }
 </style>

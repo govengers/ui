@@ -40,11 +40,12 @@ watch(() => props.page?.src, () => { state.value = 'loading' })
 </template>
 
 <style scoped>
-/* A printed page stays a light page: whatever stands on it sees the light theme. */
-.ui-paper { position: relative; inline-size: 100%; overflow: clip; container-type: inline-size; isolation: isolate; background: var(--ui-paper); color: var(--ui-on-paper); color-scheme: light; box-shadow: 0 0 0 1px var(--ui-paper-line); }
+/* A printed page stays a light page, in forced colours too: whatever stands on it sees the light theme. And it keeps its own direction, or the marks lie beside the words. */
+.ui-paper { position: relative; direction: ltr; forced-color-adjust: none; inline-size: 100%; overflow: clip; container-type: inline-size; isolation: isolate; background: var(--ui-paper); color: var(--ui-on-paper); color-scheme: light; box-shadow: 0 0 0 1px var(--ui-paper-line); }
 .ui-paper__drawn, .ui-paper__picture { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .ui-paper__drawn { font-size: calc(10 * var(--pt)); line-height: 1.4; }
 .ui-paper__picture { display: block; object-fit: contain; user-select: none; transition: opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-paper__picture[data-state="loading"] { opacity: 0; }
 .ui-paper__failed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--ui-space-3); padding: var(--ui-space-4); font-size: var(--ui-text-sm); text-align: center; }
+@media print { .ui-paper { box-shadow: none; } }
 </style>

@@ -143,4 +143,9 @@ h3 { margin-block: var(--ui-space-4) var(--ui-space-1); font-size: var(--ui-text
   .check__paper { block-size: 26rem; }
   .check__fields, .facts { border-inline-start: 0; border-block-start: 1px solid var(--ui-border); }
 }
+/* On paper the page lets go of its height, and what stands beside the document stays away. */
+@media print {
+  .check, .paper { display: block; block-size: auto; border: 0; overflow: visible; }
+  .check__fields, .facts { display: none; }
+}
 </style>

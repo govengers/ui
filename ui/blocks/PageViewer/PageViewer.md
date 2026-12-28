@@ -152,4 +152,8 @@ accessibility tree, for the fields beside them say the same; pins are Buttons "N
 - A mark is found again when the page changes, but a `box` belongs to one picture: new scan, new boxes.
 - A picture that does not load says so on its own page and offers to try again; `error` is for the whole document.
 - From seven pages on, pages out of sight are not drawn (`content-visibility`); they still take part in the search.
-- Printing the page prints the paper alone, one sheet per page.
+- In print its bar, its thumbnails and the marks are left out, and each page takes a sheet. The page around it has to let go
+  of its fixed height for that: `@media print { block-size: auto; overflow: visible }`. A `file` prints better by itself.
+- The paper reads from left to right and stays white, whatever the application around it does, forced colours too. A
+  document in Arabic or Hebrew sets `dir="rtl"` on what stands in the `page` slot. "Text" shows the words in the
+  person's own colours.
