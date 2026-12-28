@@ -1,0 +1,82 @@
+/* Directory.vue: tools that stay, and cards in as many columns as fit. */
+.directory { --_least: 13.5rem; }
+.directory[data-shape="face"] { --_least: 10.5rem; }
+
+/* Search and letters stay under the top bar: in a directory they are what one came for. */
+.directory__tools {
+  position: sticky;
+  top: var(--ui-sticky-top);
+  z-index: var(--ui-z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  min-width: 0;
+  /* It covers what scrolls by, with a card's shadow and ring, and takes that room from the gap around it. */
+  margin: calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-space-1));
+  padding: var(--ui-space-3) var(--ui-space-1);
+  background: var(--ui-bg);
+}
+.directory__search { flex: 0 1 20rem; min-width: 12rem; }
+.directory__letters { min-width: 0; }
+.directory__opens { min-width: 0; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+
+.directory__list { container: directory / inline-size; }
+.directory__cards, .directory__flow[data-heads="letter"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--_least), 100%), 1fr)); gap: var(--ui-grid-gap); margin: 0; padding: 0; list-style: none; }
+.directory__cards > li { position: relative; min-width: 0; }
+.directory__head, .directory__letter { scroll-margin-top: calc(var(--ui-sticky-top) + var(--ui-control-h) + 2 * var(--ui-space-3)); }
+
+/* ---- words (a team, a floor): each over its own cards ---- */
+.directory__group ~ .directory__group { margin-block-start: var(--ui-space-8); }
+.directory__head { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-lg); outline-offset: var(--ui-space-1); }
+
+/* ---- letters: one grid without holes, the letter in a corner cut out of the first card ---- */
+.directory__flow[data-heads="letter"] > .directory__group, .directory__flow[data-heads="letter"] > .directory__group > .directory__cards { display: contents; }
+.directory__letter {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center start;
+  min-width: 3rem;
+  height: 2.75rem;
+  padding-inline-end: var(--ui-space-3);
+  border: solid var(--ui-card-line);
+  border-width: 0 var(--ui-border-width) var(--ui-border-width) 0;
+  border-end-end-radius: calc(var(--ui-radius-card) * 0.7);
+  background: var(--ui-bg);
+  font-size: var(--ui-text-2xl);
+  line-height: 1;
+}
+
+/* What is on its way, in the shape of a card and of a row. */
+.directory__blank { display: grid; gap: var(--ui-space-3); }
+.directory__blank-picture { aspect-ratio: 16 / 10; border-radius: var(--ui-radius-card); }
+.directory[data-shape="face"] .directory__blank-picture { aspect-ratio: 1; }
+
+/* Rows of a phone: the letter in the margin before the first of them. */
+@container directory (max-width: 34rem) {
+  .directory__cards, .directory__flow[data-heads="letter"] { gap: 0; }
+  .directory__flow[data-heads="letter"] > .directory__group > .directory__cards > li { padding-inline-start: 1.75rem; }
+  .directory__blank { grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; padding-block: var(--ui-space-2); }
+  .directory__blank > .directory__blank-picture { aspect-ratio: 1; border-radius: min(var(--ui-radius-control), 26%); }
+  .directory__letter { inset-block: 0; min-width: 0; height: auto; padding: 0; border: 0; background: none; font-size: var(--ui-text-xl); }
+}
+
+.directory__cards > li[data-fresh] { border-radius: var(--ui-radius-card); animation: directory-fresh calc(2 * var(--ui-duration-slow)) var(--ui-ease); }
+@keyframes directory-fresh { from, 50% { box-shadow: 0 0 0 0.375rem var(--ui-selected); } }
+
+@media (max-width: 40rem) {
+  /* The search goes with the page, the letters stay, from edge to edge. */
+  .directory__tools { display: contents; }
+  .directory__search { flex: none; }
+  .directory__letters {
+    position: sticky;
+    top: var(--ui-sticky-top);
+    z-index: var(--ui-z-sticky);
+    margin: calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-page-p));
+    padding: var(--ui-space-1) var(--ui-page-p);
+    background: var(--ui-bg);
+  }
+}
+/* A finger has no Enter to press before it has the card. */
+@media (pointer: coarse) { .directory__opens { display: none; } }

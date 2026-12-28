@@ -1,0 +1,83 @@
+/* DirectoryEntry.vue. The box named `directory` around the list decides: cards, or rows with one rule between two. */
+.entry {
+  --_pad: var(--ui-space-4);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: clip;
+  border: var(--ui-border-width) solid var(--ui-card-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-card-ground);
+  box-shadow: var(--ui-card-shadow);
+  transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
+}
+.entry[data-shape="face"] { --_pad: var(--ui-space-3); }
+
+/* Six grounds from the chart colours, as on an Avatar: the same name has the same one everywhere. */
+.entry__picture { position: relative; flex: none; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: clip; background: color-mix(in srgb, var(--_tone) 24%, var(--ui-surface)); }
+.entry[data-shape="face"] .entry__picture { aspect-ratio: 1; }
+.entry__picture[data-tone="1"] { --_tone: var(--ui-chart-1); }
+.entry__picture[data-tone="2"] { --_tone: var(--ui-chart-2); }
+.entry__picture[data-tone="3"] { --_tone: var(--ui-chart-3); }
+.entry__picture[data-tone="4"] { --_tone: var(--ui-chart-4); }
+.entry__picture[data-tone="5"] { --_tone: var(--ui-chart-5); }
+.entry__picture[data-tone="6"] { --_tone: var(--ui-chart-6); }
+.entry__picture > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.entry__initials { color: var(--ui-ink); font-size: var(--ui-text-2xl); line-height: 1; user-select: none; }
+
+.entry__words { padding: var(--ui-space-3) var(--_pad) 0; }
+/* Names stay whole, however long: they are what one came for. */
+.entry__name { font-size: var(--ui-text-md); overflow-wrap: break-word; hyphens: auto; text-wrap: balance; }
+.entry__link { color: inherit; text-decoration: none; }
+.entry__link::after { content: ""; position: absolute; inset: 0; }
+.entry__line { margin-block-start: 0.125rem; color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: break-word; }
+
+.entry__foot { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h-sm); margin-block-start: auto; padding: var(--ui-space-2) var(--_pad) var(--ui-space-3); font-size: var(--ui-text-sm); }
+.entry__person { min-width: 0; color: var(--ui-ink-2); overflow-wrap: break-word; }
+/* The sign, not its box, stands on the edge of the words. */
+.entry__write { position: relative; z-index: 1; margin-inline: auto calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
+.entry__sign { position: absolute; z-index: 1; inset-block-start: var(--ui-space-2); inset-inline-end: var(--ui-space-2); max-width: calc(100% - 4.5rem); display: flex; border-radius: var(--ui-radius-badge); background: var(--ui-card-ground); }
+
+/* A person needs nobody to ask for: the letter stands beside the job. */
+@container directory (min-width: 34.01rem) {
+  .entry[data-alone] .entry__words { padding-block-end: var(--ui-space-3); }
+  .entry[data-alone] .entry__line { margin-inline-end: var(--ui-control-h-sm); }
+  .entry[data-alone] .entry__foot { position: absolute; inset: auto 0 0 auto; padding-block: var(--ui-space-1); }
+}
+
+/* It stays put under the pointer (D122). */
+@media (hover: hover) {
+  .entry:has(.entry__link:hover) { border-color: var(--ui-border-strong); box-shadow: var(--ui-shadow-md); }
+  .entry__link:hover { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
+  a.entry__sign:hover { text-decoration: underline; }
+}
+.entry:has(.entry__link:active) { background: var(--ui-surface-2); transition: none; }
+.entry__link:focus-visible { outline: none; }
+.entry:has(.entry__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* ---- a phone: rows. The picture small in front, the letter at the end, under the thumb ---- */
+@container directory (max-width: 34rem) {
+  .entry, .entry[data-shape="face"] {
+    display: grid;
+    grid-template: "picture words sign write" minmax(0, auto) / auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0 var(--ui-space-3);
+    padding-block: var(--ui-space-2);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .entry .entry__picture { grid-area: picture; width: 3.5rem; aspect-ratio: 1; border-radius: min(var(--ui-radius-control), 26%); }
+  .entry[data-shape="face"] .entry__picture { border-radius: var(--ui-radius-pill); }
+  .entry__initials { font-size: var(--ui-text-md); }
+  .entry__words { grid-area: words; min-width: 0; padding: 0; }
+  .entry__foot { grid-area: write; min-height: 0; margin: 0; padding: 0; }
+  .entry__face, .entry__person { display: none; }
+  .entry__sign { grid-area: sign; position: relative; inset: auto; max-width: 8rem; }
+  .entry:has(.entry__link:active) { background: var(--ui-surface-2); }
+}
+@media (forced-colors: active) { .entry__picture { border-block-end: var(--ui-border-width) solid CanvasText; } }

@@ -1,95 +1,186 @@
 <script setup lang="ts">
-// Directory recipe (D126): records as cards instead of table rows, for things people recognise by
-// name or face (customers, projects, people). A list that is compared by columns is a ListPage.
-import { computed, ref, watch } from 'vue'
+// Directory recipe (D126): people and places one knows by face or by name, as pictures under their
+// letter, with a search, a way to every letter and one press to write to somebody. A list that is
+// compared by columns is a ListPage. What it lists stands in customers.directory.ts.
+import { computed, nextTick, onScopeDispose, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLiveList } from '@/api/vue'
-// In a project: import { live, type CustomerStatus } from '@/api/api'
-import { live, type CustomersFilter, type CustomerStatus } from '@/fake/api'
-import Avatar from '../../ui/Avatar/Avatar.vue'
-import Badge from '../../ui/Badge/Badge.vue'
+import { useRouter } from 'vue-router'
+import { useLive, useLiveList } from '@/api/vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
-import Card from '../../ui/Card/Card.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../ui/Icon/Icon.vue'
 import Input from '../../ui/Input/Input.vue'
+import Kbd from '../../ui/Kbd/Kbd.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Pagination from '../../ui/Pagination/Pagination.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../ui/Tabs/Tabs.vue'
-import { formatCountry, formatCurrency } from '../../ui/format'
+import { useTab } from '../../ui/Tabs/tabs'
+import { textIn, useAddress } from '../../ui/address'
+import { errorText } from '../../ui/submit'
+import DirectoryEntry from './DirectoryEntry.vue'
+import DirectoryLetters from './DirectoryLetters.vue'
+import { customers } from './customers.directory'
+import { grouped, type DirectoryOf } from './directory'
 import { messages } from './messages'
 
+const props = defineProps<{ /** What it lists; the customers unless another one is given. */ of?: DirectoryOf | undefined }>()
+const of = props.of ?? customers
+
 const { t, locale } = useI18n({ useScope: 'global', messages })
+const word = (key: string, values: Record<string, unknown> = {}): string => t(`${of.page}.${key}`, values)
+const router = useRouter()
 
-const sizes = [12, 24, 48]
-const search = ref('')
-const status = ref<CustomerStatus | 'all'>('all')
-const customers = useLiveList(live.customers, { limit: 12, sort: ['name'] })
-
-const filter = computed<CustomersFilter | undefined>(() => {
-  const text = search.value.trim()
-  if (text === '' && status.value === 'all') return undefined
-  return {
-    ...(text === '' ? {} : { search: text }),
-    ...(status.value === 'all' ? {} : { where: { field: 'status', op: 'eq', value: status.value } }),
-  }
+// ---- what is asked for stands in the address: a link, a reload and the way back find the same cards ----
+const { query, write } = useAddress()
+const all = 'all'
+const view = useTab('tab', [all, ...(of.views?.values ?? [])])
+const search = computed(() => textIn(query.value, 'search') ?? '')
+const pageAsked = computed(() => Math.max(1, Math.trunc(Number(textIn(query.value, 'page'))) || 1))
+/** What stands in the field; the list follows 200 ms after the last key. */
+const typed = ref(search.value)
+let resting: ReturnType<typeof setTimeout> | undefined
+function ask(text: string): void {
+  clearTimeout(resting)
+  write({ search: text.trim() || undefined, page: undefined })
+}
+watch(typed, (text) => {
+  clearTimeout(resting)
+  if (text.trim() !== search.value) resting = setTimeout(() => ask(text), 200)
 })
-let timer: ReturnType<typeof setTimeout> | undefined
-watch(filter, (next, _, onCleanup) => {
-  timer = setTimeout(() => { customers.filter.value = next }, 200)
-  onCleanup(() => clearTimeout(timer))
-})
+watch(search, (text) => { if (text !== typed.value.trim()) typed.value = text })
+onScopeDispose(() => clearTimeout(resting))
 
-const statuses: readonly CustomerStatus[] = ['active', 'onHold', 'churned']
-const tabs = computed(() => [{ value: 'all', label: t('customers.directory.all') }, ...statuses.map(value => ({ value, label: t(`customers.directory.status.${value}`) }))])
-/** Only the status somebody has to see has a colour. */
-const tone: Partial<Record<CustomerStatus, 'warning'>> = { onHold: 'warning' }
+const searched = computed(() => (search.value === '' ? {} : { search: search.value }))
+const filter = computed(() => ({ ...searched.value, ...(view.value === all ? {} : { where: { field: of.views!.field, op: 'eq', value: view.value } }) }))
+
+// ---- the records: a hundred at a time, which is a whole directory for most ----
+const size = 100
+const list = useLiveList(of.list, { filter: filter.value, sort: of.sort, limit: size })
+const { items, error, loading, stale, retry } = list
+const total = computed(() => list.total.value ?? 0)
+list.page.value = pageAsked.value
+watch(filter, value => (list.filter.value = value))
+watch(pageAsked, value => (list.page.value = value))
+const turn = (page: number): void => { write({ page: page === 1 ? undefined : String(page) }); scrollTo({ top: 0, behavior: 'instant' }) }
+
+const counts = of.views && useLive(of.views.counts, () => ({ field: of.views!.field, ...(search.value === '' ? {} : { filter: searched.value }) }))
+const countOf = (value?: string): number | undefined => counts?.data.value?.filter(entry => value === undefined || entry.value === value).reduce((sum, { count }) => sum + count, 0)
+const tabs = computed(() => [
+  { value: all, label: word('all'), count: countOf() },
+  ...(of.views?.values ?? []).map(value => ({ value, label: of.views!.label(value, t), count: countOf(value) })),
+])
+
+/** Nothing there at all: nothing to search or to divide, and one button, in the middle of the page. */
+const firstUse = computed(() => !loading.value && !error.value && items.value.length === 0 && search.value === '' && view.value === all)
+
+const id = useId()
+const groups = computed(() => grouped(items.value, of.groupOf).map((group, index) => ({ ...group, id: `${id}-${index}` })))
+/** Cards run on from letter to letter, the first of each has its letter cut into its corner; a word stands over cards of its own. */
+const heads = computed(() => (groups.value.every(({ key }) => key.length === 1) ? 'letter' : 'word'))
+const entryOf = (item: unknown) => of.entry(item, t, locale.value, view.value === all ? undefined : view.value)
+
+// ---- one left: Enter opens it ----
+const single = computed(() => (search.value !== '' && !stale.value && items.value.length === 1 ? entryOf(items.value[0]) : undefined))
+let opens = false
+function enter(): void {
+  if (typed.value.trim() === '') return
+  if (typed.value.trim() !== search.value) ask(typed.value)
+  opens = true
+  void nextTick(openSingle)
+}
+function openSingle(): void {
+  if (!opens || stale.value || typed.value.trim() !== search.value) return
+  opens = false
+  if (single.value) void router.push(single.value.to)
+}
+watch([items, stale], openSingle, { flush: 'post' })
+watch(typed, () => (opens = false), { flush: 'sync' })
+
+function clear(): void {
+  typed.value = ''
+  clearTimeout(resting)
+  write({ search: undefined, tab: undefined, page: undefined })
+}
+
+// ---- a new one: the page goes to its card, out of whatever would hide it ----
+const creating = ref(false)
+const fresh = ref<string>()
+const root = useTemplateRef<InstanceType<typeof Page>>('root')
+let arriving = false
+let since = 0
+function created(id: string): void {
+  if (search.value !== '' || view.value !== all) clear()
+  fresh.value = id
+  arriving = true
+  since = performance.now()
+  void nextTick(showFresh)
+}
+/** Also a moment later: the answer of the server may put the card in another place, and a moved card loses the focus. */
+function showFresh(): void {
+  const card = fresh.value === undefined ? undefined : (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-id="${CSS.escape(fresh.value)}"]`)
+  if (!card || !(arriving || (performance.now() - since < 2000 && document.activeElement === document.body))) return
+  arriving = false
+  card.querySelector('a')?.focus({ preventScroll: true })
+  card.scrollIntoView({ block: 'center', behavior: 'instant' })
+}
+watch(items, showFresh, { flush: 'post' })
 </script>
 
 <template>
-  <Page data-page="customers.directory">
-    <PageHeader :title="t('customers.directory.title')" />
-    <div class="tools">
-      <Tabs :items="tabs" :model-value="status" :label="t('customers.directory.filter')" @update:model-value="value => { status = value as CustomerStatus | 'all' }" />
-      <Input v-model="search" type="search" name="search" class="tools__search" :placeholder="t('customers.directory.search')" :aria-label="t('customers.directory.search')">
-        <template #prefix><Icon name="search" /></template>
-      </Input>
+  <Page ref="root" :data-page="of.page" class="directory" :data-shape="of.shape">
+    <PageHeader :title="word('title')">
+      <template v-if="of.create && !firstUse" #actions>
+        <Button variant="primary" :data-action="of.create.action" @click="creating = true"><template #icon><Icon name="plus" /></template>{{ word('create') }}</Button>
+      </template>
+      <template v-if="of.views && !firstUse" #tabs><Tabs v-model="view" :items="tabs" :label="word('views')" @update:model-value="write({ page: undefined })" /></template>
+    </PageHeader>
+
+    <div v-if="!firstUse" class="directory__tools" role="search">
+      <Input v-model="typed" type="search" name="search" class="directory__search" :placeholder="word('search')" :aria-label="word('search')" @keydown.enter.prevent="enter" />
+      <p v-if="single" class="directory__opens" role="status"><Kbd keys="enter" /> {{ word('opens', { name: single.name }) }}</p>
+      <div v-else-if="groups.length > 1" class="directory__letters"><DirectoryLetters :heads="groups" :label="word('letters')" /></div>
     </div>
 
-    <Banner v-if="customers.error.value" variant="danger">
-      {{ t('customers.directory.failed') }}
-      <template #action><Button size="sm" @click="customers.retry()">{{ t('ui.retry') }}</Button></template>
+    <Banner v-if="error && items.length > 0" variant="danger">
+      {{ errorText(error, t) }}
+      <template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template>
     </Banner>
-    <div v-else-if="customers.loading.value" class="grid" aria-busy="true"><Card v-for="n in 6" :key="n"><Skeleton :lines="3" /></Card></div>
-    <EmptyState v-else-if="customers.items.value.length === 0" :title="t('customers.directory.empty')" :description="t('customers.directory.emptyHint')" />
-    <ul v-else class="grid" :aria-busy="customers.stale.value || undefined">
-      <li v-for="customer in customers.items.value" :key="customer.id">
-        <Card :to="`/customers/${customer.id}`" class="entry">
-          <Avatar :name="customer.name" kind="company" size="lg" aria-hidden="true" />
-          <h2 class="entry__name">{{ customer.name }}</h2>
-          <p class="entry__place">{{ formatCountry(customer.country, locale) }}</p>
-          <p class="entry__foot"><Badge :variant="tone[customer.status]" :plain="!tone[customer.status]">{{ t(`customers.directory.status.${customer.status}`) }}</Badge> <span>{{ formatCurrency(customer.revenue, locale, 'EUR', { maximumFractionDigits: 0 }) }}</span></p>
-        </Card>
-      </li>
-    </ul>
-    <Pagination
-      v-if="!customers.error.value && (customers.total.value ?? 0) > sizes[0]!" :page="customers.page.value" :page-size="customers.limit.value ?? 12" :total="customers.total.value ?? 0" :page-sizes="sizes"
-      @update:page="value => { customers.page.value = value }" @update:page-size="value => { customers.limit.value = value }"
-    />
+    <EmptyState v-if="error && items.length === 0" kind="failed" :title="word('failed')" :description="errorText(error, t)">
+      <template #action><Button @click="retry()">{{ t('ui.retry') }}</Button></template>
+    </EmptyState>
+    <Skeleton v-else :loading="loading">
+      <template #shape>
+        <div class="directory__list">
+          <div class="directory__cards">
+            <div v-for="n in of.shape === 'face' ? 14 : 10" :key="n" class="directory__blank"><Skeleton shape="rect" class="directory__blank-picture" height="auto" /><Skeleton :lines="2" /></div>
+          </div>
+        </div>
+      </template>
+      <EmptyState v-if="items.length === 0 && !firstUse" :query="search" :filters="view === all ? [] : [of.views!.label(view, t)]">
+        <template #action><Button @click="clear">{{ t(view === all ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
+      </EmptyState>
+      <EmptyState v-else-if="firstUse" kind="first-use" :title="word('firstUse')" :description="word('firstUseHint')">
+        <template v-if="of.create" #action><Button variant="primary" :data-action="of.create.action" @click="creating = true">{{ word('create') }}</Button></template>
+      </EmptyState>
+      <div v-else class="directory__list"><div class="directory__flow" :data-heads="heads" :aria-busy="stale || undefined">
+        <section v-for="group in groups" :key="group.key" class="directory__group" :aria-labelledby="group.id">
+          <h2 v-if="heads === 'word'" :id="group.id" class="directory__head" tabindex="-1">{{ group.key }}</h2>
+          <ul class="directory__cards">
+            <li v-for="(item, index) in group.items" :key="item.id" :data-id="item.id" :data-fresh="item.id === fresh || undefined">
+              <h2 v-if="heads === 'letter' && index === 0" :id="group.id" class="directory__letter" tabindex="-1">{{ group.key }}</h2>
+              <DirectoryEntry :entry="entryOf(item)" :shape="of.shape" :write-label="word('write', { name: entryOf(item).person?.name ?? entryOf(item).name })" />
+            </li>
+          </ul>
+        </section>
+      </div></div>
+    </Skeleton>
+
+    <Pagination v-if="total > size" :page="pageAsked" :page-size="size" :page-sizes="[size]" :total="total" :noun="t(`${of.page}.noun`, total)" :loading="stale" @update:page="turn" />
+    <component :is="of.create.dialog" v-if="of.create" v-model="creating" @created="created" />
   </Page>
 </template>
 
-<style scoped>
-.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-4); }
-.tools__search { flex: 0 1 20rem; min-width: 0; max-width: 100%; }
-.tools > * { min-width: 0; max-width: 100%; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
-.grid > li { display: grid; }
-.entry :deep(.ui-card__body) { display: flex; flex-direction: column; align-items: flex-start; }
-.entry__name { margin-top: var(--ui-space-4); font-size: var(--ui-text-lg); overflow-wrap: anywhere; }
-.entry__place { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.entry__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); width: 100%; margin-top: auto; padding-top: var(--ui-space-5); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
-</style>
+<style scoped src="./Directory.css"></style>

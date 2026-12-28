@@ -2,36 +2,40 @@
 name: Directory
 tier: page
 group: Pages
-line: Records as cards, with tabs, search and pages
-intent: [card grid, gallery, people list, contact cards, directory, customers as cards, member list, project overview]
-uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Card, EmptyState, Icon, Input, Pagination, Skeleton, Tabs, format, agent]
+line: People and places by face, picture and letter, with a search and tabs
+intent: [card grid, gallery, people list, contact cards, directory, address book, phone book, customers as cards, member list, team page, staff list, alphabetical list]
+uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, Select, Skeleton, Tabs, address, agent, format, submit]
 livewire: true
 status: ready
-laws: [law-of-similarity, chunking]
+laws: [law-of-similarity, law-of-common-region, chunking, fittss-law]
 ---
 
 # Directory
 
-Records as cards instead of table rows, with status tabs, a search and pages: for things people
-recognise by name or face (members, customers, projects).
+A page for finding somebody one knows by face or by the look of the place. Every record is a card with its picture,
+name, town and the person to ask for. The cards run through the alphabet without a gap: the first one of each letter has
+the letter cut into its corner. The search and the way to every letter stay in reach; on a phone the cards are rows.
 
 ## When to use it
 
-- People look for one thing they know by name or face: members, customers, projects.
+- People come for one record and know its face, its building or the first letter: customers, members, colleagues, houses.
+- A picture exists for most of them, or will.
 
 ## Use something else when
 
-- Comparing columns, sorting, several filters or changing many at once:
-  [ListPage](../ListPage/ListPage.md).
-- A list inside another page: [SearchTable](../../ui/blocks/SearchTable/SearchTable.md).
+- Records are compared, sorted, filtered or changed many at once: [ListPage](../ListPage/ListPage.md).
+- The list stands inside another page: [ItemList](../../ui/ItemList/ItemList.md).
+- One person is picked for a field: [Combobox](../../ui/Combobox/Combobox.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Directory.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Avatar`, `Badge`, `Banner`, `Button`, `Card`, `EmptyState`, `Icon`, `Input`, `Pagination`, `Skeleton`, `Tabs`, `format` | when their props show up here | what the composed pieces do |
+| `customers.directory.ts`, `directory.ts`, `messages.ts` | always | the one file per entity, its types, the words |
+| `Directory.vue`, `NewCustomer.vue`, `actions.ts` | to use it: skim; to change it: read | search, tabs, pages, the dialog |
+| `DirectoryEntry.vue`, `DirectoryLetters.vue` | to change the card or the way to the letters | one record; the marked letter |
+| the cards of `PageHeader`, `Tabs`, `EmptyState`, `address` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -41,23 +45,77 @@ Do not load:
 | `Directory.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+## Props
+
+| Prop | Type | Default | What |
+|------|------|---------|------|
+| `of` | `DirectoryOf` | `customers` | what it lists; read once |
+
+## The definition
+
+`directoryOf({ ... })` in `customers.directory.ts` says everything about one kind of record:
+
+| Key | What |
+|-----|------|
+| `page` | `data-page`, and the place of the texts in `messages.ts` |
+| `list`, `sort` | the live list, and its order, which is the order of the groups |
+| `groupOf` | the head a record stands under: `letterOf(name)`, or a word like its department |
+| `views` | the tabs: `{ field, values, label, counts }`, `counts` being the list's `distinct` read; without it there are none |
+| `shape` | `place`: wide pictures. `face`: square ones, more in a row |
+| `entry` | the record as an `Entry`: `{ name, to, line, picture, person, email, sign }` |
+| `create` | `{ action, dialog }`: a component with `v-model` and the event `created(id)`; without it there is no button |
+
+Heads of one letter are cut into the first card and the cards run on. Words stand over cards of their own.
+
+`sign` is for what somebody has to see before the call: on hold, an amount that is late. With `to` it leads to what it
+speaks of. It is left out in the tab that says the same.
+
+## Address
+
+`?tab=onHold&search=kran&page=2`. The search goes there 200 ms after the last key and replaces its own entry.
 
 ## States
 
-Loading: six card skeletons. Failure: a Banner with Retry instead of the grid. Empty: what to
-change. While a changed filter loads, the cards before stay (`aria-busy`).
+| State | Shown |
+|-------|-------|
+| loading | the shapes of ten cards, or of rows |
+| failure | "did not load" with Retry; when cards are there already, a Banner over them |
+| stale | the cards before stay (`aria-busy`) |
+| nobody yet | what will stand here and the button for the first one; no search and no tabs |
+| nothing found | the search and the tab in words, and the button that clears them |
+| one found | Enter in the search opens it, and the line beside it says so |
+| no picture, or one that did not come | the initials on a ground of their own, the same one as on an Avatar |
+| more than 100 | pages of a hundred; the letters are those of the page |
+
+## Keys
+
+| Keys | What |
+|------|------|
+| `Tab` | the tabs, the search, the letters (one stop), then name and mail of every card |
+| `ArrowLeft`, `ArrowRight`, `Home`, `End` | from letter to letter; Enter goes there and takes the focus along |
+| `Enter` in the search | opens the one that is left |
+
+## Motion
+
+A new card shines once in the colour of a selection; the page goes to it without a glide. Cards stay put under the pointer.
 
 ## Agent
 
-`data-page="customers.directory"`; `actions.ts` is empty. The search field is `search`; each card is
-one link whose name is all its text.
+`data-page="customers.directory"`. `actions.ts` declares `createCustomer`; the button and the dialog's submit carry it as
+`data-action`. The search field is `search`, every card has its record as `data-id`, its name is the link.
 
 ## When copying
 
 1. `node copy.mjs Directory --as member,members` writes it to `src/pages/Members/`, renamed.
-2. Choose three facts per card at most: a name, a place, a state with one figure. Point `/customers/:id` at the project's route.
+2. In `members.directory.ts` the read, the tabs, what stands on the card and the routes behind `to`.
+3. Serve `picture` as an address of a picture cut to 16 by 10 (`place`) or to a square (`face`), 440 pixels wide. An original of
+   4 MB on each of ninety cards is what makes such a page slow.
+4. In `NewMember.vue` the fields; keep `created`.
 
 ## Gotchas
 
-- The search waits 200 ms after the last key.
-- Page sizes are multiples of 12, so rows of 2, 3 or 4 cards end full.
+- Three facts on a card at most: name, place, person. Figures belong in a ListPage.
+- The server sorts, the page groups by letter. Sort with a collation that reads "Ö" as O: with bytes it comes after "Z", and then
+  last under O.
+- With fewer than half of the pictures it is a wall of initials: take a [ListPage](../ListPage/ListPage.md) until they are there.
+- Two of them on one page share `?search` and `?tab`.
