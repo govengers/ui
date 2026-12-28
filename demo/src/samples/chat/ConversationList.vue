@@ -34,9 +34,9 @@ const itemOf = (line: Line): NavItem => {
   return { id: conversation.id, label: conversation.kind === 'channel' ? conversation.name : words.where(conversation.id), icon: placeIcon(conversation), to: addressOf({ conversation: conversation.id }), count, unread, mark: count > 0 ? undefined : signOf(line) }
 }
 const groups = computed<NavGroup[]>(() => {
-  const sections = [...new Set(lines.value.flatMap(({ conversation }) => state.seats[conversation.id]?.section ?? []))]
+  const own = [...new Set(lines.value.flatMap(({ conversation }) => state.seats[conversation.id]?.section ?? []))]
   return [
-    ...sections.map((label) => ({ label, items: lines.value.filter(({ conversation }) => state.seats[conversation.id]?.section === label).map(itemOf) })),
+    ...own.map((section) => ({ label: words.heading(section), items: lines.value.filter(({ conversation }) => state.seats[conversation.id]?.section === section).map(itemOf) })),
     { label: t('chat.nav.directs'), items: lines.value.filter(({ conversation }) => conversation.kind === 'direct').map(itemOf) },
   ].filter(({ items }) => items.length > 0)
 })
@@ -66,7 +66,7 @@ const unlessNone = (event: Event): void => { if (pointed.value === undefined) ev
           <Avatar v-if="faceOf(item.id)" :name="faceOf(item.id)!.name" :status="faceOf(item.id)!.presence" size="xs" />
           <Icon v-else :name="item.icon!" size="sm" />
         </template>
-        <template #groupEnd="{ group }"><Button v-if="group.label === sections.rest" size="sm" variant="ghost" class="add" :label="t('chat.channels.create')" :to="{ name: 'channels', query: { new: '' } }"><template #icon><Icon name="plus" size="sm" /></template></Button></template>
+        <template #groupEnd="{ group }"><Button v-if="group.label === words.heading(sections.rest)" size="sm" variant="ghost" class="add" :label="t('chat.channels.create')" :to="{ name: 'channels', query: { new: '' } }"><template #icon><Icon name="plus" size="sm" /></template></Button></template>
       </NavList>
     </ContextMenu>
     <Words />

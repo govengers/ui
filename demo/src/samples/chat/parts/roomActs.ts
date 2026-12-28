@@ -37,7 +37,7 @@ export function useRoomActs() {
   const move = (id: Id, spot: Spot): Promise<boolean> => act(t('chat.channels.wasMoved', { name: words.where(id), place: whereOf(id, spot) }), () => moveChannel({ id, section: spot.section, before: beforeAt(state, id, spot) }))
   /** To the end of a heading, which may be new. */
   const moveUnder = (id: Id, section: string): Promise<boolean> => move(id, { section, at: sectionsOf(state).find((each) => each.section === section)?.ids.filter((other) => other !== id).length ?? 0 })
-  const whereOf = (id: Id, { section, at }: Spot): string => t('chat.channels.place', { section, n: at + 1, total: Math.max(1, spotsFor(state, id).filter((spot) => spot.section === section).length) })
+  const whereOf = (id: Id, { section, at }: Spot): string => t('chat.channels.place', { section: words.heading(section), n: at + 1, total: Math.max(1, spotsFor(state, id).filter((spot) => spot.section === section).length) })
 
   /** The channel that gets a heading of its own: parts/NewSection.vue asks for its name. */
   const heading = ref<Id>()
@@ -62,8 +62,8 @@ export function useRoomActs() {
       step(t('chat.channels.up'), 'arrow-up', spots[at - 1]),
       step(t('chat.channels.down'), 'arrow-down', spots[at + 1]),
       {
-        label: t('chat.channels.section'), icon: 'list', detail: seat.section, items: [
-          { single: true, items: sectionsOf(state).map(({ section }) => ({ label: section, action: 'moveChannel', checked: section === seat.section, run: () => { if (section !== seat.section) void moveUnder(id, section) } })) },
+        label: t('chat.channels.section'), icon: 'list', detail: words.heading(seat.section), items: [
+          { single: true, items: sectionsOf(state).map(({ section }) => ({ label: words.heading(section), action: 'moveChannel', checked: section === seat.section, run: () => { if (section !== seat.section) void moveUnder(id, section) } })) },
           { label: t('chat.channels.newSection'), icon: 'plus', run: () => { heading.value = id } },
         ],
       },

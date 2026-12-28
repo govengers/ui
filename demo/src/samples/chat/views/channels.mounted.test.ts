@@ -181,6 +181,11 @@ describe('the menu of a channel', () => {
 })
 
 describe('the list beside every view', () => {
+  test('has the heading for new channels in the language of the page, and your own as you wrote them', async () => {
+    const { root } = await open('/channels', { locale: 'de' })
+    expect([...root.querySelectorAll('.ui-app-shell__list .ui-nav-list button[aria-expanded]:not([aria-haspopup])')].map(said).filter(Boolean)).toEqual(['Harbour Museum', 'Kanäle', 'Direktnachrichten'])
+    expect(root.querySelector('.ui-app-shell__list [aria-label="Neuer Kanal"]')).toBeTruthy()
+  })
   const entry = (root: Root, id: string): HTMLElement => root.querySelector<HTMLElement>(`.ui-app-shell__list [data-drag-item="${id}"]`)!
   test('is put in order with the keys: Space, the arrows, Space', async () => {
     const { root } = await open()
