@@ -61,7 +61,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `label` | `string` | required | names the card for assistive technology: the person, the customer |
-| `placement` | `auto \| bottom \| top \| end \| start` | `auto` | as Popover's. `end` for names in a narrow list at the edge of the page |
+| `placement` | `auto \| bottom \| top \| end \| start` | `auto` | as Popover's. `top` in a conversation, so that what the person wrote stays in sight; `end` for names in a narrow list at the edge of the page |
 | `align` | `start \| center \| end` | `start` | what of the card lines up with the name |
 
 ## Events

@@ -34,8 +34,9 @@ function load(name: string): void {
   setTimeout(() => { customers[name] = facts[name]! }, 900)
 }
 
-const first = useTemplateRef<InstanceType<typeof HoverCard>[]>('first')
-onMounted(() => first.value?.[0]?.show())
+// One stands open from the start, over what was said before.
+const cards = useTemplateRef<InstanceType<typeof HoverCard>[]>('cards')
+onMounted(() => cards.value?.[3]?.show())
 const said = ref('')
 /** The page behind a link, as far as this one has room for it. */
 const visited = ref<string>()
@@ -59,7 +60,7 @@ onMounted(() => {
         <Avatar :name="message.from.name" aria-hidden="true" />
         <div>
           <p class="line">
-            <HoverCard ref="first" :label="message.from.name">
+            <HoverCard ref="cards" :label="message.from.name" placement="top">
               <button type="button" class="name">{{ message.from.name }}</button>
               <template #card="{ close }">
                 <div class="person">
