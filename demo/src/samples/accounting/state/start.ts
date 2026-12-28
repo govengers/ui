@@ -8,6 +8,8 @@ import type { SampleContext } from '../../sample'
 import { hearAboutLine } from '../commands/bank'
 import { books, Refused, reset } from './books'
 import { notesOn, waiting } from './derived'
+import { filing } from './filing'
+import { forgetSeen } from './seen'
 
 /** `loading`: draw the shape of what will come. `failed`: the rows are those of the last visit, with a Banner that says so. */
 export const reading = ref<'loading' | 'ready' | 'failed'>('ready')
@@ -19,6 +21,8 @@ export function openBooks(sample: Pick<SampleContext, 'show' | 'clock'>): void {
   context = sample
   const { show } = sample
   reset(show.value === 'empty' ? emptyRows() : startRows())
+  forgetSeen()
+  filing.value = undefined
   reading.value = show.value === 'loading' || show.value === 'slow' ? 'loading' : show.value === 'error' ? 'failed' : 'ready'
   if (show.value === 'slow') void wait(2500).then(() => { reading.value = 'ready' })
 }

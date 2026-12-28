@@ -16,7 +16,7 @@ export const views: Record<ViewName, { path: string; title?: string; view?: View
   bills: { path: '/bills', title: 'accounting.title.bills' },
   'bills.pay': { path: '/bills/pay', title: 'accounting.title.pay' },
   // /vat/2026-11; without a month the one that is due.
-  vat: { path: '/vat/:month?', title: 'accounting.title.vat' },
+  vat: { path: '/vat/:month?', title: 'accounting.title.vat', view: () => import('./views/Vat.vue') },
   reports: { path: '/reports', title: 'accounting.title.reports' },
   'reports.accounts': { path: '/reports/accounts', title: 'accounting.title.accounts' },
   // ?month=2026-11

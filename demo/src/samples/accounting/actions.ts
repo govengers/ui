@@ -27,6 +27,20 @@ export const invoiceActions = {
   cancelInvoice: { name: 'cancelInvoice', description: 'Cancels an unpaid invoice with a cancellation of its own number. Cannot be undone: ask first.', params: { invoice }, page: 'invoices.list', mutating: true },
 } satisfies Record<string, AgentAction>
 
+const entry = 'The id of an entry, e-b11 for that of bill b11'
+
+/** Offered wherever an entry can be opened. */
+export const entryActions = {
+  changeEntry: { name: 'changeEntry', description: 'Puts an entry of an open month on another account, whole. The tax follows the account.', params: { entry, account }, page: 'strazze', mutating: true },
+  reverseEntry: { name: 'reverseEntry', description: 'Takes back an entry of a filed month with a mirrored one of today and, with an account, writes the right one beside it.', params: { entry, account: 'The account it should have been on; empty to only take it back' }, page: 'strazze', mutating: true },
+  answerQuestion: { name: 'answerQuestion', description: 'Answers a question of the tax adviser or the office about an entry.', params: { entry, text: 'One or two sentences' }, page: 'strazze', mutating: true },
+} satisfies Record<string, AgentAction>
+
+export const vatActions = {
+  fileReturn: { name: 'fileReturn', description: 'Files the VAT return of a month and closes it. Cannot be undone: ask first, and name the amount.', params: { month: 'yyyy-mm' }, page: 'vat.return', mutating: true },
+  correctReturn: { name: 'correctReturn', description: 'Files the return of a month again after an entry of it was reversed. Ask first.', params: { month: 'yyyy-mm' }, page: 'vat.return', mutating: true },
+} satisfies Record<string, AgentAction>
+
 export const undo: AgentAction = { name: 'undo', description: 'Takes the last change back.', page: 'strazze', mutating: true }
 
-export const actions: readonly AgentAction[] = [...Object.values(bankActions), ...Object.values(invoiceActions), undo]
+export const actions: readonly AgentAction[] = [...Object.values(bankActions), ...Object.values(invoiceActions), ...Object.values(entryActions), ...Object.values(vatActions), undo]

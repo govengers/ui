@@ -31,8 +31,8 @@ export function useActs() {
 
   return {
     t, run, worded,
-    /** Any failure in words. */
-    sentence: (failure: unknown): string => (failure instanceof Refused ? refusal(failure) : errorText(failure, t)),
+    /** Any failure in words. A refusal that went through `run` has them already. */
+    sentence: (failure: unknown): string => (failure instanceof Refused ? refusal(failure) : failure instanceof Error && 'reason' in failure ? failure.message : errorText(failure, t)),
     /** What can be taken back. True when it went through; `throw` hands a failure to `useSubmit`. */
     change: (text: string, command: () => Back, onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> =>
       history.change({ text, do: () => run(command), undo: (back) => worded(back), onFailure }),

@@ -1,13 +1,18 @@
 // The declared actions of a view, bound to what its buttons do, for as long as the view is open. A
 // refusal reaches the agent as the same sentence the visitor would read.
 import { useAgentAction } from '../../../../../ui/agent/registry'
-import { bankActions, invoiceActions } from '../actions'
+import { bankActions, entryActions, invoiceActions, vatActions } from '../actions'
 import { useAccountOptions } from '../parts/accounts'
-import type { Line, Person } from '../rules/types'
+import { owedTo, partsOf, type Part } from '../rules/parts'
+import type { Entry, Line, Person } from '../rules/types'
 import { need } from '../state/books'
+import { accountOf } from '../state/derived'
+import { filing } from '../state/filing'
 import { useActs } from './acts'
 import { useBankActs } from './bank'
+import { askedBy, useEntryActs } from './entries'
 import { useInvoiceActs } from './invoices'
+import { useVatActs } from './vat'
 
 type Given = Record<string, unknown>
 
@@ -34,4 +39,30 @@ export function offerInvoiceActs(): void {
   useAgentAction(invoiceActions.duplicateInvoice, ({ invoice }) => acts.duplicateInvoice(String(invoice)))
   useAgentAction(invoiceActions.discardDraft, ({ draft }) => acts.discardDraft(String(draft)))
   useAgentAction(invoiceActions.cancelInvoice, ({ invoice }) => acts.cancelInvoice(String(invoice)))
+}
+
+export function offerEntryActs(): void {
+  const acts = useEntryActs()
+  const { worded } = useActs()
+  const entryOf = ({ entry }: Given): Entry => worded(() => need('entries', String(entry)))
+  /** All of it on one account, as the form does it when nobody splits. */
+  const onto = (entry: Entry, no: string): { kept: Entry['postings']; parts: Part[] } => {
+    const { kept } = partsOf(entry.postings)
+    return { kept, parts: [{ no, tax: accountOf(no)?.tax ?? 'none', amount: owedTo(kept) }] }
+  }
+  useAgentAction(entryActions.changeEntry, (given) => {
+    const { kept, parts } = onto(entryOf(given), String(given['account']))
+    return acts.changeEntry(entryOf(given), kept, parts)
+  })
+  useAgentAction(entryActions.reverseEntry, (given) => acts.reverseEntry(entryOf(given), given['account'] ? onto(entryOf(given), String(given['account'])) : undefined))
+  useAgentAction(entryActions.answerQuestion, (given) => acts.say(entryOf(given), askedBy(String(given['entry'])) ?? 'ines', String(given['text'] ?? '')))
+}
+
+export function offerVatActs(): void {
+  const { fileReturn, correctReturn } = useVatActs()
+  /** The page shows why it did not go through; the agent has to be told. */
+  const orFail = async (sent: Promise<boolean>): Promise<void> => { if (!(await sent)) throw new Error(filing.value?.job.error ?? '') }
+  useAgentAction(vatActions.fileReturn, ({ month }) => orFail(fileReturn(String(month))))
+  useAgentAction(vatActions.correctReturn, ({ month }) => orFail(correctReturn(String(month))))
+  offerEntryActs()
 }

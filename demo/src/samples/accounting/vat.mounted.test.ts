@@ -1,0 +1,140 @@
+// The VAT return as a visitor uses it: the question settled in the entry, the return on its way, what is
+// final after it, and the corrected one. Every figure comes from the specification, not from the page.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { wait } from '../../fake/clock'
+import { findAction } from '../../../../ui/agent/registry'
+import { askAboutLine, hearAboutLine, placeLine } from './commands/bank'
+import { approveBill } from './commands/bills'
+import { reverseEntry } from './commands/entries'
+import { fileReturn } from './commands/vat'
+import { splitOfR3 } from './seed'
+import { books } from './state/books'
+import { all, button, key, open, press, type, words } from './testing'
+
+const figure = (root: ParentNode): string => words(root.querySelector('.lead .ui-figure__value') ?? root.querySelector('.lead'))
+const line = (root: ParentNode, name: string): HTMLElement => all(root, '[data-kind="line"], [data-kind="sum"]').find((row) => words(row).includes(name))!
+const panel = (root: ParentNode): HTMLElement => root.querySelector<HTMLElement>('.filing')!
+const dialog = (): HTMLElement => all(document, 'dialog[open]').at(-1)!
+/** November as the story leaves it: every bank line placed, the bill checked. */
+function november(): void {
+  askAboutLine('t29', 'jonas', 'Who is it?')
+  hearAboutLine('t29')
+  for (const { id, placed, date } of Object.values(books.lines)) if (!placed && date < '2026-12-01') placeLine(id)
+  approveBill('b11')
+}
+
+describe('before it goes out', () => {
+  test('the form shows what is booked, and says what is in the way', async () => {
+    const { root } = await open('/vat')
+    expect(figure(root)).toContain('2,641.70')
+    expect(words(root)).toContain('317.53 more than in October')
+    expect(words(line(root, 'Input tax from invoices'))).toContain('1,314.97')
+    await press(button(panel(root), 'File the return'))
+    expect(words(document.activeElement)).toContain('5 bank lines have no place yet')
+    expect(document.querySelector('dialog[open]')).toBeNull()
+  })
+
+  test('a line opens to its entries, and their sum is the line but for the cents of whole euros', async () => {
+    const { root, router } = await open('/vat')
+    await press(line(root, 'Sales at 19 %'))
+    expect(router.currentRoute.value.query['open']).toBe('13')
+    const amounts = all(root, '[data-kind="entry"], [data-kind="rounded"]').map((row) => Number(words(row.querySelector('td:last-child')).replace(',', '').replace('\u2212', '-')))
+    expect(amounts.length).toBe(11)
+    expect(amounts.reduce((sum, each) => sum + each, 0)).toBeCloseTo(3308.47, 2)
+  })
+
+  test('the question is answered by splitting the entry, and the form follows', async () => {
+    const { root } = await open('/vat')
+    await press(button(panel(root), 'Answer'))
+    await press(button(dialog(), 'Split the entry'))
+    const amount = (at: number): HTMLInputElement => dialog().querySelector<HTMLInputElement>(`[name="parts.${at}.amount"]`)!
+    expect(document.activeElement).toBe(amount(0))
+    await type(amount(0), '44.25')
+    amount(0).blur()
+    await settle(8)
+    const account = dialog().querySelector<HTMLInputElement>('[name="parts.1.account"]')!
+    account.focus()
+    await type(account, '4910')
+    await key('Enter')
+    await press(all(dialog(), 'button').find((each) => words(each).startsWith('Rest')))
+    await press(dialog().querySelector<HTMLElement>('[data-action="changeEntry"]'))
+    expect(words(dialog())).toContain('Split: 44.25 on 4930 Office supplies and 45.00 on 4910 Postage.')
+    expect(figure(root)).toContain('2,648.88')
+    expect(words(panel(root))).toContain('Ines Petersen has the answer')
+  })
+})
+
+describe('filing', () => {
+  test('needs the visitor, asks once more, and leaves a receipt nobody can take back', async () => {
+    const { root } = await open('/vat')
+    november()
+    await settle(8)
+    expect(figure(root)).toContain('2,270.33')
+    await press(button(panel(root), 'File the return'))
+    expect(words(panel(root))).toContain('Tick this to go on.')
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the return'))
+    expect(words(dialog())).toContain('2,270.33 will be taken from the business account on 10.12.2026.')
+    await press(button(dialog(), 'File the return'))
+    expect(words(panel(root))).toContain('VAT return for November 2026')
+    // The tax office takes the time a request takes, whatever the clock of the sample says.
+    for (let tries = 0; tries < 60 && !words(panel(root)).includes('is filed'); tries++) { await wait(50); await settle(8) }
+    expect(words(panel(root))).toContain('November is filed')
+    expect(words(panel(root))).toContain('demo-2026-11-0001')
+    expect(document.activeElement).toBe(panel(root).querySelector('[tabindex="-1"]'))
+    await key('z', { ctrlKey: true })
+    expect(books.periods['2026-11']!.state).toBe('filed')
+  })
+
+  test('what is reversed afterwards shows what was sent, what is so now, and the difference', async () => {
+    const { root } = await open('/vat')
+    november()
+    fileReturn('2026-11')
+    await settle(8)
+    reverseEntry('e-r3', { text: 'Stamps and archive boxes', postings: [...splitOfR3, { no: '1730', amount: -8925 }] })
+    await settle(8)
+    expect(all(line(root, 'Input tax from invoices'), '.amount > span:last-child').map(words)).toEqual(['1,678.74', '1,671.56', '\u22127.18'])
+    expect(words(panel(root))).toContain('The tax office still has 2,270.33.')
+    expect(button(panel(root), 'File the corrected return')).toBeTruthy()
+  })
+})
+
+describe('other months and other moments', () => {
+  test('a filed month is read, the running one says from when on it can go', async () => {
+    const { root, go } = await open('/vat/2026-10')
+    expect(figure(root)).toContain('2,324.17')
+    expect(words(root)).toContain('Filed on 09.11.2026')
+    expect(button(root, 'File the return')).toBeUndefined()
+    await go('/vat/2026-12')
+    expect(figure(root)).toContain('254.45')
+    expect(words(panel(root))).toContain('The return can be filed from 01.01.2027 on')
+    await go('/vat/2025-12')
+    expect(words(root)).toContain('There is no return for December 2025')
+  })
+
+  test('the address holds the month, the open lines and the entry; the arrows go from month to month', async () => {
+    const { root, router } = await open('/vat/2026-11?open=38&entry=e-r3')
+    expect(words(dialog())).toContain('Stamps and archive boxes')
+    await press(button(dialog(), 'Close'))
+    await key('ArrowLeft', { altKey: true })
+    expect(router.currentRoute.value.params['month']).toBe('2026-10')
+    expect(figure(root)).toContain('2,324.17')
+  })
+
+  test('a company that starts today has nothing to declare', async () => {
+    const { root } = await open('/vat', { show: 'empty' })
+    expect(words(root)).toContain('Nothing to declare in December yet')
+  })
+})
+
+test('an agent files with the same refusal the page gives', async () => {
+  await open('/vat')
+  await expect(findAction('fileReturn')!.run({ month: '2026-11' })).rejects.toThrow('5 bank lines of November have no place yet.')
+})
+
+test('in German the form speaks the language of the form', async () => {
+  const { root } = await open('/vat', { locale: 'de' })
+  expect(figure(root)).toContain('2.641,70')
+  expect(words(root)).toContain('Umsätze zu 19 %')
+})

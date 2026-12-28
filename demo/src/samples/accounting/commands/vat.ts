@@ -5,22 +5,36 @@ import { figuresOf, missingIn } from '../state/derived'
 
 const ticket = (month: string, count: number): string => `demo-${month}-${String(count).padStart(4, '0')}`
 
-/** The return goes out and the month is closed: no entry dated in it can be written, changed or taken away any more. */
-export function fileReturn(month: string): Back {
+/** Refuses what would be wrong to send, before anything goes out. */
+export function mustBeReady(month: string): void {
   if (isFiled(month)) throw new Refused('filed', { month })
   if (month >= monthOf(today())) throw new Refused('stillRunning', { month })
   if (books.periods[addMonths(month, -1)]?.state === 'open') throw new Refused('earlierFirst', { month: addMonths(month, -1) })
   const { lines } = missingIn(month)
   if (lines > 0) throw new Refused('linesOpen', { count: lines, month })
+}
+
+/** The return goes out and the month is closed: no entry dated in it can be written, changed or taken away any more. */
+export function fileReturn(month: string): Back {
+  mustBeReady(month)
   return write((to) => to.put('periods', { id: month, state: 'filed', filedAt: stamp(), ticket: ticket(month, 1), figures: figuresOf(month) }))
+}
+
+/** The fields that differ from what the tax office has. */
+export function changedSince(month: string): string[] {
+  const sent = books.periods[month]?.figures
+  const now = figuresOf(month)
+  return sent === undefined ? [] : Object.keys(now).filter((field) => field !== 'ledger' && now[field] !== sent[field])
+}
+export function mustDiffer(month: string): void {
+  if (need('periods', month).state !== 'filed') throw new Refused('notFiled', { month })
+  if (changedSince(month).length === 0) throw new Refused('nothingChanged', { month })
 }
 
 /** The return again, with what was reversed since: line 10 of the form says that it corrects. */
 export function correctReturn(month: string): Back {
-  const period = need('periods', month)
-  if (period.state !== 'filed') throw new Refused('notFiled', { month })
+  mustDiffer(month)
   const figures = figuresOf(month)
-  if (period.figures?.['83'] === figures['83']) throw new Refused('nothingChanged', { month })
-  const corrections = (period.corrections ?? 0) + 1
+  const corrections = (books.periods[month]?.corrections ?? 0) + 1
   return write((to) => to.patch('periods', month, { filedAt: stamp(), ticket: ticket(month, corrections + 1), figures, corrections }))
 }

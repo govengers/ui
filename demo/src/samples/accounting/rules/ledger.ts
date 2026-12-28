@@ -1,5 +1,6 @@
 // Everything a page shows about accounts is a sum over entries; no balance is stored anywhere.
-import { lastDayOf, monthOf, sum } from './money'
+import { daysOf } from '../../../../../ui/blocks/PeriodPicker/period'
+import { sum } from './money'
 import type { Entry } from './types'
 
 /** Balance per account over the entries between two days, debit positive. */
@@ -37,7 +38,8 @@ export interface SheetRow {
 
 export interface AccountSheet {
   no: string
-  month: string
+  /** A month, a quarter or a year. */
+  period: string
   opening: number
   rows: SheetRow[]
   debit: number
@@ -45,18 +47,18 @@ export interface AccountSheet {
   closing: number
 }
 
-/** One account in one month: what it began with, every posting with the balance after it, the sums. */
-export function accountSheet(entries: readonly Entry[], no: string, month: string): AccountSheet {
-  const until = lastDayOf(month)
-  const opening = sum(entries.filter((entry) => entry.date < `${month}-01`).flatMap((entry) => entry.postings.filter((posting) => posting.no === no).map((posting) => posting.amount)))
+/** One account in one period: what it began with, every posting with the balance after it, the sums. */
+export function accountSheet(entries: readonly Entry[], no: string, period: string): AccountSheet {
+  const { from, to } = daysOf(period)
+  const opening = sum(entries.filter((entry) => entry.date < from).flatMap((entry) => entry.postings.filter((posting) => posting.no === no).map((posting) => posting.amount)))
   let balance = opening
-  const rows = entries.filter((entry) => entry.date >= `${month}-01` && entry.date <= until).sort(byDate).flatMap((entry) => {
+  const rows = entries.filter((entry) => entry.date >= from && entry.date <= to).sort(byDate).flatMap((entry) => {
     const amount = sum(entry.postings.filter((posting) => posting.no === no).map((posting) => posting.amount))
     if (!entry.postings.some((posting) => posting.no === no)) return []
     balance += amount
     return [{ entry, against: otherSide(entry, no, amount), debit: Math.max(amount, 0), credit: Math.max(-amount, 0), balance }]
   })
-  return { no, month, opening, rows, debit: sum(rows.map((row) => row.debit)), credit: sum(rows.map((row) => row.credit)), closing: balance }
+  return { no, period, opening, rows, debit: sum(rows.map((row) => row.debit)), credit: sum(rows.map((row) => row.credit)), closing: balance }
 }
 
 function otherSide(entry: Entry, no: string, amount: number): string {
@@ -66,11 +68,12 @@ function otherSide(entry: Entry, no: string, amount: number): string {
 
 export interface TrialRow { no: string; opening: number; debit: number; credit: number; closing: number }
 
-/** Every account that was ever touched, over one month: opening, debit, credit, closing. Debit and credit agree. */
-export function trialBalance(entries: readonly Entry[], month: string): TrialRow[] {
-  const nos = [...new Set(entries.filter((entry) => monthOf(entry.date) <= month).flatMap((entry) => entry.postings.map((posting) => posting.no)))].sort()
+/** Every account that was ever touched, over one period: opening, debit, credit, closing. Debit and credit agree. */
+export function trialBalance(entries: readonly Entry[], period: string): TrialRow[] {
+  const { to } = daysOf(period)
+  const nos = [...new Set(entries.filter((entry) => entry.date <= to).flatMap((entry) => entry.postings.map((posting) => posting.no)))].sort()
   return nos.map((no) => {
-    const { opening, debit, credit, closing } = accountSheet(entries, no, month)
+    const { opening, debit, credit, closing } = accountSheet(entries, no, period)
     return { no, opening, debit, credit, closing }
   })
 }

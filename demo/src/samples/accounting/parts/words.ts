@@ -23,6 +23,8 @@ export function useWords() {
     const [, pack, word = id] = /^([\d,]+) (.+)$/.exec(id) ?? []
     return [pack && formatNumber(Number(pack.replace(',', '')), locale.value), te(`accounting.unit.${word}`) ? t(`accounting.unit.${word}`) : word].filter(Boolean).join(' ')
   }
+  /** 17,413: an amount the form takes in whole euros. */
+  const euros = (amount: number): string => formatNumber(Math.trunc(amount / 100), locale.value).replace('-', '\u2212')
   /** 1,000 pcs, and 4 × 500 pcs where the unit is a pack. */
   const quantity = ({ qty, unit: of }: { qty: number; unit: string }): string => `${formatNumber(qty, locale.value)} ${/^\d/.test(of) ? '\u00D7 ' : ''}${unit(of)}`
   /** 24.11.2026: the way a bank statement in this country writes it, in both languages. */
@@ -75,6 +77,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, unit, quantity, date, shortDate, time, month, monthYear, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
+  return { money, euros, unit, quantity, date, shortDate, time, month, monthYear, weekday, due, account, accountName, person, said, source, say, refusal, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>
