@@ -66,8 +66,9 @@ Do not load:
 | `of` | what it shows, the id: with another one it starts at its top |
 | `bare` | no padding and no scrolling, what stands in it brings both: a [MessageList](../blocks/MessageList/MessageList.md) with a Composer |
 
-All stand side by side from the sum of their sizes on, 70rem for three and 48rem for two. Without the one that
-lies over, it is the second step; below that there is one at a time.
+With 70rem of its own all three stand side by side. With less one lies over the main one, and the two that are left
+stand beside each other down to their least, 42rem. Below that there is one at a time. A list and a main one alone
+change at 42rem; with your own sizes it is their sums.
 
 ## Events
 

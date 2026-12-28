@@ -2,25 +2,26 @@
 import { expect, test } from 'bun:test'
 import { measureOf, roomOf, widthsOf } from './panes'
 
-test('three panes stand side by side where their first sizes fit, then the side one lies over, then one at a time', () => {
-  const sizes = { list: 20, side: 22 }
-  expect([90, 70, 69.9, 48, 47.9, 24].map((width) => roomOf(width, 28, sizes, 'side'))).toEqual(['wide', 'wide', 'medium', 'medium', 'narrow', 'narrow'])
-  expect([50, 49.9].map((width) => roomOf(width, 28, sizes, 'list'))).toEqual(['medium', 'narrow'])
+const [list, side] = [{ size: 20, min: 14 }, { size: 22, min: 16 }]
+
+test('three panes stand side by side with their first sizes, then the side one lies over, then one at a time', () => {
+  expect([90, 70, 69.9, 42, 41.9, 24].map((width) => roomOf(width, 28, { list, side }, 'side'))).toEqual(['wide', 'wide', 'medium', 'medium', 'narrow', 'narrow'])
+  expect([69.9, 44, 43.9].map((width) => roomOf(width, 28, { list, side }, 'list'))).toEqual(['medium', 'medium', 'narrow'])
 })
 
-test('two panes have no width between, unless the list may lie over the main one', () => {
-  expect([48, 47.9].map((width) => roomOf(width, 28, { list: 20 }, 'side'))).toEqual(['wide', 'narrow'])
-  expect([48, 47.9, 27.9].map((width) => roomOf(width, 28, { list: 20 }, 'list'))).toEqual(['wide', 'medium', 'narrow'])
+test('two stand beside each other as long as each has its least; what may lie over does so before', () => {
+  expect([42, 41.9].map((width) => roomOf(width, 28, { list }, 'side'))).toEqual(['wide', 'narrow'])
+  expect([48, 47.9, 28, 27.9].map((width) => roomOf(width, 28, { list }, 'list'))).toEqual(['wide', 'medium', 'medium', 'narrow'])
+  expect([50, 49.9, 27.9].map((width) => roomOf(width, 28, { side }, 'side'))).toEqual(['wide', 'medium', 'narrow'])
 })
 
 test('not laid out yet, all of them are there', () => {
-  expect(roomOf(0, 28, { list: 20, side: 22 }, 'side')).toBe('wide')
+  expect(roomOf(0, 28, { list, side }, 'side')).toBe('wide')
   expect(widthsOf(0, 28, [{ name: 'list', want: 20, min: 14, max: 32 }])).toEqual({ list: 20, side: 0 })
 })
 
 test('a width stays within its limits, and the main one keeps its least: the last gives way first', () => {
-  const list = { name: 'list' as const, min: 14, max: 32 }
-  const side = { name: 'side' as const, min: 16, max: 36 }
+  const [list, side] = [{ name: 'list' as const, min: 14, max: 32 }, { name: 'side' as const, min: 16, max: 36 }]
   expect(widthsOf(100, 28, [{ ...list, want: 50 }, { ...side, want: 5 }])).toEqual({ list: 32, side: 16 })
   expect(widthsOf(72, 28, [{ ...list, want: 24 }, { ...side, want: 30 }])).toEqual({ list: 24, side: 20 })
   expect(widthsOf(60, 28, [{ ...list, want: 24 }, { ...side, want: 30 }])).toEqual({ list: 16, side: 16 })

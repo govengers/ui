@@ -39,12 +39,19 @@ export function measureOf(name: Side, pane: SizedPane): Measure {
   return { size, min, max }
 }
 
-/** `sizes` are the ones they begin with, so that dragging never changes what stands beside what. */
-export function roomOf(width: number, main: number, sizes: { [name in Side]?: number | undefined }, over: Side): Room {
-  const all = main + (sizes.list ?? 0) + (sizes.side ?? 0)
+/**
+ * Measured by the sizes they begin with, never by what somebody dragged, so that dragging changes nothing
+ * of what stands beside what. Before one lies over the main one all have their size; before one is alone
+ * the last two are down to their least.
+ */
+export function roomOf(width: number, main: number, panes: { [name in Side]?: Pick<Measure, 'size' | 'min'> | undefined }, over: Side): Room {
   // Not measured yet, or not laid out.
-  if (width <= 0 || width >= all) return 'wide'
-  return width >= all - (sizes[over] ?? 0) ? 'medium' : 'narrow'
+  if (width <= 0) return 'wide'
+  const beside = panes[over === 'side' ? 'list' : 'side']
+  const least = main + (beside?.min ?? 0)
+  const covers = panes[over]
+  if (!covers) return width >= least ? 'wide' : 'narrow'
+  return width >= main + (beside?.size ?? 0) + covers.size ? 'wide' : width >= least ? 'medium' : 'narrow'
 }
 
 /** How wide the ones beside the main one are: as wanted, within their limits, and so that it keeps its least. The last gives way first. */

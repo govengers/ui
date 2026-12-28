@@ -39,7 +39,7 @@ const root = useTemplateRef<HTMLElement>('root')
 const width = ref(0)
 const least = computed(() => props.main.min ?? mainMin)
 const measures = computed(() => ({ ...(props.list && { list: measureOf('list', props.list) }), ...(props.side && { side: measureOf('side', props.side) }) }))
-const room = computed(() => roomOf(width.value, least.value, { list: measures.value.list?.size, side: measures.value.side?.size }, props.over))
+const room = computed(() => roomOf(width.value, least.value, measures.value, props.over))
 let observer: ResizeObserver | undefined
 function measure(): void {
   const box = root.value
