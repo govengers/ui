@@ -25,7 +25,11 @@ const titleOf = (repair: Repair) => repair.bike
 const passOn = (repair: Repair, { column }: Placement) => ({ parameters: { id: repair.id }, body: { stage: column as Stage } })
 const moveArgs = (repair: Repair, { column, rank }: Placement) => ({ parameters: { id: repair.id }, body: { stage: column as Stage, rank } })
 const hours = (count: number) => `${formatNumber(count, locale.value)} h`
-const work = (repairs: Repair[]) => hours(repairs.reduce((sum, repair) => sum + (repair.hours ?? 0), 0))
+/** "56.25+ h": nobody has said yet how long some of them take. */
+const work = (repairs: Repair[]) => {
+  const known = repairs.reduce((sum, repair) => sum + (repair.hours ?? 0), 0)
+  return repairs.some((repair) => repair.hours === null) ? `${formatNumber(known, locale.value)}+ h` : hours(known)
+}
 
 /** "tomorrow", "Thu", and what must be seen: "today", and in red "1 day late". */
 function dueOf(due: string): CardFact {
@@ -98,8 +102,9 @@ const few = columns.slice(0, 4)
         <h3>{{ repair.bike }}</h3>
         <dl>
           <div><dt>Number</dt><dd>{{ repair.number }}</dd></div>
+          <div><dt>Stands at</dt><dd>{{ columns.find(({ key }) => key === repair!.stage)?.label }}</dd></div>
           <div><dt>Promised for</dt><dd>{{ repair.due ? formatDate(repair.due, locale) : 'not said yet' }}</dd></div>
-          <div><dt>Work</dt><dd>{{ hours(repair.hours ?? 0) }}</dd></div>
+          <div><dt>Work</dt><dd>{{ repair.hours === null ? 'nobody has looked yet' : hours(repair.hours) }}</dd></div>
           <div><dt>Mechanic</dt><dd>{{ repair.mechanic ?? 'nobody yet' }}</dd></div>
         </dl>
         <Button v-if="step < steps.length" size="sm" @click="goOn">Let Jonna go on</Button>

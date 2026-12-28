@@ -9,6 +9,7 @@
   font-size: var(--ui-text-sm);
   line-height: 1.4;
   overflow-wrap: anywhere;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -75,15 +76,18 @@
 .ui-board__card:not(:has(:focus-visible)) .ui-board__grip { position: absolute; opacity: 0; pointer-events: none; }
 @media (hover: hover) {
   .ui-board__card:hover { border-color: var(--ui-border-strong); }
+  .ui-board__open:hover { text-decoration: underline; text-underline-offset: .2em; }
   .ui-board__card:hover .ui-board__tools { opacity: 1; pointer-events: auto; }
   .ui-board__grip:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
 }
+/* A screen that also takes a finger: nothing hovers there before the press. */
+@media (hover: hover) and (any-pointer: coarse) { .ui-board__tools { opacity: 1; pointer-events: auto; } }
 /* With a finger the menu stands there, and the first lines go around it. */
 .ui-board__room { display: none; }
 @media (pointer: coarse) {
   .ui-board__tools { --ui-control-h-sm: var(--ui-touch-min); inset-block-start: 0; inset-inline-end: 0; border-color: transparent; background: none; opacity: 1; pointer-events: auto; }
   .ui-board__card:has(:focus-visible) .ui-board__tools { background: inherit; }
-  .ui-board__room { display: block; float: inline-end; width: calc(var(--ui-touch-min) - var(--ui-space-2)); height: 1lh; }
+  .ui-board__room { display: block; float: inline-end; width: calc(var(--ui-touch-min) - var(--ui-space-2)); height: calc(var(--ui-touch-min) - var(--ui-space-3)); }
 }
 @media (forced-colors: active) {
   .ui-board__card[data-lifted="keyboard"] { outline-color: Highlight; }

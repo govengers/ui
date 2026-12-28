@@ -4,7 +4,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../../Badge/Badge.vue'
-import { tally, type BoardColumn } from './board'
+import { counted, tally, type BoardColumn } from './board'
 import { glide } from './travel'
 
 const props = defineProps<{
@@ -69,7 +69,7 @@ watch(inSight, () => nextTick(() => {
 <template>
   <div ref="row" class="ui-board__jump ui-fade-x" role="group" :aria-label="t('ui.columns')">
     <button v-for="{ column, count, aimed } in lanes" :key="column.key" type="button" class="ui-board__goal" :data-board-jump="column.key" :data-aimed="aimed || undefined" :aria-current="column.key === inSight || undefined" @click="go(column.key, $event)">
-      {{ column.label }}<template v-if="!loading"><Badge v-if="over(column, count)" size="sm" variant="warning" class="ui-board__over">{{ tally(count, column, partial) }}</Badge><span v-else class="ui-board__tally">{{ tally(count, column, partial) }}</span></template>
+      {{ column.label }}<template v-if="!loading"><Badge v-if="over(column, count)" size="sm" variant="warning" class="ui-board__over" aria-hidden="true">{{ tally(count, column, partial) }}</Badge><span v-else class="ui-board__tally" aria-hidden="true">{{ tally(count, column, partial) }}</span><span class="ui-visually-hidden">, {{ counted(t, count, column, partial) }}</span></template>
     </button>
   </div>
 </template>

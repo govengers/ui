@@ -29,7 +29,7 @@ const most = 50
 
 export function useTravel(root: Ref<HTMLElement | null>, { layout, still, dropped, awaited }: Options): void {
   let before: Map<string, Place> | undefined
-  const flights = new Map<string, () => void>()
+  const flights = new Map<string, { copy: HTMLElement; end: () => void }>()
   /** New ones that took the place of one on its way, and when: that one goes a moment later, and nothing is to be seen of it. */
   const took = new Map<string, number>()
 
@@ -57,7 +57,7 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     before = undefined
   }, { flush: 'post' })
   onScopeDispose(() => {
-    for (const end of [...flights.values()]) end()
+    for (const { end } of [...flights.values()]) end()
   })
 
   function play(was: ReadonlyMap<string, Place>): void {
@@ -80,10 +80,10 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
         if (awaited(to.column)) took.set(id, performance.now())
         else came.push(card)
       } else if (from.column !== to.column) {
-        // Let go by hand: the copy at the pointer flies to its place by itself. Sent back meanwhile, it turns round.
+        // Let go by hand: the copy at the pointer flies to its place by itself. Sent back on the way, by hand or not, it turns round.
         if (from.box.height === 0) continue
         if (!moves) card.classList.add('ui-changed')
-        else fly(card, id, hanging?.getBoundingClientRect() ?? from.box, to)
+        else fly(card, id, (hanging ?? flights.get(id)?.copy)?.getBoundingClientRect() ?? from.box, to)
         hanging?.remove()
       } else if (from.box.height > 0 && performance.now() - (took.get(id) ?? -Infinity) > 200) {
         const [x, y] = [from.box.left - to.box.left, from.box.top - to.box.top]
@@ -115,7 +115,7 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
 
   /** A copy goes the way, in the top layer, so that no column cuts it; the card itself appears when it is there. */
   function fly(card: HTMLElement, id: string, from: DOMRect, to: Place): void {
-    flights.get(id)?.()
+    flights.get(id)?.end()
     const copy = document.createElement('div')
     copy.className = 'ui-board__flight'
     copy.popover = 'manual'
@@ -130,9 +130,9 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     const end = (): void => {
       hidden?.cancel()
       copy.remove()
-      if (flights.get(id) === end) flights.delete(id)
+      if (flights.get(id)?.end === end) flights.delete(id)
     }
-    flights.set(id, end)
+    flights.set(id, { copy, end })
     void copy.offsetHeight
     // To a place that is scrolled out of sight it fades on the way.
     Object.assign(copy.style, { transition: 'transform var(--ui-duration-slow) var(--ui-ease), opacity var(--ui-duration-slow) var(--ui-ease-out)', transform: `translate(${to.box.left}px, ${to.box.top}px)`, opacity: to.seen ? '' : '0' })

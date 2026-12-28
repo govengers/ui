@@ -24,8 +24,8 @@ beforeEach(() => {
   toasts.splice(0)
 })
 
-async function open(more: Record<string, unknown> = {}, slots: Record<string, () => unknown> = {}, before: (shop: Shop) => void = () => undefined): Promise<HTMLElement> {
-  shop = openShop('usual', { latency: 0 })
+async function open(more: Record<string, unknown> = {}, slots: Record<string, () => unknown> = {}, before: (shop: Shop) => void = () => undefined, latency = 0): Promise<HTMLElement> {
+  shop = openShop('usual', { latency })
   before(shop)
   const App = defineComponent(() => {
     provideUndo()
@@ -73,6 +73,11 @@ test('the number of another card in a note stays in one piece, everything else m
   const [note] = view.root.querySelectorAll('.ui-board__note')
   expect(note!.textContent).toBe('Waits for FW-214 and HW-91, a two-day job')
   expect([...note!.querySelectorAll('.ui-board__code')].map((code) => code.textContent)).toEqual(['FW-214', 'HW-91'])
+})
+
+test('nothing new is written before the first cards are there: its rank would be that of an empty column', async () => {
+  await open({}, {}, (shop) => shop.show('loading'))
+  expect(lane('in').querySelector<HTMLButtonElement>('[data-board-new]')!.disabled).toBe(true)
 })
 
 describe('what a column says', () => {
@@ -486,6 +491,48 @@ describe('a move somebody else went on from', () => {
     await settle()
     expect(stageOf('r-1187')).toBe('ready')
   })
+  test('nor while the card is not on the board: nobody could say where it stands', async () => {
+    const filter = ref<{ search: string }>()
+    await open({ get filter() { return filter.value } })
+    await carry('r-1187', 1)
+    await settle()
+    filter.value = { search: 'Cargo' }
+    await settle()
+    expect(link('r-1187')).toBeNull()
+    shop.store.update('repairs', 'r-1187', { stage: 'ready', rank: 5 })
+    await settle()
+    key(document.body, 'z', { ctrlKey: true })
+    await settle()
+    expect(stageOf('r-1187')).toBe('ready')
+  })
+  test('goes back to where the server had the card, not to where a refused one would have taken it', async () => {
+    await open({}, {}, undefined, 20)
+    await settle(12)
+    await new Promise((done) => setTimeout(done, 80))
+    await carry('r-1192', 4)
+    await nextTick()
+    expect(ids('ready')).toContain('r-1192')
+    await carry('r-1192', -1)
+    await new Promise((done) => setTimeout(done, 200))
+    expect(stageOf('r-1192')).toBe('ride')
+    key(document.body, 'z', { ctrlKey: true })
+    await new Promise((done) => setTimeout(done, 200))
+    expect(stageOf('r-1192')).toBe('in')
+  })
+  test('a refused one that is tried again does not go over theirs', async () => {
+    await open()
+    shop.show('refuse')
+    await carry('r-1187', 1)
+    await settle()
+    shop.show('normal')
+    expect(stageOf('r-1187')).toBe('stand')
+    shop.store.update('repairs', 'r-1187', { stage: 'parts', rank: 5 })
+    await settle()
+    button(document.body, 'Retry').click()
+    await settle()
+    expect(stageOf('r-1187')).toBe('parts')
+    expect(toasts.map(({ message, detail }) => detail ?? message).join()).toContain('Somebody else has moved it since.')
+  })
   test('is not done again over theirs either, and it is said why', async () => {
     await open()
     await carry('r-1187', 1)
@@ -579,6 +626,11 @@ describe('a read that is cut', () => {
     const offered = [...document.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent!.trim())
     expect([offered.includes('Move to the top'), offered.includes('Move to the bottom')]).toEqual([true, false])
   })
+  test('a limit is said in words, too, and the names above the columns say the same', async () => {
+    await open({ limit: 5, columns: columns.map((column) => ({ ...column, limit: 3 })) })
+    expect(heading('in').textContent).toContain('at least 1 card, at most 3 should stand here')
+    expect(view.root.querySelector('[data-board-jump="in"]')!.textContent).toContain('at least 1 card, at most 3 should stand here')
+  })
 })
 
 describe('without a card', () => {
@@ -589,6 +641,13 @@ describe('without a card', () => {
     button(view.root, 'Retry').click()
     await settle()
     expect(ids('in').length).toBeGreaterThan(0)
+  })
+  test('the page is only given a way to make the first one where there is one', async () => {
+    const given: unknown[] = []
+    const none = (({ create }: { create: unknown }) => (given.push(typeof create), h('p'))) as never
+    await open({ filter: { search: 'nothing is called this' } }, { none })
+    await open({ filter: { search: 'nothing is called this' }, create: undefined }, { none })
+    expect([given[0], given.at(-1)]).toEqual(['function', 'undefined'])
   })
   test('the page has the word when no card is there at all', async () => {
     await open({ filter: { search: 'nothing is called this' } }, { none: () => h('p', { id: 'none' }, 'No bicycle') })

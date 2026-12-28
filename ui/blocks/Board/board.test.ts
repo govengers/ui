@@ -1,10 +1,18 @@
 import { describe, expect, test } from 'bun:test'
-import { aim, entries, group, neighbour, place, rankBetween, rankStep, resolve, sameSpot, settle, standing, step, type Lift } from './board'
+import { aim, entries, group, neighbour, numbersApart, place, rankBetween, rankStep, resolve, sameSpot, settle, standing, step, type Lift } from './board'
 
 interface Task { id: string; status: string; rank: number }
 const task = (id: string, status: string, rank: number): Task => ({ id, status, rank })
 const columns = [{ key: 'todo', label: 'To do' }, { key: 'doing', label: 'Doing' }, { key: 'done', label: 'Done' }]
 const rankOf = (item: Task) => item.rank
+
+describe('numbersApart', () => {
+  test('keeps a number in one piece, but none that is wider than a card', () => {
+    expect(numbersApart('Waits for FW-214, a two-day job')).toEqual(['Waits for ', 'FW-214', ', a two-day job'])
+    const long = `See ${'AB12-'.repeat(8)}77 first`
+    expect(numbersApart(long)).toEqual([long])
+  })
+})
 
 describe('group', () => {
   test('sorts by rank, ties by id, drops unknown columns, keeps empty ones', () => {
@@ -39,6 +47,11 @@ describe('rankBetween and place', () => {
   test('to the end and to the top', () => {
     expect(place(todo, 'x', { column: 'todo', index: 3 }, rankOf)).toMatchObject({ before: 'c', after: undefined, rank: 3 + rankStep })
     expect(place(todo, 'x', { column: 'todo', index: 0 }, rankOf)).toMatchObject({ before: undefined, after: 'a', rank: 1 - rankStep })
+  })
+  test('behind the last card that is loaded it stays before all that are not', () => {
+    const at = (index: number, end: number, cards = todo) => place(cards, 'x', { column: 'todo', index }, rankOf, end).rank
+    // Cards that are not loaded have a rank of 10 or more, or of 3 or more.
+    expect([at(3, 10), at(3, 3), at(1, 10), at(0, 10, [])]).toEqual([6.5, 4, 1.5, 10 - rankStep])
   })
   test('clamps an index past the end', () => {
     expect(place(todo, 'a', { column: 'todo', index: 9 }, rankOf).index).toBe(2)

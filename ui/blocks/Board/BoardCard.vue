@@ -58,7 +58,7 @@ const fingerLifts = (event: PointerEvent): void => void (event.pointerType === '
     </template>
     <template v-else>
       <p class="ui-board__name">
-        <RouterLink v-if="link" :to="link" class="ui-board__open" :aria-current="board.current.value === item.id || undefined" :tabindex="stop ? undefined : -1" data-board-open>{{ name }}</RouterLink>
+        <RouterLink v-if="link" :to="link" class="ui-board__open" :aria-label="called" :aria-current="board.current.value === item.id || undefined" :tabindex="stop ? undefined : -1" data-board-open>{{ name }}</RouterLink>
         <template v-else>{{ name }}</template>
       </p>
       <p v-if="note" class="ui-board__note" :data-tone="note.tone"><Icon v-if="note.icon" :name="note.icon" size="sm" /><span><template v-for="(part, at) in noted" :key="at"><span v-if="at % 2 === 1" class="ui-board__code">{{ part }}</span><template v-else>{{ part }}</template></template></span></p>

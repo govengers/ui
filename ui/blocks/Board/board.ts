@@ -35,8 +35,16 @@ export interface CardFacts {
 /** The count of a column as it is shown: "4", "4/3", and "4+" while not all cards of the board are loaded. */
 export const tally = (count: number, { limit }: BoardColumn, partial: boolean): string => `${count}${partial ? '+' : ''}${limit === undefined ? '' : `/${limit}`}`
 
-/** A text in parts, every second one the number of a card, such as FW-214: they are not torn apart at their hyphen. */
-export const numbersApart = (text: string): string[] => text.split(/((?:[\p{L}\d]+-)+\d+)/u)
+/** The same in words, for `t`: a screen reader gets no "4+/3". */
+export function counted(t: (key: string, named: object, n: number) => string, n: number, { limit }: BoardColumn, partial: boolean): string {
+  const count = t(partial ? 'ui.cardCountLeast' : 'ui.cardCount', { n }, n)
+  if (limit === undefined) return count
+  if (partial) return `${count}, ${t('ui.cardLimit', { limit }, limit)}`
+  return t(n > limit ? 'ui.cardCountOver' : 'ui.cardCountLimit', { n, limit }, n)
+}
+
+/** A text in parts, every second one the number of a card, such as FW-214: they are not torn apart at their hyphen. A long one is, or it would leave the card. */
+export const numbersApart = (text: string): string[] => text.split(/(?<![\p{L}\d-])((?=[\p{L}\d-]{3,16}(?![\p{L}\d-]))(?:[\p{L}\d]+-)+\d+)/u)
 
 export interface Spot {
   column: string
@@ -122,13 +130,19 @@ export function resolve<Item extends Keyed>(cards: readonly Item[], id: string, 
   return aim(cards, id, { column: target.column, index })
 }
 
-/** Where dropping card `id` at `spot` lands, computed from the target column's cards. */
-export function place<Item extends Keyed>(cards: readonly Item[], id: string, spot: Spot, rankOf: (item: Item) => number): Placement {
+/**
+ * Where dropping card `id` at `spot` lands, computed from the target column's cards. `end`: the highest rank that is
+ * loaded, where not all cards are. What is not loaded stands behind it, so nothing put at the end goes further.
+ */
+export function place<Item extends Keyed>(cards: readonly Item[], id: string, spot: Spot, rankOf: (item: Item) => number, end?: number): Placement {
   const target = aim(cards, id, spot)
   const others = without(cards, id)
   const above = others[target.index - 1]
   const below = others[target.index]
-  return { ...target, rank: rankBetween(above === undefined ? undefined : rankOf(above), below === undefined ? undefined : rankOf(below)) }
+  const over = above === undefined ? undefined : rankOf(above)
+  // Behind the last one that is loaded there may be one right after it: as close as can be.
+  const behind = end === undefined || over === undefined ? end : Math.max(end, over + 2)
+  return { ...target, rank: rankBetween(over, below === undefined ? behind : rankOf(below)) }
 }
 
 /** The spot of a card in a column whose order is not for people to change: after all that come before it. */

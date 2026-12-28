@@ -24,7 +24,7 @@ export interface Repair {
   mechanic: string | null
   /** What holds it up. */
   waits: string | null
-  /** Somebody rode it after the repair. */
+  /** Somebody rides it, or did after the repair. */
   ridden: boolean
 }
 type Row = [number: number, bike: string, stage: Stage, hours: number | null, due: number, mechanic: string | null, waits?: string | undefined]
@@ -66,20 +66,28 @@ function repairs(given: readonly Row[]): Repair[] {
 /** The week before Easter: everybody brings the bike at once, and half of them nobody has looked at yet. Always the same ones. */
 function rush(): Row[] {
   const bikes = ['City bike', 'E-bike', 'Touring bike', 'Racing bike', 'Child’s bike', 'Cargo bike', 'Folding bike', 'Mountain bike', 'Gravel bike', 'Dutch bike', 'Tandem', 'Trailer', 'City bike', 'E-bike', 'City bike']
-  const jobs: [string, number | null][] = [
-    ['yearly service', 1.5], ['yearly service', 1.5], ['flat tyre', 0.5], ['flat tyre at the back', 0.75], ['brakes squeal', null], ['rear brake drags', 0.75], ['chain and cassette', 1.25], ['wheel out of true', 1],
-    ['lamp does not work', null], ['gears skip under load', null], ['clicks when climbing, somewhere near the pedals', null], ['new saddle and grips', 0.25], ['fell over in the garage, please look at everything before the tour on Friday', null],
-    ['winter tyres off', 0.5], ['bottom bracket', 1.75], ['lock is stuck, key broken off', null], ['mudguards and a rack', 1], ['mudguard rattles', 0.25], ['two spokes broken', 1.25], ['handlebar higher', 0.5], ['battery does not charge', null],
+  /** What is wrong, the hours where somebody has looked at it already, and the kinds it can be wrong with: most have pedals and a chain, a trailer has neither. */
+  const jobs: [string, number | null, only?: string[]][] = [
+    ['yearly service', 1.5], ['yearly service', 1.5], ['brakes squeal', null], ['rear brake drags', 0.75], ['chain and cassette', 1.25], ['gears skip under load', null], ['clicks when climbing, somewhere near the pedals', null],
+    ['new saddle and grips', 0.25], ['bottom bracket', 1.75], ['handlebar higher', 0.5], ['two spokes broken', 1.25], ['wheel out of true', 1], ['flat tyre at the back', 0.75], ['flat tyre', 0.5],
+    ['lamp does not work', null, ['City bike', 'Dutch bike', 'Touring bike', 'E-bike']], ['mudguard rattles', 0.25, ['City bike', 'Dutch bike', 'Touring bike']], ['mudguards and a rack', 1, ['Gravel bike', 'City bike']],
+    ['lock is stuck, key broken off', null, ['City bike', 'Dutch bike', 'E-bike']], ['winter tyres off', 0.5, ['City bike', 'E-bike', 'Touring bike']], ['battery does not charge', null, ['E-bike']], ['hinge has play', null, ['Folding bike']],
+    ['flat tyre', 0.5, ['Trailer']], ['hitch is loose', 0.25, ['Trailer']], ['cover torn', null, ['Trailer']],
   ]
   const waits = ['Rim ordered', 'Waits for the customer to call back', 'Cassette is on its way', 'Maker has not answered']
   // A die that falls the same way every time.
   let seed = 7
   const die = (sides: number): number => ((seed = (seed * 48_271) % 2_147_483_647) % sides)
-  return Array.from({ length: 200 }, (_, index): Row => {
+  const made = Array.from({ length: 200 }, (_, index): Row => {
     const stage = index < 96 ? 'in' : index < 118 ? 'parts' : index < 121 ? 'stand' : index < 126 ? 'ride' : 'ready'
-    const [job, hours] = jobs[die(jobs.length)]!
-    return [1200 + index, `${bikes[die(bikes.length)]}, ${job}`, stage, stage === 'in' ? hours : hours ?? 1 + die(5) / 4, die(9) - (die(8) === 0 ? 1 : 0), stage === 'in' ? null : [jonna!, emre!, pelle!][die(3)]!, stage === 'parts' ? waits[die(waits.length)] : undefined]
+    const bike = bikes[die(bikes.length)]!
+    const fitting = jobs.filter(([, , only]) => only?.includes(bike) ?? bike !== 'Trailer')
+    const [job, hours] = fitting[die(fitting.length)]!
+    return [1200 + index, `${bike}, ${job}`, stage, stage === 'in' ? hours : hours ?? 1 + die(5) / 4, die(9) - (die(8) === 0 ? 1 : 0), stage === 'in' ? null : [jonna!, emre!, pelle!][die(3)]!, stage === 'parts' ? waits[die(waits.length)] : undefined]
   })
+  made[97]![1] = 'Mountain bike, fell over in the garage, please look at everything before the tour on Friday'
+  // What is late already was put on top.
+  return [...made.filter(([, , , , due]) => due < 0), ...made.filter(([, , , , due]) => due >= 0)]
 }
 
 function refuse(why: string): never {
@@ -99,7 +107,9 @@ const world = (given: readonly Row[]) => define({
       run(context, { id }: { id: string }, { stage, rank }) {
         const repair = context.get('repairs', id)
         if (stage === 'ready' && !repair.ridden) refuse('Nobody has ridden it since the repair. Take it for a test ride first.')
-        return context.update('repairs', id, { stage, rank: rank ?? repair.rank, ridden: repair.ridden || stage === 'ride' })!
+        // Taken back from there it was not ridden.
+        const ridden = stage === 'ride' || stage === 'ready' || (repair.ridden && repair.stage !== 'ride')
+        return context.update('repairs', id, { stage, rank: rank ?? repair.rank, ridden })!
       },
     }),
     createRepair: call({

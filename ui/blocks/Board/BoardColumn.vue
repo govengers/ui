@@ -9,7 +9,7 @@ import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import BoardCard from './BoardCard.vue'
 import BoardNew from './BoardNew.vue'
-import { numbersApart, tally, type BoardColumn, type Entry, type Keyed } from './board'
+import { counted, numbersApart, tally, type BoardColumn, type Entry, type Keyed } from './board'
 import type { BoardContext } from './context'
 import type { NewCard } from './newcards'
 import { useChanged } from '../../changed'
@@ -51,12 +51,7 @@ const { t } = useI18n()
 const id = computed(() => `${props.board.uid}-${props.column.key}`)
 const over = computed(() => props.column.limit !== undefined && props.count > props.column.limit)
 const figure = computed(() => tally(props.count, props.column, props.partial))
-const said = computed(() => {
-  const { limit } = props.column
-  const n = props.count
-  if (limit === undefined) return props.partial ? t('ui.cardCountLeast', { n }, n) : t('ui.cardCount', { n }, n)
-  return t(over.value ? 'ui.cardCountOver' : 'ui.cardCountLimit', { n, limit })
-})
+const said = computed(() => counted(t, props.count, props.column, props.partial))
 const sum = computed(() => (props.loading || props.count === 0 ? undefined : props.board.sumOf(props.cards, props.column)))
 /** Folded, the count is all that shows of a card put here. */
 const { changed } = useChanged(() => props.count)
@@ -142,14 +137,14 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
           </h3>
           <span v-if="sum" class="ui-board__sum">{{ sum }}</span>
         </div>
-        <Button v-if="board.creates.value" ref="plus" variant="ghost" size="sm" :label="makes" :aria-expanded="writing?.open ?? false" data-board-new @click="writing?.open ? fresh.close(column.key) : fresh.open(column.key)"><template #icon><Icon name="plus" /></template></Button>
+        <Button v-if="board.creates.value" ref="plus" variant="ghost" size="sm" :label="makes" :disabled="loading" :aria-expanded="writing?.open ?? false" data-board-new @click="writing?.open ? fresh.close(column.key) : fresh.open(column.key)"><template #icon><Icon name="plus" /></template></Button>
         <slot name="actions" :column="column" />
       </div>
       <BoardNew v-if="writing?.open && board.creates.value" :model-value="writing.title" :problem="writing.problem" :label="makes" :placeholder="board.createLabel.value" @update:model-value="write" @add="fresh.add(column.key)" @close="closeNew" />
       <div class="ui-board__scroll ui-fade-end" data-board-scroll>
         <ol class="ui-board__cards" :aria-labelledby="id" :aria-busy="loading || undefined">
           <template v-if="loading">
-            <li v-for="n in shapes" :key="n" class="ui-board__shape" aria-hidden="true"><Skeleton :lines="2" /></li>
+            <li v-for="n in shapes" :key="n" class="ui-board__shape ui-board__blank" aria-hidden="true"><Skeleton :lines="2" /></li>
           </template>
           <template v-for="made in coming" :key="`new ${made.id}`">
             <li v-if="made.problem === undefined" class="ui-board__shape ui-board__coming"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>

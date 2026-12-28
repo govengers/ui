@@ -9,6 +9,15 @@ import { dismiss, toast } from '../../Toast/toast'
 import { useUndo, type Undo } from '../../undo'
 import type { Placement } from './board'
 
+/** One move of a card: while the one before it has no answer yet, where it began is only assumed. */
+interface Move {
+  from: Placement
+  before: Move | undefined
+  refused: boolean
+}
+/** The place a move began at, as far as the server took the card there. */
+const origin = ({ from, before }: Move): Placement => (before?.refused ? origin(before) : from)
+
 interface Options<Item extends { id: string }, Params extends object, Body> {
   connection: Readonly<Ref<LiveConnection>>
   status: Readonly<Ref<LiveStatus>>
@@ -45,7 +54,7 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
   const { t } = useI18n()
   const history = historyHere()
   /** The last move of each card that has no answer yet. */
-  const latest = new Map<string, object>()
+  const latest = new Map<string, Move>()
   /** What was said of a card's refused move: it offers the old place again, until the card is moved once more. */
   const refusals = new Map<string, number>()
   /** Where one's own last move left a card, as the server said it; `on`: so many are on their way. */
@@ -70,12 +79,12 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
       left.set(item.id, { at: newer ? options.placeIn(answer!) : now.at, nth: newer ? nth : now.nth, on: now.on - 1 })
     }
   }
-  /** Somebody else moved it on since: to take one's own move back, or to do it again, would undo theirs. */
+  /** Somebody else moved it on since: to take one's own move back, or to do it again, would undo theirs. Where it is not to be seen (a filter), nobody knows. */
   function movedOn(item: Item): boolean {
     const mine = left.get(item.id)
-    const now = options.standsAt(item)
-    return mine?.at !== undefined && mine.on === 0 && now !== undefined && now !== mine.at
+    return mine?.at !== undefined && mine.on === 0 && options.standsAt(item) !== mine.at
   }
+  const conflict = (item: Item): Error => Object.assign(new Error(t(options.standsAt(item) === undefined ? 'ui.notOnBoard' : 'ui.movedSince')), { status: 409 })
 
   /** From one place to another. Rejects when the server refused it; the card is back by then. */
   async function move(item: Item, from: Placement, to: Placement): Promise<void> {
@@ -84,14 +93,14 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
     // the page after the answer, the names of its cards included.
     const gone = (): boolean => options.connection.value !== connection || options.status.value === 'ended'
     const card = options.nameOf(item)
-    const mine = {}
+    const mine: Move = { from, before: latest.get(item.id), refused: false }
     latest.set(item.id, mine)
     if (refusals.has(item.id)) dismiss(refusals.get(item.id)!)
     refusals.delete(item.id)
     /** Asked again in the moment it is sent: the offer may stand on the screen a little longer than it holds. */
     const back = (placement: Placement): Promise<Item> => {
       // Like a refusal of the server: it is said, and not offered again.
-      if (gone() || movedOn(item)) throw Object.assign(new Error(t('ui.movedSince')), { status: 409 })
+      if (gone() || movedOn(item)) throw conflict(item)
       return send(item, placement)
     }
     let first = true
@@ -104,17 +113,27 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
           first = false
           return send(item, to)
         },
-        undo: () => back(from),
+        undo: () => back(origin(mine)),
         over: () => gone() || movedOn(item),
         onFailure: 'throw',
       })
       else await send(item, to)
     } catch (failure) {
+      mine.refused = true
       // Moved again meanwhile: the card is not where this one would have taken it, and nobody wants it there any more.
       if (!gone() && latest.get(item.id) === mine) {
         options.refused(failure, item)
-        const reason = options.reason(failure, item) ?? errorText(failure, t)
-        refusals.set(item.id, toast({ variant: 'danger', message: t('ui.moveRefused', { card, reason }), action: isTemporary(failure) ? { label: t('ui.retry'), run: () => options.again(item, to) } : undefined }))
+        const refusal = (why: unknown, again?: () => void): void => {
+          const reason = options.reason(why, item) ?? errorText(why, t)
+          refusals.set(item.id, toast({ variant: 'danger', message: t('ui.moveRefused', { card, reason }), action: again && { label: t('ui.retry'), run: again } }))
+        }
+        // The card has not moved for it. When somebody else took it somewhere since, their move stands.
+        const stands = options.standsAt(item)
+        refusal(failure, isTemporary(failure) ? () => {
+          if (gone()) return
+          if (options.standsAt(item) === stands) options.again(item, to)
+          else refusal(conflict(item))
+        } : undefined)
       }
       throw failure
     } finally {

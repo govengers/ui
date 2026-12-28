@@ -54,8 +54,8 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the read for the whole board, e.g. `live.repairs`; `Item` needs an `id` |
-| `filter`, `sort` | the read's | - | a new value loads anew, the cards stay until then. Rank first in `sort`, so that a cut list keeps the top cards |
-| `limit` | `number` | `100` | so many cards are loaded. When there are more, the board says "Showing 100 of 240 cards" and brings as many again with a press. Counts, sums and limits are of the loaded ones: a count says "4+" then, and the menu has no "Move to the bottom", for nobody knows where that is |
+| `filter`, `sort` | the read's | - | a new value loads anew, the cards stay until then. Rank first in `sort`, so that a cut list keeps the top cards. A filter without a match is an empty board, too: the page says which of the two it is in the slot `none` |
+| `limit` | `number` | `100` | so many cards are loaded. When there are more, the board says "Showing 100 of 240 cards" and brings as many again with a press. Counts, sums and limits are of the loaded ones: a count says "4+" then, and the menu has no "Move to the bottom", for nobody knows where that is. A card put behind the last loaded one stands right after it, before all that are not loaded |
 | `columns` | `BoardColumn[]` | required | `{ key, label, limit?, cap? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `cap`: so many cards are drawn, the rest stand behind "Show 16 more" |
 | `columnField` | `keyof Item & string` | required | e.g. `stage` |
 | `rankField` | `keyof Item & string` | - | a number, e.g. `rank`; ties go by id. Leave it out where the order is not for people to change (by day, by priority): the cards stand in the order of `sort`, and only their column can be changed |
@@ -68,7 +68,7 @@ Do not load:
 | `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
 | `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back into the field with the reason, or, when the next one is being written there, the card stays with the reason, Edit, Discard, and Retry where the same may go through a moment later |
 | `createLabel` | `string` | "New card" | "New repair" |
-| `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards. It gives way where the name of the column needs the room |
+| `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards: add a "+" where some have no figure. In a narrow column it has a line of its own |
 | `cardActions` | `(item) => MenuEntry[]` | - | under the moves in the menu of a card |
 | `label` | `string` | - | the name of the board |
 | `v-model:folded` | `string[]` | `[]` | the keys of the folded columns; keep it where the person's settings live. On a phone nothing is folded, and nothing there changes it |
@@ -79,12 +79,14 @@ Do not load:
   :target="live.repairs" :sort="['rank']" column-field="stage" rank-field="rank" label="Repairs"
   :columns="[{ key: 'in', label: 'Brought in' }, { key: 'stand', label: 'On the stand', limit: 3 }, { key: 'done', label: 'Collected', cap: 10 }]"
   :item-label="(repair) => repair.bike"
-  :card-facts="(repair) => ({ id: repair.number, facts: [hours(repair.hours)], person: repair.mechanic })"
+  :card-facts="(repair) => ({ id: repair.number, facts: [repair.hours === null ? undefined : hours(repair.hours)], person: repair.mechanic ?? undefined })"
   :card-to="({ id }) => ({ query: { repair: id } })" :current="openId"
-  :move="calls.moveRepair" :move-args="({ id }, { column, rank }) => ({ parameters: { id }, body: { stage: column, rank } })"
-  :create="(title, { column, rank }) => connection.call(calls.createRepair, {}, { bike: title, stage: column, rank })" create-label="New repair"
+  :move="calls.moveRepair" :move-args="({ id }, { column, rank }) => ({ parameters: { id }, body: { stage: column as Stage, rank } })"
+  :create="(title, { column, rank }) => connection.call(calls.createRepair, {}, { bike: title, stage: column as Stage, rank })" create-label="New repair"
 />
 ```
+
+`connection` is `useLiveConnection()`. `column` is a string: where the API has an enum of its stages, `as Stage` says that it is one of them.
 
 `--ui-board-h` (80dvh) is how high the columns get before they scroll inside themselves. `none` in a flex column of a
 given height, such as a `Page` with `width="fill"`: then they take all that is left, also with few cards, so that a card can be dropped anywhere below the last one.
@@ -104,7 +106,7 @@ given height, such as a `Page` with `width="fill"`: then they take all that is l
 | `card` | `{ item, column }` | in place of title and facts. With `cardTo` the card is still one link; a control in it needs `position: relative` to lie above it |
 | `column-actions` | `{ column }` | the end of a column's header |
 | `empty` | `{ column }` | a column without a card (default "No cards") |
-| `none` | `{ create }` | in place of the columns while the whole board has no card: an [EmptyState](../../EmptyState/EmptyState.md). `create()` opens the field for a new card in the first column, also when that one is folded |
+| `none` | `{ create }` | in place of the columns while the whole board has no card: an [EmptyState](../../EmptyState/EmptyState.md). `create()` opens the field for a new card in the first column, also when that one is folded; without the prop `create` it is `undefined`. When the board has a `filter` of the person, offer to clear it instead |
 
 ## Keys
 
@@ -114,7 +116,7 @@ given height, such as a `Page` with `width="fill"`: then they take all that is l
 | Arrows, Home, End | from card to card, sideways at the same height |
 | Enter | on the title opens the card, on the handle lifts it. A card without a link has the handle alone |
 | Space | lifts it from both; then arrows, Home and End carry it, Space or Enter puts it down, Escape puts it back |
-| Ctrl/Cmd+Z | takes the move back, where the application calls `provideUndo` ([undo](../../undo.md)); the focus stays with the card. Neither that nor doing it again when somebody else moved it on since: that would undo theirs |
+| Ctrl/Cmd+Z | takes the move back, where the application calls `provideUndo` ([undo](../../undo.md)); the focus stays with the card. Neither that nor doing it again when somebody else moved it on since: that would undo theirs. A card that is not on the board just now (a filter) counts as moved, for nobody can say |
 | Enter, Escape in the field for a new card | makes it and is free for the next one; closes it, and what was written is there when it is opened again |
 | Enter on a name above the columns | goes to that column, and the focus with it |
 
@@ -158,7 +160,7 @@ to the card. The Button for a new card is `data-action="create"`. Moves and what
   the card falls out of the hand, and a toast says where it is.
 - "Connection lost" and a failed read of a board with cards are said at its lower edge, over the columns: no card moves for it.
 - The handle and the menu of a card come on its upper edge, in the gap above it, and cover no word. With a finger the menu always stands in the
-  corner; the first line of a card slot ends before it.
+  corner; the first lines of a card slot end before it. On a screen that takes a mouse and a finger they always show.
 - Under the last card of a short column is still that column. More than 48 px beside the board, on any side, is
   nowhere, and a drop there puts the card back.
 - A title with a link is cut after three lines, for the rest is said where it leads; one without a link says all of it.

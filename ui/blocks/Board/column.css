@@ -15,9 +15,12 @@
 }
 .ui-board__column[data-aimed] { background: var(--ui-selected); }
 
-.ui-board__header { display: flex; flex: none; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); }
-/* Where name and sum do not both have room the sum goes, onto a second line that nobody sees: the name is not cut for it. */
-.ui-board__says { display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-1); min-width: 0; height: var(--ui-control-h-sm); overflow-y: clip; }
+.ui-board__header { display: flex; flex: none; align-items: flex-start; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); container: ui-board-header / inline-size; }
+/* In a narrow column the sum has a line of its own, in every one of them: so all cards begin at one height, and no name is cut for it. */
+.ui-board__says { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-1); min-width: 0; min-height: var(--ui-control-h-sm); }
+@container ui-board-header (max-width: 15rem) {
+  .ui-board__title + .ui-board__sum { flex-basis: 100%; padding-inline-start: calc(var(--ui-space-3) + var(--ui-border-width)); }
+}
 .ui-board__column[data-single] .ui-board__sum { padding-inline: calc(var(--ui-space-3) + var(--ui-border-width)) 0; line-height: var(--ui-control-h-sm); }
 .ui-board__title { min-width: 0; max-width: 100%; font-family: inherit; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
 .ui-board__heading, .ui-board__strip { border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font-weight: inherit; text-align: start; }
@@ -56,6 +59,9 @@
 .ui-board__empty { padding: var(--ui-space-2) calc(var(--ui-space-3) + var(--ui-border-width)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-board__more { flex: none; margin-block-start: var(--ui-space-2); }
 .ui-board__shape { padding: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-card-line); border-radius: var(--ui-radius-control); background: var(--ui-card-ground); font-size: var(--ui-text-sm); }
+/* While it loads: about as high as a card, and it comes together with what is in it. */
+.ui-board__blank { min-height: 5rem; transition: opacity var(--ui-duration) var(--ui-ease-out) var(--ui-loading-delay); }
+@starting-style { .ui-board__blank { opacity: 0; } }
 /* Refused: it waits for what the person says, and nothing of it is lost. */
 .ui-board__refused { display: grid; gap: var(--ui-space-2); border-color: var(--ui-danger); font-weight: var(--ui-weight-medium); line-height: 1.4; overflow-wrap: anywhere; }
 .ui-board__why { display: flex; gap: var(--ui-space-1); color: var(--ui-danger); font-weight: var(--ui-weight-normal); }
@@ -78,9 +84,14 @@
 @media (pointer: coarse) {
   .ui-board__heading { min-height: var(--ui-touch-min); }
 }
+/* A finger does not hover: the arrow stands beside the count. */
+@media (hover: none) {
+  .ui-board__swap > .ui-board__fold { grid-column: 2; margin-inline-start: var(--ui-space-1); opacity: 1; }
+  .ui-board__heading:focus-visible .ui-board__swap > .ui-board__count { opacity: 1; }
+}
 /* The row above the columns counts already. */
 @container ui-board (max-width: 40rem) {
-  .ui-board__swap { display: none; }
+  .ui-board__swap > :not(.ui-board__fold) { display: none; }
 }
 /* A lane has no frame there: the cards have one each. Only the one a card would land in gets it. */
 @media (forced-colors: active) {

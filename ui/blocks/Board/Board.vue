@@ -76,8 +76,8 @@ const slots = defineSlots<{
   card?: (props: { item: Item; column: BoardColumn }) => unknown
   'column-actions'?: (props: { column: BoardColumn }) => unknown
   empty?: (props: { column: BoardColumn }) => unknown
-  /** In place of the columns when the board has no card at all: an EmptyState. `create` opens the field for the first one in the first column. */
-  none?: (props: { create: () => void }) => unknown
+  /** In place of the columns when the board has no card at all: an EmptyState. `create` opens the field for the first one in the first column; undefined where none can be made. */
+  none?: (props: { create: (() => void) | undefined }) => unknown
 }>()
 
 const { t } = useI18n()
@@ -113,6 +113,8 @@ const stale = computed(() => status.value !== 'open' && items.value.length > 0)
 const cut = computed(() => (total.value !== undefined && total.value > items.value.length ? total.value : undefined))
 /** The next ones can be asked for; not where the server gave less than it was asked for already. */
 const further = computed(() => (cut.value !== undefined && (list.stale.value || items.value.length >= (list.limit.value ?? 0)) ? Math.min(props.limit, cut.value - items.value.length) : 0))
+/** What is not loaded stands behind this. */
+const end = computed(() => (cut.value === undefined || props.rankField === undefined ? undefined : items.value.reduce((most, item) => Math.max(most, rankOf(item)), -Infinity)))
 const loadFurther = (): void => void (list.limit.value = (list.limit.value ?? 0) + props.limit)
 
 const cardsOf = (column: string): Item[] => grouped.value.get(column) ?? []
@@ -221,15 +223,21 @@ const where = (spot: Spot, id: string): string => t('ui.cardPosition', { column:
 const columnBox = (key: string): HTMLElement | null => strip.value?.querySelector<HTMLElement>(`[data-board-column="${CSS.escape(key)}"]`) ?? null
 /** So far beside the board still counts, in px; further away a card is let go of, and stays where it was. */
 const reach = 48
+/** The name a card is held over. The names move along with the board, so another one may come under a hand that rests: it counts only once the hand has moved. */
+let over: { x: number; y: number; name: string } | undefined
+function nameAt(x: number, y: number): string | undefined {
+  if (over && Math.hypot(x - over.x, y - over.y) < 8) return over.name
+  const name = document.elementFromPoint?.(x, y)?.closest<HTMLElement>('[data-board-jump]')
+  const key = root.value?.contains(name ?? null) ? name!.dataset['boardJump'] : undefined
+  if (key !== undefined && key !== over?.name) goTo(key)
+  over = key === undefined ? undefined : { x, y, name: key }
+  return key
+}
 /** The column by its place across alone: a card dropped under a short column belongs to it. */
 function spotAt(x: number, y: number, id: string): Target | undefined {
   // On a phone the names above the columns take a card, too.
-  const name = document.elementFromPoint?.(x, y)?.closest<HTMLElement>('[data-board-jump]')
-  const jump = root.value?.contains(name ?? null) ? name?.dataset['boardJump'] : undefined
-  if (jump !== undefined) {
-    goTo(jump)
-    return aim(cardsOf(jump), id, spotIn(id, { column: jump, index: 0 }))
-  }
+  const jump = nameAt(x, y)
+  if (jump !== undefined) return aim(cardsOf(jump), id, spotIn(id, { column: jump, index: 0 }))
   const box = strip.value?.getBoundingClientRect()
   if (!box || y < box.top - reach || y > box.bottom + reach || x < box.left - reach || x > box.right + reach) return undefined
   const away = (column: HTMLElement): number => {
@@ -264,7 +272,9 @@ const drag: Drag<Target> = useDrag<Target>({
   where: (spot, [id]) => where(resolve(cardsOf(spot.column), id!, spot), id!),
 })
 watch(drag.lift, (lift) => {
-  if (!lift) passing.value = undefined
+  if (lift) return
+  passing.value = undefined
+  over = undefined
 })
 // Somebody else took it to another column while it is carried: to put it down now would undo theirs, and nobody
 // would know. One that is only lifted goes along.
@@ -318,7 +328,7 @@ function commit(id: string, spot: Target): Promise<unknown> | false {
   // Put down after the last card that is drawn: it is drawn, too.
   const column = props.columns.find(({ key }) => key === to.column)
   if (column?.cap !== undefined && to.index >= shownIn(column) && !isFolded(column.key)) more.set(column.key, to.index + 1 - column.cap)
-  return moves.move(item, from, place(cardsOf(to.column), id, to, rankOf))
+  return moves.move(item, from, place(cardsOf(to.column), id, to, rankOf, end.value))
 }
 
 function menuOf(item: Item): MenuEntry[] {
@@ -368,7 +378,7 @@ function onContextmenu(event: MouseEvent): void {
 
 const fresh = useNewCards({
   create: (title, placement) => props.create!(title, placement),
-  top: (column) => place(cardsOf(column), '', aim(cardsOf(column), '', { column, index: 0 }), rankOf),
+  top: (column) => place(cardsOf(column), '', aim(cardsOf(column), '', { column, index: 0 }), rankOf, end.value),
   reason: (failure) => errorText(failure, t),
   temporary: isTemporary,
   missing: () => t('ui.fieldMissing'),
@@ -471,7 +481,7 @@ const board: BoardContext<Item> = {
     <EmptyState v-if="failed" kind="failed" :description="errorText(error, t)">
       <template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
-    <slot v-if="blank" name="none" :create="writeFirst" />
+    <slot v-if="blank" name="none" :create="create && columns.length > 0 ? writeFirst : undefined" />
     <template v-else-if="!failed">
       <BoardJump :lanes="lanes" :strip="strip" :loading="loading" :partial="cut !== undefined" @go="goTo" />
       <ContextMenu v-model="pointedOpen" :items="pointedItems" :label="pointed && lookUp(pointed) && t('ui.actionsFor', { row: calledOf(lookUp(pointed)!) })">
