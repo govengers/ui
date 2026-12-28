@@ -6,6 +6,7 @@ import { computed, nextTick, onScopeDispose, ref, useId, useTemplateRef, watch }
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
+import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
@@ -19,7 +20,9 @@ import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../ui/Tabs/tabs'
 import { textIn, useAddress } from '../../ui/address'
+import { fromQuery, labelOf, rangeToConditions } from '../../ui/blocks/RangePicker/range'
 import { useFailure } from '../../ui/failure'
+import { inSentence } from '../../ui/format'
 import { errorText } from '../../ui/submit'
 import { keepWay } from '../../ui/way'
 import DirectoryEntry from './DirectoryEntry.vue'
@@ -34,6 +37,7 @@ const of = props.of ?? customers
 const { t, locale } = useI18n({ useScope: 'global', messages })
 const word = (key: string, values: Record<string, unknown> = {}): string => t(`${of.page}.${key}`, values)
 const router = useRouter()
+const root = useTemplateRef<InstanceType<typeof Page>>('root')
 
 // ---- what is asked for stands in the address: a link, a reload and the way back find the same cards ----
 const { query, write } = useAddress()
@@ -55,8 +59,23 @@ watch(typed, (text) => {
 watch(search, (text) => { if (text !== typed.value.trim()) typed.value = text })
 onScopeDispose(() => clearTimeout(resting))
 
-const searched = computed(() => (search.value === '' ? {} : { search: search.value }))
-const filter = computed(() => ({ ...searched.value, ...(view.value === all ? {} : { where: { field: of.views!.field, op: 'eq', value: view.value } }) }))
+/** A period comes with a link only, as from the figure of a start page (`?createdAt=thisMonth`), and is taken away here. */
+const period = computed(() => (of.added === undefined ? undefined : fromQuery(textIn(query.value, of.added))))
+const periodName = computed(() => {
+  if (!period.value) return undefined
+  const days = labelOf(period.value, t, locale.value)
+  // "New: this month", but "New: Dec 1 – 14".
+  return word('added', { period: period.value.calendar ? inSentence(days, locale.value) : days })
+})
+function anyTime(): void {
+  write({ [of.added!]: undefined, page: undefined })
+  // The cross goes with what it stood on: on to what leads through all of them.
+  void nextTick(() => (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('input[name="search"]')?.focus())
+}
+
+const within = computed(() => (period.value ? rangeToConditions(of.added!, period.value) : []))
+const asked = (conditions: unknown[]) => ({ ...(search.value === '' ? {} : { search: search.value }), ...(conditions.length === 0 ? {} : { where: { and: conditions } }) })
+const filter = computed(() => asked([...within.value, ...(view.value === all ? [] : [{ field: of.views!.field, op: 'eq', value: view.value }])]))
 
 // ---- the records: a hundred at a time, which is a whole directory for most ----
 const size = 100
@@ -80,7 +99,7 @@ if (of.way !== undefined) {
   }, { flush: 'post', immediate: true })
 }
 
-const counts = of.views && useLive(of.views.counts, () => ({ field: of.views!.field, ...(search.value === '' ? {} : { filter: searched.value }) }))
+const counts = of.views && useLive(of.views.counts, () => ({ field: of.views!.field, ...(search.value === '' && !period.value ? {} : { filter: asked(within.value) }) }))
 const countOf = (value?: string): number | undefined => counts?.data.value?.filter(entry => value === undefined || entry.value === value).reduce((sum, { count }) => sum + count, 0)
 const tabs = computed(() => [
   { value: all, label: word('all'), count: countOf() },
@@ -88,7 +107,7 @@ const tabs = computed(() => [
 ])
 
 /** Nothing there at all: nothing to search or to divide, and one button, in the middle of the page. */
-const firstUse = computed(() => !loading.value && !error.value && items.value.length === 0 && search.value === '' && view.value === all)
+const firstUse = computed(() => !loading.value && !error.value && items.value.length === 0 && search.value === '' && view.value === all && !period.value)
 
 const id = useId()
 const groups = computed(() => grouped(items.value, of.groupOf).map((group, index) => ({ ...group, id: `${id}-${index}` })))
@@ -116,17 +135,16 @@ watch(typed, () => (opens = false), { flush: 'sync' })
 function clear(): void {
   typed.value = ''
   clearTimeout(resting)
-  write({ search: undefined, tab: undefined, page: undefined })
+  write({ search: undefined, tab: undefined, page: undefined, ...(of.added !== undefined && { [of.added]: undefined }) })
 }
 
 // ---- a new one: the page goes to its card, out of whatever would hide it ----
 const creating = ref(false)
 const fresh = ref<string>()
-const root = useTemplateRef<InstanceType<typeof Page>>('root')
 let arriving = false
 let since = 0
 function created(id: string): void {
-  if (search.value !== '' || view.value !== all) clear()
+  if (search.value !== '' || view.value !== all || period.value) clear()
   fresh.value = id
   arriving = true
   since = performance.now()
@@ -154,6 +172,7 @@ watch(items, showFresh, { flush: 'post' })
 
     <div v-if="!firstUse" class="directory__tools" role="search">
       <Input v-model="typed" type="search" name="search" class="directory__search" :placeholder="word('search')" :aria-label="word('search')" @keydown.enter.prevent="enter" />
+      <Badge v-if="periodName" removable class="directory__period" @remove="anyTime">{{ periodName }}</Badge>
       <p v-if="single" class="directory__opens" role="status"><Kbd keys="enter" /> {{ word('opens', { name: single.name }) }}</p>
       <div v-else-if="groups.length > 1" class="directory__letters"><DirectoryLetters :heads="groups" :label="word('letters')" /></div>
     </div>
@@ -173,8 +192,8 @@ watch(items, showFresh, { flush: 'post' })
           </div>
         </div>
       </template>
-      <EmptyState v-if="items.length === 0 && !firstUse" :query="search" :filters="view === all ? [] : [of.views!.label(view, t)]">
-        <template #action><Button @click="clear">{{ t(view === all ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
+      <EmptyState v-if="items.length === 0 && !firstUse" :query="search" :filters="[...(view === all ? [] : [of.views!.label(view, t)]), ...(periodName ? [periodName] : [])]">
+        <template #action><Button @click="clear">{{ t(view === all && !period ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
       </EmptyState>
       <EmptyState v-else-if="firstUse" kind="first-use" :title="word('firstUse')" :description="word('firstUseHint')">
         <template v-if="of.create" #action><Button variant="primary" :data-action="of.create.action" @click="creating = true">{{ word('create') }}</Button></template>

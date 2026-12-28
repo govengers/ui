@@ -17,6 +17,7 @@
   background: var(--ui-bg);
 }
 .directory__search { flex: 0 1 20rem; min-width: 12rem; }
+.directory__period { flex: none; }
 .directory__letters { min-width: 0; }
 .directory__opens { min-width: 0; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); text-overflow: ellipsis; white-space: nowrap; }
 
@@ -80,6 +81,7 @@
   /* The search goes with the page, the letters stay, from edge to edge. */
   .directory__tools { display: contents; }
   .directory__search { flex: none; min-width: 0; }
+  .directory__period { align-self: start; }
   .directory__letters {
     position: sticky;
     top: var(--ui-sticky-top);

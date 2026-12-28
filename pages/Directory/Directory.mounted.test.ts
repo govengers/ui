@@ -121,6 +121,26 @@ test('Enter right after the last letter waits for the answer, and opens nothing 
   expect(two.router.currentRoute.value.path).toBe('/customers')
 })
 
+test('a link asks for those of a period: the cards and the tabs count them, and a cross brings everybody back', async () => {
+  const { root, names, tab, router, engine } = await open('/customers?createdAt=thisMonth')
+  const first = new Date()
+  first.setDate(1)
+  first.setHours(0, 0, 0, 0)
+  const { customers } = engine.store.tables
+  const fresh = customers.filter(customer => new Date(customer.createdAt) >= first)
+  expect(fresh.length).toBeGreaterThan(0)
+  expect(fresh.length).toBeLessThan(customers.length)
+  expect(names().sort()).toEqual(fresh.map(({ name }) => name).sort())
+  expect(tab('All').textContent).toEndWith(String(fresh.length))
+  const chip = root.querySelector('.directory__period')!
+  expect(chip.textContent).toBe('New: this month')
+  chip.querySelector('button')!.click()
+  await settle(8)
+  expect(router.currentRoute.value.fullPath).toBe('/customers')
+  expect(names()).toHaveLength(customers.length)
+  expect((document.activeElement as HTMLInputElement).name).toBe('search')
+})
+
 test('nothing found says what was looked for and clears it; nobody there offers the first one, with nothing to search', async () => {
   const nothing = await open('/customers?search=zzz')
   expect(nothing.root.querySelector('.ui-empty-state')!.textContent).toContain('zzz')

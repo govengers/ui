@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: People and places by face, picture and letter, with a search and tabs
 intent: [card grid, gallery, people list, contact cards, directory, address book, phone book, customers as cards, member list, team page, staff list, alphabetical list]
-uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, Select, Skeleton, Tabs, address, agent, format, submit, way, failure]
+uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, RangePicker, Select, Skeleton, Tabs, address, agent, format, submit, way, failure]
 livewire: true
 status: ready
 laws: [law-of-similarity, law-of-common-region, chunking, fittss-law]
@@ -62,6 +62,7 @@ Do not load:
 | `way` | the name the list goes by, `customers`: the page of a record leads back to the tab and the search one came from, and on to the next one ([way](../../ui/way.md)) |
 | `groupOf` | the head a record stands under: `letterOf(name)`, or a word like its department |
 | `views` | the tabs: `{ field, values, label, counts }`, `counts` being the list's `distinct` read; without it there are none |
+| `added` | the field with the day a record was added: a link may then ask for a period of it. Without it the address has no such filter |
 | `shape` | `place`: wide pictures. `face`: square ones, more in a row |
 | `entry` | the record as an `Entry`: `{ name, to, line, picture, person, email, sign }` |
 | `create` | `{ action, dialog }`: a component with `v-model` and the event `created(id)`; without it there is no button |
@@ -74,6 +75,10 @@ speaks of. It is left out in the tab that says the same.
 ## Address
 
 `?tab=onHold&search=kran&page=2`. The search goes there 200 ms after the last key and replaces its own entry.
+
+With `added: 'createdAt'` also `?createdAt=thisMonth`, or any other period [RangePicker](../../ui/blocks/RangePicker/RangePicker.md)
+writes: the way here from "5 new customers" on a start page. There is no control for it; a Badge beside the search names the
+period, and its cross brings everybody back. The tabs count within it.
 
 ## States
 

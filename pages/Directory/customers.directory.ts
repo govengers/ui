@@ -23,6 +23,7 @@ export const customers = directoryOf({
   sort: ['name'],
   groupOf: (customer: Customer) => letterOf(customer.name),
   views: { field: 'status', values: statuses, label: (value, t) => t(`customers.directory.status.${value}`), counts: live['customers.distinct'] },
+  added: 'createdAt',
   shape: 'place',
   entry: (customer: Customer, t, _locale, view) => ({
     name: customer.name,
