@@ -167,3 +167,13 @@ describe('typeAhead', () => {
     expect(typeAhead(labels, 'i', -1, (index) => index !== 2)).toBe(3)
   })
 })
+
+test('a browser without Intl.Segmenter marks the words as well', () => {
+  const own = Intl.Segmenter
+  Reflect.deleteProperty(Intl, 'Segmenter')
+  try {
+    expect(highlight('Straße 12', 'strasse')).toEqual([{ text: 'Straße', match: true }, { text: ' 12', match: false }])
+  } finally {
+    Object.defineProperty(Intl, 'Segmenter', { value: own, configurable: true, writable: true })
+  }
+})

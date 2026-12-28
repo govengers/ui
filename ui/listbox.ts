@@ -118,7 +118,8 @@ export function typeAhead(labels: readonly string[], typed: string, active: numb
   return -1
 }
 
-const graphemes = new Intl.Segmenter()
+/** Letters as they are seen, with the marks that stand on them; without Intl.Segmenter (Firefox before 125) by their code points. */
+const graphemes = (text: string): string[] => (typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter().segment(text)].map(({ segment }) => segment) : [...text])
 
 /**
  * The label in runs, `match` on every occurrence of each typed word, compared like `matchOptions`
@@ -127,9 +128,8 @@ const graphemes = new Intl.Segmenter()
  * Text, never HTML: render the runs as text nodes.
  */
 export function highlight(label: string, query: string): { text: string; match: boolean }[] {
-  // Letters as they are seen, with the marks that stand on them. Folding changes lengths (ß is ss, a mark
-  // goes): each folded letter remembers where it stood.
-  const letters = [...graphemes.segment(label)].map(({ segment }) => segment)
+  // Folding changes lengths (ß is ss, a mark goes): each folded letter remembers where it stood.
+  const letters = graphemes(label)
   let folded = ''
   const from: number[] = []
   letters.forEach((letter, index) => {
