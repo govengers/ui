@@ -23,7 +23,8 @@ const picture = computed(() => (props.document.file?.type.startsWith('image/') ?
 </template>
 
 <style scoped>
-.thumb { display: block; overflow: hidden; aspect-ratio: 210 / 297; background: var(--ui-paper); box-shadow: 0 0 0 1px var(--ui-paper-line); user-select: none; }
+/* Like the page in PageViewer it stays a printed page, in forced colours too. */
+.thumb { display: block; overflow: hidden; aspect-ratio: 210 / 297; forced-color-adjust: none; color: var(--ui-on-paper); background: var(--ui-paper); box-shadow: 0 0 0 1px var(--ui-paper-line); user-select: none; }
 img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
 .kind { display: grid; place-items: center; block-size: 100%; color: var(--ui-on-paper); }
 </style>

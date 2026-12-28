@@ -118,6 +118,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 /* The toast that offers Undo stands above the finding and the buttons for the next document, not on them. The
    document lies over the tabs of the phone, whose height it would keep free as well. */
 :root:has(.documents-bar) { --ui-toast-lift: calc(2 * var(--ui-control-h) + 3 * var(--ui-space-3) - var(--ui-tabbar-h)); }
+@media (max-height: 30rem) and (min-width: 40rem) { :root:has(.documents-bar) { --ui-toast-lift: calc(var(--ui-control-h) + 2 * var(--ui-space-3) - var(--ui-tabbar-h)); } }
 </style>
 
 <style scoped>
@@ -126,6 +127,11 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 .reading { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; color: var(--ui-ink-2); }
 .actions { flex: 1; margin: 0; padding: 0; }
 .bar { flex: none; display: grid; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-page-p) max(var(--ui-space-3), env(safe-area-inset-bottom, 0px)); border-block-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
+/* On a phone on its side, or with large letters, the page needs the height: one line for both, or for what was found. */
+@media (max-height: 30rem) {
+  .bar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: center; }
+  .finding > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .finding { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-2); min-block-size: var(--ui-control-h); padding: 0; border: 0; background: none; color: var(--ui-ink); font: inherit; font-weight: var(--ui-weight-semibold); text-align: start; cursor: pointer; }
 .finding .warns { color: var(--ui-warning); }
 </style>
