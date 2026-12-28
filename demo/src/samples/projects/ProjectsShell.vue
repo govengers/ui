@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The frame of Lathwork: areas with what waits in them, the projects, search over everything, a new
 // issue from anywhere, the bell, the person, and the keys that work on every view.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
 import AppShell, { type Account, type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../ui/Button/Button.vue'
@@ -20,12 +20,15 @@ import { provideDirectory } from './directory'
 import { marks } from './marks'
 import { provideNewIssue } from './newIssue'
 import NewIssue from './NewIssue.vue'
+import type { Shown, Tables } from './model'
+import { finishAntenna } from './server/colleagues'
 import { calls, live } from './world'
 
 defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
-const { look, theme, shortcutsOpen } = useSample()
+const { look, theme, shortcutsOpen, engine } = useSample<Tables, Shown>()
 
 const { me, projects } = provideDirectory()
 const today = useLive(live.today)
@@ -60,6 +63,9 @@ function go({ group, id }: { group: string; id: string }): void {
   const address = group === 'issue' ? to('issue', { params: { id } }) : group === 'timeline' ? to('timeline', { query: { project: id } }) : to('issues', { query: { layout: 'list', assignee: id } })
   if (address) void router.push(address)
 }
+
+// The board and the issue that waits show a colleague at work.
+watch(() => route.name === 'issues' || route.params['id'] === 'FW-214', (looks) => { if (looks) finishAntenna(engine) }, { immediate: true })
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))

@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// The plan of an issue in one line, the id first, which leads to its page. `without` leaves out what
-// the place says already.
+// The plan of an issue in one line, the id first. `without` leaves out what the place says already.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
-import { to } from '../areas'
 import Mark from '../Mark.vue'
 import type { Issue } from '../model'
 import { useWords } from '../words'
@@ -14,14 +11,13 @@ type Fact = 'id' | 'status' | 'assignee'
 const props = defineProps<{ issue: Issue; without?: readonly Fact[] | undefined }>()
 const { t } = useI18n()
 const words = useWords()
-const page = computed(() => to('issue', { params: { id: props.issue.id } }))
 const shows = (fact: Fact): boolean => !props.without?.includes(fact)
 const urgent = computed(() => props.issue.due !== null && props.issue.finished === null && props.issue.due <= words.today.value)
 </script>
 
 <template>
   <ul class="facts">
-    <li v-if="shows('id')" class="id"><RouterLink v-if="page" :to="page" :title="t('projects.issue.open')">{{ issue.id }}</RouterLink><template v-else>{{ issue.id }}</template></li>
+    <li v-if="shows('id')" class="id">{{ issue.id }}</li>
     <li v-if="shows('status')"><Mark kind="status" :value="issue.status" /></li>
     <li v-if="issue.priority !== 'none'"><Mark kind="priority" :value="issue.priority" /></li>
     <li v-if="shows('assignee') && issue.assignee"><Who :id="issue.assignee" named /></li>

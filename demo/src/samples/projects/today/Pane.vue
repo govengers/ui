@@ -39,6 +39,7 @@ const words = useWords()
 .pane { container: pane / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; height: 100%; }
 header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2); padding: var(--ui-pane-p) var(--ui-pane-p) var(--ui-space-4); }
 header > :not(h2, .open) { grid-column: 1 / -1; }
+.open { align-self: start; }
 h2 { font-size: var(--ui-text-xl); outline-offset: var(--ui-space-1); overflow-wrap: anywhere; }
 .matter { display: grid; align-content: start; gap: var(--ui-space-6); min-height: 0; padding: 0 var(--ui-pane-p) var(--ui-pane-p); overflow-y: auto; overscroll-behavior: contain; }
 /* What is scrolled under the head shows an edge. */

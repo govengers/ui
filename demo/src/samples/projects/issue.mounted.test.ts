@@ -114,6 +114,16 @@ describe('the page of an issue', () => {
     expect(stored(app, 'FW-214').blockedBy).toEqual(['HW-88'])
   })
 
+  test('sees that a colleague finished what it waits for', async () => {
+    const app = await open('/issues/FW-214')
+    app.context.clock.set(app.context.clock.now() + 20_000)
+    await settle(10)
+    expect(stored(app, 'HW-88').status).toBe('done')
+    expect(said(app.root.querySelector('.links'))).toContain('Nothing. It can go on.')
+    // It is the colleague's step: Undo is for one's own.
+    expect(button('Undo')).toBeUndefined()
+  })
+
   test('deletes after a question, goes back and can be undone', async () => {
     const app = await open('/issues/FW-217')
     const before = structuredClone(app.engine.store.tables.issues)

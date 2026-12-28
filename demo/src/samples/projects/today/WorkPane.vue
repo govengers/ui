@@ -47,7 +47,7 @@ useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+en
     <p v-else class="none">{{ t('projects.issue.noText') }}</p>
     <IssueHistory :entries="record.entries" />
     <template v-if="step" #answer>
-      <Button variant="primary" data-action="updateIssue" :aria-keyshortcuts="ariaKeys('mod+enter')" @click="run">{{ step.label }} <Kbd keys="mod+enter" hint /></Button>
+      <Button class="step" variant="primary" data-action="updateIssue" :aria-keyshortcuts="ariaKeys('mod+enter')" @click="run">{{ step.label }} <Kbd keys="mod+enter" hint /></Button>
     </template>
   </Pane>
 </template>
@@ -58,4 +58,5 @@ useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+en
 .waits :first-child { margin-block-start: 0.15em; }
 .waits a { color: inherit; font-weight: var(--ui-weight-semibold); }
 .none { color: var(--ui-muted); }
+@container pane (max-width: 36rem) { .step { width: 100%; } }
 </style>
