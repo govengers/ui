@@ -78,7 +78,9 @@ export function provideUndo(): Undo {
       result = await call
     } catch (failure) {
       if (wanted.onFailure === 'throw') throw failure
-      sayFailed(t('ui.changeFailed', { change: wanted.text, reason: errorText(failure, t) }), failure, () => change(wanted))
+      const reason = errorText(failure, t)
+      // A text that comes with the answer is not there yet: then the reason stands alone.
+      sayFailed(wanted.text === '' ? reason : t('ui.changeFailed', { change: wanted.text, reason }), failure, () => change(wanted))
       return false
     } finally {
       running.delete(call)

@@ -169,6 +169,16 @@ describe('when it fails', () => {
     await settle(2)
     expect([archived.value, history.undoable.value]).toEqual([['R-1'], 'R-1 archived'])
   })
+  test('whose text comes with the answer says only the reason when there is none', async () => {
+    const { history, offer } = app()
+    let text = ''
+    const change = (run: () => Promise<unknown>) => history.change({ get text() { return text }, do: run, undo: () => undefined })
+    expect(await change(() => Promise.reject(refusal('MO-2212 starts on 18 Jan.')))).toBe(false)
+    expect(offer()).toEqual([['MO-2212 starts on 18 Jan.', undefined, 'danger', Infinity]])
+    toasts.splice(0)
+    await change(async () => { text = 'MO-2209 released' })
+    expect(offer()[0]![0]).toBe('MO-2209 released')
+  })
   test('inside a form the form says it, not a toast', async () => {
     const { history, offer } = app()
     let error = ''

@@ -48,7 +48,7 @@ Do not load:
 
 | Field | What |
 |-------|------|
-| `text` | what happened, as the toast says it: "6 receipts archived" |
+| `text` | what happened, as the toast says it: "6 receipts archived". Where only the answer knows it, a getter that is empty until then; a failure then says its reason alone |
 | `do` | does it; runs again when it is done again |
 | `undo` | takes it back; its argument is what `do` answered: a new id, the rows as they were |
 | `onFailure` | `toast` (default): says what was not done and why, with another try where that helps. `throw`: hands it on, inside [`useSubmit`](submit.md) |
