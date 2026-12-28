@@ -76,8 +76,11 @@ export function useReading(options: {
     open.value = false
     touched.value = false
   }
+  // Where one is picked the reading goes back to that one: what the pointer crossed on its way to a link beside the figures is
+  // not what was chosen.
   function onPointerleave(): void {
     if (document.activeElement !== slider.value) open.value = false
+    else if (options.pick()) readKey.value = keys()[Math.max(0, rest())]
   }
   function onKeydown(event: KeyboardEvent): void {
     touched.value = false

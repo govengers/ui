@@ -357,6 +357,13 @@ test('picking: a press, Enter and the table choose a category; without v-model:p
   expect(all('.ui-chart-marks__band').map(band => band.hasAttribute('data-quiet'))).toEqual([true, false, true])
   expect(all('.ui-chart-marks__band').map(band => band.hasAttribute('data-mark'))).toEqual([false, true, false])
   expect(root.querySelector('tbody button[aria-pressed="true"]')?.textContent).toBe('Day 2')
+  // On its way from the bar to a link beside the figures the pointer crosses others: the figures stay those of the chosen one.
+  plot.focus()
+  await point(plot, 'pointermove', 10)
+  expect(lead()).toBe('1 pcs Day 1')
+  await point(plot, 'pointerleave', -10)
+  expect(lead()).toBe('2 pcs Day 2')
+  plot.blur()
   await set({ picked: undefined })
   expect(root.querySelector('tbody button')).toBeNull()
   key(plot, 'Enter')
