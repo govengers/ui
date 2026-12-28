@@ -119,7 +119,8 @@ sentence, which is read out when it changes.
   ring comes once the element does.
 - For a button that sends a form, all of the form stays bright. In a dialog, a popover or a menu all of the
   panel does, and the card stands beside it, not on it; on a phone it stands above a sheet.
-- It scrolls its target into the middle, under a sticky bar as far as `scroll-padding` on `<html>` says so.
+- It scrolls its target into the middle, under a sticky bar as far as `scroll-padding` on `<html>` says so. What
+  the page moves away in the first 1.5 s, a list that goes to its end, is brought back, unless the person scrolls.
 - Closed, the focus goes to the target's control, or to the target itself where it holds none, such as a
   row; on a touch screen not into a text field, because that opens the keyboard. It only takes the focus
   when nothing on the page has it. What held it goes on the way to the next target: the card takes it. So it does

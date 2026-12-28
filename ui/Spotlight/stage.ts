@@ -17,6 +17,10 @@ const pointerGap = 20
 const patience = 400
 /** How often the page is asked again whether another element is meant now, in ms. */
 const again = 100
+/** So long the page may still move what was just found: a list that goes to its end, a picture that takes its room; in ms. */
+const settling = 1500
+/** Resting for so long it has been moved, not on its way, in ms. */
+const resting = 150
 
 interface Marks { ring: Box; light: Box; tip: Point; around: Box | undefined }
 
@@ -58,6 +62,8 @@ export function useStage(options: StageOptions) {
   let from: Marks | undefined
   let at: Marks | undefined
   let arrives = 0
+  /** The target after it was found: until when it is brought back into sight, and since when it rests where it is. */
+  let brought = { until: 0, top: 0, since: 0 }
   let side: Side | undefined
   let bubbleIs: 'out' | 'in' | 'leaving' = 'out'
 
@@ -76,6 +82,7 @@ export function useStage(options: StageOptions) {
     let left = view.left
     let right = left + view.width
     let bottom = top + view.height
+    let inner = false
     for (let node: HTMLElement | null = target; node && node !== document.body; node = node.parentElement) {
       const { position, overflowX, overflowY } = getComputedStyle(node)
       const scrolls = node !== target && /auto|scroll/.test(overflowX + overflowY)
@@ -85,9 +92,11 @@ export function useStage(options: StageOptions) {
         left = Math.max(left, box.left)
         right = Math.min(right, box.right)
         bottom = Math.min(bottom, box.bottom)
+        inner = true
       }
-      // The page does not move it: a dialog, an open menu, or a bar that sticks and has nothing to scroll.
-      if (position === 'fixed' && (scrolls || node.matches('dialog'))) return { top, left, width: right - left, height: bottom - top }
+      // The page does not move it, a list in it does: a dialog, an open menu, a pane that covers the page of a phone.
+      if ((position === 'fixed' || position === 'sticky') && (inner || node.matches('dialog'))) return { top, left, width: right - left, height: bottom - top }
+      // A bar that sticks and has nothing to scroll.
       if (position === 'fixed' || position === 'sticky') return null
     }
     const page = getComputedStyle(document.documentElement)
@@ -105,6 +114,21 @@ export function useStage(options: StageOptions) {
     target.scrollIntoView({ block: box.height > view.height * 0.8 ? 'start' : 'center', inline: 'nearest', behavior: calm ? 'instant' : way })
   }
 
+  /** The page took it out of sight again before the person did anything: it is brought back. */
+  function hold(time: number): void {
+    if (!shape || time > brought.until) return
+    const { top } = shape.getBoundingClientRect()
+    if (top !== brought.top) brought = { ...brought, top, since: time }
+    else if (time - brought.since > resting) {
+      bring(shape)
+      // Where there is nothing left to scroll it stays as it is.
+      brought.since = time
+    }
+  }
+  /** From now on they move it themselves. */
+  const release = (): void => { brought.until = 0 }
+  const listen = (on: boolean): void => { for (const type of ['wheel', 'touchmove', 'keydown']) window[on ? 'addEventListener' : 'removeEventListener'](type, release, { capture: true, passive: true }) }
+
   /** Asks the page for the target; an element that is still there is asked for only now and then. */
   function look(time: number): void {
     const target = options.target()
@@ -118,6 +142,7 @@ export function useStage(options: StageOptions) {
     surround = surroundOf(now)
     const layer = options.layer.value
     bring(shape)
+    brought = { until: time + settling, top: Number.NaN, since: time }
     // The layer hands on the corners of the look's controls.
     const control = layer ? cornersOf(layer)[0] : 0
     if (options.ring.value) options.ring.value.style.borderRadius = ringRadius(cornersOf(shape), pad, control)
@@ -147,6 +172,7 @@ export function useStage(options: StageOptions) {
     if (!layer.value || !ring.value || !light.value || !bubble.value) return
     keep()
     look(time)
+    hold(time)
     const view = screen()
     const wanted = options.target() !== null
     if (element) {
@@ -246,12 +272,14 @@ export function useStage(options: StageOptions) {
     const box = origin?.getBoundingClientRect()
     const ring = box && ringOf(box, pad, screen())
     at = box && ring && { ring, light: ring, tip: tipOf(box, screen()), around: undefined }
+    listen(true)
     run(performance.now())
   }
 
   function stop(): void {
     cancelAnimationFrame(frame)
     frame = 0
+    listen(false)
   }
 
   /** Resolves once ring and pointer stand at the target. */

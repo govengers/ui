@@ -306,3 +306,31 @@ test('Tab passes over what cannot be reached by it', async () => {
   expect(document.activeElement).toBe(by('on'))
   end()
 })
+
+test('what the page moves out of sight again is brought back, until the person scrolls; also in a pane that covers a phone', async () => {
+  const { scrollIntoView, getBoundingClientRect } = HTMLElement.prototype
+  const boxAt = (top: number, width: number, height: number) => ({ x: 0, y: top, top, left: 0, width, height, right: width, bottom: top + height }) as DOMRect
+  let at = 2000
+  let brought = 0
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) { return this.id === 'far' ? boxAt(at, 100, 20) : boxAt(0, 390, 700) }
+  HTMLElement.prototype.scrollIntoView = () => { brought += 1; at = 300 }
+  const size = ['clientHeight', 'clientWidth'].map((name) => [name, Object.getOwnPropertyDescriptor(document.documentElement, name)] as const)
+  for (const [name] of size) Object.defineProperty(document.documentElement, name, { value: name === 'clientWidth' ? 390 : 700, configurable: true })
+  try {
+    const { end } = stage('<div style="position: fixed"><div style="overflow-y: auto"><button id="far" type="button">Far</button></div></div>', { target: target('far') })
+    await wait(60)
+    expect(brought).toBe(1)
+    // The list goes to its end a moment later.
+    at = 1500
+    await wait(260)
+    expect([brought, at]).toEqual([2, 300])
+    window.dispatchEvent(new Event('wheel'))
+    at = 1500
+    await wait(260)
+    expect(brought).toBe(2)
+    end()
+  } finally {
+    Object.assign(HTMLElement.prototype, { scrollIntoView, getBoundingClientRect })
+    for (const [name, was] of size) { if (was) Object.defineProperty(document.documentElement, name, was); else Reflect.deleteProperty(document.documentElement, name) }
+  }
+})
