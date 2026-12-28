@@ -162,7 +162,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file[aria-current][data-shape="row"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 /* The one that is shown lies on the ground of what is chosen, picture and name; a ring is the focus and nothing else. */
 .ui-file[aria-current][data-shape="tile"] { isolation: isolate; --_ring: calc(1.5 * var(--ui-space-1)); }
-.ui-file[aria-current][data-shape="tile"]::before { content: ''; position: absolute; z-index: -1; inset: calc(-1.5 * var(--ui-space-1)); border-radius: calc(var(--ui-radius-control) + 1.5 * var(--ui-space-1)); background: var(--ui-selected); }
+.ui-file[aria-current][data-shape="tile"]::before { content: ''; position: absolute; z-index: -1; inset: calc(-1.5 * var(--ui-space-1)); border-radius: calc(var(--ui-radius-control) + 1.5 * var(--ui-space-1)); background: var(--ui-selected-page); }
 .ui-file[aria-current][data-shape="tile"] .ui-file__name { color: var(--ui-on-selected); font-weight: var(--ui-weight-semibold); }
 .ui-file[aria-current][data-shape="tile"] .ui-file__detail:not([data-kind="error"]) { color: color-mix(in srgb, var(--ui-on-selected) 80%, var(--ui-selected)); }
 @media (hover: hover) {
