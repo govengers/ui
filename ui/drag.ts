@@ -31,7 +31,7 @@ export interface DragOptions<Spot> {
   /** The place under the pointer, in px of the window; undefined: none. `elementOf` finds the element of a thing. */
   at: (x: number, y: number, lift: Lift<Spot>, elementOf: (id: string) => HTMLElement | null) => Spot | undefined
   /** The place a key leads to from `lift.spot`; undefined: the key is not for this. */
-  step: (key: StepKey, lift: Lift<Spot>) => Spot | undefined
+  step: (key: StepKey, lift: Lift<Spot>, shift: boolean) => Spot | undefined
   /**
    * Puts it there, on the page at once and on the server behind it. A promise is waited for: a rejection,
    * or `false`, is said as "could not be moved". `false` at once: it stands there already.
@@ -201,7 +201,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
       return putDown(false)
     }
     if (!stepKeys.includes(event.key)) return
-    const spot = options.step(event.key as StepKey, current)
+    const spot = options.step(event.key as StepKey, current, event.shiftKey)
     if (spot === undefined) return
     event.preventDefault()
     // A piece that listens for the arrows itself (a list, a grid) does not move on as well.
@@ -235,7 +235,9 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     const target = event.target as Element
     if (press || event.button !== 0 || !event.isPrimary || target.closest('[data-drag-item]') !== event.currentTarget) return
     const onGrip = target.closest('[data-drag-grip]') !== null
-    if (!onGrip && target.closest(controls)) return
+    // A control in the thing keeps its press; the thing itself may be a button, or a handle in one.
+    const control = target.closest(controls)
+    if (!onGrip && control && control !== event.currentTarget && (event.currentTarget as Element).contains(control)) return
     const { pointerId, clientX: x, clientY: y } = event
     press = { id, pointer: pointerId, touch: event.pointerType === 'touch', startX: x, startY: y, x, y, box: (event.currentTarget as HTMLElement).getBoundingClientRect() }
     // On a finger's way over the list; the grip has `touch-action: none` and needs no wait.
@@ -503,8 +505,10 @@ function scrollNear(x: number, y: number, wentX: number, wentY: number, frames: 
     const style = getComputedStyle(box)
     const scrolls = (overflow: string): boolean => whole || /auto|scroll/.test(overflow)
     const { left, right, top, bottom } = whole ? { left: 0, right: innerWidth, top: 0, bottom: innerHeight } : box.getBoundingClientRect()
-    if (!across && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left), Math.min(innerWidth, right), wentX) * frames)
-    if (!down && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top), Math.min(innerHeight, bottom), wentY) * frames)
+    // What sticks to an edge inside the box covers it: the zone begins beside it (`scroll-padding` says how much).
+    const covered = (padding: string): number => (whole ? 0 : parseFloat(padding) || 0)
+    if (!across && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left + covered(style.scrollPaddingLeft)), Math.min(innerWidth, right - covered(style.scrollPaddingRight)), wentX) * frames)
+    if (!down && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top + covered(style.scrollPaddingTop)), Math.min(innerHeight, bottom - covered(style.scrollPaddingBottom)), wentY) * frames)
   }
   return across || down
 }

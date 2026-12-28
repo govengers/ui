@@ -135,6 +135,28 @@ describe('by pointer', () => {
     pointer(window, 'pointermove', 100)
     expect([native.defaultPrevented, drag.lift.value?.ids]).toEqual([true, ['a']])
   })
+  test('a thing may be a button itself, with a handle in it that is another thing', async () => {
+    let bar!: ReturnType<typeof useDrag<number>>
+    let end!: ReturnType<typeof useDrag<number>>
+    const spots = { at: (x: number) => x, step: () => undefined, drop: ({ ids, spot }: { ids: readonly string[]; spot: number }) => { dropped.push([ids[0], spot]) }, name: (ids: readonly string[]) => ids.join(), where: String }
+    view = mount(defineComponent(() => {
+      bar = useDrag<number>({ from: () => 0, ...spots })
+      end = useDrag<number>({ from: () => 0, ...spots, ghost: 'none' })
+      return () => h('main', [h('button', { id: 'bar', ...bar.item('bar') }, [h('span', { id: 'end', ...end.item('end') })]), h(bar.Words), h(end.Words)])
+    }))
+    pointer(view.root.querySelector('#bar')!, 'pointerdown', 10)
+    pointer(window, 'pointermove', 10, { clientX: 60 })
+    expect([bar.lift.value?.ids, end.lift.value]).toEqual([['bar'], null])
+    pointer(window, 'pointerup', 10, { clientX: 60 })
+    await settle(1)
+    pointer(view.root.querySelector('#end')!, 'pointerdown', 10)
+    pointer(window, 'pointermove', 10, { clientX: 80 })
+    expect([bar.lift.value, end.lift.value?.ids]).toEqual([null, ['end']])
+    pointer(window, 'pointerup', 10, { clientX: 80 })
+    await settle(1)
+    expect(dropped).toEqual([['bar', 60], ['end', 80]])
+  })
+
   test('the right button and a second finger do nothing; Ctrl is told', async () => {
     const { row, drag } = list()
     pointer(row('a'), 'pointerdown', 20, { button: 2 })
@@ -257,6 +279,15 @@ describe('by keyboard', () => {
     }
     expect(document.activeElement!.id).toBe('other')
   })
+  test('Shift with an arrow is told to the piece', () => {
+    const told: [string, boolean][] = []
+    const { row } = list({ keys: true, step: (name, _lift, shift) => { told.push([name, shift]); return 1 } })
+    key(row('a'), ' ')
+    key(row('a'), 'ArrowRight')
+    key(row('a'), 'ArrowRight', { shiftKey: true })
+    expect(told).toEqual([['ArrowRight', false], ['ArrowRight', true]])
+  })
+
   test('a held Space does not lift and drop in turn, and the button is not pressed when it comes up', () => {
     const { grip, drag } = list()
     key(grip('a'), ' ')

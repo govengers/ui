@@ -49,7 +49,7 @@ Do not load:
 |--------|------|
 | `from(id, ids)` | the place something has now, counted without everything that is lifted; undefined: it cannot be lifted, or is gone |
 | `at(x, y, lift, elementOf)` | the place under the pointer, or undefined |
-| `step(key, lift)` | the place an arrow, Home, End or Page key leads to |
+| `step(key, lift, shift)` | the place an arrow, Home, End or Page key leads to; with Shift it may mean something else, the end of a bar instead of the bar |
 | `drop({ ids, spot, mod })` | puts it there. `false` at once: it stands there already. A rejected promise, or one of `false`: it could not be moved |
 | `name(ids)`, `where(spot, ids)` | "Wall paint", "3 stops"; "position 2 of 6" |
 | `along(id)` | the whole selection when a selected one is lifted |
@@ -59,7 +59,7 @@ For a plain list `...inOrder(() => ids)` gives `from`, `at` and `step`; a place 
 
 | Answer | What |
 |--------|------|
-| `item(id)` | for the element of a thing: `v-bind`. `item(id, { keys: true })` when it has the focus itself and no grip: Space lifts, Enter stays its own |
+| `item(id)` | for the element of a thing: `v-bind`. `item(id, { keys: true })` when it has the focus itself and no grip: Space lifts, Enter stays its own. The element may be a `<button>`, and a handle inside one may be a thing of its own (Lanes: a bar and its two ends) |
 | `grip(id)` | for its handle, a `<button type="button">` with an icon; brings its name along |
 | `Words` | a component, once beside the things: the live region and the help for the keys |
 | `lift` | what is in the hand, or null: `ids`, `by` (`pointer`, `keyboard`), `spot`, `moved`, `mod` (Ctrl or Cmd is held), `size` |
@@ -89,7 +89,7 @@ const shown = computed(() => withGap(stops.value, drag.lift.value, drag.lift.val
 
 - Mouse and pen: 4 px anywhere on the thing, except on its buttons and fields. A link in it is not followed.
 - Finger: on the grip at once, on the thing after resting 400 ms; moving earlier scrolls.
-- Within 48 px of an edge whatever lies there scrolls, also while the pointer rests.
+- Within 48 px of an edge whatever lies there scrolls, also while the pointer rests. A box with sticky columns says how much of it they cover with `scroll-padding`: the 48 px begin beside them.
 - Escape, or a drop over nothing, puts it back.
 
 ## Keys
