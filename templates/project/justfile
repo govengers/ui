@@ -4,6 +4,10 @@
 ui-lint:
     bun run lint
 
+# Every colour on every ground of the look src/main.ts loads, light and dark.
+ui-contrast:
+    bun run contrast
+
 # src/app-map.json: the routes and actions, for an agent in the application.
 app-map:
     bun run app-map

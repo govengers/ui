@@ -8,12 +8,13 @@
 // `color: var(--ui-X)` on `background: var(--ui-Y)` where the pair is neither in `pairs` nor in
 // `exemptPairs` (D85). It reads the declarations a rule holds itself, nested rules and at-rules
 // included, `var()` with spaces or a fallback, and a background shorthand that starts with the
-// token. It does not see: a colour set in one rule on a ground set in another (a hover row, a
+// token. A project has this script, too (`bun run contrast`): there it measures the one look that src/main.ts
+// loads, with what the project sets after it. It does not see: a colour set in one rule on a ground set in another (a hover row, a
 // parent's background), a ground that is not the first value of `background` (a gradient,
 // `color-mix()`, a colour after an image), inline `style` attributes.
 
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { basename, join, relative } from 'node:path'
 import { measureTokens, missing, pairs, readTokens, type Measurement } from './contrast-core'
 
 export * from './contrast-core'
@@ -97,11 +98,18 @@ export function measure(root: string): (Measurement & { preset: string })[] {
 
 function presetFiles(root: string): { preset: string; css: string }[] {
   const directory = join(root, 'ui', 'presets')
+  // A project loads one look, and after it what it sets itself: that is one look, whatever else lies in the folder.
+  const main = join(root, 'main.ts')
+  if (existsSync(main)) {
+    const loaded = [...readFileSync(main, 'utf8').matchAll(/^import ['"]\.\/ui\/presets\/([\w-]+\.css)['"]/gm)].map(([, name]) => name!)
+    return [{ preset: loaded.map(name => basename(name, '.css')).join('+') || 'tokens', css: loaded.map(name => readFileSync(join(directory, name), 'utf8')).join('\n') }]
+  }
   return readdirSync(directory).filter(name => name.endsWith('.css')).sort().map(name => ({ preset: name.replace(/\.css$/, ''), css: readFileSync(join(directory, name), 'utf8') }))
 }
 
 if (import.meta.main) {
-  const root = join(import.meta.dir, '..')
+  const above = join(import.meta.dir, '..')
+  const root = existsSync(join(above, 'src', 'ui')) ? join(above, 'src') : above
   const results = measure(root)
   const failures = results.filter(result => !result.ok)
   for (const result of results) {

@@ -13,7 +13,7 @@ mechanical part. Changing it is a decision, written down below with its date.
 ## Look
 
 - Look: `%LOOK%`, from govengers/ui @ %COMMIT%: %SUITS%
-- Tokens: `src/ui/presets/%LOOK%.css`, over the defaults in `src/ui/tokens.css`. Changed there: nothing
+- Tokens: `src/ui/presets/%LOOK%.css`, over the defaults in `src/ui/tokens.css`. Changed there: nothing. After a change: `bun run contrast`
 - Letters: %LETTERS% (OFL, self-hosted: `src/ui/fonts/%LOOK%.css` and the files it names)
 - Frame: `AppShell layout="%LAYOUT%"`, set once in `src/App.vue`
 - Themes: light and dark, following the system (`useTheme`, switched in the account menu)
@@ -28,6 +28,7 @@ mechanical part. Changing it is a decision, written down below with its date.
 | %LIST% | <one per kind of record> |
 | DetailPage | <one record> |
 | SettingsPage | <settings> |
+| LoginPage | auth.login, auth.loggedOut, in a project with sign-in |
 
 ## Rules
 

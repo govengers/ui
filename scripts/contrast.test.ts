@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { contrast, measureTokens, missing, readTokens, required, resolve, undeclaredPairs } from './contrast'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { contrast, measure, measureTokens, missing, readTokens, required, resolve, undeclaredPairs } from './contrast'
 import { distance, toHex } from './brand/oklch'
 
 describe('contrast', () => {
@@ -31,6 +34,24 @@ describe('contrast', () => {
     expect(resolve(tokens, '--ui-track', 'dark', [0, 0, 0])).toEqual([51, 51, 51])
     expect(resolve(tokens, '--ui-shine', 'light', [255, 255, 255]).map(Math.round)).toEqual([230, 230, 230])
     expect(() => resolve(tokens, '--ui-track', 'light')).toThrow('translucent')
+  })
+
+  test('in a project it is the one look that main.ts loads, with what the project sets after it', () => {
+    const src = mkdtempSync(join(tmpdir(), 'ui-contrast-'))
+    try {
+      cpSync(join(import.meta.dir, '..', 'ui', 'tokens.css'), join(src, 'ui', 'tokens.css'))
+      mkdirSync(join(src, 'ui', 'presets'))
+      cpSync(join(import.meta.dir, '..', 'ui', 'presets', 'slate.css'), join(src, 'ui', 'presets', 'slate.css'))
+      writeFileSync(join(src, 'ui', 'presets', 'own.css'), ':root { --ui-accent: #ffe94d; }')
+      const failing = (presets: readonly string[]): string[] => {
+        writeFileSync(join(src, 'main.ts'), presets.map(name => `import './ui/presets/${name}.css'\n`).join(''))
+        const results = measure(src)
+        expect(new Set(results.map(({ preset }) => preset))).toEqual(new Set([presets.join('+')]))
+        return results.filter(({ ok }) => !ok).map(({ fg }) => fg)
+      }
+      expect(failing(['slate'])).toEqual([])
+      expect(failing(['slate', 'own'])).toContain('--ui-on-accent')
+    } finally { rmSync(src, { recursive: true, force: true }) }
   })
 
   test('a preset without its own states, chart colours or raised ground fails', () => {

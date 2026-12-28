@@ -19,7 +19,8 @@ lacks.
 |--------------------------------------|-|
 | `prototype/main.ts`, `App.vue`, `router.ts`, `Home.vue` | the frame of the look, one area, one page |
 | `prototype/data.ts` | `src/mock/data.ts`: rows, fields, calls, an upload |
-| `prototype/api.ts`, `pair.ts` | what the generator of a livewire server writes later, under the same names |
+| `prototype/api.ts`, `types.ts`, `filters.ts` | what the generator of a livewire server writes later, under the same names |
+| `prototype/pair.ts` | the connection `main.ts` gives to the pages |
 
 | Sign-in and a livewire server (`--livewire`) | |
 |----------------------------------------------|-|
@@ -27,4 +28,4 @@ lacks.
 | `project/session.ts`, `LoginRoute.vue` | the session and the sign-in pages |
 | `project/changelog.ts`, `changelog/0.1.md` | the release notes the application shows |
 
-With them come the workbooks and the knowledge (`docs/ui/`), three skills (`.claude/skills/`) and `scripts/ui-lint.ts` as it is here.
+With them come the workbooks and the knowledge (`docs/ui/`), three skills (`.claude/skills/`), and `scripts/ui-lint.ts` and `scripts/contrast.ts` as they are here.
