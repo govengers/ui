@@ -24,6 +24,8 @@ The closure from `01-resolve`.
    the tokens that declaration reads. A name the source's `tokens.css` lacks too is set by a piece
    and read with a fallback: leave it. Never change a value the project has. CSS drops an unknown
    token without an error; the project's `ui-lint` reports it as UL-008 once its copy has the rule.
+   A project set up before `ui/motion.css` existed gets that file too, imported after `base.css`, with
+   the motion tokens and the reduced-motion rules of `<source>/ui/base.css`: the pieces rely on them.
 
 ## Output
 ```

@@ -2,6 +2,7 @@
  * govengers/ui tokens. The single source of truth for every visual constant.
  * Components read the semantic layer only (D6). A preset overrides semantic tokens and nothing
  * else: if a preset needs something a token cannot express, the token is added here first.
+ * What each token is for, group by group: ui/tokens.md.
  *
  * Colour tokens use light-dark(): the first value is the light theme, the second the dark one.
  * The theme follows the system unless <html data-theme="light|dark"> says otherwise (D37).
@@ -44,13 +45,31 @@
   --ui-amber-100: #fef3c7;
   --ui-amber-900: #78350f;
 
-  /* ---- semantic: surfaces ---- */
+  /* ---- semantic: surfaces ----
+     Mixes with `transparent` lie on whatever is under them; contrast.ts lays them on each ground. */
   --ui-bg: light-dark(var(--ui-gray-50), var(--ui-gray-950));
   --ui-surface: light-dark(var(--ui-gray-0), var(--ui-gray-900));
   --ui-surface-2: light-dark(var(--ui-gray-100), var(--ui-gray-800));
   /* The pressed ground of secondary and ghost Buttons: a step past --ui-surface-2, toward the ink (D104). */
   --ui-surface-3: color-mix(in srgb, var(--ui-surface-2) 92%, var(--ui-ink));
   --ui-sunk: light-dark(var(--ui-gray-100), var(--ui-gray-950));
+  /* What floats over the page: Popover, Menu, lists of choices, Dialog, Sheet, Toast. In dark themes
+     it is lighter than --ui-surface, because a shadow does not show there. */
+  --ui-raised: light-dark(var(--ui-gray-0), #212125);
+  --ui-raised-line: light-dark(var(--ui-gray-200), #47474f);
+  /* Chosen rows, options and items: quiet, under 1.35:1 to the surface, and in hue apart from the
+     --ui-surface-2 of a hovered one. */
+  --ui-selected: light-dark(color-mix(in srgb, var(--ui-accent) 13%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 15%, var(--ui-surface)));
+  --ui-on-selected: var(--ui-ink);
+  /* The unfilled part of a bar, a ring, a meter, a slider. */
+  --ui-track: color-mix(in srgb, var(--ui-ink) 12%, transparent);
+  /* A printed page: light in both themes. The mark is a highlighted passage or field. */
+  --ui-paper: #ffffff;
+  --ui-on-paper: #1a1a1e;
+  --ui-paper-line: #d6d6db;
+  --ui-paper-mark: #ffe9a3;
+  /* Selected text (::selection). The caret and accent-color use --ui-accent. */
+  --ui-text-selection: color-mix(in srgb, var(--ui-accent) 26%, transparent);
   --ui-chrome: light-dark(var(--ui-gray-900), var(--ui-gray-900));
   --ui-on-chrome: light-dark(var(--ui-gray-50), var(--ui-gray-50));
   /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
@@ -63,12 +82,27 @@
   --ui-on-nav-current: var(--ui-on-accent-soft);
   --ui-nav-line: var(--ui-divider);
   --ui-nav-focus: var(--ui-focus);
+  /* The shape of an entry, its distance to the edge of the nav, and what the current one adds. */
+  --ui-nav-radius: var(--ui-radius-control);
+  --ui-nav-inset: var(--ui-space-3);
+  --ui-nav-shadow: none;
+  --ui-nav-weight: var(--ui-weight-medium);
+  --ui-nav-count: var(--ui-surface-2);
+  --ui-on-nav-count: var(--ui-muted);
   --ui-scrim: light-dark(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.65));
-  --ui-skeleton: light-dark(var(--ui-gray-200), var(--ui-gray-800));
-  --ui-skeleton-shine: light-dark(var(--ui-gray-100), var(--ui-gray-700));
+  --ui-skeleton: color-mix(in srgb, var(--ui-ink) 11%, transparent);
+  --ui-skeleton-shine: color-mix(in srgb, var(--ui-ink) 5%, transparent);
+
+  /* ---- semantic: cards. Panes that touch set the gap to 1px and let the line colour show in it ---- */
+  --ui-card-ground: var(--ui-surface);
+  --ui-card-line: var(--ui-border);
+  --ui-card-shadow: var(--ui-shadow-sm);
+  --ui-card-p: var(--ui-space-5);
+  --ui-grid-gap: var(--ui-space-4);
+  --ui-grid-line: transparent;
 
   /* ---- semantic: ink ---- */
-  /* Ink tokens are solid per theme, never alpha tiers: contrast.ts can only measure a solid value (P7). */
+  /* Ink tokens are solid per theme, never alpha tiers: text keeps its contrast on every ground (P7). */
   --ui-ink: light-dark(var(--ui-gray-900), var(--ui-gray-50));
   --ui-ink-2: light-dark(var(--ui-gray-700), var(--ui-gray-300));
   --ui-muted: light-dark(var(--ui-gray-600), var(--ui-gray-400));
@@ -81,7 +115,7 @@
   --ui-divider: light-dark(var(--ui-gray-200), var(--ui-gray-800));
 
   /* ---- semantic: accent (buttons, links, state, focus; never a region fill, D36) ---- */
-  --ui-accent: light-dark(var(--ui-blue-500), var(--ui-blue-400));
+  --ui-accent: light-dark(var(--ui-blue-500), #4f8ff7);
   --ui-accent-hover: light-dark(var(--ui-blue-600), var(--ui-blue-300));
   /* Pressed: a step past hover, toward the ink, so a preset needs no edit (D104). */
   --ui-accent-active: color-mix(in srgb, var(--ui-accent-hover) 85%, var(--ui-ink));
@@ -96,25 +130,36 @@
   --ui-primary-active: var(--ui-accent-active);
   --ui-on-primary: var(--ui-on-accent);
 
-  /* ---- semantic: states ---- */
-  --ui-danger: light-dark(var(--ui-red-600), var(--ui-red-500));
-  --ui-danger-hover: light-dark(#b91c1c, #f87171);
-  --ui-danger-active: color-mix(in srgb, var(--ui-danger-hover) 85%, var(--ui-ink));
-  --ui-on-danger: light-dark(var(--ui-gray-0), var(--ui-gray-950));
-  --ui-danger-soft: light-dark(var(--ui-red-100), var(--ui-red-900));
-  --ui-on-danger-soft: light-dark(var(--ui-red-900), var(--ui-red-100));
-  --ui-success: light-dark(var(--ui-green-600), var(--ui-green-500));
-  --ui-success-soft: light-dark(var(--ui-green-100), var(--ui-green-900));
-  --ui-on-success-soft: light-dark(var(--ui-green-900), var(--ui-green-100));
-  --ui-warning: light-dark(var(--ui-amber-600), var(--ui-amber-500));
-  --ui-warning-soft: light-dark(var(--ui-amber-100), var(--ui-amber-900));
-  --ui-on-warning-soft: light-dark(var(--ui-amber-900), var(--ui-amber-100));
+  /* ---- semantic: states ----
+     The colour itself is a mark (3:1: a dot, an icon, a bar). Text takes the -ink (4.5:1), a tinted
+     ground the -soft with its --ui-on-<state>-soft. Both are mixed from the mark, the soft into the
+     surface, so a preset sets the mark and is done; it may set the others too.
+     Danger is text and mark in one (4.5:1); the filled Button has colours of its own, so that it
+     stays red in dark themes, where red text has to be pale. */
+  --ui-danger: light-dark(var(--ui-red-600), #f87171);
+  --ui-danger-fill: light-dark(#cf2424, #d32f2f);
+  --ui-danger-fill-hover: color-mix(in srgb, var(--ui-danger-fill) 87%, #000000);
+  --ui-danger-fill-active: color-mix(in srgb, var(--ui-danger-fill) 74%, #000000);
+  --ui-on-danger-fill: #ffffff;
+  --ui-danger-soft: light-dark(color-mix(in srgb, var(--ui-danger) 12%, var(--ui-surface)), color-mix(in srgb, var(--ui-danger) 18%, var(--ui-surface)));
+  --ui-on-danger-soft: color-mix(in srgb, var(--ui-danger) 58%, var(--ui-ink));
 
-  /* ---- semantic: work in progress ("open", "running"): apart from the accent, which also marks
-     selection and the primary action, so a state never reads as one (D128) ---- */
-  --ui-info: var(--ui-accent);
-  --ui-info-soft: var(--ui-accent-soft);
-  --ui-on-info-soft: var(--ui-on-accent-soft);
+  --ui-success: light-dark(var(--ui-green-600), var(--ui-green-500));
+  --ui-success-ink: color-mix(in srgb, var(--ui-success) 72%, var(--ui-ink));
+  --ui-success-soft: light-dark(color-mix(in srgb, var(--ui-success) 15%, var(--ui-surface)), color-mix(in srgb, var(--ui-success) 18%, var(--ui-surface)));
+  --ui-on-success-soft: color-mix(in srgb, var(--ui-success) 50%, var(--ui-ink));
+
+  --ui-warning: light-dark(var(--ui-amber-600), var(--ui-amber-500));
+  --ui-warning-ink: color-mix(in srgb, var(--ui-warning) 72%, var(--ui-ink));
+  --ui-warning-soft: light-dark(color-mix(in srgb, var(--ui-warning) 18%, var(--ui-surface)), color-mix(in srgb, var(--ui-warning) 18%, var(--ui-surface)));
+  --ui-on-warning-soft: color-mix(in srgb, var(--ui-warning) 48%, var(--ui-ink));
+
+  /* Work in progress ("open", "running"): apart from the accent, which also marks selection and
+     the primary action, so a state never reads as one (D128). */
+  --ui-info: light-dark(var(--ui-blue-500), #60a5fa);
+  --ui-info-ink: color-mix(in srgb, var(--ui-info) 84%, var(--ui-ink));
+  --ui-info-soft: light-dark(color-mix(in srgb, var(--ui-info) 12%, var(--ui-surface)), color-mix(in srgb, var(--ui-info) 20%, var(--ui-surface)));
+  --ui-on-info-soft: color-mix(in srgb, var(--ui-info) 56%, var(--ui-ink));
 
   /* ---- structure: how a Table is drawn (D128). Frame: the box around it; edge: a rule in the ink
      above the header and under the last row, for a table without a box ---- */
@@ -126,7 +171,10 @@
   --ui-table-head: var(--ui-table-ground);
   --ui-on-table-head: var(--ui-muted);
   --ui-on-table-head-active: var(--ui-ink);
-  --ui-table-head-case: uppercase;
+  --ui-table-head-case: none;
+  --ui-table-head-tracking: normal;
+  /* The line between two rows. */
+  --ui-table-rule: var(--ui-divider);
   --ui-table-text: var(--ui-text-sm);
   /* The least row height with a mouse; touch screens keep --ui-touch-min. */
   --ui-table-row-min: var(--ui-touch-min);
@@ -140,7 +188,7 @@
   --ui-header-rule: 0px;
 
   /* ---- semantic: chart marks (one series; the 3:1 of non-text on surface and bg) ---- */
-  --ui-chart: var(--ui-accent);
+  --ui-chart: light-dark(var(--ui-blue-500), #4f8ff7);
 
   /* ---- semantic: chart marks, never text (D115) ---- */
   /* Six slots, taken in order, never cycled, tied to the thing they show. 3:1 on bg and surface in
@@ -159,6 +207,8 @@
 
   /* ---- typography ---- */
   --ui-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Figures in tables; a technical look sets the mono. */
+  --ui-font-figures: var(--ui-font-sans);
   --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   /* Headings and headline figures (h1 to h4, .ui-display): the text face unless a preset sets another. */
   --ui-font-display: var(--ui-font-sans);
@@ -184,7 +234,6 @@
   --ui-weight-normal: 400;
   --ui-weight-medium: 500;
   --ui-weight-semibold: 600;
-  --ui-tracking-caps: 0.04em;
   /* About 70 characters of running text in a system font, under the 80 of WCAG 2.2 SC 1.4.8. */
   --ui-measure: 65ch;
 
@@ -207,10 +256,19 @@
   --ui-radius-control: 6px;
   --ui-radius-button: var(--ui-radius-control);
   --ui-radius-card: 10px;
+  /* Badge and count. A Badge that asks for a pill is one unless this is 0, a look without round parts. */
+  --ui-radius-badge: var(--ui-radius-sm);
   --ui-radius-pill: 999px;
   --ui-border-width: 1px;
 
+  /* ---- icons: one family, one stroke. sm stands in small text, md in controls, lg alone ---- */
+  --ui-icon-sm: 1rem;
+  --ui-icon-md: 1.25rem;
+  --ui-icon-lg: 1.5rem;
+  --ui-icon-stroke: 1.75;
+
   /* ---- controls and density (D38: data-density="compact" tightens these) ---- */
+  /* The outer height, border included: fields and Buttons in one row are equally high. */
   --ui-control-h: 2.5rem;
   --ui-control-h-sm: 2rem;
   --ui-control-h-lg: 3rem;
@@ -219,7 +277,6 @@
   /* The least font size of the text in Input, Select and Textarea: 1rem on touch screens (D84). */
   --ui-field-text-min: 0px;
   --ui-row-py: var(--ui-space-3);
-  --ui-card-p: var(--ui-space-5);
   --ui-page-p: var(--ui-space-6);
   --ui-page-max: 80rem;
   --ui-content-max: 48rem;
@@ -235,15 +292,44 @@
   --ui-shadow-md: 0 4px 12px rgb(0 0 0 / 0.10);
   --ui-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.18);
 
-  /* ---- motion ---- */
-  /* duration-fast: feedback and exits. duration: entrances of panels, dialogs and toasts, and what
-     moves to a new place (table rows, the tab line). When to move: patterns/showing-a-change.md.
-     Nothing above 400ms in product UI (NN/g, "Animation duration"). loading-delay: how long a
-     placeholder or a spinner waits before it shows, so a fast answer shows nothing. */
+  /* ---- motion: how things move, the shared classes are in ui/motion.css ----
+     When to move and when not: patterns/showing-a-change.md. Nothing above 400ms in product UI
+     (NN/g, "Animation duration").
+     --ui-motion is the amplitude of the whole look: 1 travels the full way, 0 only fades. Every
+     distance and scale below is multiplied with it, so reduced motion (base.css) sets one number and
+     keeps the fades. Set it on <html> only: the other tokens are computed there. */
+  --ui-motion: 1;
+  /* 0 or 1: does anything travel at all? */
+  --ui-moves: min(1, calc(var(--ui-motion) * 1000));
+
+  /* Feedback, and everything that leaves. */
   --ui-duration-fast: 120ms;
+  /* What arrives: a panel, a dialog, a toast, a row in its new place. */
   --ui-duration: 200ms;
+  /* What crosses much of the screen: a Sheet, a bar that grows to a new value. */
+  --ui-duration-slow: 320ms;
+  /* A pure change of place. Never 0: Vue takes its move class off on transitionend. */
+  --ui-duration-move: max(0.01ms, calc(var(--ui-moves) * var(--ui-duration)));
+  /* With --ui-ease-spring only. */
+  --ui-duration-spring: 250ms;
+  /* Between the parts of a group that comes in once, six steps at most. */
+  --ui-stagger: calc(var(--ui-moves) * 30ms);
+  /* How long a placeholder or a spinner waits before it shows, so a fast answer shows nothing. */
   --ui-loading-delay: 400ms;
+
+  /* ease: starts and ends on the screen (rows, the tab line). ease-out: arrives or leaves (panels,
+     dialogs, toasts); it is readable in its second frame. ease-spring: a part you can grab lands
+     (a switch, a dropped card), 3.8 % too far; a damped spring, stiffness 900, ratio 0.72. */
   --ui-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ui-ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ui-ease-spring: linear(0, 0.006 1.5%, 0.026 3.2%, 0.064 5.2%, 0.113 7.2%, 0.217 10.8%, 0.57 21.5%, 0.67 25%, 0.752 28.2%, 0.817 31.2%, 0.877 34.5%, 0.924 37.8%, 0.962 41%, 0.994 44.8%, 1.016 48.8%, 1.031 53%, 1.038 57.8%, 1.036 66.2%, 1);
+
+  /* sm: a digit, a label. travel: a dialog, a toast, a new row. lg: a step or a record from its side. */
+  --ui-travel-sm: calc(var(--ui-motion) * 0.25rem);
+  --ui-travel: calc(var(--ui-motion) * 0.5rem);
+  --ui-travel-lg: calc(var(--ui-motion) * 1.5rem);
+  /* Where a panel that grows out of its trigger starts: 0.96. */
+  --ui-scale-in: calc(1 - var(--ui-motion) * 0.04);
 
   /* ---- layers ---- */
   --ui-z-sticky: 10;
@@ -277,7 +363,9 @@
   --ui-control-h-sm: 1.75rem;
   --ui-control-h-lg: 2.5rem;
   --ui-row-py: var(--ui-space-2);
+  --ui-table-row-min: 2.25rem;
   --ui-card-p: var(--ui-space-4);
+  --ui-grid-gap: var(--ui-space-3);
   --ui-page-p: var(--ui-space-4);
   --ui-text-md: 0.9375rem;
 }

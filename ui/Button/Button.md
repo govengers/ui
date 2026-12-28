@@ -76,7 +76,7 @@ from outside.
 
 ## Pressed
 
-While pressed it paints one colour step past hover (`--ui-primary-active`, `--ui-danger-active`,
+While pressed it paints one colour step past hover (`--ui-primary-active`, `--ui-danger-fill-active`,
 `--ui-surface-3` with `--ui-ink`), from the first frame, and nothing moves (D104). Not while
 disabled, loading or held. Space held shows it, Enter does not (it clicks on key down). Chromium on a
 touch screen shows it after a short hold and for about 150 ms after a tap; Safari on iOS sets

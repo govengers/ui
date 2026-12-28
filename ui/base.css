@@ -1,6 +1,6 @@
 /*
  * govengers/ui base styles: the few global rules every component relies on. Import after
- * tokens.css. Everything else is scoped to a component.
+ * tokens.css and before motion.css. Everything else is scoped to a component.
  */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -10,8 +10,20 @@ html {
   font-size: 100%;
   line-height: var(--ui-leading);
   -webkit-text-size-adjust: 100%;
-  font-variant-numeric: tabular-nums;
+  text-size-adjust: 100%;
+  /* Both: some faces start with old-style figures, which drop below the line in a column. A rule
+     that sets tabular-nums again has to name lining-nums too, or it switches them off. */
+  font-variant-numeric: tabular-nums lining-nums;
+  /* What the browser draws by itself belongs to the look too. All of these are inherited. */
+  caret-color: var(--ui-accent);
+  accent-color: var(--ui-accent);
+  scrollbar-color: var(--ui-border-strong) transparent;
+  /* A focused field or a jump target never ends up under what sticks to the page's edges. */
+  scroll-padding-block: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-3)) calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-3));
 }
+
+/* Thin bars inside the page; the page itself keeps the system's, a bigger target. Not inherited. */
+:where(body *) { scrollbar-width: thin; }
 
 body {
   margin: 0;
@@ -35,26 +47,40 @@ img, svg { display: block; max-width: 100%; }
   outline-offset: 2px;
 }
 
+::selection { background-color: var(--ui-text-selection); }
 ::placeholder { color: var(--ui-placeholder); opacity: 1; }
 
 [hidden] { display: none !important; }
 
+/* For screen readers only. Important, because a component's scoped rule is more specific than one
+   class and would bring its position, padding or band back as a stray mark on the page. */
 .ui-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
 }
 
+/*
+ * Reduced motion: the amplitude goes to 0, so nothing travels or grows, and what faded still fades
+ * (ui/motion.css, tokens.css). A loop runs once; a spinner needs a still icon and a text beside it.
+ * <html data-motion="reduced"> is the same as a person's own setting inside the application, and
+ * data-motion="full" overrules the system's.
+ */
+:root[data-motion="reduced"] { --ui-motion: 0; --ui-skeleton-shine: var(--ui-skeleton); scroll-behavior: auto !important; }
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  /* * does not match it. Its own rule: a browser that does not know it drops only this one. */
-  ::backdrop { transition-duration: 0.01ms !important; }
+  :root:not([data-motion="full"]) { --ui-motion: 0; --ui-skeleton-shine: var(--ui-skeleton); scroll-behavior: auto !important; }
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }

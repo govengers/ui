@@ -181,9 +181,9 @@ function pin(element: Element) {
   align-items: flex-start;
   gap: var(--ui-space-2);
   padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-3);
-  background: var(--ui-surface);
+  background: var(--ui-raised);
   color: var(--ui-ink);
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-md);
   font-size: var(--ui-text-sm);
@@ -194,7 +194,7 @@ function pin(element: Element) {
    writes transform, so the move transitions transform, not translate. After the item rule: same
    specificity, order wins. */
 @starting-style {
-  .ui-toast__item { opacity: 0; translate: 0 var(--ui-space-2); }
+  .ui-toast__item { opacity: 0; translate: 0 var(--ui-travel); }
 }
 .ui-toast-leave-active {
   position: absolute;
@@ -202,10 +202,10 @@ function pin(element: Element) {
   transition: opacity var(--ui-duration-fast) var(--ui-ease);
 }
 .ui-toast-leave-to { opacity: 0; }
-.ui-toast-move { transition: transform var(--ui-duration-fast) var(--ui-ease); }
+.ui-toast-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
 /* Closed while it still slides: it fades and ends its slide, instead of the move rule cutting the fade. */
 .ui-toast-leave-active.ui-toast-move {
-  transition: opacity var(--ui-duration-fast) var(--ui-ease), transform var(--ui-duration-fast) var(--ui-ease);
+  transition: opacity var(--ui-duration-fast) var(--ui-ease), transform var(--ui-duration-move) var(--ui-ease);
 }
 /* Icon and text line up with the first line of a small button (control-h-sm high). */
 .ui-toast__icon {

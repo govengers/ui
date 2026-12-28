@@ -88,9 +88,8 @@ and that name.
 - A toast fired while the dialog is open sits behind it and is inert. Close first, then toast.
 - A delete the user can undo needs no confirm: a Toast with Undo
   (`patterns/building-a-list-page.md`).
-- Motion: in over `--ui-duration`, out over `--ui-duration-fast`; reduced motion skips both, panel and
-  backdrop, through `base.css` (take its `::backdrop` rule along with a copy of Dialog). Without `@starting-style` the dialog appears at once
-  as before. The exit runs only where `@supports (overlay: auto)` holds; elsewhere the dialog
+- Motion: in over `--ui-duration`, out over `--ui-duration-fast`; under reduced motion it fades in its
+  place, because `--ui-travel` is 0 then. Without `@starting-style` the dialog appears at once. The exit runs only where `@supports (overlay: auto)` holds; elsewhere the dialog
   disappears at once.
 - Keep what it shows until the next open, do not reset at close: the panel stays visible for
   `--ui-duration-fast` after it closed. Keep the title, description and body of the last open until

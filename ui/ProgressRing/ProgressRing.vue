@@ -31,7 +31,7 @@ const text = computed(() => formatPercent(share.value, locale.value))
 .ui-ring { position: relative; display: grid; place-items: center; width: 100%; max-width: 10rem; aspect-ratio: 1; }
 .ui-ring svg { width: 100%; height: 100%; }
 .ui-ring__track, .ui-ring__bar { fill: none; stroke-width: 11; }
-.ui-ring__track { stroke: var(--ui-surface-2); }
+.ui-ring__track { stroke: var(--ui-track); }
 .ui-ring__bar { stroke: var(--ui-chart); }
 .ui-ring__text { position: absolute; font-size: var(--ui-text-2xl); color: var(--ui-ink); }
 </style>

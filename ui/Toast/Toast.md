@@ -72,7 +72,7 @@ an error never waits behind follow-ups. Hovering or focusing any toast pauses ev
 hovering only where the pointer can hover (`(hover: hover)`), because a touch screen keeps
 `:hover` on the last element tapped and a tap on a toast's text would hold it.
 Fixed bottom right, bottom centre on phones. A toast fades in, fades out in `--ui-duration-fast`
-while the others slide into its place; reduced motion cuts both (`base.css`). A leaving toast is
+while the others slide into its place; under reduced motion it fades where it stands and the others are in place at once. A leaving toast is
 inert: a second press on Undo does nothing. Closing the toast that holds focus by keyboard moves
 focus to the next toast itself (a group named by its message, so a second press closes nothing),
 else back to where focus was before it entered the toasts, scrolled into view. An Enter held

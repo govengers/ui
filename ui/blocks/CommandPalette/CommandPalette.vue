@@ -316,9 +316,9 @@ function onBackdropClick(event: MouseEvent): void {
   max-height: min(32rem, calc(100dvh - 2 * var(--ui-space-8)));
   margin: 12dvh auto auto;
   padding: 0;
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-surface);
+  background: var(--ui-raised);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
 }
@@ -341,10 +341,8 @@ function onBackdropClick(event: MouseEvent): void {
   color: var(--ui-muted);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-semibold);
-  letter-spacing: var(--ui-tracking-caps);
-  text-transform: uppercase;
 }
-.ui-command-palette__failed { color: var(--ui-danger); text-transform: none; letter-spacing: normal; font-weight: var(--ui-weight-normal); }
+.ui-command-palette__failed { color: var(--ui-danger); font-weight: var(--ui-weight-normal); }
 .ui-command-palette__option {
   display: flex;
   align-items: center;
@@ -354,7 +352,7 @@ function onBackdropClick(event: MouseEvent): void {
   border-radius: var(--ui-radius-sm);
   cursor: pointer;
 }
-.ui-command-palette__option[aria-selected="true"] { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
+.ui-command-palette__option[aria-selected="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-command-palette__option-icon { flex: none; color: var(--ui-muted); }
 .ui-command-palette__label { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-command-palette__match { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }

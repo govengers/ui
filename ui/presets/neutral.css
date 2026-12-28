@@ -1,7 +1,25 @@
 /*
- * preset: neutral (the default). Deliberately empty: it documents that tokens.css already is the
- * neutral preset. A project that picks neutral copies this file so DESIGN.md has a preset to name.
+ * preset: neutral (the default). tokens.css is its base, so everything it does not name here is
+ * neutral already. It names what every preset has to decide for itself (scripts/contrast.ts): the
+ * raised ground, the states and the chart colours.
  */
 :root {
   --ui-preset: "neutral";
+
+  --ui-raised: light-dark(var(--ui-gray-0), #212125);
+  --ui-raised-line: light-dark(var(--ui-gray-200), #47474f);
+
+  --ui-danger: light-dark(var(--ui-red-600), #f87171);
+  --ui-danger-fill: light-dark(#cf2424, #d32f2f);
+  --ui-success: light-dark(var(--ui-green-600), var(--ui-green-500));
+  --ui-warning: light-dark(var(--ui-amber-600), var(--ui-amber-500));
+  --ui-info: light-dark(var(--ui-blue-500), #60a5fa);
+
+  --ui-chart: light-dark(var(--ui-blue-500), #4f8ff7);
+  --ui-chart-1: light-dark(#2a6fd6, #338ced);
+  --ui-chart-2: light-dark(#c2570c, #e76624);
+  --ui-chart-3: light-dark(#0b8a6f, #00a888);
+  --ui-chart-4: light-dark(#a36a00, #d28e05);
+  --ui-chart-5: light-dark(#c43d7c, #e24d8b);
+  --ui-chart-6: light-dark(#6a4ce2, #9887ef);
 }

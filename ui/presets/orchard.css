@@ -9,7 +9,7 @@
 
   --ui-bg: light-dark(#fdf9fa, #21121b);
   --ui-surface: light-dark(#ffffff, #301b28);
-  --ui-surface-2: light-dark(#f7e5ec, #432837);
+  --ui-surface-2: light-dark(#f7e5ec, #4d3142);
   --ui-sunk: light-dark(#f3dbe5, #180c13);
   --ui-chrome: light-dark(#6d1f49, #180c13);
   --ui-on-chrome: light-dark(#fff5f9, #fbe9f1);
@@ -20,6 +20,8 @@
   --ui-nav-current: light-dark(#8c2a60, #f3a6cb);
   --ui-on-nav-current: light-dark(#ffffff, #2a0d1c);
   --ui-nav-line: light-dark(#f7e5ec, #2a1722);
+  --ui-nav-count: var(--ui-nav-current);
+  --ui-on-nav-count: var(--ui-on-nav-current);
 
   --ui-ink: light-dark(#331623, #fbe9f1);
   --ui-ink-2: light-dark(#5b3a4b, #e3c6d4);
@@ -36,10 +38,27 @@
   --ui-accent-soft: light-dark(#dcefcf, #33492a);
   --ui-on-accent-soft: light-dark(#2c4f1b, #d3edc3);
   --ui-focus: light-dark(#8c2a60, #f3a6cb);
+  /* Leaf means chosen. */
+  --ui-selected: light-dark(#dcefcf, #303a2a);
 
+  --ui-raised: light-dark(#ffffff, #3b2332);
+  --ui-raised-line: light-dark(#efd5df, #68445a);
+
+  /* In progress is lilac: leaf green already means chosen and paid. */
   --ui-danger: light-dark(#b3261e, #ffa196);
-  --ui-danger-hover: light-dark(#931d17, #ffbdb5);
-  --ui-on-danger: light-dark(#ffffff, #2a0d1c);
+  --ui-danger-fill: light-dark(#b3261e, #c63f36);
+  --ui-success: light-dark(#4a8a2a, #9bd177);
+  --ui-warning: light-dark(#b96a12, #f0b45c);
+  --ui-info: light-dark(#6d4bb0, #c5b0f5);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#8c2a60, #f3a6cb);
+  --ui-chart-1: light-dark(#8c2a60, #f3a6cb);
+  --ui-chart-2: light-dark(#497c25, #8fc062);
+  --ui-chart-3: light-dark(#603200, #bf761f);
+  --ui-chart-4: light-dark(#7154bd, #af9bf1);
+  --ui-chart-5: light-dark(#037c7c, #7ad7d6);
+  --ui-chart-6: light-dark(#b24230, #f6857d);
 
   --ui-font-display: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", Quicksand, Nunito, var(--ui-font-sans);
   --ui-weight-display: 700;
@@ -55,14 +74,15 @@
   --ui-shadow-md: 0 6px 18px rgb(109 31 73 / 0.14);
   --ui-shadow-lg: 0 16px 44px rgb(109 31 73 / 0.26);
 
-  /* In progress is lilac: leaf green already means chosen and paid. */
-  --ui-info: light-dark(#6d4bb0, #c5b0f5);
-  --ui-info-soft: light-dark(#e9e1f8, #3b2d57);
-  --ui-on-info-soft: light-dark(#4b3080, #e2d6fb);
-
   /* Rows without a box or header ground, on the page itself. */
   --ui-table-ground: var(--ui-bg);
   --ui-table-frame: 0px;
   --ui-table-radius: 0px;
-  --ui-table-head-case: none;
+
+  /* Friendly: longer ways, and the spring shows. */
+  --ui-motion: 1.25;
+  --ui-duration-fast: 140ms;
+  --ui-duration: 240ms;
+  --ui-duration-slow: 360ms;
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }

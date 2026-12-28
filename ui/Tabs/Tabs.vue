@@ -183,5 +183,5 @@ function onKeydown(event: KeyboardEvent) {
   border-block-end: 2px solid var(--ui-accent);
   pointer-events: none;
 }
-.ui-tabs[data-slide]::after { transition: translate var(--ui-duration) var(--ui-ease), width var(--ui-duration) var(--ui-ease); }
+.ui-tabs[data-slide]::after { transition: translate var(--ui-duration-move) var(--ui-ease), width var(--ui-duration-move) var(--ui-ease); }
 </style>

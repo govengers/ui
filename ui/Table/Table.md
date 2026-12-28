@@ -106,7 +106,7 @@ should identify the row (name, number). Bulk action buttons in the `bulk` slot c
 - Rows move by themselves, no prop: only while at least half of the longer list stays and neither
   list is over 50 rows (`moves.ts`), so an insert, a delete or a new sort order slides, and a first
   load, another page or a filter that replaces most rows swaps at once. A removed row goes at once,
-  without a fade, and the others close the gap. Reduced motion: `base.css`.
+  without a fade, and the others close the gap. Under reduced motion they are in place at once.
 - `rowKey` has to be the record's identity: with an index as the key, an insert changes the text of
   every row and moves none.
 - A change that starts above the screen swaps at once: the browser scrolls along and holds the row

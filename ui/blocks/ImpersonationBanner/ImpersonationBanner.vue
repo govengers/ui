@@ -79,6 +79,6 @@ async function run(): Promise<void> {
 
 <style scoped>
 .ui-impersonation-banner__text { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); }
-.ui-impersonation-banner__left { font-variant-numeric: tabular-nums; }
+.ui-impersonation-banner__left { font-variant-numeric: tabular-nums lining-nums; }
 .ui-impersonation-banner__error { font-weight: var(--ui-weight-semibold); }
 </style>

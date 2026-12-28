@@ -306,9 +306,9 @@ defineExpose({ focus: () => input.value?.focus() })
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--ui-surface);
+  background: var(--ui-raised);
   color: var(--ui-ink);
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-md);
 }
@@ -333,7 +333,7 @@ defineExpose({ focus: () => input.value?.focus() })
   cursor: pointer;
 }
 /* The outline shows in forced colours only, which drop the ground. */
-.ui-combobox__option[data-active] { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); outline: 2px solid transparent; outline-offset: -2px; }
+.ui-combobox__option[data-active] { background: var(--ui-selected); color: var(--ui-on-selected); outline: 2px solid transparent; outline-offset: -2px; }
 .ui-combobox__option[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
 .ui-combobox__text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-3); min-width: 0; overflow-wrap: anywhere; }
 .ui-combobox__hint { color: var(--ui-muted); font-size: var(--ui-text-sm); }

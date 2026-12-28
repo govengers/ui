@@ -9,7 +9,7 @@
 
   --ui-bg: light-dark(#edf4f8, #0b1c28);
   --ui-surface: light-dark(#ffffff, #12293a);
-  --ui-surface-2: light-dark(#e3eff5, #1b374b);
+  --ui-surface-2: light-dark(#e3eff5, #29414f);
   --ui-sunk: light-dark(#dce9f0, #081520);
   --ui-chrome: light-dark(#0c2f47, #081520);
   --ui-on-chrome: light-dark(#eff8fc, #e3f0f6);
@@ -22,14 +22,16 @@
   --ui-on-nav-current: light-dark(#0c2f47, #081520);
   --ui-nav-line: light-dark(#0c2f47, #1d3a4c);
   --ui-nav-focus: light-dark(#ffffff, #ffffff);
+  --ui-nav-count: light-dark(#23577a, #1d3a4c);
+  --ui-on-nav-count: light-dark(#ffffff, #e3f0f6);
 
   --ui-ink: light-dark(#0b2536, #e3f0f6);
   --ui-ink-2: light-dark(#26475b, #bcd3df);
-  --ui-muted: light-dark(#416074, #93afbd);
+  --ui-muted: light-dark(#416074, #9ab5c3);
   --ui-placeholder: light-dark(#4f6d80, #88a5b4);
 
   --ui-border: light-dark(#b9d2de, #274659);
-  --ui-border-strong: light-dark(#6a8799, #6c8da0);
+  --ui-border-strong: light-dark(#6a8799, #7396a9);
   --ui-divider: light-dark(#cfe0e9, #203d50);
 
   --ui-accent: light-dark(#0a5c86, #7cc6ea);
@@ -38,10 +40,26 @@
   --ui-accent-soft: light-dark(#c9e4f1, #124a68);
   --ui-on-accent-soft: light-dark(#08496b, #d0ebf8);
   --ui-focus: light-dark(#0a5c86, #7cc6ea);
+  --ui-selected: light-dark(#cde5f2, #0c3f5e);
 
+  --ui-raised: light-dark(#ffffff, #193549);
+  --ui-raised-line: light-dark(#b9d2de, #3b5e74);
+
+  /* In progress is violet: sea blue already means chosen, orange needs somebody. */
   --ui-danger: light-dark(#b3261e, #ffa196);
-  --ui-danger-hover: light-dark(#931d17, #ffbdb5);
-  --ui-on-danger: light-dark(#ffffff, #081520);
+  --ui-danger-fill: light-dark(#b3261e, #cb4339);
+  --ui-success: light-dark(#1e8463, #5fd0a8);
+  --ui-warning: light-dark(#a86b00, #f2b84b);
+  --ui-info: light-dark(#5b62c4, #aab0f5);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#0a5c86, #7cc6ea);
+  --ui-chart-1: light-dark(#0a5c86, #7cc6ea);
+  --ui-chart-2: light-dark(#ac4b00, #ee8734);
+  --ui-chart-3: light-dark(#1a7f71, #57b296);
+  --ui-chart-4: light-dark(#705700, #c7a92b);
+  --ui-chart-5: light-dark(#bf5b68, #e989a0);
+  --ui-chart-6: light-dark(#6c5eac, #aa9df2);
 
   --ui-font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
   --ui-weight-display: 500;
@@ -62,7 +80,9 @@
   --ui-table-head: var(--ui-surface-2);
   --ui-on-table-head: var(--ui-ink-2);
   --ui-table-stripe: light-dark(#f0f6f9, #16303f);
-  --ui-table-head-case: none;
   --ui-table-row-min: 2.5rem;
   --ui-row-py: var(--ui-space-2);
+
+  /* Calm, for long hours. */
+  --ui-motion: 0.75;
 }

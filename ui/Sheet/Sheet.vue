@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Sheet: a side panel on desktop, a bottom sheet on phones. The native <dialog> with showModal()
 // (D9) like Dialog: focus trap, Escape, top layer and focus return come from the platform. It
-// slides in by CSS (@starting-style); `inline` shows it in the page flow.
+// slides in by CSS (ui/motion.css); `inline` shows it in the page flow.
 import { onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
@@ -94,11 +94,9 @@ function onClick(event: MouseEvent) {
 </template>
 
 <style scoped>
+/* How it slides in, its scrim and reduced motion: .ui-sheet in ui/motion.css. */
 .ui-sheet {
-  /* --ui-sheet-w comes from the width prop; --ui-sheet-from is where the slide starts and ends. */
-  --ui-sheet-from: 100% 0;
-  /* Out faster than in (D120); the backdrop inherits the time from the sheet. */
-  --ui-sheet-time: var(--ui-duration-fast);
+  /* --ui-sheet-w comes from the width prop. */
   position: fixed;
   inset: 0 0 0 auto;
   width: min(var(--ui-sheet-w), 100%);
@@ -108,45 +106,24 @@ function onClick(event: MouseEvent) {
   margin: 0;
   padding: 0;
   border: 0;
-  border-inline-start: var(--ui-border-width) solid var(--ui-border);
-  background: var(--ui-surface);
+  border-inline-start: var(--ui-border-width) solid var(--ui-raised-line);
+  background: var(--ui-raised);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
   /* Not under [open]: during the exit open is gone while allow-discrete keeps display: flex. */
   flex-direction: column;
-  translate: var(--ui-sheet-from);
-  transition:
-    translate var(--ui-sheet-time) var(--ui-ease),
-    display var(--ui-sheet-time) allow-discrete,
-    overlay var(--ui-sheet-time) allow-discrete;
 }
 .ui-sheet[data-side="left"] {
-  --ui-sheet-from: -100% 0;
   inset: 0 auto 0 0;
   border-inline-start: 0;
-  border-inline-end: var(--ui-border-width) solid var(--ui-border);
+  border-inline-end: var(--ui-border-width) solid var(--ui-raised-line);
 }
 /* Only when open: a display value on the closed dialog would override the UA's display: none. */
-.ui-sheet[open] { --ui-sheet-time: var(--ui-duration); display: flex; translate: 0 0; }
-.ui-sheet::backdrop {
-  background: var(--ui-scrim);
-  opacity: 0;
-  transition:
-    opacity var(--ui-sheet-time) var(--ui-ease),
-    display var(--ui-sheet-time) allow-discrete,
-    overlay var(--ui-sheet-time) allow-discrete;
-}
-.ui-sheet[open]::backdrop { opacity: 1; }
-/* After the [open] rules: starting styles win by order, not by specificity. An inline preview sits
-   in the page and does not slide: its start off to the side would widen the page meanwhile. */
-@starting-style {
-  .ui-sheet[open]:not([data-inline]) { translate: var(--ui-sheet-from); }
-  .ui-sheet[open]::backdrop { opacity: 0; }
-}
+.ui-sheet[open] { display: flex; }
 .ui-sheet[data-inline] {
   position: static;
   height: auto;
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-md);
 }
@@ -184,13 +161,14 @@ function onClick(event: MouseEvent) {
 /* Phones: a bottom sheet, full width, up to 90% of the screen high; side and width do not apply. */
 @media (max-width: 48rem) {
   .ui-sheet[data-side]:not([data-inline]) {
-    --ui-sheet-from: 0 100%;
+    --ui-sheet-x: 0;
+    --ui-sheet-y: 1;
     inset: auto 0 0;
     width: 100%;
     height: auto;
     max-height: 90dvh;
     border: 0;
-    border-block-start: var(--ui-border-width) solid var(--ui-border);
+    border-block-start: var(--ui-border-width) solid var(--ui-raised-line);
     border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
   }
 }

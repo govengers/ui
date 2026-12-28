@@ -1,7 +1,7 @@
-// The touch floor of D84, checked on the text of ui/tokens.css: the cascade for a fine and a coarse
-// pointer in both densities, with max() evaluated at 1rem = 16px. No browser needed.
+// The touch floor of D84 and the amplitude of motion, checked on the text of ui/tokens.css: the cascade
+// for a fine and a coarse pointer in both densities, with max() evaluated at 1rem = 16px. No browser needed.
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dir, '..')
@@ -61,6 +61,23 @@ function px(value: string, tokens: Map<string, string>): number {
   throw new Error(`cannot evaluate "${value}"`)
 }
 
+/** A number or a time in ms: a literal, var(), min(), max(), calc() of two factors or a difference, as the motion tokens are written. */
+function amount(value: string, tokens: Map<string, string>): number {
+  const text = value.trim()
+  const reference = /^var\((--[\w-]+)\)$/.exec(text)
+  if (reference) return amount(tokens.get(reference[1]!)!, tokens)
+  const call = /^(min|max|calc)\((.+)\)$/s.exec(text)
+  if (call?.[1] === 'min' || call?.[1] === 'max') return Math[call[1]](...call[2]!.split(/,(?![^(]*\))/).map(argument => amount(argument, tokens)))
+  if (call) {
+    const difference = call[2]!.split(/ - (?![^(]*\))/)
+    if (difference.length === 2) return amount(difference[0]!, tokens) - amount(difference[1]!.includes(' * ') ? `calc(${difference[1]})` : difference[1]!, tokens)
+    return call[2]!.split(/ \* (?![^(]*\))/).map(factor => amount(factor, tokens)).reduce((product, factor) => product * factor)
+  }
+  const literal = /^(-?\d*\.?\d+)(ms|rem)?$/.exec(text)
+  if (literal) return Number(literal[1]) * (literal[2] === 'rem' ? 16 : 1)
+  throw new Error(`cannot evaluate "${value}"`)
+}
+
 const heights = ['--ui-control-h', '--ui-control-h-sm', '--ui-control-h-lg']
 const fineHeights: Record<Density, number[]> = { comfortable: [40, 32, 48], compact: [32, 28, 40] }
 
@@ -89,12 +106,60 @@ describe('tokens.css touch floor (D84)', () => {
     })
   }
 
-  test('--ui-duration-slow is not declared (D86)', () => {
-    expect(cascade('fine', 'comfortable').has('--ui-duration-slow')).toBe(false)
-    expect(css).not.toContain('--ui-duration-slow')
-  })
-
   test.each(['ui/Input/Input.vue', 'ui/Select/Select.vue', 'ui/Textarea/Textarea.vue'])('%s floors its text at --ui-field-text-min', file => {
     expect(readFileSync(join(root, file), 'utf8')).toContain('max(var(--ui-field-text-min)')
   })
+})
+
+describe('the amplitude of motion', () => {
+  const at = (amplitude: string) => {
+    const tokens = cascade('fine', 'comfortable')
+    tokens.set('--ui-motion', amplitude)
+    return (name: string) => amount(tokens.get(name)!, tokens)
+  }
+
+  test('full: the way, the start scale, the time of a move and the stagger', () => {
+    const full = at('1')
+    expect(['--ui-travel-sm', '--ui-travel', '--ui-travel-lg'].map(full)).toEqual([4, 8, 24])
+    expect(full('--ui-scale-in')).toBeCloseTo(0.96)
+    expect([full('--ui-duration-move'), full('--ui-stagger')]).toEqual([200, 30])
+  })
+
+  test('a calm look goes half the way in the same time', () => {
+    const calm = at('0.5')
+    expect(calm('--ui-travel')).toBe(4)
+    expect(calm('--ui-scale-in')).toBeCloseTo(0.98)
+    expect(calm('--ui-duration-move')).toBe(200)
+  })
+
+  test('reduced: nothing travels or grows, a move ends in the next frame, fades keep their time', () => {
+    const reduced = at('0')
+    for (const name of ['--ui-travel-sm', '--ui-travel', '--ui-travel-lg', '--ui-stagger', '--ui-moves']) expect(reduced(name), name).toBe(0)
+    expect(reduced('--ui-scale-in')).toBe(1)
+    // Not 0: Vue waits for a transitionend that a transition of 0 never sends.
+    expect(reduced('--ui-duration-move')).toBe(0.01)
+    expect(reduced('--ui-duration')).toBe(200)
+  })
+
+  test('base.css turns it to 0 for the system setting and for data-motion, over any preset', () => {
+    const base = readFileSync(join(root, 'ui', 'base.css'), 'utf8')
+    const own = rules(base).filter(rule => rule.declarations.some(([name, value]) => name === '--ui-motion' && value === '0'))
+    expect(own.map(rule => [rule.media, rule.selector])).toEqual([[null, ':root[data-motion="reduced"]'], ['(prefers-reduced-motion: reduce)', ':root:not([data-motion="full"])']])
+    expect(base).not.toMatch(/(transition|animation)-duration/)
+  })
+
+  test('nothing is above 400ms, the fade of a changed value aside', () => {
+    for (const file of ['tokens.css', ...readdirSync(join(root, 'ui', 'presets')).map(name => `presets/${name}`)]) {
+      for (const [, name, value] of readFileSync(join(root, 'ui', file), 'utf8').matchAll(/(--ui-duration[\w-]*):\s*(\d+)ms/g)) expect(Number(value), `${file} ${name}`).toBeLessThanOrEqual(400)
+    }
+  })
+})
+
+test('the three stylesheets are imported in their order, everywhere', () => {
+  for (const [file, up] of [['demo/src/main.ts', '../../ui'], ['templates/project/main.ts', './ui']]) {
+    const source = readFileSync(join(root, file!), 'utf8')
+    const places = ['tokens', 'base', 'motion'].map(name => source.indexOf(`import '${up}/${name}.css'`))
+    expect(places.every(place => place >= 0), file).toBe(true)
+    expect(places, file).toEqual([...places].sort((a, b) => a - b))
+  }
 })

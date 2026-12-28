@@ -70,7 +70,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
   background: var(--ui-on-accent);
   border-radius: var(--ui-radius-pill);
   box-shadow: var(--ui-shadow-sm);
-  transition: transform var(--ui-duration-fast) var(--ui-ease);
+  transition: transform calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring);
 }
 .ui-switch[aria-checked="true"] > .ui-switch__track { background: var(--ui-accent); }
 .ui-switch[aria-checked="true"] .ui-switch__thumb { transform: translateX(calc(var(--ui-space-10) - var(--ui-space-6))); }

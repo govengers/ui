@@ -2,8 +2,8 @@
    rail of tablets and the bar of phones are the same in every layout. */
 @media (min-width: 64.0625rem) {
   /* sidebar: the header is the head of the column, brand over actions, on the nav's ground. */
+  .ui-app-shell[data-layout="sidebar"], :global(:root:has(.ui-app-shell[data-layout="sidebar"])) { --ui-sticky-top: 0px; }
   .ui-app-shell[data-layout="sidebar"] {
-    --ui-sticky-top: 0px;
     --_head: calc(var(--ui-topbar-h) + var(--ui-control-h) + var(--ui-space-2));
     grid-template-rows: var(--_head) minmax(0, 1fr);
     grid-template-areas: "top body" "nav body";
@@ -27,8 +27,8 @@
   .ui-app-shell[data-layout="sidebar"] .ui-app-shell__dock { top: 0; height: 100dvh; }
 
   /* top: the areas in a row, under the bar; the footer slot ends the row. */
+  .ui-app-shell[data-layout="top"], :global(:root:has(.ui-app-shell[data-layout="top"])) { --ui-sticky-top: calc(var(--ui-topbar-h) + var(--ui-navrow-h)); }
   .ui-app-shell[data-layout="top"] {
-    --ui-sticky-top: calc(var(--ui-topbar-h) + var(--ui-navrow-h));
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--ui-topbar-h) var(--ui-navrow-h) minmax(0, 1fr);
     grid-template-areas: "top" "nav" "body";

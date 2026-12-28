@@ -142,8 +142,8 @@ function follow(item: NotificationLike, close: () => void): void {
   min-width: 1.25rem;
   padding: 0 var(--ui-space-1);
   border-radius: var(--ui-radius-pill);
-  background: var(--ui-danger);
-  color: var(--ui-on-danger);
+  background: var(--ui-danger-fill);
+  color: var(--ui-on-danger-fill);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-semibold);
   line-height: 1.25rem;

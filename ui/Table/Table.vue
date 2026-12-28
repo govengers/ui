@@ -206,7 +206,7 @@ function click(row: Row, event: MouseEvent) {
   color: var(--ui-on-table-head);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-medium);
-  letter-spacing: var(--ui-tracking-caps);
+  letter-spacing: var(--ui-table-head-tracking);
   text-align: start;
   text-transform: var(--ui-table-head-case);
   white-space: nowrap;
@@ -231,7 +231,7 @@ function click(row: Row, event: MouseEvent) {
 [aria-sort] > .ui-table__sort { color: var(--ui-on-table-head-active); }
 .ui-table__head :focus-visible { outline-color: var(--ui-on-table-head-active); }
 
-.ui-table__table td { padding: var(--ui-row-py) var(--ui-space-3); border-bottom: var(--ui-border-width) solid var(--ui-divider); }
+.ui-table__table td { padding: var(--ui-row-py) var(--ui-space-3); border-bottom: var(--ui-border-width) solid var(--ui-table-rule); }
 .ui-table__table tbody tr:last-child td { border-bottom: 0; }
 .ui-table__table [data-align="end"] { text-align: end; }
 .ui-table__table .ui-table__select, .ui-table__table .ui-table__actions { width: 1%; padding-block: 0; white-space: nowrap; }
@@ -249,15 +249,15 @@ function click(row: Row, event: MouseEvent) {
   .ui-table__row:hover > td { background: var(--ui-surface-2); }
   .ui-table__row:hover > td + td { box-shadow: -1px 0 var(--ui-surface-2); }
 }
-.ui-table__row[data-state="selected"] > td { background: var(--ui-accent-soft); }
-.ui-table__row[data-state="selected"] > td + td { box-shadow: -1px 0 var(--ui-accent-soft); }
+.ui-table__row[data-state="selected"] > td { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-table__row[data-state="selected"] > td + td { box-shadow: -1px 0 var(--ui-selected); }
 .ui-table[data-clickable] .ui-table__row { cursor: pointer; }
 .ui-table__row:focus-visible { outline-offset: -2px; }
 
 /* A live change: the rows slide to their new places, a new row fades in. */
-.ui-table[data-moves] .ui-table-move { transition: transform var(--ui-duration) var(--ui-ease); }
+.ui-table[data-moves] .ui-table-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
 /* Both: a second push can move a row that still fades in. */
-.ui-table[data-moves] .ui-table-enter-active { transition: opacity var(--ui-duration) var(--ui-ease), transform var(--ui-duration) var(--ui-ease); }
+.ui-table[data-moves] .ui-table-enter-active { transition: opacity var(--ui-duration) var(--ui-ease), transform var(--ui-duration-move) var(--ui-ease); }
 .ui-table[data-moves] .ui-table-enter-from { opacity: 0; }
 
 .ui-table__table .ui-table__empty { padding: var(--ui-space-10) var(--ui-space-4); color: var(--ui-muted); text-align: center; }

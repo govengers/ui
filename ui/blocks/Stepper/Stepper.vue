@@ -198,7 +198,7 @@ button.ui-stepper__target { cursor: pointer; }
 .ui-stepper__panel[data-turn="back"] > .ui-stepper__content { --ui-stepper-turn: -1; }
 .ui-stepper__panel[data-turn] > .ui-stepper__content { animation: ui-stepper-in var(--ui-duration) var(--ui-ease); }
 @keyframes ui-stepper-in {
-  from { opacity: 0; translate: calc(var(--ui-stepper-side) * var(--ui-stepper-turn, 1) * var(--ui-space-4)) 0; }
+  from { opacity: 0; translate: calc(var(--ui-stepper-side) * var(--ui-stepper-turn, 1) * var(--ui-travel-lg)) 0; }
 }
 
 /* Narrow (a phone, a drawer, a card): a compact vertical list, no descriptions. */

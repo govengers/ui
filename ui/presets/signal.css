@@ -9,7 +9,7 @@
 
   --ui-bg: light-dark(#e8eaeb, #141617);
   --ui-surface: light-dark(#ffffff, #1f2224);
-  --ui-surface-2: light-dark(#dfe2e4, #2c3033);
+  --ui-surface-2: light-dark(#dfe2e4, #373c40);
   --ui-sunk: light-dark(#d5d9db, #0d0e0f);
   --ui-chrome: light-dark(#161616, #0d0e0f);
   --ui-on-chrome: light-dark(#ffffff, #f4f5f5);
@@ -22,6 +22,8 @@
   --ui-on-nav-current: light-dark(#161616, #161616);
   --ui-nav-line: light-dark(#161616, #6d7376);
   --ui-nav-focus: light-dark(#ffffff, #ffffff);
+  --ui-nav-count: light-dark(#ffffff, #ffffff);
+  --ui-on-nav-count: light-dark(#161616, #161616);
 
   --ui-ink: light-dark(#161616, #f4f5f5);
   --ui-ink-2: light-dark(#34373a, #d3d7d9);
@@ -38,16 +40,31 @@
   --ui-accent-soft: light-dark(#ffe88f, #4a3d05);
   --ui-on-accent-soft: light-dark(#161616, #ffe88f);
   --ui-focus: light-dark(#0b57a4, #8fc3f7);
-  --ui-chart: light-dark(#161616, #ffcf1f);
+  --ui-selected: light-dark(#ffe88f, #3b3310);
 
   --ui-primary: light-dark(#ffcf1f, #ffcf1f);
   --ui-primary-hover: light-dark(#f2bd00, #ffdd5c);
   --ui-primary-active: light-dark(#dba900, #ffe88f);
   --ui-on-primary: light-dark(#161616, #161616);
 
+  --ui-raised: light-dark(#ffffff, #2a2e30);
+  --ui-raised-line: light-dark(#161616, #7b8285);
+
+  /* Yellow is the current place and the primary action, so in progress is blue and due is orange. */
   --ui-danger: light-dark(#b81414, #ff9a8f);
-  --ui-danger-hover: light-dark(#960f0f, #ffb7af);
-  --ui-on-danger: light-dark(#ffffff, #0d0e0f);
+  --ui-danger-fill: light-dark(#b81414, #cc3333);
+  --ui-success: light-dark(#1a7f4b, #5fd39a);
+  --ui-warning: light-dark(#c2410c, #fb923c);
+  --ui-info: light-dark(#0b57a4, #8fc3f7);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#161616, #f4f5f5);
+  --ui-chart-1: light-dark(#161616, #f4f5f5);
+  --ui-chart-2: light-dark(#2a6cba, #6db0f4);
+  --ui-chart-3: light-dark(#9d3f00, #f58b4b);
+  --ui-chart-4: light-dark(#2a916c, #7eeabc);
+  --ui-chart-5: light-dark(#a63aa7, #c45d9c);
+  --ui-chart-6: light-dark(#50575b, #a6aeb3);
 
   --ui-font-display: "Avenir Next Condensed", Bahnschrift, "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", sans-serif;
   --ui-weight-display: 700;
@@ -59,18 +76,11 @@
   --ui-radius-sm: 0px;
   --ui-radius-control: 2px;
   --ui-radius-card: 2px;
+  --ui-radius-badge: 0px;
 
   --ui-shadow-sm: none;
   --ui-shadow-md: none;
   --ui-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
-
-  /* Yellow is the current place and the primary action, so in progress is blue and due is orange. */
-  --ui-info: light-dark(#0b57a4, #8fc3f7);
-  --ui-info-soft: light-dark(#d3e6fa, #0f3557);
-  --ui-on-info-soft: light-dark(#0a3f77, #cfe5fb);
-  --ui-warning: light-dark(#c2410c, #fb923c);
-  --ui-warning-soft: light-dark(#ffe0cc, #5c2408);
-  --ui-on-warning-soft: light-dark(#7c2a06, #ffd8bf);
 
   /* Rows to hit with a glove and read from a step away, under a solid black header. */
   --ui-table-head: var(--ui-chrome);
@@ -83,4 +93,11 @@
   --ui-header-pad: var(--ui-space-5);
   --ui-header-lift: var(--ui-page-p);
   --ui-header-bleed: 100vmax;
+
+  /* Machines are on or off: short ways, no spring. */
+  --ui-motion: 0.5;
+  --ui-duration-fast: 80ms;
+  --ui-duration: 120ms;
+  --ui-duration-slow: 200ms;
+  --ui-ease-spring: var(--ui-ease-out);
 }

@@ -25,7 +25,9 @@ answer, it happens in one frame. The pieces below already move; a page rarely ad
 | a row comes, goes or changes places | the rows slide, a new one fades in, a removed one goes at once | `--ui-duration` | `Table` (D118) |
 | another step | its content comes from the side it lies on | `--ui-duration` | `Stepper` (D121) |
 
-Times and the curve come only from `--ui-duration-fast`, `--ui-duration` and `--ui-ease`.
+Times, curves, distances and scales come only from the motion tokens (`ui/tokens.md`); the shared rules are
+the classes of `ui/motion.css`: `.ui-panel`, `.ui-modal`, `.ui-sheet`, `ui-list` for `<TransitionGroup>`,
+`.ui-swap`, `.ui-turn`, `.ui-arrive`, `.ui-changed`. Take one of them before you write a transition.
 
 `Table` decides by itself: rows move only when at least half of them stay and there are at most 50,
 never on a first load, another page or a filter that brings other rows, and never for a change that
@@ -54,9 +56,13 @@ the same rule.
   while it runs. Inside `overflow-x: auto` a slide down needs `overflow-y: hidden`, or a scrollbar
   flashes.
 - Never wait for motion: the state, the focus and the call come first, the picture follows.
-- Reduced motion is done for every CSS animation and transition by `base.css`, backdrops included.
-  Script is not: `Element.animate()` and smooth scrolling ask `matchMedia('(prefers-reduced-motion:
-  reduce)')` first, as `Spotlight` does.
+- Reduced motion is one number: `base.css` sets `--ui-motion` to 0, every distance and scale that is a
+  multiple of it stands still, and what faded still fades. So a start or an end off the resting place reads
+  `--ui-travel*` or `--ui-scale-in`, and a pure change of place takes `--ui-duration-move` (`ui-lint` UL-016).
+  A loop runs once: show a still icon and a text. Script asks the same number, not the system:
+  `getComputedStyle(document.documentElement).getPropertyValue('--ui-motion').trim() !== '0'`; the person may
+  have said something else in the application (`<html data-motion="reduced|full">`).
+- A press changes the colour in the first frame; the label may move 1px, the box never does (UL-017).
 - No animation library: CSS and `<TransitionGroup>` cover all of the above.
 
 ## Before it ships

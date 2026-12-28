@@ -75,5 +75,6 @@ Skeletons carry `aria-hidden="true"`; the agent and a screen reader see the load
   and a fade would only delay the text (`patterns/showing-a-change.md`).
 - Show skeletons only for the first load (`!error && loading` without data). A refetch keeps the
   old data on screen instead of flashing placeholders.
-- Reduced motion stops the shimmer through the global rule in `base.css`; the placeholder stays
-  as a flat surface. The delay holds there too: `base.css` shortens durations, not delays.
+- Reduced motion leaves a flat surface: `base.css` gives the shine the colour of the ground. The delay
+  holds there too.
+- Both colours are mixed from the ink with transparency, so the placeholder shows on every ground.

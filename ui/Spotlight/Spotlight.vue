@@ -145,9 +145,9 @@ defineExpose({ focus })
   width: max-content;
   max-width: min(22rem, calc(100vw - 2 * var(--ui-space-3)));
   padding: var(--ui-space-4) var(--ui-space-10) var(--ui-space-3) var(--ui-space-4);
-  background: var(--ui-surface);
+  background: var(--ui-raised);
   color: var(--ui-ink);
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-lg);
   pointer-events: auto;

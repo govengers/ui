@@ -59,7 +59,7 @@ ${role('Top bar, brand panel', '--ui-chrome', '--ui-chrome', '--ui-on-chrome', '
 ${role('Charts', '--ui-chart', '--ui-chart', '--ui-surface', 'one series; never red or green for a value\'s mood')}
 ${role('Text', '--ui-ink', '--ui-ink', '--ui-surface', '')}
 ${role('Page', '--ui-bg', '--ui-bg', '--ui-ink', 'text on it')}
-${role('Delete', '--ui-danger', '--ui-danger', '--ui-on-danger', 'not a brand colour, on purpose')}
+${role('Delete', '--ui-danger-fill', '--ui-danger-fill', '--ui-on-danger-fill', 'not a brand colour, on purpose')}
 
 ### What the blend decided
 

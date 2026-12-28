@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { looks, type Look } from '../../demo/src/looks'
-import { contrast, pairs, readTokens, resolve } from '../contrast'
+import { measureTokens, pairs, readTokens } from '../contrast'
 import { parseBrand } from './brand'
 import { designMd } from './contract'
 import { closest } from './look'
@@ -28,7 +28,7 @@ export function run(sheet: string, options: { look?: string | undefined; blend?:
 
   // The gate of the shipped presets, on the file as written.
   const tokens = readTokens(`${tokensCss}\n${css}`)
-  const failing = (['light', 'dark'] as const).flatMap(scheme => pairs.filter(pair => contrast(resolve(tokens, pair.fg, scheme), resolve(tokens, pair.bg, scheme)) < pair.min).map(pair => `${scheme} ${pair.fg} on ${pair.bg}`))
+  const failing = measureTokens(tokens).filter(result => !result.ok).map(result => `${result.scheme} ${result.fg} on ${result.bg} ${result.ratio.toFixed(2)}`)
   if (failing.length > 0) throw new Error(`pairs under their minimum:\n${failing.join('\n')}`)
 
   const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim() || 'unknown'

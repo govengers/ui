@@ -13,7 +13,7 @@ index is generated; contrast is measured. Runs inside the govengers/ui checkout 
 | `INDEX.md` | stage 01 | does a piece answer the intent already |
 | `docs/design.md` D37 to D52 | stage 01 | the conventions |
 | the closest existing piece (card, code, demo) | stage 02 | the pattern to copy |
-| `ui/tokens.css`, `ui/messages.ts`, `ui/Icon/icons.ts` | stage 02 | the only tokens, keys and icons |
+| `ui/tokens.css`, `ui/motion.css`, `ui/messages.ts`, `ui/Icon/icons.ts` | stage 02 | the only tokens, shared movements, keys and icons |
 | `demo/src/fake/api.ts` | stage 02, blocks only | the demo's descriptors |
 | `scripts/*.ts` | stage 04 | the gates |
 | `knowledge/laws-of-ux/README.md` | stage 03 | which laws the card should name |

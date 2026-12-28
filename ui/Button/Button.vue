@@ -109,12 +109,12 @@ function guard(event: MouseEvent): void {
 .ui-button[data-variant="secondary"] { background: var(--ui-surface); color: var(--ui-ink); border-color: var(--ui-border-strong); }
 /* A surrounding that changes the ground (AppShell's top bar) sets the ghost ink at rest (D102). */
 .ui-button[data-variant="ghost"] { background: transparent; color: var(--ui-button-ghost-ink, var(--ui-ink-2)); }
-.ui-button[data-variant="danger"] { background: var(--ui-danger); color: var(--ui-on-danger); }
+.ui-button[data-variant="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); }
 @media (hover: hover) {
   .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
   .ui-button[data-variant="secondary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-surface-2); }
   .ui-button[data-variant="ghost"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-surface-2); color: var(--ui-ink); }
-  .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-hover); }
+  .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-hover); }
 }
 /* Pressed (D104): one colour step past hover, nothing moves. Secondary and ghost set the ink too:
    a ghost Button on a ground that sets its ink at rest (the top bar, D102) gets no hover rule
@@ -124,19 +124,19 @@ function guard(event: MouseEvent): void {
 .ui-button:active:not(:disabled, [aria-disabled]) { transition: none; }
 .ui-button[data-variant="primary"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-primary-active); }
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-surface-3); color: var(--ui-ink); }
-.ui-button[data-variant="danger"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-active); }
+.ui-button[data-variant="danger"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-active); }
 
 .ui-button:disabled, .ui-button[aria-disabled]:not([data-state="loading"]) { cursor: not-allowed; opacity: var(--ui-disabled-opacity); }
 /* A held Button and a focused disabled link have the focus: the ring is never dimmed (WCAG 2.2 SC
    2.4.7, 3:1 by SC 1.4.11). The dimming moves from the element to its fill, border and content, to
    the look the element's opacity gives: a fill at the disabled opacity over the page is that look;
-   the content of a filled Button is the page's colour (on-accent, on-danger), so it already reads
+   the content of a filled Button is the page's colour (on-accent, on-danger-fill), so it already reads
    so over that fill and stays; the content of the others, which sit on the page, dims. */
 .ui-button[aria-disabled]:focus-visible:not([data-state="loading"]) { opacity: 1; }
 .ui-button[aria-disabled]:focus-visible:not([data-state="loading"], [data-variant="primary"], [data-variant="danger"]) > :deep(:not(.ui-tooltip)) { opacity: var(--ui-disabled-opacity); }
 .ui-button[data-variant="primary"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-primary) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 .ui-button[data-variant="secondary"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-surface) calc(var(--ui-disabled-opacity) * 100%), transparent); border-color: color-mix(in srgb, var(--ui-border-strong) calc(var(--ui-disabled-opacity) * 100%), transparent); }
-.ui-button[data-variant="danger"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-danger) calc(var(--ui-disabled-opacity) * 100%), transparent); }
+.ui-button[data-variant="danger"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-danger-fill) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 
 /* Loading (D91): the content keeps its place and stays the accessible name, so the width never
    changes. After --ui-loading-delay the spinner shows over it and the content turns invisible, both

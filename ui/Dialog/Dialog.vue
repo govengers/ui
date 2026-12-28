@@ -97,9 +97,9 @@ function onClick(event: MouseEvent) {
   max-width: 32rem;
   max-height: calc(100dvh - 2 * var(--ui-space-8));
   padding: 0;
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-surface);
+  background: var(--ui-raised);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
   /* Not under [open]: during the exit open is gone while allow-discrete keeps display: flex. */
@@ -118,7 +118,7 @@ function onClick(event: MouseEvent) {
 .ui-dialog:not([data-inline]) {
   --ui-dialog-time: var(--ui-duration-fast);
   opacity: 0;
-  translate: 0 var(--ui-space-2);
+  translate: 0 var(--ui-travel);
   transition: opacity var(--ui-dialog-time) var(--ui-ease), translate var(--ui-dialog-time) var(--ui-ease);
 }
 .ui-dialog:not([data-inline])[open] { --ui-dialog-time: var(--ui-duration); opacity: 1; translate: 0 0; }
@@ -144,7 +144,7 @@ function onClick(event: MouseEvent) {
 }
 /* After the [open] rules: starting styles win by order, not by specificity. */
 @starting-style {
-  .ui-dialog:not([data-inline])[open] { opacity: 0; translate: 0 var(--ui-space-2); }
+  .ui-dialog:not([data-inline])[open] { opacity: 0; translate: 0 var(--ui-travel); }
   .ui-dialog:not([data-inline])[open]::backdrop { opacity: 0; }
 }
 

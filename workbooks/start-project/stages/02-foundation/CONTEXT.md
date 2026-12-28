@@ -7,7 +7,7 @@ The block from `01-preflight`.
 1. Dependencies: `vue`, `vue-router`, `vue-i18n`, `date-fns` present (`bun add` the missing).
    Nothing else (D3). `vite.config.ts` after `templates/project/vite.config.ts`: `@` to `src`,
    the dev proxy for `/api` (with `ws`) and `/auth` to the Go backend (`BACKEND_URL`).
-2. Copy into `src/ui/`: `ui/tokens.css`, `ui/base.css`, `ui/presets/neutral.css` (full mode:
+2. Copy into `src/ui/`: `ui/tokens.css`, `ui/base.css`, `ui/motion.css`, `ui/presets/neutral.css` (full mode:
    the preset the direction picks, later), `ui/messages.ts`, `ui/format.ts`, `ui/theme.ts`,
    `ui/agent/` and, when a livewire client exists, `ui/session.ts` and `ui/changelog.ts` (D11,
    D48, D56, D62). Header line on every file.
@@ -28,7 +28,7 @@ The block from `01-preflight`.
    `title`, `intent`, `public` meta, lazy components, the sign-in guard), `src/LoginRoute.vue`
    from `templates/project/LoginRoute.vue` (LoginPage wired, DevLogin in dev builds), the first page
    `src/pages/Home/Home.vue` from `templates/project/Home.vue`; `src/main.ts` after
-   `templates/project/main.ts` (tokens, base, preset, messages, the feedback buffer,
+   `templates/project/main.ts` (tokens, base, motion, preset, messages, the feedback buffer,
    `session.resume()` before the router, `livePlugin(session.pair)`); `src/App.vue` after
    `templates/project/App.vue` (public routes bare, else `AppShell`, banners, the top-bar actions,
    the product pieces, `Toast` once, the dock slot commented); `src/changelog.ts` and

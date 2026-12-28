@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { contrast, readTokens, resolve, undeclaredPairs } from './contrast'
+import { contrast, measureTokens, missing, readTokens, required, resolve, undeclaredPairs } from './contrast'
+import { distance, toHex } from './brand/oklch'
 
 describe('contrast', () => {
   test('black on white is 21, white on white is 1', () => {
@@ -22,6 +23,53 @@ describe('contrast', () => {
   test('a later declaration wins, as in the cascade', () => {
     const tokens = readTokens(':root { --ui-bg: #000000; } :root { --ui-bg: #ffffff; }')
     expect(resolve(tokens, '--ui-bg', 'light')).toEqual([255, 255, 255])
+  })
+
+  test('lays a mix with transparent on what is under it, and refuses it without', () => {
+    const tokens = readTokens(':root { --ui-ink: light-dark(#000000, #ffffff); --ui-track: color-mix(in srgb, var(--ui-ink) 20%, transparent); --ui-shine: color-mix(in srgb, var(--ui-track) 50%, transparent); }')
+    expect(resolve(tokens, '--ui-track', 'light', [255, 255, 255])).toEqual([204, 204, 204])
+    expect(resolve(tokens, '--ui-track', 'dark', [0, 0, 0])).toEqual([51, 51, 51])
+    expect(resolve(tokens, '--ui-shine', 'light', [255, 255, 255]).map(Math.round)).toEqual([230, 230, 230])
+    expect(() => resolve(tokens, '--ui-track', 'light')).toThrow('translucent')
+  })
+
+  test('a preset without its own states, chart colours or raised ground fails', () => {
+    expect(missing(':root { --ui-bg: #ffffff; }')).toEqual([...required])
+    expect(missing(`:root { ${required.map(name => `${name}: #000000;`).join(' ')} }`)).toEqual([])
+  })
+
+  test('chosen is quiet: a loud ground breaks the upper limit of its pair', async () => {
+    const tokens = readTokens(await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text() + ':root { --ui-selected: light-dark(#93c5fd, #1e3a8a); }')
+    expect(measureTokens(tokens).filter(result => !result.ok).map(({ fg, bg, scheme }) => [fg, bg, scheme])).toContainEqual(['--ui-selected', '--ui-surface', 'light'])
+  })
+
+  test('a chosen row and a hovered one are told apart in every preset', async () => {
+    const tokensCss = await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text()
+    for (const preset of [...new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)].sort()) {
+      const tokens = readTokens(tokensCss + '\n' + await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text())
+      for (const scheme of ['light', 'dark'] as const) {
+        const apart = distance(toHex(resolve(tokens, '--ui-selected', scheme)), toHex(resolve(tokens, '--ui-surface-2', scheme)))
+        expect([preset, scheme, apart >= 0.03]).toEqual([preset, scheme, true])
+      }
+    }
+  })
+
+  // Machado, Oliveira and Fernandes 2009, severity 1, in linear light. Neighbours stand beside each
+  // other in a stack; 1 to 3 and 4 to 6 cross as lines (Chart dashes the second half, D115).
+  test('the chart colours of every preset stay apart for red-green blind eyes', async () => {
+    const linear = (v: number) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }
+    const encoded = (v: number) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(Math.max(v, 0), 1) ** (1 / 2.4) - 0.055)
+    const eyes = [[[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]]]
+    const seen = (rgb: number[], eye: number[][]) => toHex(eye.map(row => encoded(row.reduce((sum, weight, index) => sum + weight * linear(rgb[index]!), 0))))
+    const tokensCss = await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text()
+    for (const preset of [...new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)].sort()) {
+      const tokens = readTokens(tokensCss + '\n' + await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text())
+      for (const scheme of ['light', 'dark'] as const) for (const [a, b] of [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [1, 3], [4, 6]]) {
+        const [x, y] = [resolve(tokens, `--ui-chart-${a}`, scheme), resolve(tokens, `--ui-chart-${b}`, scheme)]
+        const apart = Math.min(distance(toHex(x), toHex(y)), ...eyes.map(eye => distance(seen(x, eye), seen(y, eye))))
+        expect([preset, scheme, a, b, apart >= 0.1]).toEqual([preset, scheme, a, b, true])
+      }
+    }
   })
 
   test('refuses what it cannot measure', () => {
@@ -62,7 +110,7 @@ describe('contrast', () => {
     expect(pressed('')).toBe('transition: none;')
     expect(pressed('\\[data-variant="primary"\\]')).toBe('background: var(--ui-primary-active);')
     expect(pressed(':is\\(\\[data-variant="secondary"\\], \\[data-variant="ghost"\\]\\)')).toBe('background: var(--ui-surface-3); color: var(--ui-ink);')
-    expect(pressed('\\[data-variant="danger"\\]')).toBe('background: var(--ui-danger-active);')
+    expect(pressed('\\[data-variant="danger"\\]')).toBe('background: var(--ui-danger-fill-active);')
   })
 
   test('the pressed rules win over hover by order and hold on touch screens (D104)', async () => {
@@ -88,7 +136,7 @@ describe('contrast', () => {
     for (const preset of presets) {
       const tokens = readTokens(tokensCss + '\n' + await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text())
       for (const scheme of ['light', 'dark'] as const) {
-        for (const [pressed, hover] of [['--ui-accent-active', '--ui-accent-hover'], ['--ui-danger-active', '--ui-danger-hover'], ['--ui-surface-3', '--ui-surface-2']]) {
+        for (const [pressed, hover] of [['--ui-accent-active', '--ui-accent-hover'], ['--ui-danger-fill-active', '--ui-danger-fill-hover'], ['--ui-surface-3', '--ui-surface-2']]) {
           const step = contrast(resolve(tokens, pressed!, scheme), resolve(tokens, hover!, scheme))
           expect([preset, scheme, pressed, step > 1.03]).toEqual([preset, scheme, pressed, true])
         }

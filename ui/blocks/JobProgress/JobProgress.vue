@@ -209,12 +209,12 @@ watch(current, (job) => {
   appearance: none;
   border: 0;
   border-radius: var(--ui-radius-pill);
-  background: var(--ui-surface-2);
+  background: var(--ui-track);
   color: var(--ui-accent);
   overflow: hidden;
 }
-.ui-job-progress__progress::-webkit-progress-bar { background: var(--ui-surface-2); }
-.ui-job-progress__progress::-webkit-progress-value { background: var(--ui-accent); border-radius: var(--ui-radius-pill); transition: width var(--ui-duration) var(--ui-ease); }
+.ui-job-progress__progress::-webkit-progress-bar { background: var(--ui-track); }
+.ui-job-progress__progress::-webkit-progress-value { background: var(--ui-accent); border-radius: var(--ui-radius-pill); transition: width var(--ui-duration-move) var(--ui-ease); }
 .ui-job-progress__progress::-moz-progress-bar { background: var(--ui-accent); border-radius: var(--ui-radius-pill); }
 .ui-job-progress__percent { min-width: 3rem; text-align: end; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 

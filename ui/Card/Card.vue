@@ -36,10 +36,10 @@ const tag = computed(() => (props.to ? RouterLink : props.as))
 .ui-card {
   display: flex;
   flex-direction: column;
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border);
+  background: var(--ui-card-ground);
+  border: var(--ui-border-width) solid var(--ui-card-line);
   border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-sm);
+  box-shadow: var(--ui-card-shadow);
   color: var(--ui-ink);
   text-decoration: none;
   overflow: hidden;

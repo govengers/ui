@@ -125,9 +125,9 @@ defineExpose({ open: show, close: hide, toggle, panel })
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--ui-surface);
+  background: var(--ui-raised);
   color: var(--ui-ink);
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-md);
 }

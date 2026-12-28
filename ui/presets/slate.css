@@ -8,19 +8,19 @@
 
   --ui-bg: light-dark(#f3f4f8, #0b0d12);
   --ui-surface: light-dark(#ffffff, #141821);
-  --ui-surface-2: light-dark(#eceef4, #1c2130);
+  --ui-surface-2: light-dark(#eceef4, #262d40);
   --ui-sunk: light-dark(#e6e8ef, #070910);
   --ui-chrome: light-dark(#0b0d12, #0b0d12);
   --ui-on-chrome: light-dark(#eef0f6, #eef0f6);
 
   --ui-ink: light-dark(#14161c, #eef0f6);
   --ui-ink-2: light-dark(#363b48, #c4c9d6);
-  --ui-muted: light-dark(#5b6274, #8f97ab);
+  --ui-muted: light-dark(#5b6274, #979fb3);
   --ui-placeholder: light-dark(#6a7185, #808a9f);
 
   --ui-border: light-dark(#d8dbe5, #262c3b);
-  --ui-border-strong: light-dark(#808798, #646d82);
-  --ui-divider: light-dark(#e3e6ee, #1d2230);
+  --ui-border-strong: light-dark(#808798, #717b93);
+  --ui-divider: light-dark(#e3e6ee, #232a3a);
 
   --ui-accent: light-dark(#5b47e0, #9b8cff);
   --ui-accent-hover: light-dark(#4836c2, #b2a6ff);
@@ -28,9 +28,28 @@
   --ui-accent-soft: light-dark(#e6e2fb, #27224d);
   --ui-on-accent-soft: light-dark(#2d2380, #d9d3ff);
   --ui-focus: light-dark(#5b47e0, #9b8cff);
+  --ui-selected: light-dark(#e2ddfb, #2a2750);
 
+  --ui-raised: light-dark(#ffffff, #1c2130);
+  --ui-raised-line: light-dark(#d8dbe5, #4a5470);
+
+  /* In progress is cyan: violet already means chosen and press. */
   --ui-danger: light-dark(#c8201f, #f08a8e);
-  --ui-on-danger: light-dark(#ffffff, #0b0d12);
+  --ui-danger-fill: light-dark(#c8201f, #c93636);
+  --ui-success: light-dark(#1f9d57, #4cc38a);
+  --ui-warning: light-dark(#b7791f, #e0a53f);
+  --ui-info: light-dark(#0e7fa8, #5cc4e6);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#5b47e0, #9b8cff);
+  --ui-chart-1: light-dark(#5b47e0, #9b8cff);
+  --ui-chart-2: light-dark(#00798e, #32c3ce);
+  --ui-chart-3: light-dark(#965200, #e29937);
+  --ui-chart-4: light-dark(#3d9b66, #7fe2a2);
+  --ui-chart-5: light-dark(#ae4fad, #c45d9c);
+  --ui-chart-6: light-dark(#5c5e63, #a4adc0);
+
+  --ui-font-figures: var(--ui-font-mono);
 
   --ui-radius-sm: 6px;
   --ui-radius-control: 8px;
@@ -39,4 +58,9 @@
   --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25);
   --ui-shadow-md: 0 6px 16px rgb(0 0 0 / 0.35);
   --ui-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.5);
+
+  /* A dense tool answers quickly. */
+  --ui-duration-fast: 100ms;
+  --ui-duration: 160ms;
+  --ui-duration-slow: 260ms;
 }

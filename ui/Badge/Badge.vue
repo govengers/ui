@@ -25,7 +25,7 @@ withDefaults(defineProps<{
   min-height: var(--ui-space-6);
   min-width: var(--ui-space-6);
   padding: 0 var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-badge);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-medium);
   line-height: 1;
@@ -33,7 +33,8 @@ withDefaults(defineProps<{
   vertical-align: middle;
 }
 .ui-badge[data-size="sm"] { min-height: var(--ui-space-5); min-width: var(--ui-space-5); padding: 0 var(--ui-space-1); }
-.ui-badge[data-pill] { border-radius: var(--ui-radius-pill); padding: 0 var(--ui-space-2); }
+/* Round, unless the look has no round parts: a badge radius of 0 stays 0. */
+.ui-badge[data-pill] { border-radius: min(var(--ui-radius-pill), calc(var(--ui-radius-badge) * 999)); padding: 0 var(--ui-space-2); }
 
 .ui-badge[data-variant="neutral"] { background: var(--ui-surface-2); color: var(--ui-ink-2); }
 .ui-badge[data-variant="accent"] { background: var(--ui-info-soft); color: var(--ui-on-info-soft); }

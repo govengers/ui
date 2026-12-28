@@ -54,8 +54,9 @@ const stacks: Record<Face['category'], string> = {
 }
 export const stack = (face: Face): string => `"${face.family}", ${stacks[face.category]}`
 
-const neutrals = ['--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-sunk', '--ui-ink', '--ui-ink-2', '--ui-muted', '--ui-placeholder', '--ui-border', '--ui-border-strong', '--ui-divider']
-const states = ['--ui-danger', '--ui-danger-hover', '--ui-on-danger', '--ui-danger-soft', '--ui-on-danger-soft', '--ui-success', '--ui-success-soft', '--ui-on-success-soft', '--ui-warning', '--ui-warning-soft', '--ui-on-warning-soft']
+const neutrals = ['--ui-raised', '--ui-raised-line', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-sunk', '--ui-ink', '--ui-ink-2', '--ui-muted', '--ui-placeholder', '--ui-border', '--ui-border-strong', '--ui-divider']
+/** What a state means does not depend on the brand: the look's own marks come along, and the text and soft tones are mixed from them. */
+const states = ['--ui-danger', '--ui-danger-fill', '--ui-on-danger-fill', '--ui-success', '--ui-warning']
 
 export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: Blend): Derived {
   const base = readTokens(`${tokensCss}\n${baseCss}`)
@@ -111,6 +112,12 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     const markLch = hexToOklch(mark)
     set('--ui-accent-soft', scheme, at(markLch, dark ? { l: 0.33, c: Math.min(markLch.c, 0.07) } : { l: 0.925, c: Math.min(markLch.c, 0.045) }))
     set('--ui-on-accent-soft', scheme, standOff(accent, [get('--ui-accent-soft', scheme)], 5, scheme)!)
+    // Chosen rows: the mark in the surface, just strong enough to be seen.
+    const surface = get('--ui-surface', scheme)
+    const mixed = (share: number): string => toHex(parseHex(accent).map((channel, index) => channel * share + parseHex(surface)[index]! * (1 - share)))
+    let share = 0.05
+    while (share < 0.4 && ratio(mixed(share), surface) < 1.18) share += 0.01
+    set('--ui-selected', scheme, mixed(share))
     set('--ui-focus', scheme, standOff(mark, [...grounds, get('--ui-surface-2', scheme)], 3, scheme)!)
     set('--ui-chart', scheme, standOff(mark, grounds, 3, scheme)!)
 
@@ -148,13 +155,16 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     set('--ui-on-nav-current', scheme, current === get('--ui-accent-soft', scheme) ? get('--ui-on-accent-soft', scheme) : textOn(current, deep))
     set('--ui-nav-line', scheme, darkNav ? navGround : get('--ui-divider', scheme))
     set('--ui-nav-focus', scheme, lightInk ? '#ffffff' : get('--ui-focus', scheme))
+    set('--ui-nav-count', scheme, at(hexToOklch(navGround), { l: hexToOklch(navGround).l + (lightInk ? 0.12 : -0.06) }))
+    set('--ui-on-nav-count', scheme, lightInk ? '#ffffff' : get('--ui-ink-2', scheme))
 
     // In progress: the brand's mark, unless its hue already says failed, due or done; then blue.
     const taken = [27, 65, 105, 150].some(state => hueDistance(markLch.h, state) <= 25) && chromatic(mark)
     const info = (name: string): string => toHex(resolve(defaults, name, scheme))
     set('--ui-info', scheme, taken ? info('--ui-info') : accent)
-    set('--ui-info-soft', scheme, taken ? info('--ui-info-soft') : get('--ui-accent-soft', scheme))
-    set('--ui-on-info-soft', scheme, taken ? info('--ui-on-info-soft') : get('--ui-on-accent-soft', scheme))
+    // The mark first, then the look's order; its first colour would be the look's own accent.
+    set('--ui-chart-1', scheme, get('--ui-chart', scheme))
+    for (const slot of [2, 3, 4, 5, 6]) set(`--ui-chart-${slot}`, scheme, toHex(resolve(base, `--ui-chart-${slot}`, scheme)))
   }
   // Colours the look gives its tables: a stripe takes the brand's hue, the sorted column's mark on a
   // dark header the brand colour that shows there. What names another token follows by itself.
@@ -181,9 +191,12 @@ function repair(tokens: Derived['tokens'], base: Map<string, string>): void {
   for (let round = 0; round < 8; round += 1) {
     let failed = 0
     for (const scheme of schemes) for (const name of new Set(pairs.map(pair => pair.fg))) {
-      const own = pairs.filter(pair => pair.fg === name)
+      // What is mixed with transparent (a track, a skeleton) is seen by construction, and a ground
+      // that must stay quiet (max) is no text to push away; the gate in derive.ts still measures both.
+      const own = pairs.filter(pair => pair.fg === name && pair.max === undefined && (pair.scheme ?? scheme) === scheme)
       const now = all()
-      const grounds = own.map(pair => ({ hex: toHex(resolve(now, pair.bg, scheme)), min: pair.min }))
+      if (own.length === 0 || now.get(name)!.includes('transparent')) continue
+      const grounds = own.map(pair => ({ hex: toHex(resolve(now, pair.bg, scheme, resolve(now, pair.under ?? '--ui-surface', scheme))), min: pair.min }))
       const value = toHex(resolve(now, name, scheme))
       if (grounds.every(({ hex, min }) => ratio(value, hex) >= min)) continue
       failed += 1
@@ -192,7 +205,8 @@ function repair(tokens: Derived['tokens'], base: Map<string, string>): void {
       const lightGrounds = grounds.reduce((sum, { hex }) => sum + hexToOklch(hex).l, 0) / grounds.length > 0.6
       const fixed = standOff(value, grounds.map(each => each.hex), min + 0.02, lightGrounds ? 'light' : 'dark')
       if (fixed === undefined) throw new Error(`${name} (${scheme}) cannot reach ${min}:1 on ${grounds.map(each => each.hex).join(', ')}`)
-      tokens.set(name, { ...tokens.get(name)!, [scheme]: fixed })
+      const before = tokens.get(name) ?? { light: toHex(resolve(now, name, 'light')), dark: toHex(resolve(now, name, 'dark')) }
+      tokens.set(name, { ...before, [scheme]: fixed })
     }
     if (failed === 0) return
   }
@@ -225,9 +239,9 @@ function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<
   const own = blend === 'accent' || shape.shadow === undefined ? undefined : shadows[shape.shadow]
   for (const [index, size] of ['sm', 'md', 'lg'].entries()) out.set(`--ui-shadow-${size}`, own?.[index] ?? base.get(`--ui-shadow-${size}`)!)
 
-  // How the look draws tables and page headers is structure: it comes along as written, in the brand's
+  // How the look draws tables, cards and page headers and how it moves is structure: it comes along as written, in the brand's
   // colours where it names another token, and without the look's own hexes.
-  for (const [name, value] of base) if (/^--ui-(table|on-table|header|row-py)/.test(name) && structure.has(name)) out.set(name, value)
+  for (const [name, value] of base) if (/^--ui-(table|on-table|header|row-py|card-|grid-|nav-(radius|inset|shadow|weight)|font-figures|radius-badge|motion|duration|ease)/.test(name) && structure.has(name)) out.set(name, value)
 
   const { display, body } = brand.type ?? {}
   const faces = blend !== 'accent'

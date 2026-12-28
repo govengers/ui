@@ -91,7 +91,7 @@ function step(event: KeyboardEvent): void {
 .ui-trend__bars:has([data-active]) .ui-trend__bar:not([data-active]) { opacity: 0.45; }
 .ui-trend__rule { position: absolute; inset-block: 0; width: 1px; background: color-mix(in srgb, var(--_muted) 60%, var(--_ground)); pointer-events: none; }
 .ui-trend__dot { position: absolute; width: var(--ui-space-3); height: var(--ui-space-3); background: var(--_mark); border: 2px solid var(--_ground); border-radius: var(--ui-radius-pill); transform: translate(-50%, 50%); pointer-events: none; }
-.ui-trend__tip { position: absolute; top: 0; margin-inline: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); background: var(--ui-surface); color: var(--ui-ink); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-sm); box-shadow: var(--ui-shadow-md); font-size: var(--ui-text-xs); white-space: nowrap; pointer-events: none; }
+.ui-trend__tip { position: absolute; top: 0; margin-inline: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2); background: var(--ui-raised); color: var(--ui-ink); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-sm); box-shadow: var(--ui-shadow-md); font-size: var(--ui-text-xs); white-space: nowrap; pointer-events: none; }
 .ui-trend__tip[data-side="left"] { transform: translateX(calc(-100% - var(--ui-space-4))); }
 /* Above its bar; the plot keeps a line of room for the tallest. */
 .ui-trend__value { position: absolute; inset: auto -1rem 100%; padding-bottom: var(--ui-space-1); color: var(--_ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); text-align: center; white-space: nowrap; }

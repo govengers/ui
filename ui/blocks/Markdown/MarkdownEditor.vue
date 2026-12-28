@@ -333,8 +333,8 @@ const modes = computed(() => [{ value: 'write', label: t('ui.write') }, { value:
   margin: var(--ui-space-1) 0 0;
   padding: var(--ui-space-1);
   list-style: none;
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border);
+  background: var(--ui-raised);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-control);
   box-shadow: var(--ui-shadow-md);
 }
@@ -348,7 +348,7 @@ const modes = computed(() => [{ value: 'write', label: t('ui.write') }, { value:
   border-radius: var(--ui-radius-sm);
   cursor: pointer;
 }
-.ui-markdown-editor__mention[aria-selected="true"] { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
+.ui-markdown-editor__mention[aria-selected="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-markdown-editor__hint { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-markdown-editor__mention[aria-selected="true"] .ui-markdown-editor__hint { color: inherit; }
 .ui-markdown-editor__preview {

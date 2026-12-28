@@ -100,9 +100,10 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
 </template>
 
 <style scoped>
+/* A sticky Table header sits below the top bar; a scroll box that is not the page resets it (D92). On
+   the root too, the page's scroll box: its scroll padding (base.css) reads it. */
+.ui-app-shell, :global(:root:has(.ui-app-shell)) { --ui-sticky-top: var(--ui-topbar-h); }
 .ui-app-shell {
-  /* A sticky Table header sits below the top bar; a scroll box that is not the page resets it (D92). */
-  --ui-sticky-top: var(--ui-topbar-h);
   display: grid;
   grid-template-columns: var(--ui-sidebar-w) minmax(0, 1fr);
   grid-template-rows: var(--ui-topbar-h) minmax(0, 1fr);
@@ -154,7 +155,7 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);
-  padding: var(--ui-space-3);
+  padding: var(--ui-nav-inset);
   background: var(--ui-nav);
   border-right: var(--ui-border-width) solid var(--ui-nav-line);
 }
@@ -165,13 +166,16 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
 .ui-app-shell__nav :deep(:focus-visible:where(:not([popover] *, dialog *))) { outline-color: var(--ui-nav-focus); }
 .ui-app-shell__nav-footer { --ui-button-ghost-ink: var(--ui-on-nav); --ui-muted: var(--ui-nav-muted); color: var(--ui-on-nav); }
 .ui-app-shell__nav :deep(:is([popover], dialog)) {
-  --ui-nav: var(--ui-surface);
+  --ui-nav: var(--ui-raised);
   --ui-on-nav: var(--ui-ink-2);
   --ui-nav-hover: var(--ui-surface-2);
   --ui-on-nav-hover: var(--ui-ink);
   --ui-nav-current: var(--ui-accent-soft);
   --ui-on-nav-current: var(--ui-on-accent-soft);
   --ui-nav-muted: var(--ui-page-muted);
+  --ui-nav-count: var(--ui-surface-2);
+  --ui-on-nav-count: var(--ui-page-muted);
+  --ui-nav-shadow: none;
   --ui-muted: var(--ui-page-muted);
   --ui-button-ghost-ink: initial;
 }
@@ -181,7 +185,7 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
   gap: var(--ui-space-3);
   min-height: var(--ui-control-h);
   padding: 0 var(--ui-space-3);
-  border-radius: var(--ui-radius-control);
+  border-radius: var(--ui-nav-radius);
   color: var(--ui-on-nav);
   text-decoration: none;
   font-size: var(--ui-text-sm);
@@ -192,9 +196,10 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
 @media (hover: hover) {
   .ui-app-shell__link:hover { background: var(--ui-nav-hover); color: var(--ui-on-nav-hover); }
 }
-.ui-app-shell__link.router-link-active, .ui-app-shell__more[aria-current] { background: var(--ui-nav-current); color: var(--ui-on-nav-current); }
+.ui-app-shell__link.router-link-active, .ui-app-shell__more[aria-current] { background: var(--ui-nav-current); color: var(--ui-on-nav-current); box-shadow: var(--ui-nav-shadow); }
+.ui-app-shell__link.router-link-active { font-weight: var(--ui-nav-weight); }
 .ui-app-shell__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-app-shell__count { font-size: var(--ui-text-xs); padding: 0 var(--ui-space-2); border-radius: var(--ui-radius-pill); background: var(--ui-surface-2); color: var(--ui-muted); }
+.ui-app-shell__count { font-size: var(--ui-text-xs); padding: 0 var(--ui-space-2); border-radius: min(var(--ui-radius-pill), calc(var(--ui-radius-badge) * 999)); background: var(--ui-nav-count); color: var(--ui-on-nav-count); }
 .ui-app-shell__nav-footer { margin-top: auto; }
 .ui-app-shell__more-list { display: flex; flex-direction: column; gap: var(--ui-space-1); }
 .ui-app-shell__more-footer { margin-top: var(--ui-space-3); padding-top: var(--ui-space-3); border-top: var(--ui-border-width) solid var(--ui-divider); }

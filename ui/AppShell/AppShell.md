@@ -115,7 +115,8 @@ carry `data-overflow` in the nav. The nav is named `ui.mainNav`, the skip link `
   is `--ui-on-chrome` (`--ui-focus` can be the chrome's own colour, as in paper light).
   Ghost Buttons there change their ground without a fade, since their ink turns from light to dark
   with it: a ground fading under ink that flips at once hid the label for a frame or two.
-- The shell sets `--ui-sticky-top` to the top bar's height, so a sticky `Table` header stops
+- The shell sets `--ui-sticky-top` to the top bar's height, on `:root` too, where the page's scroll
+  padding reads it (`base.css`): no focused field ends up under the bar. So a sticky `Table` header stops
   below the bar. A scroll box that is not the page sets it again on itself: `0px` (the nav and
   the dock do), or minus its top padding to keep the header flush with its edge; without that a
   sticky header in it stops a top bar's height too low.

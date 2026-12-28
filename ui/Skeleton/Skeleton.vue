@@ -38,7 +38,7 @@ withDefaults(defineProps<{
 .ui-skeleton__line { animation: ui-skeleton-shimmer 1.5s linear infinite; }
 
 /* Hidden for --ui-loading-delay with its box reserved, so a fast answer shows no placeholder.
-   base.css shortens durations under reduced motion, never this delay. */
+   Reduced motion takes the shine away (base.css), never this delay. */
 .ui-skeleton { animation: ui-skeleton-appear 0s var(--ui-loading-delay) backwards; }
 .ui-skeleton[data-shape="circle"],
 .ui-skeleton[data-shape="rect"] {

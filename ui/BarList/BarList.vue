@@ -30,7 +30,7 @@ const largest = computed(() => Math.max(...props.items.map(item => item.value), 
 .ui-bar-list__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-1) var(--ui-space-3); }
 .ui-bar-list__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink); }
 .ui-bar-list__value { align-self: center; color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
-.ui-bar-list__track { grid-column: 1 / -1; height: var(--ui-space-2); background: var(--ui-surface-2); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); overflow: hidden; }
+.ui-bar-list__track { grid-column: 1 / -1; height: var(--ui-space-2); background: var(--ui-track); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); overflow: hidden; }
 .ui-bar-list__bar { display: block; height: 100%; min-width: 2px; background: var(--ui-chart); border-radius: inherit; }
 /* The link's target reaches the touch floor without moving the row. */
 @media (pointer: coarse) { a.ui-bar-list__name { display: flex; align-items: center; min-height: var(--ui-touch-min); } }

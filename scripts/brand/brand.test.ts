@@ -53,7 +53,7 @@ describe('brand derivation', () => {
     for (const look of looks) for (const token of ['--ui-bg', '--ui-surface', '--ui-chrome']) expect(hexToOklch(light(run(sheet(awkward['red']!), { look: look.preset }).css, token)).c, `${look.preset} ${token}`).toBeLessThan(0.015)
   })
   test('in progress is never red, amber or green, whatever the brand is', () => {
-    for (const name of ['red', 'green', 'yellow']) expect(light(run(sheet(awkward[name]!)).css, '--ui-info-soft'), name).toBe('#dbeafe')
+    for (const name of ['red', 'green', 'yellow']) expect(light(run(sheet(awkward[name]!)).css, '--ui-info'), name).toBe('#2563eb')
     expect(light(run(sheet(awkward['violet']!)).css, '--ui-info')).toBe('#5b21b6')
   })
   test('the structure of the look comes along: tables and page headers, never its colours', () => {

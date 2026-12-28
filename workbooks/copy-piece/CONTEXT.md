@@ -15,6 +15,7 @@ is the project's own afterwards (P1).
 | the card of every piece in the closure | stage 01 | `uses`, messages, livewire props, gotchas |
 | the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 01 | what is already there, which preset |
 | `<source>/ui/tokens.css` and the project's `src/ui/tokens.css` | stage 02 | tokens the copied files read and the project lacks |
+| `<source>/ui/motion.css`, `<source>/ui/base.css` | stage 02, when a copied file uses a `.ui-*` class of `motion.css` the project lacks | the shared motion |
 | `<source>/ui/messages.ts` and the project's `src/ui/messages.ts` | stage 03 | key merge |
 | the project's generated client path (`src/api/`) | stage 03 | blocks import `@/api/runtime` and `@/api/vue` |
 

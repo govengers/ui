@@ -9,7 +9,7 @@
 
   --ui-bg: light-dark(#edf2ea, #101a14);
   --ui-surface: light-dark(#f9fbf7, #17241c);
-  --ui-surface-2: light-dark(#e4ebe0, #203127);
+  --ui-surface-2: light-dark(#e4ebe0, #2d3c33);
   --ui-sunk: light-dark(#dce5d8, #0b130e);
   --ui-chrome: light-dark(#17402b, #0b130e);
   --ui-on-chrome: light-dark(#f2f7ef, #e6eee4);
@@ -20,6 +20,7 @@
   --ui-nav-current: light-dark(#17402b, #cfe6d3);
   --ui-on-nav-current: light-dark(#f2f7ef, #10241a);
   --ui-nav-line: light-dark(#a9bba9, #35493c);
+  --ui-nav-count: var(--ui-nav-hover);
 
   --ui-ink: light-dark(#13251b, #e6eee4);
   --ui-ink-2: light-dark(#2f4437, #c3d1c5);
@@ -36,10 +37,26 @@
   --ui-accent-soft: light-dark(#d3e6d6, #1f4531);
   --ui-on-accent-soft: light-dark(#154d32, #c4e6cf);
   --ui-focus: light-dark(#1c6240, #86c79c);
+  --ui-selected: light-dark(#cfe3d4, #163b27);
 
+  --ui-raised: light-dark(#f9fbf7, #1f2f25);
+  --ui-raised-line: light-dark(#a9bba9, #486053);
+
+  /* In progress is ink blue, not one more green. */
   --ui-danger: light-dark(#9e2b25, #ef9a90);
-  --ui-danger-hover: light-dark(#84211c, #f6b5ad);
-  --ui-on-danger: light-dark(#ffffff, #0b130e);
+  --ui-danger-fill: light-dark(#9e2b25, #b9473e);
+  --ui-success: light-dark(#3d8b57, #86c79c);
+  --ui-warning: light-dark(#a86a12, #dfae5a);
+  --ui-info: light-dark(#2f5597, #9db8e8);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#1c6240, #86c79c);
+  --ui-chart-1: light-dark(#1c6240, #86c79c);
+  --ui-chart-2: light-dark(#c47148, #c87a57);
+  --ui-chart-3: light-dark(#456bab, #89ace4);
+  --ui-chart-4: light-dark(#866617, #d1a336);
+  --ui-chart-5: light-dark(#862f4a, #de8ea2);
+  --ui-chart-6: light-dark(#517e80, #aadadc);
 
   --ui-font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Bitstream Charter", Charter, Georgia, serif;
   --ui-weight-display: 600;
@@ -49,23 +66,25 @@
   --ui-radius-sm: 0px;
   --ui-radius-control: 0px;
   --ui-radius-card: 0px;
+  --ui-radius-badge: 0px;
 
   --ui-shadow-sm: none;
   --ui-shadow-md: 0 2px 0 rgb(19 37 27 / 0.18);
   --ui-shadow-lg: 0 8px 24px rgb(19 37 27 / 0.28);
 
-  /* In progress is ink blue, not one more green. */
-  --ui-info: light-dark(#2f5597, #9db8e8);
-  --ui-info-soft: light-dark(#dde6f3, #22324d);
-  --ui-on-info-soft: light-dark(#23406f, #cfdef5);
-
   /* Rows ruled on the paper itself: no box, a rule in the ink above and below, headers in words. */
   --ui-table-ground: var(--ui-bg);
   --ui-table-frame: 0px;
   --ui-table-edge: 2px;
-  --ui-table-head-case: none;
   --ui-table-row-min: 2.25rem;
   --ui-row-py: 0.375rem;
   --ui-header-rule: 1px;
   --ui-header-pad: var(--ui-space-4);
+
+  /* Ruled paper does not swing. */
+  --ui-motion: 0.5;
+  --ui-duration-fast: 80ms;
+  --ui-duration: 140ms;
+  --ui-duration-slow: 220ms;
+  --ui-ease-spring: var(--ui-ease-out);
 }

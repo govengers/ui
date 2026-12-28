@@ -24,14 +24,12 @@
     .ui-table__row:hover > td { background: none; box-shadow: none; }
     .ui-table__row:hover { background: var(--ui-surface-2); }
   }
-  .ui-table__row[data-state="selected"] { background: var(--ui-accent-soft); }
+  .ui-table__row[data-state="selected"] { background: var(--ui-selected); color: var(--ui-on-selected); }
   .ui-table__table td[data-label]::before {
     content: attr(data-label);
     flex: 0 0 40%;
     color: var(--ui-muted);
     font-size: var(--ui-text-xs);
-    letter-spacing: var(--ui-tracking-caps);
-    text-transform: uppercase;
   }
   .ui-table__table td.ui-table__select { grid-column: 1; grid-row: 1; }
   .ui-table__table td.ui-table__actions { grid-column: 3; grid-row: 1; }

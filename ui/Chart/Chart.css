@@ -44,8 +44,8 @@
   gap: var(--ui-space-1);
   margin-inline: var(--ui-space-2);
   padding: var(--ui-space-2);
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border);
+  background: var(--ui-raised);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-control);
   box-shadow: var(--ui-shadow-md);
   color: var(--ui-ink);

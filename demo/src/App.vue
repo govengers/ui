@@ -84,10 +84,10 @@ const groupTitle: Record<string, string> = { ui: 'Components', 'ui/blocks': 'Blo
   height: calc(100vh - var(--ui-topbar-h));
   overflow: auto;
 }
-.side h2 { font-size: var(--ui-text-xs); text-transform: uppercase; letter-spacing: var(--ui-tracking-caps); color: var(--ui-muted); margin: var(--ui-space-4) 0 var(--ui-space-2); }
+.side h2 { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); color: var(--ui-muted); margin: var(--ui-space-4) 0 var(--ui-space-2); }
 .side a { color: var(--ui-ink-2); text-decoration: none; padding: var(--ui-space-1) var(--ui-space-2); border-radius: var(--ui-radius-sm); font-size: var(--ui-text-sm); }
 .side a:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
-.side a.router-link-active { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
+.side a.router-link-active { background: var(--ui-selected); color: var(--ui-on-selected); }
 /* min-width 0: a demo wider than the column overflows inside it, where it shows, instead of widening the page. */
 .main { padding: var(--ui-page-p); max-width: var(--ui-page-max); width: 100%; min-width: 0; overflow-x: clip; }
 @media (max-width: 48rem) {

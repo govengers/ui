@@ -10,7 +10,7 @@
 
   --ui-bg: light-dark(#f4f4f5, #1a1a1a);
   --ui-surface: light-dark(#ffffff, #292929);
-  --ui-surface-2: light-dark(#e9e9ec, #333333);
+  --ui-surface-2: light-dark(#e9e9ec, #3d3d41);
   --ui-sunk: light-dark(#e4e4e7, #1f1f1f);
   --ui-chrome: light-dark(#1e1e22, #0d0d0f);
   --ui-on-chrome: light-dark(#ffffff, #ededed);
@@ -21,7 +21,7 @@
   --ui-placeholder: light-dark(#67676c, #9c9c9f);
 
   --ui-border: light-dark(#e4e4e7, #3a3a3a);
-  --ui-border-strong: light-dark(#808086, #838388);
+  --ui-border-strong: light-dark(#808086, #8b8b90);
   --ui-divider: light-dark(#e4e4e7, #3a3a3a);
 
   --ui-accent: light-dark(#1a52d2, #82adfd);
@@ -30,23 +30,31 @@
   --ui-accent-soft: light-dark(#dde9ff, #152646);
   --ui-on-accent-soft: light-dark(#1a52d2, #82adfd);
   --ui-focus: light-dark(#1e6af1, #82adfd);
+  --ui-selected: light-dark(#d8e3fb, #2c3a54);
 
   --ui-primary: light-dark(#2b2b30, #e9e9ec);
   --ui-primary-hover: light-dark(#3d3d44, #ffffff);
   --ui-primary-active: light-dark(#18181b, #d4d4d8);
   --ui-on-primary: light-dark(#ffffff, #0a0a0a);
 
-  --ui-danger: light-dark(#c42f35, #f47c7c);
-  --ui-danger-hover: light-dark(#a8262c, #f79a9a);
-  --ui-on-danger: light-dark(#ffffff, #0a0a0a);
-  --ui-danger-soft: light-dark(#fcecee, #493232);
-  --ui-on-danger-soft: light-dark(#b0282e, #f9a8a8);
-  --ui-success: light-dark(#12a150, #a0efc0);
-  --ui-success-soft: light-dark(#e7f6ee, #3a453e);
-  --ui-on-success-soft: light-dark(#0d703a, #a0efc0);
+  --ui-raised: light-dark(#ffffff, #323235);
+  --ui-raised-line: light-dark(#e4e4e7, #4d4d52);
+
+  /* Blue is the state colour of this look, its actions are ink. */
+  --ui-danger: light-dark(#c42f35, #f58787);
+  --ui-danger-fill: light-dark(#c42f35, #cf4146);
+  --ui-success: light-dark(#12a150, #6fd89d);
   --ui-warning: light-dark(#c27803, #f0b232);
-  --ui-warning-soft: light-dark(#f9f2e6, #47412d);
-  --ui-on-warning-soft: light-dark(#855800, #f5c35c);
+  --ui-info: light-dark(#1e6af1, #82adfd);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#3f3f46, #d0d0d4);
+  --ui-chart-1: light-dark(#3f3f46, #d0d0d4);
+  --ui-chart-2: light-dark(#2862d7, #7daafd);
+  --ui-chart-3: light-dark(#b0470a, #f5895f);
+  --ui-chart-4: light-dark(#2c9b89, #79d2c1);
+  --ui-chart-5: light-dark(#9d356f, #d274a3);
+  --ui-chart-6: light-dark(#886600, #cda447);
 
   --ui-radius-sm: 6px;
   --ui-radius-control: 14px;
@@ -57,5 +65,9 @@
   --ui-shadow-md: 0 1px 1px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 24px rgb(0 0 0 / 0.10);
   --ui-shadow-lg: 0 3px 3px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.18);
 
+  --ui-duration-fast: 120ms;
+  --ui-duration: 220ms;
+  --ui-duration-slow: 360ms;
   --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }

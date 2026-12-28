@@ -225,17 +225,17 @@ defineExpose({ add })
   width: 100%;
   height: var(--ui-space-1);
   appearance: none;
-  background: var(--ui-surface-2);
+  background: var(--ui-track);
   border: 0;
   border-radius: var(--ui-radius-pill);
   overflow: hidden;
 }
-.ui-file-upload__progress::-webkit-progress-bar { background: var(--ui-surface-2); }
-.ui-file-upload__progress::-webkit-progress-value { background: var(--ui-accent); transition: width var(--ui-duration) var(--ui-ease); }
+.ui-file-upload__progress::-webkit-progress-bar { background: var(--ui-track); }
+.ui-file-upload__progress::-webkit-progress-value { background: var(--ui-accent); transition: width var(--ui-duration-move) var(--ui-ease); }
 .ui-file-upload__progress::-moz-progress-bar { background: var(--ui-accent); }
 .ui-file-upload__progress:indeterminate,
 .ui-file-upload__progress:indeterminate::-webkit-progress-bar {
-  background: linear-gradient(90deg, var(--ui-surface-2) 35%, var(--ui-accent) 35% 65%, var(--ui-surface-2) 65%) 100% 0 / 300% 100%;
+  background: linear-gradient(90deg, var(--ui-track) 35%, var(--ui-accent) 35% 65%, var(--ui-track) 65%) 100% 0 / 300% 100%;
   animation: ui-file-upload-slide 1.2s linear infinite;
 }
 .ui-file-upload__progress:indeterminate::-moz-progress-bar { background: transparent; }
@@ -244,7 +244,7 @@ defineExpose({ add })
 @media (prefers-reduced-motion: reduce) {
   .ui-file-upload__progress:indeterminate,
   .ui-file-upload__progress:indeterminate::-webkit-progress-bar {
-    background: repeating-linear-gradient(90deg, var(--ui-accent) 0 0.5rem, var(--ui-surface-2) 0.5rem 1rem);
+    background: repeating-linear-gradient(90deg, var(--ui-accent) 0 0.5rem, var(--ui-track) 0.5rem 1rem);
   }
 }
 </style>
