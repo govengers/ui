@@ -4,6 +4,7 @@
 // list is long. An array takes several. The change is made at once: there is no Save here.
 import { computed, nextTick, ref, useAttrs, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useCut } from '../fit'
 import { rememberFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
@@ -13,6 +14,7 @@ import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
 import { usePhone } from '../OptionList/phone'
 import { ariaKeys, useShortcuts, type Keys } from '../shortcuts'
+import Tooltip from '../Tooltip/Tooltip.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -58,6 +60,7 @@ const attrs = useAttrs()
 const slots = useSlots()
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
+const text = ref<HTMLElement | null>(null)
 const view = ref<InstanceType<typeof OptionList> | null>(null)
 const phone = usePhone()
 
@@ -90,6 +93,9 @@ const people = computed(() => chosen.value.length > 1 && chosen.value.every(({ a
 const shown = computed(() => chosen.value.slice(0, people.value ? 3 : 2))
 const empty = computed(() => props.placeholder ?? props.none ?? t('ui.notSet'))
 const words = computed(() => chosen.value.map(({ label }) => label).join(', ') || empty.value)
+const cut = useCut(text)
+/** What the closed value does not show: all of it, or the key that opens it. */
+const tip = computed(() => (cut.value || chosen.value.length > shown.value.length ? words.value : props.shortcut && !props.readonly ? props.label : ''))
 const long = computed(() => props.search !== undefined || props.create !== undefined || (props.options?.length ?? 0) > fewOptions)
 
 let giveBack = (): void => undefined
@@ -154,14 +160,12 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
     >
       <slot name="value" :options="chosen">
         <span v-if="people" class="ui-value-picker__people"><OptionFace v-for="option in shown" :key="option.value" :option="option" /></span>
-        <template v-else-if="chosen.length > 0">
-          <OptionFace v-if="chosen.length === 1" :option="chosen[0]!" />
-          <span class="ui-value-picker__words">{{ shown.map((option) => option.label).join(', ') }}</span>
-        </template>
-        <span v-else class="ui-value-picker__words">{{ empty }}</span>
+        <OptionFace v-else-if="chosen.length === 1" :option="chosen[0]!" />
+        <span v-show="!people" ref="text" class="ui-value-picker__words">{{ shown.map((option) => option.label).join(', ') || empty }}</span>
         <span v-if="chosen.length > shown.length" class="ui-value-picker__more">+{{ chosen.length - shown.length }}</span>
       </slot>
       <Icon v-if="!readonly" name="chevron-down" size="sm" class="ui-value-picker__chevron" />
+      <Tooltip v-if="tip" :text="tip" kind="label" :keys="readonly ? undefined : shortcut" />
     </component>
     <OptionPanel class="ui-value-picker__panel" :open="open" :anchor="() => trigger" :title="label" :sheet="phone && long" :align="align" role="dialog" :done="several" @opened="view?.focus()" @close="(reason) => close(reason === 'outside')" @gone="list.gone">
       <OptionList ref="view" :list="list" :label="label" :several="several" :partly="partly" :keys="long ? 'search' : 'list'" :shortcut="shortcut">

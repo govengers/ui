@@ -4,7 +4,7 @@ tier: primitive
 group: Input
 line: A value changed where it stands, in a cell or a row of facts: text at rest, a list on a press or a key
 intent: [inline edit, status picker, assignee picker, label picker, change status in a table, property picker, cell editor, pick several]
-uses: [focus, Icon, listbox, OptionList, shortcuts]
+uses: [fit, focus, Icon, listbox, OptionList, shortcuts, Tooltip]
 livewire: false
 status: ready
 laws: [fitts-law, hicks-law, jakobs-law]
@@ -121,6 +121,8 @@ The button is named "Status: In progress". Attributes such as `data-action` land
 
 - The page makes the change at once and takes it back when the server refuses: show the new value, and
   a [Toast](../Toast/Toast.md) with the reason. [undo](../undo.md) offers the way back.
+- Of several values two are named, three people are shown, and the rest is counted. All of them, a value
+  that is cut, or else its key stand in a tooltip.
 - A list of several stays open. Send the values on `close`, or each one as it comes.
 - At rest its text stands on the edge of the text around it, and its ground reaches 8 px past it. A parent
   that cuts what hangs over cuts the ground, too: give it that much padding.
