@@ -1,21 +1,28 @@
 # Stage 03: preset
 
 ## Input
-The chosen direction; `ui/tokens.css`; `ui/presets/*.css`.
+The chosen direction; `ui/tokens.md` (what each token is for, what a preset must set); `ui/presets/*.css`.
 
 ## Process
 1. Pick the closest look in `patterns/choosing-a-look.md` (a shipped preset with its recipes),
    setting aside those the last projects took. If the direction fits it unchanged: done, name it.
 2. Else copy it to `src/ui/presets/<name>.css` in the project and override tokens only (D6):
-   surfaces, ink, accent and its soft pair, radius, shadows, fonts (self-hosted woff2 named in
-   the contract, system stack otherwise). A look that no token can express is a request for a
+   surfaces, ink, accent and its soft pair, radius, shadows, fonts. A look that no token can express is a request for a
    token in this repository (`maintain-collection`), not a component fork.
-   A self-hosted font gets an `@font-face` rule with `font-display: swap`: text shows in the
-   fallback at once instead of staying invisible for a block period (MDN, `font-display`).
-   Check it in a browser profile without the font installed, because an installed copy hides a
-   missing or misnamed rule (MDN, `font-family`). Check its digits for tabular figures: `base.css`
-   sets `font-variant-numeric: tabular-nums lining-nums`, which works only when the font has them, else
-   columns of numbers do not line up (MDN, `font-variant-numeric`).
+   A shipped look brings its faces: `ui/fonts/<look>.css` and the directories it names. A face of the
+   project's own is a file like it, `src/ui/fonts/<name>.css`, and the first name in the preset's font
+   token. Its rules (`ui/tokens.md`, Fonts, says how each was found):
+   - `font-display: swap`, so text shows at once (MDN, `font-display`); only the text face is worth a
+     `<link rel="preload" as="font" type="font/woff2" crossorigin>`.
+   - A family in two files: the Latin one last, or every page loads both.
+   - A local fallback face with `size-adjust` and the ascent and descent overrides, one rule for
+     regular and one for the local Bold, so that the text does not move when the file arrives.
+   - Digits of one width: `base.css` asks for `tabular-nums lining-nums`, which does nothing when the
+     font has none (MDN, `font-variant-numeric`). Put 1111 above 8888 and look.
+   - "ąćęłńśźż čďěňřšťž" on the page: accents beside their letters mean the Latin file holds
+     combining marks without places for them; cut them out of the file.
+   - Look in a browser profile without the font installed: an installed copy hides a missing or
+     misnamed rule (MDN, `font-family`). Keep the licence beside the files.
    Every preset sets its own raised ground, states and chart colours (`required` in
    `scripts/contrast.ts`): left out, they are neutral's and the look has two palettes.
 3. Measure: from a temporary directory holding `ui/tokens.css` and `ui/presets/<name>.css`,

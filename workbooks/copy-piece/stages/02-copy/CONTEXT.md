@@ -23,6 +23,8 @@ The closure from `01-resolve`.
    token without an error; the project's `ui-lint` reports it as UL-008 once its copy has the rule.
    A project set up before `ui/motion.css` existed gets that file too, imported after `base.css`, with
    the motion tokens and the reduced-motion rules of `<source>/ui/base.css`: the pieces rely on them.
+   What a token is for stands in `<source>/ui/tokens.md`. A copied preset brings `ui/fonts/<look>.css` and
+   the directories it names (woff2 and `OFL.txt`), imported before the preset.
 
 ## Output
 ```

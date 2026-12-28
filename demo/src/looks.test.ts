@@ -17,7 +17,7 @@ describe('looks', () => {
   })
   test('the instruction names the preset, the login and both recipes', () => {
     const text = instruction(looks.find(look => look.preset === 'ledger')!)
-    for (const part of ['ui/presets/ledger.css', 'layout="top"', 'pattern "ruled"', 'FigureDashboard', 'ListPage']) expect(text).toContain(part)
+    for (const part of ['ui/presets/ledger.css', 'ui/fonts/ledger.css', 'layout="top"', 'pattern "ruled"', 'FigureDashboard', 'ListPage']) expect(text).toContain(part)
     expect(instruction(looks[0]!)).toContain('without an aside')
   })
 })

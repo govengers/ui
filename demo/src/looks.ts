@@ -9,6 +9,8 @@ export interface Look {
   pattern: 'ruled' | 'stripes' | 'contours' | 'seeds' | 'none'
   dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard'
   list: 'ListPage' | 'Directory'
+  /** The look whose faces it shows (ui/fonts/<name>.css), for a look derived from a brand. */
+  fonts?: string
 }
 
 export const looks: readonly Look[] = [
@@ -24,7 +26,7 @@ export const looks: readonly Look[] = [
 
 /** What a human pastes to a coding agent in the target project. */
 export function instruction(look: Look, derived = false): string {
-  if (derived) return `Set up the UI from govengers/ui (ui-start, full mode) for the brand "${look.preset}": take brands/${look.preset}/DESIGN.md as the project's DESIGN.md and brands/${look.preset}/preset.css as src/ui/presets/${look.preset}.css, then work through the implementation plan in DESIGN.md step by step.`
+  if (derived) return `Set up the UI from govengers/ui (ui-start, full mode) for the brand "${look.preset}": take brands/${look.preset}/DESIGN.md as the project's DESIGN.md and brands/${look.preset}/preset.css as src/ui/presets/${look.preset}.css${look.fonts ? `, ui/fonts/${look.fonts}.css with the files it names` : ''}, then work through the implementation plan in DESIGN.md step by step.`
   const login = look.pattern === 'none' ? 'LoginPage without an aside' : `LoginPage with a BrandPanel in its aside slot, pattern "${look.pattern}"`
-  return `Set up the UI from govengers/ui (ui-start, full mode) with the look "${look.preset}": preset ui/presets/${look.preset}.css, AppShell layout="${look.shell}", ${login}, ${look.dashboard} as the start page, ${look.list} for the main list. Follow patterns/choosing-a-look.md and write the choice into DESIGN.md.`
+  return `Set up the UI from govengers/ui (ui-start, full mode) with the look "${look.preset}": preset ui/presets/${look.preset}.css, ui/fonts/${look.preset}.css with the files it names, AppShell layout="${look.shell}", ${login}, ${look.dashboard} as the start page, ${look.list} for the main list. Follow patterns/choosing-a-look.md and write the choice into DESIGN.md.`
 }

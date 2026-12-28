@@ -46,7 +46,7 @@ and motion stays on the website.
 - Themes: light and dark, following the system (\`useTheme\`, toggle in the user menu)
 - Density: comfortable (compact on the monitor pages, if any)
 - Token overrides (in the preset file, tokens only): all in the preset; change \`brand.json\` and derive again
-- Fonts: ${used.length ? `${used.join(', ')}. Check the licence covers web embedding in an application, then self-host woff2 files with \`font-display: swap\`; until then the fallback shows. Check the digits line up in a table` : 'system stack (`--ui-font-sans`); self-hosted font: none'}
+- Fonts: ${used.length ? `${used.join(', ')}. Check the licence covers web embedding in an application, then self-host the files in \`src/ui/fonts/${brand.name}.css\` (rules: the design-direction workbook, stage 03); until then the fallback shows. The other faces come` : 'the look\'s own,'} from \`src/ui/fonts/${look.preset}.css\` and the files it names (OFL)
 
 ### Brand to interface
 
@@ -84,8 +84,8 @@ ${section('Exceptions')}
 Each step ends with something to look at; stop after any of them.
 
 1. [ ] Confirm "Brand to interface" with whoever owns the brand, on the preview, light and dark.
-2. [ ] \`ui-start\` with this file: it copies tokens, base, the shell and \`src/ui/presets/${brand.name}.css\` and keeps this contract.
-${used.length ? `3. [ ] Fonts: licence, woff2 files, \`@font-face\`, a table with digits on screen (${used.join(', ')}).` : '3. [ ] Fonts: nothing to do, system stack.'}
+2. [ ] \`ui-start\` with this file: it copies tokens, base, motion, the shell, \`src/ui/presets/${brand.name}.css\` and \`src/ui/fonts/${look.preset}.css\` with its files, and keeps this contract.
+${used.length ? `3. [ ] Fonts: licence, woff2 files, \`@font-face\`, a table with digits on screen (${used.join(', ')}).` : `3. [ ] Fonts: the look's own letters show, not the system's.`}
 4. [ ] Logo into the shell's \`brand\` slot and LoginPage; it stands on ${light('--ui-chrome')} in light and ${dark('--ui-chrome')} in dark: use the variant made for a dark ground.
 5. [ ] LoginPage: one sentence about the product${look.pattern === 'none' ? '' : ` on the BrandPanel (\`${look.pattern}\`)`}.
 6. [ ] ${look.dashboard} with the product's own figures, then ${look.list} and DetailPage for the main record (\`ui-page\` each).

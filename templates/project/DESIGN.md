@@ -17,7 +17,7 @@ mechanical part. Changing it is a decision, recorded below with a date.
 - Themes: light and dark, following the system (`useTheme`, toggle in the user menu)
 - Density: comfortable (compact on the monitor pages, if any)
 - Token overrides (in the preset file, tokens only): none
-- Fonts: system stack (`--ui-font-sans`); self-hosted font: none
+- Fonts: the preset's own, self-hosted: `src/ui/fonts/neutral.css` and the files it names (Hanken Grotesk, Commit Mono; OFL)
 
 ## Page recipes in use
 

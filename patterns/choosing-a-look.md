@@ -44,16 +44,33 @@ to 5 from it, blends the brand with the closest look and writes the `DESIGN.md`.
 
 ## What a preset may change
 
-Colours, the sidebar (`--ui-nav*`), the primary Button (`--ui-primary*`), the heading face
-(`--ui-font-display`, `--ui-weight-display`), radii (`--ui-radius-button` on its own), line width,
+What each token is for, and which a preset has to set, stands in [tokens](../ui/tokens.md). In short:
+colours, the sidebar (`--ui-nav*`), the primary Button (`--ui-primary*`), the faces
+(`--ui-font-*`, `--ui-weight-display`), radii (`--ui-radius-button` on its own), line width,
 shadows, chart marks (`--ui-chart`), work in progress (`--ui-info*`), how a Table is drawn
 (`--ui-table-*`: box or rules, header ground, stripes, row height) and the page header (`--ui-header-*`:
 a band, a rule). Where the navigation stands is AppShell's `layout`, set once in `App.vue`. Never the control heights (D84).
 
 ## Fonts
 
-The presets name system fonts, so headings differ between a Mac and a Windows machine. A project
-that wants the same letters everywhere self-hosts one and overrides `--ui-font-display` (D7).
+Every look has its own letters, the same on every machine: `ui/fonts/<look>.css` declares them, the woff2
+files and their licence (all OFL) lie in the directories beside it, and the preset names them in
+`--ui-font-sans`, `--ui-font-display` and `--ui-font-mono`. Copy that file and the directories it names, and
+import it before the preset; without it the system's letters show.
+
+| Preset | Text | Headings, where they differ | Code |
+|--------|------|-----------------------------|------|
+| `neutral` | Hanken Grotesk | | Commit Mono |
+| `soft` | SUSE | | Red Hat Mono |
+| `paper` | Radio Canada | | Drafting Mono |
+| `slate` | TASA Explorer | | Geist Mono, also the figures in tables |
+| `ledger` | Epunda Sans | Ancizar Serif | Sometype Mono |
+| `signal` | DINish | DINish Condensed | M PLUS 1 Code |
+| `harbour` | Asap | Ysabeau Office | Sometype Mono |
+| `orchard` | Figtree | M PLUS Rounded 1c | M PLUS 1 Code |
+
+A brand's own face replaces the name in the token and gets a file like these; the rules for it are in
+[tokens](../ui/tokens.md).
 
 ## Sign-in with a panel
 

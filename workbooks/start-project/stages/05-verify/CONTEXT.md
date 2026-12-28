@@ -8,7 +8,8 @@ The project after `04-rules`.
 2. Start the backend and the dev server (`BACKEND_URL` when the backend is not on :8080); `/`
    lands on `/login?redirect=/`; sign in (dev login or a seeded user) and land on Home.
    Screenshot the shell at 1280 px and 390 px, light and dark (Playwright or the `run` skill);
-   look at the four images: chrome bar, navigation, an empty page column, no console errors.
+   look at the four images: chrome bar, navigation, an empty page column, no console errors, the look's own
+   letters and not the system's (`document.fonts` holds a loaded face of the preset's first family).
 3. Full mode: run `scripts/contrast.ts` from a temporary directory holding `ui/tokens.css` and
    `ui/presets/<name>.css` (the script reads `ui/` of its cwd); every pair passes.
 

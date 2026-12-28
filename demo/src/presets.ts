@@ -30,7 +30,7 @@ export const density = ref<Density>((localStorage.getItem('demo.density') as Den
 
 // Only the faces of the look on screen are fetched: ui/fonts/<look>.css and the files it names.
 const fontUrls = import.meta.glob<string>('../../ui/fonts/*.css', { query: '?url', import: 'default', eager: true })
-const fontsOf = (name: string): string | undefined => fontUrls[`../../ui/fonts/${name}.css`]
+const fontsOf = (name: string): string | undefined => fontUrls[`../../ui/fonts/${brandLooks.find(look => look.preset === name)?.fonts ?? name}.css`]
 
 const links = new Map<string, Promise<HTMLLinkElement>>()
 /** A stylesheet added once, switched off until it has loaded, so nothing on the page changes before. */

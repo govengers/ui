@@ -245,7 +245,9 @@ function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<
 
   const { display, body } = brand.type ?? {}
   const faces = blend !== 'accent'
-  if (body && faces) out.set('--ui-font-sans', stack(body))
+  // Where the brand names no face, the look's own stay: its fonts file comes along.
+  out.set('--ui-font-sans', body && faces ? stack(body) : base.get('--ui-font-sans')!)
+  out.set('--ui-font-mono', base.get('--ui-font-mono')!)
   out.set('--ui-font-display', display && faces ? stack(display) : base.get('--ui-font-display')!)
   const weight = display?.weight !== undefined && faces ? Math.min(Math.max(display.weight, 400), 800) : base.get('--ui-weight-display')!
   out.set('--ui-weight-display', String(weight))
@@ -261,7 +263,7 @@ export function presetCss(brand: Brand, look: string, blend: Blend, derived: Der
   return `/*
  * preset: ${brand.name}. Derived by scripts/brand from the brand sheet, blended with the look "${look}"
  * (${blend}). Tokens only (D6). Change brand.json and derive again rather than editing colours here:
- * the contrast of every pair was solved for these values.
+ * the contrast of every pair was solved for these values. The look's faces are in ui/fonts/${look}.css.
  */
 :root {
   --ui-preset: "${brand.name}";

@@ -33,7 +33,7 @@ export function run(sheet: string, options: { look?: string | undefined; blend?:
 
   const commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim() || 'unknown'
   const date = options.date ?? new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const own: Look = { ...look, preset: brand.name, suits: `Derived from the brand, on the structure of ${look.preset}.` }
+  const own: Look = { ...look, preset: brand.name, suits: `Derived from the brand, on the structure of ${look.preset}.`, fonts: look.preset }
   return { brand, look, own, matches, blend, derived, css, design: designMd({ brand, look, match, blend, derived, template: read('templates', 'project', 'DESIGN.md'), date, commit }) }
 }
 

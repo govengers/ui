@@ -14,7 +14,7 @@ on either.
 | `workbooks/_shared/learn/CONTEXT.md` | last stage | the run report contract |
 | `MANIFESTO.md` P3, P4, P6 | stage 01 | what a direction must respect |
 | `knowledge/laws-of-ux/README.md`, then the laws the brief touches | stage 02 | the arguments |
-| `ui/tokens.css`, `ui/presets/*.css` | stage 03 | what a preset may change |
+| `ui/tokens.md`, then `ui/presets/*.css` | stage 03 | what each token is for, what a preset sets |
 | `scripts/contrast.ts` | stage 03 | the measurement |
 | `templates/project/DESIGN.md` | stage 04 | the contract's shape |
 
