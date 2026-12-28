@@ -8,6 +8,7 @@ import Dialog from '../../Dialog/Dialog.vue'
 import Field from '../../Field/Field.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Textarea from '../../Textarea/Textarea.vue'
+import ValuePicker from '../../ValuePicker/ValuePicker.vue'
 import { quoteOf, type DiffBlock, type DiffChange, type DiffRow } from './diff'
 import Diff from './Diff.vue'
 import DiffFields, { type DiffField } from './DiffFields.vue'
@@ -135,6 +136,16 @@ We pay the way back when something is broken or wrong. Otherwise you do.
 
 The money is with you five working days after the parcel reached us.`
 
+/** The terms of a workshop as they are printed, in three versions: any two can lie beside each other. */
+const terms: Record<number, DiffBlock[]> = {
+  1: [...clause('booking', 'Booking', 'A place is booked once the fee is paid.'), ...clause('cancel', 'Cancelling', 'Up to seven days before the course the fee is paid back in full.'), ...clause('tools', 'Tools', 'Tools and clay are part of the fee. Glazes are paid by weight.')],
+  2: [...clause('booking', 'Booking', 'A place is booked once the fee is paid.'), ...clause('cancel', 'Cancelling', 'Up to fourteen days before the course the fee is paid back in full.'), ...clause('tools', 'Tools', 'Tools and clay are part of the fee. Glazes are paid by weight.')],
+  3: [...clause('booking', 'Booking', 'A place is booked once half of the fee is paid. The rest is due on the first day.'), ...clause('cancel', 'Cancelling', 'Up to fourteen days before the course the fee is paid back in full.', 'Somebody else may take the place at any time.'), ...clause('tools', 'Tools', 'Tools, clay and glazes are part of the fee.')],
+}
+const versions = [{ value: 1, label: 'Version 1, 03.02.2025' }, { value: 2, label: 'Version 2, 19.08.2025' }, { value: 3, label: 'Version 3, 11.12.2026' }]
+const sides = reactive({ from: 2, to: 3 })
+const others = (than: number): typeof versions => versions.filter(({ value }) => value !== than)
+
 type State = 'loading' | 'failed' | 'same' | 'pictures'
 const state = ref<State>('loading')
 const both = ref(false)
@@ -177,6 +188,13 @@ const both = ref(false)
     </Diff>
   </section>
   <section>
+    <h2>Lay any two printed versions beside each other</h2>
+    <Diff paper class="terms" :before="terms[sides.from]!" :after="terms[sides.to]!">
+      <template #beforeLabel><ValuePicker v-model="sides.from" outline name="from" label="Older version" :options="others(sides.to)" /></template>
+      <template #afterLabel><ValuePicker v-model="sides.to" outline name="to" label="Newer version" :options="others(sides.from)" /></template>
+    </Diff>
+  </section>
+  <section>
     <h2>Compare an invoice with its order</h2>
     <DiffFields :fields="invoice" before-label="Order" after-label="Invoice" label="Differences between the order and the invoice" />
   </section>
@@ -203,6 +221,7 @@ const both = ref(false)
 </template>
 
 <style scoped>
+.terms { --ui-diff-face: Georgia, "Times New Roman", serif; }
 .thread { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); border-block: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 .thread form { display: grid; gap: var(--ui-space-2); max-width: var(--ui-measure); }
 .return { display: grid; gap: var(--ui-space-4); }

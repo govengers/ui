@@ -1,6 +1,6 @@
 import '../../../scripts/test/setup'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { key, mount, settle } from '../../../scripts/test/mount'
 import { quoteOf, type DiffBlock, type DiffChange, type DiffRow } from './diff'
 import Diff from './Diff.vue'
@@ -106,6 +106,37 @@ test('a narrow place shows one text, whatever was chosen, with the steps under i
   press(root, 'Next change')
   await settle()
   expect(root.querySelector('.ui-diff__bar')!.textContent).toContain('1 of 3, Rent')
+})
+
+test('where no list stands beside a text the steps stay at its lower edge, once; those of lines stay in the head', async () => {
+  width = 800
+  const { root } = mount(Diff, () => ({ before, after }))
+  await settle()
+  expect(root.querySelector('ol')).toBeNull()
+  expect(root.querySelector('.ui-diff__bar')!.textContent).toContain('3 changes')
+  expect(root.querySelectorAll('.ui-diff-steps')).toHaveLength(1)
+  expect(root.querySelectorAll('.ui-diff-line[data-split]').length).toBeGreaterThan(0)
+  const code = mount(Diff, () => ({ before: lines('old'), after: lines('new'), kind: 'lines' as const }))
+  await settle()
+  expect(code.root.querySelector('.ui-diff__bar')).toBeNull()
+  expect(code.root.querySelector('.ui-diff__head .ui-diff-steps')).toBeTruthy()
+})
+
+test('what stands over the sides in place of the labels stays when nothing changed, and knows a narrow place', async () => {
+  const same = ref(false)
+  const { root } = mount(defineComponent(() => () => h(Diff, { before, after: same.value ? before : after, paper: true }, { beforeLabel: ({ narrow }: { narrow: boolean }) => h('button', narrow ? 'V3' : 'Version 3, signed'), afterLabel: () => h('button', 'V4') })))
+  await settle()
+  const labels = (): string[] => [...root.querySelectorAll('.ui-diff__labels button')].map((each) => each.textContent!)
+  expect(labels()).toEqual(['Version 3, signed', 'V4'])
+  expect(root.querySelector('.ui-diff')!.hasAttribute('data-paper')).toBe(true)
+  same.value = true
+  await settle()
+  expect(root.textContent).toContain('Nothing changed')
+  expect(labels()).toEqual(['Version 3, signed', 'V4'])
+  width = 390
+  const phone = mount(Diff, () => ({ before, after }), { slots: { beforeLabel: ({ narrow }: { narrow: boolean }) => (narrow ? 'V3' : 'long') } } as never)
+  await settle()
+  expect(phone.root.querySelector('.ui-diff__head')).toBeNull()
 })
 
 test('one change alone is shown and seen by its one button', async () => {

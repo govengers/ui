@@ -8,15 +8,16 @@
 .ui-diff__removed { color: var(--ui-danger); }
 .ui-diff__tools { display: flex; align-items: center; gap: var(--ui-space-4); margin-inline-start: auto; }
 
-.ui-diff__waiting { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--ui-space-8); }
+.ui-diff__waiting { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--_between, var(--ui-space-8)); padding-block-start: var(--ui-space-4); }
 
 .ui-diff__body[data-listed] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); gap: var(--ui-space-8); align-items: start; }
 .ui-diff__text { min-width: 0; }
-.ui-diff[data-kind="lines"] .ui-diff__text { overflow: hidden; background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.ui-diff[data-kind="lines"] .ui-diff__text:has(> .ui-diff__rows:not(.ui-diff__waiting)) { overflow: hidden; background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
 
 .ui-diff__labels { padding-block-end: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-diff__to { margin-inline: var(--ui-space-2); }
 [dir="rtl"] .ui-diff__to { scale: -1 1; }
+.ui-diff__labels + .ui-empty-state { margin-block-start: var(--ui-space-6); }
 .ui-diff__labels[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--ui-space-8); }
 .ui-diff[data-kind="lines"] .ui-diff__labels { column-gap: 0; padding: var(--ui-space-2) var(--ui-space-3); }
 .ui-diff[data-kind="lines"] .ui-diff__labels[data-split] { padding-inline: 0; }
@@ -40,7 +41,7 @@
 }
 .ui-diff__change[data-current]::before { opacity: 1; }
 /* In one text the frame ends where the lines end. */
-.ui-diff[data-kind="text"] > .ui-diff__body > .ui-diff__text:not([data-split]) > .ui-diff__change { max-width: var(--ui-measure); }
+.ui-diff[data-kind="text"] > .ui-diff__body > .ui-diff__text:not([data-split]) > .ui-diff__rows > .ui-diff__change { max-width: var(--ui-measure); }
 .ui-diff[data-kind="lines"] .ui-diff__change::before { inset: -1px 0; border-radius: 0; }
 .ui-diff[data-kind="text"] .ui-diff__change + .ui-diff__change { margin-block-start: var(--ui-space-2); }
 
@@ -56,3 +57,33 @@
 /* Within reach of the thumb: the lower edge of the text, from side to side, so that no words stand beside it. */
 .ui-diff__bar { position: sticky; inset-block-end: max(0px, var(--ui-sticky-bottom)); z-index: var(--ui-z-sticky); margin: var(--ui-space-4) calc(-1 * var(--ui-space-2)) 0; padding: var(--ui-space-2) max(var(--ui-space-2), env(safe-area-inset-right)) max(var(--ui-space-2), env(safe-area-inset-bottom)) max(var(--ui-space-2), env(safe-area-inset-left)); border-block-start: var(--ui-border-width) solid var(--ui-raised-line); background: var(--ui-raised); }
 .ui-diff__bar > :deep(.ui-diff-steps) { justify-content: space-between; }
+
+/* A head with nothing in it but the two layouts goes into the line of the labels, over the list. */
+@media not print {
+  .ui-diff__head[data-alone]:has(+ .ui-diff__body[data-listed]) { position: absolute; inset-block-start: 0; inset-inline-end: 0; margin: 0; }
+  .ui-diff__head[data-alone] + .ui-diff__body[data-listed] > .ui-diff__text > .ui-diff__labels { align-items: center; min-height: calc(var(--ui-control-h) + var(--ui-space-2)); }
+  .ui-diff__head[data-alone] + .ui-diff__body[data-listed] > .ui-diff__text > .ui-diff__labels:not([data-split]) { display: flex; }
+  .ui-diff__head[data-alone] + .ui-diff__body[data-listed] > .ui-diff__list { margin-block-start: calc(var(--ui-control-h) + var(--ui-space-2)); }
+}
+
+/* Printed pages. Each side has a sheet of its own behind it, so that a clause and its other wording stay
+   on one line; one text is one sheet. White by night, too, so what lies on it has the colours of the day. */
+.ui-diff[data-paper] .ui-diff__text { --_edge: var(--ui-space-5); --_gutter: var(--ui-space-4); --_between: calc(2 * var(--_edge) + var(--_gutter)); }
+.ui-diff[data-paper] > [data-listed] > .ui-diff__text { --_edge: var(--ui-space-8); }
+.ui-diff[data-paper] .ui-diff__text[data-narrow] { --_edge: var(--ui-space-4); }
+.ui-diff[data-paper] .ui-diff__labels { border: 0; column-gap: var(--_gutter); }
+.ui-diff[data-paper] .ui-diff__labels:not([data-split]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
+.ui-diff[data-paper] .ui-diff__rows {
+  --ui-ink: var(--ui-on-paper);
+  --ui-muted: color-mix(in srgb, var(--ui-on-paper) 70%, var(--ui-paper));
+  position: relative;
+  isolation: isolate;
+  color-scheme: light;
+  padding: var(--ui-space-5) var(--_edge) var(--ui-space-8);
+  color: var(--ui-on-paper);
+  font-family: var(--ui-diff-face, inherit);
+}
+.ui-diff[data-paper] .ui-diff__text:not([data-split]) > .ui-diff__rows { max-width: calc(var(--ui-measure) + 2 * var(--_edge)); }
+.ui-diff[data-paper] .ui-diff__rows::before, .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ui-paper); border: 1px solid var(--ui-paper-line); }
+.ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::before { inset-inline-end: calc(50% + var(--_gutter) / 2); }
+.ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { inset-inline-start: calc(50% + var(--_gutter) / 2); }

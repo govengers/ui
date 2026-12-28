@@ -67,7 +67,7 @@ const where = computed(() => (props.lines ? t('ui.diffCommentLine', { n: props.r
 
 <style scoped>
 .ui-diff-line { position: relative; display: grid; }
-.ui-diff-line[data-split] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--ui-space-8); }
+.ui-diff-line[data-split] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--_between, var(--ui-space-8)); }
 .ui-diff-line__cell { min-width: 0; }
 
 /* Text: paragraphs at a readable measure. */

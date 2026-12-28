@@ -14,8 +14,8 @@ laws: [law-of-proximity, cognitive-load, doherty-threshold]
 
 Two versions of a text and what is different between them: whole paragraphs that came or went, and the
 words that changed inside the others. Where there is room the versions stand beside each other with a
-list of the changes; in a narrow place they are one text with the way to the next change under the
-thumb. `DiffFields` does the same for a record: the old value, the new one, what it comes to.
+list of the changes; where that has no room the way to the next change stays at the lower
+edge, under the thumb, and a narrow place shows one text. `DiffFields` does the same for a record: the old value, the new one, what it comes to.
 
 ## When to use it
 
@@ -54,6 +54,7 @@ thumb. `DiffFields` does the same for a record: the old value, the new one, what
 | `list` | `boolean` | by room | the list of changes: a text with more than one change, from 960 px of its own box |
 | `pageKeys` | `boolean` | `false` | the keys work on the whole page |
 | `commentable` | `boolean` | `false` | every row offers a comment, on hover or by Tab; under a finger, which has no hover, only the rows that changed, or a button would stand beside every line |
+| `paper` | `boolean` | `false` | printed pages: each version on a white sheet, in both themes, as [PageViewer](../PageViewer/PageViewer.md) shows them. `--ui-diff-face` on the Diff is the typeface they are printed in |
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
@@ -83,6 +84,7 @@ also where both values are rounded to the same. For another record give it a `ke
 |------|-------|---------|
 | `under` | `{ row }` | under a row: what was said about it, the box for an answer |
 | `actions` | - | in the head after the title |
+| `beforeLabel`, `afterLabel` | `{ narrow }` | over a side, in place of its label: a [ValuePicker](../../ValuePicker/ValuePicker.md) for another version. They stay when nothing changed and while it loads; with `narrow` both share one line |
 | `same` | - | the sentence when nothing changed: "The file differs, its text does not" |
 
 ## Exposes
