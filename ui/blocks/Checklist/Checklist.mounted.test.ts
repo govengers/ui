@@ -77,11 +77,11 @@ test('toFirst takes the person to what stands in the way, and asks for the box a
 
 test('who wanted to go on sees why not, until nothing is in the way any more', async () => {
   const { root, set, toFirst } = await setup()
-  const count = () => root.querySelector<HTMLElement>('.ui-checklist__count')!
+  const count = () => root.querySelector<HTMLElement>('.ui-checklist__count > span')!
   expect(count().dataset['stopped']).toBeUndefined()
   await toFirst()
   await settle()
-  expect(count().dataset['stopped']).toBe('true')
+  expect([text(count()), count().dataset['stopped']]).toEqual(['2 still open', 'true']) // and not the warning beside it
   set('pallets', { state: 'done' })
   await settle()
   expect(count().dataset['stopped']).toBe('true')
@@ -104,6 +104,12 @@ test('what is not known yet, or could not be read, stands in the way', async () 
   ;(document.activeElement as HTMLElement).click()
   expect(again).toBe(1)
   expect(await (await setup({ checks: [] })).toFirst()).toBe(false)
+
+  // Read again and failed: the checks of before are not in sight, nor meant.
+  const folded = await setup({ compact: true, error: 'The checks could not be loaded.' })
+  expect(await folded.toFirst()).toBe(true)
+  expect(folded.root.querySelector('details')?.open).toBe(true)
+  expect(text(document.activeElement)).toBe('Retry')
 })
 
 test('what was left out has not passed', async () => {
@@ -111,6 +117,14 @@ test('what was left out has not passed', async () => {
   expect(await folded('done', 'skipped')).toBe('1 check passed, 1 skipped')
   expect(await folded('skipped')).toBe('1 skipped')
   expect(await folded('done', 'done')).toBe('All 2 checks passed')
+  const { root } = await setup({ compact: true, checks: ['a', 'b'].map((key): Check => ({ key, label: key, state: 'skipped' })) })
+  expect([root.querySelector<HTMLElement>('.ui-checklist__sign')?.dataset['state'], text(root.querySelector('.ui-checklist__count'))]).toEqual(['skipped', '2 skipped'])
+})
+
+test('a box has what belongs to it under it, too', async () => {
+  const { root } = mount(Checklist as Component, () => ({ title: 'Before', checks: before }), { detail: ({ check }: { check: Check }) => (check.manual ? h('a', { href: '#how' }, 'How to do it') : []) } as never)
+  await settle()
+  expect(text(root.querySelector('[data-check="straps"] .ui-check__more'))).toBe('How to do it')
 })
 
 test('groups: each with its own, one that is fine is a line with its name', async () => {

@@ -29,7 +29,8 @@ watch(acts, async (now) => {
 <template>
   <li ref="row" class="ui-check" :data-state="check.state" :data-check="check.key" :data-sent="sent || undefined" tabindex="-1" @focusout="$emit('left')">
     <Checkbox v-if="check.manual" class="ui-check__box" :name="check.key" :label="check.label" :description="check.text" :model-value="check.state === 'done'" :error="sent && check.state !== 'done' ? t('ui.fieldTick') : undefined" @update:model-value="$emit('tick', $event === true)" />
-    <template v-else>
+    <div v-if="check.manual && $slots.detail" class="ui-check__more"><slot name="detail" /></div>
+    <template v-if="!check.manual">
       <span class="ui-check__sign ui-swap"><Transition name="ui-swap"><Icon :key="check.state" :name="signs[check.state]" :label="t(words[check.state])" :busy="check.state === 'running'" /></Transition></span>
       <div class="ui-check__words">
         <p class="ui-check__label">{{ check.label }}</p>
@@ -47,6 +48,9 @@ watch(acts, async (now) => {
 .ui-check[data-sent]:focus { outline: 2px solid var(--ui-focus); outline-offset: var(--ui-space-2); }
 /* Its words on the line of the others; what it is hit by reaches into the gaps. */
 .ui-check__box { grid-column: 1 / -1; margin-block: calc((1lh - var(--ui-control-h)) / 2); }
+/* A finger hits one box, not the next: the areas of two in a row meet in the middle of the gap. */
+@media (pointer: coarse) { .ui-check__box { margin-block: calc(var(--ui-space-3) / -2); } }
+.ui-check__more { grid-column: 2 / -1; min-width: 0; }
 .ui-check__sign { height: 1lh; color: var(--ui-border-strong); }
 .ui-check__words { min-width: 0; }
 .ui-check__label { color: var(--ui-ink); transition: color var(--ui-duration) var(--ui-ease); }

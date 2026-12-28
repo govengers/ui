@@ -39,8 +39,10 @@ const { t } = useI18n()
 const id = useId()
 const root = ref<HTMLElement | null>(null)
 const stand = computed(() => standing(props.checks))
+/** Nothing is left to settle, and nothing was passed either. */
+const onlySkipped = computed(() => props.checks.length > 0 && stand.value.total === 0)
 /** The state of the compact line. */
-const now = computed(() => (props.loading ? 'running' : props.error !== undefined ? 'failed' : stand.value.current?.state ?? 'done'))
+const now = computed(() => (props.loading ? 'running' : props.error !== undefined ? 'failed' : stand.value.current?.state ?? (onlySkipped.value ? 'skipped' : 'done')))
 
 // What is settled while one looks at it keeps its place and gets its tick; only what was fine when it
 // came is folded away. So nothing moves under the reader. Another title is another list.
@@ -73,12 +75,15 @@ function folded(checks: readonly Check[], all: boolean): string {
 /** A plan says how far it is; before something final one asks whether one can go on. */
 const count = computed(() => {
   if (props.loading) return t('ui.checksLoading')
-  const { done, total, blocking, warnings } = stand.value
+  const { done, total, blocking } = stand.value
+  if (onlySkipped.value) return folded(props.checks, true)
   if (props.plan) return t('ui.doneOf', { done, total })
-  return [blocking.length > 0 ? t('ui.checksLeft', { n: blocking.length }, blocking.length) : t('ui.checksReady'), warnings > 0 && t('ui.checksWarnings', { n: warnings }, warnings)].filter(Boolean).join(', ')
+  return blocking.length > 0 ? t('ui.checksLeft', { n: blocking.length }, blocking.length) : t('ui.checksReady')
 })
+/** After it, and never part of what holds one up. */
+const besides = computed(() => (props.loading || props.plan || stand.value.warnings === 0 ? '' : `, ${t('ui.checksWarnings', { n: stand.value.warnings }, stand.value.warnings)}`))
 /** All was well when it came: the folded line says so already. */
-const quiet = computed(() => (props.loading ? props.plan : props.error !== undefined || stand.value.total === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0)))
+const quiet = computed(() => (props.loading ? props.plan : props.error !== undefined || props.checks.length === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0)))
 const inTheWay = computed(() => props.loading || props.error !== undefined || stand.value.blocking.length > 0)
 watch(inTheWay, (now) => { if (!now) stopped.value = false })
 
@@ -87,7 +92,7 @@ const news = ref('')
 watch(() => props.checks.map(({ key, state }) => [key, state] as const), (_, before) => {
   const old = new Map(before)
   const moved = props.checks.filter(({ key, state, manual }) => !manual && old.has(key) && old.get(key) !== state && (state === 'done' || state === 'failed'))
-  if (!props.plan && moved.length > 0) news.value = [...moved.map(({ label, state }) => `${label}: ${t(state === 'done' ? 'ui.done' : 'ui.checkFailed')}`), count.value].join('. ')
+  if (!props.plan && moved.length > 0) news.value = [...moved.map(({ label, state }) => `${label}: ${t(state === 'done' ? 'ui.done' : 'ui.checkFailed')}`), count.value + besides.value].join('. ')
 })
 
 /** The check the person was taken to, for as long as they are there. */
@@ -100,7 +105,9 @@ function leave(check: Check): void {
 async function toFirst(): Promise<boolean> {
   stopped.value = inTheWay.value
   if (!stopped.value) return false
-  const first = stand.value.blocking[0]
+  root.value?.querySelector('details[data-compact]')?.setAttribute('open', '')
+  // Under an error the checks of before are not in sight.
+  const first = props.error === undefined ? stand.value.blocking[0] : undefined
   if (props.loading || !first) {
     news.value = props.loading ? count.value : ''
     root.value?.querySelector<HTMLElement>('.ui-checklist__error button')?.focus()
@@ -108,7 +115,6 @@ async function toFirst(): Promise<boolean> {
     return true
   }
   sent.value = first.key
-  root.value?.querySelector('details[data-compact]')?.setAttribute('open', '')
   await nextTick()
   const row = [...root.value?.querySelectorAll<HTMLElement>('[data-check]') ?? []].find(({ dataset }) => dataset['check'] === first.key)
   const target = first.manual ? row?.querySelector('input') : row
@@ -129,7 +135,7 @@ defineExpose({ toFirst })
           <span class="ui-checklist__now">{{ loading || error !== undefined ? title : stand.current?.label ?? title }}</span>
         </template>
         <p v-else :id="`${id}-title`" class="ui-checklist__title">{{ title }}</p>
-        <span v-if="!quiet" class="ui-checklist__count" :data-stopped="stopped || undefined">{{ count }}</span>
+        <span v-if="!quiet" class="ui-checklist__count"><span :data-stopped="stopped || undefined">{{ count }}</span>{{ besides }}</span>
         <Icon v-if="compact" name="chevron-down" size="sm" class="ui-checklist__more" />
       </component>
 
@@ -162,10 +168,10 @@ defineExpose({ toFirst })
 .ui-checklist { container-type: inline-size; color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: break-word; }
 .ui-checklist__all { display: grid; gap: var(--ui-space-3); }
 div.ui-checklist__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-4); margin-block-end: var(--ui-space-2); }
-.ui-checklist__title { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
+.ui-checklist__title { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); text-wrap: balance; }
 .ui-checklist__count { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 /* Why the press that should have ended it did nothing. */
-.ui-checklist__count[data-stopped] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
+.ui-checklist__count > [data-stopped] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
 .ui-checklist__error { border-radius: var(--ui-radius-control); }
 /* Nearer to its own checks than to the group before it. */
 .ui-checklist__group { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }

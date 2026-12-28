@@ -68,7 +68,7 @@ Do not load:
 | `done` | a tick | no |
 | `skipped` | a dash, struck out, not counted | no |
 
-What was skipped has not passed: folded, it is counted apart, "3 checks passed, 1 skipped".
+What was skipped has not passed: folded, it is counted apart, "3 checks passed, 1 skipped"; a `compact` one with nothing else has the dash.
 
 `text` says what is wrong and with what, `action` names the way to settle it and `to` where that leads.
 `manual` is a box that only a person can tick. `group` is the heading it stands under, "Invoices": from about eight
@@ -87,7 +87,7 @@ async function file() {
 ```
 
 `toFirst()` takes the person to the first check that stands in the way and answers `true`; `false` when
-there is none. The count beside the title is red from then on, until nothing is in the way. While the checks load, or when they
+there is none. What is still open beside the title is red from then on, until nothing is in the way; a warning beside it is not. While the checks load, or when they
 could not be read, it answers `true`, too: what nobody knows yet is not settled. So bind `loading` and `error`, or an empty list
 lets everybody through. `standing(checks)` of `checklist.ts` answers `{ done, total, blocking, warnings, current }` for the page.
 

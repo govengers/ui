@@ -6,13 +6,13 @@ import Button from '../../Button/Button.vue'
 
 // A truck at the ramp: two pallets are missing, the customs number is still being asked for.
 const truck = ref<Check[]>([
-  { key: 'pallets', label: 'Pallets 9 and 12 are not scanned', state: 'failed', text: 'Last seen in hall 2 at 11:20', action: 'Scan pallets' },
+  { key: 'pallets', label: 'Pallets 9 and 12 are not scanned', state: 'failed', text: 'Last seen in hall 2 at 11:20 AM', action: 'Scan pallets' },
   { key: 'customs', label: 'Checking the customs number', state: 'running', text: 'Lindqvist Boats, SE556041-7203' },
   { key: 'weight', label: 'The weight is within the limit', state: 'done', text: '8,940 of 11,500 kg' },
   { key: 'papers', label: 'Delivery note and freight papers are printed', state: 'done' },
   { key: 'cold', label: 'The paint was kept above 5 °C', state: 'done', text: 'Lowest 7.4 °C, last night' },
   { key: 'straps', label: 'I have checked the straps on every pallet', state: 'open', manual: true },
-  { key: 'ramp', label: 'The truck arrives 20 minutes before the ramp is free', state: 'warning', text: 'Arrives 13:10, free from 13:30', action: 'Call the driver' },
+  { key: 'ramp', label: 'The truck arrives 20 minutes before the ramp is free', state: 'warning', text: 'Arrives 1:10 PM, free from 1:30 PM', action: 'Call the driver' },
 ])
 const set = (key: string, change: Partial<Check>): void => { truck.value = truck.value.map((check) => (check.key === key ? { ...check, ...change } : check)) }
 const timers: number[] = []
@@ -23,7 +23,7 @@ function settle(key: string): void {
   if (key === 'pallets') {
     set(key, { state: 'running', label: 'Looking for pallets 9 and 12', text: undefined, action: undefined })
     later(900, () => set(key, { state: 'done', label: 'All 14 pallets are scanned' }))
-  } else set(key, { state: 'done', label: 'The driver will wait at the gate until 13:30', text: undefined })
+  } else set(key, { state: 'done', label: 'The driver will wait at the gate until 1:30 PM', text: undefined })
 }
 const list = ref<InstanceType<typeof Checklist> | null>(null)
 const left = ref(false)
@@ -47,7 +47,7 @@ const plan: Check[] = [
   { key: 'note', label: 'Write to all customers', state: 'skipped', text: 'Removed by Jonas Eide' },
   { key: 'review', label: 'Ask Jonas Eide for a review', state: 'open' },
 ]
-const stuck = plan.map((check): Check => (check.key === 'test' ? { ...check, state: 'failed', text: 'Refund of a partly paid order: 12.40 instead of 12.41' } : check))
+const stuck = plan.map((check): Check => (check.key === 'test' ? { ...check, state: 'failed', label: 'The checkout tests failed', text: 'Refund of a partly paid order: 12.40 instead of 12.41' } : check))
 const finished = plan.map((check): Check => ({ ...check, state: check.state === 'skipped' ? 'skipped' : 'done', ...(check.key === 'test' ? { text: '218 passed' } : {}) }))
 // The month end of the same company: long enough for groups.
 const month: Check[] = [
@@ -62,7 +62,10 @@ const month: Check[] = [
 const unread = ref(true)
 const settled = ref<string[]>([])
 const december = computed(() => month.map((check): Check => (settled.value.includes(check.key) ? { ...check, state: 'done', label: { late: 'The reminder for RE-2291 is on its way', hours: '6.5 hours are billed with RE-2309' }[check.key] ?? check.label } : check)))
-const fine = month.filter(({ state }) => state === 'done').map((check): Check => ({ ...check, group: undefined }))
+/** An earlier month, with nothing left. */
+const closed = (lines: string, balance: string, signed: string): Check[] => month.filter(({ state }) => state === 'done').map((check): Check => ({ ...check, group: undefined, text: { lines, balance, count: signed }[check.key] }))
+const november = closed('71 lines', '51,480.32 EUR', 'Aylin Demir, Nov 24')
+const october = closed('58 lines', '39,914.75 EUR', 'Bo Li, Oct 23')
 </script>
 
 <template>
@@ -70,7 +73,7 @@ const fine = month.filter(({ state }) => state === 'done').map((check): Check =>
     <h2>Before the truck leaves</h2>
     <div class="column">
       <Checklist ref="list" title="Delivery 2188 to Lindqvist Boats" :checks="truck" @settle="settle" @tick="(key, done) => set(key, { state: done ? 'done' : 'open' })" />
-      <p v-if="left" ref="gone" class="gone" tabindex="-1">The truck left at 13:42.</p>
+      <p v-if="left" ref="gone" class="gone" tabindex="-1">The truck left at 1:42 PM.</p>
       <Button v-else variant="primary" @click="send">Release truck</Button>
     </div>
   </section>
@@ -89,9 +92,9 @@ const fine = month.filter(({ state }) => state === 'done').map((check): Check =>
     <h2>A month-end close in groups, one with nothing left, one still loading, one that failed</h2>
     <div class="two">
       <Checklist title="Closing December" :checks="december" @settle="(key) => settled.push(key)" />
-      <Checklist title="Closing November" :checks="fine" />
+      <Checklist title="Closing November" :checks="november" />
       <Checklist title="Closing January" :checks="[]" loading />
-      <Checklist title="Closing October" :checks="unread ? [] : fine" :error="unread ? 'The checks could not be loaded. The server did not answer.' : undefined" @retry="unread = false" />
+      <Checklist title="Closing October" :checks="unread ? [] : october" :error="unread ? 'The checks could not be loaded. The server did not answer.' : undefined" @retry="unread = false" />
     </div>
   </section>
 </template>
