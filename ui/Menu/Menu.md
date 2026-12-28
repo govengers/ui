@@ -27,6 +27,8 @@ the same folder, opens the same list on the thing itself: with the right button,
 - One or two actions with room for them: [Button](../Button/Button.md).
 - Choosing a value in a form: [Select](../Select/Select.md), or [Combobox](../Combobox/Combobox.md) for more
   than about 15.
+- Entries that the server has to be asked for (a person to hand something to): [Combobox](../Combobox/Combobox.md),
+  which searches and says while it is loading. A menu opens with what it has.
 - Fields, filters or text in the panel: [Popover](../Popover/Popover.md).
 - Any action of the application by its name:
   [CommandPalette](../blocks/CommandPalette/CommandPalette.md).
@@ -144,7 +146,7 @@ page while the menu is closed, those behind an item too (on touch screens only o
   goes, the next one has it.
 - One mark for pointer and keys: the row under the pointer has the focus. Opened by pointer, none has it.
 - On touch screens and below 48rem the menu behind an item takes the place of the list, with a way back.
-- Longer than 24rem it scrolls and fades at its foot; `--ui-popover-h` changes that. More than about 15 values want
+- Longer than 24rem it scrolls and fades where it goes on; `--ui-popover-h` changes that. More than about 15 values want
   a search: `Combobox`.
 - `ContextMenu` is a shorter way, never the only one: nobody sees that it is there. In a field, and with Shift,
   the browser's own menu opens. On touch it takes the resting finger, so not on something that is lifted that

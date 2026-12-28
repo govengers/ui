@@ -178,7 +178,7 @@ async function show(how: 'hover' | 'focus' | 'press'): Promise<void> {
   element.showPopover()
   leave()
   // It may still grow, when what it loads arrives: the side is chosen for a card of that size, so it does not jump.
-  leave = follow(() => trigger, element, () => ({ placement: props.placement, align: props.align, gap, height: Math.max(320, element.offsetHeight) }), hide)
+  leave = follow(() => trigger, element, () => ({ placement: props.placement, align: props.align, gap, height: Math.max(320, element.offsetHeight), cover: by.value === 'press' }), hide)
 }
 
 function hide(now: unknown = false): void {
@@ -256,7 +256,7 @@ defineExpose({ show: () => show('hover'), close: dismiss })
       @focusin="show('press')"
       @focusout="onFocusOut"
     >
-      <div class="ui-hover-card__body ui-fade-end"><slot name="card" :close="dismiss" /></div>
+      <div class="ui-hover-card__body ui-fade-y"><slot name="card" :close="dismiss" /></div>
     </div>
   </span>
 </template>

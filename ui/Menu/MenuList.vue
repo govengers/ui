@@ -240,7 +240,7 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
         @back="goBack"
       />
       <div v-if="!inPlace" :ref="(panel) => { if (panel) panels.set(item.label, panel as HTMLElement) }" popover="manual" role="menu" :aria-label="item.label" class="ui-menu__beside ui-panel">
-        <div class="ui-menu__scroll ui-fade-end">
+        <div class="ui-menu__scroll ui-fade-y">
           <MenuList
             :ref="(level) => { if (level) levels.set(item.label, level as unknown as Level) }"
             :entries="item.items!"
@@ -256,7 +256,8 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
 /* A list that comes from the side is not seen beside the menu. */
 .ui-menu__level { overflow-x: clip; }
 .ui-menu__level:focus-visible { outline: none; }
-.ui-menu__list { min-width: 12rem; max-width: 22rem; padding: var(--ui-space-1); }
+/* With large text 12rem are more than a phone has. */
+.ui-menu__list { min-width: min(12rem, 100vw - 2 * var(--ui-space-3)); max-width: 22rem; padding: var(--ui-space-1); }
 
 .ui-menu__heading { padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 /* A border, because forced colours draw it. */
@@ -286,7 +287,7 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
   z-index: var(--ui-z-overlay);
   flex-direction: column;
   width: max-content;
-  max-width: calc(100vw - 2 * var(--ui-space-2));
+  max-width: calc(100% - 2 * var(--ui-space-2));
   margin: 0;
   padding: 0;
   overflow: clip;

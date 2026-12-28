@@ -89,9 +89,9 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
 .ui-menu__item[data-variant="danger"] { color: var(--ui-danger); }
 .ui-menu__item[data-variant="danger"]:is(:focus, :active):not([aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
 .ui-menu__item[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
-@media (forced-colors: active) { .ui-menu__item[aria-disabled] { color: GrayText; } }
 /* Whoever is told why has to be able to read what. */
 .ui-menu__item[aria-disabled] > .ui-menu__text:has(> .ui-menu__hint) { color: var(--ui-muted); }
+@media (forced-colors: active) { .ui-menu__item[aria-disabled], .ui-menu__item[aria-disabled] > .ui-menu__text { color: GrayText; } }
 
 /* Beside the first line, also where a second one explains it. */
 .ui-menu__sign { flex: none; align-self: start; display: grid; place-items: center; width: var(--ui-icon-sm); height: 1lh; }
