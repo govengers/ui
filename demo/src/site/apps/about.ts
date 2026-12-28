@@ -10,7 +10,7 @@ export interface About {
   scene: string
   /** One thing to do there, and what happens. */
   attempt: string
-  /** Named first, as far as the application uses them. */
+  /** Named first, as far as the application uses them; six are shown. */
   pieces: readonly string[]
 }
 
@@ -19,37 +19,37 @@ export const about: Readonly<Record<string, About>> = {
     kind: 'Accounting',
     scene: 'Ten bank lines have no place in the books yet. When they have one, ledger and bank agree at 17,714.30 EUR.',
     attempt: 'Confirm the line of Kulturhaus Kranspeicher: the missing 47.60 is the discount that was agreed.',
-    pieces: ['Combobox', 'DetailDrawer', 'CommandPalette', 'RadioGroup', 'AppShell', 'ActionBar'],
+    pieces: ['Combobox', 'DetailDrawer', 'CommandPalette', 'RadioGroup', 'ActionBar', 'AppShell', 'Tabs'],
   },
   erp: {
     kind: 'ERP',
     scene: 'Five customer orders worth €46,333.00 would ship late, four of them because one supplier moved a delivery.',
     attempt: 'Pick the cheapest fix: €186.00 bring all four back to the date they were promised for.',
-    pieces: ['AppShell', 'Table', 'Chart', 'Checkbox', 'Board', 'NotificationInbox'],
+    pieces: ['Table', 'Chart', 'Board', 'DetailDrawer', 'FacetFilter', 'ActionBar', 'SearchTable', 'AppShell'],
   },
   documents: {
     kind: 'Documents',
     scene: 'Nine documents wait on the desk. The first is an invoice, 288.00 EUR above its offer.',
     attempt: 'Show it on the page: line 4 charges 22 hours, the offer says 19. Then send it back.',
-    pieces: ['AppShell', 'FileUpload', 'Dialog', 'FacetFilter', 'Badge', 'WorkflowStatus'],
+    pieces: ['FileUpload', 'DetailDrawer', 'FacetFilter', 'WorkflowStatus', 'Dialog', 'Badge', 'CommandPalette', 'AppShell'],
   },
   projects: {
     kind: 'Projects',
     scene: 'Three working days before the cycle ends, four things wait for the firmware lead.',
     attempt: 'Approve the first one: the next question takes its place, and Undo is in reach.',
-    pieces: ['AppShell', 'Board', 'Avatar', 'Popover', 'Chart', 'Markdown'],
+    pieces: ['Board', 'Avatar', 'DateField', 'Combobox', 'Activity', 'NotificationInbox', 'CommandPalette', 'AppShell'],
   },
   chat: {
     kind: 'Team chat',
     scene: 'A glass panel arrived cracked, and a purchase of 1,840.00 EUR needs a yes by 10:00.',
     attempt: 'Approve it and watch who answers.',
-    pieces: ['AppShell', 'Avatar', 'Textarea', 'FileUpload', 'Sheet', 'NotificationInbox'],
+    pieces: ['Avatar', 'FileUpload', 'Popover', 'Menu', 'Sheet', 'Textarea', 'CommandPalette', 'AppShell'],
   },
   agents: {
     kind: 'Agents',
-    scene: 'Eight agents of a ferry line work through a storm night. One asks to pay 14 refunds, 763.90 EUR.',
-    attempt: 'Leave out Erik Sand, who travelled after all: 14 become 13, and 702.60 EUR go out.',
-    pieces: ['AppShell', 'AgentDock', 'JobProgress', 'Table', 'Switch', 'BarList'],
+    scene: 'Agents did the work, six decisions are left to a person. The first: pay 14 refunds, €763.90, before 10:00.',
+    attempt: 'Leave out Erik Sand, who travelled after all: 14 become 13, and €702.60 go out.',
+    pieces: ['AgentDock', 'JobProgress', 'Activity', 'BarList', 'RadioGroup', 'CommandPalette', 'AppShell', 'Checkbox', 'Dialog'],
   },
   starter: {
     kind: 'Recipes',
