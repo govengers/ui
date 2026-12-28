@@ -22,7 +22,8 @@ changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, 
 2. Guard: a route without `meta.public` and no identity goes to
    `/login?redirect=<fullPath>`.
 3. Password: `LoginPage` gets `login` = `session.login` plus
-   `router.replace(safeRedirect(redirect))`. A `totp` challenge shows the code step (TOTP or
+   `router.replace(safeRedirect(redirect))`, and in `next` the title of the page the way leads back to,
+   so the form says where one goes on. A `totp` challenge shows the code step (TOTP or
    backup code); `{ challenge: 'totp_setup' }` is for the app's enrolment screen.
 4. OIDC, GitHub: the provider buttons are links to `<prefix>/login?return_to=<path>`
    (`session.loginHref`, sanitised); the callback redirects to the path, the app starts and
@@ -50,6 +51,8 @@ changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, 
 - Public routes (login, signed out) render without the app shell; `App.vue` checks
   `meta.public`.
 - Show govengers/auth's closed codes as sentences (`LoginForm`); never the server's reason.
+- One way in is the primary button; a second one (a password beside the company login) is not.
+- "Forgot password?" answers the same for every address; who has an account is not told.
 - No link that leads nowhere: "Forgot password?" and "Imprint" show once `forgot` and `imprint`
   say where they lead.
 - Field names `identifier`, `password`, `code`; the submit is `data-action="login"`.

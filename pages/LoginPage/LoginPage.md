@@ -2,20 +2,19 @@
 name: LoginPage
 tier: page
 group: Pages
-line: Sign-in, signed-out and change-password screens
-intent: [logout, session expired, authentication, login page, sign in page, logout page, logged out, signed out, change password, sso login, authentication screen]
-uses: [AppShell, Page, PageHeader, Card, Banner, Button, Field, Input, LoginForm, submit, agent]
+line: Sign-in, forgot, change password and signed out, alone or beside the brand
+intent: [logout, session expired, authentication, login page, sign in page, logout page, logged out, signed out, change password, forgot password, reset password, sso login, authentication screen]
+uses: [Page, PageHeader, Card, Banner, Button, Field, Input, LoginForm, submit, focus, agent]
 livewire: false
 status: ready
-laws: [pareto-principle]
+laws: [pareto-principle, jakobs-law]
 ---
 
 # LoginPage
 
-The three auth screens of an application in one file, on a bare `AppShell` (no navigation):
-sign in (`LoginForm`, the redirect providers first), signed out (a sentence and
-"Sign in again") and change password (three password Fields). A centred column of 26rem with
-the imprint link and the app's version under the card, each only when given. Outside livewire (login-and-session).
+The screens of an application nobody is signed in to, outside its shell: sign in, forgot password,
+change password, signed out. One card, one primary button, a little over the middle of the page, with
+the brand beside it (`BrandPanel` in `aside`) or the name above it.
 
 ## When to use it
 
@@ -31,10 +30,9 @@ the imprint link and the app's version under the card, each only when given. Out
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `LoginPage.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `AppShell`, `Page`, `PageHeader`, `Card`, `Banner`, `Button`, `Field`, `Input`, `LoginForm` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
-| the cards of its blocks, `patterns/` guide named below, the laws in `laws` | when composing | shape, reasons, review questions |
+| `LoginPage.vue`, `actions.ts`, `messages.ts` | always, when you copy it | the frame, what an agent may do, every word |
+| `ForgotPassword.vue`, `ChangePassword.vue` | you use that screen | one screen, one file |
+| the cards of `LoginForm`, `BrandPanel` | when their props show up here | the form and its refusals; the drawing of the look |
 
 Do not load:
 
@@ -43,67 +41,70 @@ Do not load:
 | `LoginPage.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<LoginPage :name="company" :login="login" :next="next" :forgot="{ name: 'auth.forgot' }" :imprint="{ name: 'imprint' }" :version="version">
+  <template #aside="{ shape }"><BrandPanel :shape="shape" :name="company" :line="t('auth.line')" /></template>
+</LoginPage>
+```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `state` | `login \| loggedOut \| changePassword` | `login` | the screen; one route per state |
+| `state` | `login \| loggedOut \| forgotPassword \| changePassword` | `login` | the screen; one route per state |
+| `name` | `string` | `auth.app` | the application's name, over the form and in the heading |
 | `login` | `(credentials: LoginCredentials) => Promise<LoginAnswer \| void>` | required | `session.login` plus the navigation to `safeRedirect(route.query.redirect)` (see `LoginForm`, `ui/session.md`) |
 | `providers` | `LoginProvider[]` | `[]` | the redirect logins, hrefs from `session.loginHref` |
-| `layout` | `password \| sso` | `password` | `sso`: providers first, the password form behind a link |
-| `change` | `(passwords: { currentPassword, newPassword }) => Promise<void>` | none | throws an `ApiError` whose `fields` show at the Fields; anything else shows as a sentence under the button (`errorText`); without it there is no change-password screen and `state="changePassword"` shows the sign-in |
-| `loginRoute` | `RouteLocationRaw` | `{ name: 'auth.login' }` | where "Sign in again" goes |
-| `forgot` | `RouteLocationRaw \| undefined` | none | where "Forgot password?" leads: an address as a string, a route as an object. Without it no such link |
-| `imprint` | `RouteLocationRaw \| undefined` | none | the same for "Imprint" under the card |
-| `ended` | `boolean` | `false` | the session ended by itself: the sign-in says so under its title. The starter's `onSignedOut` sends `?ended=1` |
-| `version` | `string \| undefined` | none | small, under the card |
+| `layout` | `password \| sso` | `password` | `sso`: providers first, the password form behind a button |
+| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample |
+| `next` | `string` | none | the name of the page somebody wanted: "After that you go on to Orders." |
+| `ended` | `boolean` | `false` | the session ended by itself: the sign-in says so under its title, with `next` where it leads. The starter's `onSignedOut` sends `?ended=1` |
+| `notice` | `string` | none | a sentence of your own in that place |
+| `reset` | `(email: string) => Promise<void>` | none | sends the link. Resolve for an address nobody has, too. Without it `forgotPassword` shows the sign-in |
+| `change` | `(passwords: { currentPassword, newPassword }) => Promise<void>` | none | throws an `ApiError` whose `fields` show at the Fields; anything else shows as a sentence under the button (`errorText`). Without it `changePassword` shows the sign-in |
+| `loginRoute` | `RouteLocationRaw` | `{ name: 'auth.login' }` | where "Sign in again" and "Back to sign-in" go |
+| `home` | `RouteLocationRaw` | `/` | where "Continue" goes once the password is changed |
+| `forgot` | `RouteLocationRaw` | none | where "Forgot password?" leads: an address as a string, a route as an object. Without it no such link |
+| `imprint` | `RouteLocationRaw` | none | the same for "Imprint" at the foot |
+| `version` | `string` | none | small, at the foot |
+| `changelog` | `RouteLocationRaw` | none | where the version leads: the release notes |
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
-| `logo` | the app's logo in the top bar; the app name (`auth.app`) by default |
-| `after` | under the sign-in form (state `login` only): `DevLogin` in development builds, as `templates/project/LoginRoute.vue` does |
-| `aside` | the half beside the form from 64rem up (a `BrandPanel`, `patterns/choosing-a-look.md`); the top bar goes there, so the panel carries the brand. Narrower screens show the bar and no panel |
+| `aside` | `{ shape }`: a `BrandPanel` that carries the name (`patterns/choosing-a-look.md`). It is asked for twice: `panel` beside the form from 56rem of the page on, `band` over it below that; the other one is not shown |
+| `logo` | the logo in place of the name over the form; with an `aside` it belongs into the panel |
+| `after` | under the card in every state: `DevLogin` in development builds, as `templates/project/LoginRoute.vue` does |
 
 ## Agent
 
-`data-page` follows the state: `auth.login`, `auth.loggedOut`, `auth.changePassword`. Actions in
-`actions.ts`: `login` (LoginForm's submit), `loginSso` (each provider button, an `<a>` to
-`<prefix>/login?return_to=`, `data-provider` names it) and `changePassword` (the submit). They are declared for `app-map.json` and
-never bound: drive mode treats an unbound action as mutating and pauses on its button (D52), so
-the user signs in and changes the password themselves. Field names: `identifier`, `password`,
-`code`; `currentPassword`, `newPassword`, `confirmPassword`.
-
-## Layout
-
-The page's h1 is the `PageHeader` with `ui-visually-hidden`: `LoginForm` carries its own visible
-title ("Sign in"), and a second visible heading saying the same would stack two titles. The other
-two screens follow the same shape so the three look alike: hidden h1, Card with the visible title.
-
-## Messages
-
-`messages.ts` holds every string under `auth.*` in `en` and `de`, including `auth.app` (the app
-name). Mounted with `useI18n({ useScope: 'global', messages })`, the convention of every page
-recipe: one `t` for the page's keys and the `ui.*` keys.
+`data-page` follows the state: `auth.login`, `auth.loggedOut`, `auth.forgotPassword`,
+`auth.changePassword`. Actions in `actions.ts`: `login` (LoginForm's submit), `loginSso` (each provider
+button, `data-provider` names it), `requestPasswordReset` and `changePassword` (their submits). They are
+declared for `app-map.json` and never bound: drive mode treats an unbound action as mutating and pauses on
+its button (D52), so the person signs in and changes the password alone. Field names: `identifier`,
+`password`, `code`; `email`; `currentPassword`, `newPassword`.
 
 ## When copying
 
 1. `node copy.mjs LoginPage` writes it to `src/pages/LoginPage/`; `node copy.mjs start <look> --livewire` has it wired already.
-2. Set `auth.app`; pass `forgot` and `imprint` once those pages exist (`loginProps` in `router.ts`).
+2. Set `auth.app` or pass `name`; pass `forgot` and `imprint` once those pages exist (`loginProps` in `router.ts`).
 3. Routes, one per state: `templates/project/router.ts` has them, with `login`, `providers` and
    `public: true` meta, wired to `src/session.ts`. Pass `version` from the build
    (`import.meta.env.VITE_APP_VERSION`).
-4. `change` is the app's own call (govengers/auth has no change-password route; the app's
-   password reset or a livewire mutation). An app without one passes no `change` and declares no
-   `changePassword` route; the starter does so.
+4. `reset` and `change` are the app's own calls (govengers/auth has neither route). An app without one
+   passes none and declares no such route; the starter does so.
+5. `// REPLACE:` in `LoginPage.vue`: the languages at the foot. A list of one shows none.
 
 ## Gotchas
 
-- The new password needs 12 characters (`minlength`, native validation); the repeat is checked
-  on the page before `change` runs. Change both in the project's policy.
-- A successful change clears the three fields and says so under the button; navigate in `change`
-  when the app wants to leave the screen instead.
+- The h1 is a `PageHeader` with `ui-visually-hidden`: the card carries the visible title, and two titles
+  that say the same would stand on top of each other.
+- The card keeps its place from the top: a refusal makes it longer and moves nothing above it.
+- The new password is asked for once and can be looked at; 12 characters at least (`minlength`). Change
+  both in the project's policy.
+- A form that is done is replaced by what comes next. Emptied fields would read as wrong ones.
 - Never show the server's reason for a failed sign-in; `login` throws one sentence for every
   wrong-credentials case (LoginForm card).
+- `BrandPanel`'s `note` is for the panel; a band on a phone has room for the name and the sentence.

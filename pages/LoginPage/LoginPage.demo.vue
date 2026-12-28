@@ -31,36 +31,43 @@ async function change(passwords: { currentPassword: string; newPassword: string 
   }
 }
 
-// "Sign in again" stays on this demo page instead of a route the demo does not have.
+/** Sends nothing: the answer is the same for every address. */
+const reset = wait as unknown as (email: string) => Promise<void>
+
+// The links stay on this demo page instead of routes the demo does not have.
 const here = { hash: '#login' }
+const links = { loginRoute: here, home: here, imprint: here, version: '1.4.0', name: 'Kranich Rösterei' }
 </script>
 
 <template>
   <section id="login">
-    <h2>Sign in</h2>
-    <div class="frame"><LoginPage :login="login" :change="change" :providers="providers" :login-route="here" :forgot="here" :imprint="here" version="1.4.0"><template #logo><strong>Kranich Rösterei</strong></template></LoginPage></div>
+    <h2>Back to the page somebody wanted</h2>
+    <div class="frame split">
+      <LoginPage next="Orders" :login="login" :providers="providers" :forgot="here" :imprint="here" version="1.4.0">
+        <template #aside="{ shape }"><BrandPanel :shape="shape" name="Kranich Rösterei" line="Orders, stock and invoices of the roastery." :note="shape === 'panel' ? 'Trouble signing in? The office is there from 7:30, extension 12.' : undefined" /></template>
+      </LoginPage>
+    </div>
     <p class="note" role="status">
       <template v-if="signedIn">Signed in as {{ signedIn }}.</template>
       <template v-else>Try <code>ada</code> with <code>secret</code>; <code>bo</code> is asked for a code, <code>123456</code>.</template>
     </p>
   </section>
   <section>
-    <h2>With the brand beside it, after a session that ended</h2>
-    <div class="frame split">
-      <LoginPage ended :login="login" :providers="providers" :login-route="here" :forgot="here" version="1.4.0">
-        <template #logo><strong>Kranich Rösterei</strong></template>
-        <template #aside><BrandPanel name="Kranich Rösterei" line="Orders, stock and invoices of the roastery." note="Trouble signing in? The office is there from 7:30, extension 12." /></template>
-      </LoginPage>
-    </div>
+    <h2>On its own, after a session that ended</h2>
+    <div class="frame split"><LoginPage v-bind="links" ended :login="login" :initial="{ identifier: 'ada' }" :forgot="here" /></div>
   </section>
   <section>
-    <h2>Signed out</h2>
-    <div class="frame"><LoginPage state="loggedOut" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0"><template #logo><strong>Kranich Rösterei</strong></template></LoginPage></div>
+    <h2>A link for a new password</h2>
+    <div class="frame"><LoginPage v-bind="links" state="forgotPassword" :login="login" :reset="reset" /></div>
   </section>
   <section>
     <h2>Change the password</h2>
-    <div class="frame"><LoginPage state="changePassword" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0"><template #logo><strong>Kranich Rösterei</strong></template></LoginPage></div>
+    <div class="frame"><LoginPage v-bind="links" state="changePassword" :login="login" :change="change" /></div>
     <p class="note">The current one is <code>secret</code>.</p>
+  </section>
+  <section>
+    <h2>Signed out</h2>
+    <div class="frame"><LoginPage v-bind="links" state="loggedOut" :login="login" /></div>
   </section>
 </template>
 
@@ -69,6 +76,6 @@ const here = { hash: '#login' }
 .frame :deep(section) { margin-bottom: 0; }
 .frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
 .frame { --ui-shell-h: 0px; }
-.split { --ui-shell-h: 38rem; }
+.split { --ui-shell-h: 40rem; }
 .note { margin-block-start: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

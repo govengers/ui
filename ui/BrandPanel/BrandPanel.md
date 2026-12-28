@@ -46,7 +46,7 @@ Do not load:
 
 ```vue
 <LoginPage v-bind="page">
-  <template #aside><BrandPanel :name="t('auth.app')" :line="t('auth.line')" :note="t('auth.help')" /></template>
+  <template #aside="{ shape }"><BrandPanel :shape="shape" :name="t('auth.app')" :line="t('auth.line')" :note="t('auth.help')" /></template>
 </LoginPage>
 ```
 

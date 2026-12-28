@@ -112,6 +112,10 @@ Only what a page shows is loaded. A brand's own face replaces the name in the to
 
 ```vue
 <LoginPage v-bind="page">
-  <template #aside><BrandPanel :name="t('auth.app')" :line="t('auth.line')" /></template>
+  <template #aside="{ shape }"><BrandPanel :shape="shape" :name="t('auth.app')" :line="t('auth.line')" /></template>
 </LoginPage>
 ```
+
+The page asks for the panel twice, beside the form and as a band over it on a phone, and shows the one that fits.
+A look without a drawing (`neutral`, `soft`) has two ways: no `aside`, and the form stands alone under the name, or a
+photograph of what the company does in BrandPanel's `image`, in the greys of the look.
