@@ -6,6 +6,7 @@ import { useSample } from '../sample'
 const pages = {
   Dashboard: defineAsyncComponent(() => import('../../../../pages/Dashboard/Dashboard.vue')),
   FigureDashboard: defineAsyncComponent(() => import('../../../../pages/FigureDashboard/FigureDashboard.vue')),
+  WatchDashboard: defineAsyncComponent(() => import('../../../../pages/WatchDashboard/WatchDashboard.vue')),
   MosaicDashboard: defineAsyncComponent(() => import('../../../../pages/MosaicDashboard/MosaicDashboard.vue')),
 }
 const { look } = useSample()

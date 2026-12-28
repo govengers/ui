@@ -3,7 +3,7 @@ name: Choosing a look
 tier: pattern
 line: Which look for which product, and the pages and fonts that go with it
 intent: [theme, brand, preset, visual style, look, different design, new project look, avoid the same look, variety between projects]
-uses: [BrandPanel, LoginPage, Dashboard, FigureDashboard, MosaicDashboard, ListPage, Directory, AppShell]
+uses: [BrandPanel, LoginPage, Dashboard, FigureDashboard, MosaicDashboard, WatchDashboard, ListPage, Directory, AppShell]
 livewire: false
 status: ready
 ---
@@ -22,7 +22,7 @@ measures it, and copies the instruction for a coding agent.
 | `neutral` | Internal tools where nothing should draw attention to itself. | bar | none | Dashboard | ListPage |
 | `soft` | Modern products with a black-and-white base and little colour. | sidebar | none | MosaicDashboard | ListPage |
 | `paper` | Hospitality and services that want warmth without playfulness. | bar | herringbone | Dashboard | ListPage |
-| `slate` | Technical products used mostly in dark mode. | bar | signals | Dashboard | ListPage |
+| `slate` | Technical products used mostly in dark mode. | bar | signals | WatchDashboard | ListPage |
 | `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
 | `signal` | Workshops, logistics and events, read at arm's length. | tiles | floor marking | MosaicDashboard | ListPage |
 | `harbour` | Operations and monitoring, open all day. | sidebar | depth lines | FigureDashboard | ListPage |
@@ -33,7 +33,8 @@ measures it, and copies the instruction for a coding agent.
 1. Ask which looks the last projects took and set those aside.
 2. From the rest take the one whose "Suits" fits the audience, not the one that looks newest.
 3. Take the whole row. Swap a recipe only for a reason in the content: one leading number is a
-   `FigureDashboard`, unlike figures a `MosaicDashboard`, equal ones a `Dashboard`; records known by
+   `FigureDashboard`, unlike figures a `MosaicDashboard`, equal ones a `Dashboard`, things to act on a
+   `WatchDashboard`; records known by
    name a `Directory`, records compared a `ListPage`.
 4. Make it the project's own: the brand's colour into `--ui-accent` (and `--ui-primary`,
    `--ui-nav-current`, `--ui-chrome` where the preset sets them), then `scripts/contrast.ts`.

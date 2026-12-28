@@ -10,7 +10,7 @@ export interface Look {
   suits: string
   /** What its BrandPanel shows (`--ui-brand-pattern` in the preset); none: the sign-in stands alone. */
   pattern: 'herringbone' | 'signals' | 'account book' | 'floor marking' | 'depth lines' | 'planting plan' | 'none'
-  dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard'
+  dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard' | 'WatchDashboard'
   list: 'ListPage' | 'Directory'
   /** The look whose faces it shows (ui/fonts/<name>.css), for a look derived from a brand. */
   fonts?: string
@@ -20,7 +20,7 @@ export const looks: readonly Look[] = [
   { preset: 'neutral', suits: 'Internal tools where nothing should draw attention to itself.', shell: 'bar', pattern: 'none', dashboard: 'Dashboard', list: 'ListPage' },
   { preset: 'soft', suits: 'Modern products with a black-and-white base and little colour.', shell: 'sidebar', pattern: 'none', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'paper', suits: 'Hospitality and services that want warmth without playfulness.', shell: 'bar', pattern: 'herringbone', dashboard: 'Dashboard', list: 'ListPage' },
-  { preset: 'slate', suits: 'Technical products used mostly in dark mode.', shell: 'bar', pattern: 'signals', dashboard: 'Dashboard', list: 'ListPage' },
+  { preset: 'slate', suits: 'Technical products used mostly in dark mode.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },
   { preset: 'ledger', suits: 'Finance, law and administration: figures first, everything ruled.', shell: 'top', pattern: 'account book', dashboard: 'FigureDashboard', list: 'ListPage' },
   { preset: 'signal', suits: 'Workshops, logistics and events, read at arm\'s length.', shell: 'tiles', pattern: 'floor marking', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'harbour', suits: 'Operations and monitoring, open all day.', shell: 'sidebar', pattern: 'depth lines', dashboard: 'FigureDashboard', list: 'ListPage' },

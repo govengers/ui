@@ -1,0 +1,113 @@
+---
+name: WatchDashboard
+tier: page
+group: Pages
+line: Start page of what is late, stopped or waiting, whose it is, and the last 24 hours
+intent: [watch list, operations dashboard, monitoring, on call, to-do overview, exceptions, what needs attention, incidents, overdue list, start page, control room, triage]
+uses: [Page, PageHeader, Avatar, Button, EmptyState, Icon, SegmentedControl, Skeleton, Table, Tooltip, address, agent, format, now, submit, Toast, undo]
+livewire: true
+status: ready
+laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
+---
+
+# WatchDashboard
+
+A start page for people who keep something running. It shows what is late, what has stopped and what
+waits for one of us, from every kind of record in one list: the longest wait first, why it is so, whose it is,
+and the step that settles it at the end of its row. Under it the last 24 hours on one line of time.
+No headline figure, no chart: the title counts what is left to do.
+
+## When to use it
+
+- People come to act on what went wrong or got stuck, several times a day.
+- A project has one of the four start pages.
+
+## Use something else when
+
+- Figures of equal weight that people read every morning: [Dashboard](../Dashboard/Dashboard.md).
+- One number matters most: [FigureDashboard](../FigureDashboard/FigureDashboard.md).
+- Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
+- Records of one kind, with search and filters: [ListPage](../ListPage/ListPage.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `WatchDashboard.vue`, `needs.ts`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the list, the steps, the words |
+| `DayStrip.vue`, `day.ts` | to change the strip | the lanes and the keys; the places on the line |
+| the cards of `Table`, `PageHeader`, `SegmentedControl`, `undo` | when their props show up here | what the composed pieces do |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `WatchDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## What it reads
+
+| Piece | Read | Notes |
+|-------|------|-------|
+| Title and list | `useLive(live.needs, () => ({ owner: 'me' }))`, without `owner` for everyone | the server gathers, sorts and counts: `{ late, stopped, waiting, items }`, the first 25 of each group; the counts are those of all |
+| One row | `Need` | `{ id, group, act, record, number, name, note, since, owner, amount, route }`; `act` says which step settles it |
+| Strip | `useLive(live.lastDay)` | `DayEvent[]`: `{ id, kind, at, name, number, amount, route }` since this time yesterday |
+| "You" | `useLive(live.me)` | the signed-in user's id |
+
+## The steps
+
+| `act` | Call | Afterwards |
+|-------|------|-----------|
+| `pay` | `payOrders` | the order is no longer late and waits to be shipped: its row moves down |
+| `ship`, `confirm` | `shipOrders`, `confirmOrder` | the row leaves |
+| `retry` | `retryJob` | the row leaves; the only step without Undo |
+| `answer` | none | leads to the page where the answer is given |
+
+The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
+the application the page brings a history of its own.
+
+## States
+
+| State | Shown |
+|-------|-------|
+| loading | bars for the title, rows of the Table, a bar in every lane |
+| failure | the list and the strip say it in their own place, each with its own Retry; the title then counts nothing |
+| stale | under the rows, which stay |
+| empty | "Nothing is late, nothing has stopped"; the strip says since when nothing came in |
+| many | 25 rows of a group, its real count in the head, and a link to all of them |
+
+## Address
+
+`?whose=mine` opens it with what waits for the reader: a link for the morning.
+
+## Keys
+
+| Keys | What |
+|------|------|
+| `Tab` | the switch, the list (one stop), the strip (one stop) |
+| `ArrowUp`, `ArrowDown`, `ArrowRight`, `ArrowLeft`, `Enter` | in the list, as in [Table](../../ui/Table/Table.md) |
+| `ArrowLeft`, `ArrowRight`, `Home`, `End` | in the strip: earlier, later, the first, the last |
+| `ArrowUp`, `ArrowDown` | in the strip: the nearest mark in the next lane |
+
+## Agent
+
+`data-page="home.dashboard"`. `actions.ts` declares `payOrders`, `shipOrders`, `confirmOrder` and `retryJob`; the
+button of each row carries the same name as `data-action`, the row its need as `data-key` ("order:ord-0612").
+
+## When copying
+
+1. `node copy.mjs WatchDashboard` writes it to `src/pages/WatchDashboard/`; it takes the place of `src/pages/Home/` at the route `/`.
+2. Serve `needs` and `lastDay` as reads of your own: decide what counts as late, stopped and waiting, and name for each the one step
+   that settles it. Types: `Need`, `Needs`, `DayEvent` in `demo/src/fake/data.ts`.
+3. In `needs.ts` the calls behind the steps, in `messages.ts` the words of the groups, the reasons, the steps and the lanes.
+4. In `WatchDashboard.vue` the lists behind a group (`lists`) and what `whyOf` says for the normal case.
+5. The hours in which people work: `:hours="[7, 16]"` on `DayStrip`.
+
+## Gotchas
+
+- Only what somebody can settle belongs on it. A warning nobody acts on makes people stop reading the list.
+- Give every need an owner. "Nobody" is shown as such, because that is how things get lost.
+- The strip draws one mark per event. Past about 200 a day let the server count per hour and take a
+  [Chart](../../ui/Chart/Chart.md).
+- On wide screens the strip stays at the lower edge and sets `--ui-toast-lift`; under 48rem it stands after the list.
