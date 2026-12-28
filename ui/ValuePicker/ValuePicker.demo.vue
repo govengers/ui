@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import Card from '../Card/Card.vue'
+import DateField from '../DateField/DateField.vue'
 import { formatDate } from '../format'
-import Input from '../Input/Input.vue'
 import type { ListOption } from '../listbox'
 import Meter from '../Meter/Meter.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
@@ -110,7 +110,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
       <span>Due</span>
       <ValuePicker v-model="due" label="Due" :options="days" :selected="due ? { value: due, label: dueText! } : null" none="No date" outline>
         <template v-if="due" #value>{{ dueText }}</template>
-        <template #footer><Input v-model="due" type="date" aria-label="Another day" size="sm" /></template>
+        <template #footer><DateField v-model="due" aria-label="Another day" size="sm" /></template>
       </ValuePicker>
     </div>
   </section>

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
 import { key, mount, unmountAll } from '../../scripts/test/mount'
 import { usePopovers } from '../../scripts/test/popover'
+import DateField from '../DateField/DateField.vue'
 import type { ListOption } from '../listbox'
 import ValuePicker from './ValuePicker.vue'
 
@@ -104,6 +105,20 @@ describe('one value', () => {
     expect(isOpen()).toBe(false)
     expect(emitted).toEqual([])
     expect(document.activeElement).toBe(button())
+  })
+
+  test('Escape in a field of the footer takes back what was typed, the next one closes the panel', async () => {
+    const { open, press, isOpen, root } = setup({ modelValue: 'running' }, { footer: () => h(DateField, { modelValue: '2027-01-08', 'aria-label': 'Another day' }) })
+    await open()
+    const field = root.querySelector<HTMLInputElement>('.ui-option-list__footer input')!
+    field.focus()
+    const before = field.value
+    field.value = 'tomorrow'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await press('Escape')
+    expect([isOpen(), field.value]).toEqual([true, before])
+    await press('Escape')
+    expect(isOpen()).toBe(false)
   })
 
   test('Tab closes it and goes on from the value', async () => {

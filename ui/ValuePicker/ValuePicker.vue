@@ -119,6 +119,17 @@ function close(keep = false): void {
   emit('close')
 }
 
+const footerOf = (event: Event): Element | null => (event.target as Element).closest('.ui-option-list__footer')
+function escape(event: KeyboardEvent): void {
+  event.preventDefault()
+  event.stopPropagation()
+  close()
+}
+/** A field in the footer takes back what was typed, and its calendar closes, before the panel does. */
+function onEscape(event: KeyboardEvent): void {
+  const footer = footerOf(event)
+  if (open.value && footer && !event.defaultPrevented && !footer.contains((event.target as Element).closest('[popover]'))) escape(event)
+}
 function onKeydown(event: KeyboardEvent): void {
   if (!open.value) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -126,9 +137,7 @@ function onKeydown(event: KeyboardEvent): void {
       show()
     }
   } else if (event.key === 'Escape') {
-    event.preventDefault()
-    event.stopPropagation()
-    close()
+    if (!footerOf(event)) escape(event)
   } else if (event.key === 'Tab' && !(slots['footer'] && !event.shiftKey)) close() // On from where the value stands.
 }
 function onFocusOut(event: FocusEvent): void {
@@ -142,7 +151,7 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
 </script>
 
 <template>
-  <span ref="root" class="ui-value-picker" @keydown.capture="onKeydown" @focusout="onFocusOut">
+  <span ref="root" class="ui-value-picker" @keydown.capture="onKeydown" @keydown.esc="onEscape" @focusout="onFocusOut">
     <component
       :is="readonly ? 'span' : 'button'"
       ref="trigger"

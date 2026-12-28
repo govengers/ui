@@ -105,7 +105,7 @@ Do not load:
 | up, down | opens it | move |
 | letters | | jump to a row, or search |
 | Tab | moves on | closes it and moves on from the value |
-| Escape | not handled | closes it and nothing around it; the focus is back on the value |
+| Escape | not handled | closes it and nothing around it; the focus is back on the value. A field in the `footer` takes back what was typed first |
 
 ## Motion
 
