@@ -53,7 +53,7 @@ const groups = computed<ItemGroup[]>(() => {
     for (const run of earlier.value) past.set(startOfDay(run.startedAt), [...(past.get(startOfDay(run.startedAt)) ?? []), runItem(run)])
     return [...now, ...[...days].map(([at, items]) => ({ id: `on-${at}`, label: day(at), items })), ...[...past].map(([at, items]) => ({ id: `ran-${at}`, label: t('agents.fleet.groups.ranOn', { day: day(at) }), items, folds: true }))]
   }
-  return [...now, { id: 'later', label: t('agents.fleet.groups.later'), items: planned.value.map(plannedItem) }, { id: 'earlier', label: t(isNow.value ? 'agents.fleet.groups.earlier' : 'agents.fleet.groups.ran'), items: earlier.value.map(runItem), folds: true }]
+  return [...now, { id: 'later', label: t('agents.fleet.groups.later'), items: planned.value.map(plannedItem) }, { id: 'earlier', label: t('agents.fleet.groups.earlier'), items: earlier.value.map(runItem), folds: true }]
 })
 const nothing = computed(() => !props.loading && groups.value.every((group) => group.items.length === 0))
 </script>

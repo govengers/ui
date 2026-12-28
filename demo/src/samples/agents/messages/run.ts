@@ -11,13 +11,13 @@ export const run = {
     plan: { dropped: 'Taken out', change: 'Change the step "{step}"', up: 'Move up', down: 'Move down', out: 'Take out', back: 'Put back', addStep: 'Step', new: 'One more step', add: 'Add' },
   },
   de: {
-    agent: 'Agent', version: '{agent}, Version {n}', noLimit: '{cost}, keine Grenze gesetzt', limit: '{cost} von höchstens {limit}', continues: 'Setzt fort', goesOn: 'Geht weiter in', begun: 'unter einer Minute', worked: 'Arbeitete', waits: 'Wartet auf dich', waitsDue: 'seit {time}, fällig {due}', toDesk: 'Zurück zum Tisch',
+    agent: 'Agent', version: '{agent}, Version {n}', noLimit: '{cost}, keine Grenze gesetzt', limit: '{cost} von höchstens {limit}', continues: 'Setzt fort', goesOn: 'Geht weiter in', begun: 'unter einer Minute', worked: 'Arbeitete', waits: 'Wartet auf dich', waitsDue: 'seit {time}, fällig {due}', toDesk: 'Zurück zum Eingang',
     told: 'sagte', decide: 'Jetzt entscheiden', retry: 'Ab hier neu versuchen', files: 'Bisher geändert',
     unread: 'Dieser Lauf ließ sich nicht laden', missing: 'Einen Lauf {id} gibt es nicht',
     discard: '{n} geänderte Datei verwerfen | {n} geänderte Dateien verwerfen', discardTitle: '{n} geänderte Datei verwerfen? | {n} geänderte Dateien verwerfen?', discardText: 'Der Lauf endet, und seine Änderungen sind weg. Was er herausgefunden hat, bleibt hier stehen.',
-    side: 'Anzeigen', activity: 'Verlauf', trace: 'Spur', copy: 'Link kopieren', copied: 'Link kopiert', passed: 'bestanden', failed: 'fehlgeschlagen', passedAll: '{n} bestanden', failedOf: '{failed} von {of} fehlgeschlagen', changedLines: 'Was er geändert hat', whole: 'Alles davon', asked: 'Gefragt', inChat: 'im Chat', cameBack: 'Zurück kam', showAll: 'Alle {n} Zeilen zeigen', lastSeen: 'zuletzt gesehen {time}', planAt: 'Plan, {done} von {of} fertig', inActivity: 'Im Verlauf zeigen',
+    side: 'Anzeigen', activity: 'Verlauf', trace: 'Trace', copy: 'Link kopieren', copied: 'Link kopiert', passed: 'bestanden', failed: 'fehlgeschlagen', passedAll: '{n} bestanden', failedOf: '{failed} von {of} fehlgeschlagen', changedLines: 'Was er geändert hat', whole: 'Alles davon', asked: 'Gefragt', inChat: 'im Chat', cameBack: 'Antwort', showAll: 'Alle {n} Zeilen zeigen', lastSeen: 'zuletzt gesehen {time}', planAt: 'Plan, {done} von {of} fertig', inActivity: 'Im Verlauf zeigen',
     tell: { label: '{agent} etwas sagen', now: 'Unterbrechen und jetzt sagen', nowHint: 'Der jetzige Schritt endet dort', waits: 'Er liest das nach dem jetzigen Schritt', takeBack: 'Zurücknehmen', about: 'Dateien und Läufe' },
-    keys: { turn: 'Verlauf oder Spur', back: 'Zurück zu {area}', next: 'Nächster Schritt', previous: 'Schritt davor' },
+    keys: { turn: 'Verlauf oder Trace', back: 'Zurück: {area}', next: 'Nächster Schritt', previous: 'Schritt davor' },
     plan: { dropped: 'Herausgenommen', change: 'Schritt „{step}“ ändern', up: 'Nach oben', down: 'Nach unten', out: 'Herausnehmen', back: 'Wieder aufnehmen', addStep: 'Schritt', new: 'Noch ein Schritt', add: 'Hinzufügen' },
   },
 }

@@ -8,6 +8,7 @@ import Menu from '../../../../../ui/Menu/Menu.vue'
 import Switch from '../../../../../ui/Switch/Switch.vue'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import { accepted, useAct, type Refused } from '../act'
+import { runMarks } from '../marks'
 import type { Agent, Id, Run, Schedule } from '../model'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
@@ -28,8 +29,9 @@ const refused = ref<Refused | null>(null)
 const { ruleText } = usePlanned((answer) => { refused.value = answer })
 
 const cellStates = computed<CellState[]>(() => [
-  { key: 'done', label: t('agents.fleet.rules.states.done'), tone: 'success' }, { key: 'yours', label: t('agents.fleet.rules.states.yours'), icon: 'hand', tone: 'warning' },
-  { key: 'working', label: t('agents.fleet.rules.states.working'), icon: 'circle-dot', tone: 'info' }, { key: 'stopped', label: t('agents.fleet.rules.states.stopped'), icon: 'circle-stop' }, { key: 'failed', label: t('agents.fleet.rules.states.failed'), icon: 'x', tone: 'danger' },
+  // What went well is the ground the rest stands out from: it has no sign.
+  { key: 'done', label: t(runMarks.done.word), tone: 'success' },
+  ...(['yours', 'working', 'stopped', 'failed'] as const).map((key) => ({ key, label: t(runMarks[key].word), icon: runMarks[key].icon, ...(key === 'stopped' ? {} : { tone: runMarks[key].tone as 'info' }) })),
 ])
 const stateOf = ({ state: run }: Run): string => (run === 'stuck' ? 'yours' : run === 'waiting' ? 'working' : run === 'declined' ? 'stopped' : run)
 interface Row { id: Id; schedule: Schedule; agent: Agent; task: string; when: string; next: string; cells: CellGroup[]; last: number }

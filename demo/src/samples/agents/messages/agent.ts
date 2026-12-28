@@ -43,12 +43,12 @@ export const agent = {
   },
   de: {
     one: 'Agent', keys: { next: 'Nächster Agent', previous: 'Voriger Agent' }, failed: 'Die Agenten konnten nicht gelesen werden.', missing: 'Diesen Agenten gibt es nicht.', toList: 'Alle Agenten', version: 'Version {n}', liveSince: 'Version {n}, live seit {date} durch {name}', liveSinceOnly: 'Version {n}, live seit {date}', notLive: 'Noch nicht live', nothingBefore: 'Nichts',
-    draft: 'Entwurf {n}', paused: 'Pausiert', pausedBy: 'Pausiert von {name} am {date}. Er beginnt nichts, bis ihn jemand weiterlaufen lässt.', pause: 'Pausieren', resume: 'Fortsetzen', more: 'Mehr zu {agent}', ask: 'Etwas fragen', inFleet: 'Sein Tag in der Flotte', itsCosts: 'Was er kostet',
+    draft: 'Entwurf {n}', paused: 'Pausiert', pausedBy: 'Pausiert von {name} am {date}. Er beginnt nichts, bis ihn jemand weiterlaufen lässt.', pause: 'Pausieren', resume: 'Fortsetzen', more: 'Mehr zu {agent}', ask: 'Etwas fragen', inFleet: 'Sein Tag im Einsatzplan', itsCosts: 'Was er kostet',
     job: 'Seine Aufgabe: {job}', made: '{n} {what} im {month}', madeFor: '{n} {what} in diesem Monat für {cost}', changed: 'im Entwurf geändert', save: 'Speichern', saved: 'Der Entwurf wird beim Tippen gespeichert',
     tab: { tools: 'Was er darf', text: 'Anweisungen', limits: 'Grenzen', runs: 'Wann er läuft', history: 'Verlauf' },
     empty: { title: 'Noch keine Agenten', text: 'Ein Agent beginnt mit einer Aufgabe: Gästen Geld erstatten, Rechnungen abgleichen, aus den Handbüchern antworten. Er darf nichts, bis du es erlaubst.' },
     create: {
-      open: 'Neuer Agent', title: 'Neuer Agent', name: 'Name', nameHint: 'Der eines Berufs, etwa Crewplaner.', job: 'Was tut er?', jobHint: 'Ein Satz. Er wird die erste Zeile seiner Anweisungen.', tools: 'Womit er arbeitet', toolsHint: 'Zuerst steht alles auf Nie.', save: 'Agent anlegen',
+      open: 'Neuer Agent', title: 'Neuer Agent', name: 'Name', nameHint: 'Der eines Berufs, etwa Crewplaner.', job: 'Was tut er?', jobHint: 'Ein Satz. Er wird die erste Zeile seiner Anweisungen.', tools: 'Womit er arbeitet', toolsHint: 'Zuerst steht alles auf „Nie“.', save: 'Agent anlegen',
       kit: { guests: 'Gäste und Buchungen', freight: 'Fracht', office: 'Bestellungen und Papiere' },
     },
     mode: { alone: 'Allein', asks: 'Fragt', never: 'Nie' },
@@ -58,11 +58,11 @@ export const agent = {
       aloneTo: 'Allein bis', above: 'und fragt darüber', upTo: '{tool} allein bis', any: 'jeder Betrag', was: 'Live: {rule}', new: 'Neu in diesem Entwurf', back: 'Zurücksetzen',
     },
     replay: {
-      pending: 'Von den {of} Erstattungen, nach denen er gerade fragt, wäre {n} allein hinausgegangen. | Von den {of} Erstattungen, nach denen er gerade fragt, wären {n} allein hinausgegangen.', approved: 'Von den {of} Erstattungen, um {time} genehmigt, wäre {n} allein hinausgegangen. | Von den {of} Erstattungen, um {time} genehmigt, wären {n} allein hinausgegangen.', declined: 'Von den {of} Erstattungen, um {time} abgelehnt, wäre {n} allein hinausgegangen. | Von den {of} Erstattungen, um {time} abgelehnt, wären {n} allein hinausgegangen.',
+      pending: 'Von den {of} Erstattungen, nach denen er gerade fragt, wäre {n} allein ausgezahlt worden. | Von den {of} Erstattungen, nach denen er gerade fragt, wären {n} allein ausgezahlt worden.', approved: 'Von den {of} Erstattungen, um {time} genehmigt, wäre {n} allein ausgezahlt worden. | Von den {of} Erstattungen, um {time} genehmigt, wären {n} allein ausgezahlt worden.', declined: 'Von den {of} Erstattungen, um {time} abgelehnt, wäre {n} allein ausgezahlt worden. | Von den {of} Erstattungen, um {time} abgelehnt, wären {n} allein ausgezahlt worden.',
       asks: 'Gefragt hätte er noch nach {guest}, {amount}. | Gefragt hätte er noch nach {n}, die größte ist {guest}, {amount}.',
     },
     remark: {
-      title: 'Text und Rechte widersprechen sich', mark: 'Text und Rechte widersprechen sich', never: 'Zeile {line} der Anweisungen spricht davon, aber „{tool}“ steht auf Nie.', asks: 'Zeile {line} sagt ohne zu fragen, aber „{tool}“ steht auf Fragt.', amount: 'Zeile {line} sagt bis {says}, „{tool}“ sagt {upTo}.',
+      title: 'Text und Rechte widersprechen sich', mark: 'Text und Rechte widersprechen sich', never: 'Zeile {line} der Anweisungen spricht davon, aber „{tool}“ steht auf „Nie“.', asks: 'Zeile {line} sagt „ohne zu fragen“, aber „{tool}“ steht auf „Fragt“.', amount: 'Zeile {line} sagt bis {says}, „{tool}“ sagt {upTo}.',
       to: { text: 'Zum Text', tools: 'Zum Schalter' },
     },
     text: { reads: 'Was er lesen kann', against: 'Anders als Version {n}' },

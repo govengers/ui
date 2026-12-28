@@ -10,12 +10,12 @@ export const trace = {
     keep: 'Keep as a test case', keepText: 'From now on every new version has to get it right.', keepTitle: 'What it is about', right: 'The right amount', rightHint: 'What it should have paid back.', keepSave: 'Keep the case',
   },
   de: {
-    title: 'Schritte', step: 'Schritt', took: 'Dauer', times: '{n} mal', count: '×{n}', order: 'Reihenfolge', orders: { time: 'Zeitlich', longest: 'Längste', dearest: 'Teuerste' }, find: 'Schritt finden', found: '{n} Schritt | {n} Schritte', failures: '{n} fehlgeschlagen | {n} fehlgeschlagen', nextFailure: 'Nächster Fehlschlag', close: 'Schritt schließen',
-    repeated: '„{name}“, {n} mal. Das sind {cents} von {of}.', longest: '„{name}“ dauerte {took} von {of}.', nothing: 'Nichts fällt auf: {took}, {cost}.', alone: 'Er hat geantwortet, ohne etwas nachzusehen.', usual: 'Die Hälfte der Läufe von {agent} kostet weniger als {cost}.',
-    limited: 'Ab jetzt hält er an, wenn er denselben Schritt mehr als {n} mal tut.', limit: 'Wiederholte Schritte begrenzen', changeLimit: 'Grenze ändern', limitTitle: 'Grenze für {agent}', sameStep: 'Derselbe Schritt in einem Lauf, höchstens', sameStepHint: 'Dann hält er an und fragt einen Menschen.', setLimit: 'Grenze setzen',
+    title: 'Schritte', step: 'Schritt', took: 'Dauer', times: '{n}-mal', count: '×{n}', order: 'Reihenfolge', orders: { time: 'Zeitlich', longest: 'Längste', dearest: 'Teuerste' }, find: 'Schritt finden', found: '{n} Schritt | {n} Schritte', failures: '{n} fehlgeschlagen | {n} fehlgeschlagen', nextFailure: 'Nächster Fehlschlag', close: 'Schritt schließen',
+    repeated: '„{name}“, {n}-mal. Das sind {cents} von {of}.', longest: '„{name}“ dauerte {took} von {of}.', nothing: 'Nichts fällt auf: {took}, {cost}.', alone: 'Er hat geantwortet, ohne etwas nachzusehen.', usual: 'Die Hälfte der Läufe von {agent} kostet weniger als {cost}.',
+    limited: 'Ab jetzt hält er an, wenn er denselben Schritt mehr als {n}-mal tut.', limit: 'Wiederholte Schritte begrenzen', changeLimit: 'Grenze ändern', limitTitle: 'Grenze für {agent}', sameStep: 'Derselbe Schritt in einem Lauf, höchstens', sameStepHint: 'Dann hält er an und fragt einen Menschen.', setLimit: 'Grenze setzen',
     effectNone: 'In diesem Monat hätte sie keinen Lauf geändert.', effectOne: 'In diesem Monat hätte sie {run} bei {cents} angehalten statt bei {of}.', effectMany: 'In diesem Monat hätte sie {n} Läufe angehalten und {cents} gespart.',
     free: 'Nichts', share: '{cost}, {share} des Laufs', model: 'Modell', models: { Large: 'Groß', Small: 'Klein' }, read: 'Tokens gelesen', cached: 'Davon zwischengespeichert', written: 'Tokens geschrieben', gone: 'Was er gefragt wurde und was zurückkam, ist von diesem Lauf nicht aufgehoben, nur Zeiten und Summen.',
     often: 'Getan', together: 'Zusammen', each: 'Im Schnitt', first: 'Zuerst um', last: 'Zuletzt um',
-    keep: 'Als Testfall behalten', keepText: 'Ab jetzt muss jede neue Version ihn richtig lösen.', keepTitle: 'Worum es geht', right: 'Der richtige Betrag', rightHint: 'Was er hätte zurückzahlen sollen.', keepSave: 'Fall behalten',
+    keep: 'Als Testfall aufnehmen', keepText: 'Ab jetzt muss jede neue Version ihn richtig lösen.', keepTitle: 'Worum es geht', right: 'Der richtige Betrag', rightHint: 'Was er hätte zurückzahlen sollen.', keepSave: 'Fall aufnehmen',
   },
 }

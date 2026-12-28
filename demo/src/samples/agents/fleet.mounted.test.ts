@@ -28,7 +28,7 @@ describe('the Fleet', () => {
   test('answers first what one looks at it for, and has a lane for every agent', async () => {
     const { root } = await open()
     expect(facts(root)).toEqual({
-      'Needs you': '6 decisions, 1 for a stuck run', Working: '5 runs', 'Next by itself': '15:10, Freight checker', Tonight: 'Night watch, 20:00 to 06:00',
+      'Your turn': '6 decisions, 1 for a stuck run', Working: '5 runs', 'Next by itself': '15:10, Freight checker', Tonight: 'Night watch, 20:00 to 06:00',
       'Same system at once': '24 Nov, 02:00, Site mechanic and Night watch',
     })
     expect(all(root, '[data-lane-row]').map((row) => row.dataset['laneRow'])).toEqual(['refunds', 'invoices', 'timetable', 'site', 'night', 'freight', 'handbook', 'reviews'])
@@ -51,7 +51,7 @@ describe('the Fleet', () => {
     expect(router.currentRoute.value.query['item']).toBe('R-2418')
     const glance = root.querySelector('[data-pane="side"]')!
     expect(text(glance)).toContain('Waits for your yes to 14 refunds')
-    expect(all(glance, 'footer a').map((link) => [text(link), link.getAttribute('href')])).toEqual([['Decide now', '/?item=A-322'], ['Open the run', '/runs/R-2418']])
+    expect(all(glance, 'footer a').map((link) => [text(link), link.getAttribute('href')])).toEqual([['Decide now', '/?item=A-322'], ['Open run', '/runs/R-2418']])
   })
 
   test('two on one system: said on the bar and beside it, and one press moves the run out of the way', async () => {
@@ -86,7 +86,7 @@ describe('the Fleet', () => {
     expect(all(dialog, 'li').map(text)).toEqual(['5 runs stop after their present step.', '5 planned runs until tomorrow, 09:42, are left out.', 'What waits for you stays on the Desk, and can be decided.'])
     await press(dialog.querySelector('[data-action="pauseFleet"]'))
     expect(facts(root)['Next by itself']).toBe('Nothing, the fleet is paused')
-    expect(facts(root)['Tonight']).toBe('Nobody watches')
+    expect(facts(root)['Tonight']).toBe('No night watch')
     // What was planned says so itself; that all of them rest is said once, over the page.
     expect(bar(root, 'S-4@2026-11-19T15:10')?.getAttribute('aria-label')).toContain('Skipped, Paused since 09:42')
     expect(all(root, '.ui-lanes__away').map(text).filter(Boolean)).toEqual(['Paused by Oskar Lind, 10 Nov'])
@@ -100,7 +100,7 @@ describe('the Fleet', () => {
     const night = root.querySelector('tr[data-key="S-2"]')!
     expect(text(night)).toContain('Every day at 20:00')
     await press(night.querySelector('[role="switch"]'))
-    expect(facts(root)['Tonight']).toBe('Nobody watches')
+    expect(facts(root)['Tonight']).toBe('No night watch')
     await router.push('/fleet')
     await settle(8)
     expect(bar(root, 'S-2@2026-11-19T20:00')).toBeNull()
@@ -122,7 +122,7 @@ describe('the Fleet', () => {
   test('on a phone it is one list by time', async () => {
     wide = false
     const { root, router } = await open()
-    expect(all(root, 'main h3').map(text)).toEqual(['Needs you5', 'Working now5', 'Planned2', 'Over3'])
+    expect(all(root, 'main h3').map(text)).toEqual(['Your turn5', 'Working5', 'Planned2', 'Finished3'])
     await press(root.querySelector('[data-row="S-2@2026-11-19T20:00"] button'))
     expect(router.currentRoute.value.query['item']).toBe('S-2@2026-11-19T20:00')
     wide = true

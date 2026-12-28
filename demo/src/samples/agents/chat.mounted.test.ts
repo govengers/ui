@@ -101,7 +101,7 @@ describe('the chat', () => {
     await press(pane(root, 'side').querySelector('[data-action="requestSend"]'))
     expect(count(root)).toBe('7')
     expect(text(pane(root, 'side'))).toContain('Waits for you on the Desk')
-    expect(text(document.activeElement)).toBe('Decide')
+    expect(text(document.activeElement)).toBe('Decide now')
     await press(document.activeElement)
     expect(router.currentRoute.value.name).toBe('desk')
     expect(text(root.querySelector('article h2'))).toContain('126')
