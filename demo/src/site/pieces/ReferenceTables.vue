@@ -33,7 +33,7 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
             <tr v-for="prop in rows" :id="`prop-${prop.name}`" :key="prop.name">
               <th scope="row"><code>{{ prop.name }}</code></th>
               <td class="type"><template v-for="(part, index) in parts(prop.type)" :key="part"><span v-if="index > 0" class="or" aria-hidden="true">|</span><code>{{ part }}</code></template></td>
-              <td class="usual"><span v-if="prop.required" class="needed">required</span><code v-else-if="prop.default">{{ prop.default }}</code></td>
+              <td class="usual" :data-none="prop.default === '-' || undefined"><span v-if="prop.required" class="needed">required</span><code v-else-if="prop.default">{{ prop.default }}</code></td>
               <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
               <td class="words" v-html="prop.meaning" />
             </tr>
@@ -126,7 +126,7 @@ tr:target { background: var(--ui-selected); }
   :is(th, td) { min-width: 0; max-width: 100%; padding: 0; border: 0; }
   /* Six keys that do the same take two lines. */
   tbody th { white-space: normal; overflow-wrap: anywhere; }
-  .type:not(:has(code)), .usual:not(:has(*)) { display: none; }
+  .type:not(:has(code)), .usual:not(:has(*)), .usual[data-none] { display: none; }
   .usual:has(code)::before { content: "without it "; color: var(--ui-muted); }
   .type { max-width: 100%; }
   .words { flex: 1 0 100%; }

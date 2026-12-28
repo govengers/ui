@@ -49,7 +49,9 @@ async function read(): Promise<void> {
 watch(path, read, { immediate: true })
 const entry = computed(() => shown.value?.entry)
 const piece = computed(() => shown.value?.page?.piece)
-const examples = computed(() => (shown.value?.page?.examples ?? []).map((example, index) => ({ example, index, anchor: `example-${index + 1}` })).slice(1))
+/** The name in the address: it stays when another example comes before it. */
+const plain = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const examples = computed(() => (shown.value?.page?.examples ?? []).map((example, index) => ({ example, index, anchor: `example-${plain(example.title) || index + 1}` })).slice(1))
 
 const prompt = computed(() => (piece.value ? piecePrompt({ name: piece.value.name, path: piece.value.card, order: piece.value.copy.map(({ name }) => name) }) : ''))
 const open = (address: string) => (): void => { window.open(address, '_blank', 'noopener') }
@@ -65,13 +67,13 @@ const at = computed(() => inOrder.findIndex(each => each.path === entry.value?.p
 const before = computed(() => inOrder[at.value - 1])
 const after = computed(() => inOrder[at.value + 1])
 
-const parts = computed(() => {
+const parts = computed<{ id: string; label: string; of?: 'examples' }[]>(() => {
   const it = piece.value
   if (!it) return []
   return [
     { id: 'when', label: 'Use it when' },
     ...(it.instead.length > 0 ? [{ id: 'instead', label: 'Take another when' }] : []),
-    ...(examples.value.length > 0 ? [{ id: 'examples', label: 'Examples' }] : []),
+    ...(examples.value.length > 0 ? [{ id: 'examples', label: 'Examples' }, ...examples.value.map(({ example, anchor }) => ({ id: anchor, label: example.title || it.name, of: 'examples' as const }))] : []),
     ...(it.props.length > 0 ? [{ id: 'props', label: 'Props' }] : []),
     ...(it.events.length > 0 || it.noEvents ? [{ id: 'events', label: 'Events' }] : []),
     ...(it.slots.length > 0 ? [{ id: 'slots', label: 'Slots' }] : []),
@@ -121,7 +123,7 @@ useArrival(piece)
     <div v-else-if="!shown?.page" class="ground waiting" aria-hidden="true" />
 
     <div v-if="piece" class="body">
-      <div class="jump"><Select v-model="jump" name="part" aria-label="On this page" placeholder="On this page" :options="parts.map(({ id, label }) => ({ value: id, label }))" /></div>
+      <div class="jump"><Select v-model="jump" name="part" aria-label="On this page" placeholder="On this page" :options="parts.map(({ id, label, of }) => ({ value: id, label: of ? `Example: ${label}` : label }))" /></div>
       <div class="text">
         <div class="about site-prose site-words" v-html="piece.about" />
         <WhenToUse :piece="piece" />
@@ -156,7 +158,7 @@ useArrival(piece)
       </div>
 
       <nav class="contents" aria-label="On this page">
-        <ul><li v-for="part in parts" :key="part.id"><RouterLink :to="{ query: route.query, hash: `#${part.id}` }" :aria-current="reading === part.id ? 'location' : undefined">{{ part.label }}</RouterLink></li></ul>
+        <ul><li v-for="part in parts" :key="part.id" :data-of="part.of"><RouterLink :to="{ query: route.query, hash: `#${part.id}` }" :aria-current="reading === part.id ? 'location' : undefined">{{ part.label }}</RouterLink></li></ul>
       </nav>
     </div>
   </article>
@@ -188,6 +190,8 @@ h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-m
 .jump { display: none; position: sticky; inset-block-start: var(--ui-sticky-top); z-index: var(--ui-z-sticky); padding-block: var(--ui-space-2); background: var(--ui-bg); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .contents ul { margin: 0; padding: 0; list-style: none; }
 .contents a { display: block; padding-block: var(--ui-space-1); color: var(--ui-muted); text-decoration: none; }
+/* In two lines the start of a name tells one from the other; read out it is whole. */
+.contents li[data-of] a { display: -webkit-box; margin-inline-start: var(--ui-space-3); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .contents a[aria-current] { color: var(--ui-accent); }
 .turn { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block-start: var(--ui-space-5); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .turn a { display: inline-flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); text-decoration: none; }

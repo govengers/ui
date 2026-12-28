@@ -36,7 +36,7 @@ const text = computed(() => textOf(props.copied ?? props.html))
     <!-- eslint-disable-next-line vue/no-v-html: made from this repository's own files while the site is built -->
     <pre class="site-code" tabindex="0" :aria-label="label.replace(/^Copy /, '')"><code v-html="shown" /></pre>
     <CopyButton class="copy" :value="`${text}\n`" :label="label" icon-only />
-    <p v-if="needs && (open || !folds)" class="needs">Everything this file imports comes with <code>{{ needs }}</code><CopyButton :value="needs" label="Copy the command" icon-only size="sm" /></p>
+    <p v-if="needs && (open || !folds)" class="needs">What it imports comes with <code>{{ needs }}</code><CopyButton :value="needs" label="Copy the command" icon-only size="sm" /></p>
     <Button v-if="folds" class="more" size="sm" variant="ghost" :aria-expanded="open" @click="open = !open">{{ open ? 'Show less' : `Show all ${lines} lines` }}</Button>
   </div>
 </template>
@@ -50,4 +50,6 @@ pre:focus-visible { outline-offset: -2px; }
 .needs code { min-width: 0; color: var(--ui-ink); overflow-wrap: anywhere; }
 .view[data-folded] pre { padding-block-end: var(--ui-space-1); }
 .more { grid-column: 1 / -1; justify-self: start; margin: 0 0 var(--ui-space-2) var(--ui-space-1); }
+/* Read, not edited: on a phone a long line goes round instead of out of the screen. */
+@media (max-width: 48rem) { pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
 </style>
