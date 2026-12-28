@@ -51,7 +51,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'when', label: t('agents.fleet.rules.when'), wrap: true, phone: 'detail' },
   { key: 'next', label: t('agents.fleet.rules.next'), hideOnPhone: true },
   { key: 'last', label: t('agents.fleet.rules.last'), from: 58 },
-  { key: 'on', label: t('agents.fleet.rules.on') },
+  { key: 'on', label: t('agents.fleet.rules.on'), phone: 'figure' },
 ])
 const save = (row: Row) => (on: boolean): Promise<void> => accepted(act('updateSchedule', { schedule: row.id, on }))
 const open = ref(false)

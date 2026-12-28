@@ -27,7 +27,7 @@ export const fleet = {
       byItself: 'Runs by itself', switch: '{agent}: {task}, by itself', change: 'Change when it runs', edit: 'When {agent} runs', byEvent: 'This task does not go by the clock. It begins by itself:', save: 'Save the rule', cancel: 'Cancel', effect: 'Dates you moved or left out by hand are planned as the rule says again.',
     },
     empty: { title: 'No agents yet', text: 'Each agent has a line here: what it did today, what it is doing now, and when it runs next by itself.' },
-    keys: { previous: 'Day or week before', next: 'Next day or week', today: 'Today', view: 'Day, week, rules' },
+    keys: { previous: 'Day or week before', next: 'Next day or week', today: 'Today', close: 'Close what is open' },
   },
   de: {
     title: 'Flotte', lanes: 'Läufe aller Agenten', agent: 'Agent',
@@ -56,6 +56,6 @@ export const fleet = {
       byItself: 'Läuft von selbst', switch: '{agent}: {task}, von selbst', change: 'Ändern, wann er läuft', edit: 'Wann {agent} läuft', byEvent: 'Diese Aufgabe geht nicht nach der Uhr. Sie beginnt von selbst:', save: 'Regel speichern', cancel: 'Abbrechen', effect: 'Termine, die du von Hand verschoben oder ausgelassen hast, gelten wieder nach der Regel.',
     },
     empty: { title: 'Noch keine Agenten', text: 'Jeder Agent hat hier eine Zeile: was er heute getan hat, was er gerade tut und wann er das nächste Mal von selbst läuft.' },
-    keys: { previous: 'Tag oder Woche davor', next: 'Nächster Tag oder nächste Woche', today: 'Heute', view: 'Tag, Woche, Regeln' },
+    keys: { previous: 'Tag oder Woche davor', next: 'Nächster Tag oder nächste Woche', today: 'Heute', close: 'Schließen, was offen ist' },
   },
 }

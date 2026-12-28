@@ -40,6 +40,7 @@ const earlier = computed(() => runs.value.filter(isOver).sort((left, right) => r
 const day = (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
 
 const groups = computed<ItemGroup[]>(() => {
+  if (props.loading) return []
   const now = isNow.value ? [
     { id: 'yours', label: t('agents.fleet.groups.yours'), items: runs.value.filter(isYours).map(runItem) },
     { id: 'working', label: t('agents.fleet.groups.working'), items: runs.value.filter((run) => !isOver(run) && !isYours(run)).map(runItem) },

@@ -53,16 +53,16 @@ useShortcuts(() => t('agents.nav.fleet'), () => view.value === 'rules' ? [] : [
   { keys: 'p', label: t('agents.fleet.keys.previous'), run: () => step(-1), repeat: true },
   { keys: 'n', label: t('agents.fleet.keys.next'), run: () => step(1), repeat: true },
   { keys: 't', label: t('agents.fleet.keys.today'), run: goToday },
+  ...(item.value === undefined ? [] : [{ keys: 'escape' as const, label: t('agents.fleet.keys.close'), run: () => { item.value = undefined } }]),
 ])
 </script>
 
 <template>
   <Page width="fill" class="fleet" data-page="fleet.day">
     <PageHeader
-      :title="t('agents.fleet.title')" :facts="state.agents.length > 0 ? facts : []" :loading="loading"
+      :title="t('agents.fleet.title')" :facts="state.agents.length > 0 ? facts : []" :loading="loading ? 'facts' : false"
       :actions="state.agents.length === 0 || paused !== null ? [] : [{ label: t('agents.fleet.pause'), icon: 'pause', run: () => { pausing = true } }]"
     />
-    <PauseDialog v-model="pausing" />
     <EmptyState v-if="state.agents.length === 0" class="none" kind="first-use" :title="t('agents.fleet.empty.title')" :description="t('agents.fleet.empty.text')" />
     <Panes v-else v-model="pane" class="panes" :main="{ label: t('agents.fleet.title'), min: 30 }" :side="{ label: t(item?.startsWith('S-') ? 'agents.fleet.planned.side' : 'agents.fleet.run.side'), size: 24, min: 20, max: 34, closes: true, of: item }" covers="opened" remember="agents.fleet" @close="item = undefined">
       <template #main>
@@ -79,6 +79,7 @@ useShortcuts(() => t('agents.nav.fleet'), () => view.value === 'rules' ? [] : [
         <FleetRules v-if="view === 'rules'" :loading="loading" :error="failed" @retry="retry" />
         <FleetLanes v-else-if="wide" :lanes="lanes" :fleet="fleet" :loading="loading" :failed="failed" @retry="retry" />
         <FleetList v-else :lanes="lanes" :fleet="fleet" :loading="loading" :failed="failed" @retry="retry" />
+        <PauseDialog v-model="pausing" />
       </template>
       <template v-if="item !== undefined && !loading" #side><FleetSide :id="item" :fleet="fleet" /></template>
     </Panes>

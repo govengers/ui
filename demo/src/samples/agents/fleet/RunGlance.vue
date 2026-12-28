@@ -50,7 +50,7 @@ const refused = ref<Refused | null>(null)
 <template>
   <PaneHead :title="run.title"><template #lead><AgentMark :agent="agent" framed /></template></PaneHead>
   <div class="glance" :data-run="run.id">
-    <p class="line"><StateMark :mark="runMarks[run.state]" word /><span>{{ run.line }}<template v-if="run.progress"> {{ t('agents.desk.of', run.progress) }}</template></span></p>
+    <p class="line"><StateMark :mark="runMarks[run.state]" word /><span>{{ run.line }}<span v-if="run.progress" class="figures">{{ t('agents.desk.of', run.progress) }}</span></span></p>
     <DescriptionList :items="facts" stacked />
     <section v-if="steps.length > 0">
       <h3>{{ t('agents.fleet.run.last') }}</h3>
@@ -68,6 +68,8 @@ const refused = ref<Refused | null>(null)
 <style scoped>
 .glance { display: grid; gap: var(--ui-space-5); }
 .line { margin: 0; display: grid; gap: var(--ui-space-1); overflow-wrap: anywhere; }
+
+.figures { margin-inline-start: var(--ui-space-2); font-family: var(--ui-font-figures); }
 h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .refused { flex: 1 1 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>

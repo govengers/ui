@@ -43,7 +43,7 @@ dl > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(
 dt { color: var(--ui-muted); }
 dd { margin: 0; font-family: var(--ui-font-figures); }
 .gap { margin-inline-start: 1ch; }
-.last { font-weight: var(--ui-weight-bold); color: var(--ui-ink); }
+.last { font-weight: var(--ui-weight-semibold); color: var(--ui-ink); }
 dd:has(.last) { color: var(--ui-ink-2); }
 .digits { max-inline-size: 22rem; }
 .digits :deep(.ui-input) { max-inline-size: 7rem; font-family: var(--ui-font-figures); }

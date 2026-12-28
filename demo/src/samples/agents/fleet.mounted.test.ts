@@ -1,0 +1,117 @@
+// The Fleet as a person uses it: the lanes say what the rows say, a planned run is moved, left out or
+// started, a rule is changed, and a pause says what it does before it does it.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { openSample } from '../testing'
+import type { Showing } from '../sample'
+
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+const named = (root: ParentNode, name: string): HTMLElement | undefined => all(root, 'button').find((each) => text(each) === name)
+async function press(element: Element | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  ;(element as HTMLElement).click()
+  await settle(8)
+}
+const open = (path = '/fleet', show: Showing = 'normal') => openSample('agents', path, { show })
+const bar = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-lane-item="${id}"]`)
+const facts = (root: ParentNode): Record<string, string> => Object.fromEntries(all(root, '.ui-page-header__fact').map((fact) => [text(fact.querySelector('dt')), text(fact.querySelector('dd'))]))
+const undo = (): HTMLElement | undefined => all(document, '.ui-toast button').find((each) => text(each) === 'Undo')
+
+let wide = true
+const narrow = globalThis.matchMedia
+beforeAll(() => { globalThis.matchMedia = ((query: string) => ({ ...narrow(query), matches: wide && query.includes('min-width'), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof matchMedia })
+afterAll(() => { globalThis.matchMedia = narrow })
+
+describe('the Fleet', () => {
+  test('answers first what one looks at it for, and has a lane for every agent', async () => {
+    const { root } = await open()
+    expect(facts(root)).toEqual({
+      'Needs you': '6 decisions, 1 run stuck', Working: '5 runs', 'Next by itself': '15:10, Freight checker', Tonight: 'Night watch, 20:00 to 06:00',
+      'Same system at once': '24 Nov, 02:00, Site mechanic and Night watch',
+    })
+    expect(all(root, '[data-lane-row]').map((row) => row.dataset['laneRow'])).toEqual(['refunds', 'invoices', 'timetable', 'site', 'night', 'freight', 'handbook', 'reviews'])
+    expect(text(root.querySelector('[data-lane-row="reviews"]'))).toContain('Paused by Oskar Lind, 10 Nov')
+  })
+
+  test('a bar opens its run beside the lanes, with the way to decide; the address says so', async () => {
+    const { root, router } = await open()
+    await press(bar(root, 'R-2418'))
+    expect(router.currentRoute.value.query['item']).toBe('R-2418')
+    const glance = root.querySelector('[data-pane="side"]')!
+    expect(text(glance)).toContain('Waits for your yes to 14 refunds')
+    expect(all(glance, 'footer a').map((link) => [text(link), link.getAttribute('href')])).toEqual([['Decide now', '/?item=A-322'], ['Open the run', '/runs/R-2418']])
+  })
+
+  test('two on one system: said on the bar and beside it, and one press moves the run out of the way', async () => {
+    const { root } = await open('/fleet?view=week&day=2026-11-24&item=S-3@2026-11-24T02:00')
+    const side = () => root.querySelector('[data-pane="side"]')!
+    expect(text(side())).toContain('Night watch runs then, too, until 06:00.')
+    await press(named(side(), 'Move to 06:00'))
+    expect(text(side())).not.toContain('Night watch runs then')
+    expect(text(side())).toContain('Moved once, from 24 Nov, 02:00.')
+    expect(named(side(), 'From now on every Tuesday and Thursday at 06:00')).toBeTruthy()
+    // The next one is told instead.
+    expect(facts(root)['Same system at once']).toBe('26 Nov, 02:00, Site mechanic and Night watch')
+    await press(undo())
+    expect(text(side())).toContain('Night watch runs then, too')
+  })
+
+  test('a planned run is left out and comes back, or begins now', async () => {
+    const { root } = await open('/fleet?item=S-4@2026-11-19T15:10')
+    await press(root.querySelector('[data-pane="side"] [data-action="skipOnce"]'))
+    expect(facts(root)['Next by itself']).toBe('20:00, Night watch')
+    expect(bar(root, 'S-4@2026-11-19T15:10')?.dataset['state'] ?? bar(root, 'S-4@2026-11-19T15:10')?.getAttribute('aria-label')).toMatch(/skipped/i)
+    await press(root.querySelector('[data-pane="side"] [data-action="skipOnce"]'))
+    expect(facts(root)['Next by itself']).toBe('15:10, Freight checker')
+    await press(root.querySelector('[data-pane="side"] [data-action="runNow"]'))
+    expect(facts(root)['Working']).toBe('6 runs')
+  })
+
+  test('a pause says what it does, and then nothing comes by itself', async () => {
+    const { root } = await open()
+    await press(named(root, 'Pause the fleet'))
+    const dialog = document.querySelector('dialog[open]')!
+    expect(all(dialog, 'li').map(text)).toEqual(['5 runs stop after their present step.', '5 planned runs until tomorrow, 09:42, are left out.', 'What waits for you stays on the Desk, and can be decided.'])
+    await press(dialog.querySelector('[data-action="pauseFleet"]'))
+    expect(facts(root)['Next by itself']).toBe('Nothing, the fleet is paused')
+    expect(facts(root)['Tonight']).toBe('Nobody watches')
+    // One way back, in the bar over every page.
+    expect(all(root, '[data-action="resumeFleet"]')).toHaveLength(1)
+  })
+
+  test('a rule goes off and on in its row; the lanes follow', async () => {
+    const { root, router } = await open('/fleet?view=rules')
+    expect(all(root, 'tbody tr')).toHaveLength(8)
+    const night = root.querySelector('tr[data-key="S-2"]')!
+    expect(text(night)).toContain('Every day at 20:00')
+    await press(night.querySelector('[role="switch"]'))
+    expect(facts(root)['Tonight']).toBe('Nobody watches')
+    await router.push('/fleet')
+    await settle(8)
+    expect(bar(root, 'S-2@2026-11-19T20:00')).toBeNull()
+  })
+
+  test('without agents, while it is read, and when one lane could not be read', async () => {
+    const empty = await open('/fleet', 'empty')
+    expect(text(empty.root.querySelector('[data-page="fleet.day"]'))).toContain('No agents yet')
+    expect(all(empty.root, '.ui-page-header button')).toHaveLength(0)
+    const loading = await open('/fleet', 'loading')
+    expect(text(loading.root.querySelector('h1'))).toBe('Fleet')
+    expect(all(loading.root, '[data-lane-row]')).toHaveLength(8)
+    expect(all(loading.root, '[data-lane-item]')).toHaveLength(0)
+    const failed = await open('/fleet', 'error')
+    expect(text(failed.root.querySelector('[data-lane-row="night"]'))).toContain('The runs could not be read.')
+    expect(bar(failed.root, 'R-2418')).toBeTruthy()
+  })
+
+  test('on a phone it is one list by time', async () => {
+    wide = false
+    const { root, router } = await open()
+    expect(all(root, 'main h3').map(text)).toEqual(['Needs you5', 'Working now5', 'Planned2', 'Over3'])
+    await press(root.querySelector('[data-row="S-2@2026-11-19T20:00"] button'))
+    expect(router.currentRoute.value.query['item']).toBe('S-2@2026-11-19T20:00')
+    wide = true
+  })
+})

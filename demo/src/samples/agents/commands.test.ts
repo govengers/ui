@@ -159,6 +159,15 @@ describe('the fleet', () => {
     expect(get(run(start, 'moveRun', { schedule: 'S-3', from: at, to: nov(25, '13:00'), always: true }).state, 'schedules', 'S-3').rule).toEqual({ every: 'week', days: [3, 4], times: ['13:00'] })
     expect(refused(start, 'moveRun', { schedule: 'S-3', from: at, to: opening - 1 })).toMatchObject({ key: 'agents.refused.past' })
   })
+  test('a run that is moved to in a moment begins then, once, unless it is moved on or left out', () => {
+    const from = nov(19, '15:10')
+    const soon = opening + 60 * second
+    const begun = (state: State): number => wait(state, 90).runs.filter((each) => each.agent === 'freight' && each.startedAt === soon).length
+    const moved = run(start, 'moveRun', { schedule: 'S-4', from, to: soon }).state
+    expect(begun(moved)).toBe(1)
+    expect(begun(run(moved, 'moveRun', { schedule: 'S-4', from, to: nov(19, '16:00') }).state)).toBe(0)
+    expect(begun(run(moved, 'skipOnce', { schedule: 'S-4', at: from }).state)).toBe(0)
+  })
 })
 
 describe('teaching the Refund clerk', () => {
