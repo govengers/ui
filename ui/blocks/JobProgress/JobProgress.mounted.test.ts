@@ -1,17 +1,19 @@
 // JobProgress mounted (D69): Cancel and Retry call the jobs mutations; a list row's result comes
 // from the item read.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, nextTick, reactive, ref, type Component } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, shallowRef, type Component } from 'vue'
 import { ApiError } from '../../../demo/src/api/runtime'
 import { useLive } from '../../../demo/src/api/vue'
 import { calls, live, type Job } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { usePopovers } from '../../../scripts/test/popover'
 import { unread } from '../../steady'
 import { toasts } from '../../Toast/toast'
 import { onScreen, type JobLike } from './job'
 import JobProgress from './JobProgress.vue'
 import JobTray from './JobTray.vue'
 
+usePopovers()
 let view: Mounted | undefined
 afterEach(() => {
   view?.unmount()
@@ -234,7 +236,12 @@ test('it says what it was told and no more: waiting, running, how long still, wh
 
 test('a failure begins with its cause; what came out of a success stands in its line', async () => {
   const job = ref(row({ status: 'failed', error: 'row 214: no such customer', errorClass: 'permanent' }))
-  view = mount(JobProgress as Component, () => ({ job: job.value, variant: 'inline', outcome: () => ({ text: '471 of 476 rows', warning: true }) }))
+  const again = shallowRef<() => Promise<unknown>>()
+  view = mount(JobProgress as Component, () => ({ job: job.value, variant: 'inline', retry: again.value, outcome: () => ({ text: '471 of 476 rows', warning: true }) }))
+  await settle()
+  // What another run would do is nothing to say where none is offered.
+  expect(view.root.querySelector('.ui-job__state')!.textContent).toBe('Row 214: no such customer')
+  again.value = async () => undefined
   await settle()
   expect(view.root.querySelector('.ui-job__state')!.textContent).toBe('Row 214: no such customerRunning it again will fail the same way until the cause is fixed.')
   // Its sign stands at the start of the line like the others, and says so.
@@ -271,4 +278,107 @@ test('JobTray counts what runs, says once what ended off the screen, and leads t
   await settle()
   expect(toasts).toHaveLength(1)
   expect([...view.root.querySelectorAll('button')].map(({ textContent }) => textContent)).not.toContain('1 finished')
+})
+
+test('while one job is being stopped another one can be, too', async () => {
+  const asked: string[] = []
+  const answers: (() => void)[] = []
+  const id = ref('a')
+  view = mount(JobProgress as Component, () => ({ job: row({ id: id.value }), title: id.value, cancel: (job: JobLike) => { asked.push(job.id); return new Promise<void>((resolve) => answers.push(resolve)) } }))
+  await settle()
+  const cancel = (): HTMLButtonElement => view!.root.querySelector<HTMLButtonElement>('.ui-job__action button')!
+  cancel().click()
+  await settle()
+  expect(cancel().getAttribute('aria-busy')).toBe('true')
+  id.value = 'b'
+  await settle()
+  expect(cancel().getAttribute('aria-busy')).not.toBe('true')
+  await reading()
+  cancel().click()
+  await settle()
+  expect(asked).toEqual(['a', 'b'])
+  answers[0]!()
+  await settle()
+  expect(cancel().getAttribute('aria-busy')).toBe('true')
+  answers[1]!()
+})
+
+test('a job that ends by itself keeps the focus that was on its Cancel', async () => {
+  const job = ref(row({ id: 'k' }))
+  view = mount(JobProgress as Component, () => ({ job: job.value, cancel: async () => undefined, resultRoute }))
+  await settle()
+  view.root.querySelector<HTMLElement>('.ui-job__action button')!.focus()
+  job.value = row({ id: 'k', status: 'succeeded', result: { file: 1 } })
+  await settle()
+  expect(document.activeElement).toBe(button('openResult'))
+  job.value = row({ id: 'k', status: 'cancelled' })
+  await settle()
+  expect(document.activeElement).toBe(view.root.querySelector('.ui-job'))
+})
+
+test('a lost connection says so in place of a time left that nobody knows any more', async () => {
+  const id = ref('job-1')
+  view = mount(JobProgress as Component, () => ({ id: id.value, target: live['jobs.item'], title: 'Price list' }))
+  view.engine.context.insert('jobs', { ...view.engine.store.tables.jobs.find((job) => job.id === 'job-1')!, id: 'job-9', status: 'running', progress: 51, result: null, finishedAt: null, createdAt: ago(120) })
+  id.value = 'job-9'
+  await settle()
+  const text = (): string => view!.root.querySelector('.ui-job__line')!.textContent!
+  expect(text()).toContain('51%')
+  view.engine.show('offline')
+  view.engine.store.dropSockets()
+  await settle()
+  await new Promise((resolve) => setTimeout(resolve, 4200))
+  expect(text()).toMatch(/^Connection lost [34]s ago$/)
+  expect(view.root.querySelector('[role=status]')!.textContent).toBe('Price list. Connection lost')
+}, 8000)
+
+test('rows of a list that end on the screen are told in one go, each once', async () => {
+  const jobs = ref([row({ id: 'x' }), row({ id: 'y' }), row({ id: 'z' })])
+  const title = ({ id }: JobLike): string => `Report ${id}`
+  view = mount(defineComponent(() => () => h('div', [...jobs.value, jobs.value[0]!].map((job, index) => h(JobProgress as Component, { key: index, job, title, variant: 'inline' })))))
+  await settle()
+  jobs.value = [row({ id: 'x', status: 'failed', error: 'no' }), row({ id: 'y', status: 'succeeded' }), jobs.value[2]!]
+  await settle()
+  await new Promise((resolve) => setTimeout(resolve, 260))
+  expect(document.querySelector('body > .ui-visually-hidden[role=status]')!.textContent).toBe('Report x failed. Report y is ready.')
+})
+
+test('with the tray open, one that fails further down in its list is told, and stays there to be looked at', async () => {
+  const globals = globalThis as Record<string, unknown>
+  const { IntersectionObserver } = globals
+  const seen = new Set(['Report 1'])
+  const watched: [Element, (entries: { isIntersecting: boolean }[]) => void][] = []
+  globals['IntersectionObserver'] = class {
+    run: (entries: { isIntersecting: boolean }[]) => void
+    constructor(run: (entries: { isIntersecting: boolean }[]) => void) { this.run = run }
+    observe(element: Element): void { watched.push([element, this.run]); this.run([{ isIntersecting: seen.has(element.querySelector('.ui-job__name')?.textContent?.trim() ?? '') }]) }
+    disconnect(): void {}
+  }
+  try {
+    toasts.splice(0)
+    const jobs = ref([row({ id: '1' }), row({ id: '2' })])
+    view = mount(JobTray as Component, () => ({ jobs: jobs.value, title: ({ id }: JobLike) => `Report ${id}` }))
+    await settle()
+    const trigger = (): HTMLButtonElement | null => view!.root.querySelector('button[aria-expanded]')
+    trigger()!.click()
+    await settle()
+    jobs.value = [row({ id: '1', status: 'succeeded' }), row({ id: '2', status: 'failed' })]
+    await settle()
+    expect(toasts.map(({ message }) => message)).toEqual(['Report 2 failed'])
+    const press = async (): Promise<void> => {
+      await new Promise((resolve) => setTimeout(resolve, 2))
+      trigger()!.click()
+      await settle();
+    }
+    await press()
+    expect([trigger()?.getAttribute('aria-expanded'), trigger()?.textContent?.trim()]).toEqual(['false', '1 finished'])
+    await press()
+    watched.filter(([element]) => element.textContent!.includes('Report 2')).at(-1)![1]([{ isIntersecting: true }])
+    await settle()
+    expect(trigger()?.textContent).toContain('1 finished')
+    await press()
+    expect(trigger()).toBeNull()
+  } finally {
+    globals['IntersectionObserver'] = IntersectionObserver
+  }
 })

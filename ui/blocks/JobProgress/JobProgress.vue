@@ -12,9 +12,11 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import ProgressBar from '../../ProgressBar/ProgressBar.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
+import { useKeptFocus } from '../../focus'
 import { formatDateTime, formatPercent, formatSpan, formatTime } from '../../format'
 import { useNow } from '../../now'
 import { useSteady } from '../../steady'
+import { sayEnd } from './aloud'
 import { actionsOf, errorClassKey, finished, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
 import { useJob, type JobCall, type JobRead } from './useJob'
 
@@ -51,16 +53,28 @@ defineSlots<{
 
 const { t, locale } = useI18n()
 const slots = useSlots()
-const { current, loading, unread, readAgain, result, resultError, readResult, acting, refusal, act } = useJob(props, props.resultRoute !== undefined || props.outcome !== undefined || slots['result'] !== undefined, (job, live) => emit('done', job, live))
+const { current, loading, unread, readAgain, result, resultError, readResult, cut: lostAt, acting, refusal, act } = useJob(props, props.resultRoute !== undefined || props.outcome !== undefined || slots['result'] !== undefined, (job, live) => {
+  emit('done', job, live)
+  // The panel has a line of its own, and of what is off the screen the tray tells.
+  if (!live || !inline.value || !inSight.value) return
+  const words = job.status === 'cancelled' ? `${name.value}: ${t('ui.cancelled')}` : t(job.status === 'failed' ? 'ui.jobFailed' : 'ui.jobReady', { name: name.value })
+  sayEnd(job.id, `${words}.`)
+})
 
 const name = computed(() => (typeof props.title === 'function' ? current.value && props.title(current.value) : props.title) ?? (current.value ? wordsOf(current.value.kind) : ''))
 const inline = computed(() => props.variant === 'inline')
+/** Seconds since the connection was lost. A moment without one is nothing to speak of. */
+const cutFor = computed(() => {
+  const seconds = lostAt.value === undefined ? 0 : (clock.value.getTime() - lostAt.value) / 1000
+  return seconds >= 3 ? seconds : undefined
+})
 const state = computed(() => {
   const job = current.value
+  if (cutFor.value !== undefined) return 'cut'
   if (job?.status === 'running' && job.cancelRequested) return 'cancelling'
   return job?.status === 'running' && job.heartbeatAt && silence(job, clock.value) !== undefined ? 'silent' : job?.status
 })
-const known = ['queued', 'running', 'cancelling', 'silent', 'succeeded', 'failed', 'cancelled']
+const known = ['queued', 'running', 'cancelling', 'silent', 'cut', 'succeeded', 'failed', 'cancelled']
 const share = computed(() => (current.value ? shareOf(current.value) : undefined))
 
 // ---- Time ----
@@ -106,6 +120,7 @@ const now = computed(() => {
   if (!job) return ''
   switch (state.value) {
     case 'queued': return job.ahead ? t('ui.jobAhead', { n: job.ahead }) : t('ui.jobWaiting')
+    case 'cut': return t('ui.jobCut', { time: formatSpan(cutFor.value!) })
     case 'silent': return t('ui.jobSilent', { time: formatSpan(silence(job, clock.value)!) })
     case 'cancelling': return t('ui.jobStopping')
     case 'succeeded': return cameOut.value?.text ?? (lasted.value ? t('ui.jobDoneIn', { time: lasted.value }) : t('ui.done'))
@@ -130,11 +145,12 @@ const figures = computed(() => {
   const today = new Date(job.finishedAt).toDateString() === clock.value.toDateString()
   return [cameOut.value && lasted.value, (today ? formatTime : formatDateTime)(job.finishedAt, locale.value)].filter(Boolean).join(', ')
 })
-const advice = computed(() => (current.value?.error && errorClassKey(current.value) ? t(errorClassKey(current.value)!) : undefined))
+/** What another run would do is nothing to say where none is offered. */
+const advice = computed(() => (current.value?.error && errorClassKey(current.value) && (props.retry || current.value.errorClass !== 'permanent') ? t(errorClassKey(current.value)!) : undefined))
 /** Said aloud: what changes for the person, not each percent or second. Rows of a list say nothing, or twenty of them would talk without end. */
 const news = computed(() => {
   if (inline.value || !current.value) return ''
-  const said = state.value === 'queued' ? t('ui.jobWaiting') : state.value === 'running' ? t('ui.running') : state.value === 'silent' ? t('ui.jobSilentNews') : state.value === 'failed' ? `${t('ui.failed')}: ${now.value}` : now.value
+  const said = state.value === 'queued' ? t('ui.jobWaiting') : state.value === 'running' ? t('ui.running') : state.value === 'silent' ? t('ui.jobSilentNews') : state.value === 'cut' ? t('ui.jobCutNews') : state.value === 'failed' ? `${t('ui.failed')}: ${now.value}` : now.value
   return `${name.value}. ${said}`
 })
 
@@ -144,6 +160,9 @@ const actions = computed(() => (current.value === undefined ? { cancel: false, r
 const offered = computed(() => (resultError.value ? 'read' : props.cancel && actions.value.cancel ? 'cancel' : props.retry && actions.value.retry ? 'retry' : route.value ? 'open' : undefined))
 /** One Button takes the place of the other: a press meant for Cancel must not open the result that just came. */
 const steady = useSteady(() => offered.value)
+/** It ends by itself while the focus is on Cancel: it goes on to what stands there then, else to the job. */
+const place = ref<HTMLElement | null>(null)
+useKeptFocus(place, () => place.value?.querySelector<HTMLElement>('button, a') ?? root.value)
 
 /** In a row a long reason is three lines, and all of it on a press. */
 const more = ref(false)
@@ -165,7 +184,7 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
 </script>
 
 <template>
-  <div ref="root" class="ui-job" :data-variant="variant" :data-state="unread ? 'unread' : state" :aria-busy="loading || undefined">
+  <div ref="root" class="ui-job" tabindex="-1" :data-variant="variant" :data-state="unread ? 'unread' : state" :aria-busy="loading || undefined">
     <Banner v-if="unread" variant="danger">
       {{ unread }}
       <template #action><Button size="sm" @click="readAgain()">{{ t('ui.retry') }}</Button></template>
@@ -178,11 +197,11 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
           <Badge v-if="!known.includes(state ?? '')">{{ state }}</Badge>
         </div>
         <div class="ui-job__state">
-          <ProgressBar v-if="!inline || ['running', 'cancelling', 'silent'].includes(state ?? '')" class="ui-job__bar" :label="name" :value="share" :still="state !== 'running' && state !== 'succeeded'" />
+          <ProgressBar v-if="!inline || ['running', 'cancelling', 'silent'].includes(state ?? '') || (state === 'cut' && current.status === 'running')" class="ui-job__bar" :label="name" :value="share" :still="state !== 'running' && state !== 'succeeded'" />
           <p v-if="now" :key="state" class="ui-job__line">
             <span class="ui-job__now" :data-more="more || undefined">
               <Icon v-if="state === 'succeeded'" :name="cameOut?.warning ? 'triangle-alert' : 'check'" size="sm" :data-warning="cameOut?.warning || undefined" />
-              <Icon v-else-if="state === 'silent'" name="triangle-alert" size="sm" data-warning />
+              <Icon v-else-if="state === 'silent' || state === 'cut'" name="triangle-alert" size="sm" data-warning />
               <Icon v-else-if="state === 'failed'" name="circle-exclamation-point" size="sm" data-failed :label="t('ui.failed')" />
               <span ref="reason">{{ now }}</span>
             </span>
@@ -194,7 +213,7 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
           <div v-if="result !== undefined && $slots.result" class="ui-job__own"><slot name="result" :result="result" :job="current" /></div>
           <p v-if="resultError || refusal" class="ui-job__refusal" role="alert">{{ resultError ?? refusal }}</p>
         </div>
-        <div class="ui-job__action" v-bind="steady">
+        <div ref="place" class="ui-job__action" v-bind="steady">
           <Button v-if="offered === 'read'" variant="ghost" size="sm" data-action="retryResult" @click="readResult()">{{ t('ui.retry') }}</Button>
           <Button v-else-if="offered === 'cancel'" variant="ghost" size="sm" :data-action="calls.cancel" :loading="acting === 'cancel'" :aria-label="`${t('ui.cancel')}: ${name}`" @click="act('cancel')">{{ t('ui.cancel') }}</Button>
           <Button v-else-if="offered === 'retry'" :variant="inline || current.errorClass === 'permanent' ? 'ghost' : 'secondary'" size="sm" :data-action="calls.retry" :loading="acting === 'retry'" :aria-label="`${t('ui.retryJob')}: ${name}`" @click="act('retry')">{{ t('ui.retryJob') }}</Button>
@@ -207,6 +226,7 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
 </template>
 
 <style scoped>
+.ui-job:focus:not(:focus-visible) { outline: none; }
 .ui-job { container-type: inline-size; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 /* Name and Button, the bar, the line: in every state in the same places, so nothing moves from waiting to done. */
 .ui-job__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-1) var(--ui-space-4); align-items: center; }
@@ -229,12 +249,12 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
 /* What follows a sign begins under the words, not under the sign. */
 .ui-job__line:has(.ui-job__now > svg) > .ui-job__figures, .ui-job__line:has(.ui-job__now > svg) ~ :is(.ui-job__advice, .ui-job__own, .ui-job__more) { margin-inline-start: calc(var(--ui-icon-sm) + var(--ui-space-2)); }
 .ui-job__refusal { margin: 0; color: var(--ui-danger); overflow-wrap: anywhere; }
-.ui-job__more { appearance: none; justify-self: start; padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; text-decoration: underline; cursor: pointer; }
+.ui-job__more { appearance: none; justify-self: start; min-block-size: var(--ui-control-h-sm); padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-job__wait { grid-column: 1 / -1; display: grid; gap: var(--ui-space-4); align-content: center; min-block-size: 4.5rem; }
 
 /* Why it failed is what one came for: first, and as dark as the name. */
 [data-state="failed"] .ui-job__line { color: var(--ui-ink); }
-.ui-job[data-state="cancelled"], .ui-job[data-state="cancelling"], .ui-job[data-state="silent"] { --ui-progress: var(--ui-border-strong); }
+.ui-job[data-state="cancelled"], .ui-job[data-state="cancelling"], .ui-job[data-state="silent"], .ui-job[data-state="cut"] { --ui-progress: var(--ui-border-strong); }
 .ui-job[data-state="succeeded"] { --ui-progress: var(--ui-success); }
 
 .ui-job[data-variant="default"]:not([data-state="unread"]) { padding: var(--ui-card-p); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }

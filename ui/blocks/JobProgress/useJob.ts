@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { ApiError, type LiveTarget, type MutationTarget } from '@/api/runtime'
 import { useLive, useLiveConnection, useLiveStatus } from '@/api/vue'
 import { rememberFocus } from '../../focus'
+import { now as nowOf } from '../../now'
 import { errorText, isTemporary } from '../../submit'
 import { finished, finishedNow, type JobLike } from './job'
 
@@ -30,6 +31,8 @@ export interface FollowedJob {
   /** Why its result cannot be read. */
   resultError: ComputedRef<string | undefined>
   readResult: () => Promise<void>
+  /** When the connection was lost, in ms, as long as it is not back and the job is not over: what is known of it is of then. */
+  cut: ComputedRef<number | undefined>
   acting: ComputedRef<'cancel' | 'retry' | undefined>
   /** Why Cancel or Retry was refused; it belongs to this job on this connection. */
   refusal: ComputedRef<string | undefined>
@@ -86,26 +89,32 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
   })
 
   // Cancel and Retry run over the socket; the answer upserts the job into the live reads.
-  const running = shallowRef<'cancel' | 'retry'>()
+  /** On its way, for each job and connection by itself: while one is stopped, another one can be, too. */
+  const running = shallowRef<readonly { connection: unknown; id: string; action: 'cancel' | 'retry' }[]>([])
+  const acting = computed(() => running.value.find(({ connection: socket, id }) => socket === connection.value && id === current.value?.id)?.action)
   const failure = shallowRef<{ connection: unknown; id: string; message: string }>()
   async function act(action: 'cancel' | 'retry'): Promise<void> {
     const mutation = action === 'cancel' ? source.cancel : source.retry
     const job = current.value
-    if (mutation === undefined || job === undefined || running.value !== undefined) return
+    if (mutation === undefined || job === undefined || acting.value !== undefined) return
     const socket = connection.value
     // The Button goes with the state it was for: the focus goes on to what stands there then.
     const back = rememberFocus()
-    running.value = action
+    const mine = { connection: socket, id: job.id, action }
+    running.value = [...running.value, mine]
     failure.value = undefined
     try {
       await (typeof mutation === 'function' ? mutation(job) : socket.call(mutation, { id: job.id }, undefined))
     } catch (error) {
       failure.value = { connection: socket, id: job.id, message: error instanceof ApiError && error.code === 'conflict' ? t('ui.jobChanged') : say(error) }
     } finally {
-      running.value = undefined
+      running.value = running.value.filter((one) => one !== mine)
       back()
     }
   }
+
+  const since = shallowRef<number>()
+  watch(status, (now) => { since.value = now === 'reconnecting' ? since.value ?? nowOf().getTime() : undefined }, { immediate: true })
 
   let reported: string | undefined
   let seen: string | undefined
@@ -132,7 +141,8 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
       return read !== undefined && read.id === resultId() && read.connection === connection.value ? read.message : undefined
     }),
     readResult,
-    acting: computed(() => running.value),
+    cut: computed(() => (current.value && !finished(current.value) ? since.value : undefined)),
+    acting,
     refusal: computed(() => (failure.value?.connection === connection.value && failure.value.id === current.value?.id ? failure.value.message : undefined)),
     act,
   }

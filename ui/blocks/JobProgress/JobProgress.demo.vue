@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiveConnection, useLiveList } from '@/api/vue'
 import { calls, live } from '@/fake/api'
+import { engine } from '@/fake/live'
 import { useWorker, type Run } from '@/fake/worker'
+import { csvOf, exportOf } from '@/papers/exports'
 import JobProgress from './JobProgress.vue'
 import JobTray from './JobTray.vue'
 import type { JobLike } from './job'
@@ -12,7 +14,7 @@ import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
 import Table from '../../Table/Table.vue'
 import Toast from '../../Toast/Toast.vue'
-import { formatDateTime } from '../../format'
+import { formatTime } from '../../format'
 import { now } from '../../now'
 
 const ago = (seconds: number): string => new Date(now().getTime() - seconds * 1000).toISOString()
@@ -23,33 +25,34 @@ const file = { status: 'succeeded', progress: 100, result: { file: true } }
 const imported = (skipped: number) => ({ status: 'succeeded', progress: 100, result: { rows: 476, skipped } })
 /** Row 214 names nobody: the import stops there each time, until somebody leaves it out. */
 const without214 = ref(false)
-const customers = (share: number): string => `customer ${Math.round(share * 476)} of 476`
+const customers = (share: number): string => `customer ${Math.round(share * 90)} of 90`
 const row = (share: number): string => `row ${Math.max(1, Math.round(share * 476))} of 476`
+const missing = 'customer cus-981 in row 214 was not found'
 const list: (Run & { title: string })[] = reactive([
   { title: 'Revenue by customer, November', lasts: 213, moves: true, says: customers, ends: () => file, job: { id: 'november', kind: 'report', status: 'running', progress: 45, progressMessage: customers(0.45), startedAt: ago(96) } },
-  { title: 'Address list of the trade fair', lasts: 14, says: row, ends: () => (without214.value ? imported(1) : { status: 'failed', progress: 45, error: 'row 214 names the customer cus-981, who does not exist', errorClass: 'permanent' }), job: { id: 'fair', kind: 'import', status: 'failed', progress: 45, error: 'row 214 names the customer cus-981, who does not exist', errorClass: 'permanent', createdAt: ago(7300), finishedAt: ago(7260) } },
-  { title: 'Orders of 2026 for the tax adviser', lasts: 12, ends: () => file, job: { id: 'orders', kind: 'export', status: 'queued', progress: null, ahead: 2, createdAt: ago(8) } },
-  { title: 'Address list of the newsletter', lasts: 12, says: row, ends: () => imported(0), job: { id: 'newsletter', kind: 'import', status: 'running', progress: null, startedAt: ago(12) } },
-  { title: 'Stock of all three warehouses', lasts: 12, ends: () => file, job: { id: 'stock', kind: 'stock', status: 'running', progress: 62, progressMessage: 'warehouse 2 of 3', attempt: 3, maximumAttempts: 10, startedAt: ago(41) } },
-  { title: 'Price list for the shops', lasts: 12, ends: () => file, job: { id: 'prices', kind: 'export', status: 'running', progress: 38, heartbeatAt: ago(75), startedAt: ago(130) } },
-  { title: 'Orders of 2025', lasts: 12, ends: () => file, job: { id: 'orders-2025', kind: 'export', status: 'failed', progress: 20, error: '', errorClass: 'lease_expired', createdAt: ago(99000), finishedAt: ago(98700) } },
+  { title: 'Trade fair contacts', lasts: 14, says: row, ends: () => (without214.value ? imported(1) : { status: 'failed', progress: 45, error: missing, errorClass: 'permanent' }), job: { id: 'fair', kind: 'import', status: 'failed', progress: 45, error: missing, errorClass: 'permanent', createdAt: ago(7300), finishedAt: ago(7260) } },
+  { title: '2026 orders for the tax adviser', lasts: 12, ends: () => file, job: { id: 'orders', kind: 'export', status: 'queued', progress: null, ahead: 2, createdAt: ago(8) } },
+  { title: 'Newsletter contacts', lasts: 12, says: row, ends: () => imported(0), job: { id: 'newsletter', kind: 'import', status: 'running', progress: null, startedAt: ago(12) } },
+  { title: 'Stock in all three warehouses', lasts: 12, ends: () => file, job: { id: 'stock', kind: 'stock', status: 'running', progress: 62, progressMessage: 'warehouse 2 of 3', attempt: 3, maximumAttempts: 10, startedAt: ago(41) } },
+  { title: 'Shop price list', lasts: 12, ends: () => file, job: { id: 'prices', kind: 'export', status: 'running', progress: 38, heartbeatAt: ago(75), startedAt: ago(130) } },
+  { title: '2025 orders', lasts: 12, ends: () => file, job: { id: 'orders-2025', kind: 'export', status: 'failed', progress: 20, error: '', errorClass: 'lease_expired', createdAt: ago(99000), finishedAt: ago(98700) } },
   { title: 'Revenue by customer, October', lasts: 12, ends: () => file, job: { id: 'october', kind: 'report', ...file, createdAt: ago(6200), finishedAt: ago(5980) } },
-  { title: 'Address list of the open day', lasts: 12, ends: () => imported(5), job: { id: 'open-day', kind: 'import', ...imported(5), createdAt: ago(9100), finishedAt: ago(9060) } },
-  { title: 'Labels for Friday', lasts: 12, ends: () => file, job: { id: 'labels', kind: 'labels', status: 'cancelled', progress: 45, createdAt: ago(120000), finishedAt: ago(119900) } },
+  { title: 'Open day contacts', lasts: 12, ends: () => imported(5), job: { id: 'open-day', kind: 'import', ...imported(5), createdAt: ago(9100), finishedAt: ago(9060) } },
+  { title: 'Shipping labels for Friday', lasts: 12, ends: () => file, job: { id: 'labels', kind: 'labels', status: 'cancelled', progress: 45, createdAt: ago(120000), finishedAt: ago(119900) } },
 ])
 const worker = useWorker(list)
 const [current, fair, ...others] = list
 /** What came out of an import; a report just has a file. */
 const outcome = (result: unknown) => {
   const { rows: all, skipped } = result as { rows?: number; skipped?: number }
-  return skipped === undefined ? undefined : skipped > 0 ? { text: `${all! - skipped} of ${all} addresses, ${skipped} skipped`, warning: true as const } : `${all} addresses`
+  return skipped === undefined ? undefined : skipped > 0 ? { text: `${all! - skipped} of ${all} contacts, ${skipped} skipped`, warning: true as const } : `${all} contacts`
 }
 
 // The row that stopped the import, and the way on.
 const wrong = ref(false)
 const addresses = [
   { row: 'Row 213', name: 'Lina Vestergaard', customer: 'cus-117' },
-  { row: 'Row 214', name: 'Tom Behrens', customer: 'cus-981, no such customer' },
+  { row: 'Row 214', name: 'Tom Behrens', customer: 'cus-981, not found' },
   { row: 'Row 215', name: 'Café Morgen', customer: 'cus-064' },
 ]
 const columns = [{ key: 'name', label: 'Name' }, { key: 'row', label: 'Row' }, { key: 'customer', label: 'Customer' }]
@@ -63,8 +66,8 @@ function skip(): void {
 const { locale } = useI18n()
 const connection = useLiveConnection()
 const { items: jobs } = useLiveList(live.jobs, { limit: 6 })
-const seeded: Record<string, string> = { 'job-1': 'Orders of 2026, first half', 'job-2': 'Address list of the coffee course', 'job-3': 'Revenue by customer, September' }
-const nameOf = (job: JobLike): string => seeded[job.id] ?? `Revenue by customer, ${formatDateTime(job.createdAt!, locale.value)}`
+const seeded: Record<string, string> = { 'job-1': '2026 orders, first half', 'job-2': 'Coffee course contacts', 'job-3': 'Revenue by customer, September' }
+const nameOf = (job: JobLike): string => seeded[job.id] ?? `Revenue by customer, ${formatTime(job.createdAt!, locale.value)}`
 const mine = ref<string>()
 const starting = ref(false)
 async function start(): Promise<void> {
@@ -91,8 +94,9 @@ const opened = computed({
   set: (on) => { if (!on) void router.replace({ query: {} }) },
 })
 const openedTitle = computed(() => list.find(({ job }) => job.id === route.query['result'])?.title ?? (liveJob.value ? nameOf(liveJob.value) : ''))
-const revenue = [['Nordlicht Cafés', '12,480.00'], ['Hafen Hotel', '9,310.50'], ['Café Morgen', '6,204.80'], ['Studio Lund', '3,118.00']].map(([name, amount]) => ({ name: name!, amount: amount! }))
-const csv = `data:text/csv;charset=utf-8,${encodeURIComponent(`Customer;EUR\n${revenue.map(({ name, amount }) => `${name};${amount}`).join('\n')}\n`)}`
+const made = computed(() => exportOf(openedTitle.value, engine.context.tables.customers.map(({ name }) => name)))
+const seen = computed(() => made.value.rows.slice(0, 4).map(([name, amount]) => ({ name, amount })))
+const csv = computed(() => `data:text/csv;charset=utf-8,${encodeURIComponent(csvOf(made.value))}`)
 </script>
 
 <template>
@@ -104,8 +108,8 @@ const csv = `data:text/csv;charset=utf-8,${encodeURIComponent(`Customer;EUR\n${r
 
     <section>
       <h2>Failed import</h2>
-      <JobProgress class="one" :title="fair!.title" :job="fair!.job" :outcome="outcome" :cancel="worker.cancel" :retry="worker.retry">
-        <template #failure><Button size="sm" @click="wrong = true">Show row 214</Button></template>
+      <JobProgress class="one" :title="fair!.title" :job="fair!.job" :outcome="outcome" :cancel="worker.cancel">
+        <template #failure><Button size="sm" @click="wrong = true">Review row 214</Button></template>
       </JobProgress>
     </section>
 
@@ -130,15 +134,15 @@ const csv = `data:text/csv;charset=utf-8,${encodeURIComponent(`Customer;EUR\n${r
     </section>
 
     <Toast />
-    <Dialog v-model="wrong" title="Address list of the trade fair" description="Row 214 belongs to a customer who does not exist. The other 475 rows can be imported.">
+    <Dialog v-model="wrong" title="Trade fair contacts" description="The customer in row 214 was not found. The other 475 rows can be imported.">
       <Table :columns="columns" :rows="addresses" row-key="row" caption="Rows 213 to 215" />
       <template #actions="{ close }">
         <Button @click="close">Cancel</Button>
         <Button variant="primary" @click="skip">Import without row 214</Button>
       </template>
     </Dialog>
-    <Dialog v-model="opened" :title="openedTitle" description="The first four rows.">
-      <Table :columns="[{ key: 'name', label: 'Customer' }, { key: 'amount', label: 'EUR', align: 'end' }]" :rows="revenue" row-key="name" caption="First rows" />
+    <Dialog v-model="opened" :title="openedTitle" :description="`The first 4 of ${made.rows.length} rows.`">
+      <Table :columns="[{ key: 'name', label: made.columns[0] }, { key: 'amount', label: made.columns[1], align: 'end' }]" :rows="seen" row-key="name" caption="First rows" />
       <template #actions="{ close }">
         <Button @click="close">Close</Button>
         <Button variant="primary" :href="csv" :download="`${openedTitle}.csv`">Download</Button>

@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: Work in the background: how far, how long still, its result; a tray for the top bar
 intent: [progress bar, long running task, export progress, job progress, background job, import status, async result, cancel job, retry job, time remaining, job tray, activity indicator]
-uses: [Badge, Banner, Button, Icon, Popover, ProgressBar, Skeleton, Toast, focus, format, now, steady, submit]
+uses: [Badge, Banner, Button, Icon, Popover, ProgressBar, Skeleton, Toast, focus, format, modal, now, steady, submit]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, peak-end-rule, teslers-law, zeigarnik-effect]
@@ -37,7 +37,7 @@ the top of every page: how many run, all of them behind a press, and a Toast whe
 | this card | always | the contract |
 | `job.ts`, `JobLike` | to use it | what it reads of a job |
 | `JobTray.vue` | for the frame: skim | its props are those of JobProgress |
-| `JobProgress.vue`, `useJob.ts` | only to change it | what is said when; the reads, the calls, the end |
+| `JobProgress.vue`, `useJob.ts`, `aloud.ts` | only to change it | what is said when; the reads, the calls, the end; the line for a screen reader |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -64,7 +64,7 @@ Do not load:
 | `resultLabel` | `string` | "Open result" | in place of it: "Download", "To the customers" |
 | `outcome` | `(result, job) => string \| { text, warning: true }` | none | what came out, in place of "Done in 40s": "471 of 476 rows, 5 skipped" with a warning sign |
 | `cancel` | `MutationTarget<{ id }, undefined, JobLike> \| (job) => Promise` | none | `calls.cancelJob`, or a function of the page; shows Cancel while queued or running |
-| `retry` | `MutationTarget<{ id }, undefined, JobLike> \| (job) => Promise` | none | `calls.retryJob`, or a function; shows "Run again" for a failed (dead) job, quietly where that will not help |
+| `retry` | `MutationTarget<{ id }, undefined, JobLike> \| (job) => Promise` | none | `calls.retryJob`, or a function; shows "Run again" for a failed (dead) job, quietly where that will not help. Leave it out where the way on is another one, in the slot `failure` |
 | `variant` | `default \| inline` | `default` | `default` a panel for the one somebody waits for, `inline` a row |
 
 `JobLike` (`job.ts`) is the part of govengers/jobs' view it reads: `{ id, kind, status, progress (percent or null),
@@ -83,7 +83,7 @@ application lists it in `generate.Options.Enums`. A status it does not know show
 | `target`, `cancel`, `retry`, `resultRoute`, `resultLabel`, `outcome` | as above | none | handed to its rows; the Toast leads to the result, too |
 
 It is there only while something runs or ended since one last looked, in its list or on a page where the job is on the
-screen: of one far down in a list, out of sight, the Toast tells all the same.
+screen: of one far down in a list, out of sight, the Toast tells all the same, and it counts as finished until one has scrolled to it.
 
 ## What it says
 
@@ -93,6 +93,7 @@ screen: of one far down in a list, out of sight, the Toast tells all the same.
 | running, nothing reported | "Running", a part of the bar travels, the time so far, "12s so far" |
 | running | "Row 214 of 476" and "45%, about 2 min left". The time left only from a tenth and ten seconds on; it is reckoned at each report and never grows in between; when that runs out the time so far stands there and says so |
 | running, its worker silent | a warning sign, "No update for 1m 15s" |
+| the connection is lost for 3 s, and it is not over | a warning sign, "Connection lost 45s ago": what is known is of then, so no time left |
 | running, a cancel asked for | "Stopping at the next step" |
 | succeeded | "Done in 3m 40s" or the `outcome`, and when; the bar runs to its end |
 | failed | the sign of a failure where the tick of a success stands, the `error` as dark as the name, then what its class means |
@@ -137,7 +138,8 @@ is shown or can be cancelled until the new one is there.
 
 "Open result" is a link with `data-action="openResult"`; Cancel and "Run again" carry `data-action` = the mutation's name;
 their names have the title in them, "Cancel: Price list". A lost result read offers Retry as `data-action="retryResult"`. The
-bar is a native `<progress>` named by the title. The panel says aloud when it starts, ends or fails, not each percent; rows say nothing. A worker that went quiet is said once.
+bar is a native `<progress>` named by the title. The panel says aloud when it starts, ends or fails, not each percent. The rows of a list have one line together: it says
+which of those on the screen ended, those of one moment in one go. A worker that went quiet, or a lost connection, is said once.
 
 ## Gotchas
 

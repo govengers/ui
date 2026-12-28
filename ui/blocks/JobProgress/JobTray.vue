@@ -33,9 +33,18 @@ const running = computed(() => props.jobs.filter((job) => !finished(job)))
 /** Ended while one was here, and not looked at since. */
 const fresh = ref(new Set<string>())
 const failed = computed(() => props.jobs.some((job) => fresh.value.has(job.id) && job.status === 'failed'))
-watch(open, (now) => { if (!now) fresh.value = new Set() })
-// A page that shows it is as good as the list in here.
-watch(() => !open.value && [...fresh.value].some((id) => onScreen.has(id)), (seen) => { if (seen) fresh.value = new Set([...fresh.value].filter((id) => !onScreen.has(id))) })
+/** Those of them that were on the screen since, in the list in here or on a page that shows them. One further down in the list was not. */
+const looked = new Set<string>()
+function settle(): void {
+  if (looked.size > 0) fresh.value = new Set([...fresh.value].filter((id) => !looked.has(id)))
+  looked.clear()
+}
+watch(() => [...fresh.value].filter((id) => onScreen.has(id)), (ids) => {
+  for (const id of ids) looked.add(id)
+  // Under an open list its Button stays as it is.
+  if (!open.value) settle()
+})
+watch(open, (now) => { if (!now) settle() })
 
 let before = new Map<string, boolean>()
 watch(() => props.jobs, (jobs) => {
@@ -43,7 +52,8 @@ watch(() => props.jobs, (jobs) => {
   before = new Map(jobs.map((job) => [job.id, finished(job)]))
   for (const job of jobs) {
     if (old.get(job.id) !== false || !finished(job) || job.status === 'cancelled') continue
-    if (open.value || onScreen.has(job.id)) continue
+    if (onScreen.has(job.id)) continue
+    looked.delete(job.id)
     fresh.value = new Set([...fresh.value, job.id])
     const name = props.title(job)
     toast(job.status === 'failed'
