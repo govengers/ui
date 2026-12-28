@@ -8,9 +8,9 @@ import { companyName, signedInOnly } from './session'
 import StarterShell from './StarterShell.vue'
 import { story } from './story'
 
-/** The start pages write a period as RangePicker does, `?t=thisMonth`; in the list it is the filter "Placed". */
+/** The start pages write a period as RangePicker does, `?t=thisMonth`; in the list it is the filter "Placed". No `replace`: it would take the place of the page one comes from. */
 function periodToFilter({ path, query: { t, ...query } }: RouteLocationNormalized): RouteLocationRaw | undefined {
-  return t === undefined ? undefined : { path, query: { ...query, createdAt: t }, replace: true }
+  return t === undefined ? undefined : { path, query: { ...query, createdAt: t } }
 }
 
 // The names and paths the page recipes link to.

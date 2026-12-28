@@ -52,6 +52,20 @@ describe('the orders list', () => {
     expect(customer.revenue).toBe(sum(own.filter((order) => order.status === 'paid' || order.status === 'shipped')))
   })
 
+  test('and the list of customers hold as many as the sentence of the start page says that leads there', async () => {
+    const { root, go } = await open('/', { look: 'soft' })
+    const links = (): HTMLAnchorElement[] => [...root.querySelectorAll<HTMLAnchorElement>('main .says__so')]
+    for (let rounds = 0; rounds < 40 && links().length < 5; rounds++) await settle(4) // the start page is loaded on its own
+    const sentences = links().slice(0, 3).map((link) => ({ says: Number(/^\d+/.exec(link.textContent!)![0]), to: link.getAttribute('href')! }))
+    expect(sentences.map(({ to }) => to)).toEqual(['/orders?tab=paid', '/orders?createdAt=thisMonth', '/customers?createdAt=thisMonth'])
+    for (const { says, to } of sentences) {
+      await go(to)
+      const tab = (): string => text(root, '[data-page$=".list"] nav a[aria-current]')
+      for (let rounds = 0; rounds < 40 && tab() === ''; rounds++) await settle(4)
+      expect(`${to} ${/\d+$/.exec(tab())?.[0]}`).toBe(`${to} ${says}`)
+    }
+  })
+
   test('ends with the sum of every order in it, which is the figure of the start page whose link was followed', async () => {
     const { root, engine, go } = await open('/', { look: 'ledger' })
     for (let rounds = 0; rounds < 40 && root.querySelector('.ui-bar-list__row a') === null; rounds++) await settle(4) // the start page is loaded on its own
@@ -67,9 +81,14 @@ describe('the orders list', () => {
   })
 
   test('has a period of a start page as its filter "Placed"', async () => {
-    const { root, router } = await open('/orders?t=thisMonth')
+    const { root, router, go } = await open('/')
+    await go('/orders?t=thisMonth')
     expect(router.currentRoute.value.fullPath).toBe('/orders?createdAt=thisMonth')
     expect(root.querySelector('[data-facet="createdAt"]')?.textContent).toContain('Placed this month')
+    // The way to the filter does not take the place of the page one came from.
+    router.back()
+    await settle(8)
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   test('marks the chosen orders as paid, and takes it back', async () => {

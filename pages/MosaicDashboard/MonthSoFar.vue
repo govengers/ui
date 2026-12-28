@@ -17,7 +17,7 @@ const count = (value: number): string => formatNumber(value, locale.value)
 const now = computed(() => props.months?.at(-1))
 const sentence = computed<Sentence>(() => {
   // The list behind it takes in the whole month, so it counts the same orders.
-  const to = { path: '/orders', query: { t: 'thisMonth' } }
+  const to = { path: '/orders', query: { createdAt: 'thisMonth' } }
   if (!now.value) return { says: t('home.mosaic.month.list'), to }
   const before = props.months?.at(-2)
   const month = nameOf(now.value.month)

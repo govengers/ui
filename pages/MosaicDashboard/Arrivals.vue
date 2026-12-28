@@ -20,7 +20,7 @@ const total = computed(() => props.customers.total.value)
 const sentence = computed<Sentence>(() => {
   const month = formatDateTime(minute.value, locale.value, { month: 'long' })
   if (total.value === 0) return { says: t('home.mosaic.arrivals.none'), rest: t('home.mosaic.arrivals.noneRest', { month }), joins: true }
-  const to = { path: '/customers', query: { t: 'thisMonth' } }
+  const to = { path: '/customers', query: { createdAt: 'thisMonth' } }
   if (total.value === undefined) return { says: t('home.mosaic.arrivals.list'), to }
   return { says: t('home.mosaic.arrivals.says', { count: formatNumber(total.value, locale.value) }, total.value), rest: t('home.mosaic.arrivals.rest', { month }), joins: true, to }
 })

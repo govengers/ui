@@ -25,8 +25,8 @@ test('the sentences count what the lists behind them hold', async () => {
   expect(ship!.localName).toBe('h1')
   expect(text(ship)).toStartWith(`${orders(view, 'paid').length} order`)
   expect(ship!.querySelector('a')!.getAttribute('href')).toBe('/orders?tab=paid')
-  expect(month!.querySelector('a')!.getAttribute('href')).toBe('/orders?t=thisMonth')
-  expect(fresh!.querySelector('a')!.getAttribute('href')).toBe('/customers?t=thisMonth')
+  expect(month!.querySelector('a')!.getAttribute('href')).toBe('/orders?createdAt=thisMonth')
+  expect(fresh!.querySelector('a')!.getAttribute('href')).toBe('/customers?createdAt=thisMonth')
   const sum = orders(view, 'open').flatMap(order => order.lines).reduce((total, line) => total + line.quantity * Math.round(line.price * 100), 0) / 100
   expect(text(waiting)).toStartWith(`${new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(sum)} to come in.`)
   // The rows under it and the ones it leaves out are all of them.

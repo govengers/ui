@@ -105,8 +105,8 @@ the registered action takes several ids at once.
 ## Gotchas
 
 - There is no `PageHeader`: the sentence of the lead is the `h1`, and the name of the page stands in the navigation already.
-- Every number leads to a list with the same filter, so both count the same rows: `t=thisMonth` in the address is what
-  `rangeToConditions` says here. Change one, change both.
+- Every number leads to a list with the same filter, so both count the same rows: `createdAt=thisMonth` in the address, a
+  filter of the list by that name, is what `rangeToConditions` says here. Change one, change both.
 - `ordersPerMonth` and `ordersWaiting` are reads the server aggregates (D117); a page of five rows must not be added up. `Largest`
   adds up what it shows and says so: "the 7 largest".
 - The rounded amounts in `Largest` are rounded before they are added, or the sum would be a euro off what one can add up.
