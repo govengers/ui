@@ -142,6 +142,7 @@ export const iconGroups: readonly IconGroup[] = [
     'archive': ['archive, put away', 'box retention store'],
     'book': ['handbook, manual', 'documentation knowledge read'],
     'image': ['picture', 'photo gallery jpg png'],
+    'camera': ['take a photo', 'photograph snapshot'],
     'paperclip': ['attachment, attach', 'file clip'],
   } },
   { title: 'Talking', icons: {
@@ -156,7 +157,7 @@ export const iconGroups: readonly IconGroup[] = [
     'phone-off': ['end the call', 'hang up leave'],
     'mic': ['microphone on', 'speak voice record dictate'],
     'mic-off': ['microphone off', 'mute silent'],
-    'video': ['camera, video call', 'film meeting'],
+    'video': ['video call', 'camera film meeting'],
     'headphones': ['listen in, audio room', 'huddle sound'],
     'monitor-up': ['share the screen', 'present display'],
     'hand': ['on it, needs you, take over', 'stop raise wave approval'],
