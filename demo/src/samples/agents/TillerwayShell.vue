@@ -55,11 +55,14 @@ function go({ group, id }: { group: string; id: string }): void {
   if (to) void router.push(to)
 }
 
-// A request that comes by itself is said once, for whoever does not see the count.
+// A request that comes by itself, or that a colleague has answered, is said once, for whoever does not see the count.
 const news = ref('')
-watch(() => state.value.requests.filter(isPending), (now, before) => {
-  const fresh = now.find((request) => !before.some((other) => other.id === request.id) && request.askedAt > sample.clock.now() - 5000)
+watch(() => state.value.requests, (now, before) => {
+  const waited = new Set(before.filter(isPending).map(({ id }) => id))
+  const fresh = now.find((request) => isPending(request) && !waited.has(request.id) && request.askedAt > sample.clock.now() - 5000)
+  const settled = now.find((request) => waited.has(request.id) && !isPending(request) && request.decidedBy !== you(state.value))
   if (fresh) news.value = t('agents.asks', { agent: name(get(state.value, 'runs', fresh.run).agent), title: wordsOf(fresh, fresh.title) })
+  else if (settled) news.value = t('agents.settled', { name: name(settled.decidedBy), title: wordsOf(settled, settled.title) })
 })
 
 const letters: Record<string, Keys> = { desk: 'g d', fleet: 'g f', chat: 'g c', agents: 'g a', tests: 'g t', costs: 'g m' }
@@ -88,7 +91,7 @@ const commands = computed(() => [
 <template>
   <AppShell :title="title" :nav="items" :account="account" :layout="sample.look.value.shell">
     <template #actions>
-      <Button v-if="held" variant="ghost" :label="t('agents.live.go')" @click="hold(false)"><template #icon><Icon name="play" /></template></Button>
+      <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :data-held="held || undefined" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'pause'" /></template></Button>
       <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" :aria-keyshortcuts="ariaKeys('c')" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
       <Button variant="ghost" :label="t('agents.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
     </template>
@@ -105,6 +108,8 @@ const commands = computed(() => [
 
 <style scoped>
 .news { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* On a phone it is in the menu of the account, and here as long as they rest. */
+@media (max-width: 48rem) { .live:not([data-held]) { display: none; } }
 /* A toast stands above the bar a view ends in, not on its buttons. On a phone that bar takes two rows. */
 :global(:root:has(article > footer)) { --ui-toast-lift: calc(var(--ui-control-h) + var(--ui-space-3) * 2); }
 @media (max-width: 48rem) { :global(:root:has([data-request] > footer)) { --ui-toast-lift: calc(var(--ui-control-h) * 2 + var(--ui-space-3) * 3); } }

@@ -42,7 +42,7 @@ export const messages: Message[] = [
     id: 'M-2', thread: 'T-3', after: 'M-1', from: 'invoices', at: nov(18, '15:21:04'), ended: nov(18, '15:21:19'), opens: 'D-2', version: 1, steps: ['Read 9 invoices of Nordkai Marine Fuel', 'Wrote the table'],
     text: `It went up every month, from €${fuel[0]!.price} in August to €${fuel.at(-1)!.price} per litre in November. That is ${((rise / fuel[0]!.price) * 100).toFixed(1)} %. For ${litres.toLocaleString('en')} litres a month it makes €${(rise * litres).toLocaleString('en', { minimumFractionDigits: 2 })} more. The invoice of November is higher than its order and waits on the Desk.`,
   }),
-  message({ id: 'M-3', thread: 'T-3', after: 'M-2', from: 'priya', at: nov(18, '15:26'), text: 'Thank you. Maren, please have a look at the one on the Desk before we pay.' }),
+  message({ id: 'M-3', thread: 'T-3', after: 'M-2', from: 'priya', at: nov(18, '15:26'), text: 'Thank you. Maren, I am calling Nordkai about the invoice that waits on the Desk.' }),
   message({ id: 'M-4', thread: 'T-1', after: null, from: 'maren', at: nov(19, '09:10'), text: 'Which sailings are at risk on Saturday?' }),
   message({
     id: 'M-5', thread: 'T-1', after: 'M-4', from: 'timetable', at: nov(19, '09:10:02'), ended: nov(19, '09:10:20'), opens: 'D-1', version: 1, steps: ['Read the wind forecast', 'Read the operations manual, 4.2', 'Counted the bookings', 'Wrote the table'],

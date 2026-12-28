@@ -1,10 +1,11 @@
 // What happens by itself. A cue is a row with a moment; play/advance.ts takes the ones that are due. Each
 // handler below is a pure function of the state and may put the next cue in line. Nothing repeats for ever.
+import { decideRequest } from '../commands/desk'
 import { changedFiles } from '../data/today'
 import { paymentFiles } from '../data/files'
 import { paymentReview, restart } from '../data/requests'
 import { testTakes } from '../data/cases'
-import type { Cue, Id, Moment, PlanStep, RefundLine, Schedule, State } from '../model'
+import type { Cue, Moment, RefundLine, State } from '../model'
 import { kept, sumOf } from '../rules/fares'
 import { changeOf } from '../rules/lines'
 import { charge, endStep, finish, hear, lastStep, nextStep, planTo, turn } from '../rules/runs'
@@ -13,17 +14,8 @@ import { minute, second } from '../rules/time'
 import { count, euros, refunds } from '../rules/words'
 import { caseCount } from '../rules/tests'
 import { plan } from './plan'
+import { planned, planNext, stage } from './planned'
 import { look, looked, takes, wrote } from './talk'
-
-/** A run of a schedule begins: by the clock, or by hand when there is a `by`. */
-export function scheduled(state: State, { agent: id, title }: Schedule, at: Moment, by: Id | null): { state: State; run: Id } {
-  const agent = get(state, 'agents', id)
-  const run = nextId(state, 'runs', 'R-')
-  const steps = ['Read what there is', 'Work through it', 'Write down the result'].map((text, index): PlanStep => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'doing' : 'open' }))
-  const added = add(state, 'runs', { id: run, agent: id, version: agent.live, title, state: 'working', line: 'Reading what there is', progress: null, from: by === null ? 'schedule' : 'person', by, startedAt: at, since: at, before: [], cost: 0, results: 0, plan: steps, files: [], told: null, continues: null })
-  const begun = nextStep(added, run, { at, seconds: null, cents: 1, doing: 'Reading what there is', done: 'Read what there is' })
-  return { state: plan(begun, at + 8 * second, 'work', run, { line: by === null ? 'Done' : 'Done, started by hand' }), run }
-}
 
 type Handler = (state: State, cue: Cue) => State
 const say = (state: State, run: string, line: string, done: number, of: number): State => set(state, 'runs', run, { line, progress: { done, of } })
@@ -133,12 +125,15 @@ export const handlers: Record<string, Handler> = {
     return plan(turn(working, run!, 'working', next.text, at), at + 12 * second, 'work', run, given)
   },
 
-  /** A planned run that somebody moved to today begins, unless it was left out, turned off or paused since. */
-  scheduled(state, { at, given }) {
-    const schedule = get(state, 'schedules', String(given['schedule']))
-    const from = Number(given['from'])
-    const waits = schedule.on && !schedule.skipped.includes(from) && schedule.moved.some((each) => each.from === from && each.to === at)
-    return waits && state.fleet[0]!.paused === null && get(state, 'agents', schedule.agent).paused === null ? scheduled(state, schedule, at, null).state : state
+  /** What the clock starts (planned.ts). */
+  planned,
+  stage,
+
+  /** A colleague answers a request that still waits: with the same command, in their name. */
+  colleague(state, { at, given }) {
+    const { you } = state.fleet[0]!
+    const outcome = decideRequest(set(state, 'fleet', 'fleet', { you: String(given['who']) }), { request: String(given['request']), answer: String(given['answer']) }, at)
+    return 'refused' in outcome ? state : set(outcome.state, 'fleet', 'fleet', { you })
   },
 
   /** An answer in the chat (talk.ts). Somebody may have deleted the conversation while its run had stopped. */
@@ -169,5 +164,8 @@ export function openingScript(state: State, opened: Moment): State {
   next = plan(next, opened + 4 * second, 'match', 'R-2420', { done: 23 })
   next = plan(next, opened + 2 * second, 'test', 'R-2419', { round: 1, done: 135 })
   next = plan(next, opened + 45 * second, 'findCause', 'R-2421')
-  return plan(next, opened + 4 * minute, 'bookingSystem', 'R-2422')
+  next = plan(next, opened + 4 * minute, 'bookingSystem', 'R-2422')
+  // Priya Raman, whose agent it is, has Nordkai on the phone.
+  next = plan(next, opened + 5 * minute, 'colleague', null, { who: 'priya', request: 'A-317', answer: 'approve' })
+  return next.schedules.reduce((all, { id }) => planNext(all, id, opened), next)
 }

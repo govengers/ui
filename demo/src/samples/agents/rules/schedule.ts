@@ -18,15 +18,17 @@ export function datesOf(rule: Recurrence, from: Moment, to: Moment): Moment[] {
 }
 
 export interface Planned { schedule: Schedule; agent: Id; at: Moment; /** What the rule says, when somebody moved it. */ from: Moment; skipped: boolean }
-/** The runs that are planned in [from, to), in their order; skipped ones are in it and say so. */
-export function plannedOf(state: State, from: Moment, to: Moment): Planned[] {
-  return state.schedules.filter((schedule) => schedule.on).flatMap((schedule) => {
-    const moved = new Map(schedule.moved.map((each) => [each.from, each.to]))
-    // A run that was moved into the span may belong outside of it, and the other way round.
-    const given = new Set([...datesOf(schedule.rule, from, to), ...moved.keys()])
-    return [...given].map((rule) => ({ schedule, agent: schedule.agent, at: moved.get(rule) ?? rule, from: rule, skipped: schedule.skipped.includes(rule) }))
-  }).filter((each) => each.at >= from && each.at < to).sort((left, right) => left.at - right.at)
+/** What one schedule brings in [from, to), in its order. */
+export function datesIn(schedule: Schedule, from: Moment, to: Moment): Planned[] {
+  if (!schedule.on) return []
+  const moved = new Map(schedule.moved.map((each) => [each.from, each.to]))
+  // A run that was moved into the span may belong outside of it, and the other way round.
+  const given = new Set([...datesOf(schedule.rule, from, to), ...moved.keys()])
+  return [...given].map((rule) => ({ schedule, agent: schedule.agent, at: moved.get(rule) ?? rule, from: rule, skipped: schedule.skipped.includes(rule) }))
+    .filter((each) => each.at >= from && each.at < to).sort((left, right) => left.at - right.at)
 }
+/** The runs that are planned in [from, to), in their order; skipped ones are in it and say so. */
+export const plannedOf = (state: State, from: Moment, to: Moment): Planned[] => state.schedules.flatMap((schedule) => datesIn(schedule, from, to)).sort((left, right) => left.at - right.at)
 export function nextOf({ rule }: Pick<Schedule, 'rule'>, now: Moment, count = 3): Moment[] {
   return 'event' in rule ? [] : nextDates(rule, occurrence(now), count).map(momentOf)
 }

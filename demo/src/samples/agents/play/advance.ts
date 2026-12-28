@@ -4,9 +4,12 @@ import type { Cue, Moment, State } from '../model'
 import { get } from '../rules/tables'
 import { handlers } from './cues'
 
+/** Comes by itself, without anybody having asked for it: a planned run, a colleague's answer. */
+const comes = ({ kind }: Cue): boolean => kind === 'planned' || kind === 'colleague'
+
 /** A cue of a run rests while the fleet is paused, the run is stopped, or somebody holds live updates. */
 function rests(state: State, cue: Cue, held: boolean): boolean {
-  if (cue.run === null) return false
+  if (cue.run === null) return held && comes(cue)
   return held || state.fleet[0]!.paused !== null || get(state, 'runs', cue.run).state === 'stopped'
 }
 

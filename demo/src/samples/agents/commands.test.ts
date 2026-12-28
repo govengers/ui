@@ -147,7 +147,9 @@ describe('the fleet', () => {
   test('a pause says what it does, holds everything, and nothing is lost', () => {
     expect(effectOfPause(start, opening)).toEqual({ runs: 5, planned: 5 })
     const paused = run(start, 'pauseFleet', {}).state
-    expect(advance(paused, opening + 600 * second).runs).toEqual(start.runs)
+    // Of the agents, not of a colleague who answers a request meanwhile.
+    const agents = (state: State) => state.runs.filter(({ id }) => id !== 'R-2410')
+    expect(agents(advance(paused, opening + 600 * second))).toEqual(agents(start))
     const on = run(paused, 'resumeFleet', {}, opening + 60 * second).state
     expect(get(wait(on, 64), 'runs', 'R-2423').state).toBe('working')
     expect(get(wait(on, 65), 'runs', 'R-2423').state).toBe('done')

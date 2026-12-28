@@ -1,10 +1,12 @@
 // What happens by itself, without waiting for it: the simulation is a function of the state and the moment.
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
+import { commands, perform } from './commands'
 import { startState } from './data/start'
 import type { Moment, State } from './model'
 import { advance, delay, nextCue } from './play/advance'
 import { costsOf } from './rules/costs'
 import { deskOf } from './rules/desk'
+import { you } from './rules/runs'
 import { get } from './rules/tables'
 import { nov, opening, second } from './rules/time'
 import { centsOf } from './rules/tokens'
@@ -39,14 +41,69 @@ test('at 09:46 the booking system answers, and that run stays at work', () => {
   expect(get(advance(start, at), 'runs', 'R-2422')).toMatchObject({ state: 'working', line: 'Looking for later bookings', progress: { done: 0, of: 19 } })
   const end = advance(start, at + 600 * second)
   expect(get(end, 'runs', 'R-2422')).toMatchObject({ state: 'working', line: 'Working out each amount' })
-  // Everything has an end.
-  expect(end.cues).toEqual([])
+  // Everything has an end; what is left in line is the next run of every schedule, once.
+  expect(end.cues.map(({ kind, given }) => `${kind} ${given['schedule']}`)).toEqual(['planned S-1', 'planned S-2', 'planned S-3', 'planned S-4', 'planned S-5', 'planned S-7'])
 })
 
 test('a jump gives the same as waiting second by second', () => {
   let slow = start
-  for (let at = 1; at <= 300; at++) slow = after(at, slow)
-  expect(slow).toEqual(after(300))
+  for (let at = 1; at <= 330; at++) slow = after(at, slow)
+  expect(slow).toEqual(after(330))
+  // And right across a planned run, by the minute.
+  for (let at = opening + 330 * second; at <= nov(19, '20:01'); at += 60 * second) slow = advance(slow, at)
+  expect(slow.runs).toEqual(advance(start, nov(19, '20:01')).runs)
+})
+
+test('at 09:47 a colleague is faster, in her name; whoever has answered before keeps the word', () => {
+  const at = nov(19, '09:47')
+  expect(get(advance(start, at - 1), 'requests', 'A-317').state).toBe('pending')
+  const state = advance(start, at)
+  expect(get(state, 'requests', 'A-317')).toMatchObject({ state: 'approved', decidedBy: 'priya', decidedAt: at })
+  expect(state.entries.at(-1)).toMatchObject({ by: 'priya', run: 'R-2410', text: 'Approved invoice 88417, €18,423.00' })
+  expect(you(state)).toBe(you(start))
+  // The other request of that run still waits for you.
+  expect(get(state, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: '26 matched and released, 1 still waits for you' })
+  const declined = perform(commands.decideRequest, start, { request: 'A-317', answer: 'decline', reason: 'amount' }, opening)
+  if ('refused' in declined) throw new Error('refused')
+  expect(get(advance(declined.state, at), 'requests', 'A-317')).toMatchObject({ state: 'declined', decidedBy: you(start) })
+})
+
+describe('planned runs', () => {
+  const freight = (state: State) => state.runs.filter((run) => run.agent === 'freight' && run.from === 'schedule' && run.startedAt > opening)
+  test('one begins when its time comes, works as long as such a run does, and ends with a result', () => {
+    const at = nov(19, '15:10')
+    expect(freight(advance(start, at - 1))).toEqual([])
+    const [run] = freight(advance(start, at + 60 * second))
+    expect(run).toMatchObject({ startedAt: at, state: 'working', title: '16:30 to Tarnholm: 8 declarations', line: 'Checking 8 declarations' })
+    const over = advance(start, nov(19, '15:15'))
+    expect(freight(over)[0]).toMatchObject({ state: 'done', since: nov(19, '15:15'), line: 'All 8 complete', results: 8 })
+    expect(stepsOf(over, freight(over)[0]!).map(({ done, state }) => [done, state])).toEqual([['Read the list for the 16:30', 'done'], ['Checked 8 declarations', 'done'], ['Told the loading master', 'done']])
+  })
+  test('the days go on: every schedule brings its next run, one that is off brings none', () => {
+    const week = advance(start, nov(26))
+    const begun = Object.fromEntries(start.schedules.map(({ id, agent }) => [id, week.runs.filter((run) => run.agent === agent && run.from === 'schedule' && run.startedAt > opening).length]))
+    expect(begun).toEqual({ 'S-1': 4, 'S-2': 7, 'S-3': 1, 'S-4': 19, 'S-5': 2, 'S-6': 0, 'S-7': 0, 'S-8': 0 })
+    expect(get(advance(start, nov(26)), 'agents', 'freight')).toEqual(get(start, 'agents', 'freight'))
+  })
+  test('while its agent is paused it falls out, and the history says so', () => {
+    const paused = { ...start, agents: start.agents.map((agent) => (agent.id === 'freight' ? { ...agent, paused: { by: 'maren', at: opening } } : agent)) } as State
+    const state = advance(paused, nov(19, '15:20'))
+    expect(freight(state)).toEqual([])
+    expect(state.entries.find(({ agent }) => agent === 'freight')).toMatchObject({ at: nov(19, '15:10'), text: 'Left out, it was paused: Check the declarations of the next sailing' })
+  })
+  test('what was taken out of the plan of a run is not done, what was added is', () => {
+    const begun = advance(start, nov(19, '15:10'))
+    const [run] = freight(begun)
+    const plan = [run!.plan[0]!, { ...run!.plan[1]!, state: 'dropped' as const }, run!.plan[2]!, { id: 'x', text: 'Print the list', state: 'open' as const, byYou: true }]
+    const over = advance({ ...begun, runs: begun.runs.map((each) => (each.id === run!.id ? { ...each, plan } : each)) }, nov(19, '15:20'))
+    expect(stepsOf(over, freight(over)[0]!).map(({ done }) => done)).toEqual(['Read the list for the 16:30', 'Told the loading master', 'Print the list'])
+    expect(freight(over)[0]!.state).toBe('done')
+  })
+  test('held live updates keep it back, with the time it began at', () => {
+    const at = nov(19, '15:12')
+    expect(freight(advance(start, at, true))).toEqual([])
+    expect(freight(advance(advance(start, at, true), at))[0]!.startedAt).toBe(nov(19, '15:10'))
+  })
 })
 
 test('while it runs, a run still costs what its steps cost, and the month adds up', () => {

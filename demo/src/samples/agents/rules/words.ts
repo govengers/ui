@@ -9,3 +9,13 @@ export const refunds = ['refund', 'refunds'] as const
 /** In the middle of a sentence: "Maren Toft approved 13 refunds". */
 export const goingOn = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1)
 export const clock = (at: number): string => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+export const date = (at: number): string => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
+/** The name of something somebody wrote: its first line, and of a long one as many whole words as there is room for. */
+export function titleOf(text: string, most: number): string {
+  const line = text.trim().split('\n')[0]!.trim()
+  if (line.length <= most) return line
+  // The last space may stand right behind the last word that fits. One word without an end is cut where it is.
+  const end = line.lastIndexOf(' ', most)
+  return `${line.slice(0, end > 0 ? end : most).replace(/[\s,;:.]+$/, '')}…`
+}
