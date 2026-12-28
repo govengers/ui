@@ -114,7 +114,8 @@ on the box.
 ## Leaving
 
 A text that names one option takes it. Any other stays, and the field says that nothing is chosen for it:
-a form with it is not sent. Escape drops it. The same while a token is still on its way.
+a form with it is not sent. Escape drops it, and so does discarding the form. The same while a token is
+still on its way.
 
 ## Motion
 

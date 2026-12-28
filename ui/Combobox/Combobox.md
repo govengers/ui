@@ -119,7 +119,7 @@ answer: the text stays, the chevron turns, the value comes with it. Another lett
 
 Leaving the field (a click elsewhere, Tab) closes the list: an emptied field emits `null`, a text that
 equals exactly one label chooses it. Any other text stays, and the field says that nothing is chosen for
-it, or why the server did not answer: a form with it is not sent, and the value is what it was. Escape or
+it, or why the server did not answer: a form with it is not sent, and the value is what it was. Escape, discarding the form or
 the X takes the text back.
 
 On a phone, where a list of more than 7 options or a search is a sheet, the focus is in the sheet: the

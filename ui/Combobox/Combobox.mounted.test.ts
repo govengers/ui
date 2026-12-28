@@ -255,6 +255,17 @@ describe('Combobox with a list', () => {
     expect([input.value, input.validity.valid]).toEqual(['West Berlin', true])
   })
 
+  test('goes when the changes of the form are discarded, also when the value was never another', async () => {
+    const { root, input, type, leave } = setup({ modelValue: 3 }, (field) => h('form', [h(Field, { label: 'City' }, () => field)]))
+    await type('Hotl')
+    await leave()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(root.querySelector('.ui-field__error')).not.toBeNull()
+    root.querySelector('form')!.dispatchEvent(new Event('reset', { bubbles: true }))
+    await flush()
+    expect([input.value, input.validity.valid, root.querySelector('.ui-field__error')]).toEqual(['Berlin', true, null])
+  })
+
   test('a Field says it in its line, and takes it back', async () => {
     const { root, input, type, leave } = setup({}, (field) => h(Field, { label: 'City' }, () => field))
     await type('Hotl')

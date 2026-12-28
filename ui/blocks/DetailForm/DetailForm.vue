@@ -106,6 +106,8 @@ async function discard(): Promise<void> {
   forget()
   const count = touched.value.length
   back = props.form.reset()
+  // Said, not done: what stands in a field and is no value goes, too.
+  element.value?.dispatchEvent(new Event('reset', { bubbles: true }))
   discarded.value = count
   refused.value = false
   look()

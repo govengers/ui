@@ -1,7 +1,7 @@
 // What a field says about a text that was typed and left and is not its value: that nothing was chosen
 // for it, why the server did not find or make it, or that its answer is still on its way. Said as the
 // validity of the native input, so that the Field shows it and a form with it is not sent.
-import { computed, nextTick, watch, type Ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRefusal } from '../Field/field'
 import { errorText } from '../submit'
@@ -26,5 +26,9 @@ export function useLeftText(input: Readonly<Ref<HTMLInputElement | null>>, list:
   watch(onItsWay, (now) => {
     if (now === undefined && document.activeElement !== input.value) void nextTick(() => input.value?.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
   })
+  // The changes of the form were discarded: the value may be the same as before, the text is not.
+  const drop = (event: Event): void => { if (event.target === input.value?.form && (left.value || waiting.value)) list.close() }
+  onMounted(() => document.addEventListener('reset', drop))
+  onBeforeUnmount(() => document.removeEventListener('reset', drop))
   return { onItsWay, hush: (event) => void (onItsWay.value === undefined || event.stopPropagation()) }
 }
