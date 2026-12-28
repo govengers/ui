@@ -251,6 +251,14 @@ test('bare has no navigation at any width and no layout, but the person stays', 
 })
 
 const knob = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.ui-app-shell__fold')
+test('on a phone the bar with the title of the page lies over the top bar, whose place it takes', async () => {
+  // No layout and no layers in jsdom: the two numbers are read where they are written.
+  const [shell, header] = await Promise.all(['AppShell.css', '../PageHeader/PageHeader.vue'].map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
+  const layer = (css: string, before: RegExp): number => Number(new RegExp(`${before.source}[^}]*?calc\\(var\\(--ui-z-sticky\\) \\+ (\\d)\\)`).exec(css)![1])
+  expect(layer(shell!, /\[data-size="phone"\]:not\(\[data-bare\]\) \{[^}]*--ui-pagebar-z:/)).toBeGreaterThan(layer(shell!, /\n\.ui-app-shell__top \{[^}]*z-index:/))
+  expect(header).toContain('z-index: var(--ui-pagebar-z,')
+})
+
 test('the person folds the column by its knob or by Ctrl B; it stays so, and the list of its own makes room', async () => {
   let root = await shell(areas(3), { slots: ['navList', 'dock'], remember: 'orders' })
   expect(knob(root)!.getAttribute('aria-label')).toBe(messages.en.ui.navFold)

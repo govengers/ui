@@ -24,7 +24,7 @@
 .ui-app-shell[data-size="phone"] { grid-template: var(--_bar) minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: "top" "body" "tabs"; --ui-page-p: var(--ui-space-4); --_edge: var(--ui-page-p); }
 /* On phones the bar with the page's title takes the place of the top bar instead of more height; it
    gives way while the keyboard is up there. */
-.ui-app-shell[data-size="phone"]:not([data-bare]) { --ui-pagebar-top: 0px; --ui-pagebar-h: var(--_bar); --ui-pagebar-safe: env(safe-area-inset-top, 0px); }
+.ui-app-shell[data-size="phone"]:not([data-bare]) { --ui-pagebar-top: 0px; --ui-pagebar-h: var(--_bar); --ui-pagebar-safe: env(safe-area-inset-top, 0px); --ui-pagebar-z: calc(var(--ui-z-sticky) + 3); }
 .ui-app-shell[data-size="phone"]:has(.ui-app-shell__top :focus-visible) :deep(.ui-page-bar) { visibility: hidden; }
 
 .ui-app-shell__skip { position: absolute; inset-inline-start: var(--ui-space-2); top: -100%; z-index: var(--ui-z-overlay); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink); }
