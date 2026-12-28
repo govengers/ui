@@ -2,10 +2,11 @@
 // a failed upload offers Retry unless the server refused the file (D99); it can be stopped; what cannot
 // be taken is said before anything is sent; files are dropped anywhere and pasted.
 import { afterEach, expect, test } from 'bun:test'
-import type { Component } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
 import { createLivePair } from '../../../demo/src/api/runtime'
 import { live, uploads } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { provideUndo, type Undo } from '../../undo'
 import FileUpload from './FileUpload.vue'
 
 let view: Mounted | undefined
@@ -206,7 +207,10 @@ test('with maxFiles 1 a failed replacement leaves the old file, and its retry re
   expect(names()).toEqual(['new.pdf'])
 })
 
-test('a refused removal says why and the file stays; a second one takes it', async () => {
+const asked = (): HTMLDialogElement | null => document.querySelector('dialog[open]')
+const answer = (label: string): void => [...asked()!.querySelectorAll('button')].find((each) => each.textContent?.trim() === label)?.click()
+
+test('a file that was there before goes only after a question that names it; a refusal is said there', async () => {
   const removed: string[] = []
   const mounted = await mountUpload({ files: [{ id: 'f1', name: 'old.pdf', size: 10 }], remove: async (id: string) => {
     removed.push(id)
@@ -215,11 +219,81 @@ test('a refused removal says why and the file stays; a second one takes it', asy
   view = mounted.view
   removeOf('old.pdf')?.click()
   await settle()
-  expect(full()).toContain('Could not remove old.pdf. Try again.')
-  expect(names()).toEqual(['old.pdf'])
+  expect([removed, asked()?.textContent?.includes('Remove old.pdf?')]).toEqual([[], true])
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  answer('Cancel')
+  await settle()
+  expect([removed, names()]).toEqual([[], ['old.pdf']])
   removeOf('old.pdf')?.click()
   await settle()
-  expect([names(), full(), removed]).toEqual([[], '', ['f1', 'f1']])
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  answer('Remove file')
+  await settle()
+  expect([removed, names(), asked()?.querySelector('[role="alert"], .ui-banner') !== null]).toEqual([['f1'], ['old.pdf'], true])
+  answer('Remove file')
+  await settle()
+  expect([removed, names()]).toEqual([['f1', 'f1'], []])
+})
+
+test('with a way back nothing is asked, and the row comes back with it', async () => {
+  const calls: string[] = []
+  let history: Undo | undefined
+  const Application = defineComponent({ inheritAttrs: false, setup(_, { attrs }) { history = provideUndo(); return () => h(FileUpload as Component, attrs) } })
+  view = mount(Application, () => ({ name: 'files', upload: byHand().upload, files: [{ id: 'f1', name: 'old.pdf', size: 10 }], remove: async (id: string) => { calls.push(`remove ${id}`) }, restore: async (id: string) => { calls.push(`restore ${id}`) } }))
+  await settle()
+  removeOf('old.pdf')?.click()
+  await settle()
+  expect([calls, names(), asked()]).toEqual([['remove f1'], [], null])
+  await history!.undo()
+  await settle()
+  expect([calls, names()]).toEqual([['remove f1', 'restore f1'], ['old.pdf']])
+})
+
+test('what came in this visit goes without a question: the person still has it', async () => {
+  const removed: string[] = []
+  const hand = byHand()
+  view = (await mountUpload({ upload: hand.upload, remove: async (id: string) => { removed.push(id) } })).view
+  drag('drop', view.root.querySelector('.ui-file-dropzone__zone')!, [pdf])
+  await settle(2)
+  hand.sent[0]!.answer('n1')
+  await answered()
+  removeOf('dropped.pdf')?.click()
+  await settle()
+  expect([removed, names(), asked()]).toEqual([['n1'], [], null])
+})
+
+test('the line about all of them stays when they are there, counts what failed and tries it again in one press', async () => {
+  const hand = byHand()
+  const mounted = await mountUpload({ upload: hand.upload })
+  view = mounted.view
+  const line = (): HTMLElement | null => view!.root.querySelector('.ui-file-upload__all')
+  mounted.addAll(['1.pdf', '2.pdf', '3.pdf'])
+  await settle(1)
+  expect(line()?.textContent).toContain('0 of 3 uploaded')
+  hand.sent[0]!.answer('a')
+  for (const each of hand.sent.slice(1)) each.refuse(new TypeError('Failed to fetch'))
+  await answered()
+  expect(line()?.textContent).toContain('1 of 3 uploaded, 2 failed')
+  const again = [...line()!.querySelectorAll('button')].find((each) => each.textContent?.includes('Retry 2 files'))!
+  again.focus()
+  again.click()
+  await settle(1)
+  expect(hand.sent.map(({ name }) => name)).toEqual(['1.pdf', '2.pdf', '3.pdf', '2.pdf', '3.pdf'])
+  expect(document.activeElement).toBe(line())
+  for (const each of hand.sent.slice(3)) each.answer(each.name)
+  await answered()
+  expect(line()?.textContent?.trim()).toBe('3 files uploaded')
+})
+
+test('two hundred files are twelve rows and a press for the others', async () => {
+  const mounted = await mountUpload({ upload: byHand().upload })
+  view = mounted.view
+  mounted.addAll(Array.from({ length: 200 }, (_, index) => `${index}.pdf`))
+  await settle(1)
+  expect(names()).toHaveLength(12)
+  ;[...view.root.querySelectorAll('button')].find((each) => each.textContent?.includes('Show 188 more'))?.click()
+  await settle(1)
+  expect(names()).toHaveLength(200)
 })
 
 test('more than there is room for: those that fit go, the others are counted; a retry without room stays failed', async () => {
@@ -251,7 +325,7 @@ test('the row shows the share while it is reported, none while it cannot be; a b
   expect(bar().hasAttribute('value')).toBe(false)
   hand.sent[0]!.progress(40, 100)
   await settle(1)
-  expect(words()).toContain('40%')
+  expect(words()).toBe('7.6 B of 19 B')
   expect(bar().value).toBe(40)
   hand.sent[0]!.progress(100, 100)
   await settle(1)

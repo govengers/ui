@@ -3,8 +3,8 @@ name: FileUpload
 tier: block
 group: Files
 line: Drop, paste, choose or photograph files; progress, Cancel and Retry for each
-intent: [drag and drop upload, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload, drop overlay, paste screenshot, camera, cancel upload]
-uses: [Button, changed, Field, FileTile, focus, format, Icon, modal, ProgressBar, submit]
+intent: [drag and drop upload, retry all, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload, drop overlay, paste screenshot, camera, cancel upload]
+uses: [Button, changed, Dialog, Field, FileTile, focus, format, Icon, modal, ProgressBar, submit, undo]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
@@ -14,7 +14,8 @@ laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
 
 A place for files and the list of them. Files are dropped, on the place or anywhere in the window, pasted, chosen, or
 photographed on a phone. What cannot be taken says why before anything is sent. Three go up at a time; each shows its
-share and can be stopped, tried again or taken away, and goes on by itself when a lost connection is back.
+share and can be stopped, tried again or taken away, and goes on by itself when a lost connection is back. Above two or
+more a line says how all of them stand, and how it ended: "9 of 12 uploaded, 3 failed", with one Retry for the three.
 
 ## When to use it
 
@@ -49,7 +50,7 @@ Do not load:
 
 ```vue
 <FileUpload name="papers" :upload="uploads.uploadFile" :params="{ jobId }" :files="live.files" :filter="ofJob(jobId)"
-  :remove="calls.deleteFile" :max-size="25 * 1024 * 1024" anywhere="Drop to add to job 2214" @open="(file) => (shown = file.id)" />
+  :remove="calls.deleteFile" :restore="calls.restoreFile" :max-size="25 * 1024 * 1024" anywhere="Drop to add to job 2214" @open="(file) => (shown = file.id)" />
 ```
 
 ## Props
@@ -64,7 +65,8 @@ Do not load:
 | `accept` | `readonly string[]` | those of the descriptor | as in an input: `application/pdf`, `image/*`, `.dwg`. An empty list takes everything |
 | `maxSize` | `number` | none | bytes per file |
 | `maxFiles` | `number` | none | files in the list. `1` makes the picker single, and a new pick replaces the file. When a larger list is full, the place goes |
-| `remove` | `MutationTarget \| (id) => Promise` | none | takes a file away that is there; without it those stay |
+| `remove` | `MutationTarget \| (id) => Promise` | none | takes a file away that is there; without it those stay. It asks first, by the name of the file |
+| `restore` | `MutationTarget \| (id) => Promise` | none | the way back from `remove`: then nothing is asked and a toast offers Undo. Needs `provideUndo()` ([undo](../../undo.md)) and the [Toast](../../Toast/Toast.md) host |
 | `shape` | `zone \| line \| button` | by itself | `zone` while there is no file, `line` above a list; `button` for a toolbar |
 | `label` | `string` | "Choose files" | in place of it: "Import price list" |
 | `anywhere` | `boolean \| string` | `false` | the whole window takes files, and an overlay says so with this sentence |
@@ -132,6 +134,7 @@ const send: SendFile<{ id: string }> = async (file, { signal, onProgress }) => {
 
 While files are over the window the place gets the accent and its sign rises by 4 px; the overlay fades in 120 ms. A row the
 person added or took away comes, goes and lets the others close up (`ui-list`); one that a colleague added is simply there.
+The line above them keeps its place when the last file is up, so nothing moves under the pointer.
 
 ## Agent
 
@@ -142,12 +145,16 @@ each `.ui-file` says `waiting`, `sending`, `checking` or `failed`.
 ## Accessibility
 
 A press on Cancel or Remove moves the focus to the same Button of the next row, Retry to the row itself. A polite
-line says when all are there and which one failed and why; the percentage of each is on its bar.
+line says when all are there and which one failed and why; the percentage of each is on its bar. Retry for all of them
+moves the focus to the line that counts them.
 
 ## Gotchas
 
 - `accept` and `maxSize` spare a person the wait; the server checks again. Its refusal with field errors shows its reason
   and offers no Retry: the same bytes would be refused again.
+- X asks only for a file that was there before. What is on its way, was refused or came in this visit goes at once: the
+  person still has it, and a press meant for Cancel is no other answer when the file has just arrived.
+- More than 13 files show the first twelve and "Show 188 more".
 - With `maxFiles` 1 the old file goes only once the new one is there, through `remove` when given, else only from the list.
 - A retry starts from byte 0, and a file that waits for one stays in memory.
 - A file goes on when the person moves to another page of the application, and the browser asks before the tab is closed. Only
@@ -155,4 +162,4 @@ line says when all are there and which one failed and why; the percentage of eac
 - A multipart part is held in the server's memory up to the upload's `MaximumBytes`: fine for papers and pictures, not for films.
 - Several places on one page: a file dropped on one goes there, a file dropped beside them to the one with `anywhere`,
   and to none without it. Under an open dialog only places in that dialog take files.
-- On touch screens nobody drops: the place is a button, and "Take a photo" opens the camera when pictures are taken.
+- On touch screens nobody drops: the place is a button, and one beside it opens the camera when pictures are taken.

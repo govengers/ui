@@ -50,34 +50,31 @@ watch(over, async (shows) => {
   <span ref="home" hidden />
   <Teleport to="body" :disabled="topModal !== null">
     <div ref="panel" class="ui-drop-overlay" popover="manual" :data-refused="refused || undefined" role="status">
-      <template v-if="over">
+      <div v-if="over" class="ui-drop-overlay__sheet">
         <Icon :name="refused ? 'ban' : 'upload'" size="lg" />
         <p class="ui-drop-overlay__title">{{ refused ? t('ui.dropRefused') : (title ?? t('ui.dropNow', { n: dragged?.count || 1 }, dragged?.count || 1)) }}</p>
         <p v-if="hint" class="ui-drop-overlay__hint">{{ hint }}</p>
-      </template>
+      </div>
     </div>
   </Teleport>
 </template>
 
 <style scoped>
-/* A sheet over the window, a little inside its edges: the page around it stays to be seen. It takes no
-   pointer, so a place under it that takes files of its own still gets them. */
+/* A frame a little inside the edges of the window and a thin veil: the page stays to be seen, and what is said lies
+   on a sheet of its own. It takes no pointer, so a place under it that takes files of its own still gets them. */
 .ui-drop-overlay {
   position: fixed;
-  inset: var(--ui-space-4);
+  inset: var(--ui-space-3);
   display: grid;
   place-content: center;
-  justify-items: center;
-  gap: var(--ui-space-2);
   width: auto;
   height: auto;
   margin: 0;
   padding: var(--ui-space-6);
   border: 2px dashed var(--ui-accent);
   border-radius: var(--ui-radius-card);
-  background: color-mix(in srgb, var(--ui-raised) 94%, transparent);
+  background: color-mix(in srgb, var(--ui-bg) 55%, transparent);
   color: var(--ui-ink);
-  text-align: center;
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--ui-duration-fast) var(--ui-ease-out), display var(--ui-duration-fast), overlay var(--ui-duration-fast);
@@ -87,10 +84,11 @@ watch(over, async (shows) => {
 .ui-drop-overlay:popover-open { opacity: 1; }
 @starting-style { .ui-drop-overlay:popover-open { opacity: 0; } }
 .ui-drop-overlay::backdrop { background: transparent; }
-.ui-drop-overlay > :deep(.ui-icon) { color: var(--ui-accent); animation: ui-drop-overlay-rise var(--ui-duration) var(--ui-ease-out) backwards; }
+.ui-drop-overlay__sheet { display: grid; justify-items: center; gap: var(--ui-space-2); padding: var(--ui-space-5) var(--ui-space-8); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); box-shadow: var(--ui-shadow-lg); text-align: center; animation: ui-drop-overlay-rise var(--ui-duration) var(--ui-ease-out) backwards; }
+.ui-drop-overlay__sheet > .ui-icon { color: var(--ui-accent); }
 @keyframes ui-drop-overlay-rise { from { opacity: 0; translate: 0 var(--ui-travel); } }
-.ui-drop-overlay__title { max-width: 30ch; font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); line-height: var(--ui-leading-tight); text-wrap: balance; }
+.ui-drop-overlay__title { max-width: 30ch; font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); text-wrap: balance; }
 .ui-drop-overlay__hint { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-drop-overlay[data-refused] { border-color: var(--ui-danger); }
-.ui-drop-overlay[data-refused] > :deep(.ui-icon) { color: var(--ui-danger); }
+.ui-drop-overlay[data-refused] .ui-icon { color: var(--ui-danger); }
 </style>

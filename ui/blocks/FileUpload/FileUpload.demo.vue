@@ -7,6 +7,8 @@ import type { SendOptions } from './useUploads'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
+import Toast from '../../Toast/Toast.vue'
+import { provideUndo } from '../../undo'
 import { live, uploads } from '@/fake/api'
 import bench from '@/pictures/sash-on-bench.webp'
 import before from '@/pictures/window-before.webp'
@@ -14,16 +16,16 @@ import sill from '@/pictures/sill-rot.webp'
 
 type Uploader = { add(files: Iterable<File>): void }
 
-/** A line that takes `rate` bytes a second, so that there is something to see. A file named "broken" loses it half way once. */
-let lost = false
+/** A line that takes `rate` bytes a second, so that there is something to see. The films of the walk lose it half way, each once. */
+const lost = new Set<string>()
 function sendAt(rate: number) {
   return async (file: File, { signal, onProgress }: SendOptions): Promise<UploadRow> => {
     for (let sent = 0; sent < file.size; sent += rate / 8) {
       onProgress(sent, file.size)
       await new Promise((resolve) => setTimeout(resolve, 125))
       if (signal.aborted) throw signal.reason
-      if (file.name.startsWith('walk') && sent > file.size * 0.6 && !lost) {
-        lost = true
+      if (file.name.startsWith('walk') && sent > file.size * 0.6 && !lost.has(file.name)) {
+        lost.add(file.name)
         throw new TypeError('Failed to fetch')
       }
     }
@@ -34,14 +36,17 @@ function sendAt(rate: number) {
 }
 const slow = sendAt(260_000)
 
-// A joiner adds the papers of a visit to the job.
-const there = ref<UploadRow[]>([
-  { id: 'offer', name: 'Offer 2214 box windows.pdf', size: 184_320, createdAt: '2027-03-06T10:12:00Z', url: '#offer' },
-  { id: 'before', name: 'street-side-before.jpg', size: 2_914_304, type: 'image/jpeg', thumbnail: before, createdAt: '2027-03-03T08:40:00Z', url: before },
-])
+// A joiner adds the papers of a visit to the job. What he takes away by mistake comes back from the toast.
+provideUndo()
+const stored: UploadRow[] = [
+  { id: 'offer', name: 'Offer 2214 box windows.pdf', size: 184_320, createdAt: '2026-11-16T10:12:00Z', url: '#offer' },
+  { id: 'before', name: 'street-side-before.jpg', size: 2_914_304, type: 'image/jpeg', thumbnail: before, createdAt: '2026-11-03T08:40:00Z', url: before },
+]
+const there = ref<UploadRow[]>(stored)
 const job = ref<Uploader>()
 const added = (file: UploadRow): void => { there.value = [file, ...there.value] }
 const dropRow = async (id: string): Promise<void> => { there.value = there.value.filter((row) => row.id !== id) }
+const bringRow = async (id: string): Promise<void> => { there.value = [...there.value.filter((row) => !stored.includes(row)), ...stored.filter((row) => row.id === id || there.value.includes(row))] }
 
 const blank = (name: string, size: number, type = 'application/pdf'): File => new File([new Uint8Array(size)], name, { type })
 async function picture(url: string, name: string, size: number): Promise<File> {
@@ -49,13 +54,15 @@ async function picture(url: string, name: string, size: number): Promise<File> {
   return new File([bytes, new Uint8Array(Math.max(0, size - bytes.byteLength))], name, { type: 'image/webp' })
 }
 onMounted(async () => {
-  job.value?.add([await picture(sill, 'sill-second-floor-left.jpg', 3_187_712), await picture(bench, 'sash-7-new-corner.jpg', 2_402_816), blank('Measurements all windows, second floor and attic, 2027-03-03.pdf', 1_248_128), blank('old-shutters.heic', 1_048_576, 'image/heic')])
+  job.value?.add([await picture(sill, 'sill-second-floor-left.jpg', 3_187_712), await picture(bench, 'sash-7-new-corner.jpg', 2_402_816), blank('Measurements all windows, second floor and attic, 2026-11-03.pdf', 1_248_128), blank('old-shutters.heic', 1_048_576, 'image/heic')])
 })
 
 const list = ref<Uploader>()
 const broken = ref<Uploader>()
+/** Without a way back it is asked first. */
+const erase = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 300))
 const report = (): void => list.value?.add([new File(['%PDF-1.4 quarterly report'], 'report.pdf', { type: 'application/pdf' })])
-onMounted(() => broken.value?.add([blank('walk-through second floor.pdf', 900_000)]))
+onMounted(() => broken.value?.add([blank('walk-through second floor.pdf', 900_000), blank('walk-through attic.pdf', 700_000), blank('minutes of the visit.pdf', 180_000)]))
 
 const dropped = ref<string[]>([])
 </script>
@@ -70,6 +77,7 @@ const dropped = ref<string[]>([])
         :upload="slow"
         :files="there"
         :remove="dropRow"
+        :restore="bringRow"
         :accept="['application/pdf', 'image/jpeg', 'image/png', 'image/webp']"
         :max-size="25 * 1024 * 1024"
         anywhere="Drop to add to job 2214"
@@ -88,14 +96,14 @@ const dropped = ref<string[]>([])
   </section>
 
   <section>
-    <h2>The line breaks, once</h2>
-    <div class="narrow"><FileUpload ref="broken" name="film" :upload="slow" :max-files="1" /></div>
+    <h2>The line breaks for two of three</h2>
+    <div class="narrow"><FileUpload ref="broken" name="films" :upload="slow" /></div>
   </section>
 
   <section>
     <h2>A list the server keeps, with a check after the upload</h2>
     <div class="narrow">
-      <FileUpload ref="list" name="files" :upload="uploads.uploadFile" :files="live.files" :max-size="5 * 1024 * 1024" :max-files="12" />
+      <FileUpload ref="list" name="files" :upload="uploads.uploadFile" :files="live.files" :remove="erase" :max-size="5 * 1024 * 1024" :max-files="12" />
       <Button class="below" @click="report">Upload report.pdf</Button>
     </div>
   </section>
@@ -112,6 +120,7 @@ const dropped = ref<string[]>([])
   <section>
     <h2>Only the overlay, for a page with a list of its own</h2>
     <p class="note">Drag a file from your computer over this window. {{ dropped.length > 0 ? `Dropped: ${dropped.join(', ')}` : '' }}</p>
+    <Toast />
     <DropOverlay title="Drop to add to Contracts / Leases" :accept="['application/pdf']" :max-size="25 * 1024 * 1024" disabled @files="(files) => (dropped = files.map(({ name }) => name))" />
   </section>
 </template>

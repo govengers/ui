@@ -125,7 +125,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Files
 - ui/FileTile: One file as a row or a tile: picture or type, name, size, and what happens to it on its way (attachment)
-- ui/blocks/FileUpload*: Drop, paste, choose or photograph files; progress, Cancel and Retry for each (dropzone)
+- ui/blocks/FileUpload*: Drop, paste, choose or photograph files; progress, Cancel and Retry for each (retry all)
 - ui/blocks/Lightbox: A picture, a page or a file large over the page, and the way to the next (gallery)
 - ui/blocks/PageViewer: The pages of a document: size, thumbnails, words, notes, marks tied to fields (pdf viewer)
 

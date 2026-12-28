@@ -106,9 +106,9 @@ describe('the steps of one upload', () => {
 })
 
 describe('sum', () => {
-  test('counts by size, not by files, and leaves out what is not on its way', () => {
-    const all = sum([upload({ size: 100, state: 'done' }), upload({ size: 300, sent: 150, total: 300 }), upload({ size: 600, state: 'waiting' }), upload({ size: 5000, state: 'failed' })])
-    expect(all).toEqual({ files: 3, there: 1, left: 750, share: 0.25 })
+  test('the share counts by size and not by files; what failed is counted, and is no part of the share', () => {
+    const all = sum([upload({ size: 100, state: 'done' }), upload({ size: 300, sent: 150, total: 300 }), upload({ size: 600, state: 'waiting' }), upload({ size: 5000, state: 'failed' }), upload({ size: 9, state: 'refused' })])
+    expect(all).toEqual({ files: 4, there: 1, failed: 1, left: 750, share: 0.25 })
   })
   test('says no share when one of them cannot tell', () => {
     expect(sum([upload({ size: 100, state: 'done' }), upload({ size: 300 })]).share).toBeUndefined()

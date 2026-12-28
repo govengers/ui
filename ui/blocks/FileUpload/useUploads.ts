@@ -9,7 +9,7 @@ import { own } from '../../changed'
 import { accepts, typeNames } from '../../FileTile/file'
 import { formatBytes, formatPercent } from '../../format'
 import { errorText, fieldText } from '../../submit'
-import { entriesOf, fail, isFile, onItsWay, replaceable, room, share, start, succeed, sum, type Entry, type Upload, type UploadRow } from './uploads'
+import { entriesOf, fail, isFile, onItsWay, replaceable, room, share, start, succeed, sum, type Entry, type Sum, type Upload, type UploadRow } from './uploads'
 
 export interface SendOptions {
   /** Aborts when the person stops it. */
@@ -40,8 +40,8 @@ export interface UploadsOptions<Params extends object, Response> {
 export interface Uploads {
   /** Everything to show, this page's own on top. */
   entries: ComputedRef<Entry[]>
-  /** What the files of this page do, together. */
-  all: ComputedRef<ReturnType<typeof sum>>
+  /** The files of this page, together. */
+  all: ComputedRef<Sum>
   /** At least one is on its way. */
   busy: ComputedRef<boolean>
   /** What was not taken because there is no room for more; empty otherwise. */
@@ -51,8 +51,14 @@ export interface Uploads {
   accept: ComputedRef<readonly string[]>
   add(files: Iterable<File>): void
   retry(upload: Upload): void
-  /** Stops it, takes the note about it away, or removes the file from the server. */
+  /** Every one that failed and can be tried again, in the order they came. */
+  retryAll(): void
+  /** Stops it, takes the note about it away, or removes the file from the server. A refusal of the server is said in `full`. */
   remove(entry: Entry): Promise<void>
+  /** Removes a file that is there and throws what the server says: for a question or an undo of your own. */
+  take(entry: Entry): Promise<void>
+  /** It was brought back on the server: its row may show again. */
+  back(id: string): void
 }
 
 /** At the same time: more would only share the line, and a browser opens six connections to a server. */
@@ -175,31 +181,38 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     next()
   }
 
+  function retryAll(): void {
+    for (const upload of [...uploads].filter(({ state, retryable }) => state === 'failed' && retryable).sort((a, b) => a.key - b.key)) retry(upload as Upload)
+  }
+
   async function remove(entry: Entry): Promise<void> {
     // What is on the screen may be older than the upload: a retry that started in the same moment.
     const upload = entry.upload && uploads.find(({ key }) => key === entry.upload!.key)
     if (entry.upload && upload && onItsWay(upload as Upload) && entry.status !== 'sending' && entry.status !== 'waiting') return
     full.value = ''
+    try {
+      await take(entry)
+    } catch (failure) {
+      full.value = `${t('ui.removeFailed', { name: entry.name })} ${errorText(failure, t)}`
+    }
+  }
+  async function take(entry: Entry): Promise<void> {
     if (isFile(entry) && entry.id !== undefined) {
       const call = options().remove
-      if (call) {
-        try {
-          await own(() => call(entry.id!))
-        } catch (failure) {
-          full.value = `${t('ui.removeFailed', { name: entry.name })} ${errorText(failure, t)}`
-          return
-        }
-      }
+      if (call) await own(() => call(entry.id!))
       hidden.add(entry.id)
     }
-    upload?.stop?.abort()
     const at = uploads.findIndex(({ key, id }) => key === entry.upload?.key || (id !== undefined && id === entry.id))
-    if (at >= 0) uploads.splice(at, 1)
+    if (at >= 0) {
+      uploads[at]!.stop?.abort()
+      uploads.splice(at, 1)
+    }
     next()
   }
+  const back = (id: string): void => void hidden.delete(id)
 
   function onOnline(): void {
-    for (const upload of uploads.filter(({ state, offline }) => state === 'failed' && offline)) retry(upload as Upload)
+    for (const upload of [...uploads].filter(({ state, offline }) => state === 'failed' && offline).sort((a, b) => a.key - b.key)) retry(upload as Upload)
   }
   // The page is closed or reloaded while files are on their way: the browser asks.
   function onLeave(event: BeforeUnloadEvent): void {
@@ -213,7 +226,7 @@ export function useUploads<Params extends object, Response>(options: () => Uploa
     for (const timer of timers) clearTimeout(timer)
   })
 
-  return { entries, all, busy, full, arrived, accept, add, retry, remove }
+  return { entries, all, busy, full, arrived, accept, add, retry, retryAll, remove, take, back }
 }
 
 export const families = (t: (key: string) => string): Record<string, string> => ({ image: t('ui.filePictures'), video: t('ui.fileVideos'), audio: t('ui.fileSounds'), text: t('ui.fileTexts') })

@@ -124,15 +124,17 @@ export function fail(upload: Upload, failure: unknown, why: (failure: unknown, f
   if (!upload.retryable) upload.file = undefined
 }
 
-/** What runs, as one: for the line above several of them. Sizes, because three files of ten may be most of it. */
-export function sum(uploads: readonly Upload[]): { files: number; there: number; left: number; share: number | undefined } {
-  const files = uploads.filter((upload) => onItsWay(upload) || upload.state === 'done')
-  const there = files.filter((upload) => upload.state === 'done')
+/** The files of this visit as one, for the line above them. The share counts bytes, because three files of ten may be most of it, and not those that failed. */
+export interface Sum { files: number; there: number; failed: number; left: number; share: number | undefined }
+export function sum(uploads: readonly Upload[]): Sum {
+  const files = uploads.filter(({ state }) => state !== 'refused')
+  const failed = files.filter(({ state }) => state === 'failed').length
+  const moving = files.filter(({ state }) => state !== 'failed')
   const sentOf = (upload: Upload): number => (upload.state === 'done' ? 1 : (share(upload) ?? 0)) * upload.size
-  const size = files.reduce((all, { size }) => all + size, 0)
-  const sent = files.reduce((all, upload) => all + sentOf(upload), 0)
-  const known = files.every((upload) => upload.state !== 'sending' || share(upload) !== undefined)
-  return { files: files.length, there: there.length, left: size - sent, share: known && size > 0 ? sent / size : undefined }
+  const size = moving.reduce((all, { size }) => all + size, 0)
+  const sent = moving.reduce((all, upload) => all + sentOf(upload), 0)
+  const known = moving.every((upload) => upload.state !== 'sending' || share(upload) !== undefined)
+  return { files: files.length, there: files.filter(({ state }) => state === 'done').length, failed, left: size - sent, share: known && size > 0 ? sent / size : undefined }
 }
 
 /**

@@ -7,12 +7,14 @@ import { useI18n } from 'vue-i18n'
 import type { ListResponse, LiveTarget, MutationTarget, UploadTarget } from '@/api/runtime'
 import { useLiveConnection, useLiveList, type UseLiveListOptions } from '@/api/vue'
 import Button from '../../Button/Button.vue'
+import { useConfirm } from '../../Dialog/confirm'
 import FileTile from '../../FileTile/FileTile.vue'
 import { typeNames, usePictures } from '../../FileTile/file'
 import { rememberFocus } from '../../focus'
 import { formatBytes, formatDate } from '../../format'
 import Icon from '../../Icon/Icon.vue'
 import ProgressBar from '../../ProgressBar/ProgressBar.vue'
+import { useUndo } from '../../undo'
 import DropOverlay from './DropOverlay.vue'
 import FileDropzone from './FileDropzone.vue'
 import { families, useUploads, type SendFile } from './useUploads'
@@ -33,8 +35,10 @@ const props = withDefaults(defineProps<{
   maxSize?: number | undefined
   /** Files in the list, those on their way included; 1 makes the picker single. */
   maxFiles?: number | undefined
-  /** Takes a file away by `{ id }`, or a function; without it those that are there stay. */
+  /** Takes a file away by `{ id }`, or a function; without it those that are there stay. It asks first, except for what was added in this visit. */
   remove?: MutationTarget<{ id: string }, undefined, unknown> | ((id: string) => Promise<unknown>) | undefined
+  /** The way back from `remove`: then nothing is asked, and a toast takes it back. Needs `provideUndo()` in the application. */
+  restore?: MutationTarget<{ id: string }, undefined, unknown> | ((id: string) => Promise<unknown>) | undefined
   /** The name of the file input, the field the agent sets. */
   name: string
   /** `zone` while there is none and `line` above a list, unless one is set. */
@@ -61,13 +65,12 @@ const id = useId()
 const isLive = props.files !== undefined && !Array.isArray(props.files)
 const live = isLive ? useLiveList(props.files as LiveTarget<Query, ListResponse<Row>>, (props.filter === undefined ? {} : { filter: props.filter }) as UseLiveListOptions<Query>) : undefined
 const rows = computed(() => (live ? live.items.value : (props.files as readonly Row[] | undefined)))
-const connection = props.remove !== undefined && typeof props.remove !== 'function' ? useLiveConnection() : undefined
-const removeRow = computed(() => {
-  const { remove } = props
-  return remove === undefined ? undefined : typeof remove === 'function' ? remove : (row: string) => connection!.value.call(remove, { id: row }, undefined)
-})
+type Call = NonNullable<typeof props.remove>
+const connection = [props.remove, props.restore].some((call) => call && typeof call !== 'function') ? useLiveConnection() : undefined
+const byId = (call: Call | undefined): ((id: string) => Promise<unknown>) | undefined => (call === undefined || typeof call === 'function' ? call : (id) => connection!.value.call(call, { id }, undefined))
+const removeRow = computed(() => byId(props.remove))
 
-const { entries, all, busy, full, arrived, accept, add, retry, remove } = useUploads<Params, Response>(() => ({
+const { entries, all, busy, full, arrived, accept, add, retry, retryAll, remove, take: takeAway, back: bringBack } = useUploads<Params, Response>(() => ({
   upload: props.upload, params: props.params, accept: props.accept, maxSize: props.maxSize, maxFiles: props.maxFiles,
   rows: rows.value as readonly UploadRow[] | undefined, remove: removeRow.value, done: (response) => emit('uploaded', response),
 }))
@@ -87,6 +90,21 @@ const hint = computed(() => {
   return text.charAt(0).toUpperCase() + text.slice(1)
 })
 const words = computed(() => props.label ?? (props.maxFiles === 1 && entries.value.some(({ status }) => status === 'ready') ? t('ui.chooseOther') : undefined))
+
+/** The line about all of them stays once it is there, and says how it ended: if it went with the last file, every row would move up under the pointer. */
+const told = ref(false)
+watch(() => all.value.files, (files) => { told.value = files > 1 || (told.value && files > 0) })
+const count = computed(() => {
+  const { files, there, failed } = all.value
+  const done = !busy.value && failed === 0 ? t('ui.filesDone', { n: there }, there) : t('ui.filesOf', { done: there, n: files })
+  return failed > 0 ? `${done}, ${t('ui.filesFailed', { n: failed })}` : done
+})
+const retryable = computed(() => entries.value.filter(({ status, upload }) => status === 'failed' && upload?.retryable).length)
+
+/** Twelve can be looked over; two hundred are a page of their own, that comes when somebody wants it. */
+const most = 12
+const allShown = ref(false)
+const shown = computed(() => (allShown.value || entries.value.length <= most + 1 ? entries.value : entries.value.slice(0, most)))
 
 const settled = (entry: Entry): boolean => !['waiting', 'sending', 'failed', 'refused'].includes(entry.status)
 function stateOf(entry: Entry): 'waiting' | 'sending' | 'checking' | 'done' | undefined {
@@ -114,13 +132,32 @@ function mine(act: () => void): void {
 function take(files: Iterable<File>): void {
   if (!props.disabled) mine(() => add(files))
 }
+const confirm = useConfirm()
+const undo = props.restore === undefined ? undefined : useUndo()
+/**
+ * X on what is on its way, was refused or came in this visit takes it away: the person still has it. A file
+ * that was there before goes with a way back, or after a question where there is none.
+ */
 async function away(entry: Entry): Promise<void> {
   const back = rememberFocus()
-  let gone: Promise<void> | undefined
-  mine(() => { gone = remove(entry) })
+  let gone: Promise<unknown> | undefined
+  const id = entry.key.startsWith('upload-') || removeRow.value === undefined ? undefined : entry.id
+  if (id === undefined) mine(() => { gone = remove(entry) })
+  else if (undo) {
+    const restore = byId(props.restore)!
+    mine(() => { gone = undo.change({ text: t('ui.fileRemoved', { name: entry.name }), do: () => takeAway(entry), undo: async () => { await restore(id); bringBack(id) } }) })
+  } else {
+    gone = confirm({ title: t('ui.fileRemoveAsk', { name: entry.name }), text: t('ui.fileRemoveText'), action: t('ui.fileRemoveYes'), danger: true, call: named.value.remove, run: () => { mine(() => { gone = takeAway(entry) }); return gone } })
+  }
   await gone
   await nextTick()
   back()
+}
+/** The Button goes with the press; the line that says how it goes on takes the focus. */
+const line = ref<HTMLElement | null>(null)
+function againAll(): void {
+  retryAll()
+  line.value?.focus()
 }
 /** Retry goes with the press: the focus stays on the row, whose words say how it goes on. */
 function again(entry: Entry, event: Event): void {
@@ -162,12 +199,15 @@ defineExpose({ add: take })
       <Icon name="circle-exclamation-point" size="sm" /><p>{{ full }}</p>
       <Button variant="ghost" size="sm" :label="t('ui.close')" @click="full = ''"><template #icon><Icon name="x" /></template></Button>
     </div>
-    <div v-if="busy && all.files > 1" class="ui-file-upload__all">
-      <span>{{ t('ui.filesOf', { done: all.there, n: all.files }) }}</span><span v-if="all.left > 0">{{ t('ui.bytesLeft', { left: bytes(all.left) }) }}</span>
-      <ProgressBar :label="t('ui.filesOf', { done: all.there, n: all.files })" :value="all.share" />
+    <div v-if="told" ref="line" class="ui-file-upload__all" tabindex="-1" :data-state="busy ? undefined : all.failed > 0 ? 'failed' : 'done'">
+      <Icon v-if="!busy" :name="all.failed > 0 ? 'circle-exclamation-point' : 'check'" size="sm" />
+      <span>{{ count }}</span>
+      <span v-if="busy && all.left > 0" class="ui-file-upload__left">{{ t('ui.bytesLeft', { left: bytes(all.left) }) }}</span>
+      <Button v-else-if="!busy && retryable > 1" size="sm" :data-action="named.upload" @click="againAll">{{ t('ui.retryFiles', { n: retryable }) }}</Button>
+      <ProgressBar v-if="busy" :label="count" :value="all.share" />
     </div>
     <TransitionGroup v-if="entries.length > 0" tag="ul" class="ui-file-upload__list" :name="moving ? 'ui-list' : 'ui-file-upload-none'" :css="moving" @before-leave="(row) => row.toggleAttribute('inert', true)">
-      <li v-for="entry in entries" :key="entry.key" class="ui-file-upload__row" tabindex="-1">
+      <li v-for="entry in shown" :key="entry.key" class="ui-file-upload__row" tabindex="-1">
         <FileTile
           bare
           :name="entry.name"
@@ -190,6 +230,7 @@ defineExpose({ add: take })
         </FileTile>
       </li>
     </TransitionGroup>
+    <Button v-if="shown.length < entries.length" class="ui-file-upload__more" variant="ghost" size="sm" @click="allShown = true">{{ t('ui.showMore', { n: entries.length - shown.length }) }}</Button>
     <p class="ui-visually-hidden" role="status">{{ news }}</p>
   </div>
 </template>
@@ -201,8 +242,12 @@ defineExpose({ add: take })
 .ui-file-upload__row:last-child { border-block-end-color: transparent; }
 .ui-file-upload__row:focus-visible { outline-offset: -2px; }
 
-.ui-file-upload__all { display: grid; grid-template-columns: 1fr auto; gap: var(--ui-space-2) var(--ui-space-4); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums lining-nums; }
-.ui-file-upload__all > :last-child { grid-column: 1 / -1; }
+.ui-file-upload__all { position: relative; display: flex; align-items: center; gap: var(--ui-space-2); min-height: calc(var(--ui-control-h-sm) + var(--ui-space-2)); padding-block-end: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums lining-nums; }
+.ui-file-upload__all > :is(.ui-file-upload__left, .ui-button) { margin-inline-start: auto; }
+.ui-file-upload__all > .ui-progress-bar { position: absolute; inset-inline: 0; inset-block-end: 0; }
+.ui-file-upload__all[data-state="done"] > .ui-icon { color: var(--ui-success-ink); }
+.ui-file-upload__all[data-state="failed"] > .ui-icon { color: var(--ui-danger); }
+.ui-file-upload__more { justify-self: start; }
 
 .ui-file-upload__full { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .ui-file-upload__full > p { flex: 1; }
