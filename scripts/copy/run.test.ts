@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { checkout } from '../copy'
@@ -37,6 +37,23 @@ describe('copy', () => {
     for (const path of [...new Bun.Glob('**/*.{ts,vue,md,html,json}').scanSync({ cwd: made.at(-1)!, dot: true })]) expect(read(path), path).not.toMatch(/%[A-Z]{3,}%/)
     // A second start changes nothing.
     expect((await copy('start', 'ledger', '--name', 'Strazze')).said).toContain('nothing, all of it was there')
+  })
+
+  test('a name with a quote in it is whole in code, in markup and in the contract', async () => {
+    const { copy, read } = project()
+    await copy('start', 'ledger', '--name', `O'Brien & "Sons"`)
+    expect(read('src/router.ts')).toContain("'O\\'Brien & \"Sons\"'")
+    expect(read('src/App.vue')).toContain(`title="O'Brien &amp; &quot;Sons&quot;"`)
+    expect(read('index.html')).toContain(`<title>O'Brien &amp; &quot;Sons&quot;</title>`)
+    expect(JSON.parse(read('package.json')).name).toBe('o-brien-sons')
+  })
+
+  test('with a server: the client comes before anything is started, and the texts of the frame come along', async () => {
+    const { copy, read } = project()
+    const { said } = await copy('start', 'ledger', '--livewire')
+    expect(said.indexOf('src/api/ first')).toBeLessThan(said.indexOf('bun install'))
+    expect(read('src/ui/messages.ts')).toContain('signOutSlow:')
+    expect((await checkout().item('project-livewire'))!.meta.messages).toHaveProperty(['ui.signOutSlow'])
   })
 
   test('with a server: the sign-in carries the name of the shell', async () => {
@@ -85,6 +102,16 @@ describe('copy', () => {
     expect(read(mine)).toContain('<!-- mine -->')
   })
 
+  test('--update never takes a file the project had before its first copy, however often something was added to it', async () => {
+    const { root, copy, read } = project({ 'package.json': '{}' })
+    mkdirSync(join(root, 'src/ui'), { recursive: true })
+    writeFileSync(join(root, 'src/ui/messages.ts'), "export const messages = {\n  en: {\n    ui: {\n      local: 'mine',\n    },\n  },\n}\n")
+    await copy('Button')
+    expect(read('src/ui/messages.ts')).toContain('keyShift:')
+    await copy('CopyButton', '--update')
+    expect(read('src/ui/messages.ts')).toContain("local: 'mine'")
+  })
+
   test('a recipe for records of the project: folder, names, and what it takes from the api', async () => {
     const { copy, read } = project({ 'package.json': '{}' })
     const { said } = await copy('ListPage', '--as', 'invoice,invoices')
@@ -94,6 +121,12 @@ describe('copy', () => {
     expect(read('src/pages/Invoices/actions.ts')).toContain('Creates an invoice')
     expect(said).toContain('calls.createInvoice')
     expect(said).toContain("live['invoices.distinct']")
+    expect(said).toContain('NewInvoice.vue')
+    // Two kinds of records from one recipe are two lines.
+    await copy('ListPage', '--as', 'order,orders')
+    expect(read('src/ui/INDEX.md')).toContain('| Invoices/ListPage | page |')
+    expect(read('src/ui/INDEX.md')).toContain('| Orders/ListPage | page |')
+    expect((await copy('ListPage', '--as', 'invoice')).said).toStartWith('--as takes two words')
   })
 
   test('a second recipe of the same records brings its own texts and actions', async () => {
@@ -129,6 +162,9 @@ describe('copy', () => {
     expect((await names('modal'))[0]).toBe('Dialog')
     expect((await names('upload'))[0]).toBe('FileUpload')
     expect((await copy('list', 'code editor')).said).toStartWith('no piece for code editor, take a library')
+    expect(await names('project')).not.toContain('project-prototype')
+    expect(await copy('project-prototype')).toEqual({ code: 1, said: expect.stringContaining('start <look>') })
+    expect(await names('')).toContain('look ledger')
     expect((await copy('list', 'sundial')).said).toBe('nothing fits "sundial"')
   })
 

@@ -5,10 +5,10 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
-import { importsOf } from '../contract'
+import { importsOf, messagesOf } from '../contract'
 import { isPiece, read, type Collection } from './collection'
 import { piecesBase } from './pieces-base'
-import { foundationName, item, type Item } from './registry'
+import { foundationName, item, textsOf, type Item } from './registry'
 
 const template = (from: string, target: string): { path: string; target: string } => ({ path: `templates/${from}`, target })
 const engine = ['clock', 'engine', 'query', 'rest', 'rules', 'socket', 'store', 'world']
@@ -26,7 +26,7 @@ export function projectItems(collection: Collection): Item[] {
   const shape = (name: keyof typeof shapes, description: string, first: string[]): Item => {
     const pieces = piecesOf(collection, [...shapes[name].map(({ path }) => path), 'templates/project/app-map.ts'])
     const order = [foundationName, ...first, ...new Set(pieces.flatMap(piece => collection.cards.find(card => card.name === piece)!.order)), 'project', 'project-docs', `project-${name}`]
-    return item(collection, { name: `project-${name}`, description, categories: ['project'], page: 'agents.md', packages: ['vue', 'vue-router', 'vue-i18n'], uses: order.slice(0, -1), files: shapes[name], meta: { order } })
+    return item(collection, { name: `project-${name}`, description, categories: ['project'], page: 'agents.md', packages: ['vue', 'vue-router', 'vue-i18n'], uses: order.slice(0, -1), files: shapes[name], meta: { order, messages: textsOf(messagesOf(shapes[name].map(({ path }) => read(collection, path)))) } })
   }
   return [
     item(collection, {

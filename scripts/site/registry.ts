@@ -138,7 +138,7 @@ export function inProject(content: string): string {
   return withoutNumbers(content).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
 }
 
-const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Object.fromEntries(messages.map(({ key, en, de }) => [key, { en, de }]))
+export const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Object.fromEntries(messages.map(({ key, en, de }) => [key, { en, de }]))
 
 /** `r/registry.json` and one file per item, with the font files beside them. */
 export function registryFiles(collection: Collection, items: readonly Item[]): Files {

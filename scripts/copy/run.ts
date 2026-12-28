@@ -52,15 +52,19 @@ export async function run(given: readonly string[], source: Source, print: (line
     print(unknown.length > 0 ? `unknown: ${unknown.join(' ')}\n\n${help}` : help)
     return unknown.length > 0 ? 1 : 0
   }
+  if (flags.has('--as') && !/^[a-z]\w*,[a-z]\w*$/i.test(flags.get('--as')!)) { print('--as takes two words, one record and many of them: --as invoice,invoices'); return 1 }
   const [command, look = ''] = words
   if (command === 'list') { await list(source, words.slice(1).join(' '), print); return 0 }
   const start = command === 'start'
   if ((start || command === 'look') && words.length !== 2) { print(`say which look: node copy.mjs ${command} ledger. They stand on ${source.home}looks.md`); return 1 }
   const shape = flags.has('--livewire') ? 'livewire' : 'prototype'
   const wanted = start ? [`look-${look}`, `project-${shape}`] : command === 'look' ? [`look-${look}`] : words
+  const from = new Map<string, Item>()
   const project = new Project(resolve(flags.get('--to') ?? '.'), { dry: flags.has('--dry'), update: flags.has('--update'), beside: start })
   if (!start && !project.has('package.json')) { print(`no package.json in ${project.root}: run this in the project's folder, or node copy.mjs start <look> for a new one`); return 1 }
 
+  const inside = start ? [] : wanted.filter(name => partOfStart.test(name))
+  if (inside.length > 0) { print(`${inside.join(', ')}: part of a new project, node copy.mjs start <look> writes it`); return 1 }
   const asked = await Promise.all(wanted.map(name => source.item(name)))
   const wrong = wanted.filter((_, index) => asked[index] === undefined)
   if (wrong.length > 0) { print((await Promise.all(wrong.map(name => meant(source, name)))).join('\n')); return 1 }
@@ -73,28 +77,40 @@ export async function run(given: readonly string[], source: Source, print: (line
     const recipe = item.meta.tier === 'page' && wanted.includes(item.name) && many
     const beside = recipe ? taken(project, `src/pages/${capital(many)}`, item) : []
     for (const { target, content } of item.files) {
-      const path = target.replace(/^~\//, '')
-      if (item.meta.append?.includes(path)) append(project, path, fill(content))
-      else if (path === 'package.json') manifest(project, fill(content))
+      let path = target.replace(/^~\//, '')
+      const own = fill(content, path)
+      if (item.meta.append?.includes(path)) append(project, path, own)
+      else if (path === 'package.json') manifest(project, own)
       else if (recipe) {
-        const own = beside.reduce((text, name) => text.replaceAll(`'./${name}'`, `'./${item.name}.${name}'`), content)
+        const text = beside.reduce((all, name) => all.replaceAll(`'./${name}'`, `'./${item.name}.${name}'`), own)
         const [, file = ''] = /^src\/pages\/[^/]+\/(.+)$/.exec(path) ?? []
-        project.copy(renamed(`src/pages/${capital(many)}/${beside.includes(file.replace(/\.ts$/, '')) ? `${item.name}.` : ''}${file}`, one!, many), renamed(fill(own), one!, many))
+        path = renamed(`src/pages/${capital(many)}/${beside.includes(file.replace(/\.ts$/, '')) ? `${item.name}.` : ''}${file}`, one!, many)
+        project.copy(path, renamed(text, one!, many))
       }
-      else project.copy(path, fill(content))
+      else project.copy(path, own)
+      from.set(path, item)
     }
-    for (const asset of item.meta.assets ?? []) project.copy(asset.target.replace(/^~\//, ''), await source.bytes(asset.address))
+    for (const asset of item.meta.assets ?? []) {
+      const path = asset.target.replace(/^~\//, '')
+      project.copy(path, await source.bytes(asset.address))
+      from.set(path, item)
+    }
   }
-  const added = complete(project, items)
+  const added = complete(project, items, from)
   project.close()
-  report({ source, project, items, wanted, start, look, added, as: text => many ? renamed(text, one!, many) : text, area: many && capital(many) }, print)
+  report({ source, project, from, items, wanted, start, look, added, as: text => many ? renamed(text, one!, many) : text, area: many && capital(many) }, print)
   return 0
 }
 
-/** The placeholders of the templates: the look and what goes with it, the product, the day. */
-function filling(items: readonly Item[], look: string, name: string): (text: string) => string {
+/** What only makes sense together, as `start` writes it; a look has a command of its own. */
+const partOfStart = /^project(-|$)/
+
+/** The placeholders of the templates: the look and what goes with it, the product, the day. A name with a quote in it stays whole in code and in markup. */
+function filling(items: readonly Item[], look: string, name: string): (text: string, path: string) => string {
   const values: Record<string, string> = { ...items.find(item => item.meta.fill)?.meta.fill, LOOK: look, NAME: name || 'New product', SLUG: slug(name), DATE: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), COMMIT: items[0]!.meta.commit }
-  return text => text.replace(/%([A-Z]+)%/g, (whole, key: string) => values[key] ?? whole)
+  const written = (value: string, path: string): string =>
+    path.endsWith('.ts') ? value.replace(/[\\'`]/g, '\\$&') : /\.(vue|html)$/.test(path) ? value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') : value
+  return (text, path) => text.replace(/%([A-Z]+)%/g, (whole, key: string) => (values[key] === undefined ? whole : written(values[key], path)))
 }
 
 /** The product's name as npm takes it: "Kontor & Buch" becomes kontor-buch. */
@@ -130,25 +146,32 @@ function manifest(project: Project, content: string): void {
 interface Added { tokens: string[]; texts: string[]; packages: string[] }
 
 /** What the copied files read and the project's own stylesheet, messages and package.json do not have. */
-function complete(project: Project, items: readonly Item[]): Added {
+function complete(project: Project, items: readonly Item[], from: ReadonlyMap<string, Item>): Added {
   const file = (path: string): string => items.flatMap(item => item.files).find(each => each.path === path)?.content ?? ''
   const tokens = withTokens(project.read('src/ui/tokens.css') ?? '', file('ui/tokens.css'), items.flatMap(item => item.meta.tokens))
   if (tokens.added.length > 0) project.save('src/ui/tokens.css', tokens.css)
   const texts = withTexts(project.read('src/ui/messages.ts') ?? '', Object.assign({}, ...items.map(item => item.meta.messages)))
   if (texts.added.length > 0) project.save('src/ui/messages.ts', texts.ts)
-  const rows = items.filter(item => item.meta.tier && project.written.concat(project.updated).some(path => item.files.some(each => each.target === `~/${path}`)))
-    .map(item => ({ name: item.name, tier: item.meta.tier!, commit: item.meta.commit, words: item.meta.intent.slice(0, 3).join(', ') }))
+  // A recipe for records of the project stands under its folder: `Invoices/ListPage` beside `Orders/ListPage`.
+  const rows = [...new Map([...project.written, ...project.updated].flatMap(path => {
+    const item = from.get(path)
+    if (!item?.meta.tier) return []
+    const [, area] = /^src\/pages\/([^/]+)\//.exec(path) ?? []
+    const name = area && area !== item.name ? `${area}/${item.name}` : item.name
+    return [[name, { name, tier: item.meta.tier, commit: item.meta.commit, words: item.meta.intent.slice(0, 3).join(', ') }] as const]
+  })).values()]
   if (rows.length > 0) project.save('src/ui/INDEX.md', withIndex(project.read('src/ui/INDEX.md') ?? '', rows))
   const has = JSON.parse(project.read('package.json') ?? '{}') as Record<string, object | undefined>
   const installed = new Set([...Object.keys(has['dependencies'] ?? {}), ...Object.keys(has['devDependencies'] ?? {})])
   return { tokens: tokens.added, texts: texts.added, packages: [...new Set(items.flatMap(item => item.dependencies))].filter(name => !installed.has(name.replace(/(.)@.*$/, '$1'))) }
 }
 
-interface Outcome { source: Source; project: Project; items: Item[]; wanted: string[]; start: boolean; look: string; added: Added; as: (text: string) => string; area: string | undefined }
+interface Outcome { source: Source; project: Project; from: ReadonlyMap<string, Item>; items: Item[]; wanted: string[]; start: boolean; look: string; added: Added; as: (text: string) => string; area: string | undefined }
 
-function report({ source, project, items, wanted, start, look, added, as, area }: Outcome, print: (line: string) => void): void {
+function report(outcome: Outcome, print: (line: string) => void): void {
+  const { project, from: origin, items, start, added } = outcome
   const { written, updated, kept } = project
-  const from = (paths: readonly string[]): string => [...new Set(paths.map(path => items.find(item => item.files.some(each => each.target === `~/${path}`) || item.meta.assets?.some(each => each.target === `~/${path}`))?.name ?? path))].join(', ')
+  const from = (paths: readonly string[]): string => [...new Set(paths.map(path => origin.get(path)?.name ?? path))].join(', ')
   const say = (word: string, text: string): void => print(`${word.padEnd(9)} ${text}`)
   say('from', `govengers/ui ${items[0]!.meta.commit} into ${project.root}`)
   say('written', written.length === 0 ? 'nothing, all of it was there' : `${written.length} files: ${start ? 'the project, its frame, the look' : from(written)}`)
@@ -157,18 +180,20 @@ function report({ source, project, items, wanted, start, look, added, as, area }
   if (added.tokens.length > 0) say('tokens', `${added.tokens.length} added to src/ui/tokens.css: ${added.tokens.join(' ')}`)
   if (added.texts.length > 0) say('texts', `${added.texts.length} added to src/ui/messages.ts: ${added.texts.join(' ')}`)
   print('\nLeft to do')
-  nextSteps({ source, project, items, wanted, start, look, added, as, area }).forEach((step, index) => print(`${index + 1}. ${step}`))
+  nextSteps(outcome).forEach((step, index) => print(`${index + 1}. ${step}`))
 }
 
-function nextSteps({ source, project, items, wanted, start, look, added, as, area }: Outcome): string[] {
+function nextSteps(outcome: Outcome): string[] {
+  const { source, project, items, wanted, start, look, added, as } = outcome
   const steps: string[] = []
   const tool = project.has('pnpm-lock.yaml') ? 'pnpm add' : project.has('yarn.lock') ? 'yarn add' : project.has('package-lock.json') ? 'npm install' : 'bun add'
   const main = project.read('src/main.ts') ?? ''
   if (start) {
     if (project.kept.length > 0) steps.push(`Merge, then delete: ${project.kept.map(path => `${path}.new`).join(', ')}`)
+    // Until its client is there, nothing of a project with a server compiles.
+    if (wanted.includes('project-livewire')) steps.push('src/api/ first: the generator of govengers/livewire writes api.ts, types.ts, filters.ts, runtime.ts and vue.ts from your server. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not. No server yet: start without --livewire')
     steps.push('bun install', 'bun run dev, open it, then bun run check and bun run lint: both are clean in a fresh project')
     steps.push('DESIGN.md is the contract of the look: fill in the lines in <angle brackets>')
-    if (wanted.includes('project-livewire')) steps.push('src/api/ comes from the generator of govengers/livewire. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not')
     steps.push(`Pages: node copy.mjs ListPage --as invoice,invoices copies a recipe for your records${wanted.includes('project-prototype') ? `. The data stands in src/mock/data.ts, ${source.home}patterns/working-without-a-backend.md` : ''}`)
     return steps
   }
@@ -183,7 +208,7 @@ function nextSteps({ source, project, items, wanted, start, look, added, as, are
   for (const item of items.filter(each => wanted.includes(each.name))) {
     const file = item.files.map(each => each.target.replace('~/src/', '@/')).find(path => path.endsWith(`/${item.name}.vue`))
     if (!steps.some(step => step.includes(item.meta.page))) steps.push(`Read ${source.home}${item.meta.page}${file && item.meta.tier !== 'page' ? `, then: import ${item.name} from '${file}'` : ''}`)
-    if (item.meta.tier === 'page') steps.push(`${item.name} ${area ? `stands in src/pages/${area}/, renamed; its columns, fields and texts are still those of a customer` : 'is written for customers'}: "When copying" on its page says what to change. Add its route to src/router.ts and its area to the navigation in src/App.vue`)
+    if (item.meta.tier === 'page') steps.push(`${madeOurs(outcome, item)}: "When copying" on its page says what to change. Add its route to src/router.ts and its area to the navigation in src/App.vue`)
     const names = needed(item)
     if (item.meta.livewire && names.length > 0) steps.push(`${item.name} takes from @/api/api: ${names.map(as).join(', ')}. ${project.has('src/mock/data.ts') ? 'Add what is missing to src/mock/data.ts' : 'src/api/api.ts has to have them'}`)
     else if (item.meta.livewire) steps.push(`${item.name} shows live data: pass it descriptors from @/api/api${project.has('src/api/runtime.ts') ? '' : `; this project has no src/api yet, ${source.home}patterns/working-without-a-backend.md puts a stand-in there`}`)
@@ -191,8 +216,23 @@ function nextSteps({ source, project, items, wanted, start, look, added, as, are
   return steps
 }
 
+/** Where a recipe stands and whose records it still shows. */
+function madeOurs({ from, area }: Outcome, item: Item): string {
+  const files = [...from].filter(([, each]) => each === item).map(([path]) => path)
+  if (area) return `${item.name} stands in src/pages/${area}/, renamed: ${files.map(path => path.slice(path.lastIndexOf('/') + 1)).join(', ')}. Its columns, fields and texts are still those of a customer`
+  // The recipes over one kind of record are written for customers, a home page or the settings are not.
+  return item.files.some(({ content }) => /data-page="customers\.|'customers\./.test(content)) && item.files.some(({ content }) => content.includes('live.customers'))
+    ? `${item.name} is written for customers (with --as invoice,invoices it comes renamed for your records)` : `${item.name} shows records of the samples`
+}
+
 /** What a recipe reads and calls: `live.customers`, `calls.createCustomer`. */
 const needed = (item: Item): string[] => [...new Set(item.files.filter(({ content }) => content.includes("from '@/api/api'")).flatMap(({ content }) => content.replace(/\/\/.*$/gm, '').match(/\b(?:live|calls|uploads|downloads)(?:\.[a-zA-Z]+|\['[\w.]+'\])/g) ?? []))].sort()
+
+/** What somebody can ask for: no parts of `start`, and a look as it is written. */
+async function offered(source: Source): Promise<Known> {
+  const { items, missing } = await source.known()
+  return { missing, items: items.filter(({ name }) => !partOfStart.test(name)).map(item => ({ ...item, name: item.name.replace(/^look-/, 'look ') })) }
+}
 
 /** What a word fits: what to take where there is no piece, then pieces, the nearest first, and what pieces share at the end. */
 async function fitting(source: Source, word: string): Promise<string[]> {
@@ -200,7 +240,7 @@ async function fitting(source: Source, word: string): Promise<string[]> {
   const close = said.replaceAll(' ', '')
   // The beginning of a word counts, not its middle: "date" is no UpdateHint.
   const begins = (text: string): boolean => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u).some((_, at, all) => all.slice(at).join(' ').startsWith(said))
-  const { items, missing } = await source.known()
+  const { items, missing } = await offered(source)
   const near = ({ name, description, words }: Known['items'][number]): number => {
     const own = name.toLowerCase()
     if (own === close || words.some(each => each.toLowerCase() === said)) return 4
@@ -220,6 +260,6 @@ async function meant(source: Source, name: string): Promise<string> {
 }
 
 async function list(source: Source, word: string, print: (line: string) => void): Promise<void> {
-  const found = word === '' ? (await source.known()).items.map(({ name, description }) => `${name}: ${description}`) : await fitting(source, word)
+  const found = word === '' ? (await offered(source)).items.map(({ name, description }) => `${name}: ${description}`) : await fitting(source, word)
   print(found.length === 0 ? `nothing fits "${word}"` : found.join('\n'))
 }

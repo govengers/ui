@@ -53,5 +53,6 @@ describe('index', () => {
     expect(next.match(/\| Button \|/g)).toHaveLength(1)
     expect(next.indexOf('| Seatmap |')).toBeLessThan(next.indexOf('| Badge |'))
     expect(next).toContain('| Button | primitive | def |')
+    expect(withIndex(`${mine}\n## Notes\n\nThe seat map is Ida's.\n`, [row])).toEndWith('| Seatmap | block | own | seats |\n| Button | primitive | abc | submit |\n\n## Notes\n\nThe seat map is Ida\'s.\n')
   })
 })

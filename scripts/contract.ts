@@ -188,7 +188,8 @@ function keysOf(parts: ReadonlyMap<string, string>): Key[] {
   })
 }
 
-function messagesOf(texts: readonly string[]): Message[] {
+/** The `ui.*` texts that files say. */
+export function messagesOf(texts: readonly string[]): Message[] {
   const { en, de } = { en: messages.en.ui as Record<string, unknown>, de: messages.de.ui as Record<string, unknown> }
   const keys = unique(texts.flatMap(text => [...text.matchAll(/['"`]ui\.(\w+)['"`]/g)].map(([, key]) => key!)))
   return keys.filter(key => key in en).map(key => ({ key: `ui.${key}`, en: String(en[key]), de: String(de[key]) }))

@@ -64,5 +64,7 @@ export function withIndex(project: string, rows: readonly IndexRow[]): string {
   for (const { name, tier, commit, words } of rows) lines.set(name, `| ${name} | ${tier} | ${commit} | ${words} |`)
   const tierOf = (line: string): string => line.split('|')[2]!.trim()
   const head = /^\|[- |]+\|\n/m.exec(project)
-  return `${head === null ? indexHead : project.slice(0, head.index + head[0].length)}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n`
+  // What somebody wrote under the table stays there.
+  const under = head === null ? '' : project.slice(head.index + head[0].length).replace(/^(?:\|.*(?:\n|$))*/, '')
+  return `${head === null ? indexHead : project.slice(0, head.index + head[0].length)}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n${under}`
 }

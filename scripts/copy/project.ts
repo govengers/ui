@@ -50,10 +50,10 @@ export class Project {
     if (this.options.beside && !this.options.dry) writeFileSync(join(this.root, `${path}.new`), content)
   }
 
-  /** Writes a file that was put together from the project's own; it counts as unchanged when it was before. */
+  /** Writes a file that was put together from the project's own. It counts as a copy nobody has changed only when it was one before: what a project wrote itself is never replaced. */
   save(path: string, content: string | Uint8Array): void {
     const before = this.read(path)
-    if (before === undefined || typeof content !== 'string' || this.sums[path] === undefined || this.sums[path] === sum(before)) this.sums[path] = sum(content)
+    if (before === undefined || typeof content !== 'string' || this.sums[path] === sum(before)) this.sums[path] = sum(content)
     if (this.options.dry) return
     mkdirSync(dirname(join(this.root, path)), { recursive: true })
     writeFileSync(join(this.root, path), content)
