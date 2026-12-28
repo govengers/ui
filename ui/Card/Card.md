@@ -85,6 +85,10 @@ Cards side by side. The look decides whether they stand apart or touch:
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); background: var(--ui-grid-line); }
 ```
 
+A look decides too whether a card is a box or a section under a rule (`--ui-card-box: 0`), and whether its title stands
+above the body or beside it in a margin (`--ui-card-title: beside`), where the titles of a page stand under each other.
+Then leave the card the width of the page: under 39rem its title stands above again. A card with `to` always is a box.
+
 For panes that touch, the tokens on the grid are `--ui-grid-gap: 1px`, `--ui-grid-line` in the colour of
 the line, `--ui-card-line: transparent`, `--ui-card-shadow: none` and `--ui-radius-card: 0px`.
 
@@ -117,7 +121,7 @@ there is one link whose name is the title, and Buttons beside it: press the link
   nothing does, so name the title like the thing it opens.
 - Panes that touch show the colour of the line in cells that stay empty. Take a number of columns that
   the cards fill.
-- What leaves the card is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.
+- What leaves a card with `flush` or `media` is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.
   A picture with corners of its own closer to the edge than `--ui-radius-card` takes
   `calc(var(--ui-radius-card) - <distance>)`, so the two curves stay concentric.
 - No card in a card. Parts of one topic are `<section>`s in the body.
