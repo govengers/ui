@@ -101,6 +101,35 @@ export const requests: Request[] = [
   }),
 ]
 
+/** Who had booked the 17:40 from Skerrin and travelled later is not in it. */
+export const skerrinLines: RefundLine[] = [
+  line('58231', 'Ingrid Solheim', { adults: 2 }),
+  line('58232', 'Skerrin Rowing Club', { adults: 9, vans: 1 }),
+  line('58234', 'Per Nygaard', { adults: 1, cars: 1 }),
+  line('58235', 'Aleksandra Wiśniewska-Kowalczyk', { adults: 2, children: 1, cars: 1 }),
+  line('58237', 'Bo Li', { adults: 1 }),
+  line('58238', 'Fenna de Wit', { adults: 1, bicycles: 1 }),
+  line('58240', 'Haldor Kvist', { adults: 1, vans: 1 }),
+  line('58241', 'Yusuf Demir', { adults: 2, children: 3, cars: 1 }),
+  line('58243', 'Greta Lunde', { adults: 1, dogs: 1 }),
+  line('58244', 'Marek Zielinski', { adults: 2, bicycles: 2 }),
+  line('58247', 'Veddo Fish Market', { adults: 1, vans: 1 }),
+  line('58249', 'Astrid Moen', { adults: 1 }),
+  line('58250', 'Tomas Rehn', { adults: 2, cars: 1 }),
+  line('58252', 'Elin Wahl', { adults: 1, children: 1 }),
+  line('58255', 'Jonna Berglund', { adults: 1, cars: 1 }),
+]
+/** Refund clerk asks this once the booking system has told it about all 19 guests of the 17:40. */
+export const skerrinRefunds = (id: string, at: number, bookings: number): Request => request({
+  id, run: 'R-2422', askedAt: at, due: nov(19, '12:00'), tool: 'pay',
+  short: 'Pay {n} refunds', title: 'Pay {n} refunds for the cancelled 17:40 from Skerrin',
+  lead: 'Guests were told they hear from us by 12:00.',
+  rule: 'It asks before every refund.',
+  did: `Read ${bookings} payments and looked for later bookings of all ${bookings} guests. ${bookings - skerrinLines.length} of them travelled this morning. By the terms, 7.3, they get nothing back, so they are not on the list.`,
+  cites: [{ n: 1, source: 'terms', quote: 'Guests who take a later sailing within 48 hours get back only a difference in fare.' }],
+  body: { kind: 'payments', sailing: '17:40 from Skerrin', lines: skerrinLines, paid: 0 },
+})
+
 /** Night watch asks this 45 seconds in. */
 export const restart = (id: string, at: number): Request => request({
   id, run: 'R-2421', askedAt: at, tool: 'restart',

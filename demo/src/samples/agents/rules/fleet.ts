@@ -1,8 +1,8 @@
 // A stretch of time in the life of the fleet: which agent ran, runs, waits for a person and comes.
-import type { Agent, Cents, Moment, Request, Run, State } from '../model'
+import type { Agent, Cents, Id, Moment, Request, Run, State } from '../model'
 import { costsOf } from './costs'
 import { byDue, isPending } from './desk'
-import { isOver, isYours } from './runs'
+import { isOver, isWorking, isYours } from './runs'
 import { overlapOf, plannedOf, type Planned } from './schedule'
 import { addDays, minute, startOfDay } from './time'
 
@@ -50,7 +50,7 @@ export interface Glance {
   working: number
   next: Planned | undefined
   /** Who is at work at three in the coming night. */
-  tonight: Planned | undefined
+  tonight: (Planned & { /** It is at work already. */ run?: Id }) | undefined
   clash: Clash | undefined
 }
 /** What one looks at the fleet for: is anything stuck, what comes, is tonight covered, do two get in each other's way. */
@@ -58,9 +58,13 @@ export function glanceOf(state: State, now: Moment): Glance {
   // Nothing comes by itself while the fleet rests.
   const ahead = state.fleet[0]!.paused === null ? plannedOf(state, now, addDays(now, 7)).filter((each) => !each.skipped && comes(state, each)) : []
   const night = addDays(startOfDay(now), 1) + 3 * 60 * minute
+  const underWay = state.fleet[0]!.paused === null ? plannedOf(state, addDays(now, -1), now + 1).flatMap((each) => {
+    const run = state.runs.find((one) => one.agent === each.agent && one.startedAt === each.at && isWorking(one))
+    return run === undefined ? [] : [{ ...each, run: run.id }]
+  }) : []
   return {
     yours: state.requests.filter(isPending).sort(byDue), stuck: state.runs.filter((run) => run.state === 'stuck').length, working: state.runs.filter((run) => !isOver(run) && !isYours(run)).length,
-    next: ahead[0], tonight: ahead.find((each) => each.at <= night && endOfPlanned(each) > night), clash: clashesOf(state, now)[0],
+    next: ahead[0], tonight: [...underWay, ...ahead].find((each) => each.at <= night && endOfPlanned(each) > night), clash: clashesOf(state, now)[0],
   }
 }
 

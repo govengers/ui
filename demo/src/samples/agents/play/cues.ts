@@ -3,7 +3,8 @@
 import { decideRequest } from '../commands/desk'
 import { changedFiles } from '../data/today'
 import { paymentFiles } from '../data/files'
-import { paymentReview, refusedRefund, restart } from '../data/requests'
+import { paymentReview, refusedRefund, restart, skerrinLines, skerrinRefunds } from '../data/requests'
+import { cancelled } from '../data/titles'
 import { testTakes } from '../data/cases'
 import type { Cue, Moment, RefundLine, Request, State } from '../model'
 import { kept, sumOf } from '../rules/fares'
@@ -16,6 +17,9 @@ import { caseCount } from '../rules/tests'
 import { plan } from './plan'
 import { planned, planNext, stage } from './planned'
 import { look, looked, takes, wrote } from './talk'
+
+/** Who had booked the 17:40, which Refund clerk works on. */
+const skerrin = cancelled.find(({ sailing }) => sailing === '17:40 from Skerrin')!.bookings
 
 type Handler = (state: State, cue: Cue) => State
 const say = (state: State, run: string, line: string, done: number, of: number): State => set(state, 'runs', run, { line, progress: { done, of } })
@@ -57,17 +61,22 @@ export const handlers: Record<string, Handler> = {
     return turn(planTo(add(found, 'requests', restart(nextId(state, 'requests', 'A-'), at)), 'R-2421', 'Remove the cause'), 'R-2421', 'yours', 'Server 2 is the cause, waits for your yes', at)
   },
 
-  /** The booking system answers again; Refund clerk reads the 19 bookings of the 17:40. */
+  /** The booking system answers again; Refund clerk reads the bookings of the 17:40, and asks as it did for the 15:10. */
   bookingSystem(state, { at }) {
-    const back = nextStep(state, 'R-2422', { at, seconds: null, cents: 4, doing: 'Looking for later bookings of 19 guests', done: 'Looked for later bookings of 19 guests', asked: 'bookings after 18 Nov 17:40, same guest' }, { back: 'Back at 09:46, second try.' })
-    return plan(turn(planTo(back, 'R-2422', 'Look for later bookings'), 'R-2422', 'working', 'Looking for later bookings', at, { progress: { done: 0, of: 19 } }), at + 8 * second, 'laterBookings', 'R-2422', { done: 1 })
+    const back = nextStep(state, 'R-2422', { at, seconds: null, cents: 4, doing: `Looking for later bookings of ${skerrin} guests`, done: `Looked for later bookings of ${skerrin} guests`, asked: 'bookings after 18 Nov 17:40, same guest' }, { back: 'Back at 09:46, second try.' })
+    return plan(turn(planTo(back, 'R-2422', 'Look for later bookings'), 'R-2422', 'working', 'Looking for later bookings', at, { progress: { done: 0, of: skerrin } }), at + 8 * second, 'laterBookings', 'R-2422', { done: 1 })
   },
   laterBookings(state, { at, given }) {
     const done = Number(given['done'])
-    const next = say(state, 'R-2422', 'Looking for later bookings', done, 19)
-    if (done < 19) return plan(next, at + 8 * second, 'laterBookings', 'R-2422', { done: done + 1 })
-    const counted = nextStep(next, 'R-2422', { at, seconds: null, cents: 6, doing: 'Working out each amount', done: 'Worked out each amount' }, { back: '4 of 19 guests travelled later.' })
-    return turn(planTo(counted, 'R-2422', 'Work out each amount'), 'R-2422', 'working', 'Working out each amount', at)
+    const next = say(state, 'R-2422', 'Looking for later bookings', done, skerrin)
+    if (done < skerrin) return plan(next, at + 8 * second, 'laterBookings', 'R-2422', { done: done + 1 })
+    const counted = nextStep(next, 'R-2422', { at, seconds: null, cents: 6, doing: 'Working out each amount', done: 'Worked out each amount' }, { back: `${skerrin - skerrinLines.length} of ${skerrin} guests travelled later.` })
+    return plan(turn(planTo(counted, 'R-2422', 'Work out each amount'), 'R-2422', 'working', 'Working out each amount', at), at + 45 * second, 'askRefunds', 'R-2422')
+  },
+  askRefunds(state, { at }) {
+    const n = count(skerrinLines.length, refunds)
+    const asked = nextStep(state, 'R-2422', { at, seconds: 6, cents: 9, kind: 'question', doing: `Asking to pay ${n}`, done: `Asked to pay ${n}` }, { back: `${n}, ${euros(sumOf(skerrinLines))}.` })
+    return turn(planTo(add(asked, 'requests', skerrinRefunds(nextId(state, 'requests', 'A-'), at, skerrin)), 'R-2422', 'Pay'), 'R-2422', 'yours', `Waits for your yes to ${n}`, at)
   },
 
   /** One refund after the other, after ten seconds in which it can be taken back. */

@@ -1,14 +1,18 @@
 // What happens by itself, without waiting for it: the simulation is a function of the state and the moment.
 import { describe, expect, test } from 'bun:test'
 import { commands, perform } from './commands'
+import { skerrinLines } from './data/requests'
 import { startState } from './data/start'
 import type { Moment, State } from './model'
 import { advance, delay, nextCue } from './play/advance'
 import { costsOf } from './rules/costs'
 import { deskOf, workedFrom } from './rules/desk'
+import { sumOf } from './rules/fares'
+import { glanceOf } from './rules/fleet'
 import { you } from './rules/runs'
 import { get } from './rules/tables'
 import { nov, opening, second } from './rules/time'
+import { euros } from './rules/words'
 import { centsOf } from './rules/tokens'
 import { stepsOf } from './rules/trace'
 
@@ -35,12 +39,18 @@ test('the first two minutes: an answer, 31 invoices, a failed test, two new requ
   ])
 })
 
-test('at 09:46 the booking system answers, and that run stays at work', () => {
+test('at 09:46 the booking system answers; that run reads on, and asks for the refunds of its sailing', () => {
   const at = nov(19, '09:46')
   expect(get(advance(start, at - 1), 'runs', 'R-2422').state).toBe('waiting')
   expect(get(advance(start, at), 'runs', 'R-2422')).toMatchObject({ state: 'working', line: 'Looking for later bookings', progress: { done: 0, of: 19 } })
+  expect(get(advance(start, at + 160 * second), 'runs', 'R-2422')).toMatchObject({ state: 'working', line: 'Working out each amount' })
   const end = advance(start, at + 600 * second)
-  expect(get(end, 'runs', 'R-2422')).toMatchObject({ state: 'working', line: 'Working out each amount' })
+  expect(get(end, 'runs', 'R-2422')).toMatchObject({ state: 'yours', line: 'Waits for your yes to 15 refunds' })
+  const asked = end.requests.at(-1)!
+  expect(asked.did).toStartWith('Read 19 payments and looked for later bookings of all 19 guests. 4 of them travelled')
+  const paid = perform(commands.decideRequest, end, { request: asked.id, answer: 'approve' }, at + 600 * second)
+  if ('refused' in paid) throw new Error(paid.refused.key)
+  expect(get(advance(paid.state, at + 700 * second), 'runs', 'R-2422')).toMatchObject({ state: 'done', line: `15 paid, ${euros(sumOf(skerrinLines))}, all guests written to`, results: 15 })
   // Everything has an end; what is left in line is the next run of every schedule, once.
   expect(end.cues.map(({ kind, given }) => `${kind} ${given['schedule']}`)).toEqual(['planned S-1', 'planned S-2', 'planned S-3', 'planned S-4', 'planned S-5', 'planned S-7'])
 })
@@ -107,6 +117,13 @@ describe('planned runs', () => {
     const over = advance(start, nov(19, '15:15'))
     expect(freight(over)[0]).toMatchObject({ state: 'done', since: nov(19, '15:15'), line: 'All 8 complete', results: 8 })
     expect(stepsOf(over, freight(over)[0]!).map(({ done, state }) => [done, state])).toEqual([['Read the list for the 16:30', 'done'], ['Checked 8 declarations', 'done'], ['Told the loading master', 'done']])
+  })
+  test('the night is covered before it begins and while it runs, and by nobody once the fleet rests', () => {
+    const at = nov(19, '21:00')
+    const evening = advance(start, at)
+    expect([glanceOf(start, opening).tonight?.at, glanceOf(evening, at).tonight?.at]).toEqual([nov(19, '20:00'), nov(19, '20:00')])
+    const paused = perform(commands.pauseFleet, evening, {}, at)
+    expect('refused' in paused ? 'refused' : glanceOf(paused.state, at).tonight).toBeUndefined()
   })
   test('the days go on: every schedule brings its next run, one that is off brings none', () => {
     const week = advance(start, nov(26))

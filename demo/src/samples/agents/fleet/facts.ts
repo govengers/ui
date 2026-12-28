@@ -30,8 +30,8 @@ export function useFacts({ now }: Fleet, loading: Readonly<Ref<boolean>>, wide: 
       tonight: tonight === undefined ? t('agents.fleet.glance.uncovered') : t('agents.fleet.glance.tonightValue', { agent: agent(tonight), from: time(tonight.at), to: time(endOfPlanned(tonight)) }),
       clash: clash === undefined ? t('agents.fleet.glance.clear') : t('agents.fleet.glance.clashValue', { time: when(clash.run.at), agent: agent(clash.run), other: agent(clash.other) }),
     }
-    const go = (planned: Planned | undefined) => (planned === undefined ? undefined : linkTo('fleet', {}, { day: dayOf(new Date(planned.at)), item: plannedId(planned) }))
-    const link = { yours: n > 0 ? linkTo('desk', {}, { item: yours[0]!.id }) : undefined, working: undefined, next: go(next), tonight: go(tonight), clash: go(clash?.run) }
+    const go = (planned: Planned | undefined, run?: string) => (planned === undefined ? undefined : linkTo('fleet', {}, { day: dayOf(new Date(planned.at)), item: run ?? plannedId(planned) }))
+    const link = { yours: n > 0 ? linkTo('desk', {}, { item: yours[0]!.id }) : undefined, working: undefined, next: go(next), tonight: go(tonight, tonight?.run), clash: go(clash?.run) }
     return (wide.value ? ['yours', 'working', 'next', 'tonight', 'clash'] as const : ['tonight', 'clash'] as const).map((key) => ({
       label: t(`agents.fleet.glance.${key}`), ...(loading.value ? {} : { value: values[key] }), ...(loading.value || link[key] === undefined ? {} : { to: link[key] }),
     }))
