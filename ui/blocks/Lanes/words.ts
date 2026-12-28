@@ -1,7 +1,7 @@
 // words: every date, length, state and consequence as Lanes says it, on the card at the pointer, in the
 // table and to a screen reader, so that all three say the same.
 import { useI18n } from 'vue-i18n'
-import { elapsedText, type Axis } from './axis'
+import { clockOptions, elapsedText, type Axis } from './axis'
 import type { LaneRow, Shown } from './lanes'
 import type { Conflict, Placed, Shift } from './rules'
 import { dayStart, hour, minute, momentOf, type Calendar } from './time'
@@ -24,7 +24,8 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   }
   const list = (names: readonly string[]): string => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names)
   const day = { weekday: 'short', day: 'numeric', month: 'short' } as const
-  const time = { hour: 'numeric', minute: '2-digit' } as const
+  /** "09:42": the same wherever it stands. */
+  const clock = (moment: number, withDay = false): string => format({ ...(withDay ? day : {}), ...clockOptions(locale.value) }).format(moment)
 
   /** The one day all of it lies on: it stands over the times and is not said again with each of them. */
   const oneDay = (): number | undefined => {
@@ -39,7 +40,7 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
     const last = days && !early ? end - 1 : end
     if (days) return dayStart(start) === dayStart(last) || mark ? format(day).format(last) : t('ui.lanesFromTo', { from: format(day).format(start), to: format(day).format(last) })
     const known = whole ? undefined : oneDay()
-    const said = (moment: number, before?: number): string => format([known, before].includes(dayStart(moment)) ? time : { ...day, ...time }).format(moment)
+    const said = (moment: number, before?: number): string => clock(moment, ![known, before].includes(dayStart(moment)))
     return mark ? said(last) : t('ui.lanesFromTo', { from: said(start), to: said(last, dayStart(start)) })
   }
   /** All of the time that is shown: the day, when it is one. */
@@ -52,7 +53,7 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   /** One end of it, short: "22 Feb", "09:30". */
   const short = (moment: number, days: boolean, asEnd = false): string => (axis().scale === 'elapsed'
     ? elapsedText(moment - axis().from, locale.value)
-    : days ? format({ day: 'numeric', month: 'short' }).format(asEnd ? moment - 1 : moment) : format(axis().scale === 'hours' ? time : { ...day, ...time }).format(moment))
+    : days ? format({ day: 'numeric', month: 'short' }).format(asEnd ? moment - 1 : moment) : clock(moment, axis().scale !== 'hours'))
 
   /** "Closed for repair: 09:30 to 11:00", each that lies in the time that is shown, the first one first. */
   const aways = (row: LaneRow): string[] => (row.away ?? []).map((away) => ({ label: away.label, start: momentOf(away.start), end: momentOf(away.end, true), days: axis().scale !== 'hours', mark: false }))
@@ -86,6 +87,6 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   /** The same in a column: "5 days", "-2 days", "1h 30m". */
   const slack = (left: number, days: boolean): string => (days ? new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day' }).format(left) : `${left < 0 ? '-' : ''}${span(Math.abs(left))}`)
 
-  return { dates, range, aways, follows, spare, slack, short, length, span, dayCount, state, conflict, list, locale, t }
+  return { clock, dates, range, aways, follows, spare, slack, short, length, span, dayCount, state, conflict, list, locale, t }
 }
 export type LaneWords = ReturnType<typeof useLaneWords>

@@ -15,7 +15,7 @@ const { t, locale } = words
 const head = computed(() => headOf(axis.value, measure.px.value, locale.value, props.now, props.weekNumbers ? (number) => `${t('ui.weekShort')} ${number}` : undefined))
 const here = computed(() => (props.showNow && !head.value.ticks.some((tick) => tick.now) ? axis.value.at(props.now) : undefined))
 const hours = computed(() => axis.value.scale === 'hours')
-const nowText = computed(() => (hours.value ? new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(props.now) : t('ui.lanesToday')))
+const nowText = computed(() => (hours.value ? words.clock(props.now) : t('ui.lanesToday')))
 /** A label with too little room to the end, or under the one that says now, is left out: half a word says nothing. */
 function labelOf(tick: Tick): string {
   const start = tick.at * measure.px.value + 8

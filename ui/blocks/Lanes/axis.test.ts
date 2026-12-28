@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { axisOf, elapsedText, headOf, rulesOf } from './axis'
+import { axisOf, clockOptions, elapsedText, headOf, rulesOf } from './axis'
 import { addDays, asGiven, calendarOf, clockText, dayText, hour, momentOf } from './time'
 
 const day = (text: string): number => momentOf(text)
@@ -118,6 +118,11 @@ describe('what is written above it', () => {
     expect(labels(headOf(axis, 220, 'de-DE').ticks).slice(0, 3)).toEqual(['00:00', '00:15', '00:30'])
     expect(labels(headOf(axis, 160, 'en-US').ticks).slice(0, 3).map((label) => label.replace(/\s/g, ' '))).toEqual(['12 AM', '12:30 AM', '1 AM'])
     expect(labels(headOf(axis, 44, 'en-GB').groups)).toEqual(['Wednesday 10 February'])
+  })
+
+  test('the time of now is written as the hours beside it', () => {
+    const said = (locale: string): string => new Intl.DateTimeFormat(locale, clockOptions(locale)).format(new Date(2027, 1, 10, 9, 42)).replace(/\s/g, ' ')
+    expect(['de-DE', 'en-GB', 'en-US'].map(said)).toEqual(['09:42', '09:42', '9:42 AM'])
   })
 
   test('elapsed: round steps, in the unit that fits', () => {

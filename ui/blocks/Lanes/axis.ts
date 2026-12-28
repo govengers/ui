@@ -127,9 +127,10 @@ export function headOf(axis: Axis, px: number, locale: string, now?: number, wee
   if (axis.scale === 'elapsed') return { groups: [], ticks: elapsedTicks(axis, px, locale) }
   if (axis.scale === 'hours') {
     // "4 PM" at the full hour, "4:30 PM" between, where a day has two halves.
-    const halves = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 === true
+    const clock = clockOptions(locale)
+    const halves = clock.hour === 'numeric'
     const step = (clockSteps.find((minutes) => (minutes / 60) * px >= (halves && minutes < 60 ? room.timeLong : room.time)) ?? 720) * minute
-    const [exact, full] = [say({ hour: halves ? 'numeric' : '2-digit', minute: '2-digit' }), say({ hour: 'numeric' })]
+    const [exact, full] = [say(clock), say({ hour: 'numeric' })]
     const time = (moment: number): string => (halves && new Date(moment).getMinutes() === 0 ? full(moment) : exact(moment))
     const long = say({ weekday: 'long', day: 'numeric', month: 'long' })
     const short = say({ weekday: 'short', day: 'numeric' })
@@ -204,6 +205,11 @@ function elapsedTicks(axis: Axis, px: number, locale: string): Tick[] {
   const span = axis.to - axis.from
   const step = runSteps.find((ms) => (ms / span) * px >= room.elapsed) ?? span
   return Array.from({ length: Math.ceil(span / step) }, (_, index) => ({ key: `t${index}`, at: (index * step) / span, size: Math.min(step, span - index * step) / span, label: elapsedText(index * step, locale, step) }))
+}
+
+/** The time of day as the scale writes it: "09:42" over a day of 24 hours, "9:42 AM" where it has two halves. */
+export function clockOptions(locale: string): { hour: 'numeric' | '2-digit'; minute: '2-digit' } {
+  return { hour: new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 === true ? 'numeric' : '2-digit', minute: '2-digit' }
 }
 
 /** "0s", "250ms", "1m 30s", "2h": how long after the start. `step` drops what is always the same. */
