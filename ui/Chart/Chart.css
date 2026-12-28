@@ -7,9 +7,9 @@
   --ui-surface: var(--ui-chrome);
   --ui-surface-2: color-mix(in srgb, var(--ui-on-chrome) 12%, var(--ui-chrome));
   --ui-chart: var(--ui-on-chrome);
-  --ui-chart-quiet: color-mix(in srgb, var(--ui-on-chrome) 52%, var(--ui-chrome));
+  --ui-chart-quiet: color-mix(in srgb, var(--ui-on-chrome) 58%, var(--ui-chrome));
   --ui-chart-grid: color-mix(in srgb, var(--ui-on-chrome) 20%, var(--ui-chrome));
-  --ui-border-strong: color-mix(in srgb, var(--ui-on-chrome) 52%, var(--ui-chrome));
+  --ui-border-strong: color-mix(in srgb, var(--ui-on-chrome) 58%, var(--ui-chrome));
   --ui-ink: var(--ui-on-chrome);
   --ui-ink-2: var(--ui-on-chrome);
   --ui-muted: var(--ui-on-chrome);
@@ -45,7 +45,8 @@
 .ui-chart__grid { position: absolute; inset-inline: 0; border-top: 1px solid var(--ui-chart-grid); transform: translateY(50%); }
 .ui-chart__grid[data-zero] { border-color: var(--ui-border-strong); }
 .ui-chart__cursor { position: absolute; inset-block: 0; border-left: 1px solid var(--ui-ink-2); transform: translateX(-50%); }
-.ui-chart__cursor[data-band] { border: 0; background: var(--ui-surface-2); }
+/* The pale band alone is hard to find with the keys: it stands on a line in ink. */
+.ui-chart__cursor[data-band] { border: 0; border-block-end: 2px solid var(--ui-ink-2); background: var(--ui-surface-2); }
 .ui-chart__at { position: absolute; inset-inline: 0; border-top: 1px dashed var(--ui-ink-2); transform: translateY(50%); }
 
 /* "Today": a line through the plot with its name on top. */

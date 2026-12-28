@@ -30,7 +30,8 @@
 /* ---- lines ---- */
 .ui-chart-marks__line { position: absolute; left: 0; width: 100%; max-width: none; overflow: hidden; }
 .ui-chart-marks__line[data-whole] { overflow: visible; }
-.ui-chart-marks__line polygon { fill: currentColor; fill-opacity: 0.12; }
+/* As pale as it can be: the thin grey of a comparison lies over it and keeps its 3:1 there, in every look. */
+.ui-chart-marks__line polygon { fill: currentColor; fill-opacity: 0.07; }
 .ui-chart-marks__line polyline { fill: none; stroke: currentColor; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
 .ui-chart-marks__line[data-compare] polyline { stroke-width: 0.09375rem; }
 .ui-chart-marks__line[data-dashed] polyline { stroke-dasharray: 6 5; stroke-linecap: butt; }

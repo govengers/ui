@@ -7,6 +7,8 @@ export interface ReadLine extends Partial<Pick<DrawnSeries, 'draw' | 'dashed' | 
   label: string
   text: string
   tone?: DrawnSeries['tone'] | 'level' | undefined
+  /** The one whose value leads above: only its name is needed, to tell it from what it is compared with. */
+  leads?: boolean | undefined
 }
 </script>
 
@@ -38,11 +40,11 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
       <slot />
     </p>
     <ul v-if="lines.length > 0" class="ui-chart__list">
-      <li v-for="line in lines" :key="line.key" :data-level="line.tone === 'level' || undefined">
+      <li v-for="line in lines" :key="line.key" :data-level="line.tone === 'level' || undefined" :data-leads="line.leads || undefined">
         <component
           :is="choose && line.tone ? 'button' : 'span'" class="ui-chart__name" :type="choose && line.tone ? 'button' : undefined" :aria-pressed="choose && line.tone ? line.key === chosen : undefined"
           v-on="choose && line.tone ? { click: () => emit('choose', line.key), pointerenter: () => emit('point', line.key), pointerleave: () => emit('point', undefined) } : {}"
-        ><span v-if="line.tone" class="ui-chart__key" :data-tone="line.tone" :data-draw="line.draw" :data-dashed="line.dashed || undefined" :data-compare="line.compare" />{{ line.label }} <b :style="{ minWidth: line.tone === 'level' ? undefined : room }">{{ line.text }}</b></component>
+        ><span v-if="line.tone" class="ui-chart__key" :data-tone="line.tone" :data-draw="line.draw" :data-dashed="line.dashed || undefined" :data-compare="line.compare" />{{ line.label }} <b v-if="!line.leads" :style="{ minWidth: line.tone === 'level' ? undefined : room }">{{ line.text }}</b></component>
       </li>
     </ul>
   </div>
@@ -76,7 +78,7 @@ button.ui-chart__name[aria-pressed="true"] b { color: inherit; }
 /* The total of the period leads: the value of one month beside it would be read as a part of the same sentence. */
 .ui-chart[data-resting] .ui-chart__list li:not([data-level]) b { visibility: hidden; }
 /* Names stand at the lines where there is room. */
-@container (min-width: 30rem) { .ui-chart__list [data-level] { display: none; } .ui-chart[data-named][data-resting] .ui-chart__list { visibility: hidden; } }
+@container (min-width: 30rem) { .ui-chart__list [data-level], .ui-chart[data-named] .ui-chart__list [data-leads] { display: none; } .ui-chart[data-named][data-resting] .ui-chart__list { visibility: hidden; } }
 
 @media (forced-colors: active) {
   button.ui-chart__name[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }

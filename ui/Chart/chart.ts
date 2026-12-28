@@ -115,10 +115,11 @@ export function sumsOf(series: readonly ChartSeries[], count: number): (number |
 }
 
 /**
- * The indices that carry an axis label: the first and the last, and evenly spaced ones between, at most `max`.
+ * The indices that carry an axis label: the first and the last, and evenly spaced ones between, as many as `fit`.
  * A `marked` one is what the chart is about: it has its label, and neighbours that would touch it go, the last one too.
  */
-export function labelled(count: number, max: number, marked: readonly number[] = []): number[] {
+export function labelled(count: number, fit: number, marked: readonly number[] = []): number[] {
+  const max = Math.min(16, Math.floor(fit))
   if (count <= 0 || max <= 0) return []
   if (count === 1 || max === 1) return [count - 1]
   const step = Math.ceil((count - 1) / (max - 1))
@@ -128,12 +129,15 @@ export function labelled(count: number, max: number, marked: readonly number[] =
     if (out.length > 1 && count - 1 - out.at(-1)! < step * 0.6) out.pop()
     out.push(count - 1)
   }
-  const kept = marked.filter((index, at) => index >= 0 && index < count && !marked.slice(0, at).some(other => Math.abs(other - index) < step * 0.8))
-  return [...out.filter(index => !kept.some(mark => Math.abs(mark - index) < step * 0.8)), ...kept].sort((a, b) => a - b)
+  /** So many categories a label needs. */
+  const near = (count - 1) / fit
+  const kept: number[] = []
+  for (const index of marked) if (index >= 0 && index < count && !kept.some(other => Math.abs(other - index) < near)) kept.push(index)
+  return [...out.filter(index => !kept.some(mark => Math.abs(mark - index) < near)), ...kept].sort((a, b) => a - b)
 }
 
-/** How many labels of `characters` fit into `rem` at the smallest text size, with a gap between them. */
-export const fitting = (rem: number, characters: number): number => Math.max(2, Math.floor(rem / (characters * 0.44 + 0.9)))
+/** How many labels of `characters` fit into `rem` at the smallest text size, with a gap between them; a part of one counts for how close two may stand. */
+export const fitting = (rem: number, characters: number): number => Math.max(2, rem / (characters * 0.44 + 0.9))
 
 /** The runs between missing values: a line is drawn within a run, never across a gap. */
 export function segmentsOf(values: readonly (number | null | undefined)[]): ChartPoint[][] {

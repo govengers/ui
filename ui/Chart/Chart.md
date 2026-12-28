@@ -74,7 +74,7 @@ Do not load:
 | `rest` | `{ label, value }` | none | what stands above the plot while nobody reads, the answer of the chart: the total of the period, or "-€4,117, on 31 December" |
 | `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category, whose name then stands on the axis at every width; "Minimum" at a value, which the scale then includes |
 | `gap` | `{ at, from, to, label }` | none | what is missing between two series at a category, "16 days stay open": `from` and `to` are their keys. It glides with them and goes when both are the same |
-| `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark`, the other bars turn grey |
+| `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark` and its name on the axis at every width, the other bars turn grey |
 | `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it and the other bars turn grey |
 | `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing |
 | `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where they do not fit, the highest and the last do |
@@ -109,7 +109,7 @@ A `ChartSeries`:
 | Slot | Content |
 |------|---------|
 | `empty` | instead of `ui.chartEmpty` when no series has a value |
-| `reading` | `{ category }`, the one that is read, after its value: a link to the rows behind it. Not while `rest` stands there |
+| `reading` | `{ category }`, the one that is read, after its value: a link to the rows behind it. A click on the plot then holds its category, so the way to the link reads no other one, and the focus may go to it. Not while `rest` stands there |
 
 ## Keys
 
@@ -120,6 +120,7 @@ A `ChartSeries`:
 | Home, End | the first, the last |
 | Enter, Space | choose the category, with `picked` |
 | Escape | ends the reading and goes back to where it rests; only then closes a dialog around the chart |
+| Shift Tab | from the plot to the link in `reading`, which stays with the category that is read |
 
 ## Five and six lines
 
@@ -145,7 +146,7 @@ the axis change at once. With reduced motion all of it does.
 ## Agent
 
 Over the plot lies one `<input type="range">` named `label`; `aria-valuetext` reads "<category>: <series> <value>, ...,
-<mark>". It belongs to no form. The exact numbers are in the table: open the `summary` "Values as a table: <label>". Five or more names are buttons with
+<mark>", and its description the lines it is held against, "Reserve €5,000". It belongs to no form. The exact numbers are in the table: open the `summary` "Values as a table: <label>". Five or more names are buttons with
 `aria-pressed`: the series that is followed. With `picked` each category there is a button
 with `aria-pressed`. Retry is `data-action="retry"`, named "Retry: <label>".
 

@@ -46,8 +46,8 @@ const account = daysFrom(new Date(2026, 11, 8), 28)
 const balanceAfter = (start: number, moves: Record<number, number>) => account.map((_, index) => start + sum(Object.entries(moves).filter(([day]) => Number(day) <= index).map(([, amount]) => amount)))
 const outgoing = { 1: -3_525, 2: -5_870, 3: -1_119, 7: -640, 20: -1_280, 23: -9_397 }
 const cash: ChartSeries[] = [
-  { key: 'paid', label: 'With what customers owe', values: balanceAfter(17_714, { ...outgoing, 5: 2_410, 9: 3_180, 16: 1_895 }), dashed: true, tone: 'neutral' },
-  { key: 'sure', label: 'Without it', values: balanceAfter(17_714, outgoing), tone: 'main', below: 'danger' },
+  { key: 'paid', label: 'If all customers pay on time', values: balanceAfter(17_714, { ...outgoing, 5: 2_410, 9: 3_180, 16: 1_895 }), dashed: true, tone: 'neutral' },
+  { key: 'sure', label: 'If nobody pays', values: balanceAfter(17_714, outgoing), tone: 'main', below: 'danger' },
 ]
 
 // Hub motors in stock, and what an express delivery would make of it.
@@ -127,7 +127,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     <Card title="Business account, next four weeks">
       <Chart
         label="Balance of the business account, next four weeks" type="step" by="Day" :categories="account" :series="cash" :format="euro" :tick-format="euroShort" :marks="[{ at: '2026-12-31', label: 'Wages' }, { value: 5000, label: 'Reserve' }]"
-        :rest="{ value: euro(-4117), label: `on 31 December, or ${euro(3368)} if all customers pay on time` }"
+        :rest="{ value: euro(-4117), label: `on 31 December, or ${euro(3368)} if all customers pay on time: both below the reserve` }"
       />
     </Card>
   </section>
@@ -152,7 +152,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     <div class="grid">
       <Card title="Bikes per week, by outcome"><Chart label="Bikes per week, by outcome" type="bar" whole by="Week" :categories="weeks" :series="outcome" :format="count" /></Card>
       <Card title="Orders per quarter, by channel">
-        <template #actions><Button size="sm" variant="ghost" @click="sideBySide = !sideBySide">{{ sideBySide ? 'Stacked' : 'Side by side' }}</Button></template>
+        <template #actions><Button size="sm" variant="ghost" @click="sideBySide = !sideBySide">{{ sideBySide ? 'Stack the bars' : 'Put bars side by side' }}</Button></template>
         <Chart label="Orders per quarter, by channel" type="bar" whole :grouped="sideBySide" by="Quarter" :categories="quarters" :series="channels" :format="count" />
       </Card>
     </div>
@@ -177,7 +177,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
       <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, loading" type="line" :categories="[]" :series="[]" :format="minutes" loading /></Card>
       <Card title="Orders per day"><Chart size="sm" label="Orders per day, loading" type="bar" :categories="[]" :series="[]" :format="count" loading /></Card>
       <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, refreshing" type="area" :categories="answerDays" :series="answers" :format="minutes" :tick-format="count" loading /></Card>
-      <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, nothing yet" type="line" :categories="answerDays" :series="[]" :format="minutes" /></Card>
+      <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, nothing yet" type="line" :categories="answerDays" :series="[]" :format="minutes"><template #empty>Nobody has written since 12 October</template></Chart></Card>
       <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, failed" type="line" :categories="reads.first === 'done' ? answerDays : []" :series="reads.first === 'done' ? answers : []" :format="minutes" :tick-format="count" :error="reads.first === 'done' ? undefined : 'The figures could not be loaded.'" :loading="reads.first === 'trying'" @retry="again('first')" /></Card>
       <Card title="Minutes to an answer"><Chart size="sm" label="Minutes to an answer, out of date" type="line" :categories="answerDays" :series="answers" :format="minutes" :tick-format="count" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" :loading="reads.later === 'trying'" @retry="again('later')" /></Card>
     </div>

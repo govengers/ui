@@ -1,7 +1,7 @@
 // Chart mounted (D69): the slider's reading by key, pointer and focus, a push under it, what is drawn
 // for which numbers, and what stands there without any. Geometry in pixels is a browser's, not jsdom's.
 import { afterEach, expect, test } from 'bun:test'
-import { nextTick, shallowRef, type Component } from 'vue'
+import { h, nextTick, shallowRef, type Component } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
 import Chart from './Chart.vue'
 import type { ChartSeries } from './chart'
@@ -18,7 +18,7 @@ const open: ChartSeries = { key: 'open', label: 'Open', values: [1, 2, 0] }
 
 function chart(start: Record<string, unknown> = {}) {
   const props = shallowRef<Record<string, unknown>>({ label: 'Orders per day', type: 'line', categories: days(1, 3), series: [paid, open], format: (value: number) => `${value} pcs`, ...start })
-  view = mount(Chart as Component, () => props.value)
+  view = mount(Chart as Component, () => props.value, start['reading'] ? { reading: ({ category }: { category: { label: string } }) => h('a', { href: '/orders' }, `Orders of ${category.label}`) } : {})
   const root = view.root
   const all = <T extends HTMLElement = HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)]
   return {
@@ -29,7 +29,7 @@ function chart(start: Record<string, unknown> = {}) {
     list: () => all('.ui-chart__list li').map(item => item.textContent!.replace(/\s+/g, ' ').trim()),
     reading: () => root.querySelector('.ui-chart__cursor') !== null,
     /** Bottom and height of the bars per category, in percent. */
-    bars: () => all('.ui-chart-marks__band').map(band => [...band.querySelectorAll<HTMLElement>('.ui-chart-marks__bar')].map(bar => [parseFloat(bar.style.bottom), parseFloat(bar.style.height)].map(Math.round))),
+    bars: () => all('.ui-chart-marks__band').map(band => [...band.querySelectorAll<HTMLElement>('.ui-chart-marks__bar')].map(bar => { const height = parseFloat(bar.style.height); return [bar.style.top ? 100 - parseFloat(bar.style.top) - height : parseFloat(bar.style.bottom), height].map(Math.round) })),
     set: async (patch: Record<string, unknown>) => { props.value = { ...props.value, ...patch }; await nextTick() },
   }
 }
@@ -178,6 +178,12 @@ test('a loss hangs from the zero line, and what is below zero may take a tone of
   expect(text(plot)).toBe('Day 3: Paid 60 pcs')
 })
 
+test('a small loss is held at the zero line, so its least height never reaches into the profit', () => {
+  const { all } = chart({ type: 'bar', series: [{ ...paid, values: [-1, 900, 0] }] })
+  const [loss, profit] = all('.ui-chart-marks__bar')
+  expect([loss!.style.top !== '', loss!.style.bottom, profit!.style.top]).toEqual([true, '', ''])
+})
+
 test('bars stack to the total of the category, say it, and skip 0 and missing values', () => {
   const { bars, list, plot, root } = chart({ type: 'bar', whole: true })
   expect(bars()).toEqual([[[0, 67], [67, 17]], [[0, 33]], [[0, 100]]])
@@ -212,11 +218,11 @@ test('before a series begins and after it ends it says nothing, and a forecast n
 
 test('one series says how far it is from the line it is held against', async () => {
   const { plot, lead, list, set } = chart({ series: [{ ...paid, values: [4, 5, 6] }, { key: 'before', label: '2025', values: [1, 8, 6], compare: 'line' }] })
-  expect([lead(), list()]).toEqual(['6 pcs Day 3', ['2025 6 pcs']])
+  expect([lead(), list()]).toEqual(['6 pcs Day 3', ['Paid', '2025 6 pcs']])
   plot.focus()
   key(plot, 'ArrowLeft')
   await nextTick()
-  expect([lead(), list()]).toEqual(['5 pcs Day 2, -3 pcs against 2025', ['2025 8 pcs']])
+  expect([lead(), list()]).toEqual(['5 pcs Day 2, -3 pcs against 2025', ['Paid', '2025 8 pcs']])
   key(plot, 'ArrowLeft')
   await nextTick()
   expect(lead()).toBe('4 pcs Day 1, +3 pcs against 2025')
@@ -249,7 +255,7 @@ test('a draft shows what stands as an outline, only where it would change', asyn
   expect(all('.ui-chart-marks__outline')[0]!.hasAttribute('data-under')).toBe(true)
   expect(bars().map(band => band.length)).toEqual([1, 1, 1])
   // It is no part of a sum.
-  expect(list()).toEqual(['As it stands 4 pcs'])
+  expect(list()).toEqual(['Open', 'As it stands 4 pcs'])
 })
 
 test('up to four lines carry their name at their end and no value, which would be that of another day; more stand in the list alone', async () => {
@@ -293,6 +299,8 @@ test('marks: a day by name, in the reading too, and a level that the scale makes
   expect(root.querySelector('.ui-chart__moment')?.textContent).toBe('Today')
   expect(list()).toEqual(['Limit 9 pcs'])
   expect(all('.ui-chart__y span').at(-1)!.textContent).toBe('10 pcs')
+  // Without eyes the level is known at every day, too.
+  expect(root.querySelector(`#${CSS.escape(plot.getAttribute('aria-describedby')!)}`)!.textContent).toBe('Limit 9 pcs')
   plot.focus()
   key(plot, 'ArrowLeft')
   await nextTick()
@@ -347,6 +355,28 @@ test('the table holds the same numbers and is named after the chart', async () =
   expect(rows()).toEqual([['Day of June', 'Paid', 'Open'], ['Day 1', '4 pcs', '1 pcs'], ['Day 2', 'No value', '2 pcs'], ['Day 3', '6 pcs', '0 pcs']])
   await set({ by: undefined })
   expect(rows()[0]![0]).toBe('Category')
+})
+
+test('the last value of a comparison has a dot when it stands alone, or it would not be there', () => {
+  const { all } = chart({ series: [{ ...paid, values: [4, 5, 6] }, { key: 'before', label: '2025', values: [1, null, 6], compare: 'line' }] })
+  expect(all('.ui-chart-marks__dot[data-tone="quiet"]')).toHaveLength(2)
+})
+
+test('a click holds what is read while there is a link beside it, and the focus may go to that link', async () => {
+  const { root, plot, lead, reading } = chart({ type: 'bar', series: [paid], reading: true })
+  await point(plot, 'pointermove', 50)
+  await point(plot, 'pointerdown', 50)
+  await point(plot, 'pointerup', 50)
+  await point(plot, 'pointermove', 250)
+  await point(plot, 'pointerleave', 250)
+  expect([reading(), lead()]).toEqual([true, '4 pcs Day 1 Orders of Day 1'])
+  const link = root.querySelector('a')!
+  link.focus()
+  await nextTick()
+  expect([reading(), root.querySelector('a')!.textContent]).toEqual([true, 'Orders of Day 1'])
+  link.blur()
+  await nextTick()
+  expect([reading(), lead()]).toEqual([false, '6 pcs Day 3 Orders of Day 3'])
 })
 
 test('a gap draws no line: lone values and the last value get a dot', () => {

@@ -54,7 +54,7 @@ const props = withDefaults(defineProps<{
   error?: string | undefined
 }>(), { size: 'md', ground: 'surface' })
 const emit = defineEmits<{ 'update:picked': [key: string]; retry: [] }>()
-defineSlots<{
+const slots = defineSlots<{
   empty?: () => unknown
   /** After the value that is read and its category: a link to the rows behind it. */
   reading?: (scope: { category: ChartCategory }) => unknown
@@ -64,6 +64,7 @@ const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
 const plot = ref<HTMLElement | null>(null)
 const slider = ref<HTMLInputElement | null>(null)
+const above = ref<HTMLElement | null>(null)
 useKeptFocus(root, () => slider.value)
 const hint = useId()
 
@@ -104,8 +105,10 @@ const { places, behind, scene } = useGlide(() => target.value, () => plot.value)
 // The axis names its first and its last category and the marked ones; how many between them fit is a question of the width.
 const marked = computed(() => (props.marks ?? []).flatMap(mark => ('at' in mark ? props.categories.findIndex(category => category.key === mark.at) : [])))
 const long = computed(() => Math.max(1, ...props.categories.map(category => (category.short ?? category.label).length)))
+/** The days this chart is about, the most important first: marked, measured, picked. */
+const about = computed(() => [...marked.value, ...[props.gap?.at, props.picked, props.highlight].map(key => props.categories.findIndex(category => category.key === key))])
 const axis = computed(() => {
-  const sets = ([['xl', 56], ['lg', 36], ['md', 24], ['sm', 15]] as const).map(([name, rem]) => [name, labelled(count.value, Math.min(16, fitting(rem, long.value)), marked.value)] as const)
+  const sets = ([['xl', 56], ['lg', 36], ['md', 24], ['sm', 15]] as const).map(([name, rem]) => [name, labelled(count.value, fitting(rem, long.value), about.value)] as const)
   return [...new Set(sets.flatMap(([, indices]) => indices))].map(index => ({ index, at: sets.filter(([, indices]) => indices.includes(index)).map(([name]) => name).join(' ') }))
 })
 const moments = computed(() => (props.marks ?? []).flatMap((mark) => {
@@ -130,9 +133,10 @@ const rest = computed(() => {
   return last?.index ?? count.value - 1
 })
 const choose = (index: number): void => emit('update:picked', props.categories[index]!.key)
-const { open, index, shown, touched, on } = useReading({
+const { open, index, shown, touched, on, onLeave } = useReading({
   slider, keys: () => target.value.keys, rest: () => rest.value, edges: () => edges.value, known: () => known.value,
   pick: () => (props.picked === undefined ? undefined : choose),
+  beside: () => above.value, holds: () => slots.reading !== undefined,
 })
 const totals = computed(() => (own.value.length > 1 && !props.grouped && own.value.every(entry => entry.draw === 'bar') ? sumsOf(own.value, count.value) : undefined))
 const sayTotal = (at: number): string => { const total = totals.value?.[at] ?? null; return total === null ? t('ui.chartIncomplete') : props.format(total) }
@@ -165,10 +169,10 @@ const valueText = computed(() => [
 const resting = computed(() => (open.value ? undefined : props.rest))
 /** Bars that say their values need no line above them; the bar being read always says its own. */
 const quietly = computed(() => props.values && drawn.value.length === 1 && !props.rest && levels.value.length === 0)
-/** One series needs no name, its value leads. */
+/** One series needs no name, its value leads. Beside a comparison it is told apart by its name, which then has no value. */
 const alone = computed(() => (own.value.length === 1 ? say(valueAt(own.value[0]!, shown.value)) : undefined))
 const listed = computed<ReadLine[]>(() => [
-  ...reads(shown.value).filter(entry => alone.value === undefined || entry.key !== own.value[0]!.key),
+  ...reads(shown.value).flatMap((entry): ReadLine[] => (alone.value === undefined || entry.key !== own.value[0]!.key ? [entry] : drawn.value.length > 1 ? [{ ...entry, text: '', leads: true }] : [])),
   ...levels.value.map(mark => ({ key: `\n${mark.label}`, label: mark.label, text: props.format(mark.value), tone: 'level' as const, dashed: true })),
 ])
 /** As wide as its widest value, so nothing beside it moves while the reading does. */
@@ -209,6 +213,8 @@ const texts = computed(() => {
   return all.map(each => ({ ...each, read: open.value && each.index === index.value, key: each === top || (lanes.length === 1 && each === all.at(-1) && each.index - top!.index > 2) }))
 })
 const steps = computed(() => (props.values ? [] : scale.value))
+/** What the plot shows beside its values: the lines they are held against, and that a press chooses. */
+const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props.format(mark.value)}`), ...(props.picked === undefined ? [] : [t('ui.chartPick')])].join(', '))
 </script>
 
 <template>
@@ -216,7 +222,7 @@ const steps = computed(() => (props.values ? [] : scale.value))
     ref="root" class="ui-chart" :data-type="type" :data-size="size" :data-ground="ground" :data-pick="picked !== undefined || undefined"
     :data-named="named || undefined" :data-values="values || undefined" :data-resting="resting !== undefined || undefined" :data-state="loading && known ? 'refreshing' : undefined" :aria-busy="loading || undefined" :style="{ '--ui-chart-h': height }"
   >
-    <div v-if="!quietly" class="ui-chart__reading">
+    <div v-if="!quietly" ref="above" class="ui-chart__reading" @focusout="onLeave">
       <ChartReading
         v-if="known" :figure="resting ? resting.value : alone" :when="resting ? resting.label : whenAt(shown)" :large="size === 'figure'" :lines="listed" :room="room"
         :choose="choosable" :chosen="chosen" @choose="key => (chosen = chosen === key ? undefined : key)" @point="key => (pointed = key)"
@@ -242,16 +248,16 @@ const steps = computed(() => (props.values ? [] : scale.value))
         <!-- `form` with no such form: in one the chart is no field, and Enter does not send it. -->
         <input
           ref="slider" class="ui-chart__slider" type="range" form="" min="1" :max="count" step="1" :value="index + 1" :data-touched="touched || undefined" :style="{ '--ui-chart-thumb': edges ? '1px' : `${100 / count}%` }"
-          :aria-label="label" :aria-valuetext="valueText" :aria-describedby="picked === undefined ? undefined : hint" v-on="on"
+          :aria-label="label" :aria-valuetext="valueText" :aria-describedby="hints ? hint : undefined" v-on="on"
         >
       </div>
       <div v-if="ends.length > 0" class="ui-chart__ends" aria-hidden="true">
         <span v-for="end in ends" :key="end.key" class="ui-chart__end" :style="{ top: end.top }"><span class="ui-chart__key" :data-tone="end.tone" :data-dashed="end.dashed || undefined" :data-compare="end.compare" />{{ end.label }} <b v-if="end.text">{{ end.text }}</b></span>
       </div>
       <div class="ui-chart__x" aria-hidden="true">
-        <span v-for="tick in axis" :key="tick.index" :data-at="tick.at" :data-last="(edges && ends.length === 0 && tick.index === count - 1) || undefined" :data-picked="categories[tick.index]!.key === picked || marked.includes(tick.index) || undefined" :style="{ left: `${across(tick.index)}%` }">{{ categories[tick.index]!.short ?? categories[tick.index]!.label }}</span>
+        <span v-for="tick in axis" :key="tick.index" :data-at="tick.at" :data-last="(edges && ends.length === 0 && tick.index === count - 1) || undefined" :data-picked="[picked, highlight].includes(categories[tick.index]!.key) || marked.includes(tick.index) || undefined" :style="{ left: `${across(tick.index)}%` }">{{ categories[tick.index]!.short ?? categories[tick.index]!.label }}</span>
       </div>
-      <span v-if="picked !== undefined" :id="hint" hidden>{{ t('ui.chartPick') }}</span>
+      <span v-if="hints" :id="hint" hidden>{{ hints }}</span>
     </div>
     <!-- The same rows with nothing in them, so the plot that comes moves nothing. -->
     <div v-else class="ui-chart__frame">

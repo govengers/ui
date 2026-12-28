@@ -12,6 +12,8 @@ export interface Reading {
   shown: ComputedRef<number>
   /** The plot was tapped: the ring of the keyboard focus stays away until the next key. */
   touched: Ref<boolean>
+  /** The focus leaves the plot, or what stands beside it. */
+  onLeave: (event: FocusEvent) => void
   on: Record<string, (event: never) => void>
 }
 
@@ -26,6 +28,10 @@ export function useReading(options: {
   known: () => boolean
   /** A press or Enter on a category; undefined when nothing is picked here. */
   pick: () => ((index: number) => void) | undefined
+  /** What stands above the plot, when it can hold the focus: a reading does not end on the way there. */
+  beside: () => HTMLElement | null
+  /** There is something to press beside the value: a click then holds its category, or the way to it would read another one. */
+  holds: () => boolean
 }): Reading {
   const { slider, keys, rest } = options
   const readKey = ref<string>()
@@ -33,6 +39,8 @@ export function useReading(options: {
   const touched = ref(false)
   /** The browser moves its own thumb while a button is down, a little beside the band under the pointer. */
   let pressed = false
+  /** A click has chosen what is read: the mouse that goes on over the plot changes nothing until the next click. */
+  let held = false
   const count = computed(() => keys().length)
   const index = computed<number>((before = 0) => {
     if (readKey.value === undefined) return Math.max(0, rest())
@@ -47,6 +55,7 @@ export function useReading(options: {
     open.value = true
   }
   function onPointer(event: PointerEvent): void {
+    if (held && !pressed) return
     const box = slider.value!.getBoundingClientRect()
     if (box.width <= 0 || count.value === 0) return
     const share = (event.clientX - box.left) / box.width
@@ -55,11 +64,18 @@ export function useReading(options: {
   }
   // A finger leaves the plot when it lifts: the reading stays, and the focus makes the next tap elsewhere end it.
   function onPointerup(event: PointerEvent): void {
-    if (event.pointerType !== 'touch') return
+    held = event.pointerType !== 'touch' && options.holds() && !options.pick()
+    if (event.pointerType !== 'touch' && !held) return
     touched.value = true
     slider.value?.focus({ preventScroll: true })
   }
-  // Keyboard focus, or a click, holds the reading until blur or Escape.
+  // Keyboard focus, or a click, holds the reading until the focus goes elsewhere or Escape.
+  function onLeave(event: FocusEvent): void {
+    const to = event.relatedTarget as Node | null
+    if (to && (to === slider.value || options.beside()?.contains(to))) return
+    open.value = false
+    touched.value = false
+  }
   function onPointerleave(): void {
     if (document.activeElement !== slider.value) open.value = false
   }
@@ -91,12 +107,12 @@ export function useReading(options: {
     readKey.value = undefined
   }
   const listen = (on: boolean): void => on ? document.addEventListener('keydown', onEscape, true) : document.removeEventListener('keydown', onEscape, true)
-  watch(open, listen)
+  watch(open, (on) => { listen(on); if (!on) held = false })
   watch(options.known, () => (open.value = false))
   onBeforeUnmount(() => listen(false))
 
   return {
-    open, index, shown, touched,
+    open, index, shown, touched, onLeave,
     on: {
       pointermove: onPointer,
       // Captured, so that the button's release is heard wherever it happens.
@@ -106,7 +122,7 @@ export function useReading(options: {
       pointercancel: () => { pressed = false; open.value = false },
       click: () => options.pick()?.(index.value),
       focus: () => { open.value = true },
-      blur: () => { open.value = false; touched.value = false },
+      blur: onLeave,
       keydown: onKeydown,
       input: onInput,
       change: (event: Event) => event.stopPropagation(),

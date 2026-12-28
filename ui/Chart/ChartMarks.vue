@@ -29,6 +29,8 @@ const place = (series: DrawnSeries, index: number, foot = false): number => prop
 const toneOf = (series: DrawnSeries, value: number): ChartTone => (value < 0 && series.below ? series.below : series.tone)
 const bars = computed(() => props.series.filter(entry => entry.draw === 'bar' && !entry.compare))
 const outlines = computed(() => props.series.filter(entry => entry.draw === 'bar' && entry.compare))
+/** From one place to another, held at the end where a value begins: the least height of a small one grows away from there. */
+const boxAt = (from: number, to: number, under: boolean) => ({ [under ? 'top' : 'bottom']: `${under ? 100 - from : from}%`, height: `${Math.abs(to - from)}%` })
 /** One lane holds a whole stack; side by side each series has its own. */
 const lanes = computed(() => (props.grouped ? bars.value.map(entry => [entry]) : [bars.value]))
 
@@ -41,7 +43,7 @@ function boxesOf(lane: readonly DrawnSeries[], index: number) {
   return found.map(each => ({
     key: each.series.key, tone: toneOf(each.series, each.value), under: each.value < 0,
     end: each === last.up || each === last.down, foot: Math.abs(each.from - props.zero) < 0.01,
-    style: { bottom: `${Math.min(each.from, each.to)}%`, height: `${Math.abs(each.to - each.from)}%` },
+    style: boxAt(each.from, each.to, each.value < 0),
   }))
 }
 const bands = computed(() => props.categories.map((category, index) => ({
@@ -54,7 +56,7 @@ const bands = computed(() => props.categories.map((category, index) => ({
     const value = valueAt(series, index)
     if (value === null || (value === bars.value.reduce((sum, bar) => sum + (valueAt(bar, index) ?? 0), 0))) return []
     const end = place(series, index)
-    return [{ key: series.key, under: end < props.zero, style: { bottom: `${Math.min(end, props.zero)}%`, height: `${Math.abs(end - props.zero)}%` } }]
+    return [{ key: series.key, under: end < props.zero, style: boxAt(props.zero, end, end < props.zero) }]
   }),
 })))
 
@@ -83,7 +85,7 @@ const lines = computed(() => props.series.filter(entry => entry.draw !== 'bar').
     washes: series.draw === 'area' ? courses.map(course => text([[course[0]![0], props.zero], ...course, [course.at(-1)![0], props.zero]])) : [],
     // A value between two gaps has no line, so its dot is all there is of it.
     dots: [
-      ...(series.draw === 'step' ? [] : runs.filter(run => run.length === 1 && run[0] !== last).map(run => run[0]!)),
+      ...(series.draw === 'step' ? [] : runs.filter(run => run.length === 1 && (run[0] !== last || series.compare)).map(run => run[0]!)),
       ...(last && !series.compare && !(series.draw === 'step' && runs.at(-1)!.length > 1) ? [last] : []),
     ],
   }

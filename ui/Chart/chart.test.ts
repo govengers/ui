@@ -58,6 +58,8 @@ test('a marked category has its label, and the neighbours it would touch lose th
   expect(labelled(28, 4, [23])).toEqual([0, 9, 23])
   expect(labelled(28, 10, [23])).toEqual([0, 3, 6, 9, 12, 15, 18, 23, 27])
   expect(labelled(12, 12, [8])).toEqual(labelled(12, 12))
+  // Today and the last day of a cycle both have it where both have room: on a phone about four labels fit.
+  expect(labelled(12, 4.24, [8, 11])).toEqual([0, 4, 8, 11])
   // Of two that touch the first one named has it; what is no category marks nothing.
   expect(labelled(30, 8, [15, 16, -1, 30])).toEqual(labelled(30, 8))
 })
