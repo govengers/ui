@@ -1,0 +1,67 @@
+// What has to be true of the published files before anybody reads them.
+
+import { posix } from 'node:path'
+import { home } from '../../demo/src/site/files/prompts'
+import type { Files } from './collection'
+import { applicationBudget } from './applications'
+import { listBudget } from './lists'
+import { pageBudget } from './pieces'
+import type { Item } from './registry'
+import { skillBudget } from './skill'
+
+/** The most a file may weigh, by its address; the first that fits counts. */
+const budgets: [RegExp, number][] = [
+  [/^llms\.txt$/, listBudget],
+  [/SKILL\.md$/, skillBudget],
+  [/^r\/registry\.json$/, 60 * 1024],
+  [/^apps\/.+\.md$/, applicationBudget],
+  [/^(looks\/.+|looks|patterns|apps|agents|not-here)\.md$/, 12 * 1024],
+  [/^looks\/.+\.json$/, 20 * 1024],
+  [/\.md$/, pageBudget],
+]
+
+/** Every file with something wrong, as `address: what`. */
+export function problems(files: Files, url = home): string[] {
+  const texts = [...files].filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+  /** An address that is served: the file itself, or its page. Assets and frames of the site are Vite's. */
+  const served = (address: string): boolean => address === '' || files.has(address) || files.has(`${address}.html`) || files.has(`${address.replace(/\/?$/, '/')}index.html`) || address.startsWith('assets/')
+  return texts.flatMap(([address, text]) => [
+    ...tooBig(address, text),
+    // The mock server's messages and the pieces' own texts may hold one; the prose of the site may not.
+    ...(/\.(md|txt|html)$/.test(address) && text.includes('\u2014') ? [`${address}: holds a long dash (U+2014)`] : []),
+    ...linksOf(address, text, url).filter(link => !served(link)).map(link => `${address}: leads to ${link || '/'}, where nothing is`),
+    ...(/%[A-Z]{2,}%/.test(text) && /\.(md|txt|html)$/.test(address) ? [`${address}: holds a placeholder`] : []),
+  ]).concat(orderProblems(files))
+}
+
+function tooBig(address: string, text: string): string[] {
+  const budget = budgets.find(([pattern]) => pattern.test(address))?.[1]
+  const size = Buffer.byteLength(text)
+  return budget !== undefined && size > budget ? [`${address}: ${size} bytes, at most ${budget}: shorten its card or its source`] : []
+}
+
+/** Every address of the site a file names: absolute ones anywhere, relative ones in Markdown links. */
+function linksOf(address: string, text: string, url: string): string[] {
+  const code = address.endsWith('.json') && address !== 'r/registry.json'
+  const all = code ? [] : [...text.matchAll(new RegExp(`${url.replace(/[.?/]/g, '\\$&')}([\\w./-]*)`, 'g'))].map(([, path]) => path!.replace(/\.$/, ''))
+  const relative = /\.(md|txt)$/.test(address) ? [...text.replace(/```[\s\S]*?```/g, '').matchAll(/\]\(([^)\s]+)\)/g)].map(([, to]) => to!).filter(to => !/^([a-z]+:|#)/.test(to)).map(to => posix.normalize(posix.join(posix.dirname(address), to.split('#')[0]!))) : []
+  // `<Name>` stands for any piece.
+  return [...new Set([...all, ...relative])].filter(link => !/[<>]/.test(link) && !/(^|\/)(r|ui|blocks|pages|patterns|looks|apps)\/$/.test(link))
+}
+
+/** Each item's order holds what it depends on, before itself, and every name in it is an item. */
+function orderProblems(files: Files): string[] {
+  const items = new Map([...files].filter(([address]) => /^r\/[\w-]+\.json$/.test(address) && address !== 'r/registry.json').map(([, text]) => JSON.parse(text as string) as Item).map(item => [item.name, item]))
+  return [...items.values()].flatMap(item => {
+    const { order } = item.meta
+    const before = (name: string): boolean => order.includes(name) && order.indexOf(name) < order.indexOf(item.name)
+    const uses = item.registryDependencies.map(address => posix.basename(address, '.json'))
+    return [
+      ...(order.at(-1) === item.name ? [] : ['its order does not end with itself']),
+      ...order.filter(name => !items.has(name)).map(name => `its order names ${name}, which has no item`),
+      ...uses.filter(name => !before(name)).map(name => `needs ${name}, which its order does not bring first`),
+      ...order.filter(name => items.get(name)?.registryDependencies.some(address => !order.includes(posix.basename(address, '.json')))).map(name => `its order lacks something ${name} needs`),
+      ...item.files.filter(file => file.content.includes('@/fake/')).map(file => `${file.path} imports the demonstrator's own server`),
+    ].map(problem => `r/${item.name}.json: ${problem}`)
+  })
+}

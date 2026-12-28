@@ -1,0 +1,102 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { addressOf, home } from '../demo/src/site/files/prompts'
+import { siteFiles } from './site'
+import { problems } from './site/check'
+import { isPiece, readCollection, type Files } from './site/collection'
+import type { Item } from './site/registry'
+
+const root = join(import.meta.dir, '..')
+const shell = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>govengers/ui</title>\n  </head>\n  <body>\n    <div id="app"></div>\n  </body>\n</html>\n'
+const collection = readCollection(root)
+let files: Files
+beforeAll(async () => { files = await siteFiles(collection, { shell, base: '/ui/' }) })
+const text = (address: string): string => files.get(address) as string
+
+describe('the published files', () => {
+  test('every address leads somewhere, every file is one read, every order is closed', () => {
+    expect(problems(files)).toEqual([])
+  })
+
+  test('every piece has a page, its Markdown and its files; patterns, looks and applications have both pages', () => {
+    for (const card of collection.cards) {
+      const address = addressOf(card)
+      expect(files.has(`${address}.html`), address).toBe(true)
+      expect(files.has(`${address}.md`), address).toBe(true)
+      if (isPiece(card) && card.files.length > 0) expect(files.has(`r/${card.name}.json`), card.name).toBe(true)
+      expect(text('llms.txt')).toContain(`](${address}.md)`)
+    }
+    for (const look of collection.looks) for (const ending of ['md', 'json', 'html']) expect(files.has(`looks/${look.preset}.${ending}`)).toBe(true)
+    for (const sample of collection.samples) for (const address of [`apps/${sample.id}.md`, `app/${sample.id}/index.html`]) expect(files.has(address), address).toBe(true)
+    for (const address of ['index.html', 'components.html', 'looks.html', 'patterns.html', 'foundations.html', 'apps.html', 'agents.html', '404.html']) expect(files.has(address), address).toBe(true)
+  })
+
+  test('a page says what it is without a script', () => {
+    const page = text('ui/Button.html')
+    expect(page).toContain('<title>Button - govengers/ui</title>')
+    expect(page).toMatch(/<meta name="description" content="Button in [^"]+" \/>/)
+    expect(page).toContain('<link rel="alternate" type="text/markdown" href="/ui/ui/Button.md" />')
+    expect(page).toContain('<link rel="describedby" type="text/plain" href="/ui/llms.txt" />')
+    expect(page).toContain('<h1>Button</h1>')
+    // A link of the card leads to a page here, not to the Markdown.
+    expect(page).toContain('href="/ui/ui/Menu"')
+    const titles = [...files].filter(([address]) => address.endsWith('.html') && !address.endsWith('/index.html')).map(([, content]) => /<title>(.*?)<\/title>/.exec(content as string)![1])
+    expect(new Set(titles).size).toBe(titles.length)
+  })
+
+  test('the skill carries the digest of what is served', () => {
+    const { skills: [skill] } = JSON.parse(text('.well-known/agent-skills/index.json')) as { skills: { name: string; description: string; url: string; digest: string }[] }
+    expect(skill!.digest).toBe(`sha256:${createHash('sha256').update(text(`.well-known/agent-skills/${skill!.url}`)).digest('hex')}`)
+    expect(skill!.description.length).toBeLessThanOrEqual(1024)
+  })
+
+  test('an item: files with their place, stamped, imports as a project has them', () => {
+    const item = JSON.parse(text('r/ListPage.json')) as Item
+    expect(item.type).toBe('registry:item')
+    expect(item.files.map(file => file.target)).toContain('~/src/pages/ListPage/ListPage.vue')
+    expect(item.files[0]!.content).toStartWith(`<!-- govengers/ui ListPage @ ${collection.commit} -->\n`)
+    expect(item.files[0]!.content).toContain("from '@/api/api'")
+    expect(item.meta.order.at(-1)).toBe('ListPage')
+    expect(item.registryDependencies.every(address => address.startsWith(`${home}r/`))).toBe(true)
+  })
+
+  test('another address: nothing points to the public one', async () => {
+    const url = 'http://127.0.0.1:4173/ui/'
+    const local = await siteFiles(collection, { shell, base: '/ui/', url })
+    expect(problems(local, url)).toEqual([])
+    expect([...local].filter(([address, content]) => typeof content === 'string' && !address.endsWith('.html') && content.includes(home)).map(([address]) => address)).toEqual([])
+  })
+})
+
+describe('the check', () => {
+  const broken = (change: (files: Files) => void): string[] => { const copy: Files = new Map(files); change(copy); return problems(copy) }
+  test('finds a link to nothing, a long dash, a file too long, an open order', () => {
+    expect(broken(all => all.set('ui/Button.md', 'See [Old](Old.md).'))).toEqual(['ui/Button.md: leads to ui/Old.md, where nothing is'])
+    expect(broken(all => all.set('looks.md', 'one \u2014 two'))).toEqual(['looks.md: holds a long dash (U+2014)'])
+    expect(broken(all => all.set('llms.txt', 'x'.repeat(17_000)))[0]).toContain('llms.txt: 17000 bytes, at most 16384')
+    expect(broken(all => all.delete('r/Icon.json')).some(line => line.includes('its order names Icon, which has no item'))).toBe(true)
+  })
+})
+
+describe('copy.mjs', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'ui-site-'))
+  afterAll(() => rmSync(folder, { recursive: true, force: true }))
+
+  test('is one file that copies from the site it stands on', async () => {
+    const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: request => { const content = files.get(new URL(request.url).pathname.slice('/ui/'.length)); return content === undefined ? new Response('', { status: 404 }) : new Response(content as BodyInit) } })
+    try {
+      const command = text('copy.mjs')
+      expect(command).not.toMatch(/from '\.\.?\//)
+      expect(command).toContain('/** Writes a file of the collection, unless there is one that somebody may have changed. */')
+      writeFileSync(join(folder, 'copy.mjs'), command)
+      writeFileSync(join(folder, 'package.json'), '{}')
+      const child = Bun.spawn([process.execPath, 'copy.mjs', 'Badge', '--from', `http://127.0.0.1:${server.port}/ui`], { cwd: folder, stdout: 'pipe', stderr: 'pipe' })
+      expect(await new Response(child.stderr).text()).toBe('')
+      expect(await child.exited).toBe(0)
+      expect(readFileSync(join(folder, 'src/ui/Badge/Badge.vue'), 'utf8')).toContain('ui-badge')
+    } finally { await server.stop(true) }
+  })
+})

@@ -1,0 +1,120 @@
+// The page of a sample application for an agent: every view with its address, the file to read and
+// the pieces behind it, then the data it stands on. Read from the application itself: its routes,
+// its messages, its world and the imports of its views.
+
+import { existsSync, readFileSync } from 'node:fs'
+import { basename, join, posix } from 'node:path'
+import { plugin } from 'bun'
+import type { RouteRecordRaw } from 'vue-router'
+import type { Sample, SampleEntry } from '../../demo/src/samples/sample'
+import { addressOf, applicationPrompt, home } from '../../demo/src/site/files/prompts'
+import { importsOf } from '../contract'
+import { isPiece, relative, sourceOf, type Collection } from './collection'
+
+/** One read of an agent, in bytes: a sample has eight views and more. */
+export const applicationBudget = 10 * 1024
+
+export interface View {
+  /** Inside the application: `/orders/:id`. */
+  path: string
+  title: string
+  /** Its file in the repository; a page recipe where the application shows one as it is. */
+  file: string
+  /** The cards of the pieces it is made of. */
+  pieces: string[]
+}
+export interface Application { entry: SampleEntry; views: View[]; sample: Sample }
+
+/** Only routes, messages and tables are asked for, so a component need not be compiled. */
+export function stubComponents(): void {
+  plugin({ name: 'vue-stub', setup: (build) => void build.onLoad({ filter: /\.vue$/ }, () => ({ contents: 'export default {}', loader: 'js' })) })
+}
+
+export async function readApplication(collection: Collection, entry: SampleEntry): Promise<Application> {
+  const { default: sample } = await entry.load()
+  const folder = `demo/src/samples/${entry.id}`
+  const views = flat(sample.routes).flatMap(({ path, route }): View[] => {
+    const written = /import\(\s*["'](.+?)["']/.exec(String(route.component ?? ''))?.[1]
+    if (written === undefined || path.includes('(')) return []
+    const file = fileOf(collection, folder, posix.normalize(posix.join(folder, written)))
+    return [{ path, title: titleOf(sample, route), file, pieces: piecesOf(collection, file, folder) }]
+  })
+  return { entry, sample, views }
+}
+
+function flat(routes: readonly RouteRecordRaw[], above = ''): { path: string; route: RouteRecordRaw }[] {
+  return routes.flatMap(route => {
+    const path = route.path.startsWith('/') ? route.path : posix.join(above || '/', route.path)
+    return [...(route.component ? [{ path: path.replace(/(.)\/$/, '$1'), route }] : []), ...flat(route.children ?? [], path)]
+  })
+}
+
+/** The import may be written in a file of the sample's folder that is not its root (`routes/index.ts`). */
+function fileOf(collection: Collection, folder: string, guess: string): string {
+  if (existsSync(join(collection.root, guess))) return guess
+  const [found] = [...new Bun.Glob(`**/${basename(guess)}`).scanSync(join(collection.root, folder))]
+  return found === undefined ? guess : `${folder}/${found}`
+}
+
+/** `meta.title` is a key of the messages; without it the last part of the route's name says what it is. */
+function titleOf(sample: Sample, route: RouteRecordRaw): string {
+  const key = route.meta?.['title']
+  const said = typeof key === 'string' ? key.split('.').reduce<unknown>((at, part) => (at as Record<string, unknown> | undefined)?.[part], sample.messages.en) : undefined
+  return typeof said === 'string' ? said : String(route.name ?? route.path).split('.').map((part, index) => (index === 0 ? part[0]!.toUpperCase() + part.slice(1) : part)).join(', ')
+}
+
+/** Every piece the file imports, itself or through another file of the sample; a recipe counts as one. */
+function piecesOf(collection: Collection, file: string, folder: string): string[] {
+  const cards = new Map(collection.cards.filter(isPiece).flatMap(card => card.files.map(path => [path, card.name] as const)))
+  const found = new Set<string>()
+  const seen = new Set<string>()
+  const visit = (path: string): void => {
+    if (seen.has(path)) return
+    seen.add(path)
+    const piece = cards.get(path)
+    if (piece !== undefined) { found.add(piece); return }
+    if (!path.startsWith(folder)) return
+    const code = [path, `${path}.ts`, `${path}/index.ts`].map(each => join(collection.root, each)).find(each => existsSync(each) && /\.\w+$/.test(each))
+    if (code === undefined) return
+    for (const from of importsOf(readFileSync(code, 'utf8'))) {
+      if (!from.startsWith('.')) continue
+      const target = posix.normalize(posix.join(posix.dirname(path), from))
+      visit(cards.has(`${target}.ts`) ? `${target}.ts` : target)
+    }
+  }
+  visit(file)
+  return [...found].sort()
+}
+
+export function applicationMarkdown(collection: Collection, { entry, sample, views }: Application): string {
+  const address = `apps/${entry.id}.md`
+  const link = (name: string): string => {
+    const card = collection.cards.find(each => each.name === name)!
+    return `[${name}](${relative(address, `${addressOf(card)}.md`)})`
+  }
+  const folder = `demo/src/samples/${entry.id}`
+  const tables = Object.entries((sample.world?.fields ?? {}) as Record<string, readonly { name: string; type: string; enum?: readonly string[] }[]>)
+  const plain = ['Page', 'PageHeader', 'Button', 'Icon', 'Card', 'format', 'agent', 'now', 'place', 'modal', 'focus', 'submit', 'theme']
+  return `${[
+    `# ${entry.name}`,
+    `> ${entry.job}`,
+    `A sample application of govengers/ui with invented data that adds up. Open it: [${entry.name}](${home}app/${entry.id}/) in the look [${entry.look}](${relative(address, `looks/${entry.look}.md`)}); every other look works too (\`?look=slate\`).`,
+    '## Views',
+    `Read the source of a view when you build one like it, not all of them. Pieces that stand on every view (${plain.slice(0, 5).join(', ')}, modules) are left out.`,
+    views.map(view => {
+      const pieces = view.pieces.filter(name => !plain.includes(name))
+      const recipe = view.file.startsWith('pages/')
+      return `- **${view.title}** \`${view.path}\`, ${recipe ? `the recipe ${link(basename(view.file, '.vue'))} as it is` : `[${basename(view.file)}](${sourceOf(collection, view.file)})`}${pieces.length > 0 && !recipe ? `: ${pieces.map(link).join(', ')}` : ''}`
+    }).join('\n'),
+    ...(tables.length > 0 ? [
+      '## Data',
+      `The tables of its [world](${relative(address, 'patterns/working-without-a-backend.md')}), a server that runs in the browser. Fields a list can filter and sort by:`,
+      tables.map(([name, fields]) => `- \`${name}\`: ${fields.filter(field => field.name !== 'id').map(field => field.enum ? `${field.name} (${field.enum.join(', ')})` : field.name).join(', ')}`).join('\n'),
+      `Calls: ${Object.keys(sample.world?.calls ?? {}).filter(name => name !== 'undo').map(name => `\`${name}\``).join(', ')}.`,
+    ] : []),
+    '## Source',
+    `[${folder}](${sourceOf(collection, folder)}). Copy the pieces and recipes with \`copy.mjs\`; take from the views what your page needs and write your own texts and data.`,
+    '## Prompt',
+    `\`\`\`\n${applicationPrompt(entry)}\n\`\`\``,
+  ].join('\n\n')}\n`
+}

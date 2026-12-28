@@ -26,7 +26,9 @@ jobs:
       - run: bun scripts/template-check.ts
       - run: bun scripts/screenshots.ts --check
       - run: bun test scripts ui pages demo/src
+      # The pages, then the files for agents (scripts/site.ts), which fails on a dead address or a file too long.
       - run: DEMO_BASE=/ui/ bun run build
+      # v3: v4 leaves out folders that begin with a dot, and .well-known/ is one.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: demo/dist

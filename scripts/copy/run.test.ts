@@ -1,0 +1,99 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { checkout } from '../copy'
+import { run } from './run'
+
+const source = checkout()
+const made: string[] = []
+afterEach(() => { for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true }) })
+
+/** An empty folder and the command in it: what it printed, and whether it was content. */
+function project(files: Record<string, string> = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'ui-copy-'))
+  made.push(root)
+  for (const [path, text] of Object.entries(files)) writeFileSync(join(root, path), text)
+  const read = (path: string): string => readFileSync(join(root, path), 'utf8')
+  const copy = async (...args: string[]): Promise<{ code: number; said: string }> => {
+    const lines: string[] = []
+    const code = await run([...args, '--to', root], source, line => lines.push(line))
+    return { code, said: lines.join('\n') }
+  }
+  return { root, read, has: (path: string) => existsSync(join(root, path)), copy }
+}
+
+describe('copy', () => {
+  test('start puts a whole project into an empty folder, in the look, without a gap', async () => {
+    const { copy, read, has } = project()
+    const { code, said } = await copy('start', 'ledger', '--name', 'Strazze')
+    expect(code).toBe(0)
+    expect(said).toContain('bun install')
+    expect(read('src/main.ts')).toContain("import './ui/presets/ledger.css'")
+    expect(read('src/App.vue')).toContain('title="Strazze" layout="top"')
+    expect(read('DESIGN.md')).toContain('FigureDashboard')
+    for (const path of ['package.json', 'src/mock/engine.ts', 'src/api/runtime.ts', 'src/ui/fonts/epunda-sans/OFL.txt', 'docs/ui/workbooks/build-page/CONTEXT.md', '.claude/skills/ui-page/SKILL.md', '.gitignore', 'AGENTS.md']) expect(has(path), path).toBe(true)
+    for (const path of [...new Bun.Glob('**/*.{ts,vue,md,html,json}').scanSync({ cwd: made.at(-1)!, dot: true })]) expect(read(path), path).not.toMatch(/%[A-Z]{3,}%/)
+    // A second start changes nothing.
+    expect((await copy('start', 'ledger', '--name', 'Strazze')).said).toContain('nothing, all of it was there')
+  })
+
+  test('start beside work that is there: files stay, the new ones lie beside them', async () => {
+    const { copy, read } = project({ 'package.json': '{ "name": "mine", "dependencies": { "vue": "3.0.0" } }', 'index.html': '<p>mine</p>', 'AGENTS.md': '# Mine\n' })
+    const { said } = await copy('start', 'slate')
+    expect(read('index.html')).toBe('<p>mine</p>')
+    expect(read('index.html.new')).toContain('/src/main.ts')
+    expect(said).toContain('index.html.new')
+    expect(JSON.parse(read('package.json'))).toMatchObject({ name: 'mine', dependencies: { vue: '3.0.0', 'vue-router': expect.any(String) }, scripts: { dev: 'vite' } })
+    expect(read('AGENTS.md')).toMatch(/^# Mine\n[\s\S]*## UI/)
+  })
+
+  test('a piece brings what it needs, stamped, and says what to install and to read', async () => {
+    const { copy, read, has } = project({ 'package.json': '{}' })
+    const { said } = await copy('CopyButton')
+    expect(read('src/ui/CopyButton/CopyButton.vue')).toMatch(/^<!-- govengers\/ui CopyButton @ \w+ -->\n/)
+    expect(has('src/ui/Icon/Icon.vue')).toBe(true)
+    expect(has('src/ui/CopyButton/CopyButton.demo.vue')).toBe(false)
+    expect(said).toMatch(/bun add .*vue-i18n@/)
+    expect(said).toContain("import CopyButton from '@/ui/CopyButton/CopyButton.vue'")
+    expect(said).toContain('this project is not set up yet')
+    expect(read('src/ui/INDEX.md')).toContain('| CopyButton |')
+  })
+
+  test('what somebody changed stays; --update brings the untouched rest up to date', async () => {
+    const { root, copy, read } = project({ 'package.json': '{}' })
+    await copy('Badge', 'Icon')
+    const [mine, old] = ['src/ui/Badge/Badge.vue', 'src/ui/Icon/Icon.vue']
+    writeFileSync(join(root, mine), `${read(mine)}<!-- mine -->\n`)
+    // As if Icon had been copied from an older commit.
+    const record = JSON.parse(read('src/ui/copied.json')) as Record<string, string>
+    writeFileSync(join(root, old), 'old')
+    record[old] = new Bun.CryptoHasher('sha256').update('old').digest('hex').slice(0, 16)
+    writeFileSync(join(root, 'src/ui/copied.json'), JSON.stringify(record))
+    expect((await copy('Badge', 'Icon')).said).toContain(`kept      ${mine}, ${old}`)
+    const { said } = await copy('Badge', 'Icon', '--update')
+    expect(said).toContain('updated   Icon')
+    expect(read(old)).toContain('<template>')
+    expect(read(mine)).toContain('<!-- mine -->')
+  })
+
+  test('a recipe for records of the project: folder, names, and what it takes from the api', async () => {
+    const { copy, read } = project({ 'package.json': '{}' })
+    const { said } = await copy('ListPage', '--as', 'invoice,invoices')
+    expect(read('src/pages/Invoices/ListPage.vue')).toContain("from './invoices.list'")
+    expect(read('src/pages/Invoices/ListPage.vue')).toContain("from '@/api/api'")
+    expect(read('src/pages/Invoices/ListPage.vue')).not.toMatch(/customer/i)
+    expect(read('src/pages/Invoices/actions.ts')).toContain('Creates an invoice')
+    expect(said).toContain('calls.createInvoice')
+    expect(said).toContain("live['invoices.distinct']")
+  })
+
+  test('a name that is none, a flag that is none, a dry run', async () => {
+    const { copy, has } = project({ 'package.json': '{}' })
+    expect(await copy('Dropzone')).toEqual({ code: 1, said: expect.stringContaining('FileUpload') })
+    expect(await copy('start')).toEqual({ code: 1, said: expect.stringContaining('looks.md') })
+    expect((await copy('Badge', '--force')).code).toBe(1)
+    expect((await copy('Badge', '--dry')).said).toContain('Badge')
+    expect(has('src')).toBe(false)
+  })
+})

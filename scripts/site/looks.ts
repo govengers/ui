@@ -1,0 +1,123 @@
+// The page of a look for an agent: what it is for, what goes with it, its letters, its colours in
+// both themes with the contrast that was measured, its shape and its movement. The same as data
+// in looks/<look>.json.
+
+import { addressOf, home } from '../../demo/src/site/files/prompts'
+import type { Look } from '../../demo/src/looks'
+import { measureTokens, readTokens, resolve } from '../contrast'
+import { read, relative, type Collection } from './collection'
+
+interface Pair { text: string; ground: string; light: number; dark: number; least: number }
+export interface LookData {
+  name: string
+  suits: string
+  idea: string
+  shell: Look['shell']
+  signIn: string
+  start: string
+  list: string
+  item: string
+  letters: { text: string; headings: string; code: string }
+  colours: Record<string, { light: string; dark: string }>
+  /** What else the preset sets, as CSS. */
+  shape: Record<string, string>
+  contrast: Pair[]
+}
+
+const hex = (colour: readonly number[]): string => `#${colour.slice(0, 3).map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
+/** The first family of a font token. */
+const family = (stack: string | undefined): string => /^"([^"]+)"/.exec(stack ?? '')?.[1] ?? 'the system font'
+
+export function lookData(collection: Collection, look: Look): LookData {
+  const css = read(collection, `ui/presets/${look.preset}.css`)
+  const tokens = readTokens(`${read(collection, 'ui/tokens.css')}\n${css}`)
+  const own = readTokens(css)
+  const colours: LookData['colours'] = {}
+  for (const name of tokens.keys()) {
+    if (/^--ui-(gray|blue|red|green|amber)-/.test(name)) continue
+    try {
+      const under = (scheme: 'light' | 'dark') => resolve(tokens, '--ui-surface', scheme)
+      colours[name] = { light: hex(resolve(tokens, name, 'light', under('light'))), dark: hex(resolve(tokens, name, 'dark', under('dark'))) }
+    } catch { /* a length, a face, a time */ }
+  }
+  const measured = measureTokens(tokens).filter(({ min }) => min >= 3)
+  const contrast = measured.filter(({ scheme }) => scheme === 'light').flatMap(({ fg, bg, min, ratio, under }): Pair[] => {
+    const dark = measured.find(other => other.scheme === 'dark' && other.fg === fg && other.bg === bg && other.under === under)
+    return dark ? [{ text: fg, ground: bg, light: round(ratio), dark: round(dark.ratio), least: min }] : []
+  })
+  return {
+    name: look.preset,
+    suits: look.suits,
+    idea: ideaOf(css),
+    shell: look.shell,
+    signIn: look.pattern === 'none' ? 'LoginPage without an aside' : `LoginPage with <BrandPanel pattern="${look.pattern}"> in its aside slot`,
+    start: look.dashboard,
+    list: look.list,
+    item: `${home}r/look-${look.preset}.json`,
+    letters: { text: family(tokens.get('--ui-font-sans')), headings: family(tokens.get('--ui-font-display') === 'var(--ui-font-sans)' ? tokens.get('--ui-font-sans') : tokens.get('--ui-font-display')), code: family(tokens.get('--ui-font-mono')) },
+    colours,
+    shape: Object.fromEntries([...own].filter(([name]) => !(name in colours) && !name.startsWith('--ui-font-') && name !== '--ui-preset')),
+    contrast,
+  }
+}
+
+const round = (ratio: number): number => Math.round(ratio * 10) / 10
+/** What the preset says of itself in its first comment. */
+const ideaOf = (css: string): string => (/^\/\*([\s\S]*?)\*\//.exec(css)?.[1] ?? '').replace(/^\s*\* ?/gm, '').replace(/\s+/g, ' ').replace(/^\s*preset: [\w-]+\.\s*/, '').replace(/\s*Tokens only[^.]*\.\s*$/, '').trim()
+
+/** The colours that carry a look, by the job they do. */
+const roles: [string, string][] = [
+  ['page', '--ui-bg'], ['card, table, field', '--ui-surface'], ['menu, dialog', '--ui-raised'], ['chosen row', '--ui-selected'],
+  ['top bar', '--ui-chrome'], ['sidebar', '--ui-nav'], ['current entry', '--ui-nav-current'],
+  ['text', '--ui-ink'], ['second text', '--ui-ink-2'], ['quiet text', '--ui-muted'], ['line', '--ui-border'], ['field line', '--ui-border-strong'],
+  ['links, on', '--ui-accent'], ['primary Button', '--ui-primary'], ['focus ring', '--ui-focus'],
+  ['danger', '--ui-danger'], ['success', '--ui-success'], ['warning', '--ui-warning'], ['in progress', '--ui-info'],
+  ['one series', '--ui-chart'], ['series 1', '--ui-chart-1'], ['series 2', '--ui-chart-2'], ['series 3', '--ui-chart-3'], ['series 4', '--ui-chart-4'],
+]
+const shown: [string, string][] = [
+  ['--ui-ink', '--ui-surface'], ['--ui-muted', '--ui-surface'], ['--ui-muted', '--ui-bg'], ['--ui-accent', '--ui-surface'], ['--ui-on-primary', '--ui-primary'],
+  ['--ui-on-nav', '--ui-nav'], ['--ui-on-nav-current', '--ui-nav-current'], ['--ui-danger', '--ui-surface'], ['--ui-border-strong', '--ui-surface'], ['--ui-focus', '--ui-bg'], ['--ui-chart', '--ui-surface'],
+]
+
+export function lookMarkdown(collection: Collection, look: Look, data = lookData(collection, look)): string {
+  const address = `looks/${look.preset}.md`
+  const card = (name: string): string => {
+    const found = collection.cards.find(each => each.name === name)
+    return found ? `[${name}](${relative(address, `${addressOf(found)}.md`)})` : name
+  }
+  const row = (...cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
+  const { text, headings, code } = data.letters
+  return `${[
+    `# The look ${look.preset}`,
+    `> ${look.suits}`,
+    data.idea,
+    '## Take it',
+    [
+      `- New or empty project: \`node copy.mjs start ${look.preset}\` ([copy.mjs](${home}copy.mjs)). It writes the frame, the look with its letters, the rules and a first page.`,
+      `- Project with \`src/ui/\`: \`node copy.mjs look ${look.preset}\`, then the two imports in \`src/main.ts\`.`,
+      `- See it: [the sample application in this look](${home}app/starter/?look=${look.preset}).`,
+      '- One look for the whole product. Nothing below is changed per page; a brand colour replaces `--ui-accent` in the preset, once.',
+    ].join('\n'),
+    '## What goes with it',
+    [
+      row('Part', 'Take'), row('---', '---'),
+      row('Frame', `${card('AppShell')} with \`layout="${look.shell}"\``),
+      row('Start page', card(look.dashboard)),
+      row('Main list', card(look.list)),
+      row('Sign-in', look.pattern === 'none' ? `${card('LoginPage')} without an aside` : `${card('LoginPage')} with \`<BrandPanel pattern="${look.pattern}">\` in its \`aside\` slot`),
+    ].join('\n'),
+    '## Letters',
+    `Text: ${text}. Headings and the one large figure: ${headings === text ? 'the same' : headings}. Code and identifiers: ${code}. The files (OFL) are part of [look-${look.preset}.json](${data.item}); \`ui/fonts/${look.preset}.css\` declares them and is imported before the preset.`,
+    '## Colours',
+    'Use the token, never the value. What every token is for: [tokens](../ui/tokens.md).',
+    [row('For', 'Token', 'Light', 'Dark'), row('---', '---', '---', '---'), ...roles.map(([role, token]) => row(role, `\`${token}\``, data.colours[token]?.light ?? '', data.colours[token]?.dark ?? ''))].join('\n'),
+    '## Contrast, measured',
+    [row('On', 'Light', 'Dark', 'At least'), row('---', '---:', '---:', '---:'), ...shown.flatMap(([fg, bg]) => {
+      const pair = data.contrast.find(each => each.text === fg && each.ground === bg)
+      return pair ? [row(`\`${fg}\` on \`${bg}\``, pair.light, pair.dark, pair.least)] : []
+    })].join('\n'),
+    '## Shape and movement',
+    `What this look sets beside its colours; the rest is the default of \`ui/tokens.css\`.\n\n\`\`\`css\n${Object.entries(data.shape).map(([name, value]) => `${name}: ${value};`).join('\n')}\n\`\`\``,
+    `All values as data: [${look.preset}.json](${home}looks/${look.preset}.json).`,
+  ].filter(Boolean).join('\n\n')}\n`
+}

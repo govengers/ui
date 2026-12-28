@@ -45,8 +45,18 @@ test-ci:
 demo:
     bun run demo
 
+# The published site into demo/dist: the pages, then the files for agents (scripts/site.ts checks them).
 build:
     bun run build
+
+# The site as it is published, addresses and answers like GitHub Pages, on http://127.0.0.1:4173/ui/: just site 4180 for another port.
+site port="4173":
+    DEMO_BASE=/ui/ SITE_URL=http://127.0.0.1:{{ port }}/ui/ bun run build
+    bun scripts/site/serve.ts {{ port }}
+
+# Copy pieces from this checkout into a project, or start one: just copy ListPage --as invoice,invoices --to ../app, just copy start ledger --to ../app. Without a name it says all.
+copy *args:
+    @bun scripts/copy.ts {{ args }}
 
 # Render every component, block and page in the default preset, light and dark, into screenshots/.
 screenshots:

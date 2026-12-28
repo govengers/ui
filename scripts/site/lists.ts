@@ -1,0 +1,106 @@
+// The pages that lead to others: llms.txt, the first thing an agent reads, and the lists of looks,
+// patterns and sample applications.
+
+import { addressOf, home, repository, startPrompt } from '../../demo/src/site/files/prompts'
+import { groups, type Contract } from '../cards'
+import { stillMissing } from '../not-here'
+import { isPiece, relative, type Collection } from './collection'
+
+/** One read of an agent, in bytes. */
+export const listBudget = 16 * 1024
+
+const entry = (card: Contract, from: string): string => `- [${card.name}](${relative(from, `${addressOf(card)}.md`)})${card.livewire && isPiece(card) ? '*' : ''}: ${card.line}`
+
+/** Over its budget it sends the reader to a file of its own for what is not here, before it leaves out a piece. */
+export function llms(collection: Collection): string {
+  const whole = llmsWith(collection, notHereList(collection))
+  return Buffer.byteLength(whole) <= listBudget ? whole : llmsWith(collection, '[not-here.md](not-here.md) names what other collections have and this one has not, with what to take.')
+}
+
+const notHereList = ({ cards }: Collection): string => stillMissing(cards).map(({ words, use }) => `- ${words.join(', ')}: ${use}`).join('\n')
+
+export const notHereMarkdown = (collection: Collection): string => `# Not here, use this\n\n> What other collections have and this one has not, with what to take instead. Do not invent the component.\n\n${notHereList(collection)}\n`
+
+function llmsWith(collection: Collection, missing: string): string {
+  const { cards, looks, samples } = collection
+  const pieces = cards.filter(isPiece)
+  const count = (tier: string): number => pieces.filter(card => card.tier === tier).length
+  return `${[
+    '# govengers/ui',
+    `> Vue 3 and TypeScript for business applications: ${count('primitive') + count('layout')} components, ${count('block')} blocks and ${count('page')} whole pages that are copied into a project and are its own from then on. No npm package, no Tailwind. ${looks.length} looks, made of CSS custom properties \`--ui-*\` only.`,
+    `Addresses here are relative to ${home}. Take something else for React, for marketing pages, or when a versioned package is required.`,
+    '## How to use it',
+    [
+      `- Everything on one page, for an agent that builds with it: [the skill](.well-known/agent-skills/govengers-ui/SKILL.md).`,
+      `- [copy.mjs](copy.mjs) copies. Fetch it into the project, then \`node copy.mjs start <look>\` for a new project, \`node copy.mjs <Name...>\` for pieces with all they need, \`node copy.mjs --help\`. By hand: \`r/<Name>.json\` has the files, the order, the tokens and the texts.`,
+      '- Read the page of a piece before you use it: when to take it, props, slots, events, gotchas. A name without its page is a guess.',
+      `- Looks: [which one for what](looks.md): ${looks.map(look => look.preset).join(', ')}.`,
+      `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(sample => sample.name).join(', ')}.`,
+      '- `*` marks what shows live data; it runs [without a server](patterns/working-without-a-backend.md) too.',
+    ].join('\n'),
+    ...groups.flatMap(group => {
+      const members = cards.filter(card => card.group === group)
+      return members.length === 0 ? [] : [`## ${group}`, members.map(card => entry(card, 'llms.txt')).join('\n')]
+    }),
+    '## Not here, use this',
+    missing,
+    '## Optional',
+    [
+      '- [r/registry.json](r/registry.json): every item with other words for it, as data',
+      `- [Source](${repository}): Apache-2.0, built from ${collection.commit}`,
+    ].join('\n'),
+  ].join('\n\n')}\n`
+}
+
+export function looksMarkdown({ looks }: Collection): string {
+  return `${[
+    '# Looks',
+    '> Eight looks, each a design of its own: letters, frame, colours, shapes and movement. A product keeps one on all its pages.',
+    ['| Look | For | Frame | Start page | Main list |', '| --- | --- | --- | --- | --- |', ...looks.map(look => `| [${look.preset}](looks/${look.preset}.md) | ${look.suits} | ${look.shell} | ${look.dashboard} | ${look.list} |`)].join('\n'),
+    `Take the one whose second column fits the people who use the product, then its whole row. Compare them on one application: ${home}looks`,
+    `\`node copy.mjs start <look>\` sets a project up in it. The product has a brand: change \`--ui-accent\` in the preset, and [choose with the guide](patterns/choosing-a-look.md).`,
+  ].join('\n\n')}\n`
+}
+
+export function patternsMarkdown({ cards }: Collection): string {
+  return `${[
+    '# Patterns',
+    '> One guide per task that takes more than one piece: what goes where, in which states, and why.',
+    cards.filter(card => !isPiece(card)).map(card => entry(card, 'patterns.md')).join('\n'),
+  ].join('\n\n')}\n`
+}
+
+export function applicationsMarkdown({ samples }: Collection): string {
+  return `${[
+    '# Sample applications',
+    '> Whole applications made of these pieces, with invented data that adds up. Open one, change its look, or read how a view is built.',
+    samples.map(sample => `- [${sample.name}](apps/${sample.id}.md): ${sample.job} Opens in ${sample.look}: ${home}app/${sample.id}/`).join('\n'),
+    'Each page names the views, the pieces behind every view, the tables and the address of the source.',
+  ].join('\n\n')}\n`
+}
+
+export function agentsMarkdown({ commit }: Collection): string {
+  return `${[
+    '# For coding agents',
+    '> Every page of this site is also a Markdown file, and every piece a JSON file with its code. An agent needs no checkout and no server.',
+    '## Say this to your agent',
+    `\`\`\`\n${startPrompt()}\n\`\`\``,
+    '## What it reads',
+    [
+      '| Address | What |', '| --- | --- |',
+      '| [llms.txt](llms.txt) | every piece, look and pattern in one line each, and what is not here |',
+      '| [the skill](.well-known/agent-skills/govengers-ui/SKILL.md) | how to set up, copy, build a page and check it, on one page |',
+      '| `ui/<Name>.md`, `ui/blocks/<Name>.md`, `pages/<Name>.md` | one piece: when to use it, props, slots, events, keys, gotchas, an example |',
+      '| `patterns/<name>.md` | one task: a list page, a form, live data, a change that shows |',
+      '| `looks/<look>.md`, `.json` | one look: what goes with it, its colours in both themes, the measured contrast |',
+      '| `apps/<name>.md` | one sample application: views, pieces, data, source |',
+      '| `r/<Name>.json` | the files of one piece in shadcn\'s registry format, with copy order, tokens and texts |',
+      '| [copy.mjs](copy.mjs) | one file without dependencies that copies pieces and sets a project up |',
+    ].join('\n'),
+    '## Keep the skill',
+    `\`npx skills add ${home.replace(/\/$/, '')}\` installs it for the agents that know skills, or put the file into \`.claude/skills/govengers-ui/SKILL.md\` or \`.agents/skills/govengers-ui/SKILL.md\` yourself.`,
+    '## What it should not do',
+    ['- Install a component library or import from this site.', '- Write a colour, a font or a time as a value instead of a `--ui-*` token.', '- Invent a piece or a prop. What is missing stands in llms.txt under "Not here, use this".', '- Change the look of one page.'].join('\n'),
+    `Built from commit ${commit}.`,
+  ].join('\n\n')}\n`
+}

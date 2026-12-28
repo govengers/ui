@@ -135,6 +135,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - patterns/showing-a-change.md: What moves when something changes, for how long, and what never moves (animation, motion, transition, reduced motion)
 - patterns/showing-figures.md: Which figure answers which question, and where its numbers come from (kpi, which chart, pie chart, report page, trend)
 - patterns/showing-live-data.md: Loading, failed, empty and stale data, lists and running clocks (websocket, real-time, optimistic update, loader)
+- patterns/working-without-a-backend.md: Clickable data in the browser until there is a server, then one file changes and no page (mock data, prototype, fake server, sample data)
 
 ## Not here, use this
 - breadcrumb: one level up is the `back` of `PageHeader`
