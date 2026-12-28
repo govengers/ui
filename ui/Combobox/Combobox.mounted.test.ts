@@ -279,6 +279,21 @@ describe('Combobox with a list', () => {
     expect([input.value, root.querySelector('.ui-field__error')]).toEqual(['Köln', null])
   })
 
+  test('the sentence about a text that was left goes with the next letter: one that is half typed is not wrong yet', async () => {
+    const { type, leave, root, input } = setup({}, (field) => h(Field, { label: 'City' }, () => field))
+    const later = () => new Promise((resolve) => setTimeout(resolve, 5))
+    await type('Hotl')
+    await leave()
+    await later()
+    expect(root.querySelector('.ui-field__error')).not.toBeNull()
+    await type('Ham')
+    await type('Hamx')
+    expect([input.validity.valid, root.querySelector('.ui-field__error')]).toEqual([false, null])
+    await leave()
+    await later()
+    expect(root.querySelector('.ui-field__error')?.textContent).toContain('“Hamx”')
+  })
+
   test('a label two options carry is not chosen by its text, nor is a disabled option', async () => {
     const { type, leave, emitted } = setup({ options: [{ value: 1, label: 'Ada' }, { value: 2, label: 'Ada' }, { value: 3, label: 'Bob', disabled: true }] })
     await type('ada')

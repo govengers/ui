@@ -101,6 +101,9 @@ const vat = useTemplateRef('vat') // <Field :error="vatError"><Input ref="vat" .
 useRefusal(() => vat.value?.input, () => vatError.value) // ui/Field/field.ts; undefined: nothing is wrong
 ```
 
+A third argument tells when the reason is about something half typed, as in Combobox: `() => true` keeps the Field from
+saying it with every letter; who leaves the control or sends the form hears it.
+
 Then sending stops, the Field says why and the control has the focus. Not with `setCustomValidity`: the
 browser keeps one sentence, and the `limit` of an Input or a Textarea would take it back. In a `group` only the control that is
 wrong is marked; an `error` from the page is about all of them.
