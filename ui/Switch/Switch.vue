@@ -57,9 +57,9 @@ const { submit, busy, error, errors, clear } = useSubmit(async () => {
     emit('update:modelValue', value)
   }
 })
-/** A server that names the field says more about it than one that refuses as a whole. */
 /** Whose refusal it is, for those who hear it. */
 const called = computed(() => props.label ?? (attrs['aria-label'] as string | undefined) ?? field?.label.value)
+/** A server that names the field says more about it than one that refuses as a whole. */
 const why = computed(() => (props.name && errors[props.name]) || error.value)
 
 // The thumb travels for the person who pressed. What somebody else changes is there at once, or a page
