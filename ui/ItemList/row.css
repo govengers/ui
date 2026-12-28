@@ -86,7 +86,8 @@
 
 /* The word of a quiet Button stands on the trailing edge, not its box. */
 .ui-item__action { --ui-button-ghost-ink: var(--ui-link); flex: none; display: flex; align-items: center; justify-content: flex-end; }
-.ui-item__action > :deep(.ui-button[data-variant="ghost"]) { --_edge: calc(var(--ui-control-h) * -0.4); &[data-size="sm"] { --_edge: calc(-1 * var(--ui-space-3)); } &:last-child { margin-inline-end: var(--_edge); } }
+.ui-item__action > :deep(.ui-button[data-variant="ghost"]), .ui-item__action > :deep(.ui-popover > .ui-button[data-variant="ghost"]) { --_edge: calc(var(--ui-control-h) * -0.4); &[data-size="sm"] { --_edge: calc(-1 * var(--ui-space-3)); } }
+.ui-item__action > :deep(.ui-button[data-variant="ghost"]:last-child), .ui-item__action > :deep(.ui-popover:last-child > .ui-button[data-variant="ghost"]) { margin-inline-end: var(--_edge); }
 /* After the row in the page, for Tab, and before it to the eye. */
 .ui-item__check { order: -1; align-self: flex-start; min-height: 0; padding-block: var(--ui-row-py); }
 
@@ -98,6 +99,8 @@
 }
 @media (pointer: coarse) { .ui-item, .ui-item__check { min-height: var(--ui-touch-min); } .ui-item { font-size: var(--ui-text-md); } .ui-item__line[data-second] { font-size: var(--ui-text-sm); } }
 
+/* On a phone an amount and an action leave the name little: it takes another line before it is cut. */
+@container ui-item-list (max-width: 24rem) { .ui-item__title { -webkit-line-clamp: 3; } }
 /* ---- hardly any room, as with large text on a phone: one thing under the other, and names are whole ---- */
 @container ui-item-list (max-width: 16rem) {
   .ui-item__title { -webkit-line-clamp: none; }
