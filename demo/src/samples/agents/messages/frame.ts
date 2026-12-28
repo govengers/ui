@@ -5,8 +5,8 @@ export const frame = {
     task: {
       new: 'New task', title: 'New task', what: 'What is to be done?', whatHint: 'One task. Name what it is about: a booking, a sailing, a file.', who: 'Agent', start: 'Start the task',
     },
-    search: { open: 'Search', placeholder: 'Runs, requests, agents, sources', requests: 'Your turn', runs: 'Runs', agents: 'Agents', threads: 'Conversations', sources: 'Sources' },
-    live: { hold: 'Hold live updates', go: 'Go on with live updates' },
+    search: { open: 'Search', placeholder: 'Runs, requests, agents, sources', requests: 'Your turn', runs: 'Runs', agents: 'Agents', threads: 'Conversations', documents: 'Documents', sources: 'Sources' },
+    live: { hold: 'Hold live updates', go: 'Go on with live updates', held: 'Live updates rest since {time}. Your agents go on working.', goOn: 'Go on' },
     account: { dark: 'Dark theme', light: 'Light theme', compact: 'More rows on the screen', comfortable: 'More room', shortcuts: 'Keys', startOver: 'Start over' },
     keys: { go: 'Go to', goTo: 'Go to {area}', everywhere: 'Everywhere' },
     offline: 'What you see is from {time}. Your agents go on working, decisions have to wait.',
@@ -22,8 +22,8 @@ export const frame = {
     task: {
       new: 'Neue Aufgabe', title: 'Neue Aufgabe', what: 'Was ist zu tun?', whatHint: 'Eine Aufgabe. Nenne, worum es geht: eine Buchung, eine Fahrt, eine Datei.', who: 'Agent', start: 'Aufgabe starten',
     },
-    search: { open: 'Suchen', placeholder: 'Läufe, Anfragen, Agenten, Quellen', requests: 'Du bist dran', runs: 'Läufe', agents: 'Agenten', threads: 'Gespräche', sources: 'Quellen' },
-    live: { hold: 'Aktualisierung anhalten', go: 'Aktualisierung fortsetzen' },
+    search: { open: 'Suchen', placeholder: 'Läufe, Anfragen, Agenten, Quellen', requests: 'Du bist dran', runs: 'Läufe', agents: 'Agenten', threads: 'Gespräche', documents: 'Dokumente', sources: 'Quellen' },
+    live: { hold: 'Aktualisierung anhalten', go: 'Aktualisierung fortsetzen', held: 'Seit {time} wird nichts aktualisiert. Deine Agenten arbeiten weiter.', goOn: 'Fortsetzen' },
     account: { dark: 'Dunkles Design', light: 'Helles Design', compact: 'Mehr Zeilen auf dem Bildschirm', comfortable: 'Mehr Platz', shortcuts: 'Tasten', startOver: 'Von vorn beginnen' },
     keys: { go: 'Gehe zu', goTo: 'Gehe zu {area}', everywhere: 'Überall' },
     offline: 'Was du siehst, ist von {time}. Deine Agenten arbeiten weiter, Entscheidungen müssen warten.',

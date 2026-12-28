@@ -5,7 +5,7 @@ import { startState } from './data/start'
 import type { Moment, State } from './model'
 import { advance, delay, nextCue } from './play/advance'
 import { costsOf } from './rules/costs'
-import { deskOf } from './rules/desk'
+import { deskOf, workedFrom } from './rules/desk'
 import { you } from './rules/runs'
 import { get } from './rules/tables'
 import { nov, opening, second } from './rules/time'
@@ -68,6 +68,35 @@ test('at 09:47 a colleague is faster, in her name; whoever has answered before k
   expect(get(advance(declined.state, at), 'requests', 'A-317')).toMatchObject({ state: 'declined', decidedBy: you(start) })
 })
 
+test('a request somebody brings about takes no number of one that comes by itself', () => {
+  const asked = perform(commands.requestSend, start, { document: 'D-1' }, opening + second)
+  const state = after(120, 'refused' in asked ? { ...start, requests: [...start.requests, { ...get(start, 'requests', 'A-319'), id: 'A-323' }] } : asked.state)
+  expect(new Set(state.requests.map(({ id }) => id)).size).toBe(state.requests.length)
+})
+
+test('the refund it was unsure about, paid all the same: the bank refuses it, and the others wait for an answer', () => {
+  const doing = <Name extends keyof typeof commands>(state: State, name: Name, input: Parameters<(typeof commands)[Name]>[1], at: Moment): State => {
+    const outcome = perform(commands[name] as never, state, input, at)
+    if ('refused' in outcome) throw new Error(outcome.refused.key)
+    return outcome.state
+  }
+  const paying = doing(doing(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: true }, opening), 'decideRequest', { request: 'A-322', answer: 'approve' }, opening)
+  const stuck = advance(paying, opening + 40 * second)
+  expect(get(stuck, 'runs', 'R-2418')).toMatchObject({ state: 'stuck', line: '6 of 14 paid, the bank refused 58213' })
+  const asked = stuck.requests.at(-1)!
+  expect(asked).toMatchObject({ run: 'R-2418', state: 'pending', lead: '6 are paid. The other 7 refunds wait for your answer.' })
+  // It had worked since the yes, not since the morning.
+  expect(workedFrom(get(stuck, 'runs', 'R-2418'), asked)).toBe(opening)
+  expect(workedFrom(get(start, 'runs', 'R-2418'), get(start, 'requests', 'A-322'))).toBe(nov(19, '09:00'))
+  expect(nextCue({ ...stuck, cues: stuck.cues.filter(({ run }) => run === 'R-2418') })).toBeUndefined()
+  const at = opening + 60 * second
+  const on = doing(stuck, 'decideRequest', { request: asked.id, answer: 'transfer' }, at)
+  expect(get(on, 'runs', 'R-2418')).toMatchObject({ state: 'working', progress: { done: 6, of: 13 } })
+  const over = advance(on, at + 60 * second)
+  expect(get(over, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '13 paid, €702.60, all guests written to', results: 13 })
+  expect(stepsOf(over, get(over, 'runs', 'R-2418')).slice(-5).map(({ done }) => done)).toEqual(['Asked to pay 14 refunds', 'Paid 6 of 14 refunds', 'Could not pay 58213, two tries', 'Paid 7 refunds', 'Wrote to 13 guests'])
+})
+
 describe('planned runs', () => {
   const freight = (state: State) => state.runs.filter((run) => run.agent === 'freight' && run.from === 'schedule' && run.startedAt > opening)
   test('one begins when its time comes, works as long as such a run does, and ends with a result', () => {
@@ -117,8 +146,16 @@ test('while it runs, a run still costs what its steps cost, and the month adds u
   }
 })
 
-test('held live updates rest and lose nothing', () => {
-  expect(advance(start, opening + 600 * second, true)).toBe(start)
+test('held live updates rest; afterwards everything stands where it stands without them', () => {
+  const held = advance(start, opening + 600 * second, true)
+  // An answer in the chat is no update: whoever asks waits for it.
+  expect(get(held, 'messages', 'M-9').state).toBe('done')
+  expect(held.runs.filter((run) => run !== get(start, 'runs', run.id)).map(({ id }) => id)).toEqual(['R-2423'])
+  expect(held.requests).toBe(start.requests)
+  expect(advance(advance(start, opening + 600 * second, true), opening + 600 * second)).toEqual(after(600))
+})
+
+test('after a pause the runs come as much later as it was long', () => {
   const later = delay(start, 60 * second)
   expect(advance(later, opening + 60 * second)).toBe(later)
   expect(get(advance(later, opening + 65 * second), 'runs', 'R-2423').state).toBe('done')

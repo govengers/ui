@@ -4,13 +4,13 @@ import type { Cue, Moment, State } from '../model'
 import { get } from '../rules/tables'
 import { handlers } from './cues'
 
-/** Comes by itself, without anybody having asked for it: a planned run, a colleague's answer. */
-const comes = ({ kind }: Cue): boolean => kind === 'planned' || kind === 'colleague'
+/** What somebody has asked for in this moment and is looking at: an answer in the chat, the cases of a test. */
+const isAwaited = ({ kind }: Cue): boolean => kind === 'look' || kind === 'write' || kind === 'caseBack'
 
-/** A cue of a run rests while the fleet is paused, the run is stopped, or somebody holds live updates. */
+/** A cue rests while the fleet is paused or its run is stopped, and while somebody holds live updates. */
 function rests(state: State, cue: Cue, held: boolean): boolean {
-  if (cue.run === null) return held && comes(cue)
-  return held || state.fleet[0]!.paused !== null || get(state, 'runs', cue.run).state === 'stopped'
+  if (held && !isAwaited(cue)) return true
+  return cue.run !== null && (state.fleet[0]!.paused !== null || get(state, 'runs', cue.run).state === 'stopped')
 }
 
 /** The next cue that will happen, or nothing. */

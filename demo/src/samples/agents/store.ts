@@ -4,7 +4,7 @@ import { computed, effectScope, onScopeDispose, readonly, ref, shallowReadonly, 
 import { useSample, type SampleContext } from '../sample'
 import { startState } from './data/start'
 import type { Moment, State } from './model'
-import { advance, delay, nextCue } from './play/advance'
+import { advance, nextCue } from './play/advance'
 
 export interface Store {
   readonly state: Readonly<ShallowRef<State>>
@@ -12,8 +12,8 @@ export interface Store {
   commit(next: State): void
   /** The moment it is, by the clock of the sample. */
   now(): Moment
-  /** Live updates rest because somebody wants to read in peace; nothing is missed. */
-  readonly held: Readonly<Ref<boolean>>
+  /** Since when live updates rest because somebody wants to read in peace; null while they come. Nothing is missed. */
+  readonly heldSince: Readonly<Ref<Moment | null>>
   hold(rest: boolean): void
   /** Since when there is no connection; null while there is one. */
   readonly lostSince: ComputedRef<Moment | null>
@@ -31,9 +31,9 @@ export function useStore(): Store {
 
 function createStore({ clock, show }: Pick<SampleContext, 'clock' | 'show'>): Store {
   const state = shallowRef(startState(clock.now(), show.value === 'empty'))
-  const held = ref(false)
+  const heldSince = ref<Moment | null>(null)
+  const isHeld = (): boolean => heldSince.value !== null
   const lost = ref<Moment | null>(show.value === 'offline' ? clock.now() : null)
-  let heldSince = 0
   let disarm: (() => void) | undefined
 
   // Exactly one plan on the clock: the next cue. Without a connection nothing arrives.
@@ -41,11 +41,11 @@ function createStore({ clock, show }: Pick<SampleContext, 'clock' | 'show'>): St
     disarm?.()
     disarm = undefined
     if (lost.value !== null) return
-    const cue = nextCue(state.value, held.value)
+    const cue = nextCue(state.value, isHeld())
     if (cue !== undefined) disarm = clock.after(Math.max(0, cue.at - clock.now()), () => commit(state.value))
   }
   function commit(next: State): void {
-    state.value = lost.value === null ? advance(next, clock.now(), held.value) : next
+    state.value = lost.value === null ? advance(next, clock.now(), isHeld()) : next
     arm()
   }
   // Outside of any component: the store outlives the view that asked first.
@@ -60,12 +60,12 @@ function createStore({ clock, show }: Pick<SampleContext, 'clock' | 'show'>): St
 
   return {
     // Shallow: a deep readonly() hands out proxies, and the way back of a command compares rows by identity.
-    state: shallowReadonly(state), commit, now: () => clock.now(), held: readonly(held), lostSince: computed(() => lost.value),
+    state: shallowReadonly(state), commit, now: () => clock.now(), heldSince: readonly(heldSince), lostSince: computed(() => lost.value),
     hold(rest) {
-      if (rest === held.value) return
-      if (rest) heldSince = clock.now()
-      held.value = rest
-      commit(rest ? state.value : delay(state.value, clock.now() - heldSince))
+      if (rest === isHeld()) return
+      heldSince.value = rest ? clock.now() : null
+      // The agents went on meanwhile: what they did arrives at once, as after a lost connection.
+      commit(state.value)
     },
   }
 }

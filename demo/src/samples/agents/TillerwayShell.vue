@@ -30,7 +30,8 @@ setLocaleMessage('en-GB', getLocaleMessage('en'))
 if (locale.value === 'en') locale.value = 'en-GB'
 const router = useRouter()
 const sample = useSample()
-const { state, held, hold, lostSince } = useStore()
+const { state, heldSince, hold, lostSince } = useStore()
+const held = computed(() => heldSince.value !== null)
 const { act } = useAct()
 const { time, when, name } = useWords()
 
@@ -91,12 +92,13 @@ const commands = computed(() => [
 <template>
   <AppShell :title="title" :nav="items" :account="account" :layout="sample.look.value.shell">
     <template #actions>
-      <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :data-held="held || undefined" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'pause'" /></template></Button>
+      <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'pause'" /></template></Button>
       <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" :aria-keyshortcuts="ariaKeys('c')" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
       <Button variant="ghost" :label="t('agents.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
     </template>
     <template #banners>
       <ConnectionBanner :still="lostSince === null ? undefined : t('agents.offline', { time: time(lostSince) })" />
+      <Banner v-if="heldSince !== null">{{ t('agents.live.held', { time: time(heldSince) }) }}<template #action><Button size="sm" @click="hold(false)">{{ t('agents.live.goOn') }}</Button></template></Banner>
       <Banner v-if="paused" variant="warning">{{ t('agents.desk.empty.paused', { time: time(paused.at) }) }}<template #action><Button size="sm" data-action="resumeFleet" @click="act('resumeFleet', {})">{{ t('agents.desk.empty.resume') }}</Button></template></Banner>
     </template>
     <slot />
@@ -108,8 +110,8 @@ const commands = computed(() => [
 
 <style scoped>
 .news { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* On a phone it is in the menu of the account, and here as long as they rest. */
-@media (max-width: 48rem) { .live:not([data-held]) { display: none; } }
+/* On a phone it is in the menu of the account. */
+@media (max-width: 48rem) { .live { display: none; } }
 /* A toast stands above the bar a view ends in, not on its buttons. On a phone that bar takes two rows. */
 :global(:root:has(article > footer)) { --ui-toast-lift: calc(var(--ui-control-h) + var(--ui-space-3) * 2); }
 @media (max-width: 48rem) { :global(:root:has([data-request] > footer)) { --ui-toast-lift: calc(var(--ui-control-h) * 2 + var(--ui-space-3) * 3); } }
