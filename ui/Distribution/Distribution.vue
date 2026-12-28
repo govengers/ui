@@ -57,7 +57,8 @@ const say = (value: number): string => formatNumber(value, locale.value)
 /** So many names have room under a bar; the rest is a number that shows them. */
 const named = 3
 const opened = ref<readonly string[]>([])
-const known = computed(() => props.bins.map(bin => ({ ...bin, count: Number.isFinite(bin.count) ? bin.count : null })))
+/** Nothing happened less than never: a count below zero is a fault, and not known. */
+const known = computed(() => props.bins.map(bin => ({ ...bin, count: Number.isFinite(bin.count) && bin.count! >= 0 ? bin.count : null })))
 const highest = computed(() => Math.max(1, ...known.value.map(({ count }) => count ?? 0)))
 const lines = computed(() => {
   const drawn = props.marks.flatMap(mark => {
@@ -68,22 +69,27 @@ const lines = computed(() => {
   return drawn.map((line, index) => ({ ...line, below: drawn.slice(0, index).filter(({ after }) => after === line.after).length }))
 })
 /** Lines that would stand beyond the axis are said below it. */
-const unseen = computed(() => props.marks.filter(mark => placeOf(mark.value, props.bins, props.from) === undefined))
+const unseen = computed(() => props.marks.filter(mark => !Number.isNaN(mark.value) && placeOf(mark.value, props.bins, props.from) === undefined))
 /** What stands behind the last line takes longer than nearly all did. */
-const limit = computed(() => props.marks.reduce<DistributionMark | undefined>((last, mark) => (last && last.value > mark.value ? last : mark), undefined))
+const limit = computed(() => props.marks.reduce<DistributionMark | undefined>((last, mark) => (Number.isNaN(mark.value) || (last && last.value > mark.value) ? last : mark), undefined))
+const items = computed(() => props.open.map(item => ({ ...item, late: limit.value !== undefined && item.value > limit.value.value })).sort((a, b) => b.value - a.value))
 const columns = computed(() => known.value.map((bin, index) => {
-  const items = props.open.filter(item => binOf(item.value, props.bins) === index).sort((a, b) => b.value - a.value).map(item => ({ ...item, late: limit.value !== undefined && item.value > limit.value.value }))
+  const own = items.value.filter(item => binOf(item.value, props.bins, props.from) === index)
   const line = nearestLine(index, lines.value.map(({ at }) => at), props.bins.length)
-  return { ...bin, items, line, shown: items.length > named + 1 && !opened.value.includes(bin.key) ? items.slice(0, named) : items, sentence: `${bin.label}: ${[`${props.counted} ${bin.count === null ? t('ui.notKnown') : say(bin.count)}`, ...(items.length > 0 ? [`${props.openLabel} ${say(items.length)}`] : [])].join(', ')}` }
+  return { ...bin, items: own, line, shown: own.length > named + 1 && !opened.value.includes(bin.key) ? own.slice(0, named) : own, sentence: `${bin.label}: ${[`${props.counted} ${bin.count === null ? t('ui.notKnown') : say(bin.count)}`, ...(own.length > 0 ? [`${props.openLabel} ${say(own.length)}`] : [])].join(', ')}` }
 }))
-/** Older than the axis goes: no bin is theirs, so they are named below it. */
-const beyond = computed(() => props.open.filter(item => binOf(item.value, props.bins) < 0))
+/** Older than the axis goes, or nobody knows how old: no bin is theirs, so they are named below it. The oldest are here. */
+const apart = computed(() => [false, true].flatMap(unknown => {
+  const own = items.value.filter(item => Number.isNaN(item.value) === unknown && binOf(item.value, props.bins, props.from) < 0)
+  const [before = '', after = ''] = t(unknown ? 'ui.valueNotKnown' : 'ui.beyondAxis', { what: props.openLabel, names: '\n' }).split('\n')
+  return own.length === 0 ? [] : [{ before, after, items: own.map(item => ({ ...item, label: unknown ? item.label : `${item.label} (${say(item.value)})` })) }]
+}))
 
 const selectable = computed(() => props.modelValue !== undefined)
-/** Something to press or to read at each bar: in a narrow place that needs rows. */
-const rich = computed(() => selectable.value || props.openLabel !== '')
 /** The longest count, in signs: the lying bars leave room for it. */
 const widest = computed(() => Math.max(1, ...known.value.map(({ count }) => (count === null ? 1 : say(count).length))))
+/** Rows where it is narrow: for something to press or to read at each bar, for counts that have no room beside each other in 18rem, and for a line with a long name. */
+const lies = computed(() => selectable.value || props.openLabel !== '' || props.bins.length * (widest.value * 0.45 + 0.25) > 18 || lines.value.some(({ label }) => label.length > 36))
 const list = useTemplateRef<HTMLElement>('list')
 const last = ref<string>()
 const stop = computed(() => [last.value, props.modelValue, props.bins[0]?.key].find(key => props.bins.some(bin => bin.key === key)))
@@ -99,14 +105,14 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div ref="root" class="ui-distribution" :data-rich="rich || undefined" :data-state="loading && bins.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined" :style="{ '--bins': bins.length, '--rows': bins.length * 2 + 1, '--high': height, '--lines': lines.length, '--widest': widest }">
+  <div ref="root" class="ui-distribution" :data-lies="lies || undefined" :data-state="loading && bins.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined" :style="{ '--bins': bins.length, '--rows': bins.length * 2 + 1, '--high': height, '--lines': lines.length, '--widest': widest }">
     <div v-if="error && bins.length === 0" class="ui-distribution__instead" role="alert">{{ error }} <Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></div>
     <div v-else-if="loading && bins.length === 0" class="ui-distribution__waiting"><span v-for="long in [35, 100, 72, 60, 30, 14, 8]" :key="long" :style="{ '--up': `${long}%` }"><Skeleton shape="rect" height="100%" /></span></div>
     <p v-else-if="bins.length === 0" class="ui-distribution__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
     <div v-else class="ui-distribution__frame">
       <span class="ui-distribution__head" data-of="bars" aria-hidden="true">{{ counted }}</span>
       <span class="ui-distribution__head" data-of="axis" aria-hidden="true">{{ axis }}</span>
-      <span v-if="open.length > beyond.length" class="ui-distribution__head" data-of="open" aria-hidden="true">{{ openLabel }}</span>
+      <span v-if="columns.some(column => column.items.length > 0)" class="ui-distribution__head" data-of="open" aria-hidden="true">{{ openLabel }}</span>
 
       <!-- `role` because Safari drops a list without bullets. -->
       <ul v-if="lines.length > 0" class="ui-distribution__marks" role="list">
@@ -125,7 +131,8 @@ function onKey(event: KeyboardEvent): void {
             </span>
             <span class="ui-distribution__tick" aria-hidden="true"><span>{{ column.short ?? column.label }}</span><span>{{ column.label }}</span></span>
           </component>
-          <TransitionGroup v-if="column.items.length > 0" name="ui-distribution" tag="ul" class="ui-distribution__open" role="list" :aria-label="openLabel">
+          <!-- It stays without an entry, so that the last one can leave; then it is no list. -->
+          <TransitionGroup v-if="openLabel" name="ui-distribution" tag="ul" class="ui-distribution__open" :role="column.items.length > 0 ? 'list' : 'presentation'" :aria-label="column.items.length > 0 ? openLabel : undefined">
             <li v-for="item in column.shown" :key="item.key" class="ui-distribution__item" :data-late="item.late || undefined">
               <component :is="item.to ? RouterLink : 'span'" :to="item.to">{{ item.label }}<span v-if="item.late" class="ui-visually-hidden">, {{ t('ui.pastLine', { label: limit!.label }) }}</span></component>
             </li>
@@ -135,7 +142,11 @@ function onKey(event: KeyboardEvent): void {
       </ol>
     </div>
     <p v-if="unseen.length > 0" class="ui-distribution__note">{{ t('ui.linesBeyond', { names: unseen.map(mark => mark.label).join(', ') }) }}</p>
-    <p v-if="beyond.length > 0" class="ui-distribution__note">{{ t('ui.beyondAxis', { what: openLabel, names: beyond.map(item => item.label).join(', ') }) }}</p>
+    <p v-for="group in apart" :key="group.before" class="ui-distribution__note ui-distribution__apart">
+      {{ group.before }}
+      <span v-for="item in group.items" :key="item.key" class="ui-distribution__item" :data-late="item.late || undefined"><component :is="item.to ? RouterLink : 'span'" :to="item.to">{{ item.label }}<span v-if="item.late" class="ui-visually-hidden">, {{ t('ui.pastLine', { label: limit!.label }) }}</span></component></span>
+      {{ group.after }}
+    </p>
     <p v-if="note" class="ui-distribution__note">{{ note }}</p>
     <p v-if="error && bins.length > 0" class="ui-distribution__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
   </div>

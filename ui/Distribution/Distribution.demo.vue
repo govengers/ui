@@ -40,12 +40,7 @@ const issue = computed(() => open.value.find(({ key }) => key === route.query['i
 const old = computed(() => (issue.value ? [issue.value] : open.value.filter(each => (chosen.value === null ? each.days > 5 : each.days === Number(chosen.value))).sort((a, b) => b.days - a.days)))
 const length = (value: number) => (value === 1 ? '1 day' : `${value} days`)
 /** What the list below holds, and against what. */
-const listed = computed(() => {
-  if (issue.value) return `${issue.value.key}, open for ${length(issue.value.days)}`
-  if (chosen.value === null) return 'Open longer than 85 of 100 took'
-  const { label, count } = days.value.find(({ key }) => key === chosen.value)!
-  return `Open for ${label}. ${count === 0 ? 'No issue' : count === 1 ? 'One issue' : `${count} issues`} took ${label}.`
-})
+const listed = computed(() => (issue.value ? `${issue.value.key}, open for ${length(issue.value.days)}` : chosen.value === null ? 'Open longer than 85 of 100 took' : `Open for ${length(Number(chosen.value))}`))
 const reads = ref<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
 function again(read: 'first' | 'later'): void {
   reads.value[read] = 'trying'
@@ -71,12 +66,15 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
   <section>
     <h2>How long does an issue take?</h2>
     <div class="stack">
-      <p>Since 18 January {{ formatNumber(total, locale) }} issues were done, half of them within 3 working days, 85 of 100 within 5.</p>
+      <p>{{ formatNumber(total, locale) }} issues are done since 18 January, half of them within 3 working days, 85 of 100 within 5.</p>
       <Distribution
-        :model-value="chosen" label="Working days until an issue is done, since 18 January" :bins="days" axis="Working days" counted="Finished" :open="waiting" open-label="Open now"
+        :model-value="issue ? null : chosen" label="Working days until an issue is done, since 18 January" :bins="days" axis="Working days" counted="Finished" :open="waiting" open-label="Open now"
         :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '85 of 100 within 5 days' }]" @update:model-value="choose"
       />
-      <h3>{{ listed }}</h3>
+      <div class="listed">
+        <h3>{{ listed }}</h3>
+        <Button v-if="issue || chosen !== null" size="sm" variant="ghost" @click="choose(null)">Back to the late ones</Button>
+      </div>
       <Table :columns="columns" :rows="old" row-key="key" :caption="listed">
         <template #cell-days="{ row }">{{ length(row.days) }}</template>
         <template #actions="{ row }"><Button size="sm" variant="ghost" @click="finish(row.key)">Done</Button></template>
@@ -86,16 +84,16 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
   </section>
   <section>
     <h2>When customers pay, and who has not yet</h2>
-    <Distribution
-      label="Days until an invoice is paid, this year" :bins="payment" axis="Days after the invoice" counted="Paid" :open="invoices" open-label="Not paid yet"
-      :marks="[{ value: 14, label: 'Due after 14 days' }, { value: 27, label: '9 of 10 within 27 days' }]" note="Two of them are past the 14 days they have: 0185 and 0174."
-    />
+    <div class="stack">
+      <p>9 of 10 pay within 27 days. Two are past the 14 days they have: 0185 and 0174.</p>
+      <Distribution label="Days until an invoice is paid, this year" :bins="payment" axis="Days after the invoice" counted="Paid" :open="invoices" open-label="Not paid yet" :marks="[{ value: 14, label: 'Due after 14 days' }]" />
+    </div>
   </section>
   <section>
     <h2>Too few to say, and one that takes far too long</h2>
     <div class="grid">
       <Distribution label="Working days until an issue is done" height="6rem" :bins="days.slice(0, 5).map((bin, index) => ({ ...bin, count: [0, 2, 1, 0, 1][index]! }))" axis="Working days" counted="Finished" note="Too few finished issues for a statement (4 of 10)." />
-      <Distribution label="Minutes per run" height="6rem" :bins="[1, 2, 3, 4, 5].map(to => ({ key: String(to), to, label: `${to} min`, short: String(to), count: to === 2 ? 1284 : 0 }))" axis="Minutes" counted="Runs" :open="[{ key: 'a', label: 'R-2419', value: 24 }]" open-label="Running" />
+      <Distribution label="Minutes per run" height="6rem" :bins="[1, 2, 3, 4, 5].map(to => ({ key: String(to), to, label: `${to} min`, short: String(to), count: to === 2 ? 1284 : 0 }))" axis="Minutes" counted="Runs" :marks="[{ value: 2, label: 'All within 2 min' }]" :open="[{ key: 'a', label: 'R-2419', value: 24 }]" open-label="Running" />
     </div>
   </section>
   <section>
@@ -112,6 +110,7 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
 <style scoped>
 .stack { display: grid; gap: var(--ui-space-5); }
 .stack p, .stack h3 { margin: 0; }
-.stack h3 { margin-block-end: calc(-1 * var(--ui-space-2)); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+.listed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ui-space-4); min-height: var(--ui-control-h-sm); margin-block-end: calc(-1 * var(--ui-space-3)); }
+.stack h3 { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-8); }
 </style>

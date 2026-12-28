@@ -8,6 +8,8 @@ const ranges = [{ to: 7 }, { to: 14 }, { to: 30 }, { to: null }]
 test('a bin holds its own end and not the one before', () => {
   expect([0, 1, 1.5, 2, 5].map(value => binOf(value, days))).toEqual([0, 0, 1, 1, 4])
   expect([14, 15, 400].map(value => binOf(value, ranges))).toEqual([1, 2, 3])
+  // Before the axis begins, and what is no number, is in none: also not in the last one that has no end.
+  expect([binOf(-1, ranges, 0), binOf(0, ranges, 0), binOf(Number.NaN, ranges, 0), placeOf(Number.NaN, ranges)]).toEqual([-1, 0, -1, undefined])
 })
 
 test('"within 3 days" is the end of the third bar', () => {

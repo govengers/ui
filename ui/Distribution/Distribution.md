@@ -49,7 +49,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `label` | `string` | required | what is counted; the name of the list, not shown |
-| `bins` | `readonly Bin[]` | required | `{ key, to, label, short?, count }`, `count: null` for not known. `label` stands before a lying bar, `short` below a standing one. A bin holds what is more than the `to` before it, up to and including its own; `to: null` for a last one without an end |
+| `bins` | `readonly Bin[]` | required | `{ key, to, label, short?, count }`, `count: null` for not known, as `NaN` and what is below zero are. `label` stands before a lying bar, `short` below a standing one. A bin holds what is more than the `to` before it, up to and including its own; `to: null` for a last one without an end |
 | `axis` | `string` | required | "Working days" |
 | `counted` | `string` | required | "Finished" |
 | `from` | `number` | `0` | where the first bin begins |
@@ -105,9 +105,12 @@ As a filter the bars are buttons with `aria-pressed`.
 
 - The server counts and finds the lines; the browser holds one page of the list. Under ten results leave `marks`
   out and say why in `note`.
-- What is open and older than an axis that ends is named below it, not put into the last bar. Give the last bin
-  `to: null` when that is normal. A line beyond the axis is said there, too.
-- Under 44rem of its own width the bars lie when there is something to press or to read at them (`v-model`, `openLabel`); a
+- What is open and older than an axis that ends is named below it with its value, a link and late like the others, not put
+  into the last bar; so is one without a value. Give the last bin `to: null` when that is normal. A line beyond the axis is said there, too.
+- "Late" is what is past the last line. Is there a day by which it has to be done, let that be the only line, and say in the
+  sentence above what most of them take.
+- Under 44rem of its own width the bars lie when there is something to press or to read at them (`v-model`, `openLabel`),
+  when twelve counts of four digits have no room beside each other, or when the label of a line is longer than 36 signs; another
   plain histogram stands also in a small card. A line that falls into a bar then stands at its nearer end: let its label say the value.
 - More than four open ones in a bar are three names and "2 more", which shows them.
 - Twelve bars are as many as fit on a screen: above that let the last bin take the rest.

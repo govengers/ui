@@ -464,6 +464,7 @@ export const messages = {
       toastTimes: '{n} times',
       pastLine: 'past the line "{label}"',
       beyondAxis: '{what} beyond the axis: {names}',
+      valueNotKnown: '{what}, value not known: {names}',
       linesBeyond: 'Beyond the axis: {names}',
       // DecisionCard
       asks: 'Asked by {by}',
@@ -1633,6 +1634,7 @@ export const messages = {
       toastTimes: '{n}-mal',
       pastLine: 'hinter der Linie „{label}“',
       beyondAxis: '{what} jenseits der Achse: {names}',
+      valueNotKnown: '{what}, Wert nicht bekannt: {names}',
       linesBeyond: 'Jenseits der Achse: {names}',
       // DecisionCard
       asks: 'Anfrage von {by}',

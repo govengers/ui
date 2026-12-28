@@ -13,9 +13,9 @@ export interface Bin {
   count: number | null
 }
 
-/** The index of the bin a value falls into; -1 beyond the last one that has an end. */
-export function binOf(value: number, bins: readonly Pick<Bin, 'to'>[]): number {
-  return bins.findIndex(({ to }) => to === null || value <= to)
+/** The index of the bin a value falls into; -1 before the first one, beyond the last one that has an end, and for what is no number. */
+export function binOf(value: number, bins: readonly Pick<Bin, 'to'>[], from = Number.NEGATIVE_INFINITY): number {
+  return Number.isNaN(value) || value < from ? -1 : bins.findIndex(({ to }) => to === null || value <= to)
 }
 
 /**

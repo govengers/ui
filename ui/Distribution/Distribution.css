@@ -44,6 +44,7 @@ button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data
 [dir="rtl"] .ui-distribution__mark span { transform: translateX(max(0px, 100% - 100cqi + var(--at) * 1cqi)); }
 
 .ui-distribution__open { position: relative; grid-row: 4; display: grid; align-content: start; margin: var(--ui-space-2) 0 0; padding: 0; list-style: none; }
+.ui-distribution__open:empty { margin: 0; }
 .ui-distribution__item { width: 100%; min-width: 0; text-align: center; }
 .ui-distribution__item > * { display: inline-block; max-width: 100%; padding: 0.1875rem var(--ui-space-1); overflow-wrap: anywhere; color: var(--ui-ink-2); }
 .ui-distribution__more { border: 0; background: none; font-size: inherit; line-height: inherit; text-decoration: underline; }
@@ -60,6 +61,9 @@ button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data
 .ui-distribution-enter-from { opacity: 0; }
 
 .ui-distribution__note { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
+/* Named below the axis: beside each other, with the same signs. */
+.ui-distribution__apart { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
+.ui-distribution__apart .ui-distribution__item { width: auto; }
 .ui-distribution__failed { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-danger); }
 .ui-distribution__waiting { display: flex; align-items: flex-end; gap: 2px; height: var(--high); }
 .ui-distribution__waiting > * { flex: 1; height: var(--up); }
@@ -78,12 +82,11 @@ button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data
   .ui-distribution__head[data-of="bars"] { display: none; }
   .ui-distribution__head[data-of="axis"] { grid-row: 4; padding: 0; }
 } }
-/* Narrow, and there is something to press or to read at each bar: the bars lie. A row each, with its whole name
+/* Narrow, and there is something to press or to read at each bar, or no room for the counts: the bars lie. A row each, with its whole name
    before it and what is open at its end; the lines stand between the rows. Not on paper, where the names have room. */
 @media screen { @container (max-width: 44rem) {
-  .ui-distribution[data-rich] {
-    --_row: 1.75rem;
-    .ui-distribution__frame { grid-template-columns: fit-content(8rem) minmax(0, 1fr) auto; grid-template-rows: auto repeat(var(--rows), auto); }
+  .ui-distribution[data-lies] {
+    .ui-distribution__frame { --_row: 1.75rem; grid-template-columns: fit-content(8rem) minmax(0, 1fr) auto; grid-template-rows: auto repeat(var(--rows), auto); }
     :is(.ui-distribution__frame, .ui-distribution__bins, .ui-distribution__column, .ui-distribution__bin) { column-gap: var(--ui-space-3); }
     .ui-distribution__head { display: block; grid-row: 1; align-self: end; margin: 0; padding: 0 0 var(--ui-space-1); white-space: normal; }
     .ui-distribution__head[data-of="bars"] { grid-column: 2; }
@@ -109,19 +112,20 @@ button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data
     .ui-distribution__marks { container-type: normal; }
     .ui-distribution__mark { position: static; grid-area: calc(var(--after) * 2 + 1) / 1 / auto / -1; display: flex; align-items: center; gap: var(--ui-space-2); padding-block: calc(var(--below) * 2lh + var(--ui-space-1)) var(--ui-space-1); }
     .ui-distribution__mark::before { position: static; flex: 1; order: 1; width: auto; height: 1px; }
-    .ui-distribution__mark span { transform: none; }
+    .ui-distribution__mark::before { min-width: var(--ui-space-6); }
+    .ui-distribution__mark span { width: auto; transform: none; }
 
     .ui-distribution__waiting { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); height: auto; }
     .ui-distribution__waiting > * { flex: none; width: var(--up); height: var(--ui-space-5); }
     .ui-distribution__waiting .ui-skeleton[data-shape] { border-radius: 0; }
   }
-  [dir="rtl"] .ui-distribution[data-rich] {
+  [dir="rtl"] .ui-distribution[data-lies] {
     .ui-distribution__room { clip-path: inset(0 0 0 -100vw); }
     .ui-distribution__bar { translate: calc(100% - var(--up)) 0; }
   }
   @media (pointer: coarse) {
-    .ui-distribution[data-rich]:has(a, button.ui-distribution__bin) { --_row: var(--ui-touch-min); }
-    .ui-distribution[data-rich] .ui-distribution__more { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
+    .ui-distribution[data-lies] .ui-distribution__frame:has(a, button.ui-distribution__bin) { --_row: var(--ui-touch-min); }
+    .ui-distribution[data-lies] .ui-distribution__more { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
   }
 } }
 @media (pointer: coarse) { .ui-distribution__item > :is(a, button) { min-width: var(--ui-touch-min); padding-block: calc((var(--ui-touch-min) - 1lh) / 2); } }

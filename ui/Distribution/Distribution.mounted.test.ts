@@ -32,8 +32,28 @@ test('what is past the last line says so; five in one bin are three and a number
 })
 
 test('beyond the axis is said and not put into the last bin', () => {
-  const { root, columns } = show({ marks: [{ value: 9, label: 'Never' }], open: [item('old', 30)] })
-  expect([columns().flatMap(names), root.querySelector('.ui-distribution__mark'), root.textContent!.includes('Open now beyond the axis: old')]).toEqual([[], null, true])
+  const { root, columns } = show({ marks: [{ value: 9, label: 'Never' }], open: [item('older', 30), item('old', 7), item('odd', Number.NaN), item('early', -1)] })
+  expect([columns().flatMap(names), root.querySelector('.ui-distribution__mark')]).toEqual([[], null])
+  // The oldest one is what somebody looks for: it is a link and late like the others.
+  const said = [...root.querySelectorAll('.ui-distribution__apart')].map(each => [each.firstChild!.textContent!.trim(), ...names(each)])
+  expect(said).toEqual([['Open now beyond the axis:', 'older (30), past the line "Never"', 'old (7)', 'early (-1)'], ['Open now, value not known:', 'odd']])
+  expect([...root.querySelectorAll('.ui-distribution__apart a')].map(link => link.getAttribute('href'))).toEqual(['/older', '/old', '/early', '/odd'])
+})
+
+test('the last one that is done leaves too: its list stays, and is none', async () => {
+  const { root, props, columns } = show({ open: [item('A-1', 2)] })
+  const list = columns()[1]!.querySelector('ul')
+  expect([list!.getAttribute('role'), list!.getAttribute('aria-label')]).toEqual(['list', 'Open now'])
+  props['open'] = []
+  await settle()
+  expect([columns()[1]!.querySelector('ul') === list, list!.getAttribute('role'), list!.getAttribute('aria-label')]).toEqual([true, 'presentation', null])
+  expect(root.querySelector('[role="list"][aria-label="Open now"]')).toBeNull()
+})
+
+test('where counts or the name of a line have no room beside each other, the bars lie in a narrow place', () => {
+  const lies = (given: Record<string, unknown>) => show({ openLabel: '', ...given }).root.querySelector<HTMLElement>('.ui-distribution')!.dataset['lies']
+  const many = Array.from({ length: 12 }, (_, index) => ({ key: `${index}`, to: index, label: `${index}`, count: 12840 }))
+  expect([lies({}), lies({ modelValue: null }), lies({ bins: many }), lies({ marks: [{ value: 2, label: '85 von 100 Rechnungen wurden innerhalb von 2 Tagen bezahlt' }] })]).toEqual([undefined, 'true', 'true', 'true'])
 })
 
 test('as a filter: one tab stop, arrows move it, a press chooses and lets go', async () => {
@@ -81,7 +101,7 @@ test('the names that had no room come with a press on their number', async () =>
 })
 
 test('a count that is not known is said, and takes nothing from the others', () => {
-  const { root, sentences } = show({ bins: [bins[0], { ...bins[1], count: null }, { ...bins[2], count: Number.NaN }, bins[3]] })
+  const { root, sentences } = show({ bins: [bins[0], { ...bins[1], count: null }, { ...bins[2], count: -1 }, bins[3]] })
   expect(sentences()).toEqual(['1 days: Finished 5', '2 days: Finished Not known yet', '3 days: Finished Not known yet', '4 days: Finished 2'])
   expect([...root.querySelectorAll<HTMLElement>('.ui-distribution__bar')].map(bar => bar.style.getPropertyValue('--up'))).toEqual(['100%', '0%', '0%', '40%'])
   expect(root.querySelectorAll('.ui-distribution__room[data-unknown]')).toHaveLength(2)
