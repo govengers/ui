@@ -170,7 +170,10 @@ test('the longest step of a pane keeps its room in every group of it, so that th
   const steps = panes.map((pane) => [...new Set([...pane.querySelectorAll('.ui-item__action')].map(text))])
   // "Run again" stood alone in its group and moved "7 hours" 21px past "2 days".
   expect(steps[1]!.length).toBeGreaterThan(1)
-  expect(panes.map((pane) => JSON.parse(pane.style.getPropertyValue('--_step')))).toEqual(steps.map((names) => names.reduce((a, b) => (b.length > a.length ? b : a))))
+  const longest = (names: string[]) => names.reduce((a, b) => (b.length > a.length ? b : a))
+  expect(panes.map((pane) => JSON.parse(pane.style.getPropertyValue('--_step')))).toEqual(steps.map(longest))
+  // One below the other on a tablet they are read as one column.
+  expect(JSON.parse(panes[0]!.parentElement!.style.getPropertyValue('--_steps'))).toBe(longest(steps.flat()))
 })
 
 test('a step in a pane works as in the list, and a pane whose last row has left stays and says so', async () => {

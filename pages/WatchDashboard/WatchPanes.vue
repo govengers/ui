@@ -40,24 +40,21 @@ const groupOf = (key: NeedGroup): ItemGroup<Item> => ({
   // That something stopped is the exception: when nothing has, nothing says so.
   empty: key === 'stopped' ? undefined : t(`home.watch.none.${key}`),
 })
-interface Pane { key: string; label: string; groups: ItemGroup<Item>[]; step?: string }
+interface Pane { key: string; label: string; groups: ItemGroup<Item>[] }
 /** The longest name of a step in these groups. Each group is a list of its own; with this much room for the step in all of them, the
-    waits and the owners of a pane end on one edge. */
+    waits and the owners end on one edge. */
 const longest = (groups: ItemGroup<Item>[]): string => JSON.stringify(groups.flatMap(({ items }) => items.map(({ need }) => t(`home.watch.${need.act}`))).reduce((a, b) => (b.length > a.length ? b : a), ''))
 const panes = computed<Pane[]>(() => {
   const clear = Object.values(props.counts).every((count) => count === 0)
   // A failure, or that there is nothing at all, is said once, over the whole width.
   if (props.error || (clear && !props.loading)) return [{ key: 'one', label: t('home.watch.title'), groups: [] }]
-  return ([['late'], ['stopped', 'waiting']] as const).map((keys) => {
-    const groups = clear ? [] : keys.map(groupOf)
-    return { key: keys[0], label: keys.map((key) => t(`home.watch.${key}`)).join(', '), groups, step: longest(groups) }
-  })
+  return ([['late'], ['stopped', 'waiting']] as const).map((keys) => ({ key: keys[0], label: keys.map((key) => t(`home.watch.${key}`)).join(', '), groups: clear ? [] : keys.map(groupOf) }))
 })
 </script>
 
 <template>
-  <div class="panes">
-    <Card v-for="pane in panes" :key="pane.key" flush class="pane" :style="{ '--_step': pane.step }">
+  <div class="panes" :style="{ '--_steps': longest(panes.flatMap(({ groups }) => groups)) }">
+    <Card v-for="pane in panes" :key="pane.key" flush class="pane" :style="{ '--_step': longest(pane.groups) }">
       <ItemList :label="pane.label" :groups="pane.groups" :of="whose" :level="2" :follow="false" :loading="loading" :loading-rows="8" :error="error" @retry="emit('retry')">
         <template #end="{ item: { need } }">
           <!-- The space is read out: without it the two are one number. -->
@@ -82,7 +79,7 @@ const panes = computed<Pane[]>(() => {
 .amount { color: var(--ui-muted); }
 /* The rows that will come have a head over them. */
 .pane :deep(.ui-item-list__wait) { padding-block-start: 2.5rem; }
-/* The longest step, unseen, under each. */
+/* The longest step, unseen, under each: of its pane, and of both where there is room and they may stand one below the other. */
 @container ui-item-list (min-width: 16.01rem) {
   .pane :deep(.ui-item__action) {
     display: grid;
@@ -91,6 +88,7 @@ const panes = computed<Pane[]>(() => {
     &::before { content: var(--_step); height: 0; overflow: hidden; visibility: hidden; padding-inline-start: calc(var(--ui-space-3) + 2 * var(--ui-border-width)); font: var(--ui-weight-control) var(--ui-text-control-sm) var(--ui-font-control); white-space: nowrap; }
   }
 }
+@container ui-item-list (min-width: 40rem) { .pane :deep(.ui-item__action)::before { content: var(--_steps); } }
 /* A name is worth more than an amount: on a phone it has the room of both. */
 @container ui-item-list (max-width: 26rem) { .amount { display: none; } }
 /* The amounts stand under each other, however long the wait beside them is. */
