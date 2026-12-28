@@ -18,6 +18,8 @@ const props = defineProps<{
   onward?: string | undefined
   /** What would be too much there. */
   tooMuch?: string | undefined
+  /** Who has room for it. */
+  room?: string | undefined
   opens: boolean
   movable: boolean
   anchor: () => Element | Box | null
@@ -68,6 +70,7 @@ function act(what: 'open' | 'plan' | 'onward'): void {
       <p v-if="item.problem" class="ui-load__card-problem"><Icon name="triangle-exclamation-point" size="sm" />{{ item.problem }}</p>
       <slot :item="item" />
     </template>
+    <p v-if="mode === 'pressed' && room" class="ui-load__card-line">{{ room }}</p>
     <div v-if="mode === 'pressed' && (movable || opens)" class="ui-load__card-acts">
       <Button v-if="movable" size="sm" @click="act('plan')">{{ t('ui.loadPlan') }}</Button>
       <Button v-if="movable && onward" size="sm" :aria-label="[t('ui.loadTo', { period: onward }), tooMuch].filter(Boolean).join(', ')" class="ui-load__card-onward" @click="act('onward')"><template #icon><Icon name="arrow-right" /></template>{{ onward }}<span v-if="tooMuch" class="ui-load__card-much">{{ tooMuch }}</span></Button>

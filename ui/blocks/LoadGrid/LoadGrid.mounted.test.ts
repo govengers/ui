@@ -149,7 +149,7 @@ describe('without a drag', () => {
     const { piece, card, root } = show({ move, onOpen: () => undefined })
     piece('b').click()
     await settle(1)
-    expect(card()).toBe('219 Table2 d, PlannedPlanNext weekOpen')
+    expect(card()).toBe('219 Table2 d, PlannedThis week: Leyla or Jonas could take itPlanNext weekOpen')
     root.querySelector<HTMLElement>('.ui-load__card button[aria-label="Move to Next week"]')!.click()
     await settle(1)
     expect(moves).toEqual([{ id: 'b', from: { row: 'tom', period: 'w6' }, to: { row: 'tom', period: 'w7' } }])
@@ -172,6 +172,8 @@ describe('without a drag', () => {
     await settle(1)
     await save()
     expect([answers.length, dialog().getAttribute('aria-busy')]).toEqual([1, 'true'])
+    // What is on its way cannot be called back: nothing says so.
+    expect([...dialog().querySelectorAll('button')].filter((each) => each.textContent!.includes('Cancel')).map((each) => each.matches('[disabled], [aria-disabled="true"]'))).toEqual([true])
     answers[0]!.reject(new Error('500'))
     await settle(2)
     expect([dialog().textContent!.includes('Something went wrong'), root.querySelector<HTMLSelectElement>('select[name="row"]')!.value, root.querySelector('.ui-load__card')]).toEqual([true, 'jonas', null])
@@ -216,6 +218,30 @@ describe('proposals, and what is not there', () => {
     piece('b').click()
     await settle(1)
     expect(card()).toBe('219 Table2 d, Planned, Tomasz, This week, proposed for Jonas, Next weekPlan')
+  })
+  test('a proposal into a row nobody could read, or that is not allowed, is not drawn', () => {
+    const suggested = [{ id: 'b', from: { row: 'tom', period: 'w6' }, to: { row: 'jonas', period: 'w7' } }]
+    expect(show({ suggested, rows: rows.map((row) => (row.id === 'jonas' ? { ...row, error: 'Not read.' } : row)) }).sum('tom', 'w6')).toBe('6 of 42 d over')
+    view!.unmount()
+    expect(show({ suggested, refuse: () => 'No.' }).sum('tom', 'w6')).toBe('6 of 42 d over')
+  })
+  test('L on a proposed thing lists the cell it is drawn in', async () => {
+    const { piece, root } = show({ suggested: [{ id: 'b', from: { row: 'tom', period: 'w6' }, to: { row: 'jonas', period: 'w7' } }] })
+    await press(piece('b'), 'l')
+    expect([root.querySelector('.ui-load__list')!.getAttribute('aria-label'), root.querySelectorAll('.ui-load__list li').length]).toEqual(['Jonas, Next week', 1])
+  })
+  test('before anything could be read nobody says that everything is planned', () => {
+    const { root } = show({ items: [], error: 'Not read.' })
+    expect([root.querySelector('[data-load-tray]'), root.querySelector('table')]).toEqual([null, null])
+    view!.unmount()
+    // The things are known and the rows not: placeholders, no rows with room in them.
+    const early = show({ rows: [], loading: true }).root
+    expect([early.querySelectorAll('.ui-load__waiting').length, early.querySelector('.ui-load__total'), early.querySelector('[data-load-tray]')]).toEqual([10, null, null])
+  })
+  test('what still stands with somebody who is away is said beside the reason', () => {
+    const { sum, cell } = show({ items: [{ ...items[1]!, row: 'leyla', period: 'w7' }] })
+    expect(sum('leyla', 'w7')).toBe('Away, 2 d2 d over')
+    expect(cell('leyla', 'w7').querySelector('button.ui-load__figures')!.getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe('Leyla, Next week, Away, 2 of 0 d, 2 d over')
   })
   test('one row fails alone and offers another try; loading says so; nothing says that too', () => {
     const tried: unknown[] = []

@@ -42,7 +42,7 @@ const beyond = computed(() => ((props.over ?? 0) > 0.5 ? 'text' : (props.over ??
 <template>
   <button
     v-if="as === 'button'" type="button" class="ui-load__piece" v-bind="load.bind(item)" :data-load-item="item.id" :aria-label="load.sentence(item)" :tabindex="load.stop.value === item.id ? 0 : -1"
-    :aria-pressed="load.selected() === item.id || undefined" :aria-expanded="load.open.value === item.id" aria-haspopup="dialog"
+    :aria-pressed="load.selected() === item.id || undefined" :aria-expanded="load.open.value === item.id" aria-haspopup="dialog" :aria-keyshortcuts="whole ? 'P' : load.movable(item) ? 'P L' : 'L'"
     :data-state="item.state ?? 'planned'" :data-problem="item.problem !== undefined || undefined" :data-movable="load.movable(item) || undefined" :data-over="beyond" :data-back="back || undefined"
     :data-comes="(comes && !lift) || undefined" :data-lifted="lift?.by" :data-refused="lift?.refused || undefined" :data-whole="whole || undefined" :data-behind="behind ? (over ? 'm' : long) : undefined" :style="{ '--over': over ?? 0, '--free': free ?? 0, '--letters': least.length }"
     @click="load.press(item, $event)" @contextmenu.prevent="load.press(item)"

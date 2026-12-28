@@ -93,8 +93,8 @@ const moving = useMoving({
 })
 const { items, itemOf, arrived, draft, refused, refusal, lifted, movable, moveTo } = moving
 watch(draft, (now) => emit('preview', now))
-/** What is not made yet: what is in the hand, else what is proposed. */
-const moves = computed(() => (draft.value ? (samePlace(draft.value.from, draft.value.to) ? [] : [draft.value]) : due(props.suggested ?? [], itemOf.value)))
+/** What is not made yet: what is in the hand, else what is proposed and may be. */
+const moves = computed(() => (draft.value ? (samePlace(draft.value.from, draft.value.to) ? [] : [draft.value]) : due(props.suggested ?? [], itemOf.value).filter((move) => moving.reasonFor(move.id, move.to) === undefined)))
 const base = computed(() => cellsOf({ rows: props.rows, periods: props.periods, items: items.value, arrived: arrived.value }))
 /** Only the cells a move takes from or puts into are new ones: a step of a drag draws two, not all. */
 const cells = computed(() => {
@@ -115,7 +115,8 @@ const inTray = computed(() => items.value.filter((item) => loose.value.includes(
 /** What everybody has in a period, and who of them has too much and how much: others may still have room. */
 const totals = computed(() => {
   // Of a row that could not be read nobody knows what it has: the sum is one without it, and says so.
-  const read = [...cells.value.values()].filter((cell) => props.rows.find((row) => row.id === cell.row)?.error === undefined)
+  // What may not be changes no sum of a period.
+  const read = [...(refused.value === undefined ? cells : base).value.values()].filter((cell) => props.rows.find((row) => row.id === cell.row)?.error === undefined)
   const missing = props.rows.filter((row) => row.error !== undefined).map((row) => row.label)
   const without = missing.length === 0 ? '' : t('ui.loadWithout', { rows: new Intl.ListFormat(locale.value).format(missing) })
   return new Map(props.periods.map(({ key }) => {
@@ -164,6 +165,8 @@ watch(lifted, (now, last) => {
   if (narrow.value && last?.by === 'keyboard' && item) show(placeOf(item)?.period)
 })
 watch(() => (lifted.value?.by === 'keyboard' ? draft.value?.to?.period : undefined), show)
+// What was refused is back where it was, however late the answer: there stands the reason, too.
+watch(refusal, (now) => { if (now) show(placeOf(itemOf.value.get(now.id)!)?.period) }, { flush: 'sync' })
 function show(key: string | undefined): void {
   if (narrow.value && key !== undefined && key !== seen.value[0]?.key) period.value = key
 }
@@ -212,12 +215,13 @@ function onKeydown(event: KeyboardEvent): void {
   const item = itemOf.value.get(id)
   if (event.key === 'Escape') return hide()
   const mod = event.ctrlKey || event.metaKey
-  const place = item && placeOf(item)
-  const sum = place && (event.target as Element).closest('td')?.querySelector<HTMLElement>('button.ui-load__figures')
+  // The cell it is drawn in: what is proposed elsewhere is drawn there.
+  const cell = (event.target as Element).closest('td')
+  const sum = cell?.querySelector<HTMLElement>('button.ui-load__figures')
   if (!mod && event.key.toLowerCase() === 'l' && sum) {
     event.preventDefault()
     hide()
-    return void (listing.value = { ...(({ row, period }) => ({ row, period }))(place), anchor: sum })
+    return void (listing.value = { row: cell!.dataset['loadRow']!, period: cell!.dataset['loadPeriod']!, anchor: sum })
   }
   if (!mod && event.key.toLowerCase() === 'p' && item && movable(item)) {
     event.preventDefault()
@@ -275,6 +279,21 @@ const cardLine = computed(() => {
   const proposed = proposedText(item)
   return [say(item.amount, true), stateText(item), ...(proposed ? [placeText(item), proposed] : [])].join(', ')
 })
+/** Who has room for all of it in its period, the most first: the answer to what one asks before moving it. */
+const roomFor = computed(() => {
+  const item = cardItem.value
+  if (!item || !movable(item) || proposedText(item) !== undefined) return undefined
+  const here = placeOf(item)
+  const key = here?.period ?? (props.periods.find((each) => each.now) ?? props.periods[0])?.key
+  if (key === undefined) return undefined
+  const found = props.rows.flatMap((row) => {
+    const cell = base.value.get(cellKey(row.id, key))
+    const room = cell && cell.capacity > 0 && row.id !== here?.row ? roomWith(item, cell) : -1
+    return room >= 0 && moving.reasonFor(item.id, { row: row.id, period: key }) === undefined ? [{ label: row.label, room }] : []
+  }).sort((left, right) => right.room - left.room).map(({ label }) => label)
+  const rows = new Intl.ListFormat(locale.value, { type: 'disjunction' }).format(found.length > 3 ? [...found.slice(0, 2), t('ui.andMore', { n: found.length - 2 })] : found)
+  return t(found.length > 0 ? 'ui.loadRoomAt' : 'ui.loadRoomNone', { period: props.periods.find((each) => each.key === key)!.label, rows })
+})
 /** The next period in time, for the one move that needs no choice. */
 const onward = computed(() => {
   const place = cardItem.value && proposedText(cardItem.value) === undefined ? placeOf(cardItem.value) : null
@@ -318,15 +337,13 @@ watch(() => asked.value !== undefined && props.rows.find((row) => row.id === ask
   else if (name) { name.tabIndex = -1; name.focus() }
 })
 /**
- * From a card or a dialog. Where one period is seen at a time it goes along with the thing, and back with one that was
- * not saved. Undefined when it went, else why not.
+ * From a card or a dialog. Where one period is seen at a time it goes along with the thing. Undefined when it went,
+ * else why not.
  */
 async function put(id: string, to: LoadPlace | null): Promise<string | undefined> {
-  const before = seen.value[0]?.key
   const went = moveTo(id, to)
   show(to?.period)
   if (await went) return undefined
-  show(before)
   return refusal.value?.text ?? errorText(undefined, t)
 }
 /** The dialog says it itself, and stays open with what was chosen. */
@@ -345,7 +362,7 @@ async function closePlan(): Promise<void> {
 const isTarget = (row: string, key: string): boolean => draft.value?.to?.row === row && draft.value.to.period === key
 
 /** Nothing is there yet. What is there stays while it is read again. */
-const waits = computed(() => props.loading === true && !props.error && props.items.length === 0)
+const waits = computed(() => props.loading === true && !props.error && (props.items.length === 0 || props.rows.length === 0))
 const placeholders: LoadRow[] = Array.from({ length: 5 }, (_, index) => ({ id: `ui-load-${index}`, label: '', capacity: 1 }))
 /** Nothing could be read: rows without their things would say that everybody is free. */
 const drawn = computed(() => (props.error && props.items.length === 0 ? [] : props.loading && props.rows.length === 0 ? [{ name: undefined, rows: placeholders }] : groups.value))
@@ -393,7 +410,7 @@ const blank = (row: LoadRow, key: string) => ({ row: row.id, period: key, capaci
         </tbody>
       </table>
     </div>
-    <div v-if="tray && !waits && rows.length > 0" class="ui-load__tray" data-load-tray :data-target="(draft && draft.from !== null && draft.to === null) || undefined">
+    <div v-if="tray && !waits && drawn.length > 0" class="ui-load__tray" data-load-tray :data-target="(draft && draft.from !== null && draft.to === null) || undefined">
       <p class="ui-load__tray-title">{{ t('ui.loadTray') }}<span class="ui-load__quiet">{{ say(loose.reduce((sum, item) => sum + item.amount, 0), true) }}</span></p>
       <p v-if="inTray.length === 0" class="ui-load__quiet">{{ t('ui.loadTrayNone') }}</p>
       <ul v-else>
@@ -402,7 +419,7 @@ const blank = (row: LoadRow, key: string) => ({ row: row.id, period: key, capaci
     </div>
     <LoadCard
       :item="cardItem" :mode="card?.mode ?? 'rest'" :line="cardLine" :refused="card?.mode === 'refused' ? refusal?.text : card?.mode === 'hand' ? refused : undefined"
-      :onward="onward?.label" :too-much="onward?.over" :opens="opens" :movable="cardItem !== undefined && movable(cardItem)" :anchor="anchorOf"
+      :onward="onward?.label" :too-much="onward?.over" :room="roomFor" :opens="opens" :movable="cardItem !== undefined && movable(cardItem)" :anchor="anchorOf"
       @close="pressed = undefined" @open="cardItem && $emit('open', cardItem)" @plan="planning = cardItem?.id" @onward="cardItem && onward && put(cardItem.id, onward.to)"
     >
       <template v-if="slots.note" #default="scope"><slot name="note" v-bind="scope" /></template>

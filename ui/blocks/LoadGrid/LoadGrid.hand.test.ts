@@ -75,6 +75,16 @@ describe('who has time for it', () => {
 })
 
 describe('to one scale', () => {
+  test('lifted it is asked at once, before it is held anywhere else; what may not be changes no sum of the period', async () => {
+    const { root, piece, cell } = show({ refuse: ({ to }: LoadMove) => (to?.period === 'w7' ? 'Closed.' : undefined) })
+    const total = (at: number) => root.querySelectorAll('.ui-load__total')[at]!.textContent!.replace(/\s+/g, ' ').trim()
+    await point(piece('b'), 'pointerdown', 250, 20)
+    await point(window, 'pointermove', 260, 24)
+    expect([cell('leyla').querySelector('.ui-load__sum')!.textContent, cell('jonas').querySelector('.ui-load__sum')!.textContent!.replace(/\s/g, ' ')]).toEqual(['02 of 4', '46 of 42 d over'])
+    await point(window, 'pointermove', 500, 60)
+    expect([total(0), total(1)]).toEqual(['9 of 12 d 1 over, 1 d', '0 of 12 d'])
+    await point(window, 'pointerup', 500, 60)
+  })
   test('a thing is as long over the place it would go to as it was where it stood', async () => {
     const { piece, cell } = show({ items: items().map((item) => (item.id === 'b' ? { ...item, amount: 9 } : item)) })
     const long = (row: string) => [...cell(row).querySelectorAll<HTMLElement>('.ui-load__place')].at(-1)!.style.getPropertyValue('--size')
@@ -166,6 +176,35 @@ describe('one period at a time, by the keys', () => {
   })
 })
 
+describe('a no that comes late', () => {
+  test('where one period is seen, it turns back to the thing and its reason, also after the keys', async () => {
+    wide = 360
+    let fail: (() => void) | undefined
+    const { root, piece, card } = show({ move: () => new Promise((_, reject) => { fail = () => reject(new Error('500')) }) })
+    await settle(1)
+    const seen = () => root.querySelector('.ui-load__when')!.textContent
+    piece('b').focus()
+    for (const name of [' ', 'ArrowRight', ' ']) { key(document.activeElement!, name); await settle(1) }
+    expect(seen()).toBe('Next week')
+    fail!()
+    await settle(3)
+    expect([seen(), document.activeElement === piece('b'), card().includes('Something went wrong')]).toEqual(['This week', true, true])
+  })
+  test('of two moves the second one is refused: it falls back to where the first one put it', async () => {
+    const answers: ((went: boolean) => void)[] = []
+    const { piece, order } = show({ move: () => new Promise<void>((went, fail) => answers.push((yes) => (yes ? went() : fail(new Error('no'))))) })
+    const down = async () => { piece('b').focus(); for (const name of [' ', 'ArrowDown', ' ']) { key(document.activeElement!, name); await settle(1) } }
+    await down()
+    answers[0]!(true)
+    await settle(1)
+    await down()
+    expect(order('jonas')).toBe('c d b!')
+    answers[1]!(false)
+    await settle(2)
+    expect([order('tom'), order('leyla'), order('jonas')]).toEqual(['a', 'b', 'c d'])
+  })
+})
+
 describe('what stands in a cell, by name', () => {
   test('its sum lists all of it; what is chosen there has its card', async () => {
     const { root, cell, card } = show()
@@ -193,6 +232,23 @@ describe('what may not be', () => {
     again.click()
     await settle(2)
     expect(document.activeElement === piece('c')).toBe(true)
+  })
+  test('moved by somebody else while its dialog is open, what was not touched follows and what was chosen stays', async () => {
+    const { root, props, piece } = show()
+    piece('b').focus()
+    key(piece('b'), 'p')
+    await settle(1)
+    const at = (name: string) => root.querySelector<HTMLSelectElement>(`#ui-load-plan select[name="${name}"]`)!
+    const elsewhere = (row: string) => { props['items'] = items().map((item) => (item.id === 'b' ? { ...item, row } : item)) }
+    elsewhere('jonas')
+    await settle(1)
+    expect(at('row').value).toBe('jonas')
+    at('period').value = 'w7'
+    at('period').dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(1)
+    elsewhere('leyla')
+    await settle(1)
+    expect([at('row').value, at('period').value]).toEqual(['jonas', 'w7'])
   })
   test('held by somebody else while its dialog is open, it is not moved', async () => {
     const { root, props, piece } = show()

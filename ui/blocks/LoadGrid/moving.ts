@@ -137,13 +137,13 @@ export function useMoving(options: MovingOptions) {
     return lift && draft.value ? { id: draft.value.id, by: lift.by, refused: refused.value !== undefined } : undefined
   })
   /**
-   * What the other rows would get in the period something is held over: that is the answer to "who has time for
-   * this?". `barred`: it may not. By the key of the cell.
+   * What the other rows would get in the period something is held over, from the moment it is lifted: that is the answer
+   * to "who has time for this?". `barred`: it may not. By the key of the cell.
    */
   const offers = computed((): ReadonlyMap<string, { more?: number; barred?: true }> => {
     const now = draft.value
     const found = new Map<string, { more?: number; barred?: true }>()
-    if (!now?.to || samePlace(now.from, now.to)) return found
+    if (!now?.to) return found
     const { period } = now.to
     const { amount } = itemOf.value.get(now.id)!
     for (const { id } of rows()) {

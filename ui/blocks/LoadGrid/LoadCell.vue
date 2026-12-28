@@ -81,7 +81,7 @@ const free = computed(() => {
   return { text: t('ui.loadFree', { n: load.say(exact(capacity - used), true) }), style: { '--at': scale.value(used), '--size': scale.value(capacity) - scale.value(used), paddingInlineStart: beside } }
 })
 const place = computed(() => load.placeName(props.cell))
-const listed = computed(() => [place.value, t('ui.amountOf', { value: load.say(next.value), limit: load.say(props.cell.capacity, true) }), ...(over.value > 0 ? [t('ui.amountOver', { n: load.say(over.value, true) })] : [])].join(', '))
+const listed = computed(() => [place.value, ...(nobody.value === undefined ? [] : [nobody.value]), t('ui.amountOf', { value: load.say(next.value), limit: load.say(props.cell.capacity, true) }), ...(over.value > 0 ? [t('ui.amountOver', { n: load.say(over.value, true) })] : [])].join(', '))
 </script>
 
 <template>
@@ -90,7 +90,7 @@ const listed = computed(() => [place.value, t('ui.amountOf', { value: load.say(n
       <div class="ui-load__sum">
         <template v-if="!loading && (nobody !== undefined || cell.capacity > 0 || next > 0)">
           <component :is="cell.parts.length > 0 ? 'button' : 'span'" :type="cell.parts.length > 0 ? 'button' : undefined" :tabindex="cell.parts.length > 0 ? -1 : undefined" :aria-haspopup="cell.parts.length > 0 ? 'dialog' : undefined" :aria-label="cell.parts.length > 0 ? listed : undefined" class="ui-load__figures" @click="cell.parts.length > 0 && load.list(cell.row, cell.period, $event.currentTarget as HTMLElement)" :data-quiet="next === 0 || nobody !== undefined || undefined">
-            <template v-if="nobody !== undefined">{{ nobody }}</template>
+            <template v-if="nobody !== undefined">{{ next > 0 ? `${nobody}, ${load.say(next, true)}` : nobody }}</template>
             <template v-else><template v-if="changes">{{ load.say(cell.was) }}<Icon name="arrow-right" size="sm" /></template><span>{{ t('ui.amountOf', { value: load.say(next), limit: load.say(cell.capacity) }) }}</span></template>
           </component>
           <span v-if="over > 0" class="ui-load__over">{{ t('ui.amountOver', { n: load.say(over, true) }) }}</span>

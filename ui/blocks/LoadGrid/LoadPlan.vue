@@ -31,13 +31,16 @@ const row = ref('')
 const failed = ref<string>()
 const busy = ref(false)
 const period = ref('')
+/** Where it stood when that was last looked up. */
+let stood = ['', '']
 watch(() => props.item, (item, before) => {
-  // Changed by somebody else while the dialog is open: what was chosen here stays.
-  if (!item || item.id === before?.id) return
-  failed.value = undefined
+  // Moved by somebody else while the dialog is open: what was chosen here stays, what was not touched yet follows.
+  if (!item || (item.id === before?.id && (row.value !== stood[0] || period.value !== stood[1]))) return
+  if (item.id !== before?.id) failed.value = undefined
   const place = placeOf(item)
   row.value = place?.row ?? ''
   period.value = place?.period ?? (props.periods.find((each) => each.now) ?? props.periods[0])?.key ?? ''
+  stood = [row.value, period.value]
 }, { immediate: true })
 
 /** What that place would have with this thing in it: "1 d left", "fits exactly", "0.5 d over"; that it stands there already, or may not. */
@@ -92,16 +95,17 @@ async function put(to: LoadPlace | null): Promise<void> {
   <Dialog :model-value="item !== undefined" size="sm" :busy="busy" :error="failed" :title="item ? t('ui.loadPlanOf', { name: item.label }) : ''" @update:model-value="$emit('close')">
     <form v-if="item" id="ui-load-plan" ref="form" class="ui-load-plan" novalidate @submit.prevent="spot && put(spot)">
       <p class="ui-load-plan__takes">{{ t('ui.loadTakes', { n: say(item.amount, true) }) }}</p>
-      <Field :label="heading"><Select name="row" :model-value="row" :options="rowOptions" @update:model-value="row = String($event ?? '')" /></Field>
-      <Field :label="t('ui.loadWhen')"><Select name="period" :model-value="period" :options="periodOptions" @update:model-value="period = String($event ?? '')" /></Field>
+      <Field :label="heading"><Select name="row" :disabled="busy" :model-value="row" :options="rowOptions" @update:model-value="row = String($event ?? '')" /></Field>
+      <Field :label="t('ui.loadWhen')"><Select name="period" :disabled="busy" :model-value="period" :options="periodOptions" @update:model-value="period = String($event ?? '')" /></Field>
       <div class="ui-load-plan__then" role="status">
         <p v-if="refused !== undefined" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
         <template v-else><p v-for="each in then" :key="each.text" :data-problem="each.over || undefined"><Icon v-if="each.over" name="triangle-exclamation-point" size="sm" />{{ each.text }}</p></template>
       </div>
-      <Button v-if="tray && from" class="ui-load-plan__out" size="sm" variant="ghost" @click="put(null)">{{ t('ui.loadTakeOut') }}</Button>
+      <Button v-if="tray && from" class="ui-load-plan__out" size="sm" variant="ghost" :disabled="busy" @click="put(null)">{{ t('ui.loadTakeOut') }}</Button>
     </form>
     <template #actions>
-      <Button @click="$emit('close')">{{ t('ui.cancel') }}</Button>
+      <!-- What is on its way is not cancelled by closing this. -->
+      <Button :disabled="busy" @click="$emit('close')">{{ t('ui.cancel') }}</Button>
       <Button variant="primary" type="submit" form="ui-load-plan" :disabled="!spot" :loading="busy">{{ t('ui.loadPlan') }}</Button>
     </template>
   </Dialog>

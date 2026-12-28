@@ -67,7 +67,7 @@ Do not load:
 | `move` | `(move: LoadMove) => unknown` | none | saves a move; a promise is waited for, a rejection puts it back and says why. Without it nothing moves |
 | `refuse` | `(move: LoadMove) => string \| undefined` | none | why this may not be, in a sentence for the person; asked for every row of the period something is held over, so it answers from what is loaded and at once |
 | `tray` | `boolean` | `false` | what has no place yet stands under the rows, and things can be put back there |
-| `suggested` | `LoadMove[]` | none | moves somebody or something proposes: drawn in both cells, not made. One whose thing is gone, held or there already is left out |
+| `suggested` | `LoadMove[]` | none | moves somebody or something proposes: drawn in both cells, not made. One whose thing is gone, held or there already, or that is not allowed there, is left out |
 | `selected` | `string` | none | the id of the thing that is open beside it |
 | `marked` | `string[]` | none | only these things stand out: what a search found |
 | `height` | `string` | none | a CSS length for all of it: the rows scroll in it, the head stays, and what is not planned stays in sight, so that a thing can be dragged from there to any row |
@@ -107,20 +107,20 @@ for what goes out of the plan.
 
 ## Moving
 
-- While something is held over a period, the other rows show there what they would have: "3 → 5 of 5" and its place
+- While something is held over a period, its own included, the other rows show there what they would have: "3 → 5 of 5" and its place
   hatched. The rows `refuse` says no for fade back. No card lies over the sums; one opens only with a refusal.
 - What is moved stands last in its cell, so what lies beyond the line is the thing that was added and not one that
   was there. Taken back, it has its old place. Save the order if it has to survive a reload.
 - Too much is no error: it is shown and said, and dropping is allowed. Only `refuse` forbids: "Yusuf Demir is
   away next week." The reason stands at the thing while it is in the hand and after it went back.
-- A press opens a card with the three ways on: "Plan", a dialog with who and when, each with "2 d left", "fits
+- A press opens a card that says who in this period could take all of it, and has the three ways on: "Plan", a dialog with who and when, each with "2 d left", "fits
   exactly", "1.5 d over" or "not possible", and what both sides then have; the next period by its name, and what would
   be over there; and "Open", when there is a listener. The card of what is `suggested` elsewhere says where it stands
   and where it is proposed, and offers no next period.
 - The dialog waits for the answer and stays open with the reason when it was no. A row or period that is gone meanwhile
   is refused in words.
-- What is saved stands where it was put until `items` say so too, two seconds at most after the answer. A later move of the same thing overtakes the
-  answer of the one before.
+- What is saved stands where it was put until `items` say so too, two seconds at most after the answer. A later move of
+  the same thing overtakes the answer of the one before; refused, it falls back to where that one put it.
 - The scale does not change while something is in the hand. It goes up in steps, 1.25, 1.5, 2, 2.5 times the
   largest capacity, so a little more work does not make everything else shorter.
 - A `suggested` move draws the thing where it would go and its old place dashed, and the sums as "13.5 → 6 of
@@ -129,7 +129,7 @@ for what goes out of the plan.
 
 ## Keys
 
-All of it is one tab stop.
+All things are one tab stop; the buttons in the head and in a row, another try and the next period, are their own.
 
 | Key | Does |
 |-----|------|
