@@ -139,7 +139,7 @@ onBeforeUnmount(() => {
 .ui-action-bar__row { display: flex; align-items: center; gap: var(--ui-space-3); }
 .ui-action-bar__lead { flex: 1; min-width: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-action-bar__words { min-height: 1.5rem; display: inline-flex; align-items: center; gap: var(--ui-space-2); animation: ui-action-bar-words var(--ui-duration-fast) var(--ui-ease-out) backwards; }
-.ui-action-bar[data-state="error"] .ui-action-bar__words { color: var(--ui-danger); }
+.ui-action-bar[data-state="error"] .ui-action-bar__lead { color: var(--ui-danger); }
 .ui-action-bar[data-state="saved"] .ui-action-bar__words { color: var(--ui-success-ink); }
 @keyframes ui-action-bar-words { from { opacity: 0; translate: 0 var(--ui-travel-sm); } }
 .ui-action-bar__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
@@ -157,6 +157,9 @@ onBeforeUnmount(() => {
   .ui-action-bar__lead { order: -1; flex-basis: 100%; }
   .ui-action-bar__lead:empty { display: none; }
   .ui-action-bar__actions { flex: 1 1 auto; max-width: 100%; }
+  .ui-action-bar__danger { display: flex; max-width: 100%; }
+  /* A label wider than the bar gets a second line. */
+  .ui-action-bar :is(.ui-action-bar__actions, .ui-action-bar__danger) > :deep(*) { max-width: 100%; white-space: normal; }
   .ui-action-bar__actions > :deep(:last-child) { flex: 1 0 auto; max-width: 100%; }
 }
 /* In a panel on a wide screen it is the foot of the panel, whose Buttons are as wide as their words. */

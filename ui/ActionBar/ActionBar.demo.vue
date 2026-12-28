@@ -24,9 +24,11 @@ const draft = ref({ ...stored.value, days: 45 as number | null })
 const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(stored.value))
 const { form, busy, errors, clear } = useSubmit(async () => {
   if (!changed.value) return
+  // What is typed while it is on its way was not sent: it stays a change.
+  const sent = { ...draft.value }
   await wait(900)
-  if ((draft.value.days ?? 0) > 60) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { days: 'At most 60 days, more only with an approval.' } })
-  stored.value = { ...draft.value }
+  if ((sent.days ?? 0) > 60) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { days: 'At most 60 days, more only with an approval.' } })
+  stored.value = sent
 })
 const state = computed(() => busy.value ? 'saving' as const : Object.keys(errors).length > 0 ? 'error' as const : changed.value ? 'dirty' as const : 'clean' as const)
 function discard(): void {
@@ -44,14 +46,22 @@ const invoices = [
   { number: '8846', supplier: 'Vermeer Paints', job: 'Varnish, twelve cans', due: '2027-01-21', amount: 418.6 },
 ]
 const decided = ref<string[]>([])
-const invoice = computed(() => invoices[decided.value.length % invoices.length]!)
-const about = computed(() => [
+const invoice = computed(() => invoices[decided.value.length])
+const about = computed(() => !invoice.value ? [] : [
   { key: 'supplier', label: 'Supplier', value: invoice.value.supplier },
   { key: 'job', label: 'For', value: invoice.value.job },
   { key: 'due', label: 'Due', value: formatDate(invoice.value.due, locale.value) },
   { key: 'amount', label: 'Amount', value: formatCurrency(invoice.value.amount, locale.value, 'EUR') },
 ])
-const decide = (what: string): void => { decided.value = [...decided.value, `${invoice.value.number} ${what}`] }
+/** Which decision is on its way: until it is there, no second one, and none for the next invoice. */
+const going = ref('')
+async function decide(what: string): Promise<void> {
+  if (going.value || !invoice.value) return
+  going.value = what
+  await wait(500)
+  decided.value = [...decided.value, `${invoice.value.number} ${what}`]
+  going.value = ''
+}
 
 const panel = ref(false)
 const place = ref({ street: 'Hafenstraße 12', city: '24103 Kiel', gate: 'Gate 2, ring twice', hours: '7:00 to 15:30', contact: 'Lotte Vermeer', phone: '+49 431 555 0112' })
@@ -105,13 +115,17 @@ const counted = ref(3)
 
   <section>
     <h2>An invoice to decide, Reject far from Approve</h2>
-    <Card :title="`Invoice ${invoice.number}`">
-      <DescriptionList :items="about" />
+    <Card :title="invoice ? `Invoice ${invoice.number}` : 'All three are decided'">
+      <DescriptionList v-if="invoice" :items="about" />
+      <ul v-else class="decided"><li v-for="one in decided" :key="one">{{ one }}</li></ul>
       <ActionBar :sticky="false">
-        <template #danger><Button variant="danger-quiet" data-action="rejectInvoice" @click="decide('rejected')">Reject</Button></template>
-        <template #lead>{{ decided.at(-1) }}</template>
-        <Button data-action="returnInvoice" @click="decide('sent back with a question')">Ask back</Button>
-        <Button variant="primary" data-action="approveInvoice" @click="decide('approved')">Approve</Button>
+        <template v-if="invoice" #danger><Button variant="danger-quiet" data-action="rejectInvoice" :disabled="!!going" :loading="going === 'rejected'" @click="decide('rejected')">Reject</Button></template>
+        <template #lead>{{ invoice ? decided.at(-1) : '' }}</template>
+        <template v-if="invoice">
+          <Button data-action="returnInvoice" :disabled="!!going" :loading="going === 'sent back'" @click="decide('sent back')">Send back</Button>
+          <Button variant="primary" data-action="approveInvoice" :disabled="!!going" :loading="going === 'approved'" @click="decide('approved')">Approve</Button>
+        </template>
+        <Button v-else @click="decided = []">Decide them again</Button>
       </ActionBar>
     </Card>
   </section>
@@ -120,6 +134,7 @@ const counted = ref(3)
     <h2>What it says: changed, on its way, refused, nothing to save</h2>
     <div class="states">
       <ActionBar v-for="(row, at) in states" :key="at" :sticky="false" :state="row.state">
+        <template v-if="row.state === 'error'" #lead>Not saved: the phone number has a letter in it.</template>
         <Button v-if="row.state !== 'clean'" :disabled="row.state === 'saving'" @click="row.state = 'clean'">Discard</Button>
         <Button :variant="row.state === 'clean' ? 'secondary' : 'primary'" data-action="updateCustomer" :loading="row.state === 'saving'" @click="save(row)">Save</Button>
       </ActionBar>
@@ -150,5 +165,6 @@ const counted = ref(3)
 .frame { height: 30rem; overflow: auto; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
 .form { display: grid; gap: var(--ui-space-4); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: var(--ui-space-4); }
+.decided { margin: 0; padding: 0; list-style: none; }
 .states { display: grid; gap: var(--ui-space-2); }
 </style>
