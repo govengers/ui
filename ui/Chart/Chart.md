@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: Lines, areas, steps or bars over time, above and below zero, with a reading and a table
 intent: [graph, time series, counts per day, diagram, line chart, bar chart, stacked bars, area chart, step chart, trend over time, forecast, burndown, cash flow, balance]
-uses: [Button, focus, Icon, Skeleton]
+uses: [Button, Disclosure, focus, Skeleton]
 livewire: false
 status: ready
 laws: [law-of-similarity, chunking, jakobs-law]

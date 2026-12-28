@@ -418,7 +418,7 @@ test('values: each bar says its own, and the axis and the line above go', () => 
 
 test('the table holds the same numbers and is named after the chart', async () => {
   const { root, set } = chart({ by: 'Day of June' })
-  expect(root.querySelector('summary')?.getAttribute('aria-label')).toBe('Values as a table: Orders per day')
+  expect(root.querySelector('summary')?.textContent?.trim()).toBe('Values as a table: Orders per day')
   const rows = () => [...root.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))
   expect(rows()).toEqual([['Day of June', 'Paid', 'Open'], ['Day 1', '4 pcs', '1 pcs'], ['Day 2', 'No value', '2 pcs'], ['Day 3', '6 pcs', '0 pcs']])
   await set({ by: undefined })

@@ -2,7 +2,7 @@
 // The numbers of a Chart as a table, closed until somebody wants them: the exact values, and the way
 // through the chart without a pointer and without arrow keys.
 import { useI18n } from 'vue-i18n'
-import Icon from '../Icon/Icon.vue'
+import Disclosure from '../Disclosure/Disclosure.vue'
 import type { ChartCategory, ChartSeries } from './chart'
 
 defineProps<{
@@ -22,8 +22,9 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <details class="ui-chart-table">
-    <summary :aria-label="`${t('ui.chartTable')}: ${label}`"><Icon name="chevron-right" size="sm" />{{ t('ui.chartTable') }}</summary>
+  <Disclosure quiet class="ui-chart-table">
+    <!-- Several charts on a page each have one: which it is, is for those who do not see where it stands. -->
+    <template #label>{{ t('ui.chartTable') }}<span class="ui-visually-hidden">: {{ label }}</span></template>
     <div class="ui-chart-table__scroll" role="region" tabindex="0" :aria-label="label">
       <table>
         <thead>
@@ -45,21 +46,16 @@ const { t } = useI18n()
         </tbody>
       </table>
     </div>
-  </details>
+  </Disclosure>
 </template>
 
 <style scoped>
-.ui-chart-table summary { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); margin-inline-start: calc(-1 * var(--ui-space-1)); padding-inline-end: var(--ui-space-2); cursor: pointer; border-radius: var(--ui-radius-sm); color: var(--ui-chart-soft-ink, var(--ui-muted)); list-style: none; }
-.ui-chart-table summary::-webkit-details-marker { display: none; }
-.ui-chart-table summary :deep(.ui-icon) { transition: rotate var(--ui-duration-move) var(--ui-ease); }
-.ui-chart-table[open] summary :deep(.ui-icon) { rotate: 90deg; }
-@media (hover: hover) { .ui-chart-table summary:hover { color: var(--ui-chart-ink, var(--ui-ink)); } }
 .ui-chart-table__scroll { max-height: 20rem; overflow: auto; overscroll-behavior: contain; }
 table { width: 100%; border-collapse: collapse; }
-:is(th, td) { padding: var(--ui-space-1) var(--ui-space-3); border-bottom: 1px solid var(--ui-chart-grid); text-align: end; white-space: nowrap; color: var(--ui-chart-ink, var(--ui-ink)); font-weight: var(--ui-weight-normal); }
+:is(th, td) { padding: var(--ui-space-1) var(--ui-space-3); border-bottom: 1px solid var(--ui-chart-grid); text-align: end; white-space: nowrap; color: var(--ui-ink); font-weight: var(--ui-weight-normal); }
 :is(th, td):first-child { padding-inline-start: 0; text-align: start; }
 :is(th, td):last-child { padding-inline-end: 0; }
-thead th { color: var(--ui-chart-soft-ink, var(--ui-muted)); font-weight: var(--ui-weight-medium); }
+thead th { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
 button { padding: 0; border: 0; background: none; color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 button[aria-pressed="true"] { color: inherit; font-weight: var(--ui-weight-semibold); text-decoration: none; }
 /* As high as a pointer needs it, and the row no higher for it. */
