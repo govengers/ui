@@ -77,7 +77,7 @@ A one-time code, a new password, a search:
 
 | Slot | Content |
 |------|---------|
-| `prefix` | what stands before the text: an `Icon`, `https://`. A search has its icon without it. People paste the whole address: take what the prefix says off again with `@change` |
+| `prefix` | what stands before the text and is always the same: an `Icon`, `portal.example/` before the name of a page. A search has its icon without it. Not `https://`: people paste whole addresses, `type="url"` takes them |
 | `suffix` | a unit after the text. It is read out with the field |
 
 A press on either puts the cursor into the field.
@@ -90,7 +90,7 @@ A press on either puts the cursor into the field.
 
 ## Exposes
 
-`focus()`, `select()`, and `input`, the native element, for `setCustomValidity`.
+`focus()`, `select()`, and `input`, the native element, for a rule of the page: `useRefusal` ([Field](../Field/Field.md)).
 
 ## States
 
