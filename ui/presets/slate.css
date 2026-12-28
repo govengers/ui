@@ -26,8 +26,8 @@
   --ui-chrome: light-dark(#a3b4c4, #0e151d);
   --ui-on-chrome: light-dark(#141c26, #edf2f7);
   --ui-chrome-scheme: inherit;
-  --ui-bg: light-dark(#f1f4f7, #232d38);
   --ui-surface: light-dark(#f1f4f7, #232d38);
+  --ui-bg: var(--ui-surface);
   --ui-surface-2: light-dark(#dbe2ea, #2f3c49);
   --ui-sunk: light-dark(#dfe6ed, #1a222b);
   --ui-field-ground: light-dark(#ffffff, #161d25);
@@ -36,7 +36,7 @@
   --ui-raised-line: light-dark(#96a7b8, #73869b);
   --ui-scrim: light-dark(rgb(20 28 38 / 0.42), rgb(8 11 15 / 0.6));
 
-  --ui-nav: light-dark(#a3b4c4, #0e151d);
+  --ui-nav: var(--ui-chrome);
   --ui-on-nav: light-dark(#1f2a36, #ccd6e1);
   --ui-nav-muted: light-dark(#2f3b48, #a3b2c2);
   --ui-nav-hover: light-dark(#95a7b8, #18212b);
