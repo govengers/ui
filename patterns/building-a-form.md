@@ -57,7 +57,7 @@ new row.
 | a value of a record that is changed where it is read, at once and without a form | `ValuePicker` |
 | a number whose feel counts more than the figure, or a range from and to | `Slider`; an exact figure is a `NumberField`, money a `MoneyInput` |
 | a free value, with suggestions | `Input` with `list` and a native `<datalist>` |
-| several values that all have room, up to about 7 | `Checkbox` group in a `Field group` |
+| several values that all have room, up to about 7 | `CheckboxGroup` (of `Checkbox`) in a `Field group` |
 | several of more, from the server, or new words | `TokenField` |
 | what a list shows | `FacetFilter` |
 | on or off, saved with the form | `Checkbox` |
