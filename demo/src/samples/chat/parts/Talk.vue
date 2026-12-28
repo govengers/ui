@@ -49,6 +49,8 @@ const props = defineProps<{
   level?: 1 | 2 | undefined
   /** A narrow place: the head says how many are in a channel instead of what it is for. */
   brief?: boolean | undefined
+  /** It stands next to another conversation: toasts leave it free. */
+  beside?: boolean
   /** Letters act on the message that has the focus. Without it they are left to the page. */
   letters?: boolean | undefined
 }>()
@@ -62,7 +64,7 @@ const talk = useTalk(() => props.place)
 const signs = useSigns(() => talk.conversation.value)
 const list = useTemplateRef('list')
 const field = useTemplateRef<InstanceType<typeof Write>>('field')
-useLift(useTemplateRef<HTMLElement>('foot'))
+useLift(useTemplateRef<HTMLElement>('foot'), () => props.beside)
 
 const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).name })
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
