@@ -22,7 +22,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ActionBar: Save and Cancel of a form, in reach at the bottom while there is something to save (save bar, sticky footer, form actions)
 
 ## Input
-- ui/Checkbox: Native checkbox with its own label and an optional description (tick box, multi select, opt in, select all)
+- ui/Checkbox: A box to tick, with its label and an optional line under it; one yes or no, or any number of a few (tick box, multi select, opt in, select all)
 - ui/Combobox: One value out of a long list, found by typing, also on the server (autocomplete, typeahead, searchable select)
 - ui/Field: Label, hint and error around one form control (form field, validation error, helper text)
 - ui/Input: One-line field for text, email, password, number, date, time or search (text field, search box, date input, text input)
