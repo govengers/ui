@@ -4,7 +4,7 @@ tier: primitive
 group: Frame
 line: Row of tabs with icons and counts, as buttons or as router links, with its panel and its place in the address
 intent: [sub navigation, segmented navigation, counted tabs, tabs, tab list, tab panel, list tabs, CountedTabs, tab in the url]
-uses: [Button, Icon, Menu, format]
+uses: [address, Button, Icon, Menu, format]
 livewire: false
 status: ready
 laws: [law-of-similarity, law-of-uniform-connectedness, working-memory]

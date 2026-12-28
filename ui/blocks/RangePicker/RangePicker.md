@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: From one day to another: a quick choice, typed or in a calendar
 intent: [date range, period, time filter, last 7 days, this month, time range, range picker, quick ranges, from to, created between, compare with previous period]
-uses: [Button, Calendar, DateField, dates, Field, Icon, listbox, now, Popover, RadioGroup, Sheet, TimeField]
+uses: [address, Button, Calendar, DateField, dates, Field, Icon, listbox, now, Popover, RadioGroup, Sheet, TimeField]
 livewire: false
 status: ready
 laws: [choice-overload, hicks-law, jakobs-law, parkinsons-law]

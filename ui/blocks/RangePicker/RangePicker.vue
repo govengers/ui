@@ -4,7 +4,7 @@
 // rangeToConditions(field, range) to its filter.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useAddress } from '../../address'
 import Button from '../../Button/Button.vue'
 import { dayOf, firstWeekday, type Day, type Weekday } from '../../dates'
 import Icon from '../../Icon/Icon.vue'
@@ -101,26 +101,18 @@ watch([today, first], () => {
 defineExpose({ open })
 
 if (props.syncQuery) {
-  const route = useRoute()
-  const router = useRouter()
+  const { query, write } = useAddress()
   const key = typeof props.syncQuery === 'string' ? props.syncQuery : 't'
-  const read = (): TimeRange | undefined => fromQuery(route.query[key], today.value, first.value)
-  // By path, so a catch-all route param is not re-encoded (a/b to a%2Fb).
-  const write = (range: TimeRange): void => {
-    const { [key]: _, ...query } = route.query
-    const next = toQuery(range)
-    void router.replace({ path: route.path, hash: route.hash, query: next === '' ? query : { ...query, [key]: next } })
-  }
+  const read = (): TimeRange | undefined => fromQuery(query.value[key], today.value, first.value)
   // The address wins on load when it names a range; one without means the initial v-model.
+  const start = props.modelValue
   const initial = read()
   if (initial) emit('update:modelValue', initial)
-  watch(() => route.query[key], () => {
-    const range = read()
-    if (range && toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
+  watch(() => query.value[key], () => {
+    const range = read() ?? (props.required ? start : anyTime)
+    if (toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
   })
-  watch(() => props.modelValue, (range) => {
-    if (toQuery(range) !== (route.query[key] ?? '')) write(range)
-  })
+  watch(() => props.modelValue, (range) => write({ [key]: toQuery(range) || undefined }))
 }
 </script>
 

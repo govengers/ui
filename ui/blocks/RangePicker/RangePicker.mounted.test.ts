@@ -145,6 +145,11 @@ test('the address names the range, under a name of its own', async () => {
   view.root.querySelector<HTMLButtonElement>('.ui-range-picker__clear')!.click()
   await settle(2)
   expect(view.router.currentRoute.value.query).toEqual({})
+  // The way back brings it again, and the link of the menu, which names none, takes it away.
+  await view.router.push('/?due=lastMonth')
+  await view.router.push('/')
+  await settle(1)
+  expect(view.range.value).toEqual({ ...anyTime })
 })
 
 test('a name goes along with the days: after midnight today is another day', async () => {
