@@ -158,6 +158,6 @@ useShortcuts(() => t('erp.order.title'), () => [
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); font-weight: var(--ui-weight-medium); }
 /* As a card the number stands beside its customer. */
 .short { display: none; white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-@container (max-width: 48rem) { .short { display: inline; } }
+@container (max-width: 34rem) { .short { display: inline; } }
 .contents { color: var(--ui-ink-2); }
 </style>

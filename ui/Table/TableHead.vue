@@ -1,0 +1,121 @@
+<script setup lang="ts">
+// The head of a Table: the names of the columns on the edge of what stands under them, the buttons that
+// sort, the box that ticks all, the edges that make a column wider.
+import { useI18n } from 'vue-i18n'
+import Checkbox from '../Checkbox/Checkbox.vue'
+import Icon from '../Icon/Icon.vue'
+import { nextSort, type TableColumn, type TableSort } from './table'
+import type { Ticked } from './useSelection'
+
+defineProps<{
+  columns: readonly TableColumn[]
+  sort: TableSort | null
+  selectable: boolean
+  ticked: Ticked
+  disabled: boolean
+  /** A column of buttons that open a row. */
+  opens: boolean
+  actions: boolean
+  resizable: boolean
+}>()
+const emit = defineEmits<{ sort: [sort: TableSort]; all: []; drag: [event: PointerEvent, key: string]; press: [event: KeyboardEvent, key: string]; reset: [] }>()
+const { t } = useI18n()
+
+const ariaSort = (column: TableColumn, sort: TableSort | null) => (sort?.key !== column.key ? undefined : sort.direction === 'asc' ? 'ascending' : 'descending')
+/** The order it has, or the one the next press gives. */
+const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === column.key ? sort : nextSort(column, sort)).direction === 'asc' ? 'arrow-up' : 'arrow-down')
+</script>
+
+<template>
+  <thead class="ui-table-head" role="rowgroup">
+    <tr role="row">
+      <th v-if="selectable" class="ui-table-head__select" role="columnheader" scope="col">
+        <Checkbox class="ui-table-head__check" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="disabled" :label="t('ui.selectAll')" hide-label @update:model-value="emit('all')" />
+      </th>
+      <th v-if="opens" class="ui-table-head__opener" role="columnheader" scope="col"><span class="ui-visually-hidden">{{ t('ui.tableDetails') }}</span></th>
+      <th v-for="(column, index) in columns" :key="column.key" role="columnheader" scope="col" :data-column="column.key" :data-align="column.align" :data-first="index === 0 || undefined" :aria-sort="ariaSort(column, sort)">
+        <button v-if="column.sortable" type="button" class="ui-table-head__sort" @click="emit('sort', nextSort(column, sort))">
+          <span class="ui-table-head__name">{{ column.label }}</span>
+          <Icon :name="arrow(column, sort)" size="sm" class="ui-table-head__arrow" />
+        </button>
+        <span v-else class="ui-table-head__name">{{ column.label }}</span>
+        <span v-if="resizable && index < columns.length - 1" class="ui-table-head__edge" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t('ui.columnWidth', { column: column.label })"
+          @pointerdown="emit('drag', $event, column.key)" @keydown="emit('press', $event, column.key)" @dblclick="emit('reset')" />
+      </th>
+      <th v-if="actions" class="ui-table-head__actions" role="columnheader" scope="col"><span class="ui-visually-hidden">{{ t('ui.actions') }}</span></th>
+    </tr>
+  </thead>
+</template>
+
+<style scoped>
+/* It stays in sight while its rows pass under it: under the bars of the page, or in the table's own box. */
+.ui-table-head { position: sticky; top: var(--_top); z-index: var(--ui-z-sticky); }
+.ui-table-head th {
+  height: var(--ui-table-row-min);
+  padding: 0 var(--ui-space-3);
+  background: var(--ui-table-head);
+  border-block-start: var(--ui-table-edge) solid var(--ui-ink);
+  border-block-end: var(--ui-border-width) solid var(--ui-border);
+  color: var(--ui-on-table-head);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  letter-spacing: var(--ui-table-head-tracking);
+  text-align: start;
+  text-transform: var(--ui-table-head-case);
+  white-space: nowrap;
+}
+.ui-table-head th[data-first] { padding-inline-start: var(--_name); }
+.ui-table-head th:last-child { padding-inline-end: var(--ui-table-inset); }
+.ui-table-head th[data-align="end"] { text-align: end; }
+.ui-table-head th[data-column]:not([data-first]) { position: relative; }
+.ui-table-head :focus-visible { outline-color: var(--ui-on-table-head-active); outline-offset: -2px; }
+.ui-table-head__name { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+/* The whole cell is the button; the arrow has its room before anything is sorted, on the side away from
+   the edge the name stands on. */
+.ui-table-head__sort {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  width: calc(100% + 2 * var(--ui-space-2));
+  height: 100%;
+  min-height: var(--ui-table-row-min);
+  margin-inline: calc(-1 * var(--ui-space-2));
+  padding: 0 var(--ui-space-2);
+  background: none;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+}
+[data-align="end"] > .ui-table-head__sort { flex-direction: row-reverse; }
+.ui-table-head__arrow { flex: none; opacity: 0; }
+[aria-sort] > .ui-table-head__sort { color: var(--ui-on-table-head-active); }
+[aria-sort] > .ui-table-head__sort > .ui-table-head__arrow { opacity: 1; }
+.ui-table-head__sort:focus-visible { color: var(--ui-on-table-head-active); }
+th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow { opacity: 0.6; }
+@media (hover: hover) {
+  .ui-table-head__sort:hover { color: var(--ui-on-table-head-active); }
+  th:not([aria-sort]) > .ui-table-head__sort:hover > .ui-table-head__arrow { opacity: 0.6; }
+}
+/* No pointer rests on a head here, so what sorts says so from the start. */
+@media (hover: none) { th:not([aria-sort]) > .ui-table-head__sort > .ui-table-head__arrow { opacity: 0.6; } }
+
+.ui-table-head .ui-table-head__select { width: var(--_select); padding: 0; }
+.ui-table-head .ui-table-head__check { justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-table-row-min); margin-inline: auto 0; padding-block: calc((var(--ui-table-row-min) - 1lh) / 2); }
+.ui-table-head .ui-table-head__opener { width: var(--_open); padding: 0; }
+.ui-table-head .ui-table-head__actions { width: 1%; }
+
+/* The names stay with their column while the others pass by. */
+.ui-table-head .ui-table-head__select { position: sticky; inset-inline-start: 0; z-index: 3; }
+.ui-table-head .ui-table-head__opener { position: sticky; inset-inline-start: var(--_select); z-index: 3; }
+.ui-table-head th[data-first] { position: sticky; inset-inline-start: calc(var(--_select) + var(--_open)); z-index: 3; }
+
+/* A wide place to take hold of, a thin line to see. */
+.ui-table-head__edge { position: absolute; inset-block: 0; inset-inline-end: calc(-1 * var(--ui-space-2)); z-index: 2; width: var(--ui-space-4); cursor: col-resize; touch-action: none; }
+.ui-table-head__edge::after { content: ""; position: absolute; inset-block: 30%; inset-inline-start: calc(50% - 1px); width: 1px; background: var(--ui-border); }
+@media (hover: hover) { .ui-table-head__edge:hover::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); } }
+.ui-table-head__edge:active::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); }
+
+/* A narrow row has no columns: Sort and Select all stand in the bar over the rows. */
+@container (max-width: 34rem) { .ui-table-head { display: none; } }
+@media print { .ui-table-head { position: static; } }
+</style>

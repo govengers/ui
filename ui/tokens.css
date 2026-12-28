@@ -178,6 +178,13 @@
   --ui-table-head-tracking: normal;
   /* The line between two rows. */
   --ui-table-rule: var(--ui-divider);
+  /* How far the text of the first and the last column stands from the edge of the table. */
+  --ui-table-inset: var(--ui-space-3);
+  /* The head of a group, solid because rows pass under it. */
+  --ui-table-group: var(--ui-surface-2);
+  /* The line over the sums at the foot, and the one under them: width, style, colour. */
+  --ui-table-total: var(--ui-border-width) solid var(--ui-border-strong);
+  --ui-table-total-end: 0 none;
   --ui-table-text: var(--ui-text-sm);
   /* The least row height with a mouse; touch screens keep --ui-touch-min. */
   --ui-table-row-min: var(--ui-touch-min);

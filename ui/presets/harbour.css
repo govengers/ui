@@ -81,6 +81,7 @@
   /* Dense and striped: many rows compared at a glance, all day. */
   --ui-table-head: var(--ui-surface-2);
   --ui-on-table-head: var(--ui-ink-2);
+  --ui-table-group: light-dark(#dce9f0, #213a49);
   --ui-table-stripe: light-dark(#f0f6f9, #16303f);
   --ui-table-row-min: 2.5rem;
   --ui-row-py: var(--ui-space-2);

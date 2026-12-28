@@ -40,7 +40,7 @@ const rows = Array.from({ length: 14 }, (_, index) => ({ number: `2612-${String(
           <template #banners><ImpersonationBanner :identity="identity" :stop="stop" /></template>
           <Page>
             <PageHeader title="Orders"><template #actions><Button :disabled="acting" @click="identity = { ...marlene, impersonationEndsAt: inMinutes(42) }">Act as Marlene Okafor</Button></template></PageHeader>
-            <Table :columns="columns" :rows="rows" row-key="number" sticky-header />
+            <Table :columns="columns" :rows="rows" row-key="number" />
           </Page>
         </AppShell>
       </div>

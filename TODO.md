@@ -12,7 +12,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 LoginForm: text links in the `footer` slot are 21 px tall on touch, the slot gives them no target size; LoginPage's forgot link too (touch probe `known`).
 - 18.11.2026 LoginPage: the imprint link in the page footer is 24 px tall on touch (touch probe `known`).
 - 18.11.2026 Changelog: the version permalink in a release heading is 40.6 by 20 px on touch (touch probe `known`).
-- 18.11.2026 Table: a sort button is as wide as its header text (37 px for "Name"); on a touch screen wider than 48rem it is under 44 px. The probe does not see it at 390 px, where the header is clipped in card mode.
 - 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
 - 18.11.2026 LoginPage: the comment "ui-lint reads the template up to the first nested </template>" is stale; ui-lint reads the root template to its last closing tag at column 0, so the `#brand` template need not follow the Page.
 - 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
@@ -30,9 +29,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
 - 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.
 - 18.11.2026 screenshots: the Dashboard and JobProgress demos render live text that differs between two renders a minute apart, so a pixel compare flags them without a change.
-- 18.11.2026 SearchTable (owner): the direction button is named by its state ("Ascending", "Descending") without `aria-pressed`; the action as the name (two `ui.*` keys) or one fixed name with `aria-pressed`.
-- 18.11.2026 SearchTable: on a phone a first run (any empty list) stands under the sort row, a disabled Select all and a sort select with nothing to act on; no sort row while the total is 0 and nothing loads.
-- 18.11.2026 SearchTable, Table: a live change that removes the focused row drops the focus to the body; the list could keep it at the row's place.
 - 18.11.2026 ListPage, SearchTable: a link with `page` and a facet, `t` or `search` opens on page 1 (the filter kit reads the URL after SearchTable took the page); ListPage could seed `clauses` and `range` from the URL before SearchTable mounts and SearchTable read `fromUrl.search` into its first query.
 - 18.11.2026 SearchTable, ListPage, SettingsPage: they replace the route with `{ query }` only, which drops an existing hash.
 - 18.11.2026 Pagination (owner): the page group wraps in pairs near 320 px (in the demonstrator at 360 too); drop First and Last or a short page text ("2 / 5", a `ui.*` key) under a container width.

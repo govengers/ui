@@ -1,277 +1,193 @@
 <script lang="ts">
-export interface TableColumn {
-  key: string
-  label: string
-  sortable?: boolean | undefined
-  align?: 'start' | 'end' | undefined
-  width?: string | undefined
-  hideOnPhone?: boolean | undefined
-}
-export interface TableSort { key: string; direction: 'asc' | 'desc' }
-export type TableKey = string | number
+export type { TableColumn, TableGroup, TableKey, TableSort } from './table'
 </script>
 
 <script setup lang="ts" generic="Row extends object">
-// Table: the one data table (D32). A semantic <table> that becomes a stack of cards when its own
-// box is narrower than 48rem (a container query, so a table in a drawer turns into cards too).
-// Sort and selection are controlled: the table emits, the page owns the state and the data.
-// The roles are explicit because display:grid on table parts drops table semantics in Safari.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+// Table: the one data table (D32). A semantic <table> whose rows take two lines when its own box is
+// narrower than 34rem. It draws what it is given: the page owns the data, the order and the sums. This
+// file is the frame: toolbar or selection bar, the box that scrolls, the head. The rows are TableRows.
+// The roles are explicit, because display: flex on the parts of a table drops them in Safari.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
-import Skeleton from '../Skeleton/Skeleton.vue'
-import { follows } from './moves'
+import { linesOf } from './lines'
+import SelectionBar from './SelectionBar.vue'
+import type { TableColumn, TableGroup, TableKey, TableSort } from './table'
+import TableHead from './TableHead.vue'
+import TablePhoneBar from './TablePhoneBar.vue'
+import TableRows from './TableRows.vue'
+import TableTip from './TableTip.vue'
+import { useSelection } from './useSelection'
+import { useWidths, type Widths } from './useWidths'
 
 const props = withDefaults(defineProps<{
   columns: TableColumn[]
   rows: Row[]
   rowKey: keyof Row | ((row: Row) => TableKey)
-  sort?: TableSort | null | undefined
-  selectable?: boolean | undefined
-  selected?: TableKey[] | undefined
-  loading?: boolean | undefined
-  /** Placeholder rows while loading; a list passes its page size. */
-  loadingRows?: number | undefined
-  /** Visually hidden caption, read by assistive technology. */
+  /** The table's name, read by assistive technology. */
   caption?: string | undefined
-  stickyHeader?: boolean | undefined
-  /** No border and radius of its own: for a Table inside a flush Card. */
-  frameless?: boolean | undefined
-  /** Bound by `@row-click`; declared as a prop so the rows know to look and act clickable. */
+  /** Rows that are here stay and a line runs under the head; without rows there are placeholders. */
+  loading?: boolean | undefined
+  loadingRows?: number | undefined
+  /** Why the rows could not be read, as a sentence. Rows from before stay. */
+  error?: string | undefined
+  /** Bound by `@retry`. */
+  onRetry?: (() => void) | undefined
+  selectable?: boolean | undefined
+  /** How many rows match altogether: with more than are here, the bar offers to select them all. */
+  matching?: number | undefined
+  groupBy?: keyof Row | ((row: Row) => TableKey) | undefined
+  /** Order, names and counts of the groups; without it they come as the rows do. */
+  groups?: TableGroup[] | undefined
+  /** Sums in the heads of the groups, none at the foot: groups in several currencies. */
+  groupTotalsOnly?: boolean | undefined
+  /** The rows inside a row: undefined for none, an empty list while they are on their way. */
+  children?: ((row: Row) => Row[] | undefined) | undefined
+  /** Which rows have something in the `detail` slot; all without it. */
+  hasDetail?: ((row: Row) => boolean) | undefined
+  /** The page of a row: its first cell is the link, and a press anywhere on the row follows it. */
+  rowTo?: ((row: Row) => RouteLocationRaw) | undefined
+  /** Bound by `@row-click`; a prop, so that rows look and act pressable only when someone listens. */
   onRowClick?: ((row: Row) => void) | undefined
-}>(), { sort: null, selected: () => [], loadingRows: 5 })
+  /** Attributes and listeners for a row: a class, what `useDrag` binds. */
+  rowAttrs?: ((row: Row) => Record<string, unknown>) | undefined
+  /** All rows together are one tab stop and the arrow keys go through them; so always with `current`. */
+  oneStop?: boolean | undefined
+  density?: 'compact' | 'comfortable' | undefined
+  /** No box of its own: in a flush Card, in a pane. */
+  frameless?: boolean | undefined
+  /** It scrolls in itself and is at most this high: a CSS length, `100%` for the whole pane. */
+  height?: string | undefined
+  resizable?: boolean | undefined
+}>(), { loadingRows: 5 })
 
-const emit = defineEmits<{
-  'update:sort': [sort: TableSort]
-  'update:selected': [selected: TableKey[]]
-}>()
+const sort = defineModel<TableSort | null>('sort', { default: null })
+const selected = defineModel<TableKey[]>('selected', { default: () => [] })
+const allMatching = defineModel<boolean>('allMatching', { default: false })
+const folded = defineModel<TableKey[]>('folded', { default: () => [] })
+const opened = defineModel<TableKey[]>('opened', { default: () => [] })
+const current = defineModel<TableKey | null>('current')
+const widths = defineModel<Widths>('widths', { default: () => ({}) })
 
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Row; value: unknown }) => unknown
-  empty?: () => unknown
+  [total: `total-${string}`]: (props: { rows: Row[]; group: TableGroup | undefined }) => unknown
+  toolbar?: () => unknown
+  bulk?: (props: { selected: TableKey[]; allMatching: boolean }) => unknown
+  selection?: (props: { selected: TableKey[] }) => unknown
   actions?: (props: { row: Row }) => unknown
-  bulk?: (props: { selected: TableKey[] }) => unknown
+  detail?: (props: { row: Row }) => unknown
+  group?: (props: { group: TableGroup; rows: Row[] }) => unknown
+  'group-actions'?: (props: { group: TableGroup; rows: Row[] }) => unknown
+  empty?: () => unknown
 }>()
-
 const { t } = useI18n()
+const cells = () => Object.keys(slots).filter((name): name is `cell-${string}` => /^(cell|total)-/.test(name))
 
-const keyOf = (row: Row): TableKey => (typeof props.rowKey === 'function' ? props.rowKey(row) : row[props.rowKey] as TableKey)
-const valueOf = (row: Row, key: string): unknown => (row as Record<string, unknown>)[key]
-const display = (value: unknown): string => (value == null ? '' : String(value))
-const nameOf = (row: Row): string => (props.columns[0] ? display(valueOf(row, props.columns[0].key)) : String(keyOf(row)))
+const read = (row: Row, by: keyof Row | ((row: Row) => TableKey)): TableKey => (typeof by === 'function' ? by(row) : row[by] as TableKey)
+const keyOf = (row: Row): TableKey => read(row, props.rowKey)
+const lines = computed(() => linesOf<Row>({
+  rows: props.rows, keyOf, groups: props.groups, childrenOf: props.children, folded: new Set(folded.value), opened: new Set(opened.value),
+  groupOf: props.groupBy === undefined ? undefined : (row) => read(row, props.groupBy!),
+  hasDetail: slots.detail && ((row) => props.hasDetail?.(row) ?? true),
+}))
+const opens = computed(() => slots.detail !== undefined || props.children !== undefined)
+const acts = computed(() => slots.actions !== undefined || slots['group-actions'] !== undefined)
 
-const chosen = computed(() => new Set(props.selected))
-const visible = computed(() => props.rows.map(keyOf))
-const chosenVisible = computed(() => visible.value.filter(key => chosen.value.has(key)).length)
-const allChosen = computed(() => props.rows.length > 0 && chosenVisible.value === props.rows.length)
-const someChosen = computed(() => chosenVisible.value > 0 && !allChosen.value)
-
-// Rows slide and fade (D118) only on the change of a list that stays the same one. A bulk bar that
-// comes or goes moves the whole table and other columns change the rows' heights: neither may glide,
-// alone or together with new rows. One watcher, because the order of two follows the order in which a
-// caller writes its props. A removed row goes at once: the explicit leave callback in the template
-// ends its leave in the same tick. `:css` is off for a swap, else Vue lays the page out per removed row.
-// A change that starts above the screen swaps at once too: the browser holds the row being read by
-// scrolling along, and rows in motion make WebKit give that up.
-const moves = ref(false)
-const root = useTemplateRef<HTMLElement>('root')
-watch([visible, () => props.selected.length > 0, () => props.columns.length], ([now, bar, columns], [before, hadBar, hadColumns]) => {
-  const first = root.value?.querySelectorAll('.ui-table__row')[before.findIndex((key, index) => key !== now[index])]
-  moves.value = bar === hadBar && columns === hadColumns && follows(before, now) && (!first || first.getBoundingClientRect().bottom >= 0)
+// ---- The ticked rows ----
+const body = useTemplateRef('body')
+const here = computed(() => props.rows.map(keyOf))
+const selection = useSelection(selected, () => lines.value.flatMap((line) => (line.kind === 'row' && line.level === 0 ? [line.key] : [])))
+const ticked = computed(() => selection.tickedOf(here.value))
+const selecting = computed(() => selected.value.length > 0)
+const matchingToo = computed(() => (ticked.value === 'all' && (props.matching ?? 0) > props.rows.length ? props.matching : undefined))
+watch(ticked, (now) => { if (now !== 'all') allMatching.value = false })
+const toggleAll = (): void => selection.toggleAll(here.value)
+const clear = (): void => { selected.value = [] }
+// The bar leaves with the button that has the focus: Clear, or the one that did something with the rows.
+const top = useTemplateRef<HTMLElement>('top')
+watch(selecting, (now) => {
+  const back = !now && top.value?.contains(document.activeElement) && body.value?.placeOfLast()
+  if (back) void nextTick(back)
 })
-
-const span = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (slots.actions ? 1 : 0))
-
-/** Selects every visible row, or clears them when all are selected; keys of other pages stay. */
-function toggleAll() {
-  const rest = props.selected.filter(key => !visible.value.includes(key))
-  emit('update:selected', allChosen.value ? rest : [...rest, ...visible.value])
+function onEscape(event: KeyboardEvent): void {
+  if (!selecting.value || event.defaultPrevented || (event.target as Element).closest('[popover], dialog, input:not([type="checkbox"]), textarea')) return
+  event.preventDefault()
+  clear()
 }
 
-// For a list's own Select all in card mode, where the header is hidden.
-defineExpose({ toggleAll, allChosen, someChosen })
-
-function toggle(row: Row) {
-  const key = keyOf(row)
-  emit('update:selected', chosen.value.has(key) ? props.selected.filter(item => item !== key) : [...props.selected, key])
+// ---- The box: one that scrolls would hold the head in itself, so it scrolls only when the columns need it ----
+const root = useTemplateRef<HTMLElement>('root')
+const box = useTemplateRef<HTMLElement>('box')
+const { held, total, drag, press, reset } = useWidths(root, widths)
+const widthOf = (column: TableColumn, index: number): string | undefined => {
+  if (!held.value) return column.width
+  return index < props.columns.length - 1 ? `${widths.value[column.key]}px` : undefined
 }
-
-function sortBy(key: string) {
-  const direction = props.sort?.key === key && props.sort.direction === 'asc' ? 'desc' : 'asc'
-  emit('update:sort', { key, direction })
-}
-
-function ariaSort(key: string) {
-  if (props.sort?.key !== key) return undefined
-  return props.sort.direction === 'asc' ? 'ascending' : 'descending'
-}
-
-// Clicks on a control inside the row belong to the control. A guard instead of stopPropagation,
-// so document listeners (menus that close on an outside click) still see the click.
-const controls = 'a, button, input, select, textarea, label, summary, .ui-table__select, .ui-table__actions'
-function click(row: Row, event: MouseEvent) {
-  if (!(event.target as Element).closest(controls)) props.onRowClick?.(row)
-}
+const wide = ref(false)
+/** What the button at the end of a narrow row takes of it: a menu or a word. */
+const room = ref<string>()
+const scrolled = ref(false)
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  const table = box.value!.querySelector('table')!
+  observer = new ResizeObserver(() => {
+    wide.value = table.offsetWidth > box.value!.clientWidth + 1
+    const cell = table.querySelector<HTMLElement>('.ui-table__row > .ui-table__actions')
+    room.value = cell ? `${cell.offsetWidth}px` : undefined
+  })
+  observer.observe(box.value!)
+  observer.observe(table)
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div ref="root" class="ui-table" :data-sticky="stickyHeader || undefined" :data-frameless="frameless || undefined" :data-clickable="onRowClick ? '' : undefined" :data-moves="moves || undefined">
-    <div v-if="selected.length > 0" class="ui-table__bulk">
-      <span aria-live="polite">{{ t('ui.selectedCount', { n: selected.length }) }}</span>
-      <Button variant="ghost" size="sm" @click="emit('update:selected', [])">{{ t('ui.clear') }}</Button>
-      <span v-if="$slots.bulk" class="ui-table__bulk-actions"><slot name="bulk" :selected="selected" /></span>
+  <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-grouped="groupBy !== undefined || undefined"
+    :data-own-box="height !== undefined || undefined" :data-selecting="selecting || undefined" :style="{ '--_height': height, '--_acts': room }" @keydown.esc="onEscape">
+    <div v-if="$slots.toolbar" class="ui-table__toolbar"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
+    <div ref="top" class="ui-table__top" :data-over="$slots.toolbar ? 'toolbar' : 'head'">
+      <TablePhoneBar v-if="(rows.length > 0 || loading) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="selecting" @sort="sort = $event" @all="toggleAll" />
+      <Transition name="ui-table-bar">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :count="selected.length" :ticked :matching="matchingToo" :all-matching="allMatching" @all="toggleAll" @matching="allMatching = true" @clear="clear">
+          <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" /></template>
+          <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
+        </SelectionBar>
+      </Transition>
     </div>
-    <div class="ui-table__scroll">
-      <table class="ui-table__table" role="table" :aria-busy="loading || undefined">
+
+    <div ref="box" class="ui-table__box" :data-wide="wide || undefined" :data-scrolled="scrolled || undefined" :tabindex="wide ? 0 : undefined" :role="wide ? 'group' : undefined" :aria-label="wide ? caption : undefined"
+      @scroll.passive="scrolled = box!.scrollLeft !== 0">
+      <span v-if="loading && lines.length > 0" class="ui-table__busy" />
+      <table class="ui-table__table" role="table" :aria-busy="loading || undefined" :data-held="held || undefined" :style="{ minWidth: held ? `${total}px` : undefined }">
         <caption v-if="caption" class="ui-visually-hidden">{{ caption }}</caption>
-        <thead class="ui-table__head" role="rowgroup">
-          <tr role="row">
-            <th v-if="selectable" class="ui-table__select" role="columnheader" scope="col"><label class="ui-table__check">
-              <input type="checkbox" :checked="allChosen" :indeterminate="someChosen" :disabled="rows.length === 0 || loading" :aria-label="t('ui.selectAll')" @change="toggleAll">
-            </label></th>
-            <th v-for="column in columns" :key="column.key" role="columnheader" scope="col" :style="{ width: column.width }" :aria-sort="ariaSort(column.key)"
-              :data-align="column.align" :data-hide-on-phone="column.hideOnPhone || undefined">
-              <button v-if="column.sortable" type="button" class="ui-table__sort" @click="sortBy(column.key)">
-                {{ column.label }}
-                <Icon v-if="sort?.key === column.key" :name="sort.direction === 'asc' ? 'chevron-up' : 'chevron-down'" size="sm" />
-              </button>
-              <template v-else>{{ column.label }}</template>
-            </th>
-            <th v-if="$slots.actions" class="ui-table__actions" role="columnheader" scope="col"><span class="ui-visually-hidden">{{ t('ui.actions') }}</span></th>
-          </tr>
-        </thead>
-        <tbody v-if="loading" class="ui-table__loading" role="rowgroup" aria-hidden="true">
-          <tr v-for="line in loadingRows" :key="line" role="row">
-            <td v-if="selectable" class="ui-table__select" role="cell" />
-            <td v-for="column in columns" :key="column.key" role="cell" :data-hide-on-phone="column.hideOnPhone || undefined"><Skeleton width="100%" /></td>
-            <td v-if="$slots.actions" class="ui-table__actions" role="cell" />
-          </tr>
-        </tbody>
-        <tbody v-else-if="rows.length === 0" role="rowgroup">
-          <tr role="row"><td :colspan="span" class="ui-table__empty" role="cell"><slot name="empty">{{ t('ui.noResults') }}</slot></td></tr>
-        </tbody>
-        <TransitionGroup v-else tag="tbody" name="ui-table" :css="moves" role="rowgroup" @leave="(_row, done) => done()">
-          <tr v-for="row in rows" :key="keyOf(row)" class="ui-table__row" role="row" :data-state="chosen.has(keyOf(row)) ? 'selected' : undefined"
-            :tabindex="onRowClick ? 0 : undefined" @click="click(row, $event)" @keydown.enter.self.prevent="!$event.repeat && onRowClick?.(row)">
-            <td v-if="selectable" class="ui-table__select" role="cell"><label class="ui-table__check">
-              <input type="checkbox" :checked="chosen.has(keyOf(row))" :aria-label="t('ui.selectRow', { row: nameOf(row) })" @change="toggle(row)">
-            </label></td>
-            <td v-for="column in columns" :key="column.key" role="cell" :data-label="column.label" :data-align="column.align"
-              :data-hide-on-phone="column.hideOnPhone || undefined">
-              <slot :name="`cell-${column.key}`" :row="row" :value="valueOf(row, column.key)">{{ display(valueOf(row, column.key)) }}</slot>
-            </td>
-            <td v-if="$slots.actions" class="ui-table__actions" role="cell"><slot name="actions" :row="row" /></td>
-          </tr>
-        </TransitionGroup>
+        <colgroup>
+          <col v-if="selectable" class="ui-table__col-select">
+          <col v-if="opens" class="ui-table__col-open">
+          <col v-for="(column, index) in columns" :key="column.key" :style="{ width: widthOf(column, index) }">
+          <col v-if="acts" class="ui-table__col-actions">
+        </colgroup>
+        <TableHead :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :opens :actions="acts" :resizable="!!resizable" :inert="selecting && !$slots.toolbar"
+          @sort="sort = $event" @all="toggleAll" @drag="drag" @press="press" @reset="reset" />
+        <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts :one-stop="!!oneStop"
+          :no-total="!!groupTotalsOnly" :loading="!!loading" :loading-rows="loadingRows" :error :on-retry="onRetry" :on-row-click="onRowClick" :row-to="rowTo" :row-attrs="rowAttrs">
+          <template v-for="name in cells()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+          <template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template>
+          <template v-if="$slots.detail" #detail="scope"><slot name="detail" v-bind="scope" /></template>
+          <template v-if="$slots.group" #group="scope"><slot name="group" v-bind="scope" /></template>
+          <template v-if="$slots['group-actions']" #group-actions="scope"><slot name="group-actions" v-bind="scope" /></template>
+          <template v-if="$slots.empty" #empty><slot name="empty" /></template>
+        </TableRows>
       </table>
     </div>
+    <div v-if="error && lines.length > 0" class="ui-table__stale" role="alert">
+      <Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p>
+      <Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button>
+    </div>
+    <TableTip :root="root" />
   </div>
 </template>
 
-<style scoped>
-.ui-table { container-type: inline-size; display: flex; flex-direction: column; gap: var(--ui-space-2); }
-.ui-table__scroll {
-  overflow-x: auto;
-  /* A row sliding up starts below the box, which is shorter already: no scrollbar for it. */
-  overflow-y: hidden;
-  background: var(--ui-table-ground);
-  border: var(--ui-table-frame) solid var(--ui-border);
-  border-radius: var(--ui-table-radius);
-}
-.ui-table__table { border-block: var(--ui-table-edge) solid var(--ui-ink); }
-.ui-table[data-frameless] .ui-table__scroll { border: 0; border-radius: 0; }
-/* A scroll box would capture the sticky header; with stickyHeader the page scrolls instead. */
-.ui-table[data-sticky] .ui-table__scroll { overflow: visible; }
-.ui-table__table { width: 100%; border-collapse: collapse; font-size: var(--ui-table-text); }
-
-.ui-table__bulk {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ui-space-2);
-  padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) var(--ui-space-3);
-  background: var(--ui-surface-2);
-  border-radius: var(--ui-radius-card);
-  font-size: var(--ui-text-sm);
-  font-weight: var(--ui-weight-medium);
-}
-.ui-table__bulk-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-inline-start: auto; }
-
-.ui-table__head th {
-  height: var(--ui-touch-min);
-  padding: 0 var(--ui-space-3);
-  background: var(--ui-table-head);
-  border-bottom: var(--ui-border-width) solid var(--ui-divider);
-  color: var(--ui-on-table-head);
-  font-size: var(--ui-text-xs);
-  font-weight: var(--ui-weight-medium);
-  letter-spacing: var(--ui-table-head-tracking);
-  text-align: start;
-  text-transform: var(--ui-table-head-case);
-  white-space: nowrap;
-}
-.ui-table__head th:first-child { border-start-start-radius: max(0px, calc(var(--ui-table-radius) - var(--ui-table-frame))); }
-.ui-table__head th:last-child { border-start-end-radius: max(0px, calc(var(--ui-table-radius) - var(--ui-table-frame))); }
-.ui-table[data-sticky] .ui-table__head th { position: sticky; top: var(--ui-sticky-top, 0); z-index: var(--ui-z-sticky); }
-.ui-table__sort {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-space-1);
-  min-height: var(--ui-touch-min);
-  padding: 0;
-  background: none;
-  border: 0;
-  letter-spacing: inherit;
-  text-transform: inherit;
-}
-@media (hover: hover) {
-  .ui-table__sort:hover { color: var(--ui-on-table-head-active); }
-}
-[aria-sort] > .ui-table__sort { color: var(--ui-on-table-head-active); }
-.ui-table__head :focus-visible { outline-color: var(--ui-on-table-head-active); }
-
-.ui-table__table td { padding: var(--ui-row-py) var(--ui-space-3); border-bottom: var(--ui-border-width) solid var(--ui-table-rule); }
-.ui-table__table tbody tr:last-child td { border-bottom: 0; }
-.ui-table__table [data-align="end"] { text-align: end; }
-/* Figures, not their head: a technical look sets them in its mono. */
-.ui-table__table td[data-align="end"] { font-family: var(--ui-font-figures); }
-.ui-table__table .ui-table__select, .ui-table__table .ui-table__actions { width: 1%; padding-block: 0; white-space: nowrap; }
-/* Before the hover and selected grounds, which win over it by order. */
-.ui-table__row:nth-child(even) > td { background: var(--ui-table-stripe); }
-/* The height holds a placeholder row's select cell as tall as the 44 px checkbox of a data row. */
-.ui-table__table .ui-table__select { height: var(--ui-table-row-min); padding-inline: 0; }
-.ui-table__table .ui-table__actions { padding-inline-start: 0; text-align: end; }
-.ui-table__check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--ui-touch-min); min-height: var(--ui-table-row-min); cursor: pointer; }
-@media (pointer: coarse) { .ui-table { --ui-table-row-min: var(--ui-touch-min); } }
-.ui-table__check input { margin: 0; accent-color: var(--ui-accent); cursor: inherit; }
-
-/* Columns end on pixel fractions; a same-colour shadow fills the anti-aliased seam between cells. */
-@media (hover: hover) {
-  .ui-table__row:hover > td { background: var(--ui-surface-2); }
-  .ui-table__row:hover > td + td { box-shadow: -1px 0 var(--ui-surface-2); }
-}
-.ui-table__row[data-state="selected"] > td { background: var(--ui-selected); color: var(--ui-on-selected); }
-.ui-table__row[data-state="selected"] > td + td { box-shadow: -1px 0 var(--ui-selected); }
-.ui-table[data-clickable] .ui-table__row { cursor: pointer; }
-.ui-table__row:focus-visible { outline-offset: -2px; }
-
-/* A live change: the rows slide to their new places, a new row fades in. */
-.ui-table[data-moves] .ui-table-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
-/* Both: a second push can move a row that still fades in. */
-.ui-table[data-moves] .ui-table-enter-active { transition: opacity var(--ui-duration) var(--ui-ease), transform var(--ui-duration-move) var(--ui-ease); }
-.ui-table[data-moves] .ui-table-enter-from { opacity: 0; }
-
-.ui-table__table .ui-table__empty { padding: var(--ui-space-10) var(--ui-space-4); color: var(--ui-muted); text-align: center; }
-/* Placeholder rows (card frames, row lines) wait for --ui-loading-delay like the Skeletons inside
-   them, their space held, so a fast read shows no blank frames. Collapsed borders are painted by
-   the table, not by the hidden cells, so the lines wait through their colour. */
-.ui-table__loading { animation: ui-table-appear 0s var(--ui-loading-delay) backwards; }
-.ui-table__loading td { animation: ui-table-lines 0s var(--ui-loading-delay) backwards; }
-/* An empty actions cell as tall as a row menu's button, so a placeholder card matches a data card. */
-.ui-table__loading .ui-table__actions { height: var(--ui-control-h); }
-@keyframes ui-table-appear { from { visibility: hidden; } }
-@keyframes ui-table-lines { from { border-color: transparent; } }
-</style>
-
-<style scoped src="./Table.phone.css"></style>
+<style scoped src="./Table.css"></style>

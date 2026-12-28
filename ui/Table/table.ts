@@ -1,0 +1,49 @@
+// The words a Table is described with, and what follows from its columns alone.
+
+export type TableKey = string | number
+
+export interface TableColumn {
+  key: string
+  label: string
+  /** The head sorts by it. 'desc': the first press puts the largest or the latest on top. */
+  sortable?: boolean | 'desc' | undefined
+  /** 'end' for figures: one line, in --ui-font-figures, the head on the same edge. */
+  align?: 'start' | 'end' | undefined
+  /** A CSS length. Without one the content decides, and a long text gives way first. */
+  width?: string | undefined
+  /** A long text goes on in the next line instead of being cut. */
+  wrap?: boolean | undefined
+  /** Its cells hold a field, whose text then stands on the edge of the column. */
+  edit?: boolean | undefined
+  /**
+   * Its place in the two lines of a narrow row. Without it: the first column is the title, the last one
+   * with `align: 'end'` the figure across from it, all others stand in the second line.
+   */
+  phone?: 'title' | 'figure' | 'detail' | undefined
+  hideOnPhone?: boolean | undefined
+}
+
+export interface TableSort { key: string; direction: 'asc' | 'desc' }
+
+/** A group of rows as the page or the server names it; `count` when it holds more rows than are here. */
+export interface TableGroup { key: TableKey; label: string; count?: number | undefined }
+
+export type PhoneRole = 'title' | 'figure' | 'detail' | 'none'
+
+/** Where each column stands in a narrow row. One title, one figure at most. */
+export function phoneRoles(columns: readonly TableColumn[]): Record<string, PhoneRole> {
+  const shown = columns.filter((column) => !column.hideOnPhone)
+  const free = shown.filter((column) => column.phone === undefined)
+  const title = shown.find((column) => column.phone === 'title') ?? free[0]
+  const figure = shown.find((column) => column.phone === 'figure') ?? free.filter((column) => column.align === 'end' && column !== title).at(-1)
+  return Object.fromEntries(columns.map((column) => [column.key, column.hideOnPhone ? 'none' : column === title ? 'title' : column === figure ? 'figure' : 'detail']))
+}
+
+/** The order after a press on a head: the other way round, or the way the column starts with. */
+export function nextSort(column: TableColumn, sort: TableSort | null | undefined): TableSort {
+  if (sort?.key === column.key) return { key: column.key, direction: sort.direction === 'asc' ? 'desc' : 'asc' }
+  return { key: column.key, direction: column.sortable === 'desc' ? 'desc' : 'asc' }
+}
+
+export const valueOf = (row: object, key: string): unknown => (row as Record<string, unknown>)[key]
+export const textOf = (value: unknown): string => (value == null ? '' : String(value))

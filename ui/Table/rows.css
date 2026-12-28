@@ -1,0 +1,101 @@
+/* The rows of a Table as a table. Scoped to TableRows.vue. */
+.ui-table__cell, .ui-table__name, .ui-table__select, .ui-table__opener, .ui-table__actions {
+  height: var(--ui-table-row-min);
+  padding: var(--ui-row-py) var(--ui-space-3);
+  border-block-end: var(--ui-border-width) solid var(--ui-table-rule);
+  text-align: start;
+  vertical-align: middle;
+}
+.ui-table__rows > :last-child > *, tbody:not(.ui-table__rows) > :last-child > * { border-block-end: 0; }
+/* A date or a badge breaks nowhere; `wrap` lets it. */
+.ui-table__cell:not([data-wrap]) { white-space: nowrap; }
+.ui-table__cell:last-child { padding-inline-end: var(--ui-table-inset); }
+.ui-table__cell[data-align="end"] { font-family: var(--ui-font-figures); text-align: end; }
+.ui-table__cell[data-first] { padding-inline-start: calc(var(--_name) + var(--_level, 0) * var(--ui-space-5)); }
+.ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-medium); }
+
+.ui-table__select { width: var(--_select); padding: 0; user-select: none; }
+/* The whole cell is the target, and the box stands where the text of a first column would begin. */
+.ui-table__select .ui-table__check { justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-table-row-min); margin-inline: auto 0; padding-block: calc((var(--ui-table-row-min) - 1lh) / 2); }
+.ui-table__opener { width: var(--_open); padding: 0; }
+.ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; }
+
+/* ---- One line per text: it gives way when the columns lack the room, down to about 16 letters ---- */
+.ui-table__text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-table__cell:not([data-align="end"]) .ui-table__text[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; min-width: 15ch; white-space: normal; word-break: break-all; }
+.ui-table__cell[data-wrap] .ui-table__text[data-long] { display: block; white-space: normal; word-break: normal; overflow-wrap: break-word; text-wrap: pretty; }
+[data-held] .ui-table__cell .ui-table__text { min-width: 0; }
+.ui-table__link { display: block; border-radius: var(--ui-radius-sm); color: inherit; text-decoration: none; }
+
+/* A field stands with its text on the edge of the column. */
+.ui-table__cell[data-edit] { padding-block: var(--ui-space-1); padding-inline: 0 var(--ui-space-2); }
+.ui-table__cell[data-edit][data-align="end"] { padding-inline: var(--ui-space-2) 0; }
+.ui-table__cell[data-edit][data-align="end"] :deep(input) { text-align: end; }
+
+/* ---- Rows: one ground for the whole row, which its sticking cells take over ---- */
+.ui-table__waiting { background: var(--ui-table-ground); }
+.ui-table__row { background: var(--ui-table-ground); scroll-margin-block: calc(var(--_top) + var(--_head)) calc(var(--_bottom) + var(--_head)); }
+.ui-table__row[data-even] { background: var(--ui-table-stripe); }
+.ui-table__rows[data-pressable] > .ui-table__row { cursor: pointer; }
+.ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+@media (hover: hover) {
+  .ui-table__rows > .ui-table__row:hover { background: var(--ui-surface-2); }
+  .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 94%, var(--ui-ink)); }
+  .ui-table__row:hover .ui-table__link { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
+}
+/* The row in the pane beside the list, where others can be ticked. */
+.ui-table__rows[data-selectable] > .ui-table__row[aria-current] { outline: var(--ui-border-width) solid var(--ui-accent); outline-offset: calc(-1 * var(--ui-border-width)); }
+.ui-table__row:focus-visible, .ui-table__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+
+/* ---- What opens ---- */
+.ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
+.ui-table__open { position: relative; z-index: 1; justify-content: center; width: var(--ui-space-8); min-height: min(var(--ui-table-row-min), var(--ui-control-h)); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
+.ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+[dir="rtl"] .ui-table__chevron { rotate: 180deg; }
+[data-open] > * > * > .ui-table__chevron { rotate: 90deg; }
+@media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
+.ui-table__inside > td { padding: var(--ui-space-2) var(--ui-table-inset) var(--ui-space-5) calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+.ui-table__row[data-open]:has(+ .ui-table__inside) > * { border-block-end-color: transparent; }
+.ui-table__inside > td { animation: ui-table-open var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes ui-table-open { from { opacity: 0; } }
+
+/* ---- Groups: the head of one stays under the head of the table until the next one comes ---- */
+.ui-table__group { position: sticky; top: calc(var(--_top) + var(--_head)); z-index: 2; background: var(--ui-table-group); }
+.ui-table__group > * { padding-block: 0; background: var(--ui-table-group); font-weight: var(--ui-weight-semibold); }
+.ui-table__group > .ui-table__name { padding-inline-start: 0; }
+/* Its width is the columns': a long name is cut and makes none of them wider. */
+.ui-table__fold { contain: inline-size; gap: var(--ui-space-3); width: 100%; min-height: var(--ui-table-row-min); padding-inline-start: var(--_fold); font-weight: inherit; text-align: start; }
+.ui-table__fold:focus-visible { outline-offset: -2px; }
+.ui-table__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-table__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+
+/* ---- The sums ---- */
+.ui-table__foot { position: sticky; bottom: var(--_bottom); z-index: 3; }
+.ui-table__foot > tr { background: var(--ui-table-ground); }
+.ui-table__foot > tr > * { background: inherit; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); font-weight: var(--ui-weight-semibold); }
+.ui-table__foot .ui-table__name { padding-inline-start: var(--_name); }
+
+/* ---- Names stay while the other columns pass by ---- */
+[data-wide] :is(.ui-table__row, .ui-table__group, .ui-table__foot > tr) > .ui-table__select, [data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener, [data-wide] .ui-table__row > [data-first], [data-wide] .ui-table__name { position: sticky; inset-inline-start: 0; z-index: 1; background: inherit; }
+[data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener { inset-inline-start: var(--_select); }
+[data-wide] .ui-table__row > [data-first], [data-wide] .ui-table__foot .ui-table__name { inset-inline-start: calc(var(--_select) + var(--_open)); }
+[data-wide] .ui-table__group > .ui-table__name { inset-inline-start: var(--_select); }
+[data-scrolled] .ui-table__row > [data-first], [data-scrolled] .ui-table__name { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
+/* A sticking cell lies over the ring of its row, so it draws its part of it. */
+[data-wide] .ui-table__row:focus-visible > :is(.ui-table__select, .ui-table__opener, [data-first]) { box-shadow: inset 0 2px var(--ui-focus), inset 0 -2px var(--ui-focus); }
+
+/* ---- Instead of rows ---- */
+.ui-table__bone { width: 60%; }
+tr:nth-child(3n + 2) > .ui-table__cell .ui-table__bone { width: 45%; }
+tr:nth-child(3n) > .ui-table__cell .ui-table__bone { width: 75%; }
+tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-16); margin-inline-start: auto; }
+.ui-table__waiting > * { animation: ui-table-lines 0s var(--ui-loading-delay) backwards; }
+@keyframes ui-table-lines { from { border-color: transparent; } }
+.ui-table__none > td { padding: var(--ui-space-8) var(--ui-space-4); color: var(--ui-muted); text-align: center; }
+.ui-table__none > td:has(> :not(p)) { padding-block: var(--ui-space-2); }
+.ui-table__failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ui-space-3); padding-block: var(--ui-space-6); color: var(--ui-ink); }
+
+@media (forced-colors: active) {
+  .ui-table__row:is([data-state="selected"], [aria-current]) { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@media print { .ui-table__group, .ui-table__foot { position: static; } }

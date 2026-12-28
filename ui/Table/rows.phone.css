@@ -1,0 +1,64 @@
+/* A row in two lines, where the box is too narrow for columns: the name and the figure across from it, the
+   rest muted under them. No column names, except beside a second figure, which says nothing alone, and
+   over a field. Scoped to TableRows.vue. */
+@container (max-width: 34rem) {
+  tbody, tfoot { display: block; }
+  tr { display: flex; }
+  .ui-table__row, .ui-table__waiting, .ui-table__foot > tr {
+    position: relative;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    gap: 0.125rem var(--ui-space-3);
+    min-height: 4rem;
+    padding-block: var(--ui-space-2);
+    padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-4)) var(--ui-table-inset);
+    border-block-end: var(--ui-border-width) solid var(--ui-table-rule);
+  }
+  :is(.ui-table__row, .ui-table__waiting):not(:has(> [data-phone="detail"])) { min-height: 3rem; }
+  .ui-table__rows > :last-child, tbody:not(.ui-table__rows) > :last-child { border-block-end: 0; }
+  :is(.ui-table__row, .ui-table__waiting):has(> .ui-table__actions) { padding-inline-end: var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))); }
+  /* The end of the first line. */
+  .ui-table__row::after, .ui-table__waiting::after, .ui-table__foot > tr::after { content: ""; order: 3; flex-basis: 100%; }
+
+  .ui-table__cell.ui-table__cell, .ui-table__name.ui-table__name { height: auto; min-width: 0; padding: 0; border: 0; }
+  .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+  .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 60%; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
+  .ui-table__foot .ui-table__cell[data-phone="figure"] { font-weight: var(--ui-weight-semibold); }
+  /* Each grows up to its own width, so short ones stand whole and the long one is cut. */
+  .ui-table__cell[data-phone="detail"] { order: 4; flex: 1 1 0; max-width: max-content; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+  .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
+  .ui-table__cell .ui-table__text.ui-table__text { display: block; min-width: 0; white-space: nowrap; word-break: normal; }
+  .ui-table__row[data-state="selected"] .ui-table__cell[data-phone="detail"] { color: inherit; }
+
+  /* For a screen reader each value still has the name of its column. */
+  .ui-table__cell:is([data-phone="detail"], [data-phone="figure"])::before { content: attr(data-label) " "; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ui-table__cell[data-phone="detail"]:is([data-align="end"], [data-edit])::before { position: static; width: auto; height: auto; clip-path: none; font-family: var(--ui-font-sans); }
+  .ui-table__cell[data-phone="detail"][data-align="end"] .ui-table__text { display: inline; }
+  /* Fields take the width there is, under the two lines, each with its name over it. */
+  .ui-table__row:has(> [data-edit])::before { content: ""; order: 5; flex-basis: 100%; }
+  .ui-table__cell[data-phone="detail"][data-edit] { order: 6; flex: 2 1 8rem; max-width: none; margin-block-start: var(--ui-space-1); overflow: visible; }
+  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
+  .ui-table__cell[data-phone="detail"][data-edit]::before { display: block; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-xs); }
+
+  :is(.ui-table__row, .ui-table__waiting) > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { position: absolute; inset-block: 0; display: flex; align-items: center; height: auto; padding: 0; border: 0; }
+  .ui-table__row > .ui-table__select { inset-inline-start: 0; }
+  .ui-table__row > .ui-table__opener { inset-inline-start: var(--_select); }
+  .ui-table__row > .ui-table__actions { inset-inline-end: 0; justify-content: center; width: auto; min-width: calc(var(--ui-touch-min) + var(--ui-space-2)); }
+  .ui-table__open { min-height: var(--ui-touch-min); }
+
+  .ui-table__group { top: var(--_top); align-items: center; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); column-gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-inline-end: var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+  .ui-table__group > * { border: 0; }
+  .ui-table__group > .ui-table__name { flex: 1 1 0; }
+  .ui-table__group > .ui-table__select { flex: none; margin-inline-end: calc(-1 * var(--ui-space-3)); }
+  .ui-table__group > .ui-table__cell[data-phone="detail"] { display: none; }
+  .ui-table__group > .ui-table__cell[data-phone="figure"] { font-size: inherit; font-weight: inherit; }
+  .ui-table__group > .ui-table__actions { width: auto; }
+  .ui-table__foot > tr { min-height: 3rem; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); }
+  .ui-table__foot > tr > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { display: none; }
+
+  .ui-table__inside > td { flex: 1; min-width: 0; padding-inline: var(--ui-table-inset); }
+  .ui-table__none > td { flex: 1; }
+  .ui-table__cell[data-phone="title"] .ui-table__bone.ui-table__bone { width: 55%; }
+  .ui-table__cell[data-phone="detail"] .ui-table__bone.ui-table__bone { width: 5rem; margin: 0; }
+}

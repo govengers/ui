@@ -163,6 +163,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: its ground, every second row, the box around it, a strong line above and below it instead, its corner, the line between rows |
 | `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking` | its head, and the head of the sorted column |
+| `--ui-table-inset`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, the ground of a group's head, the line over the sums and the one under them (`3px double`) |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; with a distance it is a card with corners of its own |

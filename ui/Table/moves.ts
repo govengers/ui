@@ -1,7 +1,7 @@
 // Whether a new list of row keys follows from the one before it, so its rows may slide to their new
 // places: a row came, went or moved. A first load, another page and a filter that replaces most rows
 // are a new list, and more rows than the limit are too many to follow by eye; both swap at once.
-import type { TableKey } from './Table.vue'
+import type { TableKey } from './table'
 
 const limit = 50
 

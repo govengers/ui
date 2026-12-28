@@ -1,0 +1,92 @@
+// What a press or a key on a row of a Table does: open it, make it the current one, tick it, unfold it,
+// go to the next. A control in the row keeps its own keys and presses.
+import type { Ref } from 'vue'
+import type { GroupLine, Line, RowLine } from './lines'
+import type { TableKey } from './table'
+import type { useRowFocus } from './useRowFocus'
+import type { useSelection } from './useSelection'
+
+export interface RowActOptions<Row> {
+  lines: () => readonly Line<Row>[]
+  focus: ReturnType<typeof useRowFocus>
+  /** undefined while rows cannot be ticked. */
+  selection: () => ReturnType<typeof useSelection> | undefined
+  all: () => void
+  /** undefined: this table has no current row. */
+  current: Ref<TableKey | null | undefined>
+  /** undefined: the first cell is a link, which is pressed instead. */
+  open: () => ((row: Row) => void) | undefined
+}
+
+/** A press on one of these is no press on the row, and neither is one in a menu or a dialog that hangs in it. */
+const own = 'a, button, input, select, textarea, label, summary, [contenteditable], [popover], dialog, .ui-table__select, .ui-table__actions, .ui-table__inside'
+export const tickBox = '.ui-table__select input'
+
+export function useRowActs<Row>({ lines, focus, selection, all, current, open }: RowActOptions<Row>, folded: Ref<TableKey[]>, opened: Ref<TableKey[]>) {
+  const lineOf = (element: HTMLElement | null): Line<Row> | undefined => lines().find((line) => line.id === element?.dataset['line'])
+  const flip = (keys: TableKey[], key: TableKey): TableKey[] => (keys.includes(key) ? keys.filter((other) => other !== key) : [...keys, key])
+
+  function unfold(line: GroupLine<Row> | RowLine<Row>): void {
+    if (line.kind === 'group') folded.value = flip(folded.value, line.group.key)
+    else opened.value = flip(opened.value, line.key)
+  }
+
+  function follow(element: HTMLElement, line: RowLine<Row>, event: MouseEvent | KeyboardEvent): void {
+    const { ctrlKey, metaKey, shiftKey } = event
+    // The link itself, so that Ctrl and Cmd open another tab.
+    element.querySelector('a[data-stop]')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }))
+    open()?.(line.row)
+  }
+
+  function press(event: MouseEvent): void {
+    const element = focus.lineAt(event.target)
+    const line = lineOf(element)
+    if (!element || line?.kind !== 'row' || (event.target as Element).closest(own)) return
+    if (event.shiftKey && selection()) return selection()!.extend(line.key)
+    // Marking a text to copy it is no press.
+    if (event.detail < 2 && window.getSelection()?.isCollapsed === false) return
+    if (current.value === undefined) return follow(element, line, event)
+    current.value = line.key
+    if (event.detail === 2) follow(element, line, event)
+  }
+
+  /** The arrow into the text opens and then goes in; the other one closes, or goes out to what holds the row. */
+  function sideways(event: KeyboardEvent, element: HTMLElement, line: Line<Row>): void {
+    const inwards = (event.key === 'ArrowRight') !== (getComputedStyle(element).direction === 'rtl')
+    if ((line.kind === 'group' || (line.kind === 'row' && line.opens)) && line.open !== inwards) return unfold(line)
+    if (inwards || line.kind !== 'row') return
+    const before = lines().slice(0, lines().indexOf(line))
+    const holder = before.filter((other) => (line.level === 0 ? other.kind === 'group' : other.kind === 'row' && other.level < line.level)).at(-1)
+    focus.focus(focus.rows().find((other) => other.dataset['line'] === holder?.id))
+  }
+
+  function goTo(event: KeyboardEvent, line: Line<Row>, goal: HTMLElement): void {
+    const next = lineOf(goal)
+    if (event.shiftKey && line.kind === 'row' && next?.kind === 'row') selection()?.step(line.key, next.key)
+    if ((event.target as Element).matches(tickBox)) goal.querySelector<HTMLElement>(tickBox)?.focus()
+    else focus.focus(goal)
+    if (current.value !== undefined && next?.kind === 'row') current.value = next.key
+  }
+
+  function onKey(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement
+    const element = focus.lineAt(target)
+    const line = lineOf(element)
+    if (!element || !line || event.altKey) return
+    const ticking = target.matches(tickBox)
+    if (target !== element && !target.matches('[data-stop]') && !ticking) return
+    const mod = event.ctrlKey || event.metaKey
+    const goal = mod ? undefined : focus.goal(event.key, element)
+    if (goal) goTo(event, line, goal)
+    else if (ticking) return
+    else if (!mod && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) sideways(event, element, line)
+    else if (event.key === ' ' && line.kind === 'row' && selection()) selection()![event.shiftKey ? 'extend' : 'toggle'](line.key)
+    else if (mod && event.key.toLowerCase() === 'a' && selection()) all()
+    // Consumed, so the same key press does not go on to what opens; a held Enter opens once.
+    else if (event.key === 'Enter' && target === element && line.kind === 'row') { if (!event.repeat) follow(element, line, event) }
+    else return
+    event.preventDefault()
+  }
+
+  return { press, onKey, unfold }
+}

@@ -573,6 +573,15 @@ export const messages = {
       lanesState: 'State',
       lanesRow: 'Row',
       lanesBackwards: 'The end has to be after the start.',
+      // Table
+      tableTotal: 'Total',
+      tableDetails: 'Details',
+      tableDetailsOf: 'Details of {row}',
+      tableNoGroup: 'None',
+      columnWidth: 'Width of {column}',
+      selection: 'Selected rows',
+      selectedAll: 'All {n} selected',
+      selectMatching: 'Select all {n}',
     },
   },
   de: {
@@ -1146,6 +1155,15 @@ export const messages = {
       lanesState: 'Stand',
       lanesRow: 'Zeile',
       lanesBackwards: 'Das Ende muss nach dem Beginn liegen.',
+      // Table
+      tableTotal: 'Summe',
+      tableDetails: 'Einzelheiten',
+      tableDetailsOf: 'Einzelheiten zu {row}',
+      tableNoGroup: 'Ohne',
+      columnWidth: 'Breite von {column}',
+      selection: 'Ausgewählte Zeilen',
+      selectedAll: 'Alle {n} ausgewählt',
+      selectMatching: 'Alle {n} auswählen',
     },
   },
 } as const

@@ -79,6 +79,10 @@
   --ui-table-ground: var(--ui-bg);
   --ui-table-frame: 0px;
   --ui-table-edge: 2px;
+  --ui-table-group: var(--ui-bg);
+  /* A sum is ruled off: one line above, two below. */
+  --ui-table-total: 1px solid var(--ui-ink);
+  --ui-table-total-end: 3px double var(--ui-ink);
   --ui-table-row-min: 2.25rem;
   --ui-row-py: 0.375rem;
   --ui-header-rule: 1px;

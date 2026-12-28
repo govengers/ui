@@ -36,5 +36,5 @@ strong { font-weight: var(--ui-weight-medium); }
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 /* As cards the order stands beside its customer; its promise is in "7 days late". */
 .short { display: none; }
-@container (max-width: 48rem) { .short { display: inline; color: var(--ui-muted); } }
+@container (max-width: 34rem) { .short { display: inline; color: var(--ui-muted); } }
 </style>

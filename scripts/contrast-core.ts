@@ -93,8 +93,8 @@ export const pairs: Pair[] = [
 
   ...text('--ui-on-table-head', '--ui-table-head'),
   ...text('--ui-on-table-head-active', '--ui-table-head'),
-  ...text('--ui-ink', '--ui-table-ground', '--ui-table-stripe', '--ui-header-ground'),
-  ...text('--ui-muted', '--ui-header-ground', '--ui-table-ground'),
+  ...text('--ui-ink', '--ui-table-ground', '--ui-table-stripe', '--ui-table-group', '--ui-header-ground'),
+  ...text('--ui-muted', '--ui-header-ground', '--ui-table-ground', '--ui-table-stripe', '--ui-table-group'),
   ...seen('--ui-table-rule', 1.15, '--ui-table-ground'),
 
   ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),

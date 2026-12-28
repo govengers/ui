@@ -2,9 +2,9 @@
 name: Table
 tier: primitive
 group: Lists
-line: Data table with sorting, selection, row actions, and cards when narrow
-intent: [data grid, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, cards on phone, loading rows, empty state]
-uses: [Button, Icon, Skeleton]
+line: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone
+intent: [data grid, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, subtotals, totals row, expandable rows, tree table, master detail list, frozen column, resizable columns, shift select, inline editing, statement, ledger]
+uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, focus]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
@@ -12,15 +12,26 @@ laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
 
 # Table
 
-The one data table: a semantic `<table>` with controlled sorting, a checkbox column with a bulk
-bar, custom cells, a row-actions column, Skeleton rows while loading and an empty state. Below
-48rem of its own width every row becomes a card that shows each value under its column label. When
-a live list changes, the rows slide to their new places and a new row fades in (D118).
+The one data table, a real `<table>`. It draws what it is given: the page owns the rows, their order
+and the sums. Rows can stand in groups that fold, open in place, hold rows of their own, be ticked, be
+one of them the current one beside a pane, and carry fields. Below 34rem of its own width a row takes
+two lines: name left, figure right, the rest muted under them.
 
 ## When to use it
 
 - Records or figures that people compare column by column.
-- The page holds the rows; sorting and selecting are events, nothing is fetched here.
+- The page holds the rows; sorting, ticking and folding are models, nothing is fetched here.
+
+```vue
+<Table
+  v-model:sort="sort" v-model:selected="selected" :columns="columns" :rows="invoices" row-key="number"
+  caption="Open invoices" selectable group-by="due" :groups="groups" @row-click="open"
+>
+  <template #cell-total="{ row }">{{ money(row.total) }}</template>
+  <template #total-total="{ rows }">{{ money(sum(rows)) }}</template>
+  <template #bulk="{ selected }"><Button variant="primary" @click="remind(selected)">Send reminder</Button></template>
+</Table>
+```
 
 ## Use something else when
 
@@ -34,8 +45,11 @@ a live list changes, the rows slide to their new places and a new row fades in (
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Table.phone.css`, `Table.vue`, `moves.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Button`, `Icon`, `Skeleton` | when their props show up here | what the composed pieces do |
+| `table.ts` | to describe columns and groups | the types |
+| `Table.vue`, `TableHead.vue`, `TableRows.vue`, `SelectionBar.vue`, `TablePhoneBar.vue`, `TableTip.vue` | to change what is drawn | the frame, the head, the rows, the bars, the tooltip |
+| `lines.ts`, `useSelection.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
+| `Table.css`, `rows.css`, `rows.phone.css` | to change the layout | frame, rows, rows in two lines |
+| the cards of `Checkbox`, `Menu`, `Tooltip`, `focus` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -45,106 +59,135 @@ Do not load:
 | `Table.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
+
+A model works unbound too: the table then keeps it.
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `columns` | `TableColumn[]` | required | `{ key, label, sortable?, align?: 'start' \| 'end', width?, hideOnPhone? }`; `width` is any CSS length, set inline on the header cell |
-| `rows` | `Row[]` | required | the visible page; the table never sorts, filters or pages itself |
-| `rowKey` | `keyof Row \| (row) => string \| number` | required | the identity used for `selected` and the `v-for` key |
-| `sort` | `TableSort \| null` | `null` | `{ key, direction: 'asc' \| 'desc' }`; use `v-model:sort` |
-| `selectable` | `boolean` | `false` | adds the checkbox column |
-| `selected` | `(string \| number)[]` | `[]` | row keys; use `v-model:selected`; keys of rows on other pages are kept |
-| `loading` | `boolean` | `false` | `loadingRows` Skeleton rows instead of the rows, `aria-busy` on the table |
-| `loadingRows` | `number` | `5` | placeholder rows while loading; a list passes its page size, so the space the rows will take is held |
-| `caption` | `string` | none | visually hidden caption, read by assistive technology |
-| `stickyHeader` | `boolean` | `false` | the header sticks to the nearest scrolling ancestor (the page), at `--ui-sticky-top`: below the shell's top bar |
-| `frameless` | `boolean` | `false` | no border and radius of its own, for a Table inside `<Card flush>` |
+| `columns` | `TableColumn[]` | required | see below |
+| `rows` | `Row[]` | required | what is shown; the table never sorts, filters or pages |
+| `rowKey` | `keyof Row \| (row) => string \| number` | required | the identity of a row, never its index |
+| `sort` | `TableSort \| null` | `null` | model: `{ key, direction: 'asc' \| 'desc' }` |
+| `selected` | `(string \| number)[]` | `[]` | model: row keys; keys of rows that are not here are kept |
+| `allMatching` | `boolean` | `false` | model: "all 1,240 matching" was chosen; false again as soon as a box is cleared |
+| `folded` | `(string \| number)[]` | `[]` | model: the keys of folded groups |
+| `opened` | `(string \| number)[]` | `[]` | model: the keys of open rows |
+| `current` | `string \| number \| null` | none | model: the row in the pane beside the list; bound, with `null` for none yet, a press or an arrow key makes a row current |
+| `widths` | `Record<string, number>` | `{}` | model: what a person made of the columns, in px; empty again after a reset |
+| `caption` | `string` | none | its name for assistive technology; give one always |
+| `loading` | `boolean` | `false` | rows that are here stay and a line runs under the head; without rows there are placeholders |
+| `loadingRows` | `number` | `5` | placeholders; a list passes its page size, so the room is held |
+| `error` | `string` | none | a sentence why the read failed: in place of the rows, or under the rows from before |
+| `selectable` | `boolean` | `false` | the column of boxes |
+| `matching` | `number` | none | how many rows match altogether; with all here ticked, the bar offers to select them all |
+| `groupBy` | `keyof Row \| (row) => string \| number` | none | the key of the group a row is in |
+| `groups` | `TableGroup[]` | from the rows | `{ key, label, count? }` in their order; an empty group stays, `count` when it has more rows than are here |
+| `groupTotalsOnly` | `boolean` | `false` | sums in the heads of groups and none at the foot: several currencies |
+| `children` | `(row) => Row[] \| undefined` | none | the rows inside a row; `[]` while they are on their way |
+| `hasDetail` | `(row) => boolean` | all | which rows open, with a `detail` slot |
+| `rowTo` | `(row) => RouteLocationRaw` | none | the first cell becomes the link, a press anywhere on the row follows it |
+| `rowAttrs` | `(row) => object` | none | attributes and listeners of a row: a class, what `useDrag` binds |
+| `oneStop` | `boolean` | `false` | all rows are one tab stop; always so with `current`. For lists of more than a screen |
+| `density` | `compact \| comfortable` | the look's | on touch a row keeps 44 px |
+| `frameless` | `boolean` | `false` | no box of its own: in `<Card flush>`, in a pane |
+| `height` | `string` | none | scrolls in itself and is at most this high; `100%` for a pane |
+| `resizable` | `boolean` | `false` | the edges of the head can be dragged; the first change holds every column at the width it has |
 
-`TableColumn`, `TableSort` and `TableKey` are exported from `Table.vue`; a list config imports
-them with `import type { TableColumn } from '@/ui/Table/Table.vue'`.
+`TableColumn`: `key`, `label`, and
+
+| Field | Notes |
+|-------|-------|
+| `sortable` | `true`, or `'desc'` where the largest or latest comes first |
+| `align` | `'end'` for figures: one line, in `--ui-font-figures`, the head on the same edge |
+| `width` | a CSS length; without one the content decides and a long text gives way |
+| `wrap` | a long text goes on in the next line instead of being cut; what a `cell-` slot draws too, which stands on one line otherwise |
+| `edit` | its cells hold a field, whose text then stands on the column's edge |
+| `phone` | `'title'`, `'figure'` or `'detail'`; without it the first column is the title and the last `end` column the figure |
+| `hideOnPhone` | not in the two lines |
+
+`TableColumn`, `TableGroup`, `TableKey` and `TableSort` come from `Table.vue` as types.
 
 ## Slots
 
 | Slot | Scope | Content |
 |------|-------|---------|
-| `cell-<key>` | `{ row, value }` | a custom cell for the column `<key>`, e.g. `#cell-status`; default is the value as text |
-| `actions` | `{ row }` | the last column, for a row menu; its header is "Actions" for assistive technology |
-| `bulk` | `{ selected }` | bulk action buttons in the bar above the table; the bar shows only while `selected` is not empty |
-| `empty` | | replaces the muted, centred "No results" |
-
-The bulk bar always shows the "{n} selected" count and a Clear button; the `bulk` slot adds the
-actions at its end.
+| `cell-<key>` | `{ row, value }` | a cell; without it the value as text |
+| `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own |
+| `toolbar` | | search, filters, buttons over the table; the selection bar takes its place |
+| `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
+| `selection` | `{ selected }` | other words than "3 selected", e.g. with their sum |
+| `actions` | `{ row }` | the last column: one Button or [Menu](../Menu/Menu.md) |
+| `detail` | `{ row }` | what a row shows when it is open |
+| `group` | `{ group, rows }` | the name of a group, when text is not enough |
+| `group-actions` | `{ group, rows }` | at the end of a group's head |
+| `empty` | | in place of "No results"; an EmptyState |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:sort` | `TableSort` | a sortable header is clicked: a new column starts `asc`, the sorted one flips `asc` and `desc` |
-| `update:selected` | `(string \| number)[]` | a row checkbox, the header checkbox (all visible rows) or Clear |
-| `row-click` | `Row` | a row is clicked, or focused and Enter is pressed |
+| `row-click` | `Row` | a press on a row, or Enter; with `current` a double press or Enter |
+| `retry` | | Retry beside the error |
+| `update:sort` | `TableSort` | a head is pressed: its first direction, then the other one |
+| `update:selected` | `(string \| number)[]` | a box, a range, all, Clear |
 
-`row-click` is declared as the `onRowClick` prop, so binding `@row-click` is what makes rows show
-a pointer, become focusable and answer Enter. Without a listener rows are plain. Enter on a row
-is consumed (its default is prevented), so the same key press does not go on to what the handler
-opens: a drawer whose first button is Close would otherwise close again at once. A held Enter
-opens the row once (its repeats are ignored); Enter on a control inside the row stays the control's.
+Bind `@row-click` and rows look and act pressable; without it, `rowTo` or `current` they are plain.
+A press on a control in the row, or one that marks text, is not one on the row.
 
-Exposed through a template ref: `toggleAll()`, `allChosen` and `someChosen`, what the header
-checkbox runs on, for a Select all of the page's own in card mode.
+## Keys
+
+| Key | What it does |
+|-----|--------------|
+| ArrowUp, ArrowDown, PageUp, PageDown, Home, End | from row to row, also from box to box |
+| ArrowRight, ArrowLeft | opens a row or group, closes it, goes out to the group |
+| Enter | `row-click`, or the link |
+| Space | ticks the row |
+| Shift with an arrow, Space or a press | ticks the range from the last row ticked |
+| Ctrl or Cmd with A | ticks all |
+| Escape | unticks all |
+| on the edge of a head: arrows, with Shift, Enter | 20 px, 4 px, all widths as they were |
+
+With `oneStop` Tab goes to the row it left, through that row's controls and out of the table.
+
+## Motion
+
+- Rows slide to new places and a new one fades in, while at least half of the list stays and it has 50
+  rows or fewer (`moves.ts`). Another page, a first load and most filters swap at once.
+- A change that starts above the screen swaps at once, so the row being read stays under the eye.
+- The selection bar fades in over the toolbar, or over the head without one; no row moves. On a phone it
+  stands where Select all and the order stood, and its actions at the lower edge of the screen.
+- Placeholders and the running line come after `--ui-loading-delay`.
+- `prefers-reduced-motion`: everything is in place at once.
 
 ## Agent
 
-Every header is a column header with `aria-sort` on the sorted one; sortable headers are buttons
-named by their label. Row checkboxes are named "Select <first column value>", so the first column
-should identify the row (name, number). Bulk action buttons in the `bulk` slot carry
-`data-action` like any mutating Button (D23).
+`<table>` with its roles and `caption`; `aria-sort` on the sorted head, whose button has the column's
+name; each row is named by its first column (`th scope="row"`), its box is "Select <name>", its opener
+"Details of <name>" with `aria-expanded`; the row in the pane has `aria-current`. Rows carry
+`data-key`, heads of groups `data-group`. Buttons in `bulk` and `actions` carry `data-action`.
 
 ## Gotchas
 
-- Rows move by themselves, no prop: only while at least half of the longer list stays and neither
-  list is over 50 rows (`moves.ts`), so an insert, a delete or a new sort order slides, and a first
-  load, another page or a filter that replaces most rows swaps at once. A removed row goes at once,
-  without a fade, and the others close the gap. Under reduced motion they are in place at once.
-- `rowKey` has to be the record's identity: with an index as the key, an insert changes the text of
-  every row and moves none.
-- A change that starts above the screen swaps at once: the browser scrolls along and holds the row
-  being read. WebKit stops doing that for a table whose rows have slid once (seen in 27.2, not in card
-  mode), so there the rows shift by the row that came or went, as in a browser without scroll anchoring.
-- The bulk bar comes and goes with the selection without a slide, and so does a bulk delete that
-  clears the selection with its rows, or another number of columns.
-- How it is drawn is the preset's (D128): `--ui-table-*` for the box or the rules, the header's ground
-  and case, stripes, text size and least row height; `--ui-row-py` for the padding. A page sets none
-  of them. On touch screens a row keeps 44 px whatever the preset says.
-- The phone layout is a container query on the table's own width, not a media query: a Table in
-  a drawer or a narrow column becomes cards too. Its rules live in `Table.phone.css`, copied along.
-- Inside a flex row the Table needs a width (`flex: 1` or `width: 100%`): container queries make
-  its content not size it.
-- `stickyHeader` and the table's own sideways scrolling exclude each other: a scroll box would
-  capture the sticky header, so with `stickyHeader` a table wider than its box overflows it and
-  the page scrolls sideways instead. Hide columns rather than combine the two.
-- In card mode the header row is hidden, from assistive technology too: each cell names its column
-  as generated text (`td[data-label]::before`), which the header would announce a second time, and
-  its sort buttons and checkbox would be invisible tab stops. So in card mode sort and select-all
-  come from outside: `SearchTable` shows a sort row; a Table used without it gets a sort control
-  and a Select all (from the exposed `toggleAll`, `allChosen`, `someChosen`) from its page.
-- Header cells, sort buttons and checkbox cells keep 44 px on every pointer, so compact density
-  does not shrink a selectable table's rows.
-- A sticky header stops at `--ui-sticky-top`: 0 outside a shell, the top bar's height inside
-  `AppShell`, so it sits below the shell's top bar instead of under it. The token inherits: a
-  scroll box that is not the page sets it on itself, `0px` or minus its top padding (`Dialog`,
-  `Sheet` and so `DetailDrawer` do), else the header sticks the bar's height below the box's top,
-  or stops at its padding edge, with rows showing in the band above it.
-- Clicks on controls inside a row (links, buttons, inputs, the checkbox and actions cells) do not
-  fire `row-click`; this uses a target check, not `stopPropagation`.
-- The rows carry explicit ARIA table roles because `display: grid` on table parts drops the table
-  semantics in Safari.
-- From a livewire read pass `!error && loading`, so a failed read shows its error instead of
-  shimmering forever.
-- The placeholder rows, their row lines (table) or card frames (cards) and the Skeletons in them
-  show after `--ui-loading-delay`, their space held from the start: a faster read shows the
-  header over an empty framed box, or empty space in card mode, then the rows in it. The row lines
-  wait through their colour, because collapsed borders are painted by the table, not the cells. A placeholder row has a data row's cells, the select cell 44 px and
-  the actions cell a control's height, so it is as tall as a data row of plain text; a custom cell
-  taller than a line (a Badge) makes the data row a few pixels taller.
+- The column that names the row comes first, in words a person would say: it is the row header, the
+  first line on a phone and the name of its box. Another column takes that over with `phone: 'title'`.
+- On a phone there are no column names. A second figure keeps its name, because "12" says nothing; text
+  has to speak for itself ("Due 14.03." instead of "14.03.") or gets `hideOnPhone`.
+- The two lines are a container query on the table's own width: in a drawer or a pane it does the same.
+  In a flex row the table needs a width (`flex: 1`).
+- Wider than its box it scrolls sideways in itself, with the first column held. A box that scrolls
+  sideways holds the head too, so the head no longer sticks to the page; give such a table a `height`.
+- The head, the head of the group and the foot stick at `--ui-sticky-top` and `--ui-sticky-bottom`,
+  which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`.
+- `edit` cells hold an `Input`, a `Select` or a [NumberField](../NumberField/NumberField.md) (`block`,
+  `:buttons="false"`) with an `aria-label` that names the row too ("Quantity of Bearing 6204"). The table saves nothing; the page does, on `change`.
+- A cut text is shown whole in a tooltip on hover and when its row has the focus. That works for the
+  table's own text cells; what a `cell-` slot cuts, it explains itself.
+- `loading` goes with `!error` from a livewire read, else a refused read stays busy.
+- `actions` holds one Button or Menu. On a phone every row keeps the room that the first one needs.
+- `bulk` holds two or three small Buttons, more go into a Menu, because they stand
+  on one line with the count.
+- About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is
+  virtualised, so the browser's search and a print have every row.
+- How it is drawn is the look's: `--ui-table-*` for box, rules, head, stripes, groups and sums,
+  `--ui-row-py` and `--ui-table-row-min` for the height, `--ui-font-figures` for figures.
