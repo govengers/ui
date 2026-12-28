@@ -115,3 +115,5 @@ finds a page's main action by `[data-page] .ui-page-header [data-action]`.
 - Actions given in the slot do not fold, are not in the bar that stays, and wrap under the title.
 - A loading bar holds one line. A long title that wraps on a phone still pushes the header down
   when it arrives; nothing can know its length before the data.
+- On paper it keeps the title, the facts and a [PeriodPicker](../blocks/PeriodPicker/PeriodPicker.md); the way up, the bar
+  and all other actions are not printed.

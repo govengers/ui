@@ -282,5 +282,6 @@ onBeforeUnmount(() => parts?.disconnect())
 [dir="rtl"] .ui-page-bar__up :deep(.ui-icon) { scale: -1 1; }
 .ui-page-bar__actions { margin-inline-start: auto; }
 @container (max-width: 30rem) { .ui-page-bar__line > .ui-page-header__status { display: none; } }
-@media print { .ui-page-bar { display: none; } }
+/* On paper nothing can be pressed: the title stays, what it is about, and the period. */
+@media print { .ui-page-bar, .ui-page-header__up, .ui-page-header__actions > .ui-page-actions, .ui-page-header__own > :deep(:not(.ui-period-picker)) { display: none; } }
 </style>
