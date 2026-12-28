@@ -75,7 +75,7 @@ const { bind, close } = useModal(dialog, open, { busy: () => props.busy })
 ```
 
 `topModal` is the `<dialog>` on top, or null. What has to stay usable over a modal (a toast) must stand
-inside it: the rest of the page is inert. `onKeyboard(run)` says how many pixels of the bottom the keyboard
+inside it: the rest of the page is inert. `modalUnder(dialog)` is the one that lies below it, or undefined. `onKeyboard(run)` says how many pixels of the bottom the keyboard
 of a phone covers, now and whenever that changes, and answers with what ends it. `swallowRest()` drops the
 repeats of the key that is down and the rest of a double click, when the focus has just moved.
 
@@ -103,6 +103,7 @@ half way it turns round.
 - A modal that stands inside another closes with it.
 - `--ui-keyboard` on the open dialog is how much of the screen the keyboard of a phone covers: a panel at the
   bottom adds it to its distance and takes it off its height.
+- A modal under another one has `data-under`, with the `data-side` of the upper one as its value. Only the top one has a ground.
 - The page does not scroll meanwhile. Where scrollbars take room their place stays free.
 - In the open state write `translate: none`, never `translate: 0 0`: the latter makes the dialog the frame
   of every `position: fixed` element inside it.

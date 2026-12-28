@@ -66,6 +66,14 @@
   transition-behavior: allow-discrete;
 }
 :is(.ui-modal, .ui-sheet)[open]:not([data-closing])::backdrop { opacity: 1; }
+/* A finger pulls it away (ui/swipe.ts): the page comes back as far as the panel is gone. */
+:is(.ui-modal, .ui-sheet)[data-swiping]::backdrop { opacity: calc(1 - var(--ui-swiped, 0)); transition: none; }
+/* Another one lies over it (data-under, ui/modal.ts): one ground is enough, or the page goes black. A
+   sheet under a sheet from the same edge comes out a little, so that one sees there are two. */
+:is(.ui-modal, .ui-sheet)[data-under][open]:not([data-closing])::backdrop { opacity: 0; }
+.ui-sheet[data-side="right"][data-under="right"][open]:not([data-closing]) { translate: calc(var(--ui-moves) * -1 * var(--ui-space-8)); }
+.ui-sheet[data-side="left"][data-under="left"][open]:not([data-closing]) { translate: calc(var(--ui-moves) * var(--ui-space-8)); }
+.ui-sheet[data-side="bottom"][data-under="bottom"][open]:not([data-closing]) { translate: 0 calc(var(--ui-moves) * -1 * var(--ui-space-3)); }
 :is(.ui-modal, .ui-sheet)[data-closing] { pointer-events: none; }
 /* After the [open] rules: starting styles win by order, not by specificity. */
 @starting-style {

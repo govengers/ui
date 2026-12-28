@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../scripts/test/mount'
-import { topModal, useModal, type ModalOptions } from './modal'
+import { modalUnder, topModal, useModal, type ModalOptions } from './modal'
 
 const page = document.documentElement
 let views: Mounted[] = []
@@ -334,10 +334,12 @@ describe('a second modal over a first', () => {
     under.find('.delete').focus()
     press(under.find('.delete'))
     await settle(1)
+    expect([modalUnder(over.dialog) === under.dialog, modalUnder(under.dialog), under.dialog.dataset['under'], over.dialog.dataset['under']]).toEqual([true, undefined, '', undefined])
     expect([topModal.value === over.dialog, document.activeElement?.className]).toEqual([true, 'really'])
     escape(topModal.value!)
     await settle(1)
     expect([over.dialog.open, under.dialog.open, topModal.value === under.dialog, document.activeElement?.className]).toEqual([false, true, true, 'delete'])
+    expect(under.dialog.dataset['under']).toBeUndefined()
     escape(topModal.value!)
     await settle(1)
     expect([topModal.value, document.activeElement === under.opener]).toEqual([null, true])

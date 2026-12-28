@@ -38,8 +38,20 @@ interface Entry {
 /** The open modals, the last on top. */
 const stack = shallowReactive<Entry[]>([])
 
+/** `data-under` on each that has another one over it, with the edge that one came from: ui/motion.css. */
+function order(): void {
+  stack.forEach(({ dialog }, at) => {
+    const over = stack[at + 1]?.dialog
+    if (over) dialog.dataset['under'] = over.dataset['side'] ?? ''
+    else delete dialog.dataset['under']
+  })
+}
+
 /** The modal on top, or null. What must stay usable over it (a toast) has to stand inside it: the rest of the page is inert. */
 export const topModal = computed(() => stack.at(-1)?.dialog ?? null)
+
+/** The modal this one lies over, or undefined: a question that was asked from a sheet. */
+export const modalUnder = (dialog: HTMLElement): HTMLDialogElement | undefined => stack[stack.findIndex((entry) => entry.dialog === dialog) - 1]?.dialog
 
 /** A tap on the ground this soon after opening is the second half of the one that opened it, in ms: not every phone counts taps in `detail`. */
 const settling = 500
@@ -62,6 +74,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     const from = (document.activeElement?.matches('body, dialog') && pressed?.isConnected && pressed) || document.activeElement
     entry = { dialog, close: () => (open.value = false), from, back: rememberFocus(from) }
     stack.push(entry)
+    order()
     lock()
     // The dialog itself first, so the browser neither lands on the X nor scrolls to a control below. It
     // can hold the focus only with a tabindex, and has that no longer than the focus.
@@ -114,6 +127,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     const { dialog, from, back } = entry
     const at = stack.indexOf(entry)
     stack.splice(at, 1)
+    order()
+    delete dialog.dataset['under']
     entry = undefined
     offKeyboard()
     if (dialog.open) dialog.close()
