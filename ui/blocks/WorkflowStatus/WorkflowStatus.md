@@ -95,7 +95,7 @@ pressed Button stays busy until then. After three seconds without a push the oth
 closed and says that the new status is on its way, so nothing is sent twice.
 
 ```vue
-<WorkflowStatus :label="`Status of ${order.number}`" :states="states" :current="order.status" :transitions="allowed" :history="order.history" />
+<WorkflowStatus :key="order.id" :label="`Status of ${order.number}`" :states="states" :current="order.status" :transitions="allowed" :history="order.history" />
 ```
 
 ```ts
@@ -123,7 +123,8 @@ change the state.
 
 Every Button carries `data-transition="<to>"`. One that calls at once carries `data-action="<call name>"`; one that asks
 first does not, the Button in its dialog does. One call per transition (`payOrder`, `cancelOrder`) keeps
-`data-action` unambiguous. The current state has `aria-current="step"`.
+`data-action` unambiguous. The root carries the `key` of the current state as `data-current`, in all of its forms; the full track
+has `aria-current="step"` on it, the line on a phone and the one in a table say it in their name.
 
 ## Accessibility
 
@@ -140,5 +141,8 @@ polite status says it. In a question the first focus is on the harmless answer o
   Ruth Zellmer:" with her words; a `text` on any other state stands there with the name alone.
 - A push while the question is open changes the question with it: its words are those of the transition as it is now, a press in the
   half second after that does nothing, and when the transition is gone or blocked the question closes.
-- What can be taken back is offered only while the record stands where the transition brought it (`over` of [undo](../../undo.md)).
+- In a pane where one record takes the place of another, give it `:key="order.id"`. Without it an open question closes as soon as its transition has
+  other `params`: nothing written for one record is sent for the next. So the `params` name the record, and only that.
+- What can be taken back is offered only while the record stands where the transition brought it (`over` of [undo](../../undo.md)). While it is being
+  taken back, an open question closes and the Buttons wait.
 - The block does not check whether a transition is allowed, the server does. Its refusal stands under the Buttons or in the dialog.

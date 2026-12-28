@@ -165,6 +165,64 @@ test('the question is about the record as it is now, and goes when nobody can do
   expect(sent).toEqual([{ status: 'paid', total: '812.40' }])
 })
 
+test('another record in the same state takes its place: the question about the last one goes, with its reason', async () => {
+  const cancel = (id: string): WorkflowTransition => move('cancelled', 'Cancel order', { danger: true, params: { id }, reason: { label: 'Why?', required: true } })
+  const list = shallowRef([cancel('cus-001')])
+  const view = mount(WorkflowStatus as Component, () => ({ states, current: 'open', transitions: list.value }))
+  const call = spyOn(view.pair.value.connection, 'call').mockImplementation((async () => ({})) as never)
+  await settle()
+  view.root.querySelector<HTMLButtonElement>('[data-transition="cancelled"]')!.click()
+  await settle()
+  const field = view.root.querySelector('textarea')!
+  field.value = 'Ordered twice.'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  list.value = [cancel('cus-002')]
+  await settle()
+  expect(view.root.querySelector('dialog')?.hasAttribute('open')).toBe(false)
+  await read()
+  view.root.querySelector<HTMLButtonElement>('[data-transition="cancelled"]')!.click()
+  await settle()
+  expect(view.root.querySelector('textarea')?.value).toBe('')
+  expect(call).not.toHaveBeenCalled()
+})
+
+test('accepted, and another Button becomes possible meanwhile: the accepted one still waits', async () => {
+  const pay = (why?: string): WorkflowTransition => move('paid', 'Mark as paid', { why })
+  const list = shallowRef([move('open', 'Submit'), pay('It has no number yet.')])
+  const view = mount(WorkflowStatus as Component, () => ({ states, current: 'draft', transitions: list.value }))
+  const call = spyOn(view.pair.value.connection, 'call').mockImplementation((async () => ({})) as never)
+  await settle()
+  const submit = () => view.root.querySelector<HTMLButtonElement>('[data-transition="open"]')!
+  submit().click()
+  await settle()
+  list.value = [move('open', 'Submit'), pay()]
+  await settle()
+  await read()
+  submit().click()
+  await settle()
+  expect([call.mock.calls.length, submit().getAttribute('aria-busy')]).toEqual([1, 'true'])
+})
+
+test('the keys that send a reason wait as well when the question has changed', async () => {
+  const cancel = (confirm: string): WorkflowTransition => move('cancelled', 'Cancel order', { danger: true, confirm, reason: { label: 'Why?' } })
+  const list = shallowRef([cancel('The customer gets an email.')])
+  const view = mount(WorkflowStatus as Component, () => ({ states, current: 'open', transitions: list.value }))
+  const call = spyOn(view.pair.value.connection, 'call').mockImplementation((async () => ({})) as never)
+  await settle()
+  view.root.querySelector<HTMLButtonElement>('[data-transition="cancelled"]')!.click()
+  await read()
+  list.value = [cancel('740.00 EUR are paid back.')]
+  await settle()
+  const keys = (): boolean => view.root.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }))
+  keys()
+  await settle()
+  expect(call).not.toHaveBeenCalled()
+  await read()
+  keys()
+  await settle()
+  expect(call).toHaveBeenCalledTimes(1)
+})
+
 test('changed while the call was on its way and refused: the question is about what is so now', async () => {
   const pay = (total: string): WorkflowTransition => move('paid', 'Mark as paid', { confirm: `${total} is booked today.`, body: { status: 'paid', total } })
   const list = shallowRef([pay('740.00')])
@@ -309,4 +367,45 @@ test('compact is where it stands and nothing to press', async () => {
   const { root } = await setup({ from: 'open', props: { compact: true, label: 'SO-1' } })
   expect(root.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('SO-1: Open, 2 of 3')
   expect(root.querySelector('button, dialog')).toBeNull()
+})
+
+test('gone past the state it was brought to before that was heard of: nothing to take back any more', async () => {
+  const { undo, button, current } = await setup({ push: false, props: { transitions: [move('open', 'Submit', { done: 'SO-1 is submitted', undo: () => undefined })] } })
+  button('open').click()
+  await settle()
+  expect(undo.value?.undoable.value).toBe('SO-1 is submitted')
+  current.value = 'paid'
+  await settle()
+  expect(undo.value?.undoable.value).toBeUndefined()
+})
+
+test('taken back while the next question is open: the question goes, and no Button runs meanwhile', async () => {
+  let arrive!: () => void
+  const offered: Record<string, WorkflowTransition[]> = {
+    draft: [move('open', 'Submit', { done: 'SO-1 is submitted', undo: () => new Promise<void>((resolve) => { arrive = resolve }) })],
+    open: [move('paid', 'Mark as paid', { confirm: 'It is booked today.' })],
+  }
+  const current = ref('draft')
+  let undo!: Undo
+  const view = mount(defineComponent(() => {
+    undo = provideUndo()
+    return () => h(WorkflowStatus as Component, { states, current: current.value, transitions: offered[current.value] })
+  }))
+  spyOn(view.pair.value.connection, 'call').mockImplementation((async (_target: unknown, _parameters: unknown, body: { status: string }) => { current.value = body.status; return {} }) as never)
+  await settle()
+  const button = (to: string) => view.root.querySelector<HTMLButtonElement>(`.ui-workflow-status__actions [data-transition="${to}"]`)!
+  button('open').click()
+  await read()
+  button('paid').click()
+  await settle()
+  const dialog = view.root.querySelector('dialog')!
+  expect(dialog.hasAttribute('open')).toBe(true)
+  const taken = undo.undo()
+  await settle()
+  expect([dialog.hasAttribute('open'), button('paid').disabled]).toEqual([false, true])
+  current.value = 'draft'
+  arrive()
+  await taken
+  await settle()
+  expect(button('open').disabled).toBe(false)
 })

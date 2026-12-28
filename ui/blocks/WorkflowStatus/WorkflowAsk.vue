@@ -9,7 +9,7 @@ import Field from '../../Field/Field.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
-import { blocked, type WorkflowTransition } from './workflow'
+import { blocked, isSame, type WorkflowTransition } from './workflow'
 
 const props = defineProps<{ perform: (transition: WorkflowTransition, reason?: string) => Promise<unknown> }>()
 /** It is gone, and has given the focus back. */
@@ -46,26 +46,28 @@ function close(): void {
 }
 /**
  * The record was changed while somebody reads the question: it asks about what is so now, or no longer when
- * nobody can do that any more. What was written stays, and a press meant for the old words does nothing.
+ * nobody can do that any more, or another record stands there. What was written stays, and a press meant for the old words does nothing.
  */
 let meanwhile: readonly WorkflowTransition[] | undefined
 function refresh(offered: readonly WorkflowTransition[]): void {
   meanwhile = busy.value ? offered : undefined
   if (!open.value || busy.value) return
   const now = offered.find(({ to }) => to === shown.value?.to)
-  if (now && !blocked(now)) shown.value = now
+  if (now && shown.value && !blocked(now) && isSame(shown.value, offered)) shown.value = now
   else close()
 }
 // Refused after the record had changed under the call: the next press is for what is so now.
 watch(busy, (now) => { if (!now && meanwhile) refresh(meanwhile) })
+/** Also for the keys that send a text of several lines. */
 const steady = useSteady(() => (open.value ? [shown.value?.title, shown.value?.confirm, shown.value?.label].join('\n') : undefined))
+const sending = { ...form, onSubmitCapture: steady.onSubmitCapture }
 defineExpose({ ask, stands, close, refresh })
 </script>
 
 <template>
   <Dialog
     v-model="open" size="sm" :variant="shown?.danger ? 'danger' : 'default'" :title="shown?.title ?? `${shown?.label ?? ''}?`" :description="shown?.confirm"
-    :form="form" :busy="busy" :error="error" @close="gone"
+    :form="sending" :busy="busy" :error="error" @close="gone"
   >
     <template v-if="shown?.reason" #default>
       <Field :label="shown.reason.label" :required="shown.reason.required" :error="errors['reason']"><Textarea v-model="why" name="reason" :rows="3" /></Field>

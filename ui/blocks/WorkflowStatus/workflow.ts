@@ -59,6 +59,12 @@ export const blocked = (transition: WorkflowTransition): boolean => transition.c
 /** Whether a question comes before it. What cannot be taken back never runs on one press, nor what has an `undo` that nobody would offer. */
 export const asks = ({ confirm, reason, danger, undo }: WorkflowTransition, undoable: boolean): boolean => confirm !== undefined || reason !== undefined || (danger === true && !(undo && undoable))
 
+/** Whether this transition is still offered for the same record: its call has the same `params`. One that is gone says nothing about that. */
+export function isSame(transition: WorkflowTransition, offered: readonly WorkflowTransition[]): boolean {
+  const now = offered.find(({ to }) => to === transition.to)
+  return now === undefined || JSON.stringify(now.params) === JSON.stringify(transition.params)
+}
+
 /** The last entry of the history when it went back to an earlier state: that is said, or it looks like a new record. */
 export function sentBack(states: readonly WorkflowState[], history: readonly WorkflowEntry[] = []): WorkflowEntry | undefined {
   const [before, now] = history.slice(-2)

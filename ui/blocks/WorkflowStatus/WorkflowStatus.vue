@@ -14,7 +14,7 @@ import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
 import { useUndo, type Undo } from '../../undo'
 import WorkflowAsk from './WorkflowAsk.vue'
-import { asks, blocked, sentBack, trackOf, type WorkflowEntry, type WorkflowState, type WorkflowTransition } from './workflow'
+import { asks, blocked, isSame, sentBack, trackOf, type WorkflowEntry, type WorkflowState, type WorkflowTransition } from './workflow'
 
 const props = defineProps<{
   /** In the order a record goes through them. */
@@ -74,9 +74,15 @@ const running = shallowRef<WorkflowTransition>()
 let arrived = (): void => {}
 let timer: ReturnType<typeof setTimeout> | undefined
 const waiting = ref(false)
+/** How it was offered when it was pressed. */
+let asOffered: { to: string; what: string } | undefined
+/** The names, the record and whether it is possible of what one can press: a list that is only built anew with every push says nothing new. */
+const whatOf = (transitions: readonly WorkflowTransition[]): string => JSON.stringify(transitions.map((transition) => [transition.to, transition.label, transition.params, blocked(transition)]))
+const whatOfOne = (key: string): string => whatOf(props.transitions.filter(({ to }) => to === key))
 /** Where the record is on its way to by a call that went through, when nothing was heard of it for three seconds: the others are free again, this one is not sent twice. */
 const accepted = ref<string>()
 function wait(to: string): void {
+  asOffered = { to, what: whatOfOne(to) }
   const rest = (): void => {
     clearTimeout(timer)
     waiting.value = false
@@ -89,7 +95,7 @@ function wait(to: string): void {
   }, 3000)
   arrived = () => {
     rest()
-    accepted.value = undefined
+    accepted.value = asOffered = undefined
   }
 }
 const closed = (transition: WorkflowTransition): boolean => blocked(transition) || accepted.value === transition.to
@@ -114,25 +120,37 @@ async function perform(transition: WorkflowTransition, reason?: string): Promise
   running.value = transition
   // It can be taken back until the record has left the state it was brought to.
   const stay = shallowReactive({ to: transition.to, seen: false })
+  /** Also when it went past that state so fast that it was never seen there. */
+  const over = (): boolean => props.current !== stay.to && (stay.seen || props.current !== from)
   latest = stay
   const again = (): Promise<unknown> => {
     stay.seen = false
     return run()
   }
   try {
-    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: again, undo: () => ours(undo)().then(() => arrived()), over: () => stay.seen && props.current !== stay.to, onFailure: 'throw' })
+    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: again, undo: () => takeBack(undo), over, onFailure: 'throw' })
     else await run()
   } catch (failure) {
     running.value = undefined
     throw failure
   }
-  if (props.current === from) wait(transition.to)
+  // Another record stands here by now: this one's answer is none of its business.
+  if (!isSame(transition, props.transitions)) running.value = undefined
+  else if (props.current === from) wait(transition.to)
   else running.value = undefined
   emit('transitioned', transition.to)
 }
+/** While it is being taken back, nothing else is asked or sent about it. */
+const reversing = ref(false)
+async function takeBack(undo: () => unknown): Promise<void> {
+  ask.value?.close()
+  reversing.value = true
+  try { await ours(undo)() } finally { reversing.value = false }
+  arrived()
+}
 let pressed: WorkflowTransition | undefined
 const { submit, busy, error, clear } = useSubmit(async () => { if (pressed) await perform(pressed) })
-const away = computed(() => busy.value || waiting.value)
+const away = computed(() => busy.value || waiting.value || reversing.value)
 async function press(transition: WorkflowTransition): Promise<void> {
   if (away.value) return
   clear()
@@ -151,9 +169,9 @@ function land(): void {
   landing = false
 }
 const news = ref('')
-/** What one can press, and for which record: a list that is only built anew with every push says nothing new. */
-const offered = computed(() => JSON.stringify(props.transitions.map((transition) => [transition.to, transition.label, transition.params, blocked(transition)])))
-watch(offered, () => arrived())
+const offered = computed(() => whatOf(props.transitions))
+// Only what became of the pressed one counts: another Button that comes or goes does not say that it arrived.
+watch(offered, () => { if (asOffered && whatOfOne(asOffered.to) !== asOffered.what) arrived() })
 watch(() => props.transitions, (transitions) => ask.value?.refresh(transitions))
 watch(() => props.current, (key) => {
   if (latest?.to === key) latest.seen = true
@@ -171,14 +189,14 @@ const steady = useSteady(() => props.current + offered.value)
 </script>
 
 <template>
-  <div ref="root" class="ui-workflow-status">
+  <div ref="root" class="ui-workflow-status" :data-current="current">
     <Steps ref="steps" :steps="track" :label="name" :compact="compact" />
     <template v-if="!compact">
       <p v-if="said" class="ui-workflow-status__said"><strong v-if="said.who">{{ said.who }}{{ said.text ? ':' : '' }}</strong>{{ said.who && said.text ? ' ' : '' }}{{ said.text }}</p>
       <div v-if="ordered.length > 0" class="ui-workflow-status__actions" v-bind="steady">
         <div v-for="transition in ordered" :key="transition.to" class="ui-workflow-status__action" :data-danger="transition.danger || undefined">
           <Button
-            :variant="transition.danger ? 'danger-quiet' : transition === primary ? 'primary' : 'secondary'" :loading="running === transition && away" :disabled="away || closed(transition)"
+            :variant="transition.danger ? 'danger-quiet' : transition === primary ? 'primary' : 'secondary'" :loading="running?.to === transition.to && away" :disabled="away || closed(transition)"
             :data-action="asks(transition, history !== undefined) ? undefined : transition.call?.name" :data-transition="transition.to"
             :aria-describedby="closed(transition) ? `${id}-${transition.to}` : undefined" @click="press(transition)"
           >{{ transition.label }}</Button>
