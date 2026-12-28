@@ -60,7 +60,7 @@ useAgentAction(createCustomer, params => connection.value.call(calls.createCusto
     </div>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>
-      <Button type="submit" variant="primary" data-action="createCustomer" :loading="busy">{{ t('customers.directory.create') }}</Button>
+      <Button type="submit" variant="primary" data-action="createCustomer" :loading="busy">{{ t('customers.directory.add') }}</Button>
     </template>
   </Dialog>
 </template>

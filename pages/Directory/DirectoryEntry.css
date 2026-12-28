@@ -52,7 +52,7 @@
 
 /* It stays put under the pointer (D122). */
 @media (hover: hover) {
-  .entry:has(.entry__link:hover) { border-color: var(--ui-border-strong); box-shadow: var(--ui-shadow-md); }
+  @container directory (min-width: 34.01rem) { .entry:has(.entry__link:hover) { border-color: var(--ui-border-strong); box-shadow: var(--ui-shadow-md); } }
   .entry__link:hover { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
   a.entry__sign:hover { text-decoration: underline; }
 }
