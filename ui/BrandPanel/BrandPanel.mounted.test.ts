@@ -28,17 +28,28 @@ test('a logo stands for the name, and a plain one is only the ground for its slo
   expect(plain.textContent).toBe('chart')
 })
 
-test('what leaves a tile of straight strokes comes in again on the other side: no seam', async () => {
+test('a plank that leaves the tile comes in again on the other side in the same tone: no seam', async () => {
   const css = await Bun.file(`${import.meta.dir}/../presets/paper.css`).text()
   const tile = /--ui-brand-pattern: ([^;]+);/.exec(css)![1]!
   const [width, height] = ['width', 'height'].map(side => Number(new RegExp(`${side}='(\\d+)'`).exec(tile)![1]!)) as [number, number]
-  const strokes = [...tile.matchAll(/M(-?\d+) (-?\d+)L(-?\d+) (-?\d+)/g)].map(match => match.slice(1).map(Number) as [number, number, number, number])
-  expect(strokes.length).toBeGreaterThan(4)
-  const has = (x1: number, y1: number, x2: number, y2: number) => strokes.some(stroke => stroke.join() === [x1, y1, x2, y2].join())
-  const cut = strokes.flatMap(([x1, y1, x2, y2]) => [
-    ...(Math.min(y1, y2) < 0 && !has(x1, y1 + height, x2, y2 + height) ? [`${x1},${y1} at the top`] : []),
-    ...(Math.max(y1, y2) > height && !has(x1, y1 - height, x2, y2 - height) ? [`${x1},${y1} at the foot`] : []),
-    ...(Math.min(x1, x2) < 0 || Math.max(x1, x2) > width ? [`${x1},${y1} at a side`] : []),
-  ])
-  expect(cut).toEqual([])
+  const numbers = (text: string): number[] => (text.match(/-?(\d+\.?\d*|\.\d+)/g) ?? []).map(Number)
+  const seams: string[] = []
+  let planks = 0
+  for (const [, tone, path] of tile.matchAll(/fill-opacity='([\d.]+)' d='([^']+)'/g)) {
+    const boxes = [...path!.matchAll(/M([^l]+)l([^z]+)z/g)].map(([, from, steps]) => {
+      const [x, y] = numbers(from!) as [number, number]
+      const [ax, ay, bx, by] = numbers(steps!) as [number, number, number, number]
+      return { x, y, left: Math.min(x, x + ax, x + bx, x + ax + bx), right: Math.max(x, x + ax, x + bx, x + ax + bx), top: Math.min(y, y + ay, y + by, y + ay + by), foot: Math.max(y, y + ay, y + by, y + ay + by), run: ax > 0 }
+    })
+    planks += boxes.length
+    const has = (plank: (typeof boxes)[number], dx: number, dy: number) => boxes.some(other => other.run === plank.run && Math.abs(other.x - plank.x - dx) < 0.2 && Math.abs(other.y - plank.y - dy) < 0.2)
+    for (const plank of boxes) {
+      if (plank.left < -1 && !has(plank, width, 0)) seams.push(`${tone}: ${plank.x},${plank.y} at the left`)
+      if (plank.right > width + 1 && !has(plank, -width, 0)) seams.push(`${tone}: ${plank.x},${plank.y} at the right`)
+      if (plank.top < -1 && !has(plank, 0, height)) seams.push(`${tone}: ${plank.x},${plank.y} at the top`)
+      if (plank.foot > height + 1 && !has(plank, 0, -height)) seams.push(`${tone}: ${plank.x},${plank.y} at the foot`)
+    }
+  }
+  expect(planks).toBeGreaterThan(32)
+  expect(seams).toEqual([])
 })

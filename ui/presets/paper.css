@@ -14,40 +14,41 @@
   --ui-tracking-display: -0.01em;
   --ui-text-2xl: 2rem;
   --ui-text-3xl: 4rem;
+  --ui-title-narrow: 1.75rem;
 
   /* The sheet, and lighter than it what one writes on and presses. */
-  --ui-bg: light-dark(#eee5d5, #261d16);
-  --ui-surface: light-dark(#faf5ec, #332920);
-  --ui-surface-2: light-dark(#e2d7c2, #43382d);
-  --ui-sunk: light-dark(#e2d7c2, #1c140e);
+  --ui-bg: light-dark(#eee5d5, #33281e);
+  --ui-surface: light-dark(#faf5ec, #42362a);
+  --ui-surface-2: light-dark(#e2d7c2, #54473a);
+  --ui-sunk: light-dark(#e2d7c2, #281f17);
   /* A slip laid on it. */
-  --ui-raised: light-dark(#fdfaf4, #3d332a);
-  --ui-raised-line: light-dark(#a9b7ae, #6a5e50);
+  --ui-raised: light-dark(#fdfaf4, #473b2f);
+  --ui-raised-line: light-dark(#a9b7ae, #75685a);
   /* The cover: the ink from edge to edge, on the sign-in and in a tooltip. */
   --ui-chrome: light-dark(#004a5c, #0b4857);
   --ui-on-chrome: light-dark(#faf5ec, #f3ecdd);
-  /* BrandPanel: Herringbone, a cloth and a floor of parquet. */
-  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60' fill='none' stroke='black'><path d='M0 20L40 -12M40 -22L80 10M0 40L40 8M40 -2L80 30M0 60L40 28M40 18L80 50M0 80L40 48M40 38L80 70M40 58L80 90'/></svg>") 0 100%;
+  /* BrandPanel: a floor of oak laid in herringbone, no plank in the tone of the one beside it. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='224' height='224'><path fill-opacity='.18' d='M0 .6l55.4 55.4-13.4 13.4-55.4-55.4zM98 14.6l-55.4 55.4 13.4 13.4 55.4-55.4zM224 .6l55.4 55.4-13.4 13.4-55.4-55.4zM0 56.6l55.4 55.4-13.4 13.4-55.4-55.4zM224 56.6l55.4 55.4-13.4 13.4-55.4-55.4zM98 154.6l-55.4 55.4 13.4 13.4 55.4-55.4zM112 .6l55.4 55.4-13.4 13.4-55.4-55.4zM210 42.6l-55.4 55.4 13.4 13.4 55.4-55.4zM112 84.6l55.4 55.4-13.4 13.4-55.4-55.4zM112 140.6l55.4 55.4-13.4 13.4-55.4-55.4zM210-41.4l-55.4 55.4 13.4 13.4 55.4-55.4zM210 182.6l-55.4 55.4 13.4 13.4 55.4-55.4z'/><path fill-opacity='.3' d='M0 28.6l55.4 55.4-13.4 13.4-55.4-55.4zM98 42.6l-55.4 55.4 13.4 13.4 55.4-55.4zM224 28.6l55.4 55.4-13.4 13.4-55.4-55.4zM0 112.6l55.4 55.4-13.4 13.4-55.4-55.4zM98 126.6l-55.4 55.4 13.4 13.4 55.4-55.4zM224 112.6l55.4 55.4-13.4 13.4-55.4-55.4zM0-55.4l55.4 55.4-13.4 13.4-55.4-55.4zM0 168.6l55.4 55.4-13.4 13.4-55.4-55.4zM224-55.4l55.4 55.4-13.4 13.4-55.4-55.4zM224 168.6l55.4 55.4-13.4 13.4-55.4-55.4zM98-13.4l-55.4 55.4 13.4 13.4 55.4-55.4zM98 210.6l-55.4 55.4 13.4 13.4 55.4-55.4zM112 28.6l55.4 55.4-13.4 13.4-55.4-55.4zM210 126.6l-55.4 55.4 13.4 13.4 55.4-55.4zM112-55.4l55.4 55.4-13.4 13.4-55.4-55.4zM112 168.6l55.4 55.4-13.4 13.4-55.4-55.4z'/><path fill-opacity='.44' d='M98 70.6l-55.4 55.4 13.4 13.4 55.4-55.4zM0 140.6l55.4 55.4-13.4 13.4-55.4-55.4zM224 140.6l55.4 55.4-13.4 13.4-55.4-55.4zM98-41.4l-55.4 55.4 13.4 13.4 55.4-55.4zM98 182.6l-55.4 55.4 13.4 13.4 55.4-55.4zM0-27.4l55.4 55.4-13.4 13.4-55.4-55.4zM0 196.6l55.4 55.4-13.4 13.4-55.4-55.4zM224-27.4l55.4 55.4-13.4 13.4-55.4-55.4zM224 196.6l55.4 55.4-13.4 13.4-55.4-55.4zM210 14.6l-55.4 55.4 13.4 13.4 55.4-55.4zM210 70.6l-55.4 55.4 13.4 13.4 55.4-55.4zM112 112.6l55.4 55.4-13.4 13.4-55.4-55.4z'/><path fill-opacity='.62' d='M0 84.6l55.4 55.4-13.4 13.4-55.4-55.4zM98 98.6l-55.4 55.4 13.4 13.4 55.4-55.4zM224 84.6l55.4 55.4-13.4 13.4-55.4-55.4zM112 56.6l55.4 55.4-13.4 13.4-55.4-55.4zM210 98.6l-55.4 55.4 13.4 13.4 55.4-55.4zM210 154.6l-55.4 55.4 13.4 13.4 55.4-55.4zM112-27.4l55.4 55.4-13.4 13.4-55.4-55.4zM210-13.4l-55.4 55.4 13.4 13.4 55.4-55.4zM112 196.6l55.4 55.4-13.4 13.4-55.4-55.4zM210 210.6l-55.4 55.4 13.4 13.4 55.4-55.4z'/></svg>") 0 100%;
 
   /* Every letter and every line is the one ink, thinner where it matters less. */
-  --ui-ink: light-dark(#003645, #eee7d8);
-  --ui-ink-2: light-dark(#23515f, #d4cdbc);
-  --ui-muted: light-dark(#3e636d, #b2aa99);
-  --ui-placeholder: light-dark(#52727b, #a59d8c);
-  --ui-disabled-ink: light-dark(#8a9c9b, #7b7061);
-  --ui-border: light-dark(#94afab, #5a7070);
-  --ui-border-strong: light-dark(#5b7b82, #948b79);
-  --ui-divider: light-dark(#bac6bd, #4a4f49);
+  --ui-ink: light-dark(#003645, #f3ecdf);
+  --ui-ink-2: light-dark(#23515f, #ddd5c6);
+  --ui-muted: light-dark(#3e636d, #c0b7a7);
+  --ui-placeholder: light-dark(#52727b, #b3aa9a);
+  --ui-disabled-ink: light-dark(#8a9c9b, #8a7e6f);
+  --ui-border: light-dark(#94afab, #6b7a77);
+  --ui-border-strong: light-dark(#5b7b82, #a1978a);
+  --ui-divider: light-dark(#bac6bd, #56564c);
 
-  --ui-accent: light-dark(#00596e, #83cfdd);
-  --ui-accent-hover: light-dark(#003f50, #a9e0ea);
-  --ui-accent-active: light-dark(#002a36, #c6ecf3);
+  --ui-accent: light-dark(#00596e, #94c5cc);
+  --ui-accent-hover: light-dark(#003f50, #b2d8dd);
+  --ui-accent-active: light-dark(#002a36, #cce6e9);
   --ui-on-accent: light-dark(#faf5ec, #10252b);
-  --ui-accent-soft: light-dark(#c3d8d6, #1d4650);
+  --ui-accent-soft: light-dark(#c3d8d6, #28505a);
   --ui-on-accent-soft: light-dark(#003645, #d3edf1);
-  --ui-focus: light-dark(#00596e, #83cfdd);
+  --ui-focus: light-dark(#00596e, #94c5cc);
   --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 20%, transparent), color-mix(in srgb, var(--ui-accent) 22%, transparent));
-  --ui-selected: light-dark(#d2dfda, #254147);
+  --ui-selected: light-dark(#d2dfda, #2f4a4f);
 
   /* The areas stand on the sheet over the one rule of the page. It is thick under the area one is in. */
   --ui-topbar-h: 4rem;
@@ -57,23 +58,30 @@
   --ui-on-nav-current: var(--ui-accent);
   --ui-nav-shadow: inset 0 -4px 0 var(--ui-accent);
   --ui-tabbar-shadow: inset 0 4px 0 var(--ui-accent);
+  /* In a column there is no rule under the areas: the current one is chosen like a row. */
+  --ui-sidebar-current: var(--ui-selected);
+  --ui-on-sidebar-current: var(--ui-on-selected);
+  --ui-sidebar-shadow: none;
   --ui-nav-drop: calc((var(--ui-topbar-h) - var(--ui-control-h)) / 2);
   --ui-nav-radius: 0px;
   --ui-nav-weight: 700;
 
   /* In progress is ink blue, apart from the teal of actions; moss and ochre for good and due. */
   --ui-danger: light-dark(#a92f35, #f5a3a3);
-  --ui-danger-fill: light-dark(#a92f35, #c24f52);
+  --ui-danger-fill: light-dark(#a92f35, #dd6560);
+  --ui-danger-fill-hover: light-dark(#922126, #e8827d);
+  --ui-danger-fill-active: light-dark(#7a161b, #f09c97);
+  --ui-on-danger-fill: light-dark(#ffffff, #210a09);
   --ui-success: light-dark(#3f7350, #8fc79f);
   --ui-warning: light-dark(#9b6508, #e5b65a);
   --ui-info: light-dark(#3f51b0, #b3bff5);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
-  --ui-chart: light-dark(#00596e, #83cfdd);
+  --ui-chart: light-dark(#00596e, #94c5cc);
   --ui-chart-quiet: light-dark(#6a888c, #8b9a96);
-  --ui-chart-1: light-dark(#00596e, #83cfdd);
+  --ui-chart-1: light-dark(#00596e, #94c5cc);
   --ui-chart-2: light-dark(#843b00, #d98a5b);
-  --ui-chart-3: light-dark(#5f7c40, #b5ce8d);
+  --ui-chart-3: light-dark(#5f7c40, #bfd182);
   --ui-chart-4: light-dark(#843251, #dc92aa);
   --ui-chart-5: light-dark(#8e621c, #d0b04f);
   --ui-chart-6: light-dark(#556b9c, #a9c2f6);
@@ -92,9 +100,10 @@
   --ui-table-ground: var(--ui-bg);
   --ui-table-group: var(--ui-bg);
   --ui-table-frame: 0px;
-  --ui-table-inset: var(--ui-space-3);
-  --ui-table-out: var(--ui-space-3);
-  --ui-table-bleed: var(--ui-space-3);
+  /* As far as the text of a page on a phone stands from its edge: there the lines go from edge to edge. */
+  --ui-table-inset: var(--ui-space-4);
+  --ui-table-out: var(--ui-space-4);
+  --ui-table-bleed: var(--ui-space-4);
   --ui-table-radius: 0px;
   --ui-table-text: var(--ui-text-md);
   --ui-table-row-min: 3.25rem;

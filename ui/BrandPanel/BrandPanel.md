@@ -71,7 +71,7 @@ Do not load:
 ## The drawing
 
 Each preset brings its own in `--ui-brand-pattern`, a value for `mask`: an SVG tile as a data URI with its place and
-its repeat. Black is painted in `--ui-brand-mark`, and its opacity is how strong. `paper` has a herringbone, `slate`
+its repeat. Black is painted in `--ui-brand-mark`, and its opacity is how strong. `paper` has a floor in herringbone, `slate`
 four signals over time, `ledger` a page of an account book, `signal` the marking of a hall floor, `harbour` the depth
 lines of a sea chart, `orchard` a planting plan, `soft` big and small
 round tiles. `neutral` has none: the ground alone.
