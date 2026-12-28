@@ -4,6 +4,7 @@ import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { isShown, usePopovers } from '../../../scripts/test/popover'
 import { releases } from '../../../demo/src/fake/changelog'
+import { parseChangelogs } from '../../changelog'
 import WhatsNew from './WhatsNew.vue'
 
 usePopovers()
@@ -50,7 +51,11 @@ describe('WhatsNew', () => {
     expect(document.activeElement).toBe(field)
     expect(panel(view)!.querySelector('h2')?.textContent).toBe('Saved filters')
     expect(panel(view)!.textContent).toContain('New in version 2.4, Nov 3, 2026')
-    expect(panel(view)!.querySelector('a')?.getAttribute('href')).toBe('/customers')
+    const way = panel(view)!.querySelector('a.ui-button')
+    expect([way?.textContent?.trim(), way?.getAttribute('href')]).toEqual(['Open the customers', '/customers'])
+    // The name and the sentence say it: the item they come from is not there a third time.
+    expect(panel(view)!.textContent).not.toContain('Save any filter')
+    expect([...panel(view)!.querySelectorAll('li')].map((item) => item.firstChild?.textContent?.trim())).toEqual(['Counts next to every facet value update live.', 'Pick the columns of every table; the choice is remembered.'])
     expect(view.root.querySelector('[role="status"]')?.textContent).toBe('New in version 2.4: Saved filters')
     expect(lift()).toContain('calc(')
     expect(view.stored).toEqual([])
@@ -86,7 +91,8 @@ describe('WhatsNew', () => {
     await settle()
     const dialog = view.root.querySelector('dialog')!
     expect(dialog.open).toBe(true)
-    expect([...dialog.querySelectorAll('h3')].map((title) => title.textContent)).toEqual(['Saved filters', 'Background jobs'])
+    expect([...dialog.querySelectorAll('h2, h3')].map((title) => title.textContent)).toEqual(['Saved filters', 'New', 'Fixed', 'Changed', 'Security', 'Background jobs'])
+    expect(dialog.textContent).toContain('Save any filter')
     expect(isShown(panel(view)!)).toBe(false)
     expect(view.stored).toEqual(['2.4'])
   })
@@ -99,7 +105,25 @@ describe('WhatsNew', () => {
     expect(view.stored).toEqual(['2.4'])
     view.open.value = true
     await settle()
-    expect([...view.root.querySelectorAll('dialog h3')].map((title) => title.textContent)).toEqual(['Saved filters'])
+    expect(view.root.querySelector('dialog h2')?.textContent).toBe('Saved filters')
+  })
+
+  test('the Button leads to the thing, and that is seen, too', async () => {
+    const view = await arrive('2.3')
+    panel(view)!.querySelector<HTMLElement>('a.ui-button')!.click()
+    await wait(5)
+    await settle()
+    expect(isShown(panel(view)!)).toBe(false)
+    expect(view.stored).toEqual(['2.4'])
+  })
+
+  test('a release without a sentence says its first new thing, and one that leads nowhere has all of it behind the Button', async () => {
+    const { lines } = parseChangelogs({ '/changelog/2.4.md': '# 2.4 - Dark mode\n\n## 2.4.0 - 2026-11-03\n\n### Features\n- The application follows the system.\n' })
+    const view = await arrive('2.3', { releases: lines })
+    expect(panel(view)!.querySelector('p:not([class])')?.textContent).toBe('The application follows the system.')
+    expect(panel(view)!.querySelector('li')).toBeNull()
+    expect(panel(view)!.querySelector('a')).toBeNull()
+    expect(button(view, /One change/).dataset['variant']).toBe('secondary')
   })
 
   test('left alone for a while it goes with the next page, before that it stays', async () => {

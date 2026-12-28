@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// WhatsNew: after an update, once, in the lower corner: what the person can do now, and the way there.
-// It takes no focus and covers no work; all of it is behind one Button, and `open` brings it back from
-// a menu. changelog.ts decides whether there is something to say.
+// WhatsNew: after an update, once, in the lower corner: what the person can do now, and one Button that
+// leads there. It takes no focus and covers no work; the rest is behind "All changes", and `open` brings
+// it back from a menu. changelog.ts decides whether there is something to say.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
@@ -38,8 +38,8 @@ defineSlots<{
   picture?: (scope: { line: ReleaseLine }) => unknown
 }>()
 
-/** How many new things the panel names; the others are behind the Button. */
-const most = 3
+/** How many new things the panel names beside the first; the others are in the dialog. */
+const most = 2
 /** The page is there and at rest before something comes into its corner, in ms. */
 const calm = 1200
 /** Stood this long, it was seen: it goes with the next page, in ms. */
@@ -60,6 +60,17 @@ let unmounted = false
 const groupLabels: Record<ChangeGroup, string> = { Features: 'ui.groupFeatures', Fixes: 'ui.groupFixes', Changes: 'ui.groupChanges', Security: 'ui.groupSecurity' }
 const newest = computed(() => news.value[0])
 const features = computed(() => (newest.value ? mergedGroups(newest.value).find(({ group }) => group === 'Features') : undefined))
+/** The name of the release stands for its first new thing. It is said once more, in the words of the release or in its own. */
+const first = computed(() => features.value?.items[0])
+const sentence = computed(() => newest.value?.intro || first.value)
+const others = computed(() => features.value?.items.slice(1, 1 + most) ?? [])
+/** Where it can be tried: the first of them that leads somewhere. */
+const way = computed(() => {
+  const { items = [], leads = {} } = features.value ?? {}
+  const from = items.find((item) => leads[item])
+  return from === undefined ? undefined : { from, ...leads[from]! }
+})
+const outside = (to: string): boolean => /^https?:/.test(to)
 const total = computed(() => news.value.flatMap(mergedGroups).reduce((sum, { items }) => sum + items.length, 0))
 const also = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(news.value.slice(1).map(({ title }) => title)))
 /** From the menu: what came last, whether it was seen or not. */
@@ -144,6 +155,10 @@ async function close(): Promise<void> {
   if (remember !== undefined) await store(remember)
   emit('close')
 }
+/** One that is opened in another tab leaves the panel where it is. */
+function follow(event: MouseEvent): void {
+  if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !outside(way.value!.to)) void close()
+}
 function readAll(): void {
   open.value = true
 }
@@ -162,21 +177,27 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
         </div>
         <Button variant="ghost" size="sm" :label="t('ui.close')" @click="close"><template #icon><Icon name="x" /></template></Button>
       </header>
-      <p v-if="newest.intro">{{ newest.intro }}</p>
-      <ul v-if="features" class="ui-whats-new__features">
-        <WhatsNewItem v-for="item in features.items.slice(0, most)" :key="item" :text="item" :lead="features.leads?.[item]" @follow="close" />
+      <p v-if="sentence">{{ sentence }}</p>
+      <ul v-if="others.length > 0" class="ui-whats-new__features">
+        <WhatsNewItem v-for="item in others" :key="item" :text="item" :lead="item === way?.from ? undefined : features?.leads?.[item]" @follow="close" />
       </ul>
       <p v-if="also" class="ui-whats-new__also">{{ t('ui.whatsNewAlso', { what: also }) }}</p>
-      <Button size="sm" class="ui-whats-new__all" @click="readAll">{{ t('ui.whatsNewAll', { n: total }, total) }}</Button>
+      <div class="ui-whats-new__ways">
+        <Button v-if="way" size="sm" v-bind="outside(way.to) ? { href: way.to, target: '_blank', rel: 'noopener' } : { to: way.to }" @click="follow">{{ way.label }}</Button>
+        <Button size="sm" :variant="way ? 'ghost' : 'secondary'" @click="readAll">{{ t('ui.whatsNewAll', { n: total }, total) }}</Button>
+      </div>
     </section>
-    <Dialog v-model="open" :title="t('ui.whatsNew')">
+    <!-- The newest one is the title, the ones before it are its chapters. -->
+    <Dialog v-model="open" :title="lines[0]?.title ?? t('ui.whatsNew')" :description="lines[0] && stamp(lines[0], 'ui.versionOf')">
       <div class="ui-whats-new__lines">
-        <section v-for="line in lines" :key="line.line">
-          <h3 class="ui-whats-new__title">{{ line.title }}</h3>
-          <p class="ui-whats-new__stamp">{{ stamp(line, 'ui.versionOf') }}</p>
+        <section v-for="(line, nth) in lines" :key="line.line">
+          <template v-if="nth > 0">
+            <h3 class="ui-whats-new__title">{{ line.title }}</h3>
+            <p class="ui-whats-new__stamp">{{ stamp(line, 'ui.versionOf') }}</p>
+          </template>
           <p v-if="line.intro" class="ui-whats-new__intro">{{ line.intro }}</p>
           <template v-for="list in mergedGroups(line)" :key="list.group">
-            <h4 class="ui-whats-new__group">{{ t(groupLabels[list.group]) }}</h4>
+            <component :is="nth > 0 ? 'h4' : 'h3'" class="ui-whats-new__group">{{ t(groupLabels[list.group]) }}</component>
             <ul class="ui-whats-new__items"><WhatsNewItem v-for="item in list.items" :key="item" :text="item" :lead="list.leads?.[item]" @follow="open = false" /></ul>
           </template>
         </section>
@@ -221,20 +242,19 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
 /* The cross stands on the line of the title, with its lines on the edge of the text. */
 .ui-whats-new__head > .ui-button { margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h-sm)) / 2); margin-inline-end: calc((var(--ui-control-h-sm) - var(--ui-icon-sm)) / -2); }
 .ui-whats-new__title { font-size: var(--ui-text-lg); }
-.ui-whats-new__lines .ui-whats-new__title { font-size: var(--ui-text-xl); }
 .ui-whats-new__stamp { margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-whats-new__features { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: 0; padding: 0; color: var(--ui-ink-2); list-style: none; }
 .ui-whats-new__also { color: var(--ui-muted); }
-.ui-whats-new__all { align-self: start; }
-/* A phone has no corner to spare: what it is about, and the way to all of it. */
+.ui-whats-new__ways { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+/* A phone has no corner to spare: what it is about, the way there, and the way to all of it. */
 @media (max-width: 40rem) {
-  .ui-whats-new { --_gap: var(--ui-space-3); width: calc(100% - 2 * var(--_gap)); }
+  .ui-whats-new { width: calc(100% - 2 * var(--_gap)); }
   .ui-whats-new :is(.ui-whats-new__picture, .ui-whats-new__features, .ui-whats-new__also) { display: none; }
 }
 
 .ui-whats-new__lines { display: flex; flex-direction: column; gap: var(--ui-space-8); }
+.ui-whats-new__lines section > :first-child { margin-block-start: 0; }
 .ui-whats-new__intro { margin-block-start: var(--ui-space-3); }
 .ui-whats-new__group { margin-block: var(--ui-space-4) var(--ui-space-1); font-family: inherit; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
-.ui-whats-new__items { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: 0; padding-inline-start: var(--ui-space-5); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.ui-whats-new__items ::marker { color: var(--ui-muted); }
+:is(.ui-whats-new__features, .ui-whats-new__items) { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: 0; padding-inline-start: var(--ui-space-5); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+:is(.ui-whats-new__features, .ui-whats-new__items) ::marker { color: var(--ui-muted); }
 </style>
