@@ -76,6 +76,15 @@ describe('what stands there', () => {
     expect(grid.piece('FW-9').getAttribute('aria-label')).toContain('FW-9 Hinge')
     expect(grid.piece('a').querySelector('.ui-load__number')).toBeNull()
   })
+  test('what is wrong with a thing has its own sign, else the triangle, on the strip and in the card', async () => {
+    const own = show({ items: items.map((item) => ({ ...item, problem: 'Waits for 180', ...(item.id === 'a' ? { icon: 'ban' } : {}) })) })
+    const drawn = (within: Element): string => within.querySelector('svg')!.innerHTML
+    expect(drawn(own.piece('a'))).not.toBe(drawn(own.piece('b')))
+    expect(drawn(own.piece('b'))).toBe(drawn(own.piece('c')))
+    await press(own.piece('a'), 'Enter')
+    const line = own.root.querySelector('.ui-load__card-problem')
+    expect([line?.textContent, line && drawn(line)]).toEqual(['Waits for 180', drawn(own.piece('a'))])
+  })
   test('one tab stop; arrows go along a row, to the next one and to what is not planned', async () => {
     const { root, piece, at } = show()
     expect(root.querySelectorAll('button[data-load-item][tabindex="0"]').length).toBe(1)
