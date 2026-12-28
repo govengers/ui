@@ -16,8 +16,8 @@ import type { Shown } from './lanes'
 import { conflictOf, startingAt } from './rules'
 import { clockText, dayText, momentOf } from './time'
 
-const props = defineProps<{ item: Shown | undefined; rows: readonly { value: string; label: string }[]; /** What a row is called: "Door". */ heading?: string | undefined; items: ReadonlyMap<string, Shown>; refuse?: ((id: string, spot: { row: string; start: number; end: number }) => string | undefined) | undefined }>()
-const emit = defineEmits<{ close: []; move: [id: string, spot: { row: string; start: number; end: number }] }>()
+const props = defineProps<{ item: Shown | undefined; rows: readonly { value: string; label: string }[]; /** What a row is called: "Door". */ heading?: string | undefined; items: ReadonlyMap<string, Shown>; refuse?: ((id: string, spot: { row: string; start: number; end: number }) => string | undefined) | undefined; /** Undefined when it went, else why not. */ save: (id: string, spot: { row: string; start: number; end: number }) => Promise<string | undefined> }>()
+const emit = defineEmits<{ close: [] }>()
 const lanes = inject(lanesKey)!
 const { calendar, moving, ties, words } = lanes
 const { t } = words
@@ -37,7 +37,7 @@ function momentFrom({ day, time }: When, asEnd: boolean): number {
   if (day === null || (timed.value && time === null)) return Number.NaN
   return momentOf(timed.value ? `${day}T${time}` : day, asEnd)
 }
-/** What the server said no to, or the first thing that is missing; the dialog stays open with it. */
+/** What the server said no to; the dialog stays open with it, and with what was put in. */
 const failed = ref('')
 const asked = ref(false)
 const after = ref<(string | number)[]>([])
@@ -114,30 +114,32 @@ async function save(): Promise<void> {
   const { item } = props
   const to = spot.value
   asked.value = true
-  if (!item || !to || refused.value !== undefined) return
+  if (!item || !to || refused.value !== undefined || saving.value) return
   const moved = moves.value
-  if (links.value.length > 0) {
-    saving.value = true
-    failed.value = ''
-    // What gives way is counted with the links as they are then: without them nothing is moved.
-    const answers = await Promise.allSettled(links.value.map(async (each) => ties.tie(item.id, each.after, each.cut)))
-    saving.value = false
-    const refusal = answers.find((answer) => answer.status === 'rejected')
-    if (refusal || answers.some((answer) => answer.status === 'fulfilled' && answer.value === false)) {
-      failed.value = refusal ? errorText(refusal.reason, t) : t('ui.lanesLinkFailed')
-      return
-    }
-    if (props.item?.id !== item.id) return
-  }
-  emit('close')
-  if (!moved) return
+  const given = { start: start.value, end: end.value, row: row.value }
+  saving.value = true
+  failed.value = ''
+  // What gives way is counted with the links as they are then: without them nothing is moved.
+  const reason = await tieAll(item.id) ?? (moved && props.item?.id === item.id ? await props.save(item.id, to) : undefined)
+  saving.value = false
+  if (props.item?.id !== item.id) return
+  if (reason === undefined) return emit('close')
+  failed.value = reason
+  // The bar went there and back, and the fields with it: what was put in is what one goes on with.
   await nextTick()
-  emit('move', item.id, to)
+  ;[start.value, end.value, row.value] = [given.start, given.end, given.row]
+}
+/** Makes and cuts what was changed; why not, when one of them was refused. What went is no change any more at the next try. */
+async function tieAll(id: string): Promise<string | undefined> {
+  const answers = await Promise.allSettled(links.value.map(async (each) => ties.tie(id, each.after, each.cut)))
+  const refusal = answers.find((answer) => answer.status === 'rejected')
+  if (refusal) return errorText(refusal.reason, t)
+  return answers.some((answer) => answer.status === 'fulfilled' && answer.value === false) ? t('ui.lanesLinkFailed') : undefined
 }
 </script>
 
 <template>
-  <Dialog :model-value="item !== undefined" size="sm" :title="item ? t(stays ? 'ui.lanesLinksOf' : 'ui.lanesDatesOf', { name: item.item.label }) : ''" @update:model-value="$emit('close')">
+  <Dialog :model-value="item !== undefined" size="sm" :busy="saving" :error="failed || undefined" :title="item ? t(stays ? 'ui.lanesLinksOf' : 'ui.lanesDatesOf', { name: item.item.label }) : ''" @update:model-value="$emit('close')">
     <form v-if="item" id="ui-lanes-dates" class="ui-lanes-dates" novalidate @submit.prevent="save">
       <Field v-if="rows.length > 1" :label="heading ?? t('ui.lanesRow')"><Select :model-value="row" name="row" :options="[...rows]" @update:model-value="row = String($event)" /></Field>
       <div v-if="!stays" class="ui-lanes-dates__when" :data-timed="timed || undefined">
@@ -150,7 +152,6 @@ async function save(): Promise<void> {
       </div>
       <Field v-if="ties.can()" :label="t('ui.lanesStartsAfter')"><TokenField v-model="after" name="after" :options="others" /></Field>
       <div class="ui-lanes-dates__follows" role="status">
-        <p v-if="failed !== ''" data-problem><Icon name="circle-exclamation-point" size="sm" />{{ failed }}</p>
         <p v-if="refused !== undefined" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
         <template v-else-if="follows">
           <p v-if="length && !stays">{{ length }}</p>

@@ -156,6 +156,17 @@ export function useMoving(options: MovingOptions) {
     return { id, ...spot, by: lift.by, pushed, conflicts: added(conflicts), against: conflictsOf(conflicts), refused: lift.moved ? refuse(move, spot.row) : undefined, move }
   })
 
+  /**
+   * The rows that would not take what is in the hand at the time it is held at: they step back, and what is left is
+   * where it can go. Asked of so many rows at most: it is counted at every step.
+   */
+  const closed = computed((): ReadonlySet<string> => {
+    const now = draft.value
+    const all = options.rows()
+    if (!now || !options.across() || !options.refuse() || all.length > 60 || grips(items().get(now.id)) !== 'all') return new Set()
+    return new Set(all.filter((row) => row !== now.row && refuse(consequence(now.id, { row, start: now.start, end: now.end }, now.move.alone).move, row) !== undefined))
+  })
+
   /** The place in words: the dates, what gives way, what then contradicts, or why it is not allowed. */
   function told(id: string, spot: Spot): string {
     const item = items().get(id)
@@ -191,18 +202,19 @@ export function useMoving(options: MovingOptions) {
     answer.then(settle, settle)
     return answer
   }
-  const move = (id: string, spot: Partial<Spot>): void => {
+  /** Answers whether it went: a dialog waits for that. */
+  const move = async (id: string, spot: Partial<Spot>): Promise<boolean> => {
     // A menu and a dialog are no press on the bar: also the end of what runs moves from there.
     pressed = false
     const item = items().get(id)
-    if (item) whole.move(id, { ...spotOf(item), ...spot })
+    return item !== undefined && whole.move(id, { ...spotOf(item), ...spot })
   }
 
   /** One step from where it is, for the menu: later or earlier, whichever way the page is read. */
   function nudge(id: string, side: 1 | -1, end = false): void {
     pressed = false
     const item = items().get(id)
-    if (item) whole.move(id, shifted(item, spotOf(item), side, end))
+    if (item) void whole.move(id, shifted(item, spotOf(item), side, end))
   }
   /** Why it may not go there, before anybody tries. */
   const refusedAt = (id: string, spot: Spot): string | undefined => refuse(consequence(id, spot, false).move, spot.row)
@@ -254,7 +266,7 @@ export function useMoving(options: MovingOptions) {
   onBeforeUnmount(() => bound.clear())
 
   return {
-    draft, refusal, grips, answers, resizable, move, nudge, refusedAt, consequence, added,
+    draft, closed, refusal, grips, answers, resizable, move, nudge, refusedAt, consequence, added,
     bind: (id: string) => bound.get(id)!,
     /** A move just ended here: what goes to its place, or back, may be seen going. */
     justSettled: () => performance.now() - settled < 400,

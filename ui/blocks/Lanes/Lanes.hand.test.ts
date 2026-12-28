@@ -61,6 +61,15 @@ async function point(target: EventTarget, type: string, x: number, y: number, in
 }
 
 describe('into another row', () => {
+  test('the rows that would not take it at that time step back; its own and the one it is held over do not', async () => {
+    const { bar, row } = show({ across: true, move: () => undefined, refuse: ({ shifts: [shift] }: LaneMove) => (shift.row === 'walls' ? 'Not there.' : undefined) })
+    await point(bar('slab'), 'pointerdown', 100, 20)
+    await point(window, 'pointermove', 100, 30)
+    await point(window, 'pointermove', 100, 140)
+    expect(['pour', 'walls', 'check', 'roof'].filter((id) => row(id).dataset['closed'] !== undefined)).toEqual(['walls'])
+    await point(window, 'pointerup', 100, 140)
+    expect(row('walls').dataset['closed']).toBeUndefined()
+  })
   test('the bar itself stays where it was lifted, for the finger that holds it; the other row shows where it would stand', async () => {
     const moves: LaneMove[] = []
     const { bar, row, root, props } = show({
@@ -207,6 +216,29 @@ describe('two things at once', () => {
     await point(window, 'pointerup', 104, 60)
     expect(moves.length).toBe(1)
   })
+  test('the dialog waits for the answer to a move: a no stands in it with what was put in, and the next try may go', async () => {
+    const answers: { resolve: () => void; reject: (reason: Error) => void }[] = []
+    const { bar, root } = show({ move: () => new Promise<void>((resolve, reject) => { answers.push({ resolve, reject }) }) })
+    bar('wall').focus()
+    key(bar('wall'), 'd')
+    await settle(1)
+    const start = () => root.querySelector<HTMLInputElement>('input[name="start"]')
+    start()!.value = '2027-03-09'
+    start()!.dispatchEvent(new Event('input', { bubbles: true }))
+    key(start()!, 'Enter')
+    await settle(1)
+    const save = async () => { root.querySelector('#ui-lanes-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await settle(1) }
+    await save()
+    expect([answers.length, root.querySelector('dialog')!.getAttribute('aria-busy')]).toEqual([1, 'true'])
+    const typed = start()!.value
+    answers[0]!.reject(new Error('500'))
+    await settle(2)
+    expect([root.querySelector('dialog')!.textContent!.includes('Something went wrong'), start()!.value, root.querySelector('.ui-lanes__note')]).toEqual([true, typed, null])
+    await save()
+    answers[1]!.resolve()
+    await settle(2)
+    expect(root.querySelector('#ui-lanes-dates')).toBeNull()
+  })
   test('when a link is not saved the dialog stays with what was put in, and nothing is moved', async () => {
     const moves: LaneMove[] = []
     const { bar, root } = show({ move: (move: LaneMove) => { moves.push(move) }, link: () => Promise.reject(new Error('Down')) })
@@ -217,7 +249,7 @@ describe('two things at once', () => {
     await settle(1)
     root.querySelector<HTMLFormElement>('#ui-lanes-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(1)
-    expect([moves.length, root.querySelector('.ui-lanes-dates__follows [data-problem]')?.textContent]).toEqual([0, 'Something went wrong. Try again in a moment.'])
+    expect([moves.length, root.querySelector('dialog')!.textContent!.includes('Something went wrong. Try again in a moment.')]).toEqual([0, true])
   })
 })
 
@@ -306,6 +338,12 @@ describe('what is moved is seen going', () => {
 })
 
 describe('room to spare', () => {
+  test('what is booked and would come too early says by how much in the same column', () => {
+    const late = plan().map((row) => (row.id === 'check' ? { ...row, bars: [{ ...row.bars[0]!, at: '2027-03-09' } as LaneRow['bars'][number]] } : row))
+    const { row } = show({ rows: late, columns: [{ key: 'spare', label: 'To spare', of: 'spare' }] })
+    const value = row('check').querySelector<HTMLElement>('.ui-lanes__value')!
+    expect([value.textContent!.startsWith('-'), value.dataset['wrong']]).toEqual([true, 'true'])
+  })
   test('a column says it for every row, and with what is in the hand: a longer bar leaves the ones before it less', async () => {
     const { bar, row } = show({ move: () => undefined, columns: [{ key: 'spare', label: 'To spare', of: 'spare' }] })
     const said = (id: string): string => row(id).querySelector('.ui-lanes__value')!.textContent!

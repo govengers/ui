@@ -42,7 +42,8 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
     const probe = element?.querySelector<HTMLElement>('[data-lanes-probe]')
     if (!element || !probe) return
     const style = getComputedStyle(probe)
-    const number = (value: string, or: number): number => parseFloat(value) || or
+    // No room at all, 0, is a measure too.
+    const number = (value: string, or: number): number => (Number.isNaN(parseFloat(value)) ? or : parseFloat(value))
     const width = (part: string): number => element.querySelector<HTMLElement>(`[data-lanes-part="${part}"]`)?.offsetWidth ?? 0
     const next = { box: element.clientWidth, name: width('name'), ends: width('ends'), track: number(style.width, first.track), pad: number(style.height, first.pad), sums: number(style.marginBlockStart, first.sums) }
     if (Object.keys(next).some((key) => next[key as keyof typeof next] !== size.value[key as keyof typeof next])) size.value = next

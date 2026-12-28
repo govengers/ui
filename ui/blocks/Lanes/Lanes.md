@@ -62,7 +62,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar |
+| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar |
 | `label` | `string` | required | what it is, for a screen reader: "Plan of the release" |
 | `heading` | `string` | none | what the rows are, over their names: "Phase", "Machine" |
 | `scale` | `'hours' \| 'days' \| 'weeks' \| 'months' \| 'elapsed'` | `'days'` | what one looks at; `elapsed` counts from the start of a run |
@@ -72,7 +72,7 @@ Do not load:
 | `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out, from afar at each month |
 | `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
-| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; their texts are in `values` of a row. `of: 'spare'` is counted here instead: how far the row may still slip, "5 days", red below zero, and live while something is in the hand. A phone shows them in the table only |
+| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; their texts are in `values` of a row; with a number from 0 to 1 in its `shares` a line under the figure says how much of the most it is. `of: 'spare'` is counted here instead: how far the row may still slip, "5 days", red below zero, also when what is `fixed` in it lacks days, and live while something is in the hand. A phone shows them in the table only |
 | `selected` | `string` | none | the id of the bar or the row that is open beside it |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
@@ -151,7 +151,8 @@ make a day of the day before out of it.
   line from its end to the last day it may have, and "5 working days to spare before Inspection" on its card. It
   counts what stands between them, and is only told to who can move.
 - `refuse` says no with a reason: "Door 3 is closed from 11:00 to 13:00." The reason stands at the bar while it
-  is in the hand and after it went back.
+  is in the hand and after it went back. With `across` the rows that would say no at this time step back, up to 60 rows.
+- The dialog waits for the answer of `move` and `link` and stays open with the reason when it was no, what was put in still there.
 
 ## Links
 
@@ -212,6 +213,8 @@ in an assertive live region.
 - A link leaves at the foot of a bar, so a name behind a bar ends 14 px before the next one that waits for something.
 - Names go over two lines, with a second line on the bars over one. Under 64 rem of window they take less room.
 - A finger lifts a bar after resting on it; moving before that scrolls. The ends and the foot have no handle for a
-  finger: the menu and the dialog do that.
+  finger: the menu and the dialog do that. Every line of bars and every sum is 44 px high for it; a short bar is as
+  narrow as its time, so the free room beside it belongs to it.
+- On a phone "Today" stands in the head in place of `heading`, on a line of its own.
 - While a pointer holds a bar over another row, the bar itself stays in its own, dashed, and a copy without a name
   (`[data-lane-comes]`) stands where it would go: a finger's events end with the element they began on.

@@ -37,7 +37,7 @@ export interface LanesContext {
   /** The bars a row adds up: its own, or those of the rows in it. */
   summed: (row: LaneRow) => readonly Shown[]
   /** What stands in a column behind the time. */
-  valueOf: (line: Line, column: LaneColumn) => { text: string; wrong?: boolean }
+  valueOf: (line: Line, column: LaneColumn) => { text: string; wrong?: boolean; share?: number | undefined }
   /** The page opens something for a bar. */
   opens: () => boolean
   /** A press on a row's name does something. */

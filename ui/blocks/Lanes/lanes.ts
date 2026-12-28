@@ -64,6 +64,8 @@ export interface LaneRow {
   away?: readonly { start: LaneTime; end: LaneTime; label: string }[] | undefined
   /** For the columns behind the time, by their key. */
   values?: Readonly<Record<string, string>> | undefined
+  /** Of a figure in `values` its share of the largest in that column, 0 to 1: drawn as a line under it, so that the most is found without reading. */
+  shares?: Readonly<Record<string, number>> | undefined
   /** What this row alone could not load. */
   error?: string | undefined
 }

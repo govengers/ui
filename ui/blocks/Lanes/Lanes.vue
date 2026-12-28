@@ -12,6 +12,7 @@ import { isOwn } from '../../changed'
 import { useSent } from '../../drag'
 import { formatNumber } from '../../format'
 import { useNow } from '../../now'
+import { errorText } from '../../submit'
 import { axisOf, rulesOf, type LaneScale } from './axis'
 import { useCard } from './card'
 import { lanesKey } from './context'
@@ -344,7 +345,7 @@ const { near, card, anchor, show, hide, onOver, onLeave, onFocus, onFocusout } =
 })
 const note = computed(() => {
   const id = card.value?.id
-  if (id === undefined) return undefined
+  if (id === undefined || datedId.value !== undefined) return undefined
   const item = shownNow.value.get(id)
   if (card.value!.as === 'refused') return { item, refusal: refusal.value!.text }
   // Being tied, it says what it would wait for; over nothing there is nothing to say.
@@ -373,23 +374,37 @@ const slacks = computed(() => {
     const all = (line.span ? inside(line.row) : line.items.map((item) => shownNow.value.get(item.id)!)).filter((item) => !item.held && limitsNow.value.has(item.id))
     const [least] = all.map((item) => ({ left: slackOf(item, limitsNow.value.get(item.id)!, calendar.value), days: item.days })).sort((one, other) => one.left - other.left)
     if (least) found.set(line.row.id, { text: words.slack(least.left, least.days), wrong: least.left < 0 })
+    // What cannot be moved has nothing to spare, but it may lack something: by so much what it waits for ends too late.
+    const against = draft.value?.against ?? conflicts.value
+    const [worst] = line.span ? [] : line.items.flatMap((item) => (item.held ? against.get(item.id) ?? [] : [])).sort((one, other) => other.by - one.by)
+    if (!least && worst) found.set(line.row.id, { text: words.slack(-(worst.days ?? worst.by), worst.days !== undefined), wrong: true })
   }
   return found
 })
 /** On a phone the time needs all the room there is; the table has them. */
 const columnsNow = computed(() => (narrow.value && seen.value === 'lanes' ? [] : props.columns ?? []))
-const valueOf = (line: Line, column: LaneColumn): { text: string; wrong?: boolean } => (column.of === 'spare' ? slacks.value.get(line.row.id) : undefined) ?? { text: line.row.values?.[column.key] ?? '' }
+const valueOf = (line: Line, column: LaneColumn): { text: string; wrong?: boolean; share?: number | undefined } => (column.of === 'spare' ? slacks.value.get(line.row.id) : undefined) ?? { text: line.row.values?.[column.key] ?? '', share: line.row.shares?.[column.key] }
 
 /** By its id: what the dialog is about may change, or go, while it is open. */
 const datedId = ref<string>()
 const dated = computed(() => (datedId.value === undefined ? undefined : items.value.get(datedId.value)))
 /** The dialog has something for it: its dates, or what it waits for. */
 const editable = (item: Shown | undefined): boolean => item !== undefined && (moving.grips(item) !== 'none' || ties.can())
-/** In the table the button of its menu is another one in the row it goes to, and the focus goes there. */
-async function moveDated(id: string, to: { row: string; start: number; end: number }): Promise<void> {
-  moving.move(id, to)
+/** Why it did not go; the dialog says so itself and stays open, so nothing else has to. */
+async function saveDates(id: string, to: { row: string; start: number; end: number }): Promise<string | undefined> {
+  const went = await moving.move(id, to)
+  const reason = went ? undefined : refusal.value?.text ?? errorText(undefined, t)
+  refusal.value = undefined
+  return reason
+}
+/** Moved, the bar or the button of its menu is another one in another row: the focus goes there. */
+async function closeDates(): Promise<void> {
+  const id = datedId.value
+  datedId.value = undefined
   await nextTick()
-  if (seen.value === 'table' && document.activeElement === document.body) root.value?.querySelector<HTMLElement>(`[data-lane-menu="${CSS.escape(id)}"] button`)?.focus()
+  if (id === undefined || document.activeElement !== document.body) return
+  if (seen.value === 'table') root.value?.querySelector<HTMLElement>(`[data-lane-menu="${CSS.escape(id)}"] button`)?.focus()
+  else elementOf({ row: '', item: id })?.focus()
 }
 const targets = computed(() => (props.across && moving.grips(dated.value) === 'all' ? lines.value.filter((line) => line.open === undefined && (barred(line.row.id) === undefined || line.row.id === dated.value?.row)).map((line) => ({ value: line.row.id, label: line.row.label })) : []))
 function menuOf(shown: Shown): MenuItem[] {
@@ -495,11 +510,11 @@ defineExpose({
 </script>
 
 <template>
-  <section ref="root" class="ui-lanes" :data-view="seen" :data-tall="high || undefined" :data-state="draft ? 'moving' : ties.now.value ? 'tying' : undefined" :aria-busy="loading || undefined">
+  <section ref="root" class="ui-lanes" :data-view="seen" :data-tall="high || undefined" :data-sums="$slots.load !== undefined || undefined" :data-state="draft ? 'moving' : ties.now.value ? 'tying' : undefined" :aria-busy="loading || undefined">
     <p v-if="error" class="ui-lanes__failed" role="alert"><Icon name="circle-exclamation-point" />{{ error }}<Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></p>
     <slot v-if="empty" name="empty"><EmptyState kind="first-use" :title="t('ui.lanesEmpty')" /></slot>
     <LanesTable
-      v-else-if="seen === 'table' && drawn.length > 0" :refusal="refusal" :lines="drawn" :label="label" :heading="heading" :now="time" :narrow="narrow" :selected="selected" :marked="marks" :height="height" :loading="waits" @lanes="swap('lanes')"
+      v-else-if="seen === 'table' && drawn.length > 0" :refusal="datedId === undefined ? refusal : undefined" :lines="drawn" :label="label" :heading="heading" :now="time" :narrow="narrow" :selected="selected" :marked="marks" :height="height" :loading="waits" @lanes="swap('lanes')"
     >
       <template v-if="$slots.label" #label="scope"><slot name="label" v-bind="scope" /></template>
     </LanesTable>
@@ -518,10 +533,10 @@ defineExpose({
         </div>
         <!-- v-memo: a component with a slot is drawn anew at each step of a drag, a hundred times for one row that changed. -->
         <LanesRow
-          v-for="(line, index) in drawn" :key="line.row.id" v-memo="[line, drafted.get(line.row.id), drafted.has(line.row.id) && draft, summed(line.row), spans.get(line.row.id), index, tree, waits, stop?.row === line.row.id && stop.item, stop?.row === line.row.id, selected, marks, menuAt(line), slacks.get(line.row.id)?.text, columnsNow, spare?.row === line.row.id && spare, ties.now.value?.id !== undefined && lineOf.get(ties.now.value.id) === line.row.id && ties.now.value.id, $slots.label]"
+          v-for="(line, index) in drawn" :key="line.row.id" v-memo="[line, drafted.get(line.row.id), drafted.has(line.row.id) && draft, summed(line.row), spans.get(line.row.id), index, tree, waits, stop?.row === line.row.id && stop.item, stop?.row === line.row.id, selected, marks, menuAt(line), slacks.get(line.row.id)?.text, columnsNow, spare?.row === line.row.id && spare, ties.now.value?.id !== undefined && lineOf.get(ties.now.value.id) === line.row.id && ties.now.value.id, moving.closed.value.has(line.row.id), $slots.label]"
           :line="line" :stack="drafted.get(line.row.id)" :summed="summed(line.row)" :span="spans.get(line.row.id)" :index="index" :tree="tree" :loading="waits"
           :draft="drafted.has(line.row.id) ? draft : undefined" :stop="stop?.row === line.row.id ? stop.item ?? '' : undefined" :selected="selected" :marked="marks" :menu="menuAt(line)"
-          :spare="spare?.row === line.row.id ? spare : undefined" :tied="ties.now.value?.id"
+          :spare="spare?.row === line.row.id ? spare : undefined" :tied="ties.now.value?.id" :closed="moving.closed.value.has(line.row.id)"
         >
           <template v-if="$slots.label" #label="scope"><slot name="label" v-bind="scope" /></template>
         </LanesRow>
@@ -539,7 +554,7 @@ defineExpose({
         <slot name="load" :row="loaded.row" :at="loaded.at" :load="loaded.load" :capacity="loaded.capacity" :items="loaded.items" :close="close" />
       </template>
     </LanesLoad>
-    <LanesDates :item="dated" :rows="targets" :heading="heading" :items="items" :refuse="moving.refusedAt" @close="datedId = undefined" @move="moveDated" />
+    <LanesDates :item="dated" :rows="targets" :heading="heading" :items="items" :refuse="moving.refusedAt" :save="saveDates" @close="closeDates" />
     <moving.Words /><moving.EndWords /><ties.Words />
   </section>
 </template>

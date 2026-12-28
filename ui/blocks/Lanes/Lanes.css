@@ -40,7 +40,8 @@
 .ui-lanes[data-state="moving"] { cursor: grabbing; }
 .ui-lanes[data-state] { user-select: none; -webkit-user-select: none; }
 @media (pointer: coarse) {
-  .ui-lanes:not([data-tall]) { --_track: 2.25rem; --_pad: var(--ui-space-1); }
+  .ui-lanes, .ui-lanes[data-tall] { --_track: var(--ui-touch-min); --_pad: 0px; }
+  .ui-lanes[data-sums] { --_sums: var(--ui-touch-min); }
 }
 @media (max-width: 64rem) {
   .ui-lanes { --_name: min(var(--ui-lanes-name, 12rem), 15rem); }

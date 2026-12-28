@@ -24,10 +24,14 @@ function labelOf(tick: Tick): string {
   const half = measure.textWidth(nowText.value) / 2 + 8
   return end > axis.value.units * measure.px.value || (now !== undefined && start < now + half && end > now - half) ? '' : tick.label
 }
-/** The name of a month that comes into sight at the end: whole, or not yet. */
+const brief = computed(() => new Intl.DateTimeFormat(locale.value, hours.value ? { weekday: 'short', day: 'numeric' } : { month: 'short' }))
+/** The name of a month, or in hours of a day, that comes into sight at the end: whole, or short, or not yet. */
 function groupOf({ at, size, label }: { at: number; size: number; label: string }): string {
   const { from, to } = measure.sight.value
-  return at < to && (Math.min(at + size, to) - Math.max(at, from)) * measure.px.value < measure.textWidth(label) + 16 ? '' : label
+  if (at >= to) return label
+  // It is written larger than what is measured here.
+  const room = ((Math.min(at + size, to) - Math.max(at, from)) * measure.px.value - 16) / 1.2
+  return [label, brief.value.format(axis.value.timeAt(at))].find((text) => measure.textWidth(text) <= room) ?? ''
 }
 const range = computed(() => words.range())
 </script>
@@ -87,7 +91,14 @@ const range = computed(() => words.range())
 .ui-lanes__tools > * { scroll-margin-block-start: -4.5rem; scroll-margin-inline-start: calc(-1 * (var(--_name) + var(--ui-space-8))); }
 /* Its word stands over the heading: the button's own room hangs out. */
 .ui-lanes__today { margin-inline: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))) auto; }
-@media (max-width: 40rem) { .ui-lanes__today { display: none; } }
+/* On a phone it has the place of the heading: the names say what they are, and the way back to now is needed most there. */
+@media (max-width: 40rem) {
+  .ui-lanes__corner { padding-inline: 0; }
+  .ui-lanes__heading { padding-inline: var(--ui-space-3); }
+  .ui-lanes__tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; }
+  .ui-lanes__today { grid-area: 2 / 1 / auto / -1; justify-self: start; min-block-size: 2rem; block-size: 2rem; margin: 0; }
+  .ui-lanes__tools:has(.ui-lanes__today) + .ui-lanes__heading { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
+}
 .ui-lanes__heading { overflow: hidden; font-weight: var(--ui-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
 .ui-lanes__scale { position: relative; flex: none; inline-size: calc(var(--u) * var(--units)); min-block-size: 4rem; }
 .ui-lanes__group, .ui-lanes__tick { position: absolute; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); white-space: nowrap; }

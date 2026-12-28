@@ -206,11 +206,16 @@ span.ui-lanes__title { cursor: default; }
 /* Of two lines it takes the end of the second: the name stays whole. */
 .ui-lanes[data-tall] .ui-lanes__menu[data-inside] { inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + 1.1875rem); translate: calc(var(--_side, 1) * (-100% - var(--ui-space-1) - var(--ui-border-width))) 0; }
 .ui-lanes[data-tall] .ui-lanes__menu[data-inside] .ui-lanes__more { inline-size: 1.125rem; block-size: 1.125rem; }
+/* Drawn that small it is still as large to press as the others. */
+.ui-lanes[data-tall] .ui-lanes__menu[data-inside] .ui-lanes__more::after { content: ""; position: absolute; inset: -0.1875rem; }
 .ui-lanes__text[data-menu] > .ui-lanes__detail { margin-inline-end: 1.125rem; text-overflow: clip; }
 .ui-lanes__more { display: grid; place-items: center; inline-size: var(--ui-space-6); block-size: var(--ui-space-6); padding: 0; background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-sm); color: var(--ui-ink-2); }
 .ui-lanes__menu:has([aria-expanded="true"]) { z-index: 3; }
 @media (hover: hover) { .ui-lanes__more:hover { background: var(--ui-surface-2); color: var(--ui-ink); } }
 @media (pointer: coarse) { .ui-lanes__more::after { content: ""; position: absolute; inset: calc((var(--ui-space-6) - var(--ui-touch-min)) / 2); } }
+
+/* Which rows would not take it now: what is left is where it can go. */
+.ui-lanes__row[data-closed] > :is(.ui-lanes__lane, .ui-lanes__name) > * { opacity: 0.32; }
 
 /* ---- What it adds up to ---- */
 .ui-lanes__sum {
@@ -265,6 +270,10 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 
 .ui-lanes__values { position: sticky; z-index: 3; inset-inline-end: 0; display: flex; flex: none; background: var(--ui-table-ground); }
 .ui-lanes__value { display: flex; flex: none; align-items: center; justify-content: flex-end; inline-size: var(--_value); padding-inline: var(--ui-space-2) var(--ui-space-3); color: var(--ui-ink-2); font-family: var(--ui-font-figures); font-size: var(--ui-table-text); white-space: nowrap; }
+/* What share of the largest it is: the most is found without reading. */
+.ui-lanes__value { position: relative; }
+.ui-lanes__value > i { position: absolute; inset-block-end: calc(50% - 0.9375rem); inset-inline: var(--ui-space-3); block-size: 0.1875rem; background: linear-gradient(var(--ui-muted), var(--ui-muted)) 0 0 / calc(var(--share) * 100%) 100% no-repeat; border-radius: var(--ui-radius-pill); }
+[dir="rtl"] .ui-lanes__value > i { background-position-x: 100%; }
 .ui-lanes__value[data-wrong] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
 
 @media (max-width: 40rem) {
@@ -276,12 +285,19 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 @media (pointer: coarse) {
   :is(button.ui-lanes__fold, .ui-lanes__beyond > button) { position: relative; }
   :is(button.ui-lanes__fold, .ui-lanes__beyond > button)::after { content: ""; position: absolute; inset: calc((var(--ui-space-6) - var(--ui-touch-min)) / 2); }
+  /* All of its line: 44 px high whatever is drawn, and beside a narrow one what is free there. */
+  .ui-lanes__bar::after { content: ""; position: absolute; inset-block: calc(-1 * (var(--ui-space-1) / 2 + var(--ui-border-width))); inset-inline: min(0px, (var(--u) * var(--size) - var(--ui-space-6)) / 2); }
+  button.ui-lanes__sum { align-items: center; }
 }
 @media (forced-colors: active) {
   .ui-lanes__away { background: none; border-inline: 1px dashed GrayText; }
   .ui-lanes__bar { forced-color-adjust: none; background: Canvas; border-color: CanvasText; color: CanvasText; }
   .ui-lanes__bar[data-state="done"] { background: GrayText; color: Canvas; }
   .ui-lanes__bar[data-state="running"] { border-inline-start-width: 0.25rem; }
+  /* Without the colours what went wrong and what waits are told by their lines. */
+  .ui-lanes__bar[data-state="waiting"] { border-style: dotted; }
+  .ui-lanes__bar:is([data-state="failed"], [data-problem]) { border: 2px dashed CanvasText; }
+  .ui-lanes__value > i { background-image: linear-gradient(CanvasText, CanvasText); }
   .ui-lanes__bar[data-lifted], .ui-lanes__bar[aria-pressed="true"] { border-color: Highlight; }
   .ui-lanes__bar[data-mark]::before { background: CanvasText; }
   .ui-lanes__sum::before { background: none; outline: 1px solid GrayText; outline-offset: -1px; }

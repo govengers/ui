@@ -6,6 +6,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import Toast from '../../Toast/Toast.vue'
 import { formatClock } from '../../dates'
 import { formatCurrency, formatDate, formatNumber } from '../../format'
+import { useNow } from '../../now'
 import { provideUndo } from '../../undo'
 import { elapsedText } from './axis'
 import Lanes from './Lanes.vue'
@@ -58,9 +59,11 @@ const plan = ref<LaneRow[]>([
 const opened = Math.floor(Date.now() / hour) * hour - 8 * hour
 const at = (hours: number, minutes = 0): number => opened + (hours - 6) * hour + minutes * minute
 const clock = (moment: number): string => formatClock(clockText(moment), locale.value)
-const lorry = (id: string, label: string, from: number, long: number, rest: Partial<LaneBar> = {}): LaneBar => ({ id, label, start: from, end: from + long * minute, ...rest })
-const state = (from: number, long: number): Partial<LaneBar> => (from + long * minute < Date.now() ? { state: 'done' } : from < Date.now() ? { state: 'running' } : {})
-const visit = (id: string, label: string, hours: number, minutes: number, long: number, note: string, rest: Partial<LaneBar> = {}) => lorry(id, label, at(hours, minutes), long, { note, ...state(at(hours, minutes), long), ...rest })
+const clockNow = useNow('minute')
+/** What a lorry does follows from the time it is: one that is due begins, and is done, while somebody looks. */
+const live = (rows: readonly LaneRow[]): LaneRow[] => rows.map((row) => ({ ...row, bars: row.bars.map((bar) => ('at' in bar ? bar : { ...bar, state: Number(bar.end) <= clockNow.value.getTime() ? 'done' : Number(bar.start) < clockNow.value.getTime() ? 'running' : 'planned' })) }))
+/** The first word tells one from another; all of it is on the card. */
+const visit = (id: string, label: string, hours: number, minutes: number, long: number, note: string, rest: Partial<LaneBar> = {}): LaneBar => ({ id, label, text: label.split(' ')[0]!, start: at(hours, minutes), end: at(hours, minutes) + long * minute, note, ...rest })
 const doors = ref<LaneRow[]>([
   { id: 'd1', label: 'Door 1', note: 'goods in', bars: [visit('v1', 'Moorwald Holzwerk', 7, 0, 75, '18 pallets'), visit('v2', 'Radevik Stahl', 9, 0, 120, '6.2 t, crane'), visit('v3', 'Vestrup Motion', 14, 45, 45, '4 pallets'), visit('v4', 'Nettbrook Fasteners', 16, 0, 30, '1 pallet')] },
   { id: 'd2', label: 'Door 2', note: 'goods in', bars: [visit('v5', 'Tillmark Castors', 7, 30, 45, '3 pallets'), visit('v6', 'Quindel Elektronik', 10, 15, 60, '7 pallets'), visit('v7', 'Karvin Antriebe', 13, 30, 90, '11 pallets'), visit('v13', 'Halden Lacke', 16, 15, 60, '9 drums')] },
@@ -103,8 +106,10 @@ const steps: [name: string, parent: string | undefined, runs: [from: number, lon
   ['Read the invoices', undefined, [[0, 11.4]], 6.1], ['Look up the orders', undefined, [[11.4, 58.2]], 21.4], ['First supplier', 'Look up the orders', [[11.4, 19.1]], 7.2], ['Second supplier', 'Look up the orders', [[30.5, 22.7]], 8.1], ['Third supplier', 'Look up the orders', [[53.2, 16.4]], 6.1],
   ['Compare the prices', undefined, [[69.6, 34], [118, 21], [152, 18.5]], 38.7], ['Ask the archive', undefined, [[103.6, 14.4, 'failed'], [139, 13]], 4.2], ['Write to the buyer', undefined, [[170.5, 24.8]], 12.6], ['Wait for an answer', undefined, [[195.3, 41]], 0], ['Release what agrees', undefined, [[236.3, 7.9]], 2.9],
 ]
+const secondsOf = (runs: typeof steps[number][2]): number => runs.reduce((sum, [, long]) => sum + long, 0)
+const [longest, dearest] = [Math.max(...steps.map((each) => secondsOf(each[2]))), Math.max(...steps.map((each) => each[3]))]
 const trace = computed<LaneRow[]>(() => steps.map(([name, parent, runs, cents]) => ({
-  id: name, label: name, parent, values: { time: elapsedText(runs.reduce((sum, [, long]) => sum + long, 0) * 1000, locale.value), cost: cents === 0 ? '' : formatCurrency(cents / 100, locale.value, 'EUR') }, ...(runs.length > 1 ? { note: `${runs.length} times` } : {}),
+  id: name, label: name, parent, shares: parent ? {} : { time: secondsOf(runs) / longest, cost: cents / dearest }, values: { time: elapsedText(secondsOf(runs) * 1000, locale.value), cost: cents === 0 ? '' : formatCurrency(cents / 100, locale.value, 'EUR') }, ...(runs.length > 1 ? { note: `${runs.length} times` } : {}),
   bars: runs.map(([from, long, failed], index) => ({ id: `${name}-${index}`, label: name, text: elapsedText(long * 1000, locale.value), start: from * 1000, end: (from + long) * 1000, ...(failed ? { note: 'No answer in time, tried again' } : {}), state: failed ?? (name === 'Wait for an answer' ? 'waiting' : 'done') })),
 })))
 const step = ref<string>()
@@ -141,7 +146,7 @@ const [movePlan, moveDoor, moveOrder, moveBuilding] = [move(plan), move(doors), 
   </section>
   <section>
     <h2>At the dock right now, one lorry per door</h2>
-    <Lanes :rows="doors" label="Doors today" heading="Door" scale="hours" :from="at(6)" :to="at(19)" across :resize="false" :refuse="doorTaken" :move="moveDoor" />
+    <Lanes :rows="live(doors)" label="Doors today" heading="Door" scale="hours" :from="at(6)" :to="at(19)" across :resize="false" :refuse="doorTaken" :move="moveDoor" />
   </section>
   <section>
     <h2>Two weeks in the plant, with the hours each place has</h2>
@@ -171,7 +176,7 @@ const [movePlan, moveDoor, moveOrder, moveBuilding] = [move(plan), move(doors), 
     <h2>While it loads, when one row fails, and before there is anything</h2>
     <div class="stack">
       <Lanes :rows="doors.map((row) => ({ ...row, bars: [] }))" label="Doors, loading" heading="Door" scale="hours" :from="at(6)" :to="at(19)" loading />
-      <Lanes :rows="doors.map((row, index) => (index === 1 && failed ? { ...row, bars: [], error: 'The visits of door 2 could not be read.' } : row))" label="Doors, one failed" heading="Door" scale="hours" :from="at(6)" :to="at(19)" @retry="failed = false" />
+      <Lanes :rows="doors.map((row, index) => (index === 1 && failed ? { ...row, bars: [], error: 'The visits of door 2 could not be read.' } : live([row])[0]!))" label="Doors, one failed" heading="Door" scale="hours" :from="at(6)" :to="at(19)" @retry="failed = false" />
       <Lanes :rows="visits" label="Visits" heading="Door" scale="hours" :from="at(6)" :to="at(19)"><template #empty><EmptyState kind="first-use" title="No visits today" description="A lorry stands here as soon as it has a door and a time."><template #action><Button @click="visits = [{ id: 'new', label: 'Door 1', bars: [visit('new', 'Moorwald Holzwerk', 16, 0, 45, '18 pallets')] }]">Add a visit</Button></template></EmptyState></template></Lanes>
     </div>
   </section>

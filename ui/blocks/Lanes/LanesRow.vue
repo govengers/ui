@@ -37,6 +37,8 @@ const props = defineProps<{
   spare?: { id: string; from: number; to: number } | undefined
   /** The bar a new link would lead to. */
   tied?: string | undefined
+  /** It would not take what is in the hand at this time. */
+  closed?: boolean | undefined
   loading: boolean
 }>()
 
@@ -179,7 +181,7 @@ defineExpose({ onMenu })
 <template>
   <div
     ref="row" class="ui-lanes__row" role="row" :data-lane-row="line.row.id" :aria-rowindex="index + 2" :aria-level="tree ? line.level : undefined" :aria-expanded="line.open"
-    :data-selected="selected === line.row.id || undefined" :style="{ '--tracks': stack?.tracks ?? line.tracks, '--sums': capacity === undefined ? 0 : 1 }"
+    :data-selected="selected === line.row.id || undefined" :data-closed="closed || undefined" :style="{ '--tracks': stack?.tracks ?? line.tracks, '--sums': capacity === undefined ? 0 : 1 }"
   >
     <div class="ui-lanes__name" role="rowheader" :style="{ '--level': line.level - 1 }">
       <button v-if="line.open !== undefined" type="button" class="ui-lanes__fold" tabindex="-1" :aria-label="t(line.open ? 'ui.lanesFold' : 'ui.lanesUnfold', { row: line.row.label })" @click="lanes.fold(line.row.id, !line.open)">
@@ -259,7 +261,7 @@ defineExpose({ onMenu })
     </div>
 
     <div v-if="lanes.columns().length > 0" class="ui-lanes__values">
-      <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__value" role="gridcell" :data-wrong="lanes.valueOf(line, column).wrong || undefined">{{ lanes.valueOf(line, column).text }}</div>
+      <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__value" role="gridcell" :data-wrong="lanes.valueOf(line, column).wrong || undefined">{{ lanes.valueOf(line, column).text }}<i v-if="lanes.valueOf(line, column).share !== undefined" aria-hidden="true" :style="{ '--share': lanes.valueOf(line, column).share }" /></div>
     </div>
   </div>
 </template>
