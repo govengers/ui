@@ -65,7 +65,7 @@ const sizes = [
     <h2>Favourite suppliers</h2>
     <ul class="list">
       <li v-for="supplier in suppliers" :key="supplier.name">
-        <Button variant="ghost" size="sm" :label="supplier.star ? `Remove ${supplier.name} from the favourites` : `Add ${supplier.name} to the favourites`" :aria-pressed="supplier.star" @click="supplier.star = !supplier.star">
+        <Button variant="ghost" size="sm" :label="`Favourite: ${supplier.name}`" :aria-pressed="supplier.star" @click="supplier.star = !supplier.star">
           <template #icon><Icon name="star" :class="{ chosen: supplier.star }" /></template>
         </Button>
         <span>{{ supplier.name }}</span>

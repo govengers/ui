@@ -54,7 +54,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `name` | `IconName` | required | a name from the list below; any other fails `vue-tsc` |
-| `size` | `sm \| md \| lg` | `md` | 16, 20 or 24 px: `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg` |
+| `size` | `sm \| md \| lg` | `md` | 16, 20 or 24 px: `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`; a look may change one (18 px for `sm` in signal and for `md` in slate) |
 | `label` | `string` | none | accessible name; omit it beside text and in a control that has its own |
 | `busy` | `boolean` | `false` | turns while something runs; for `loader-circle` and `refresh-cw` |
 

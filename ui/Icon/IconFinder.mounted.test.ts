@@ -49,16 +49,29 @@ test('a press copies the name and says so; Enter in the search copies the best h
   await find('file') // upload comes first in the wall, the name of file is the word itself
   await key('Enter')
   expect(written).toEqual(['truck', 'landmark', 'file'])
+  expect(await key('ArrowDown')).toBe('file')
+  input.focus()
+  for (const [words, name] of [['email', 'mail'], ['sort', 'arrow-up-down']] as const) {
+    await find(words)
+    expect(root.querySelector('.finder__enter')!.closest<HTMLElement>('[data-icon]')!.dataset['icon']).toBe(name)
+  }
 })
 
 test('a refused clipboard says so and keeps the name in sight to copy by hand', async () => {
-  const { root } = open(async () => { throw new Error('denied') })
+  const { root, key } = open(async () => { throw new Error('denied') })
   root.querySelector<HTMLElement>('[data-icon="truck"]')!.click()
   await settle(1)
   expect(root.querySelector('[role=status]')!.textContent).toBe('Could not copy truck')
-  expect(root.querySelector('.finder__line')!.textContent).toContain('Copy by hand: truck')
-  // A press on it selects what is copied, and nothing else.
-  expect(root.querySelector('.finder__words b')!.textContent).toBe('truck')
+  // It has the focus and is selected: a person without a mouse cannot select words on a page.
+  const hand = root.querySelector<HTMLInputElement>('.finder__line input')!
+  expect([hand.value, hand.readOnly, document.activeElement === hand, hand.selectionEnd]).toEqual(['truck', true, true, 5])
+  // The pointer crosses other icons on its way there.
+  root.querySelector('[data-icon="bell"]')!.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+  await settle(1)
+  expect(root.querySelector('.finder__line input') === hand).toBe(true)
+  await key('Escape')
+  expect(root.querySelector('.finder__line input')).toBeNull()
+  expect((document.activeElement as HTMLElement).dataset['icon']).toBe('truck')
 })
 
 test('the wall is one Tab stop; the arrow keys move in it and the search opens it', async () => {
@@ -95,6 +108,37 @@ test('of two quick presses the last one speaks, whatever ends first', async () =
   ends[0]!()
   await settle(1)
   expect(root.querySelector('[role=status]')!.textContent).toBe('Copied bell')
+})
+
+test('a copy that ends after the next search says nothing', async () => {
+  const ends: (() => void)[] = []
+  const { root, find } = open(() => new Promise((resolve) => ends.push(resolve)))
+  root.querySelector<HTMLElement>('[data-icon="truck"]')!.click()
+  await find('bin')
+  ends[0]!()
+  await settle(1)
+  expect(root.querySelector('[role=status]')!.textContent).toBe('1 icon. Enter copies trash.')
+})
+
+test('with Names pressed every icon says its name, also where nobody can point at it', async () => {
+  const { root, find } = open()
+  const names = [...root.querySelectorAll('button')].find((button) => button.textContent!.trim() === 'Names')!
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  names.click()
+  await settle(1)
+  expect(names.getAttribute('aria-pressed')).toBe('true')
+  const cells = [...root.querySelectorAll<HTMLElement>('[data-icon]')]
+  expect(cells.every((cell) => cell.textContent!.trim() === cell.dataset['icon'])).toBe(true)
+  expect(cells).toHaveLength(Object.keys(icons).length)
+  names.click()
+  // Few hits have their names by themselves; taken away, they stay so until the next search.
+  await find('bin')
+  expect(names.getAttribute('aria-pressed')).toBe('true')
+  names.click()
+  await settle(1)
+  expect(root.querySelector<HTMLElement>('[data-icon="trash"]')!.textContent!.trim()).toBe('')
+  await find('bank')
+  expect(names.getAttribute('aria-pressed')).toBe('true')
 })
 
 test('right to left the arrow keys go where they point', async () => {

@@ -148,7 +148,7 @@ export const iconGroups: readonly IconGroup[] = [
   } },
   { title: 'Talking', icons: {
     'message-square': ['message, comment', 'chat talk conversation bubble'],
-    'mail': ['e-mail', 'letter envelope post'],
+    'mail': ['e-mail', 'email letter envelope post'],
     'send': ['send', 'submit paper plane'],
     'reply': ['answer', 'respond back'],
     'at-sign': ['mention', 'address email at'],
