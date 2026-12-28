@@ -1,7 +1,7 @@
 ---
 name: Building a settings page
 tier: pattern
-line: Settings by who they count for, saved the way they work, with the effect in sight
+line: What belongs to the person and what to the company, and which setting saves at once
 intent: [preferences, profile page, settings, configuration page, account page, danger zone]
 uses: [SettingsPage, Card, DetailForm, LiveForm, NavList, Tabs, Switch, SegmentedControl, RadioGroup, Dialog]
 livewire: true

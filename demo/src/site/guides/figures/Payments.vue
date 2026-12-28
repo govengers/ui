@@ -10,7 +10,11 @@ const payments = [
 const come = ref(0)
 const rows = computed(() => payments.slice(4 - come.value, 8 - come.value))
 let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => { timer = setInterval(() => { come.value += 1; if (come.value === 4) clearInterval(timer) }, 1100) })
+onMounted(() => {
+  // Who asked for less motion sees them as they stand after it.
+  if (Number(getComputedStyle(document.documentElement).getPropertyValue('--ui-motion')) === 0) { come.value = 4; return }
+  timer = setInterval(() => { come.value += 1; if (come.value === 4) clearInterval(timer) }, 1100)
+})
 onBeforeUnmount(() => clearInterval(timer))
 </script>
 
