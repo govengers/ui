@@ -51,7 +51,7 @@ Give it to no chart, no Button and no decoration; a brand that is orange itself 
 | `orchard` | Long tables all day, money or law: the round shapes take room and weight from the figures. | `ledger` |
 
 `paper` sets the head of a page in the margin, where it stays while the page scrolls. For that the shell is `top`, at
-least 72rem wide and without a dock; else the head stands above the page, as in every look.
+least 78rem wide and without a dock; else the head stands above the page, as in every look.
 
 ## Choose
 

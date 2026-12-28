@@ -257,7 +257,7 @@
 /* Without areas there is no edge to stand on: a narrow page stands in the middle. */
 .ui-app-shell[data-bare] .ui-app-shell__main > :deep(.ui-page[data-width="content"]) { max-width: calc(var(--ui-content-max) + 2 * var(--ui-page-p)); padding-inline-end: var(--ui-page-p); }
 /* A look may wish the head of a page in the margin (--ui-header-place). It stands there where the shell has the room: areas
-   in the bar, no list, no dock, 72rem. Page and PageHeader read what comes of it. */
+   in the bar, no list, no dock, 78rem. Page and PageHeader read what comes of it. */
 .ui-app-shell { --ui-page-head: above; }
 .ui-app-shell[data-margin] { --ui-page-head: var(--ui-header-place); }
 /* Page width="fill": the panes scroll, not the page. */

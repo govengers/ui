@@ -12,7 +12,7 @@ const sizeAt = (width: number): ShellSize => {
   return rem <= 48 ? 'phone' : rem <= 64 ? 'rail' : 'wide'
 }
 /** From here on a page can spare a margin for its head and a table beside it still has its columns. */
-const hasMargin = (width: number): boolean => inRem(width) >= 72
+const hasMargin = (width: number): boolean => inRem(width) >= 78
 
 /**
  * The shell's form, whether it is the page itself, and the height of the banner that stays.

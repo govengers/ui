@@ -128,7 +128,7 @@ corners between the top bar (`top`, and every phone) and the tabs. Sizes are
 `--ui-topbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w`, `--ui-tabbar-h`.
 
 A look may wish the head of a page in the margin beside it (`--ui-header-place`). The shell grants it with the
-layout `top` from 72rem on, while there is neither a `navList` nor a `dock` (`data-margin`).
+layout `top` from 78rem on, while there is neither a `navList` nor a `dock` (`data-margin`).
 
 ## Gotchas
 
