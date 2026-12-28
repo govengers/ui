@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
   list?: boolean | undefined
   /** The keys work on the whole page, not only inside: for a page that is about this comparison. */
   pageKeys?: boolean | undefined
+  /** The way from change to change and the choice between two sides and one text. Off where several files stand under each other. */
+  tools?: boolean | undefined
   /** Every row offers a comment, under a finger those that changed; the page puts what was said into `under`. */
   commentable?: boolean | undefined
   loading?: boolean | undefined
@@ -39,7 +41,7 @@ const props = withDefaults(defineProps<{
   error?: string | undefined
   /** Two printed pages: each version lies on a sheet of its own, white in both themes, in the typeface of `--ui-font-diff`. */
   paper?: boolean | undefined
-}>(), { kind: 'text', list: undefined })
+}>(), { kind: 'text', list: undefined, tools: true })
 
 /** Side by side or one text; what the person chose. A narrow place always shows one text. */
 const layout = defineModel<'split' | 'unified'>('layout', { default: 'split' })
@@ -84,7 +86,7 @@ const split = computed(() => layout.value === 'split' && width.value >= columns)
 const listed = computed(() => !['error', 'none', 'same'].includes(state.value) && (props.list ?? (!lines.value && (state.value === 'loading' || changes.value.length > 1))) && width.value >= beside)
 const narrow = computed(() => width.value < columns)
 /** A long text without the list beside it: the way to the next change stays at the lower edge, under the thumb. */
-const barred = computed(() => state.value === 'ready' && (narrow.value || (!lines.value && !listed.value)))
+const barred = computed(() => props.tools && state.value === 'ready' && (narrow.value || (!lines.value && !listed.value)))
 
 const shorten = (text: string): string => (text.length > 48 ? `${text.slice(0, 46).trimEnd()}…` : text)
 
@@ -159,7 +161,7 @@ defineExpose({ show, step, current, unseen })
       <h3 v-if="title" class="ui-diff__title">{{ title }}</h3>
       <p v-if="state === 'ready' && lines" class="ui-diff__counts"><span class="ui-diff__added" :aria-label="t('ui.diffLinesAdded', { n: counts.added }, counts.added)">+{{ counts.added }}</span> <span class="ui-diff__removed" :aria-label="t('ui.diffLinesRemoved', { n: counts.removed }, counts.removed)">−{{ counts.removed }}</span></p>
       <slot name="actions" />
-      <div v-if="state === 'ready' && !narrow" class="ui-diff__tools">
+      <div v-if="state === 'ready' && !narrow && tools" class="ui-diff__tools">
         <DiffSteps v-if="!listed && !barred" :changes="changes" :at="at" @step="step" />
         <SegmentedControl v-model="layout" :label="t('ui.diffLayout')" :options="[{ value: 'split', label: t('ui.diffSplit') }, { value: 'unified', label: t('ui.diffUnified') }]" />
       </div>

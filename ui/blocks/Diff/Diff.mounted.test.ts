@@ -189,6 +189,18 @@ test('lines have numbers and signs, and what stayed far from a change opens on a
   expect(root.querySelector('.ui-diff__counts')!.textContent).toBe('+1 −1')
 })
 
+test('one of several files under each other leaves its tools to the page, wide and narrow', async () => {
+  for (const size of [1200, 320]) {
+    width = size
+    const { root, unmount } = mount(Diff, () => ({ before: lines('old'), after: lines('new'), kind: 'lines', title: 'a.ts', layout: 'unified', tools: false }))
+    await settle()
+    expect(root.querySelector('h3')?.textContent).toBe('a.ts')
+    expect(root.querySelector('.ui-diff__counts')?.textContent?.replace(/\s+/g, ' ')).toBe('+1 −1')
+    expect(root.querySelectorAll('.ui-diff__head button, .ui-diff__head input, .ui-diff__bar')).toHaveLength(0)
+    unmount()
+  }
+})
+
 test('it says when nothing changed, when there is no text and when it did not load', async () => {
   let retried = 0
   const props = ref<Record<string, unknown>>({ before: 'one', after: 'one' })
