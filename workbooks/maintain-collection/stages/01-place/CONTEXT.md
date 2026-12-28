@@ -6,7 +6,7 @@ The request: a new piece, a change to one, a token, a look, a text, an icon, a p
 ## Process
 1. `INDEX.md`, then `bun scripts/copy.ts list <word>`. A piece that answers the need is extended, not doubled: one way for one job. A new piece takes
    its entry out of `scripts/not-here.ts`.
-2. The place: primitive or layout piece `ui/<Name>/`, block with live data `ui/blocks/<Name>/`, page recipe `pages/<Name>/`, module `ui/<name>.ts` beside `ui/<name>.md`
+2. The place: primitive or layout piece `ui/<Name>/`, block `ui/blocks/<Name>/` (several pieces put together for one job, over live data or plain props), page recipe `pages/<Name>/`, module `ui/<name>.ts` beside `ui/<name>.md`
    (one with several files `ui/<name>/`), pattern `patterns/<slug>.md`, knowledge `knowledge/<area>/<slug>.md`. A new pattern, note or recipe folder is
    found by itself.
 3. What projects have copied stays compatible. A token is renamed or removed only by a decision in `docs/design.md` that says what takes its place. A prop changes its

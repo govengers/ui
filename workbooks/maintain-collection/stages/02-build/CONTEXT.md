@@ -15,7 +15,8 @@ The place; the closest existing piece as the pattern.
 3. Solved once already, never again in a piece: `ui/place.ts` puts what floats beside its trigger, `ui/modal.ts` holds what covers the page, `ui/focus.ts` keeps focus,
    `ui/listbox.ts` the keys of a list, `ui/fit.ts` folds what has no room, `ui/drag.ts` moves things, `ui/undo.ts` and `ui/changed.ts` what follows a change, `ui/submit.ts` a call with
    its busy state and error, `ui/format.ts` dates and money, `ui/now.ts` the clock. Label, hint and error come from `Field`.
-4. A block imports only from `@/api/runtime` and `@/api/vue`; descriptors come as props and are kept in `shallowRef`; loading is `!error && loading`.
+4. A block over live data imports only from `@/api/runtime` and `@/api/vue`; descriptors come as props, and one that is kept in a ref stands in a `shallowRef`; loading is
+   `!error && loading`. One whose rows the page has anyway takes them as plain props and has no livewire in it (`Activity`, `Composer`).
 5. Logic that branches goes into a `.ts` beside it with a test. What a person meets through events (focus after an action, keys, what is emitted, what is
    remembered) goes into `<Name>.mounted.test.ts` on `scripts/test/mount.ts`.
 6. Texts are `ui.*` keys in `ui/messages.ts`, icons come from `icons.ts`, `data-action` passes through to the control that changes something. The code compiles under

@@ -5,7 +5,8 @@ The table of `03-checklist`, the sentences of `01-look`.
 
 ## Process
 1. A level for each view, part F of the checklist: the lower of what the eye and what the code says. One BLOCKER caps it at 1, one MAJOR at 2.
-2. The change passes when no view is below 3 and there is no BLOCKER and no MAJOR. Otherwise it goes back, with the counts.
+   A view nobody saw has no level: "not reviewed", with the reason.
+2. The change passes when every view was seen, none is below 3 and there is no BLOCKER and no MAJOR. Otherwise it goes back, with the counts.
 3. In the message: the level and the sentence "here a person is ..." of each view; what leads and whether it should; the findings, the
    heaviest first; the one thing that could be removed; what was not looked at, by theme, width and state. No praise, nothing said twice.
 4. Nothing found is one line. Never invent or inflate a finding to have one.

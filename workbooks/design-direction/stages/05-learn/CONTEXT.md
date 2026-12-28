@@ -1,6 +1,7 @@
 # Stage 05: learn
 
-Run `workbooks/_shared/learn/CONTEXT.md`.
+Run `_shared/learn/CONTEXT.md`, beside this workbook: in a project `docs/ui/workbooks/_shared/learn/CONTEXT.md`, with the report in its
+`docs/ui/journal/`.
 
 Workbook-specific prompts for the report:
 - Which law was missing from the knowledge base or mapped to nothing we have?
