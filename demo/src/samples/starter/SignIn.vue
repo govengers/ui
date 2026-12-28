@@ -1,53 +1,54 @@
 <script setup lang="ts">
-// The sign-in recipe, and under it how a visitor gets in.
-import { onMounted } from 'vue'
+// The sign-in recipe in the look's own way: its drawing beside the form, soft a photograph, neutral
+// nothing at all. The visitor's account stands in the fields, so one press leads in.
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import LoginPage from '../../../../pages/LoginPage/LoginPage.vue'
 import BrandPanel from '../../../../ui/BrandPanel/BrandPanel.vue'
-import Button from '../../../../ui/Button/Button.vue'
 import type { LoginCredentials } from '../../../../ui/blocks/LoginForm/LoginForm.vue'
+import { safeRedirect } from '../../../../ui/session'
+import roastery from '../../pictures/roastery.webp'
 import { useSample } from '../sample'
-import { companyName, signIn, signInAs, suggested } from './session'
+import { companyName, isSignedOut, signIn, suggested } from './session'
 
-const { t, mergeLocaleMessage } = useI18n({ useScope: 'global' })
+defineProps<{ state?: 'login' | 'forgotPassword' }>()
+const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const route = useRoute()
 const { look } = useSample()
-const person = suggested()
+const [person, colleague] = suggested()
 
-// LoginPage brings its texts with a placeholder for the product's name; ours goes over it.
-onMounted(() => { for (const locale of ['en', 'de']) mergeLocaleMessage(locale, { auth: { app: companyName.value } }) })
-
-const enter = (): Promise<unknown> => {
-  const { redirect } = route.query
-  return router.replace(typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/')
-}
+/** Where the person was going when the sign-in came in between, and what the navigation calls it. */
+const target = computed(() => router.resolve(safeRedirect(route.query['redirect'])))
+const next = computed(() => {
+  const title = [...target.value.matched].reverse().find(({ meta }) => meta['title'])?.meta['title']
+  return route.query['redirect'] && title ? t(String(title)) : undefined
+})
 async function login(credentials: LoginCredentials): Promise<void> {
   await signIn(credentials)
-  await enter()
+  await router.replace(target.value)
 }
-function take(): void {
-  signInAs(person)
-  void enter()
+async function reset(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 300)) // as long as a real server thinks
 }
 </script>
 
 <template>
-  <LoginPage :login="login" :forgot="{ name: 'auth.forgot' }" :imprint="{ name: 'imprint' }" version="1.4.0">
+  <LoginPage
+    :state="state" :name="companyName" :login="login" :reset="reset" :initial="{ identifier: person.email, password: 'secret' }"
+    :next="next" :notice="next ? undefined : isSignedOut() ? t('starter.signIn.out') : undefined"
+    :forgot="{ name: 'auth.forgot' }" :imprint="{ name: 'imprint' }" version="2.4.1"
+  >
     <template #after>
-      <section class="how">
-        <p>{{ t('starter.signIn.how') }}</p>
-        <Button block @click="take">{{ t('starter.signIn.as', { name: person.name }) }}</Button>
-        <p>{{ t('starter.signIn.or', { name: person.name.split(' ')[0], email: person.email }) }}</p>
-      </section>
+      <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) }}</p>
     </template>
-    <template v-if="look.pattern !== 'none'" #aside>
-      <BrandPanel :name="companyName" :line="t('starter.signIn.line')" />
+    <template v-if="look.preset === 'soft' || look.pattern !== 'none'" #aside="{ shape }">
+      <BrandPanel :shape="shape" :name="companyName" :line="t('starter.signIn.line')" :note="shape === 'panel' ? t('starter.signIn.note') : undefined" :image="look.preset === 'soft' ? roastery : undefined" />
     </template>
   </LoginPage>
 </template>
 
 <style scoped>
-.how { display: grid; gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.how { color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; }
 </style>

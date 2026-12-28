@@ -181,7 +181,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - pages/Directory*: People and places by face, picture and letter, with a search and tabs (card grid, gallery)
 - pages/FigureDashboard*: Start page around one leading figure, without boxes (headline figure)
 - pages/ListPage*: All records of one kind, with tabs, filters, bulk actions and a drawer (customers list)
-- pages/LoginPage: Sign-in, signed-out and change-password screens (logout, login page)
+- pages/LoginPage: Sign-in, forgot, change password and signed out, alone or beside the brand (logout, login page)
 - pages/MosaicDashboard*: Start page of unlike tiles, each one sentence and what it speaks of, with the work of the day in the large one (bento grid, overview)
 - pages/SettingsPage*: Settings in parts, each saved for itself (preferences)
 - pages/WatchDashboard*: Start page of what is late, stopped or waiting, and the last day (watch list, on call)

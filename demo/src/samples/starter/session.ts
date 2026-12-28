@@ -13,13 +13,8 @@ export const companyName = ref(company.name)
 const signedOut = new WeakSet<object>()
 const users = (): readonly User[] => useSample<Tables, Shown>().engine.store.tables.users
 
-/** The person the sign-in page offers by name. */
-export const suggested = (): User => users()[0]!
-
-export function signInAs(user: User): void {
-  useSample().signIn(user.id)
-  signedOut.delete(useSample())
-}
+/** Whose account stands in the fields of the sign-in, and a colleague who may do less. */
+export const suggested = (): [User, User] => [users()[0]!, users().find(({ role }) => role !== 'admin')!]
 
 /** Any email of the house (or the part before the @) with the password "secret". */
 export async function signIn({ identifier, password }: LoginCredentials): Promise<void> {
@@ -27,12 +22,14 @@ export async function signIn({ identifier, password }: LoginCredentials): Promis
   const wanted = identifier.trim().toLowerCase()
   const user = users().find(({ email }) => email === wanted || email.split('@')[0] === wanted)
   if (user === undefined || password !== 'secret') throw Object.assign(new Error('invalid_credentials'), { code: 'invalid_credentials' })
-  signInAs(user)
+  useSample().signIn(user.id)
+  signedOut.delete(useSample())
 }
 
 export function signOut(): void {
   signedOut.add(useSample())
 }
+export const isSignedOut = (): boolean => signedOut.has(useSample())
 
 /** Signed out, every view leads to the sign-in and from there back to itself. */
-export const signedInOnly: NavigationGuard = (to) => !signedOut.has(useSample()) || { name: 'auth.login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
+export const signedInOnly: NavigationGuard = (to) => !isSignedOut() || { name: 'auth.login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }

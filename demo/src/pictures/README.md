@@ -2,3 +2,4 @@ Photographs for the demos, 1200 px on the long side. Generated pictures of a hou
 like the rest.
 `delivery-note.webp`: drawn for this repository as a page of HTML and photographed by a browser; company, address and signature are made up.
 `page-customers.webp`: a page of this collection, taken by a browser; the customers are made up.
+`roastery.webp`: generated, black and white, for the sign-in of a coffee roastery; 960 px wide.

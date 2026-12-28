@@ -9,17 +9,10 @@ export const messages = {
       signIn: {
         title: 'Sign in',
         line: 'Customers, orders and what is still to be paid.',
-        how: 'This is a sample, nobody has an account here.',
-        as: 'Continue as {name}',
-        or: 'Or sign in as a colleague: {name} is {email}, and the password is "secret" for everybody.',
-      },
-      forgot: {
-        title: 'Forgot your password?',
-        text: 'Enter your email address and we send you a link that sets a new one.',
-        email: 'Email address',
-        send: 'Send the link',
-        sent: 'If {email} is the address of a colleague, the link is on its way. This sample sends no mail: the password is "secret".',
-        back: 'Back to sign-in',
+        note: 'Cannot get in? Jonas in the office is there from 7:30, extension 12.',
+        out: 'You are signed out.',
+        how: 'This is a sample, so the account of {name} is filled in. {other} works as well. The password of everybody is "secret".',
+        noMail: 'This is a sample and sends no mail. The password of everybody here is "secret".',
       },
       deleted: {
         title: '{name} is gone',
@@ -27,6 +20,7 @@ export const messages = {
         again: 'Start over',
       },
       imprint: {
+        back: 'Back to sign-in',
         title: 'Imprint',
         text: 'This roastery, its people and its customers are invented. The application shows what the components and page recipes of this collection look like when they work together.',
       },
@@ -104,17 +98,10 @@ export const messages = {
       signIn: {
         title: 'Anmelden',
         line: 'Kunden, Bestellungen und was noch zu zahlen ist.',
-        how: 'Das ist ein Beispiel, niemand hat hier ein Konto.',
-        as: 'Weiter als {name}',
-        or: 'Oder melde dich als Kollege an: {name} ist {email}, das Passwort ist für alle "secret".',
-      },
-      forgot: {
-        title: 'Passwort vergessen?',
-        text: 'Gib deine E-Mail-Adresse ein, dann schicken wir dir einen Link für ein neues.',
-        email: 'E-Mail-Adresse',
-        send: 'Link schicken',
-        sent: 'Wenn {email} zu einem Kollegen gehört, ist der Link unterwegs. Dieses Beispiel verschickt keine Post: Das Passwort ist "secret".',
-        back: 'Zurück zur Anmeldung',
+        note: 'Du kommst nicht hinein? Jonas im Büro ist ab 7:30 da, Durchwahl 12.',
+        out: 'Du bist abgemeldet.',
+        how: 'Das ist ein Beispiel, deshalb steht das Konto von {name} schon da. {other} geht genauso. Das Passwort ist für alle "secret".',
+        noMail: 'Dieses Beispiel verschickt keine Post. Das Passwort ist für alle hier "secret".',
       },
       deleted: {
         title: '{name} gibt es nicht mehr',
@@ -122,6 +109,7 @@ export const messages = {
         again: 'Von vorn beginnen',
       },
       imprint: {
+        back: 'Zurück zur Anmeldung',
         title: 'Impressum',
         text: 'Diese Rösterei, ihre Leute und ihre Kunden sind erfunden. Die Anwendung zeigt, wie die Komponenten und Seiten dieser Sammlung zusammen aussehen.',
       },
