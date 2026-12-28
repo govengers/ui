@@ -73,7 +73,9 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
   border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-border-width) - var(--ui-space-1)));
   background: none;
   color: var(--ui-ink);
-  font-size: var(--ui-text-sm);
+  font-family: var(--ui-font-menu);
+  font-size: var(--ui-menu-text);
+  font-weight: var(--ui-menu-weight);
   line-height: var(--ui-leading-tight);
   text-align: start;
   text-decoration: none;
@@ -98,9 +100,11 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
 .ui-menu__item:not(:has(> .ui-menu__text > .ui-menu__hint)) > .ui-menu__sign { align-self: center; }
 .ui-menu__text { flex: 1; min-width: 0; display: grid; gap: 0.125rem; overflow-wrap: anywhere; }
 /* The reason of a disabled one is what has to be read: it keeps its ink. */
+/* What is said about it is text in every look. */
+.ui-menu__hint, .ui-menu__detail { font-family: var(--ui-font-sans); font-weight: var(--ui-weight-normal); }
 .ui-menu__hint { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-menu__item:has(> .ui-menu__text > .ui-menu__hint) { padding-block: var(--ui-space-2); }
-.ui-menu__detail { flex: none; max-width: 10rem; color: var(--ui-muted); overflow-wrap: anywhere; }
+.ui-menu__detail { flex: none; max-width: 10rem; color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .ui-menu__keys { flex: none; color: var(--ui-muted); }
 .ui-menu__more { flex: none; margin-inline-end: calc(var(--ui-space-1) * -1); color: var(--ui-muted); }
 [dir="rtl"] .ui-menu__more { scale: -1 1; }

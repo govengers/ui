@@ -273,7 +273,8 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
   border: 0;
   border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-border-width) - var(--ui-space-1)));
   background: none;
-  font-size: var(--ui-text-sm);
+  font-family: var(--ui-font-menu);
+  font-size: var(--ui-menu-text);
   font-weight: var(--ui-weight-medium);
   text-align: start;
 }
