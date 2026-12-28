@@ -12,8 +12,8 @@ laws: [law-of-common-region, von-restorff-effect]
 
 # ShareBar
 
-One bar, divided by share, with the whole above it and the amounts below it in the same order. Percentages add up
-to 100. With `v-model` a part filters what stands under the bar: who owes us, and since when.
+One bar, divided by share, with the whole above it and the amounts below it in the same order. Whole percentages add up
+to 100; what is less than half of one and gets none says "<1%". With `v-model` a part filters what stands under the bar: who owes us, and since when.
 
 ## When to use it
 
@@ -51,7 +51,7 @@ Do not load:
 | `parts` | `readonly SharePart[]` | required | `{ key, label, value, detail?, tone? }` in the order they are drawn. `value: null` is "Not known yet"; below zero is written and not drawn |
 | `format` | `(value: number) => string` | the number in the reader's locale | |
 | `ordered` | `boolean` | `false` | the parts are steps of one scale, like age: one colour, stronger with each step |
-| `modelValue` | `string \| null` | none | with `v-model`: the key of the chosen part, `null` for none. Without it nothing can be pressed |
+| `modelValue` | `string \| null` | none | with `v-model`: the key of the chosen part, `null` for none; a key that no part has counts as none, too. Without it nothing can be pressed |
 | `show` | `all \| bar` | `all` | `bar`: a thin bar alone, named with every amount |
 | `loading` | `boolean` | `false` | placeholders while there are no parts; parts that are there stay and their bar pales |
 | `error` | `string` | none | why it could not be read, with a button to try again. Parts that are there stay above it: "Not updated since 08:52." With `show="bar"` they stand alone: let the table say it |
@@ -87,7 +87,7 @@ Do not load:
 ## Motion
 
 When amounts change, the parts glide to their new widths in `--ui-duration-slow`, a part that has nothing left to none; the numbers change at once.
-Choosing one fades the others. Nothing moves when it comes to the page.
+Choosing one pales the others to their edges. Nothing moves when it comes to the page.
 
 ## Agent
 
@@ -100,7 +100,8 @@ key have a pattern of their own.
 
 - Let the filter show everything again when its part is empty: a chosen part with no rows looks like a fault.
 - With an amount that is not known or below zero no part has a percentage. The sum takes off what is below zero, and is
-  "Not known yet" as soon as one part is. A part that is not known stands in the bar as a dashed end of one length.
+  "Not known yet" as soon as one part is. A part that is not known stands in the bar as a dashed end of one length;
+  several of them take two fifths of it at most.
 - As a filter it changes what stands below: say there what it holds now, "Open invoices, over 30 days late".
 - `show="bar"` cannot be a filter. Name its parts in their order in the head of the column, "Done, in review, open".
 - A part of almost nothing is drawn 3 px wide and says "<1%".

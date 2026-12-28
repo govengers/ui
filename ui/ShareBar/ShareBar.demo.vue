@@ -21,6 +21,8 @@ const invoices = [
   { number: '2026-0169', customer: 'Café Zwieback', age: 'last', due: '67 days late', open: 318.92 },
 ]
 const paid = ref<string[]>([])
+/** The one that was paid last, and what the list held then. */
+const last = ref<{ number: string; age: string | null }>()
 const left = computed(() => invoices.filter(({ number }) => !paid.value.includes(number)))
 const ages = computed<SharePart[]>(() => [['open', 'Not due yet'], ['late', '1 to 14 days late'], ['later', '15 to 30 days late'], ['last', 'Over 30 days late']].map(([key, label]) => {
   const own = left.value.filter(({ age }) => age === key)
@@ -32,8 +34,14 @@ const late = computed(() => left.value.filter(invoice => invoice.age !== 'open')
 const listed = computed(() => (age.value === null ? 'Every open invoice' : ages.value.find(({ key }) => key === age.value)!.label))
 /** The last one of a part is paid: the list shows all again, not an empty part. */
 function pay(number: string): void {
+  last.value = { number, age: age.value }
   paid.value = [...paid.value, number]
   if (shown.value.length === 0) age.value = null
+}
+function undo(): void {
+  paid.value = paid.value.filter(number => number !== last.value!.number)
+  age.value = last.value!.age
+  last.value = undefined
 }
 const shown = computed(() => left.value.filter(invoice => age.value === null || invoice.age === age.value))
 const columns: TableColumn[] = [{ key: 'number', label: 'Invoice' }, { key: 'customer', label: 'Customer', wrap: true }, { key: 'due', label: 'Due' }, { key: 'open', label: 'Open', align: 'end' }]
@@ -62,10 +70,13 @@ const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work
     <div class="stack">
       <p>{{ late.length === 0 ? 'Nobody is late.' : `${late.length === 1 ? 'One invoice is' : `${late.length} invoices are`} late, ${euro(late.reduce((sum, { open }) => sum + open, 0))} in all.` }}</p>
       <ShareBar v-model="age" label="Open invoices" total :parts="ages" :format="euro" ordered />
-      <h3>{{ listed }}</h3>
+      <div class="listed">
+        <h3>{{ listed }}</h3>
+        <p role="status"><template v-if="last">{{ last.number }} is paid. <Button size="sm" variant="ghost" data-action="undo" @click="undo">Undo</Button></template></p>
+      </div>
       <Table :columns="columns" :rows="shown" row-key="number" :caption="listed">
         <template #cell-open="{ row }">{{ euro(row.open) }}</template>
-        <template #actions="{ row }"><Button size="sm" variant="ghost" data-action="markPaid" @click="pay(row.number)">Mark as paid</Button></template>
+        <template #actions="{ row }"><Button size="sm" variant="ghost" data-action="markPaid" :aria-label="`Mark as paid, ${row.number}`" @click="pay(row.number)">Mark as paid</Button></template>
         <template #empty>{{ left.length === 0 ? 'Every invoice is paid.' : 'Nothing is open here.' }} <Button v-if="left.length > 0" size="sm" @click="age = null">Show all</Button></template>
       </Table>
     </div>
@@ -103,6 +114,7 @@ const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work
 <style scoped>
 .stack { display: grid; gap: var(--ui-space-5); }
 .stack p, .stack h3 { margin: 0; }
-.stack h3 { margin-block-end: calc(-1 * var(--ui-space-2)); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+.listed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--ui-space-4); min-height: var(--ui-control-h-sm); margin-block-end: calc(-1 * var(--ui-space-3)); font-size: var(--ui-text-sm); }
+.stack h3 { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: var(--ui-space-8); }
 </style>

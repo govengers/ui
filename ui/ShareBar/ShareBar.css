@@ -11,19 +11,21 @@
 .ui-share-bar[data-show="bar"] .ui-share-bar__bar { height: var(--ui-space-2); }
 .ui-share-bar__bar[data-empty] { background: var(--ui-track); }
 /* Something is never nothing: 3 px at least. The parts of one whole glide against each other. */
-.ui-share-bar__part { flex: 0 1 0; min-width: 0.1875rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: currentColor; transition: flex-grow calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease); }
+.ui-share-bar__part { flex: 0 1 0; min-width: 0.1875rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: currentColor; transition: flex-grow calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-share-bar__part:not([data-none]) ~ .ui-share-bar__part:not([data-none]) { margin-inline-start: 2px; }
 .ui-share-bar__part[data-none] { min-width: 0; }
 .ui-share-bar__part:first-child { border-start-start-radius: inherit; border-end-start-radius: inherit; }
 .ui-share-bar__part:last-child { border-start-end-radius: inherit; border-end-end-radius: inherit; }
-/* How long it would be nobody knows: an open end, so that the parts beside it are not taken for the whole. */
-.ui-share-bar__part[data-unknown] { flex: 0 0 var(--ui-space-8); border: 1px dashed var(--ui-border-strong); background: none; }
+/* How long it would be nobody knows: an open end, so that the parts beside it are not taken for the whole. Several
+   of them share two fifths of the bar at most, what is known has the rest. */
+.ui-share-bar__part[data-unknown] { flex: 0 1 min(var(--ui-space-8), 40% / var(--unknown)); border: 1px dashed var(--ui-border-strong); background: none; }
 /* A finger is wider than most parts: it presses the rows below. */
 @media (hover: hover) and (pointer: fine) { label.ui-share-bar__part { cursor: pointer; } }
 @media (pointer: coarse) { label.ui-share-bar__part { pointer-events: none; } }
 .ui-share-bar[data-state="refreshing"] .ui-share-bar__bar { opacity: var(--ui-disabled-opacity); transition: opacity var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
-.ui-share-bar__part[data-off] { opacity: 0.3; }
-@media (hover: hover) { .ui-share-bar__part[data-off="under"] { opacity: 0.45; } }
+/* The others keep their edge: how long they are is still compared. */
+.ui-share-bar__part[data-off]:not([data-unknown], [data-none]) { background: color-mix(in srgb, currentColor 30%, transparent); box-shadow: inset 0 0 0 1px var(--_edge, currentColor); }
+@media (hover: hover) { .ui-share-bar__part[data-off="under"]:not([data-unknown], [data-none]) { background: color-mix(in srgb, currentColor 45%, transparent); } }
 
 .ui-share-bar__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-8); margin: var(--ui-space-3) 0 0; padding: 0; list-style: none; }
 .ui-share-bar__item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--ui-space-2); width: 100%; text-align: start; font-size: inherit; line-height: var(--ui-leading); }
@@ -85,7 +87,7 @@ button.ui-share-bar__item:active { background: var(--ui-surface-3); }
 [data-tone="neutral"] { color: color-mix(in srgb, var(--ui-ink) 48%, var(--ui-surface)); }
 /* One colour in steps: from pale on the ground to deep in the ink. Each has an edge
    a shade stronger than itself, which is what makes 3:1 of the pale ones. */
-[data-step] { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor, var(--ui-ink) 45%); color: color-mix(in srgb, var(--ui-ink) calc(max(0, var(--step) - 0.6) * 75%), color-mix(in srgb, var(--ui-chart) calc(20% + 80% * var(--step)), var(--ui-surface))); }
+[data-step] { --_edge: color-mix(in srgb, currentColor, var(--ui-ink) 45%); box-shadow: inset 0 0 0 1px var(--_edge); color: color-mix(in srgb, var(--ui-ink) calc(max(0, var(--step) - 0.6) * 75%), color-mix(in srgb, var(--ui-chart) calc(20% + 80% * var(--step)), var(--ui-surface))); }
 
 @media print { .ui-share-bar__part, .ui-share-bar__key { print-color-adjust: exact; } }
 @media (forced-colors: active) {
@@ -100,6 +102,6 @@ button.ui-share-bar__item:active { background: var(--ui-surface-3); }
   .ui-share-bar__key:is([data-none], [data-unknown]), .ui-share-bar__part[data-unknown] { background: none; }
   .ui-share-bar__part[data-none] { outline: 0; }
   :is(.ui-share-bar__key, .ui-share-bar__part)[data-unknown] { outline: 0; border-color: CanvasText; }
-  .ui-share-bar__part[data-off] { opacity: 1; background: Canvas; }
+  .ui-share-bar__part[data-off]:not([data-unknown], [data-none]) { background: Canvas; }
   button.ui-share-bar__item[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

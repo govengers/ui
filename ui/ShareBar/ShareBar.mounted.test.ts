@@ -91,6 +91,24 @@ test('the bar alone is an image that says it all', () => {
   expect(root.querySelector('ul')).toBeNull()
 })
 
+test('the bar alone is an image also when there is nothing to draw', () => {
+  const name = (values: (number | null)[]) => show({ show: 'bar', parts: values.map((value, index) => ({ key: `${index}`, label: `P${index}`, value })) }).root.querySelector('[role="img"]')?.getAttribute('aria-label')
+  expect([name([0, 0]), name([null, null]), name([-20, 0]), name([])]).toEqual(['Work: P0: 0; P1: 0', 'Work: P0: Not known yet; P1: Not known yet', 'Work: P0: -20, not in the bar; P1: 0', 'Work: No data to show yet'])
+})
+
+test('a choice of a part that is gone is none: nothing pales without a pressed button', async () => {
+  const { props, drawn } = show({ modelValue: 'review' })
+  const off = () => drawn().map(part => part.dataset['off']).join()
+  expect(off()).toBe('true,')
+  props['parts'] = [parts[0], { key: 'late', label: 'Late', value: 3 }]
+  await settle()
+  expect(off()).toBe(',')
+  // An empty key is a key.
+  Object.assign(props, { parts: [{ key: '', label: 'Without', value: 2 }, { key: 'b', label: 'B', value: 3 }], modelValue: '' })
+  await settle()
+  expect(off()).toBe(',true')
+})
+
 test('no parts, no answer', async () => {
   expect(show({ parts: [] }, { empty: () => 'Nobody owes you anything.' }).root.textContent).toContain('Nobody owes you anything.')
   let tries = 0

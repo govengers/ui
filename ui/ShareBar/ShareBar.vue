@@ -15,7 +15,8 @@ export interface SharePart {
 // ShareBar: one whole divided into its parts, to scale, with every amount as text below it in the
 // same order. With v-model a part is a filter: pressing it chooses it, a second press lets go. The
 // bar is then made of labels: a press on one is a press on its button, and nothing in it is a stop.
-// A part that is not known stands in the bar as a dashed end without a length.
+// A part that is not known stands in the bar as a dashed end without a length, and a choice of a part
+// that is not there is none.
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
@@ -64,6 +65,9 @@ const rows = computed(() => {
   })
 })
 const something = computed(() => rows.value.some(({ width }) => width > 0))
+const unknown = computed(() => known.value.filter(({ value }) => value === null).length)
+const chosen = computed(() => rows.value.find(({ key }) => key === props.modelValue)?.key)
+const everything = computed(() => (rows.value.length === 0 ? t('ui.chartEmpty') : rows.value.map(({ sentence }) => sentence).join('; ')))
 /** With a part that is not known there is no sum. */
 const sum = computed(() => (known.value.some(({ value }) => value === null) ? undefined : known.value.reduce((all, { value }) => all + value!, 0)))
 const selectable = computed(() => props.modelValue !== undefined && props.show === 'all')
@@ -95,15 +99,15 @@ function onKey(event: KeyboardEvent): void {
     <p v-else-if="show === 'all' && parts.length === 0" class="ui-share-bar__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
     <template v-else>
       <p v-if="total && show === 'all'" class="ui-share-bar__total">{{ label }} <strong :data-missing="sum === undefined || undefined"><bdi>{{ sum === undefined ? t('ui.notKnown') : say(sum) }}</bdi></strong></p>
-      <div class="ui-share-bar__bar" :data-empty="!something || undefined" :role="show === 'bar' && something ? 'img' : undefined" :aria-label="show === 'bar' ? `${label}: ${rows.map(row => row.sentence).join('; ')}` : undefined" :aria-hidden="show === 'all' || undefined">
+      <div class="ui-share-bar__bar" :data-empty="!something || undefined" :role="show === 'bar' ? 'img' : undefined" :aria-label="show === 'bar' ? `${label}: ${everything}` : undefined" :style="{ '--unknown': unknown }" :aria-hidden="show === 'all' || undefined">
         <!-- A part of nothing stays, without a width: when its last amount goes it closes, and does not vanish. -->
         <component
           :is="selectable ? 'label' : 'span'" v-for="(row, index) in rows" :key="row.key" class="ui-share-bar__part" :for="selectable ? `${id}-${index}` : undefined" :data-nth="(index % 6) + 1"
           :data-none="(row.value !== null && row.width === 0) || undefined" :data-unknown="row.value === null || undefined"
-          :data-tone="row.step ? undefined : row.tone" :data-step="row.step ? '' : undefined" :data-off="modelValue ? modelValue !== row.key || undefined : under !== undefined && under !== row.key ? 'under' : undefined" :style="{ flexGrow: row.width, '--step': row.step }"
+          :data-tone="row.step ? undefined : row.tone" :data-step="row.step ? '' : undefined" :data-off="chosen !== undefined ? chosen !== row.key || undefined : under !== undefined && under !== row.key ? 'under' : undefined" :style="{ flexGrow: row.width, '--step': row.step }"
           @pointerenter="under = row.key" @pointerleave="under = undefined"
         />
-        <Tooltip v-if="show === 'bar'" kind="label" :text="rows.map(row => row.sentence).join('; ')" />
+        <Tooltip v-if="show === 'bar'" kind="label" :text="everything" />
       </div>
       <!-- `role` because Safari drops a list without bullets. -->
       <ul v-if="show === 'all'" ref="list" class="ui-share-bar__list" role="list" :aria-label="label" @keydown="onKey">
