@@ -35,6 +35,8 @@ const props = withDefaults(defineProps<{
   total?: number | undefined
   /** Names the last row, what is left of `total`: "14 other countries". */
   others?: string | undefined
+  /** Rules the list off with `total`: "All 84 customers", and where all of it stands. */
+  whole?: { label: string; to?: RouteLocationRaw | undefined } | undefined
   /** `given`: they have an order of their own, like age or size. */
   order?: 'value' | 'given' | undefined
   /** The key of the one it is about; the others step back. */
@@ -104,6 +106,11 @@ watch(() => listed.value.map(({ key }) => key), (now, before) => {
         <span class="ui-bar-list__name">{{ others }}</span>
         <span class="ui-bar-list__value">{{ say(left) }}</span>
         <span v-if="shares.at(-1)" class="ui-bar-list__share">{{ shares.at(-1) }}</span>
+      </li>
+      <li v-if="whole && total !== undefined" key=" whole" class="ui-bar-list__row" data-whole :data-link="whole.to !== undefined || undefined">
+        <span class="ui-bar-list__name"><RouterLink v-if="whole.to" :to="whole.to">{{ whole.label }}</RouterLink><template v-else>{{ whole.label }}</template></span>
+        <span class="ui-bar-list__value">{{ say(total) }}</span>
+        <span v-if="shares.some(Boolean)" class="ui-bar-list__share">{{ percent(1) }}</span>
       </li>
     </TransitionGroup>
     <p v-else-if="!error" class="ui-bar-list__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>

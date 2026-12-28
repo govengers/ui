@@ -6,11 +6,16 @@
 .ui-bar-list__name { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
 .ui-bar-list__detail { display: block; font-size: var(--ui-text-xs); color: var(--ui-muted); }
 /* A minus sign stays in front of its figure on a right-to-left page. */
-.ui-bar-list__value { grid-column: 2; text-align: end; font-weight: var(--ui-weight-medium); white-space: nowrap; unicode-bidi: plaintext; }
+.ui-bar-list__value { grid-column: 2; text-align: end; font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); font-weight: var(--ui-weight-medium); white-space: nowrap; unicode-bidi: plaintext; }
 .ui-bar-list__value[data-missing] { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
-.ui-bar-list__share { grid-column: 3; text-align: end; color: var(--ui-muted); white-space: nowrap; }
+.ui-bar-list__share { grid-column: 3; text-align: end; font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); color: var(--ui-muted); white-space: nowrap; }
 .ui-bar-list__row[data-others] { color: var(--ui-muted); }
 .ui-bar-list__row[data-others] .ui-bar-list__value { font-weight: var(--ui-weight-normal); }
+
+/* A sum is ruled off the way the look rules off its tables. */
+.ui-bar-list__row[data-whole] { border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); font-weight: var(--ui-weight-semibold); }
+.ui-bar-list__row[data-whole] .ui-bar-list__value { font-weight: inherit; }
+.ui-bar-list__row[data-whole] .ui-bar-list__share { font-weight: var(--ui-weight-normal); }
 
 /* Narrow: the bar has the whole width under its row. A refresh dims the bars, never the text, and only when it takes a while. */
 .ui-bar-list__bar { position: relative; grid-column: 1 / -1; height: 0.5rem; margin-block-start: var(--ui-space-1); transition: opacity var(--ui-duration-fast) var(--ui-ease); }

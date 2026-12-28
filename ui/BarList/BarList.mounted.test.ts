@@ -23,6 +23,15 @@ test('an order of their own stays', () => {
   expect(show({ items, order: 'given' }).names()).toEqual(['Weber', 'Lindner', 'Petersen'])
 })
 
+test('a list that is ruled off adds up to its last line, which leads to all of it', () => {
+  const view = show({ items: [{ label: 'Germany', value: 60 }, { label: 'France', value: 15 }], total: 100, others: '7 others', whole: { label: 'All 9 countries', to: '/customers' } })
+  const last = view.rows().at(-1)!
+  expect(view.rows().map(row => text(row.querySelector('.ui-bar-list__value')))).toEqual(['60', '15', '25', '100'])
+  expect(view.shares()).toEqual(['60%', '15%', '25%', '100%'])
+  expect(last.querySelector('a')!.getAttribute('href')).toBe('/customers')
+  expect(last.querySelector('.ui-bar-list__bar')).toBeNull()
+})
+
 test('shares are of the whole, not of the rows; what is not listed is the last row without a bar', () => {
   const view = show({ items, total: 200, others: '9 others' })
   expect(view.shares()).toEqual(['40%', '25%', '10%', '25%'])

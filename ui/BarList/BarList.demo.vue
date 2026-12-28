@@ -72,8 +72,8 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     </Card>
   </section>
   <section>
-    <h2>In an order of their own</h2>
-    <Card title="Open invoices by age"><BarList label="Open invoices by age" :items="ages" order="given" :format="euro" :total="139_765" /></Card>
+    <h2>In an order of their own, ruled off with the sum</h2>
+    <Card title="Open invoices by age"><BarList label="Open invoices by age" :items="ages" order="given" :format="euro" :total="139_765" :whole="{ label: 'All 62 invoices' }" /></Card>
   </section>
   <section>
     <h2>A long name, one, none, not known</h2>

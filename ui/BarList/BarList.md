@@ -57,6 +57,7 @@ Do not load:
 | `format` | `(value: number) => string` | the number in the reader's locale | money without cents, minutes |
 | `total` | `number` | none | the whole, with what is not listed: brings the shares. They add up to 100% |
 | `others` | `string` | none | names the last row, `total` less the listed ones: "11 other countries" |
+| `whole` | `{ label, to? }` | none | with `total`: the last line, ruled off as the look rules off its tables, "All 84 customers"; `to` leads to all of it |
 | `order` | `value \| given` | `value` | `given` for names with an order of their own: age, size, stage |
 | `highlight` | `string` | none | the key of the one it is about; the others turn grey |
 | `loading` | `boolean` | `false` | a placeholder, as long as there are no items; items that are there stay, their bars turn pale after `--ui-loading-delay`; together with `error` Retry is busy |
