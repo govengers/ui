@@ -57,6 +57,7 @@
 .ui-app-shell__line > .ui-app-shell__actions:last-child { margin-inline-end: var(--_pull); }
 .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --_on: var(--ui-on-nav); --ui-nav-list-hover: var(--ui-nav-hover); --ui-nav-list-on-hover: var(--ui-on-nav-hover); --ui-inbox-count: var(--ui-nav-signal); --ui-inbox-on-count: var(--ui-on-nav-signal); background: var(--ui-nav); color: var(--ui-on-nav); }
 .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__brand { color: var(--ui-on-nav-hover); }
+.ui-app-shell[data-bare] .ui-app-shell__top { --_on: var(--ui-on-bare); background: var(--ui-bare); color: var(--ui-on-bare); }
 .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: var(--ui-nav-edge) solid var(--ui-nav-line); }
 
 /* Ghost Buttons on a ground of the frame take its ink at rest (D102). A panel that only lives in the
