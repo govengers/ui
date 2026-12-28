@@ -48,7 +48,6 @@ const signs: Partial<Record<Notification['kind'], IconName>> = { request: 'circl
 const signsOf = ({ by, kind, due }: Notification): NotificationSigns => ({ by: by === null ? undefined : { name: by }, icon: signs[kind], failed: kind === 'import', due })
 
 const { version, latest, releases, reload } = useRelease()
-const news = ref(false)
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
@@ -58,7 +57,7 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', src:
   { label: t(dark.value ? 'starter.account.light' : 'starter.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: { en: 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
   { label: t('starter.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
-  { label: t('ui.whatsNew'), icon: 'star', run: () => { news.value = true } },
+  { label: t('ui.whatsNew'), icon: 'star', to: { name: 'help.changelog' } },
   { label: '-' },
   { label: t('starter.account.signOut'), icon: 'log-out', run: () => { signOut(); forgetChanges(); void router.push({ name: 'auth.login' }) } },
 ] }))
@@ -79,5 +78,5 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', src:
   </SampleShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('starter.search')" @select="go" />
   <!-- A new number is a new visit. -->
-  <WhatsNew :key="version" v-model:open="news" :version="version" :releases="releases" storage-key="starter.whatsNew" />
+  <WhatsNew :key="version" :version="version" :releases="releases" :to="{ name: 'help.changelog' }" storage-key="starter.whatsNew" />
 </template>

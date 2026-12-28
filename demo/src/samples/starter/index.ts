@@ -26,6 +26,7 @@ const views: RouteRecordRaw[] = [
       { path: ':id', name: 'orders.detail', component: () => import('./OrderPage.vue'), props: true },
     ],
   },
+  { path: '/changelog', name: 'help.changelog', component: () => import('./ChangelogView.vue'), meta: { title: 'starter.changelog' } },
   { path: '/settings', name: 'settings', component: () => import('./SettingsView.vue'), meta: { title: 'starter.nav.settings' } },
 ]
 

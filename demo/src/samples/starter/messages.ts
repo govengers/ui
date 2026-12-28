@@ -4,6 +4,7 @@ export const messages = {
     starter: {
       nav: { home: 'Overview', customers: 'Customers', orders: 'Orders', settings: 'Settings' },
       search: 'Search customers and orders',
+      changelog: 'What has changed',
       account: { profile: 'Your profile', light: 'Light theme', dark: 'Dark theme', shortcuts: 'Keyboard shortcuts', signOut: 'Sign out' },
       status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
       signIn: {
@@ -94,6 +95,7 @@ export const messages = {
     starter: {
       nav: { home: 'Übersicht', customers: 'Kunden', orders: 'Bestellungen', settings: 'Einstellungen' },
       search: 'Kunden und Bestellungen suchen',
+      changelog: 'Was sich geändert hat',
       account: { profile: 'Dein Profil', light: 'Helles Design', dark: 'Dunkles Design', shortcuts: 'Tastenkürzel', signOut: 'Abmelden' },
       status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
       signIn: {

@@ -175,7 +175,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/zoom.ts: How large a picture or a page stands in a box: fit, steps, pinch, wheel, pull (zoom in, zoom out)
 
 ## Pages
-- pages/Changelog: Release notes page with every version and what changed in it (version history)
+- pages/Changelog: Release notes: every version, what changed in it and for whom (version history)
 - pages/Dashboard*: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs" (home page, overview)
 - pages/DetailPage*: One record with its fields, state, related list and Delete (record page)
 - pages/Directory*: People and places by face, picture and letter, with a search and tabs (card grid, gallery)

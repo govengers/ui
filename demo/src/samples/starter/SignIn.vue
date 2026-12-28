@@ -10,6 +10,7 @@ import type { LoginCredentials } from '../../../../ui/blocks/LoginForm/LoginForm
 import { safeRedirect } from '../../../../ui/session'
 import roastery from '../../pictures/roastery.webp'
 import { useSample } from '../sample'
+import { useRelease } from './release'
 import { companyName, isSignedOut, signIn, suggested } from './session'
 
 defineProps<{ state?: 'login' | 'forgotPassword' }>()
@@ -17,6 +18,7 @@ const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const route = useRoute()
 const { look } = useSample()
+const { version } = useRelease()
 const [person, colleague] = suggested()
 
 /** Where the person was going when the sign-in came in between, and what the navigation calls it. */
@@ -38,7 +40,7 @@ async function reset(): Promise<void> {
   <LoginPage
     :state="state" :name="companyName" :login="login" :reset="reset" :initial="{ identifier: person.email, password: 'secret' }"
     :next="next" :notice="next ? undefined : isSignedOut() ? t('starter.signIn.out') : undefined"
-    :forgot="{ name: 'auth.forgot' }" :imprint="{ name: 'imprint' }" version="2.4.1"
+    :forgot="{ name: 'auth.forgot' }" :imprint="{ name: 'imprint' }" :version="version"
   >
     <template #after>
       <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) }}</p>

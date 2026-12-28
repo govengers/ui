@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { parseChangelogs, type ReleaseLine } from '../../../../ui/changelog'
 import type { Clock } from '../../fake/clock'
 import { useSample } from '../sample'
+import { history } from './history'
 
 /** As a project keeps them, one file per line and language; each of them says what can be tried here. */
 export const files: Record<'en' | 'de', Record<string, string>> = {
@@ -38,6 +39,7 @@ Requests from colleagues stand above the news until they are answered.
 - The number on the bell counts the requests that wait for you, not everything that happened.
 - One press marks a notification as unread again.
 `,
+    ...history.en,
   },
   de: {
     '/changelog/2.5.md': `# 2.5 - Was noch hereinkommt
@@ -69,6 +71,7 @@ Anfragen von Kollegen stehen über den Neuigkeiten, bis sie beantwortet sind.
 - Die Zahl an der Glocke zählt die Anfragen, die auf dich warten, nicht alles, was passiert ist.
 - Ein Druck macht eine Mitteilung wieder ungelesen.
 `,
+    ...history.de,
   },
 }
 const releases = { en: parseChangelogs(files.en).lines, de: parseChangelogs(files.de).lines }
@@ -76,7 +79,12 @@ const releases = { en: parseChangelogs(files.en).lines, de: parseChangelogs(file
 /** Long enough to have looked round, short enough to see it happen. */
 const soon = 45_000
 
-interface Running { version: Ref<string>; latest: Ref<string> }
+interface Running {
+  version: Ref<string>
+  latest: Ref<string>
+  /** What ran before a reload brought the new one: the notes mark off what came after it. */
+  before: Ref<string | undefined>
+}
 const running = new WeakMap<Clock, Running>()
 
 export function useRelease(): Running & { releases: ComputedRef<ReleaseLine[]>; reload: () => void } {
@@ -85,10 +93,14 @@ export function useRelease(): Running & { releases: ComputedRef<ReleaseLine[]>; 
   let state = running.get(clock)
   if (state === undefined) {
     const latest = ref('2.4.2')
-    state = { version: ref(latest.value), latest }
+    state = { version: ref(latest.value), latest, before: ref() }
     running.set(clock, state)
     clock.after(soon, () => { latest.value = '2.5.0' })
   }
-  const { version, latest } = state
-  return { version, latest, releases: computed(() => releases[locale.value === 'de' ? 'de' : 'en']), reload: () => void setTimeout(() => { version.value = latest.value }, 700) }
+  const { version, latest, before } = state
+  const reload = (): void => void setTimeout(() => {
+    before.value = version.value
+    version.value = latest.value
+  }, 700)
+  return { version, latest, before, releases: computed(() => releases[locale.value === 'de' ? 'de' : 'en']), reload }
 }
