@@ -70,7 +70,7 @@ const stock = ref(28)
       <Figure label="Lifting columns, 650 mm" :value="stock" unit="pcs" note="All reserved for MO-2204" />
       <div class="buttons">
         <Button @click="own(() => { stock -= 6 })">Take 6 out</Button>
-        <Button variant="ghost" @click="stock += 40">A delivery is booked in elsewhere</Button>
+        <Button variant="ghost" @click="stock += 40">A delivery comes in</Button>
       </div>
     </div>
   </section>
