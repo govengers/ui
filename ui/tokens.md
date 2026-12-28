@@ -20,14 +20,14 @@ Import order: `tokens.css`, `base.css`, `motion.css`, `fonts/<look>.css`, `prese
 
 ## When to use it
 
-- You write or change CSS in a piece or a page and need a colour, a distance, a size or a time.
+- You write CSS and need a colour, a distance, a size or a time.
 - You make a look for a product: see "What a look sets".
 - Something has to move: see "Movements".
 
 ## Use something else when
 
-- You choose between the shipped looks: [Choosing a look](../patterns/choosing-a-look.md).
-- You wonder whether it should move at all: [Showing a change](../patterns/showing-a-change.md).
+- Which look: [Choosing a look](../patterns/choosing-a-look.md).
+- Should it move at all: [Showing a change](../patterns/showing-a-change.md).
 - You switch between light and dark: [theme](theme.md).
 
 ## Load
@@ -54,14 +54,14 @@ From the page upwards. Text on any of them is an ink token.
 |-------|-----|
 | `--ui-bg` | the page |
 | `--ui-surface` | a card, a table, a field: what lies on the page |
-| `--ui-surface-2` | a hovered row or item, a quiet block inside a surface, a field that is not available |
+| `--ui-surface-2` | a hovered row or item, a quiet block in a surface, a field that is not available |
 | `--ui-surface-3` | the same, pressed |
 | `--ui-sunk` | lower than the page: a well, a code block |
-| `--ui-raised`, `--ui-raised-line` | what floats over the page (Popover, Menu, Dialog, Sheet, Toast) and its line. Lighter than the surface in dark themes, where no shadow shows |
+| `--ui-raised`, `--ui-raised-line` | what floats over the page (Popover, Menu, Dialog, Sheet, Toast) and its line. Lighter than the surface in dark themes |
 | `--ui-selected`, `--ui-on-selected` | a chosen row, option or item. Never the hover ground |
 | `--ui-chrome`, `--ui-on-chrome` | the dark parts of the shell: top bar, brand panel, tooltip |
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
-| `--ui-brand-pattern`, `--ui-brand-mark` | the drawing of the look on a `BrandPanel` and its colour, 3:1 on the chrome. The first is a value for `mask`: an SVG tile as a data URI, painted where it is black, with place and repeat |
+| `--ui-brand-pattern`, `--ui-brand-mark` | the drawing of the look on a `BrandPanel` and its colour, 3:1 on the chrome. The first is a value for `mask`: an SVG tile as a data URI, with place and repeat |
 | `--ui-brand-edge` | over how much of its start the drawing comes out of the ground beside words; `0px` for solid marks |
 | `--ui-scrim` | over the page, behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
@@ -82,6 +82,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-border-strong` | around a field or a Button: 3:1 to the ground |
 | `--ui-field-line-hover` | around a field under the pointer |
 | `--ui-field-autofill` | a field the browser filled in, in place of its blue |
+| `--ui-field-focus` | the ground of the field one types in |
 | `--ui-divider` | between two rows or two parts of one surface |
 
 ## Accent and the primary action
@@ -129,6 +130,7 @@ A good or bad value takes a state, not a chart colour.
 | `--ui-font-display`, `--ui-weight-display`, `--ui-tracking-display` | headings and the one large figure (`.ui-display`) |
 | `--ui-font-figures` | right-aligned figures in a table |
 | `--ui-font-mono` | code, keys, identifiers |
+| `--ui-font-control`, `--ui-weight-control`, `--ui-text-control`, `--ui-text-control-sm` | a Button, a tab, a segment, an area of the navigation |
 | `--ui-text-xs` (12 px) | dates, counts, a hint under a field |
 | `--ui-text-sm` (14 px) | table cells, notes, messages, small controls |
 | `--ui-text-md` (16 px) | the page; 15 px in compact density |
@@ -156,7 +158,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-shadow-md` | what hangs on a control: a menu, a list, a toast |
 | `--ui-shadow-lg` | what stands over the page: a dialog, a sheet |
 | `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`, `--ui-icon-stroke` | 16 beside small text, 20 in controls, 24 alone; one stroke for all |
-| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-control-px` | the outer height of Buttons and fields, border included, and their inner margin. 44 px and more on a touch screen |
+| `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the outer height of Buttons, fields and the entries of a Menu; their inner margin. 44 px and more on a touch screen |
 | `--ui-touch-min` | the smallest target for a finger |
 | `--ui-field-text-min` | text in a field: 16 px on touch, or iOS zooms in |
 
@@ -166,36 +168,37 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 |-------|-----|
 | `--ui-card-ground`, `--ui-card-line`, `--ui-card-shadow`, `--ui-card-p` | a card |
 | `--ui-card-box`, `--ui-card-rule` | 1 is a box, 0 a section of the page under a rule in this colour. A card one can press stays a box |
+| `--ui-card-link-line` | the line of a card one can press or lift |
 | `--ui-field-box` | 1 is a box; 0 leaves the line under a field, which then shows its state |
 | `--ui-card-title`, `--ui-card-title-w` | its title `above` the body, or `beside` it in a margin this wide if the body keeps 26rem |
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
-| `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: its ground, every second row, the box around it, a strong line above and below it instead, its corner, the line between rows |
-| `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking` | its head, and the head of the sorted column |
-| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, how far the rows' ground reaches past their text in a Card, the ground of a group's head, the lines over and under the sums |
+| `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: ground, every second row, the box around it, or a strong line above and below it, corner, the line between rows |
+| `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head, the head of the sorted column, their letters |
+| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | the outer columns to its edge, how far a row's ground reaches past its text in a Card, the ground of a group's head, the lines over and under the sums |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row; its Button is no higher |
 | `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide, where it stays while the page scrolls |
-| `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: from edge to edge with a rule between them, or plates with corners at a distance from the edges |
-| `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; with a distance it is a card with corners of its own |
-| `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | the sidebar and the phone bar |
+| `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with a rule between them, or plates with corners |
+| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-reach`, `--ui-tab-hang` | the current tab: ground, words, number, how far the ground goes past the words. Hang 0: the first ground, not its word, stands on the edge |
+| `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; then it has corners |
+| `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
-| `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-nav-weight` | the shape of an entry, its distance to the edge, what the current one adds |
-| `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. With `0px` and `--ui-bg` as its ground the area opens to the page |
-| `--ui-nav-count`, `--ui-on-nav-count` | the number at an entry |
-| `--ui-nav-signal`, `--ui-on-nav-signal` | the number at the bell on that ground, 3:1 |
+| `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-nav-weight` | an entry's shape, its distance to the edge, what the current one adds |
+| `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. `0px` and the ground `--ui-bg` open it to the page |
+| `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell (3:1) |
 | `--ui-nav-corner` | corners of the page under a top bar and over a phone's tabs: a sheet on the ground of the nav |
 
 ## Set by the shell, read by the pieces
 
 | Token | For |
 |-------|-----|
-| `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar. The page scrolls a focused field clear of both |
-| `--ui-toast-lift` | what else toasts have to clear at the bottom, above `--ui-sticky-bottom`: a composer sets it on `<html>`. An ActionBar and the dock they clear by themselves |
+| `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar |
+| `--ui-toast-lift` | what else toasts clear at the bottom: a composer sets it on `<html>`. ActionBar and dock they clear by themselves |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
-| `--ui-pagebar-h` | the bar with a page's title once that has scrolled away; on phones it lies over the top bar |
+| `--ui-pagebar-h` | the bar with a page's title once that has scrolled away |
 | `--ui-tooltip-w` | the widest tooltip |
-| `--ui-z-sticky`, `--ui-z-drawer`, `--ui-z-overlay`, `--ui-z-toast`, `--ui-z-agent` | the order of layers inside the page. A popover or a dialog needs none: the browser puts it on top |
+| `--ui-z-sticky`, `--ui-z-drawer`, `--ui-z-overlay`, `--ui-z-toast`, `--ui-z-agent` | the order of layers inside the page. A popover or a dialog needs none |
 
 ## Movements
 
@@ -219,7 +222,7 @@ Use the class; do not write a second transition beside it.
 | `--ui-ease`, `--ui-ease-out` | from place to place; in and out of the page |
 | `--ui-travel-sm`, `--ui-travel`, `--ui-travel-lg`, `--ui-scale-in` | how far something comes: a digit, a dialog, a step; the size a panel starts at |
 | `--ui-stagger` | between the parts of `.ui-arrive` |
-| `--ui-loading-delay` | how long a spinner or a Skeleton waits, so that a fast answer shows none |
+| `--ui-loading-delay` | how long a spinner or a Skeleton waits |
 | `--ui-motion`, `--ui-moves` | how much the whole look moves, 0 to 1; 0 or 1, whether anything travels |
 
 Reduced motion is `--ui-motion: 0`: distances become 0 and fades stay. The person's system sets it, or the
@@ -230,23 +233,21 @@ tokens, or multiplies its way with `--ui-motion`.
 
 A preset is one `:root` block that sets tokens and nothing else. It must set its own, or `scripts/contrast.ts` fails:
 `--ui-raised`, `--ui-raised-line`, `--ui-danger`, `--ui-danger-fill`, `--ui-success`, `--ui-warning`, `--ui-info`,
-`--ui-chart` and `--ui-chart-1` to `-6`. Usually it also sets the grounds, the inks, the lines, the accent with its
-soft pair, the navigation, the letters, the radii, the shadows and `--ui-motion`. What it leaves out follows from these.
+`--ui-chart` and `--ui-chart-1` to `-6`. Usually also grounds, inks, lines, accent, navigation,
+letters, radii, shadows and `--ui-motion`. What it leaves out follows from these.
 
 The letters of a look, and how to bring a face of your own: [Choosing a look](../patterns/choosing-a-look.md).
-Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change: it measures each pair the pieces
-paint in both themes. Never set `--ui-touch-min` or the control heights below it.
+Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change. Never set `--ui-touch-min` or `--ui-control-h-sm`; another control height only above 44 px.
 
-`--ui-gray-*`, `--ui-blue-*`, `--ui-red-*`, `--ui-green-*` and `--ui-amber-*` make the defaults; nothing else reads them.
+`--ui-gray-*` and the other rows of one colour make the defaults; nothing else reads them.
 
 ## Gotchas
 
 - `--ui-danger` is for text and marks, `--ui-danger-fill` for a filled ground. The one is pale in dark themes.
 - A soft ground wants its own `--ui-on-<state>-soft`, a chosen row `--ui-on-selected`.
 - `--ui-motion` belongs on `<html>`: the other motion tokens are computed there and would not follow further down.
-- `.ui-visually-hidden` (`base.css`) hides something for eyes only.
+- `.ui-visually-hidden` (`base.css`) hides for eyes only.
 - `.ui-fade-y`, `.ui-fade-end`, `.ui-fade-x` (`base.css`): a box that scrolls fades where it goes on: at head and foot,
-  at its foot only (something sticks to its head), or at both ends of a row. Ground and border belong to the box
-  around it.
+  at its foot (something sticks to its head), at both ends of a row. Ground and border belong to the box around it.
 - `data-density="compact"` on `<html>` tightens controls, rows, cards and gaps. Touch screens keep their targets.
 - CSS ignores an unknown name; `ui-lint` reports it (UL-008).

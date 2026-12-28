@@ -116,6 +116,8 @@
   /* ---- semantic: cards. Panes that touch set the gap to 1px and let the line colour show in it ---- */
   --ui-card-ground: var(--ui-surface);
   --ui-card-line: var(--ui-border);
+  /* The line of a card that is a link as a whole. */
+  --ui-card-link-line: var(--ui-card-line);
   --ui-card-shadow: var(--ui-shadow-sm);
   --ui-card-p: var(--ui-space-5);
   /* A card is a box (1) or a section of the page under a rule (0): no ground, no sides, its words on the
@@ -145,6 +147,8 @@
   /* A field under the pointer, a step toward the ink; and the ground of one the browser filled in. */
   --ui-field-line-hover: color-mix(in srgb, var(--ui-border-strong) 50%, var(--ui-ink));
   --ui-field-autofill: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-surface));
+  /* The ground of the field one is typing in. */
+  --ui-field-focus: var(--ui-surface);
 
   /* ---- semantic: accent (buttons, links, state, focus; never a region fill, D36) ---- */
   --ui-accent: light-dark(var(--ui-blue-500), #4f8ff7);
@@ -205,6 +209,10 @@
   --ui-on-table-head-active: var(--ui-ink);
   --ui-table-head-case: none;
   --ui-table-head-tracking: normal;
+  /* The letters of the names of the columns. */
+  --ui-font-table-head: var(--ui-font-sans);
+  --ui-table-head-weight: var(--ui-weight-medium);
+  --ui-table-head-text: var(--ui-text-xs);
   /* The line between two rows. */
   --ui-table-rule: var(--ui-divider);
   /* How far the text of the first and the last column stands from the edge of the table. */
@@ -231,9 +239,21 @@
   --ui-item-radius: 0px;
   --ui-item-rule: var(--ui-border-width);
 
+  /* ---- structure: how high an entry of a Menu is ---- */
+  --ui-menu-h: var(--ui-control-h-sm);
+
   /* ---- structure: how far a Sheet stands from the edges of the screen. With a distance it is a card
      with corners of its own ---- */
   --ui-sheet-inset: 0px;
+
+  /* ---- structure: the current one of Tabs, its ground, its words and its number. A look with a ground sets as
+     reach what a tab has around its words, and the hang to 0: the box of the first tab and not its word stands
+     on the edge of the text ---- */
+  --ui-tab-ground: transparent;
+  --ui-on-tab: var(--ui-ink);
+  --ui-on-tab-count: var(--ui-accent);
+  --ui-tab-reach: 0px;
+  --ui-tab-hang: 1;
 
   /* ---- structure: the PageHeader (D128). A band from edge to edge takes a pad, a bleed
      of 100vmax and a lift of --ui-page-p, which takes it up to the top of the page ---- */
@@ -279,6 +299,12 @@
   --ui-font-display: var(--ui-font-sans);
   --ui-weight-display: var(--ui-weight-semibold);
   --ui-tracking-display: normal;
+  /* What can be pressed and has a name: a Button, a tab, a segment, an area of the navigation. The size
+     is that of the middle control, and the one of the small. */
+  --ui-font-control: var(--ui-font-sans);
+  --ui-weight-control: var(--ui-weight-medium);
+  --ui-text-control: var(--ui-text-sm);
+  --ui-text-control-sm: var(--ui-text-xs);
   /* The steps are hand-tuned, not a ratio. What each one is for:
      xs   metadata: timestamps, counts, file sizes, keyboard keys, hints under a control
      sm   secondary text: small controls, table cells, notes, messages, badges, captions

@@ -204,12 +204,13 @@ function onKeydown(event: KeyboardEvent) {
 @media (forced-colors: active) { .ui-tabs-row { border-block-end: var(--ui-border-width) solid; } }
 .ui-tabs {
   position: relative;
+  isolation: isolate;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   gap: var(--ui-space-1);
   /* The words start on the edge of the text above and below, and what is around them hangs out. */
-  margin-inline-start: calc(-1 * var(--_around));
+  margin-inline-start: calc(-1 * var(--ui-tab-hang) * var(--_around));
   overflow-x: auto;
   /* The fade says that it goes on, and a finger, a wheel, the keys or the menu take one there. */
   scrollbar-width: none;
@@ -228,8 +229,9 @@ function onKeydown(event: KeyboardEvent) {
   background: none;
   border: 0;
   color: var(--ui-muted);
-  font-size: var(--ui-text-sm);
-  font-weight: var(--ui-weight-medium);
+  font-family: var(--ui-font-control);
+  font-size: var(--ui-text-control);
+  font-weight: var(--ui-weight-control);
   text-decoration: none;
   white-space: nowrap;
   transition: color var(--ui-duration-fast) var(--ui-ease);
@@ -240,7 +242,7 @@ function onKeydown(event: KeyboardEvent) {
 /* A figure beside its word, on one line with it; two boxes, so that it keeps its distance in either direction. */
 .ui-tabs__words { display: inline-flex; align-items: baseline; gap: 0.4375rem; }
 .ui-tabs__mark { align-self: center; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: currentColor; }
-.ui-tabs__count { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+.ui-tabs__count { font-family: var(--ui-font-sans); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 
 /* What the pointer is over, apart from the line below. */
 .ui-tabs__tab::before { content: ""; position: absolute; z-index: -1; inset: var(--ui-space-1) 0 calc(var(--ui-space-1) + var(--_mark)); border-radius: var(--ui-radius-sm); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
@@ -248,15 +250,15 @@ function onKeydown(event: KeyboardEvent) {
 /* A short label ("All") alone is narrower than the touch floor. */
 @media (pointer: coarse) { .ui-tabs__tab { min-width: var(--ui-touch-min); justify-content: center; } }
 @media (hover: hover) {
-  .ui-tabs__tab:hover:not(:disabled, [aria-disabled]) { color: var(--ui-ink); }
-  .ui-tabs__tab:hover:not(:disabled, [aria-disabled])::before { background: var(--ui-surface-2); }
+  .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"]) { color: var(--ui-ink); }
+  .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-surface-2); }
 }
 /* Pressed, in the first frame: the ground, and the words give way, never the box. */
-.ui-tabs__tab:active:not(:disabled, [aria-disabled])::before { background: var(--ui-surface-3); transition: none; }
+.ui-tabs__tab:active:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-surface-3); transition: none; }
 .ui-tabs__tab:active:not(:disabled, [aria-disabled]) > * { translate: 0 calc(var(--ui-moves) * 1px); }
 .ui-tabs__tab[aria-selected="true"],
-.ui-tabs__tab[aria-current="page"] { color: var(--ui-ink); }
-:is(.ui-tabs__tab[aria-selected="true"], .ui-tabs__tab[aria-current="page"]) .ui-tabs__count { color: var(--ui-accent); }
+.ui-tabs__tab[aria-current="page"] { color: var(--ui-on-tab); }
+:is(.ui-tabs__tab[aria-selected="true"], .ui-tabs__tab[aria-current="page"]) .ui-tabs__count { color: var(--ui-on-tab-count); }
 .ui-tabs__tab:disabled,
 .ui-tabs__tab[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
 
@@ -265,10 +267,13 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs::after {
   content: "";
   position: absolute;
-  inset-block-end: 0;
-  left: 0;
-  width: var(--ui-tabs-w, 0);
+  z-index: -1;
+  inset-block: 0;
+  left: calc(-1 * var(--ui-tab-reach));
+  /* Without a current tab there is nothing, whatever the reach. */
+  width: calc(var(--ui-tabs-w, -2 * var(--ui-tab-reach)) + 2 * var(--ui-tab-reach));
   translate: var(--ui-tabs-x, 0) 0;
+  background: var(--ui-tab-ground);
   border-block-end: var(--_mark) solid var(--ui-accent);
   pointer-events: none;
 }

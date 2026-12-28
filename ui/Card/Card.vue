@@ -77,7 +77,7 @@ const id = useId()
   --ui-table-out: var(--ui-table-bleed);
 }
 .ui-card[data-flush] { --ui-table-inset: var(--_inset); --ui-table-out: 0px; }
-.ui-card[data-link] { --_box: 1; }
+.ui-card[data-link] { --_box: 1; border-color: var(--ui-card-link-line); }
 /* The line under the tabs of a page is the rule of the first section after it. */
 :global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * > .ui-card:first-child) { --ui-card-rule: transparent; }
 /* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and

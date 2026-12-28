@@ -2,7 +2,7 @@
 .ui-board__card {
   position: relative;
   padding: var(--ui-space-3);
-  border: var(--ui-border-width) solid var(--ui-card-line);
+  border: var(--ui-border-width) solid var(--ui-card-link-line);
   border-radius: var(--ui-radius-control);
   background: var(--ui-card-ground);
   color: var(--ui-ink);

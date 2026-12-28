@@ -66,7 +66,7 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
   align-items: center;
   gap: var(--ui-space-2);
   width: 100%;
-  min-height: var(--ui-control-h-sm);
+  min-height: var(--ui-menu-h);
   padding: var(--ui-space-1) var(--ui-space-2);
   border: 0;
   /* Inside the corner of the panel: its radius less its border and the space around the rows. */

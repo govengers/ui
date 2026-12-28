@@ -123,10 +123,11 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   min-width: min(100%, var(--ui-segmented-needed, 100%), calc(var(--ui-segmented-n) * 3.75rem));
   max-width: 100%;
   min-height: var(--_height);
-  font-size: var(--ui-text-sm);
-  font-weight: var(--ui-weight-medium);
+  font-family: var(--ui-font-control);
+  font-size: var(--ui-text-control);
+  font-weight: var(--ui-weight-control);
 }
-.ui-segmented[data-size="sm"] { --_height: var(--ui-control-h-sm); font-size: var(--ui-text-xs); }
+.ui-segmented[data-size="sm"] { --_height: var(--ui-control-h-sm); font-size: var(--ui-text-control-sm); }
 /* As wide as it would like to be in both forms, or the room would change with the form. */
 .ui-segmented[data-tight] { display: grid; width: min(100%, var(--ui-segmented-needed)); }
 .ui-segmented[data-block] { display: grid; width: 100%; }
@@ -182,9 +183,9 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
 .ui-segmented__segment:has(.ui-segmented__label), .ui-segmented[data-size="sm"] > .ui-segmented__segment { --ui-icon-md: var(--ui-icon-sm); }
 /* The radio lies over its segment, unseen: what it answers to the pointer and to a screen magnifier is the segment. */
 .ui-segmented__control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.ui-segmented__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-segmented__count { font-family: var(--ui-font-sans); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 
-.ui-segmented[data-tight]:not([data-measured]) > .ui-segmented__segment { flex-direction: column; gap: 0; padding: var(--ui-space-1); font-size: var(--ui-text-xs); white-space: normal; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
+.ui-segmented[data-tight]:not([data-measured]) > .ui-segmented__segment { flex-direction: column; gap: 0; padding: var(--ui-space-1); font-size: var(--ui-text-control-sm); white-space: normal; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; }
 .ui-segmented__label { max-width: 100%; }
 
 /* Ground of a segment under the pointer, inside the frame. */

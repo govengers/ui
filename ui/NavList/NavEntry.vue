@@ -67,8 +67,9 @@ const cut = useCut(name)
   border-radius: var(--ui-nav-radius);
   background: none;
   color: var(--ui-nav-list-ink, var(--ui-ink-2));
-  font-size: var(--ui-text-sm);
-  font-weight: var(--ui-weight-medium);
+  font-family: var(--ui-font-control);
+  font-size: var(--ui-text-control);
+  font-weight: var(--ui-weight-control);
   line-height: var(--ui-leading-tight);
   text-align: start;
   text-decoration: none;
@@ -150,7 +151,7 @@ const cut = useCut(name)
   gap: var(--ui-space-1);
   min-height: 3.5rem;
   padding: var(--ui-space-2) var(--ui-space-1);
-  font-size: var(--ui-text-xs);
+  font-size: var(--ui-text-control-sm);
   text-align: center;
 }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__label {
@@ -172,7 +173,7 @@ const cut = useCut(name)
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) :has(+ .ui-nav-entry__count) > .ui-nav-entry__corner { inset-inline: auto var(--_from); }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { min-width: 1.125rem; padding: 0 0.25rem; line-height: 1.125rem; box-shadow: 0 0 0 2px var(--ui-nav-list-ground, var(--ui-bg)); }
 .ui-nav-entry[data-current]:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { box-shadow: 0 0 0 2px var(--ui-nav-list-current, var(--ui-selected)); }
-.ui-nav-entry[data-shape="tile"] { --ui-icon-md: 1.75rem; gap: var(--ui-space-2); min-height: 5.5rem; font-size: var(--ui-text-sm); }
+.ui-nav-entry[data-shape="tile"] { --ui-icon-md: 1.75rem; gap: var(--ui-space-2); min-height: 5.5rem; font-size: var(--ui-text-control); }
 .ui-nav-entry[data-shape="tile"] .ui-nav-entry__corner { inset-block-start: var(--ui-space-1); }
 .ui-nav-entry[data-shape="tile"] > .ui-nav-entry__count { font-size: var(--ui-text-sm); min-width: 1.375rem; line-height: 1.375rem; }
 </style>

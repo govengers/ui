@@ -54,6 +54,7 @@
   --_line: var(--ui-focus);
   outline: calc(var(--ui-border-width) + 1px) solid var(--ui-focus);
   outline-offset: calc(-1 * var(--ui-border-width));
+  background-color: var(--ui-field-focus);
   transition: none;
 }
 

@@ -64,14 +64,14 @@ function toTop(event: MouseEvent): void {
 
 <style scoped>
 .ui-shell-tabs { display: flex; }
-.ui-shell-tabs__row { isolation: isolate; flex: 1; min-width: 0; display: flex; margin: 0; padding: var(--ui-space-1); list-style: none; }
+.ui-shell-tabs__row { isolation: isolate; flex: 1; min-width: 0; display: flex; margin: 0; padding: min(var(--ui-nav-inset), var(--ui-space-1)); list-style: none; }
 /* Equal shares whatever the names: a long or enlarged one ends in an ellipsis and More stays on the screen. */
 .ui-shell-tabs__tab { container-type: inline-size; flex: 1 1 0; min-width: 0; }
 /* Enlarged text grows the names as far as a tab has room: a whole name before a large one, but never
    smaller than it can be read. Under 3rem a tab is only when the text is enlarged. */
-.ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: min(var(--ui-text-xs), 19.5cqi); }
-@container (max-width: 3.5rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: calc(var(--ui-text-xs) * 0.84); } }
-@container (max-width: 3rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: max(16.5cqi, var(--ui-text-xs) / 2); } }
+.ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: min(var(--ui-text-control-sm), 19.5cqi); }
+@container (max-width: 3.5rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: calc(var(--ui-text-control-sm) * 0.84); } }
+@container (max-width: 3rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: max(16.5cqi, var(--ui-text-control-sm) / 2); } }
 /* With two areas a tab is half a screen wide; the mark on it stays as wide as one of five. */
 .ui-shell-tabs__row { --ui-nav-list-lines: 1; --ui-nav-list-mark-w: min(100%, 5rem); }
 /* The page lies above: the mark goes up to it, over the row's padding and the line of the bar at the most. */

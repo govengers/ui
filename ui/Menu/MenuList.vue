@@ -268,7 +268,7 @@ defineExpose({ enter, key, holds: () => root.value?.contains(document.activeElem
   align-items: center;
   gap: var(--ui-space-2);
   width: 100%;
-  min-height: var(--ui-control-h-sm);
+  min-height: var(--ui-menu-h);
   padding: var(--ui-space-1) var(--ui-space-2);
   border: 0;
   border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-border-width) - var(--ui-space-1)));

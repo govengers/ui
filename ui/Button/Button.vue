@@ -121,15 +121,16 @@ function guard(event: MouseEvent): void {
   padding: 0 calc(var(--_h) * 0.4);
   border: var(--ui-border-width) solid transparent;
   border-radius: var(--ui-radius-button);
-  font-weight: var(--ui-weight-medium);
-  font-size: var(--ui-text-sm);
+  font-family: var(--ui-font-control);
+  font-weight: var(--ui-weight-control);
+  font-size: var(--ui-text-control);
   line-height: var(--ui-leading-tight);
   text-decoration: none;
   white-space: nowrap;
   transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease);
 }
-.ui-button[data-size="sm"] { --_h: var(--ui-control-h-sm); gap: calc(var(--ui-space-1) * 1.5); padding-inline: var(--ui-space-3); font-size: var(--ui-text-xs); }
-.ui-button[data-size="lg"] { --_h: var(--ui-control-h-lg); font-size: var(--ui-text-md); }
+.ui-button[data-size="sm"] { --_h: var(--ui-control-h-sm); gap: calc(var(--ui-space-1) * 1.5); padding-inline: var(--ui-space-3); font-size: var(--ui-text-control-sm); }
+.ui-button[data-size="lg"] { --_h: var(--ui-control-h-lg); font-size: max(var(--ui-text-md), var(--ui-text-control)); }
 .ui-button[data-icon-only] { padding: 0; }
 /* Its words are never cut, unless a class of the page makes it narrower than they are. */
 .ui-button__label { min-width: 0; overflow: clip; text-overflow: ellipsis; }

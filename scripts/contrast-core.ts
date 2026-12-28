@@ -60,6 +60,9 @@ export const pairs: Pair[] = [
   ...text('--ui-on-accent', '--ui-accent', '--ui-accent-hover', '--ui-accent-active'),
   ...text('--ui-on-primary', '--ui-primary', '--ui-primary-hover', '--ui-primary-active'),
   ...text('--ui-on-accent-soft', '--ui-accent-soft'),
+  ...text('--ui-ink', '--ui-field-focus'),
+  ...text('--ui-placeholder', '--ui-field-focus'),
+  ...mark('--ui-focus', '--ui-field-focus'),
   ...mark('--ui-accent', '--ui-surface-2', '--ui-track'),
 
   // Danger is text; the filled Button has colours of its own and stands out from the page by itself.
@@ -96,6 +99,8 @@ export const pairs: Pair[] = [
   // The focus ring on the current entry is drawn in that entry's ink.
   ...mark('--ui-on-nav-current', '--ui-nav-current'),
 
+  // Without a ground of its own the current tab stands on the page or its header.
+  ...text('--ui-on-tab', '--ui-tab-ground'),
   ...text('--ui-on-table-head', '--ui-table-head'),
   ...text('--ui-on-table-head-active', '--ui-table-head'),
   ...text('--ui-ink', '--ui-table-ground', '--ui-table-stripe', '--ui-table-group', '--ui-header-ground'),

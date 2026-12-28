@@ -57,8 +57,9 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
   border-block-start: var(--ui-table-edge) solid var(--ui-ink);
   border-block-end: var(--ui-border-width) solid var(--ui-border);
   color: var(--ui-on-table-head);
-  font-size: var(--ui-text-xs);
-  font-weight: var(--ui-weight-medium);
+  font-family: var(--ui-font-table-head);
+  font-size: var(--ui-table-head-text);
+  font-weight: var(--ui-table-head-weight);
   letter-spacing: var(--ui-table-head-tracking);
   text-align: start;
   text-transform: var(--ui-table-head-case);

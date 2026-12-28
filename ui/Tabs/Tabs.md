@@ -121,8 +121,10 @@ sight; the menu of all tabs is a second way for a mouse.
 - The line slides only when `modelValue` changes. It stands at once on the first render, for counts
   that arrive and for a new size, and so in a route that mounts its own Tabs for every page: keep one
   Tabs mounted across the pages to see it slide.
-- The selected tab differs by its colour and the line only. A heavier weight would widen it and move
-  its neighbours at every choice.
+- In a look that gives the current tab a ground (`signal`, `--ui-tab-ground`) the box of the first tab stands on the edge
+  of the text and not its word (`--ui-tab-hang: 0`), and the ground slides with the line.
+- The selected tab differs by its colour, the line and in some looks its ground, never by its weight. A heavier one would widen
+  it and move its neighbours at every choice.
 - The line is measured (`offsetLeft`, `offsetWidth`), not laid out: a strip in a panel that is not
   shown gets it when it shows. A writing direction switched under a mounted Tabs moves the tabs
   without a size change, so remount it (`:key="locale"`).
