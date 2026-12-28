@@ -13,7 +13,7 @@ laws: [flow, hicks-law, law-of-similarity, serial-position-effect]
 # Menu
 
 A list of actions on `Popover` (role `menu`): a press outside or Escape closes it and the focus returns to the
-trigger. The default trigger is a ghost "more" button; bring your own through the `trigger` slot. `ContextMenu`, in
+trigger (a press into another field leaves it there). The default trigger is a ghost "more" button; bring your own through the `trigger` slot. `ContextMenu`, in
 the same folder, opens the same list on the thing itself: with the right button, the menu key or a finger that rests.
 
 ## When to use it
@@ -90,12 +90,13 @@ takes one element, the thing itself, and says while the menu is open, so that th
 | `danger` | it destroys something: red, and a line sets it apart, also in a group; not among the values of a `single` one |
 | `disabled` | can be reached and read, does nothing |
 | `action` | the livewire call name, rendered as `data-action` |
-| `to`, `run` | where it leads, what it does. The menu closes first |
-| `checked` | on or off, with a tick; the menu stays open, so that several can be set |
+| `to`, `run` | where it leads, or what it does: one of the two, a link runs its `run` as well. The menu closes first |
+| `checked` | on or off, with a tick; the menu stays open, so that several can be set. It shows what the page says: `run` changes that, so build `items` in a `computed` |
 | `items` | a menu behind it. One level: what lies deeper is not found |
 
-A group is `{ heading?, single?, items }`: it stands between lines, under its heading. With `single` one of its items
-is `checked` at a time, and choosing another closes the menu.
+A group is `{ heading?, single?, items }`: it stands between lines, under its heading. With `single` every item
+says `checked`, true for one of them, and choosing another closes the menu:
+`states.map(name => ({ label: name, checked: name === state.value, run: () => { state.value = name } }))`.
 
 ## Slots
 
