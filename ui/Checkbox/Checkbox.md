@@ -115,7 +115,6 @@ The driver checks it by that name. `data-action` lands on the row's `<label>`.
 - The box follows `modelValue`, not the click: a parent that does not take the value gets the old
   state back, tick or dash, after its turn. Say why in `error`.
 - A click on a mixed box asks for "on", also when the model below it is already `true`; the caller sets `indeterminate` from the model, as `CheckboxGroup` does.
-- `<button type="reset">` turns the box and not the model: set the model back instead.
 - While the form is sent the boxes are `disabled`, or somebody changes what is on its way.
 - No cards: several framed boxes that may all be on are a wall of colour. A choice of one that is compared is a
   [RadioGroup](../RadioGroup/RadioGroup.md) in cards.

@@ -2,7 +2,7 @@
 // they type, what was read from it, and the reason when it cannot be taken. DateField and TimeField
 // are this with a parser each around an Input.
 import { computed, nextTick, onScopeDispose, provide, ref, useAttrs, watch, type ShallowRef } from 'vue'
-import { fieldId, fieldKey, useField, useRefusal } from '../Field/field'
+import { fieldId, fieldKey, useField, useRefusal, useReset } from '../Field/field'
 import type Input from '../Input/Input.vue'
 
 export interface Typed {
@@ -81,6 +81,12 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
     answer = next
     if (next !== value()) take(next)
   }
+
+  // The changes of the form were discarded: a text that never became a value goes, too.
+  useReset(() => element()?.form, () => {
+    typed.value = null
+    left.value = false
+  })
 
   function type(next: string | number | null): void {
     typed.value = String(next ?? '')

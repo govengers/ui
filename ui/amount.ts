@@ -278,6 +278,11 @@ export function useTypedAmount(options: {
     if (event.target !== options.element()?.form) return
     typed.value = null
     quiet()
+    // The browser empties its fields after this, and the number of the page is still there.
+    setTimeout(() => {
+      const input = options.element()
+      if (input) input.value = text.value
+    })
   }
   onMounted(() => document.addEventListener('reset', forget))
   onBeforeUnmount(() => document.removeEventListener('reset', forget))

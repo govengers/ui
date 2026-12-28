@@ -5,7 +5,7 @@
 import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
-import { fieldId, useControl, useTextRules } from '../Field/field'
+import { fieldId, useControl, useReset, useTextRules } from '../Field/field'
 import { afterPress } from '../Field/validity'
 
 defineOptions({ inheritAttrs: false })
@@ -44,6 +44,7 @@ onMounted(() => {
 })
 const { field, native, box, name: called } = useControl(() => beside.value)
 const checkText = useTextRules(input, () => props.limit, () => props.type === 'password')
+useReset(() => input.value?.form, () => { if (input.value) input.value.value = props.modelValue ?? '' })
 
 const revealed = ref(false)
 const actualType = computed(() => (props.type === 'password' && revealed.value ? 'text' : props.type))

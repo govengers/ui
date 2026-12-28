@@ -4,7 +4,7 @@
 // describedby and invalid from a surrounding Field (a group's hint and error), never its id.
 import { computed, nextTick, ref, watch } from 'vue'
 import Icon from '../Icon/Icon.vue'
-import { fieldId, useField } from '../Field/field'
+import { fieldId, useField, useReset } from '../Field/field'
 
 const props = withDefaults(defineProps<{
   modelValue?: boolean | (string | number)[] | undefined
@@ -54,9 +54,13 @@ async function onChange(event: Event): Promise<void> {
   else if (props.value !== undefined) emit('update:modelValue', on ? [...new Set([...model, props.value])] : model.filter(item => item !== props.value))
   // Vue patches `checked` only when the model changes: a parent that keeps its value gets its box back.
   await nextTick()
+  settle(box)
+}
+function settle(box: HTMLInputElement): void {
   box.checked = checked.value
   box.indeterminate = Boolean(props.indeterminate)
 }
+useReset(() => input.value?.form, () => { if (input.value) settle(input.value) })
 </script>
 
 <template>

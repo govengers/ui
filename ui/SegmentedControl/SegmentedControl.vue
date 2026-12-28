@@ -3,7 +3,7 @@
 // the arrow keys move the choice and a form can post it. All segments are equally wide: the marker
 // slides by whole segments and nothing has to be measured for it.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { useField } from '../Field/field'
+import { useField, useReset } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 import Tooltip from '../Tooltip/Tooltip.vue'
@@ -39,13 +39,15 @@ const keyed = ref(false)
 watch(at, now => { slides.value = !keyed.value && inputs().findIndex(input => input.checked) === now })
 
 // A parent that keeps its value gets its choice back after its turn (as RadioGroup).
+const settle = (): void => inputs().forEach((input, index) => { input.checked = index === at.value })
 async function choose(value: Value): Promise<void> {
   slides.value = !keyed.value
   emit('update:modelValue', value)
   await nextTick()
-  inputs().forEach((input, index) => { input.checked = index === at.value })
+  settle()
   follow()
 }
+useReset(() => inputs()[0]?.form, settle)
 /** The focus in the group is on the choice, also when the parent did not take the one an arrow key went to. */
 function follow(): void {
   const all = inputs()

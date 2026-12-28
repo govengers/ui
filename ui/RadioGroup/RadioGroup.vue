@@ -4,7 +4,7 @@
 // arrow keys; the caller wraps it in `Field group` for the legend, and the group takes the Field's
 // invalid and required state.
 import { computed, nextTick, ref, useId, watch } from 'vue'
-import { useField } from '../Field/field'
+import { useField, useReset } from '../Field/field'
 
 export interface RadioOption {
   value: string | number
@@ -47,13 +47,15 @@ watch(() => props.modelValue, now => { moves.value = !keyed.value && props.optio
 
 // Vue patches `checked` only when modelValue changes, so a parent that keeps its value would leave
 // the clicked radio checked: after the parent had its turn, every radio follows modelValue again.
+const settle = (): void => inputs().forEach((input, index) => { input.checked = props.options[index]?.value === props.modelValue })
 async function choose(value: string | number): Promise<void> {
   moves.value = !keyed.value
   emit('update:modelValue', value)
   await nextTick()
-  inputs().forEach((input, index) => { input.checked = props.options[index]?.value === props.modelValue })
+  settle()
   follow()
 }
+useReset(() => inputs()[0]?.form, settle)
 /** The focus in the group is on the choice, also when the parent did not take the one an arrow key went to. */
 function follow(): void {
   const all = inputs()

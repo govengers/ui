@@ -135,5 +135,7 @@ look like everywhere else (`field.css`).
   the field has landed. Forty empty lines in a form of forty fields would cost more.
 - Fields about somebody else (a supplier's contact) have no `autocomplete`: the browser would offer the
   name of the person who types.
+- `<Button type="reset">` alone changes nothing: a control shows what the page holds, so the page sets that back,
+  `<form @reset="Object.assign(contact, blank())">`. Half a word that never became a value goes with it.
 - Most fields of a form are needed: mark the few that are not with `optional`, and leave `required`
   on the others; the star stands for it.

@@ -5,7 +5,7 @@
 // every press and drag lands natively on the nearer one. Attributes land on the input, class and style on the row.
 import { computed, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useControl } from '../Field/field'
+import { useControl, useReset } from '../Field/field'
 import { useThumbs } from './thumbs'
 
 defineOptions({ inheritAttrs: false })
@@ -76,8 +76,12 @@ const { take, moved, release, takeBack, press, letGo, rest, pick } = useThumbs({
   move: value => emit('update:modelValue', value),
   rest: value => emit('change', value),
   // The thumb is where the model is: it stopped at the other one, or the parent kept its value.
-  settle: () => inputs().forEach((input, at) => { if (input.valueAsNumber !== values.value[at]) input.value = String(values.value[at]) }),
+  settle,
 })
+function settle(): void {
+  inputs().forEach((input, at) => { if (input.valueAsNumber !== values.value[at]) input.value = String(values.value[at]) })
+}
+useReset(() => inputs()[0]?.form, settle)
 async function goTo(value: number): Promise<void> {
   if (!props.disabled) inputs()[await pick(value)]?.focus()
 }
