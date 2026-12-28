@@ -21,7 +21,7 @@ export function columnsOf({ has: { types, senders, states }, nested, trash = fal
     senders > 1 && { key: 'from', label: word('from'), sortable: true, from: 30 },
     paid && !ends && { key: 'number', label: word('number'), sortable: true, figures: true, from: 50, hideOnPhone: true },
     nested && { key: 'path', label: word('path'), sortable: true, ...(trash ? {} : { from: 52, hideOnPhone: true }) },
-    states && !trash && { key: 'state', label: word('state'), sortable: true, from: 40 },
+    states && !trash && { key: 'state', label: word('state'), sortable: true, from: 42 },
     ends && { key: 'endsOn', label: word('endsOn'), sortable: true, figures: true, from: 46 },
     paid && { key: 'amount', label: word('amount'), sortable: 'desc', align: 'end', width: '6rem' },
     trash ? { key: 'trashedAt', label: word('trashedAt'), sortable: 'desc', figures: true, phone: 'detail' } : { key: 'date', label: word('date'), sortable: 'desc', figures: true, width: '7rem', phone: 'detail' },
