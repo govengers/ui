@@ -4,6 +4,7 @@
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Checkbox from '../Checkbox/Checkbox.vue'
+import Icon from '../Icon/Icon.vue'
 import type { Ticked } from '../selection'
 
 defineProps<{
@@ -13,10 +14,12 @@ defineProps<{
   here: number
   /** How many match altogether, to offer the rows that are not here as well; undefined: there are none, or they are chosen. */
   matching?: number | undefined
-  /** Narrow rows have no line for the order it could lie on: it lies on the last line of the toolbar. */
+  /** Narrow rows have no line for the order it could lie on: it stands as a whole at the lower edge. */
   alone?: boolean | undefined
+  /** It lies on the toolbar, and a pointer has no other way back to the search. */
+  covers?: boolean | undefined
 }>()
-const emit = defineEmits<{ all: []; matching: []; clear: [] }>()
+const emit = defineEmits<{ all: []; matching: []; clear: []; look: [] }>()
 defineSlots<{ default?: () => unknown; words?: () => unknown }>()
 const { t, locale } = useI18n()
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
@@ -31,6 +34,7 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
       <!-- The box of the head is still in sight, so the bar has words for it: one step further each time. -->
       <Button v-else-if="ticked !== 'all' && here > 0" class="ui-selection-bar__here" variant="ghost" size="sm" @click="emit('all')">{{ t('ui.selectMatching', { n: number(here) }) }}</Button>
       <Button class="ui-selection-bar__clear" variant="ghost" size="sm" @click="emit('clear')">{{ t('ui.clear') }}</Button>
+      <Button v-if="covers" class="ui-selection-bar__look" variant="ghost" size="sm" :label="t('ui.selectMore')" @click="emit('look')"><template #icon><Icon name="search" /></template></Button>
     </div>
     <div v-if="$slots.default" class="ui-selection-bar__actions"><slot /></div>
   </div>
@@ -52,11 +56,14 @@ const number = (n: number): string => new Intl.NumberFormat(locale.value).format
   .ui-selection-bar { display: contents; }
   .ui-selection-bar .ui-selection-bar__check { display: flex; justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-inline: 0; padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
   .ui-selection-bar__lead { position: sticky; top: var(--_top); z-index: calc(var(--ui-z-sticky) + 1); min-height: var(--ui-touch-min); margin-block-start: calc(-1 * var(--ui-touch-min)); margin-inline: calc(-1 * var(--_bleed)); padding-inline-start: calc(var(--ui-table-inset) - var(--ui-space-3)); background: var(--ui-selected); border-radius: var(--ui-radius-control); box-shadow: 0 var(--ui-border-width) var(--ui-border); }
-  .ui-selection-bar[data-alone] > .ui-selection-bar__lead { margin-block: calc(-1 * (var(--ui-touch-min) + var(--ui-space-3))) var(--ui-space-3); }
-  .ui-selection-bar__here { display: none; }
+  .ui-selection-bar__here, .ui-selection-bar__look { display: none; }
   .ui-selection-bar__words { flex: 1; white-space: normal; }
   .ui-selection-bar__clear { margin-inline-end: var(--ui-space-2); }
   .ui-selection-bar__actions { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; gap: var(--ui-space-2); margin-block-start: var(--ui-space-2); padding: var(--ui-space-2); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
   .ui-selection-bar__actions > :deep(.ui-button) { flex: 1 1 auto; font-size: var(--ui-text-control); }
+  /* One card for both, so that the search over the rows stays in reach. */
+  .ui-selection-bar[data-alone] { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: var(--ui-space-2); padding: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
+  .ui-selection-bar[data-alone] > .ui-selection-bar__lead { position: static; margin: 0; padding-inline-start: 0; background: none; box-shadow: none; }
+  .ui-selection-bar[data-alone] > .ui-selection-bar__actions { position: static; margin: 0; padding: var(--ui-space-1); border: 0; box-shadow: none; }
 }
 </style>

@@ -250,6 +250,27 @@ test('ticked rows that are not here are said, and what is said has its place bef
   expect([heard.textContent, view.root.querySelector('.ui-selection-bar__words')!.textContent]).toEqual(['2 selected, 1 not shown', '2 selected, 1 not shown'])
 })
 
+test('whoever goes back into the toolbar while rows are ticked has it, by key or by the magnifier, and the bar stands at the foot until nothing is ticked', async () => {
+  const { state, view } = show({ selectable: true, selected: ['a'] }, { toolbar: () => h('input', { name: 'search' }) })
+  await nextTick()
+  const place = () => view.root.querySelector('.ui-table__top')!.getAttribute('data-place')
+  const search = view.root.querySelector<HTMLElement>('[name="search"]')!
+  expect(place()).toBe('top')
+  search.focus()
+  await nextTick()
+  expect([place(), view.root.querySelector('[aria-label="Look for more to select"]')]).toEqual(['foot', null])
+  state.selected = []
+  await nextTick()
+  state.selected = ['b']
+  await nextTick()
+  expect(place()).toBe('top')
+  await nextTick()
+  Bun.sleepSync(2)
+  view.root.querySelector<HTMLElement>('[aria-label="Look for more to select"]')!.click()
+  await nextTick()
+  expect([place(), document.activeElement === search]).toEqual(['foot', true])
+})
+
 test('over a toolbar the bar goes on in words: all that are here, then all that match', async () => {
   const { state, view } = show({ selectable: true, selected: ['a'], matching: 90 }, { toolbar: () => h('input', { name: 'search' }), selection: (({ rows, words }: { rows: Customer[]; words: string }) => `${words}: ${rows.map((each) => each.owed).join('+')}`) as never })
   const offers = () => [...view.root.querySelectorAll('.ui-selection-bar .ui-button')].map((button) => button.textContent!.trim())

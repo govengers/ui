@@ -41,7 +41,7 @@
 
 /* ---- Toolbar and selection bar: one place for both, so the rows never move ---- */
 .ui-table__toolbar { margin-block-end: var(--ui-space-3); border-radius: var(--ui-radius-control); transition: background var(--ui-duration-fast) var(--ui-ease-out); }
-.ui-table__tools { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), visibility 0s; }
+.ui-table__tools { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 /* No height of its own, except where the order stands in it. With ticked rows it stays in sight, and where the
    toolbar has scrolled away the head stops under it: the figures keep the names of their columns. */
 .ui-table__top { position: relative; z-index: calc(var(--ui-z-sticky) + 1); }
@@ -50,16 +50,17 @@
   /* In the middle of the toolbar's last line. */
   .ui-table[data-selecting="top"] > .ui-table__top { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); position: sticky; top: calc(var(--_top) + var(--_head) + var(--_lift)); }
   .ui-table[data-selecting="top"] > .ui-table__box { --_under: var(--_head); }
-  .ui-table__toolbar + .ui-table__top > .ui-table__bar { position: absolute; inset-block-end: var(--_lift, 0px); inset-inline: calc(-1 * var(--_bleed)); }
+  .ui-table__top:not([data-place="foot"]) > .ui-table__bar { position: absolute; inset-block-end: var(--_lift, 0px); inset-inline: calc(-1 * var(--_bleed)); }
   /* Over tiles it lies on the order, and nothing else is there to stick under it. */
   .ui-table[data-selecting="order"] > .ui-table__top { position: sticky; top: var(--_top); }
-  .ui-table[data-tiles] > .ui-table__toolbar + .ui-table__top > .ui-table__bar { min-height: 100%; }
-  /* Without a toolbar at the lower edge of the screen, or under the table where that ends before it. */
-  .ui-table > .ui-table__top:first-child { display: contents; }
-  .ui-table__top:first-child > .ui-table__bar { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; margin-block-start: var(--ui-space-2); margin-inline: calc(-1 * var(--_bleed)); padding-block: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
+  .ui-table__top[data-place="order"] > .ui-table__bar { min-height: 100%; }
+  /* Without a toolbar, or while somebody is in it, at the lower edge of the screen, or under the table where that ends before it. */
+  .ui-table > .ui-table__top[data-place="foot"] { display: contents; }
+  .ui-table__top[data-place="foot"] > .ui-table__bar { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; margin-block-start: var(--ui-space-2); margin-inline: calc(-1 * var(--_bleed)); padding-block: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
   /* One of several lines is covered whole: its ground goes on over the others. */
   .ui-table[data-selecting="top"] > .ui-table__toolbar { background: var(--ui-selected); }
-  .ui-table[data-selecting="top"] > .ui-table__toolbar > .ui-table__tools { visibility: hidden; opacity: 0; transition-delay: 0s, var(--ui-duration-fast); }
+  /* Covered, not gone: whoever comes into it by key has it back. */
+  .ui-table[data-selecting="top"] > .ui-table__toolbar > .ui-table__tools { opacity: 0; pointer-events: none; }
 }
 .ui-table-bar-enter-active, .ui-table-bar-leave-active, :is(.ui-table-bar-enter-active, .ui-table-bar-leave-active) > :deep(*) { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-table-bar-enter-from, .ui-table-bar-leave-to, :is(.ui-table-bar-enter-from, .ui-table-bar-leave-to) > :deep(*) { opacity: 0; }
@@ -141,8 +142,8 @@
 
 @container (max-width: 34rem) {
   .ui-table__box, .ui-table > .ui-table__box[data-wide] { overflow: clip; }
-  /* The line of the ticked rows sticks over the head of a group. */
-  .ui-table[data-selecting] > .ui-table__box { --_under: var(--ui-touch-min); }
+  /* The line of the ticked rows sticks over the head of a group, unless all of the bar stands at the foot. */
+  .ui-table[data-selecting]:not(:has(> .ui-table__top > [data-alone])) > .ui-table__box { --_under: var(--ui-touch-min); }
   /* No room to stand under the name of the group. */
   .ui-table[data-grouped]:not([data-opens]) > .ui-table__box { --_name: var(--ui-space-3); }
   .ui-table[data-grouped]:not([data-opens], [data-selectable]) > .ui-table__box { --_name: var(--ui-table-inset); }

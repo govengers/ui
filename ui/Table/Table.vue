@@ -126,6 +126,9 @@ const here = computed(() => props.rows.map(keyOf))
 const selection = useSelection(selected, () => lines.value.flatMap((line) => (line.kind === 'row' && line.level === 0 ? [line.key] : [])))
 const ticked = computed(() => selection.tickedOf(here.value))
 const selecting = computed(() => selected.value.length > 0)
+/** Somebody went back into the toolbar, to look for more to tick: it has its place again and the bar stands at the foot, until nothing is ticked. */
+const looking = ref(false)
+const toolbar = useTemplateRef<HTMLElement>('toolbar')
 const matchingToo = computed(() => (ticked.value === 'all' && (props.matching ?? 0) > props.rows.length ? props.matching : undefined))
 // All that match stay chosen from page to page, until one of them is unticked; also when the page comes back with it.
 watch([here, allMatching], ([keys, all]) => {
@@ -149,6 +152,8 @@ const clear = (): void => { selected.value = [] }
 // The bar leaves with the button that has the focus: Clear, or the one that did something with the rows.
 const top = useTemplateRef<HTMLElement>('top')
 watch(selecting, (now) => {
+  // Not when it goes: it fades where it stood.
+  if (now) looking.value = false
   const back = !now && top.value?.contains(document.activeElement) && body.value?.placeOfLast()
   if (back) void nextTick(back)
   // Where the page has scrolled, the bar and the head under it take the room of one row more.
@@ -182,8 +187,8 @@ const widthOf = (column: TableColumn, index: number): string | undefined => {
 const tiles = (): boolean => slots.tile !== undefined
 /** Tiles have no head for the order; narrow, a bar of the page offers it. */
 const bar = (): false | 'narrow' | 'always' | 'wide' => (!tiles() ? props.phoneBar && 'narrow' : props.phoneBar ? 'always' : 'wide')
-/** Where the bar of the ticked rows lies: on the toolbar, over tiles on their order, or at the lower edge. */
-const place = (): 'top' | 'order' | 'foot' => (!slots.toolbar ? 'foot' : tiles() && width.value > 34 ? 'order' : 'top')
+/** Where the bar of the ticked rows lies: on the toolbar, over tiles on their order, at the lower edge, also while somebody looks for more. */
+const place = (): 'top' | 'order' | 'foot' => (!slots.toolbar ? 'foot' : tiles() && width.value > 34 ? 'order' : looking.value ? 'foot' : 'top')
 // Retry goes when the read goes on; the focus stays with the table, also where nothing in it can be pressed.
 watch(() => props.error, (now) => {
   if (!now && root.value?.querySelector('.ui-table__failed, .ui-table__stale')?.contains(document.activeElement)) void nextTick(() => goOnAt(box.value))
@@ -193,11 +198,11 @@ watch(() => props.error, (now) => {
 <template>
   <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-acts="$slots.actions ? '' : undefined" :data-grouped="groupBy !== undefined || undefined"
     :data-tiles="tiles() || undefined" :data-own-box="height !== undefined || undefined" :data-selecting="selecting ? place() : undefined" :style="{ '--_height': height, '--_acts': room, '--_beside': beside }" @keydown.esc="onEscape">
-    <div v-if="$slots.toolbar" class="ui-table__toolbar"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
-    <div ref="top" class="ui-table__top">
+    <div v-if="$slots.toolbar" ref="toolbar" class="ui-table__toolbar" @focusin="looking ||= selecting"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
+    <div ref="top" class="ui-table__top" :data-place="place()">
       <TablePhoneBar v-if="bar() && (rows.length > 0 || loading || selecting) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :when="bar() || 'narrow'" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="(selecting && (place() !== 'foot' || width <= 34)) || undefined" @sort="sort = $event" @all="toggleAll" />
       <Transition name="ui-table-bar">
-        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :alone="!phoneBar" @all="toggleAll" @matching="allMatching = true" @clear="clear">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :alone="!phoneBar" :covers="place() === 'top'" @all="toggleAll" @matching="allMatching = true" @clear="clear" @look="toolbar?.querySelector<HTMLElement>('input, button')?.focus()">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
           <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
         </SelectionBar>
