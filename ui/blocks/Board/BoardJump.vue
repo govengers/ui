@@ -60,17 +60,22 @@ watch(inSight, () => nextTick(() => {
   .ui-board__jump { display: flex; }
 }
 .ui-board__goal {
+  position: relative;
+  isolation: isolate;
   flex: none;
   min-height: var(--ui-touch-min);
-  padding-inline: var(--ui-space-3);
+  padding-inline: var(--ui-tab-p);
   border: 0;
-  border-block-end: 2px solid transparent;
   background: none;
   color: var(--ui-muted);
   font-size: var(--ui-text-sm);
   white-space: nowrap;
 }
-.ui-board__goal[aria-current] { border-block-end-color: var(--ui-accent); color: var(--ui-ink); }
+/* The mark of the column in sight is that of the Tabs of the look: a line under it, or a plate behind it. */
+.ui-board__goal[aria-current] { color: var(--ui-on-tab); }
+.ui-board__goal[aria-current]::before { content: ""; position: absolute; z-index: -1; inset: var(--ui-tab-inset) 0; border-block-end: var(--ui-tab-line) solid var(--ui-accent); border-radius: var(--ui-tab-radius); background: var(--ui-tab-ground); box-shadow: var(--ui-tab-shadow); }
+.ui-board__goal[aria-current] > .ui-board__tally:not([data-over]) { color: var(--ui-on-tab-count); }
+@media (forced-colors: active) { .ui-board__goal[aria-current]::before { border-block-end-width: max(2px, var(--ui-tab-line)); } }
 .ui-board__goal[data-aimed] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-board__goal:focus-visible { outline-offset: -2px; }
 .ui-board__tally { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
