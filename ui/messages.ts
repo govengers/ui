@@ -183,8 +183,8 @@ export const messages = {
       wrongCode: 'That code is not valid. Try the newest one.',
       loginExpired: 'The sign-in took too long. Start again.',
       totpSetupRequired: 'Set up two-factor authentication before you sign in.',
-      devLogin: 'Development login',
-      devLoginHint: 'Development only: signs in as the user you pick, without a password.',
+      devLogin: 'Development sign-in',
+      devLoginHint: 'Signs you in without a password. Only in development builds.',
       signInAs: 'Sign in as {name}',
       noDevUsers: 'No development users.',
       impersonating: 'Acting as {target}',
@@ -871,6 +871,9 @@ export const messages = {
       itemExtendDown: 'Extend the selection down',
       itemExtendUp: 'Extend the selection up',
       itemUntick: 'Clear the selection',
+      // DevLogin
+      devLoginFailed: 'The users could not be loaded. Is the server running?',
+      devLoginFind: 'Find one of {n} users',
     },
   },
   de: {
@@ -1054,8 +1057,8 @@ export const messages = {
       wrongCode: 'Der Code ist ungültig. Versuche den neuesten.',
       loginExpired: 'Die Anmeldung hat zu lange gedauert. Beginne erneut.',
       totpSetupRequired: 'Richte die Zwei-Faktor-Anmeldung ein, bevor du dich anmeldest.',
-      devLogin: 'Entwicklungs-Login',
-      devLoginHint: 'Nur für die Entwicklung: meldet dich ohne Passwort als den gewählten Benutzer an.',
+      devLogin: 'Anmeldung für die Entwicklung',
+      devLoginHint: 'Meldet dich ohne Passwort an. Nur in Builds für die Entwicklung.',
       signInAs: 'Als {name} anmelden',
       noDevUsers: 'Keine Entwicklungsbenutzer.',
       impersonating: 'Du handelst als {target}',
@@ -1742,6 +1745,9 @@ export const messages = {
       itemExtendDown: 'Auswahl nach unten erweitern',
       itemExtendUp: 'Auswahl nach oben erweitern',
       itemUntick: 'Auswahl aufheben',
+      // DevLogin
+      devLoginFailed: 'Die Benutzer konnten nicht geladen werden. Läuft der Server?',
+      devLoginFind: 'Einen von {n} Benutzern finden',
     },
   },
 } as const

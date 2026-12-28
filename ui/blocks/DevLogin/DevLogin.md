@@ -2,9 +2,9 @@
 name: DevLogin
 tier: block
 group: Accounts
-line: One-click sign-in as a test user, for development builds only
+line: Sign in as a test user with one press, for development builds only
 intent: [seed users, switch test user, dev login, development login, one click login, log in as user, local login]
-uses: [Avatar, Banner, Button, Card, Skeleton, session]
+uses: [Avatar, Button, Icon, Input, Skeleton, session]
 livewire: false
 status: ready
 laws: [fittss-law, doherty-threshold]
@@ -13,7 +13,8 @@ laws: [fittss-law, doherty-threshold]
 # DevLogin
 
 The development users of govengers/auth's dev login provider (`GET /auth/dev/users`), one click
-each signs in (`POST /auth/dev/login`) (D58). A hint line says it is for development. It
+each signs in (`POST /auth/dev/login`) (D58). A dashed frame on the bare ground, with a wrench and a
+line that says so, keeps it apart from the product. The one of the last time stands first. It
 renders nothing when the server lists no users (no dev login: the session module answers `[]`
 for the 404). Put it in `LoginPage`'s `after` slot (under the form), behind the production guard
 below; `templates/project/LoginRoute.vue` does exactly that.
@@ -34,7 +35,7 @@ below; `templates/project/LoginRoute.vue` does exactly that.
 |------|------|-----|
 | this card | always | the contract |
 | `DevLogin.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Avatar`, `Banner`, `Button`, `Card`, `Skeleton` | when their props show up here | what the composed pieces do |
+| the cards of `Avatar`, `Button`, `Input`, `Skeleton` | when their props show up here | what the composed pieces do |
 | `ui/session.md` | wiring `users` and `login` | where both come from |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -50,7 +51,19 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `users` | `() => Promise<DevUser[]>` | required | `session.devUsers`; `DevUser` is `{ id, name, description? }` from `ui/session.ts` |
-| `login` | `(id: string) => Promise<void>` | required | `session.devLogin(id)` then the navigation; its error's message shows |
+| `login` | `(id: string) => Promise<void>` | required | `session.devLogin(id)` then the navigation; its error's message shows in the row that was pressed |
+
+## Keys
+
+| Key | What |
+|-----|------|
+| `Tab`, `Enter` | from user to user, signs in |
+| `Enter` in the filter | signs in the first match; nothing while the filter is empty |
+
+## Texts
+
+`ui.devLogin`, `ui.devLoginHint`, `ui.signInAs`, `ui.loginLast`, `ui.devLoginFind`, `ui.noMatches`,
+`ui.devLoginFailed`, `ui.retry`. What the server answered shows as it is, for the developer.
 
 ## Keeping it out of production
 
@@ -77,16 +90,20 @@ message keys stay in the bundle; they are only text).
 
 ## Agent
 
-Each user is a button `data-action="devLogin"` with `data-user="<id>"`, named "Sign in as <name>".
+Each user is a button `data-action="devLogin"` with `data-user="<id>"`, named "Sign in as <name>", its
+description or its refusal as the description. The filter is the field `devUser`.
 Like `login`, it is never bound: drive mode pauses on it (D52).
 
 ## Gotchas
 
-- The list loads once on mount; a failed load shows a Banner with Retry.
-- While one login runs, every button is disabled; the clicked one is `aria-busy`.
+- The list loads once on mount; a failed load says what to look at, the server's line and Retry.
+- While one login runs the others are `aria-disabled` and pale, the pressed one is `aria-busy` and keeps
+  the focus. A refusal stands in its row, so that no other user slides under the pointer.
+- More than 8 users: a filter over name and description, and the list scrolls at 24rem.
+- The last one is kept in `localStorage` as `ui.dev-login-last`, after a sign-in that went through.
 - `GET /auth/dev/users` answers `{ "users": [{ "id", "name", "description" }] }` (govengers/auth
-  `devlogin`); the session unwraps `users` and refuses any other body, so a mismatch shows as the
-  error Banner instead of an empty card. The description (a hint such as "admin") shows under the
+  `devlogin`); the session unwraps `users` and refuses any other body, so a mismatch shows as
+  an error instead of an empty card. The description (a hint such as "admin") shows under the
   name. A server that answers another shape is mapped in the session module, not here.
 - A dev login session logs out at `POST /auth/dev/logout` (`session.logout()` picks it by the
   identity's provider `dev_login`).

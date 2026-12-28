@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// DevLogin: the development users of govengers/auth's dev login provider, one click each signs in
+// DevLogin: the development users of govengers/auth's dev login provider, one press each signs in
 // (D58). Development only: the page imports it behind `import.meta.env.DEV` so production bundles
-// never carry it, and it renders nothing when the server has no dev login (no users).
-import { onMounted, ref } from 'vue'
+// never carry it, and it renders nothing when the server has no dev login (no users). It looks like a
+// tool on the page and not like a part of the product: dashed, on the bare ground.
+import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
-import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
-import Card from '../../Card/Card.vue'
+import Icon from '../../Icon/Icon.vue'
+import Input from '../../Input/Input.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import type { DevUser } from '../../session'
 
@@ -19,93 +20,147 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const id = useId()
 const list = ref<DevUser[]>()
+const loading = ref(false)
+/** What a developer wants to read as it is: the route and its answer. */
+const loadError = ref('')
 const signingIn = ref<string>()
-const error = ref<string>()
+const refused = ref<{ id: string; why: string }>()
+
+const textOf = (failure: unknown): string => (failure instanceof Error ? failure.message : String(failure))
 
 async function load(): Promise<void> {
-  error.value = undefined
+  loading.value = true
   try {
     list.value = await props.users()
+    loadError.value = ''
   } catch (failure) {
-    error.value = failure instanceof Error ? failure.message : String(failure)
+    loadError.value = textOf(failure)
+  } finally {
+    loading.value = false
   }
 }
+onMounted(load)
 
-async function pick(user: DevUser): Promise<void> {
+// The one of the last time stands first: signing in again after every restart is what this is for.
+const key = 'ui.dev-login-last'
+const last = ((): string | null => {
+  try { return localStorage.getItem(key) } catch { return null }
+})()
+/** More than one look finds: a field to filter, and the list scrolls. */
+const many = computed(() => (list.value?.length ?? 0) > 8)
+const wanted = ref('')
+const shown = computed(() => {
+  const words = wanted.value.toLowerCase().split(/\s+/).filter(Boolean)
+  return (list.value ?? [])
+    .filter((user) => words.every((word) => `${user.name} ${user.description ?? ''}`.toLowerCase().includes(word)))
+    .sort((a, b) => Number(b.id === last) - Number(a.id === last))
+})
+
+async function pick(user: DevUser | undefined): Promise<void> {
+  if (user === undefined || signingIn.value !== undefined) return
   signingIn.value = user.id
-  error.value = undefined
+  refused.value = undefined
   try {
     await props.login(user.id)
+    try { localStorage.setItem(key, user.id) } catch { /* it is a convenience */ }
   } catch (failure) {
-    error.value = failure instanceof Error ? failure.message : String(failure)
+    refused.value = { id: user.id, why: textOf(failure) }
   } finally {
     signingIn.value = undefined
   }
 }
-
-onMounted(load)
 </script>
 
 <template>
-  <Card v-if="list === undefined || list.length > 0 || error" class="ui-dev-login" as="section" :title="t('ui.devLogin')">
-    <div class="ui-dev-login__body">
+  <section v-if="list === undefined || list.length > 0" class="ui-dev-login" :aria-labelledby="id">
+    <header class="ui-dev-login__head">
+      <Icon name="wrench" />
+      <h2 :id="id" class="ui-dev-login__title">{{ t('ui.devLogin') }}</h2>
       <p class="ui-dev-login__hint">{{ t('ui.devLoginHint') }}</p>
-      <Banner v-if="error" variant="danger">
-        {{ error }}
-        <template v-if="list === undefined" #action><Button size="sm" @click="load">{{ t('ui.retry') }}</Button></template>
-      </Banner>
-      <Skeleton v-if="list === undefined && !error" :lines="3" />
-      <ul v-else-if="list" class="ui-dev-login__list">
-        <li v-for="user in list" :key="user.id">
+    </header>
+    <div v-if="loadError" class="ui-dev-login__failed" role="alert">
+      <p>{{ t('ui.devLoginFailed') }}</p>
+      <code>{{ loadError }}</code>
+      <Button size="sm" :loading="loading" @click="load">{{ t('ui.retry') }}</Button>
+    </div>
+    <Skeleton v-else :loading="list === undefined">
+      <template #shape>
+        <div v-for="row in 3" :key="row" class="ui-dev-login__user">
+          <Skeleton shape="circle" width="1.75rem" />
+          <span class="ui-dev-login__who"><Skeleton :width="`${10 - row}rem`" /><Skeleton :width="`${5 + row * 2}rem`" /></span>
+        </div>
+      </template>
+      <Input v-if="many" v-model="wanted" class="ui-dev-login__filter" type="search" name="devUser" :aria-label="t('ui.devLoginFind', { n: list?.length })" :placeholder="t('ui.devLoginFind', { n: list?.length })" @keydown.enter.prevent="wanted.trim() && pick(shown[0])" />
+      <ul class="ui-dev-login__list" :data-scrolls="many || undefined">
+        <li v-for="user in shown" :key="user.id">
           <button
             type="button"
             class="ui-dev-login__user"
             data-action="devLogin"
             :data-user="user.id"
-            :disabled="signingIn !== undefined"
+            :aria-disabled="signingIn !== undefined || undefined"
             :aria-busy="signingIn === user.id || undefined"
             :aria-label="t('ui.signInAs', { name: user.name })"
+            :aria-describedby="user.description || refused?.id === user.id ? `${id}-${user.id}` : undefined"
             @click="pick(user)"
           >
-            <Avatar :name="user.name" size="sm" />
+            <Avatar :name="user.name" size="sm" aria-hidden="true" />
             <span class="ui-dev-login__who">
               <span class="ui-dev-login__name">{{ user.name }}</span>
-              <span v-if="user.description" class="ui-dev-login__description">{{ user.description }}</span>
+              <span v-if="refused?.id === user.id" :id="`${id}-${user.id}`" class="ui-dev-login__why" role="alert">{{ refused?.why }}</span>
+              <span v-else-if="user.description" :id="`${id}-${user.id}`" class="ui-dev-login__description">{{ user.description }}</span>
             </span>
+            <Icon v-if="signingIn === user.id" name="loader-circle" busy class="ui-dev-login__end" />
+            <span v-else-if="user.id === last" class="ui-dev-login__end">{{ t('ui.loginLast') }}</span>
           </button>
         </li>
       </ul>
-    </div>
-  </Card>
+      <p v-if="shown.length === 0" class="ui-dev-login__none" role="status">{{ t('ui.noMatches') }}</p>
+    </Skeleton>
+  </section>
 </template>
 
 <style scoped>
-.ui-dev-login { width: 100%; max-width: 26rem; }
-.ui-dev-login__body { display: grid; gap: var(--ui-space-3); }
-.ui-dev-login__hint { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-dev-login__list { display: grid; gap: var(--ui-space-1); width: 100%; margin: 0; padding: 0; list-style: none; }
+.ui-dev-login { width: 100%; max-width: 26rem; border: var(--ui-border-width) dashed var(--ui-border-strong); border-radius: var(--ui-radius-card); overflow: clip; }
+.ui-dev-login__head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); color: var(--ui-muted); }
+.ui-dev-login__title { color: var(--ui-ink); font-size: var(--ui-text-sm); }
+.ui-dev-login__hint { grid-column: 1 / -1; font-size: var(--ui-text-xs); line-height: var(--ui-leading); text-wrap: pretty; }
+.ui-dev-login__failed { display: grid; justify-items: start; gap: var(--ui-space-2); padding: 0 var(--ui-space-4) var(--ui-space-4); font-size: var(--ui-text-sm); }
+.ui-dev-login__failed code { max-width: 100%; color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.ui-dev-login__filter { width: auto; margin: 0 var(--ui-space-4) var(--ui-space-3); }
+.ui-dev-login__list { margin: 0; padding: 0; list-style: none; }
+.ui-dev-login__list[data-scrolls] { max-height: 24rem; overflow-y: auto; overscroll-behavior: contain; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-dev-login__user {
   display: flex;
   align-items: center;
   gap: var(--ui-space-3);
   width: 100%;
-  min-height: var(--ui-control-h);
-  padding: var(--ui-space-2) var(--ui-space-3);
-  border: var(--ui-border-width) solid var(--ui-border);
-  border-radius: var(--ui-radius-control);
-  background: var(--ui-surface);
+  min-height: max(var(--ui-touch-min), 3rem);
+  padding: var(--ui-space-2) var(--ui-space-4);
+  border: 0;
+  border-block-start: var(--ui-border-width) solid var(--ui-divider);
+  background: none;
   color: var(--ui-ink);
   font: inherit;
+  font-size: var(--ui-text-sm);
   text-align: start;
-  cursor: pointer;
+  transition: opacity var(--ui-duration-fast) var(--ui-ease-out), background-color var(--ui-duration-fast) var(--ui-ease);
 }
+.ui-dev-login__list[data-scrolls] > li:first-child > .ui-dev-login__user { border-block-start-color: transparent; }
 @media (hover: hover) {
-  .ui-dev-login__user:hover:not(:disabled) { background: var(--ui-surface-2); }
+  .ui-dev-login__user:is(button):hover:not([aria-disabled]) { background: var(--ui-surface-2); }
 }
-.ui-dev-login__user:disabled { cursor: progress; opacity: var(--ui-disabled-opacity); }
-.ui-dev-login__user[aria-busy='true'] { border-color: var(--ui-accent); }
-.ui-dev-login__who { display: grid; flex: 1; min-width: 0; }
-.ui-dev-login__name { font-weight: var(--ui-weight-medium); }
-.ui-dev-login__description { color: var(--ui-muted); font-size: var(--ui-text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-dev-login__user:active:is(button):not([aria-disabled]) { background: var(--ui-surface-3); transition: none; }
+.ui-dev-login__user:focus-visible { outline-offset: -2px; }
+/* One is on the way in: it keeps its ink, the others wait. */
+.ui-dev-login__user[aria-disabled] { cursor: progress; }
+.ui-dev-login__user[aria-disabled]:not([aria-busy]) { opacity: var(--ui-disabled-opacity); }
+.ui-dev-login__who { display: grid; flex: 1; min-width: 0; line-height: var(--ui-leading-tight); gap: var(--ui-space-1) var(--ui-space-3); }
+.ui-dev-login__name { font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
+.ui-dev-login__description { color: var(--ui-muted); text-wrap: pretty; }
+.ui-dev-login__why { color: var(--ui-danger); overflow-wrap: anywhere; }
+.ui-dev-login__end { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-dev-login__none { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>
