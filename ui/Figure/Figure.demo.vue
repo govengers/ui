@@ -42,11 +42,14 @@ const stock = ref(28)
   <section>
     <h2>Which bills go out today</h2>
     <div class="pay">
-      <Figure size="lg" :label="ticked.length === 0 ? 'On the account' : `Left after ${payments(ticked.length)}`" :value="balance - paying" :format="euro" note="Before wages and rent on 4 January, €11,264.80" />
+      <div>
+        <Figure size="lg" :label="ticked.length === 0 ? 'On the account' : `Left after ${payments(ticked.length)}`" :value="balance - paying" :format="euro" />
+        <Figure size="sm" still label="Then after wages and rent on 4 January" :value="balance - paying - 11264.8" :format="euro" />
+      </div>
       <ul v-if="bills.length > 0">
         <li v-for="bill in bills" :key="bill.id">
-          <Checkbox :model-value="ticked.includes(bill.id)" :label="bill.name" :description="`${bill.id}, ${bill.due}`" @update:model-value="tick(bill.id, $event === true)" />
-          <span>{{ euro(bill.amount) }}</span>
+          <Checkbox :model-value="ticked.includes(bill.id)" :name="bill.id" :description="`${bill.id}, ${bill.due}`" @update:model-value="tick(bill.id, $event === true)">{{ bill.name }}<span class="ui-visually-hidden">, {{ euro(bill.amount) }}</span></Checkbox>
+          <span aria-hidden="true">{{ euro(bill.amount) }}</span>
         </li>
       </ul>
       <div v-if="bills.length > 0" class="sum">
@@ -73,7 +76,7 @@ const stock = ref(28)
     <div class="row">
       <Figure label="Lifting columns, 650 mm" :value="stock" unit="pcs" note="All reserved for MO-2204" />
       <div class="buttons">
-        <Button @click="own(() => { stock -= 6 })">Take 6 out</Button>
+        <Button :disabled="stock < 6" @click="own(() => { stock -= 6 })">Take 6 out</Button>
         <Button variant="ghost" @click="stock += 40">A delivery comes in</Button>
       </div>
     </div>
@@ -99,6 +102,7 @@ const stock = ref(28)
 
 <style scoped>
 .pay { display: grid; gap: var(--ui-space-5); max-width: 30rem; }
+.pay > :first-child { display: grid; gap: var(--ui-space-2); }
 .pay ul { margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
 .pay li { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-1); font-size: var(--ui-text-sm); }
 .pay li > span { padding-block: calc((var(--ui-control-h) - 1lh) / 2); }

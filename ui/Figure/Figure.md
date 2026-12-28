@@ -58,7 +58,7 @@ Do not load:
 | `relative` | `boolean` | `false` | the comparison in percent |
 | `better` | `more \| less` | none | which way is good: colours the comparison. Left out it is neither |
 | `formatDifference` | `(value: number) => string` | `format` | for a difference that is written another way: "1.3 points" between two percentages. Without a plus: the piece adds it |
-| `note` | `string` | none | a sentence in place of the comparison |
+| `note` | `string` | none | a sentence where nothing is compared; with a `compare` that has an answer the comparison stands there |
 | `still` | `boolean` | `false` | never shows a difference and keeps no line free for it |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
 | `loading` | `boolean` | `false` | the name stays, a placeholder stands for the number |
@@ -86,7 +86,9 @@ Text in reading order: name, number, comparison. After the person's own change a
   the last known value is a [StatusTile](../StatusTile/StatusTile.md).
 - One `lg` per page. A long amount gets smaller, never broken or cut: `lg` by its own width, `sm` and `md` by the nearest
   container, so give a narrow cell with one `container-type: inline-size`.
-- What a call in `own()` waits for is the person's change as long as it runs, also when somebody else changes the same number
-  in that moment.
+- While a call in `own()` runs (10 s at most), every number that changes on the page counts as the person's, also one that
+  somebody else changed in that moment. Wrap the one call that changes it, not a long upload beside it.
+- The line under the number is away while the difference stands there. What the person decides by does not belong into it: the first
+  example has what is left after wages as a second Figure.
 - A figure without a comparison, a period or a note is a number nobody can judge.
 - Two or more that answer to one press are all said, one after the other: `still` on those that only follow.

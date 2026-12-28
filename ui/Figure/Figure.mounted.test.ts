@@ -35,6 +35,10 @@ test('the own change: the number at once, the difference for a moment, said once
     await nextTick()
     await nextTick()
     expect([text('value'), said()]).toEqual(['12', ''])
+    props['value'] = 40.5
+    await nextTick()
+    await nextTick()
+    expect([text('value'), said()]).toEqual(['40.5', ''])
   } finally { jest.useRealTimers() }
 })
 
