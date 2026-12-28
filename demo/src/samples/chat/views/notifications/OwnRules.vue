@@ -19,7 +19,7 @@ const words = useWords()
 const { rules, setLevel } = useRules()
 const { own } = useAloud()
 
-const options = computed(() => levels.map((value) => ({ value, label: t(`chat.notifications.level.${value}`) })))
+const options = computed(() => levels.map((value) => ({ value, label: t(`chat.about.level.${value}`) })))
 const others = computed(() => mine(state).filter(({ id, kind }) => kind === 'channel' && rules.value.levels[id] === undefined).map((channel) => ({ value: channel.id, label: words.where(channel.id), icon: placeIcon(channel) })))
 /** What one adds is louder than the rest, or quieter where everything is loud. */
 const add = (id: unknown): void => { if (typeof id === 'string') setLevel(id, rules.value.about === 'all' ? 'addressed' : 'all') }

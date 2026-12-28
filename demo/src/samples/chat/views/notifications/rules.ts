@@ -41,7 +41,7 @@ export function useRules() {
   /** `null` gives the channel back to the general rule. */
   function setLevel(id: Id, level: Level | null): void {
     const name = words.where(id)
-    void act(level === null ? t('chat.notifications.toast.levelNot', { name }) : t('chat.notifications.toast.level', { name, level: t(`chat.notifications.level.${level}`) }), () => setChannelLevel({ id, level }))
+    void act(level === null ? t('chat.notifications.toast.levelNot', { name }) : t('chat.notifications.toast.level', { name, level: t(`chat.about.level.${level}`) }), () => setChannelLevel({ id, level }))
   }
 
   /** What the settings would have done with the messages since the last visit. */

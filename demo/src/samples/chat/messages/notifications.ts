@@ -14,7 +14,6 @@ const en = {
   through: 'Always let through', throughHint: 'What they send to you comes at once: at any hour, and when you chose Nothing.', throughEmpty: 'Add a person',
   words: 'Words', wordsHint: 'A message that has one tells you, too. Only the whole word counts: “pane” is not found in “panel”.', wordsIdle: 'You chose Nothing above: words do not tell you either.', wordsAll: 'You chose Every message above: each one tells you already.', wordsEmpty: 'Add a word',
   own: 'Channels with their own rule', ownNone: 'All of them follow the choice above.', addChannel: 'Add a channel', levelOf: 'What {name} tells you', remove: 'Take away the rule of {name}',
-  level: { all: 'Every message', addressed: 'What is meant for you', none: 'Nothing' },
   toast: {
     about: { all: 'You are told about every message', addressed: 'You are told about what is meant for you', none: 'You are told nothing' },
     hours: 'Your hours are {from} to {to}', days: 'Your days are {days}', let: '{name} is always let through', letNot: '{name} is held outside your hours, like everybody',
@@ -43,7 +42,6 @@ const de: typeof en = {
   through: 'Immer durchlassen', throughHint: 'Was sie dir schicken, kommt sofort: zu jeder Stunde, und auch wenn du Nichts gewählt hast.', throughEmpty: 'Person hinzufügen',
   words: 'Wörter', wordsHint: 'Auch eine Nachricht mit einem davon wird gemeldet. Es zählt nur das ganze Wort: „Glas“ steckt nicht in „Glaser“.', wordsIdle: 'Oben ist Nichts gewählt: Auch Wörter melden dann nichts.', wordsAll: 'Oben ist Jede Nachricht gewählt: Es wird ohnehin alles gemeldet.', wordsEmpty: 'Wort hinzufügen',
   own: 'Kanäle mit eigener Regel', ownNone: 'Alle folgen der Wahl oben.', addChannel: 'Kanal hinzufügen', levelOf: 'Was {name} dir meldet', remove: 'Regel von {name} entfernen',
-  level: { all: 'Jede Nachricht', addressed: 'Was für dich bestimmt ist', none: 'Nichts' },
   toast: {
     about: { all: 'Dir wird jede Nachricht gemeldet', addressed: 'Dir wird gemeldet, was für dich bestimmt ist', none: 'Dir wird nichts gemeldet' },
     hours: 'Deine Zeiten sind {from} bis {to}', days: 'Deine Tage sind {days}', let: '{name} kommt immer durch', letNot: '{name} wartet außerhalb deiner Zeiten wie alle',

@@ -54,11 +54,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
       id = back.id
       return back
     }),
-    undo(back) {
-      back()
-      // It is gone, and nobody stays in a room that is not there.
-      if (route.path === router.resolve(addressOf({ conversation: id })).path) void router.replace({ name: 'channels' })
-    },
+    undo: (back) => back(),
   })
   if (!done) return
   // Back leads to the channels, not into the form again.

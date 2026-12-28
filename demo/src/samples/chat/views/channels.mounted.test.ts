@@ -108,7 +108,7 @@ describe('a new channel', () => {
     await answered()
     // Undo leads out of the room that is no longer there.
     await press(labelled(document, 'Undo'))
-    expect(router.currentRoute.value.path).toBe('/channels')
+    expect(router.currentRoute.value.path).toBe('/catch-up')
     expect(state.conversations['kelder-street-site-crew']).toBeUndefined()
   })
 
