@@ -147,15 +147,21 @@ test('a place that is asked for comes up large enough to be read, unless somebod
   try {
     let link!: MarkLink
     const zoom = ref<number | string>('auto')
+    const doc = ref('v1')
     view = mount(defineComponent(() => {
       link = useMarkLink()
-      return () => h(PageViewer as Component, { 'title': 'Offer', 'pages': 1, link, 'marks': [{ id: 'total', label: 'Total', page: 1, box: { x: 0.8, y: 0.5, width: 0.08, height: 0.01 } }], 'zoom': zoom.value, 'onUpdate:zoom': (now: number | string) => { zoom.value = now } }, { page: drawn })
+      return () => h(PageViewer as Component, { 'title': 'Offer', 'pages': 1, 'doc': doc.value, link, 'marks': [{ id: 'total', label: 'Total', page: 1, box: { x: 0.8, y: 0.5, width: 0.08, height: 0.01 } }], 'zoom': zoom.value, 'onUpdate:zoom': (now: number | string) => { zoom.value = now } }, { page: drawn })
     }))
     await settle()
     link.show('total')
     await settle()
     expect(zoom.value).toBe(1)
+    // Another one starts as it fits, unless the size was chosen.
+    doc.value = 'v2'
+    await settle()
+    expect(zoom.value).toBe('auto')
     zoom.value = scale = 0.6
+    doc.value = 'v3'
     await settle()
     link.show('total')
     await settle()
@@ -175,4 +181,24 @@ test('a pin says its note where it is', async () => {
   pin.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
   await settle()
   expect(find('[role=tooltip]').textContent).toBe('Ask whether the pulleys are kept')
+})
+
+test('a mark follows its words when the typeface of the paper has come and the lines break anew', async () => {
+  const fonts = document.createElement('div')
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
+  try {
+    view = viewer({ pages: 1, marks: [{ id: 'rent', label: 'Rent' }] }, { page: () => h('p', { 'data-mark': 'rent' }, [h('b', 'Rent')]) })
+    await settle()
+    let line = 100
+    find('.ui-page-sheet').getBoundingClientRect = () => rect(0, 0, 800, 1000)
+    find('.ui-page-sheet [data-mark=rent]').getBoundingClientRect = () => rect(80, line, 400, 20)
+    const top = (): string => find('[data-mark-box=rent]').style.top
+    fonts.dispatchEvent(new Event('loadingdone')); await settle()
+    expect(top()).toBe('10%')
+    line = 120
+    fonts.dispatchEvent(new Event('loadingdone')); await settle()
+    expect(top()).toBe('12%')
+  } finally {
+    delete (document as { fonts?: unknown }).fonts
+  }
 })

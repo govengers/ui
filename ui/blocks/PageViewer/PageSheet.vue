@@ -60,9 +60,11 @@ onMounted(() => {
   changed?.observe(root.value, { childList: true, characterData: true, subtree: true })
   sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
   sized?.observe(root.value)
+  // The typeface of the paper comes after its words: the lines break anew, and nothing else tells of it.
+  document.fonts?.addEventListener('loadingdone', measure)
 })
 watch(() => props.marks, measure, { flush: 'post' })
-onBeforeUnmount(() => { changed?.disconnect(); sized?.disconnect() })
+onBeforeUnmount(() => { changed?.disconnect(); sized?.disconnect(); document.fonts?.removeEventListener('loadingdone', measure) })
 
 function shares(event: MouseEvent): { x: number; y: number } {
   const { left, top, width, height } = root.value!.getBoundingClientRect()

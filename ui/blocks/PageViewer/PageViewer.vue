@@ -112,7 +112,13 @@ function scrolled(): void {
   const seen = view.scrollTop > 0 && view.scrollTop + view.clientHeight >= view.scrollHeight - 2 ? list.value.length : pageInView(sheets.value.map(({ root: sheet }) => (sheet?.getBoundingClientRect().top ?? 0) - top), view.clientHeight / 3)
   if (seen !== current.value) page.value = current.value = seen
 }
-watch(() => props.doc, async () => {
+/** The size it took by itself to show a place. */
+let grown: Scale | undefined
+watch(() => props.doc, async (_, before) => {
+  // The first one comes to words that are looked for already, from a link.
+  if (before === undefined) return
+  if (grown !== undefined && zoomed.value === grown) zoomed.value = 'auto'
+  grown = undefined
   current.value = page.value = 1
   query.value = ''
   placing.value = false
@@ -158,6 +164,7 @@ async function near(element: Element | null | undefined): Promise<void> {
   const scale = Math.min(1, (view.clientWidth - 48) * was / width)
   if (scale < was * 1.25) return bring(element)
   await zoom.to(scale, { x: left + width / 2, y: top + height / 2 })
+  grown = zoomed.value
   bring(element)
   // It grows out of the place: where on the page that is stays plain.
   const [now, outer, move] = [element.getBoundingClientRect(), sheet.getBoundingClientRect(), moveOf(sheet)]
