@@ -143,7 +143,7 @@ test('nothing to do reads as done, and an error is no empty desk', async () => {
   const { root } = await open('/desk', { show: 'empty' })
   expect(text(root.querySelector('main'))).toContain('Nothing is waiting for you')
   const failed = await open('/desk', { show: 'error' })
-  expect(text(failed.root.querySelector('main'))).toContain('The desk could not be loaded.')
+  expect(text(failed.root.querySelector('main'))).toContain('The desk did not load')
   expect(text(failed.root.querySelector('main'))).not.toContain('Nothing is waiting')
 })
 

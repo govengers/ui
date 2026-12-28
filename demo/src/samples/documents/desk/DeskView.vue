@@ -106,7 +106,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
       <template v-if="!narrow" #actions><Tabs :items="tabs" :model-value="half" size="sm" :label="t('documents.desk.waiting')" /></template>
       <template v-if="narrow" #tabs><Tabs :items="tabs" :model-value="half" :label="t('documents.desk.waiting')" /></template>
     </PageHeader>
-    <Banner v-if="read.error.value" variant="danger">{{ t('documents.desk.failed') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
+    <EmptyState v-if="read.error.value && !read.data.value" kind="failed" :title="t('documents.desk.failed')" :description="errorText(read.error.value, t)"><template #action><Button @click="read.retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <Banner v-else-if="read.error.value" variant="danger">{{ t('documents.desk.stale') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
     <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
 
     <EmptyState v-if="items.length === 0 && read.data.value" class="nothing" icon="inbox" :title="nothing.title" :description="nothing.text">
