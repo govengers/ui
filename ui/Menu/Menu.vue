@@ -39,6 +39,8 @@ function onKeydown(event: KeyboardEvent): void {
   }
   start = event.key === 'ArrowUp' ? 'last' : 'first'
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  // A Button that is off with a reason, or while it runs, keeps the focus: its guard is on the click only.
+  if ((event.target as Element).closest('[aria-disabled="true"]')) return
   event.preventDefault()
   popover.value?.open()
 }
