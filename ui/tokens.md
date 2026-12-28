@@ -63,7 +63,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-chrome`, `--ui-on-chrome`, `--ui-chrome-scheme` | the frame: top bar, brand panel. `dark`: also by day; `inherit` where it is pale |
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
 | `--ui-brand-pattern`, `--ui-brand-mark` | the look's drawing on a `BrandPanel` (a `mask`) and its colour, 3:1 on the chrome |
-| `--ui-brand-edge`, `--ui-brand-band`, `--ui-brand-parts` | how far the drawing fades in beside words, `0px` for solid marks; its size there; both on `one` ground, or as tiles `apart` |
+| `--ui-brand-edge`, `--ui-brand-band`, `--ui-brand-parts` | how far the drawing fades in beside words, `0px` for solid marks; its size there; on `one` ground or as tiles `apart` |
 | `--ui-scrim` | behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
 | `--ui-skeleton` | a placeholder; shows on every ground |
@@ -98,7 +98,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for what belongs to a choice: a Badge, a drop target |
 | `--ui-focus`, `--ui-focus-band` | the focus ring; what fills the gap to a Button, a tick, a Switch |
 | `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page: the accent, or a colour of its own |
-| `--ui-button-ground`, `--ui-button-line`, `--ui-button-hover`, `--ui-button-press`, `--ui-button-on-line` | every other Button, at rest, touched, on; without a line the grounds are mixed from the ink |
+| `--ui-button-ground`, `--ui-button-line`, `--ui-button-hover`, `--ui-button-press`, `--ui-button-on-line` | every other Button, at rest, touched, on; without a line mixed from the ink |
 
 ## States
 
@@ -188,7 +188,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-table-head`, `--ui-table-head-card`, `--ui-table-head-scheme`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head, also on a surface (`dark`: by day too), the sorted column, their letters |
 | `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-out`, `--ui-table-rule-out` | the outer columns to its edge; a row's ground past its text in a Card and on the page, 1 if the lines go there too |
 | `--ui-table-group`, `--ui-table-total`, `--ui-table-total-ink`, `--ui-table-total-end` | a group's head, the line over the sums and its colour, the line under them |
-| `--ui-table-text`, `--ui-table-text-narrow`, `--ui-table-row-min`, `--ui-row-py` | text size of a row, also in a table under 52rem, and its height; its Button is no higher |
+| `--ui-table-text`, `--ui-table-text-narrow`, `--ui-table-row-min`, `--ui-row-py` | text of a row, also in a table under 52rem, and its height; its Button is no higher |
 | `--ui-table-figure-rule`, `--ui-table-figure-part`, `--ui-table-figure-size` | the line in front of the figures, the one between two columns, their size to the text |
 | `--ui-strip`, `--ui-strip-line`, `--ui-strip-scheme` | a strip at the foot of the screen: ground, line over it, `dark`: by day too |
 | `--ui-sign-in-columns` | how the brand and the sign-in beside it share the width |
@@ -198,11 +198,11 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-subtitle-text`, `--ui-subtitle-weight`, `--ui-subtitle-leading` | the line under a page's title |
 | `--ui-tab-line`, `--ui-tab-rule`, `--ui-tab-p` | the line under the current tab, under all, the room beside its words |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with rules, or plates with corners |
-| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, words, number, shape, its distance to the strip, how far it goes past the words. Hang 0: the first plate, not its word, stands on the edge |
+| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, words, number, shape, distance to the strip, how far past the words. Hang 0: the plate, not its word, stands on the edge |
 | `--ui-sheet-inset` | how far a Sheet, a dock and the panel of a sign-in stand from the edges of the screen; then they have corners |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
-| `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, its distance to the edge, what the current one adds, also in a phone's tabs |
+| `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, distance to the edge, what the current one adds, also in a phone's tabs |
 | `--ui-sidebar-current`, `--ui-on-sidebar-current`, `--ui-sidebar-shadow` | the current one in a column, for a look whose mark is the rule under a top bar |
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the current area's mark goes on toward the page, the line between: `0px` and `--ui-bg` open it to the page |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell |
