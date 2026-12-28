@@ -215,8 +215,7 @@ head with `resizable` is a separator with the width as its value. A `role="statu
 - Under groups the names of the rows step back to normal weight, so the name of the group leads.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
-- `actions` holds one Button or Menu. One with a line or a ground ends on the edge of the figures, a ghost one
-  with its word or its sign. On a phone every row keeps the room that the widest one needs.
+- `actions` holds one Button or Menu, on the edge of the figures. On a phone all rows keep the widest one's room.
 - Ticks outlive a filter and a page, because people collect across them. The bar says so ("3 selected, 2
   not shown", in a folded group, too); what is done in `bulk` is done with all of them. Where that is wrong,
   clear `selected`.
