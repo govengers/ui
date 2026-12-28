@@ -9,6 +9,7 @@ Everything from stages 02 and 03.
 2. Tokens or presets touched: add any new text/surface pair to `scripts/contrast.ts`, then
    `just contrast` passes for every preset in both themes.
 3. `just index` (INDEX.md regenerated; the card's front matter validated by `scripts/cards.ts`).
+   `bun test scripts/contract.test.ts` holds the card against the code: props, events, slots, `uses`.
 4. `just look ui/<Name> --widths=1280,390 --themes=light,dark --looks=neutral,ledger,signal`, once
    more with `--press=<css>` for every overlay; Read every picture and look at it, "nothing found"
    in its line proves little; fix and repeat. A look changed: `just look-distance`. The local
