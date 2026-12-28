@@ -56,6 +56,14 @@ export function markAt<T extends { box: Box }>(marks: readonly T[], x: number, y
     .sort((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)[0]
 }
 
+/** The time and the way of a move, from the tokens where the element stands; undefined for somebody who wants nothing to move. */
+export function moveOf(element: Element): KeyframeAnimationOptions | undefined {
+  const style = getComputedStyle(element)
+  if (Number(style.getPropertyValue('--ui-motion')) === 0) return undefined
+  const time = style.getPropertyValue('--ui-duration').trim()
+  return { duration: parseFloat(time) * (time.endsWith('ms') ? 1 : 1000) || 0, easing: style.getPropertyValue('--ui-ease-out').trim() || 'ease-out' }
+}
+
 /** The page the eye is on: the last one whose upper edge has passed the upper third of the box. */
 export function pageInView(tops: readonly number[], third: number): number {
   return Math.max(1, tops.filter((top) => top <= third).length)

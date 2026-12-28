@@ -15,7 +15,7 @@ import PageBar from './PageBar.vue'
 import PagePaper from './PagePaper.vue'
 import PageSheet from './PageSheet.vue'
 import PageThumbs from './PageThumbs.vue'
-import { pageInView, sizeOf, useMarkLink, type MarkLink, type PageInfo, type PageMark } from './pages'
+import { moveOf, pageInView, sizeOf, useMarkLink, type MarkLink, type PageInfo, type PageMark } from './pages'
 
 const props = withDefaults(defineProps<{
   /** How many, when the slot draws them, or one entry each: with a picture, a size of its own, a label. */
@@ -123,14 +123,14 @@ onMounted(() => { if (page.value > 1) void nextTick(() => go(page.value)) })
 onBeforeUnmount(() => { clearTimeout(heading); watcher?.disconnect() })
 
 /** Pages in sight or a screen away: these are drawn, for a slot that asks. Once drawn, always drawn. */
-const near = ref(new Set<number>([1]))
+const ready = ref(new Set<number>([1]))
 let watcher: IntersectionObserver | undefined
 watch([box, sheets, () => list.value.length, state], () => {
   watcher?.disconnect()
   if (!box.value || typeof IntersectionObserver === 'undefined') return
   watcher = new IntersectionObserver((entries) => {
-    const more = entries.filter(({ isIntersecting }) => isIntersecting).map(({ target }) => sheets.value.findIndex(({ root: sheet }) => sheet === target) + 1).filter((number) => number > 0 && !near.value.has(number))
-    if (more.length > 0) near.value = new Set([...near.value, ...more])
+    const more = entries.filter(({ isIntersecting }) => isIntersecting).map(({ target }) => sheets.value.findIndex(({ root: sheet }) => sheet === target) + 1).filter((number) => number > 0 && !ready.value.has(number))
+    if (more.length > 0) ready.value = new Set([...ready.value, ...more])
   }, { root: box.value, rootMargin: '100% 0px' })
   for (const { root: sheet } of sheets.value) if (sheet) watcher.observe(sheet)
 }, { flush: 'post' })
@@ -150,10 +150,23 @@ function bring(element: Element | null | undefined): void {
   const number = sheets.value.findIndex(({ root: sheet }) => sheet?.contains(element)) + 1
   if (number > 0) current.value = page.value = number
 }
+/** The same, and near enough to be read: on a page that was made to fit a phone a figure is a line of five pixels. A size that somebody chose stays. */
+async function near(element: Element | null | undefined): Promise<void> {
+  const [view, sheet, was] = [box.value, element?.closest<HTMLElement>('.ui-page-sheet'), zoom.scale.value]
+  if (!view || !element || !sheet || zoomed.value !== 'auto') return bring(element)
+  const { left, top, width, height } = element.getBoundingClientRect()
+  const scale = Math.min(1, (view.clientWidth - 48) * was / width)
+  if (scale < was * 1.25) return bring(element)
+  await zoom.to(scale, { x: left + width / 2, y: top + height / 2 })
+  bring(element)
+  // It grows out of the place: where on the page that is stays plain.
+  const [now, outer, move] = [element.getBoundingClientRect(), sheet.getBoundingClientRect(), moveOf(sheet)]
+  if (move) sheet.animate?.([{ scale: was / scale }, { scale: 1 }].map((frame) => ({ ...frame, transformOrigin: `${now.left + now.width / 2 - outer.left}px ${now.top + now.height / 2 - outer.top}px` })), move)
+}
 watch(() => link.value.wish.value, async (wish) => {
   if (!wish) return
   await nextTick()
-  bring([...box.value?.querySelectorAll<HTMLElement>('[data-mark-box]') ?? []].find(({ dataset }) => dataset['markBox'] === wish.id))
+  await near([...box.value?.querySelectorAll<HTMLElement>('[data-mark-box]') ?? []].find(({ dataset }) => dataset['markBox'] === wish.id))
 })
 function press(id: string): void {
   link.value.follow(id)
@@ -181,7 +194,7 @@ async function step(way: 1 | -1): Promise<void> {
   if (hits.value.length === 0) return
   at.value = (at.value + way + hits.value.length) % hits.value.length
   await nextTick()
-  bring(box.value?.querySelector('.ui-marks__hit[data-now]'))
+  await near(box.value?.querySelector('.ui-marks__hit[data-now]'))
 }
 const hitsOn = (number: number) => hits.value.flatMap((hit, index) => (hit.page === number ? hit.boxes.map((one) => ({ box: one, now: index === at.value })) : []))
 
@@ -250,7 +263,7 @@ defineExpose({ go, zoomTo: zoom.to })
             :placing="placing" :aim="aim?.page === index + 1 ? aim : undefined"
             @light="(id) => { link.lit.value = id }" @press="press" @aim="(where) => { aim = { page: index + 1, ...where } }" @put="(where) => put(index + 1, where)" @cancel="placing = false"
           >
-            <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="near.has(index + 1)" /></PagePaper>
+            <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="ready.has(index + 1)" /></PagePaper>
           </PageSheet>
         </template>
         <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="marks ?? []" :hits="hitsOn(1)" :searched="words !== ''" :lit="link.lit.value" @light="(id) => { link.lit.value = id }" @press="press">
@@ -272,9 +285,9 @@ defineExpose({ go, zoomTo: zoom.to })
 
 <style>
 /* The other side of a mark: the field, the row or the check that has `v-bind="link.of(id)"`. While the
-   pointer is on its place on the page it lies on the ground of what is chosen; with the focus in it, the focus says so. */
+   pointer is on its place on the page it lies on the ground of what is chosen; a focus that can be seen says so itself. */
 [data-mark-of] { border-radius: var(--ui-radius-control); transition: background-color var(--ui-duration-fast) var(--ui-ease-out), box-shadow var(--ui-duration-fast) var(--ui-ease-out); }
-[data-mark-of][data-lit]:not(:focus-within) { background-color: var(--ui-selected); box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
+[data-mark-of][data-lit]:not(:has(:focus-visible)) { background-color: var(--ui-selected); box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
 </style>
 
 <style scoped>

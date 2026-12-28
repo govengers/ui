@@ -126,3 +126,43 @@ test('loading, failed and nothing to show each say so', async () => {
   expect(view.root.textContent).toContain('No preview')
   expect(find('a[download]').getAttribute('download')).toBe('section.dwg')
 })
+
+test('a place that is asked for comes up large enough to be read, unless somebody chose the size', async () => {
+  // A phone: the box is 390 wide, the page is made to fit it, and the mark is as wide as its share of the page.
+  const box = Element.prototype
+  const was = { width: Object.getOwnPropertyDescriptor(box, 'clientWidth'), rect: Object.getOwnPropertyDescriptor(box, 'getBoundingClientRect') }
+  let scale = 390 / 794
+  Object.defineProperty(box, 'clientWidth', { configurable: true, get: () => 390 })
+  Object.defineProperty(box, 'getBoundingClientRect', { configurable: true, value(this: HTMLElement) { return this.matches('[data-mark-box]') ? rect(300, 100, 60 * scale, 10) : rect(0, 0, 390, 500) } })
+  try {
+    let link!: MarkLink
+    const zoom = ref<number | string>('auto')
+    view = mount(defineComponent(() => {
+      link = useMarkLink()
+      return () => h(PageViewer as Component, { 'title': 'Offer', 'pages': 1, link, 'marks': [{ id: 'total', label: 'Total', page: 1, box: { x: 0.8, y: 0.5, width: 0.08, height: 0.01 } }], 'zoom': zoom.value, 'onUpdate:zoom': (now: number | string) => { zoom.value = now } }, { page: drawn })
+    }))
+    await settle()
+    link.show('total')
+    await settle()
+    expect(zoom.value).toBe(1)
+    zoom.value = scale = 0.6
+    await settle()
+    link.show('total')
+    await settle()
+    expect(zoom.value).toBe(0.6)
+  } finally {
+    Object.defineProperty(box, 'clientWidth', was.width!)
+    Object.defineProperty(box, 'getBoundingClientRect', was.rect!)
+  }
+})
+
+test('a pin says its note where it is', async () => {
+  view = viewer({ marks: [{ id: 'n1', label: 'Ask whether the pulleys are kept', page: 1, at: { x: 0.4, y: 0.5 } }] })
+  await settle()
+  const pin = find('.ui-marks__pin')
+  expect(pin.getAttribute('aria-label')).toBe('Note 1: Ask whether the pulleys are kept')
+  expect(pin.textContent).toBe('1')
+  pin.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+  await settle()
+  expect(find('[role=tooltip]').textContent).toBe('Ask whether the pulleys are kept')
+})

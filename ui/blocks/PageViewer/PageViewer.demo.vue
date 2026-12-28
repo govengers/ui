@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import PagePaper from './PagePaper.vue'
 import PageViewer from './PageViewer.vue'
 import { useMarkLink, type PageMark } from './pages'
@@ -9,6 +9,7 @@ import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
+import Textarea from '../../Textarea/Textarea.vue'
 import OfferPage from '@/papers/OfferPage.vue'
 import note88041 from '@/pictures/delivery-note.webp'
 import { money, net, offer, total, vat } from '@/papers/offer'
@@ -35,20 +36,32 @@ const found: (PageMark & { value: string })[] = [
 // Two versions of one paper.
 const version = ref<'3' | '4'>('3')
 
-// Notes that people put on a page.
+// Notes that people put on a page, and what they wrote beside it.
 const notes = ref<PageMark[]>([
   { id: 'n1', label: 'Ask whether the pulleys are kept', page: 1, at: { x: 0.43, y: 0.48 } },
   { id: 'n2', label: 'Net is right, checked by Per', page: 1, at: { x: 0.945, y: 0.574 }, done: true },
 ])
 const placing = ref(false)
-const open = ref<string>()
 const noteLink = useMarkLink()
-function put(at: { page: number; x: number; y: number }): void {
+/** The one somebody has just put down: it is on the page, and its words are still to come. */
+const fresh = ref<string>()
+const words = ref('')
+async function put(at: { page: number; x: number; y: number }): Promise<void> {
   const id = `n${notes.value.length + 1}`
   notes.value = [...notes.value, { id, label: 'New note', page: at.page, at: { x: at.x, y: at.y } }]
-  open.value = id
+  fresh.value = id
+  words.value = ''
+  await nextTick()
+  document.querySelector<HTMLElement>('[name=note]')?.focus({ preventScroll: true })
 }
-const note = computed(() => notes.value.find(({ id }) => id === open.value))
+async function write(): Promise<void> {
+  const [label, id] = [words.value.trim(), fresh.value]
+  notes.value = notes.value.flatMap((note) => (note.id !== fresh.value ? [note] : label ? [{ ...note, label }] : []))
+  fresh.value = undefined
+  await nextTick()
+  // The field is gone: on to the note it became, or to where one begins.
+  document.querySelector<HTMLElement>(label ? `[data-mark-of="${id}"] button` : '.demo [data-note]')?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
@@ -80,11 +93,21 @@ const note = computed(() => notes.value.find(({ id }) => id === open.value))
 
     <section>
       <h2>Notes on the page</h2>
-      <PageViewer v-model:placing="placing" class="paper" title="Offer 2214 with notes" :pages="3" :marks="notes" :link="noteLink" thumbnails="menu" @place="put" @mark="(id) => { open = id }">
-        <template #page="{ number }"><OfferPage :number="number" /></template>
-        <template #tools><Button size="sm" variant="ghost" :aria-pressed="placing" @click="placing = !placing"><template #icon><Icon name="message-square" /></template>Note</Button></template>
-      </PageViewer>
-      <p class="line" role="status">{{ note ? note.label : 'Press a pin to read its note.' }}</p>
+      <div class="check">
+        <PageViewer v-model:placing="placing" class="check__paper" title="Offer 2214 with notes" :pages="3" :marks="notes" :link="noteLink" thumbnails="menu" @place="put">
+          <template #page="{ number }"><OfferPage :number="number" /></template>
+          <template #tools><Button size="sm" variant="ghost" data-note :aria-pressed="placing" @click="placing = !placing"><template #icon><Icon name="message-square" /></template>Note</Button></template>
+        </PageViewer>
+        <ol class="facts">
+          <li v-for="(note, index) in notes" :key="note.id" v-bind="noteLink.of(note.id)">
+            <form v-if="note.id === fresh" class="write" @submit.prevent="write">
+              <Textarea v-model="words" name="note" :rows="2" :aria-label="`Note ${index + 1}`" @keydown.enter.exact.prevent="write" @keydown.escape="words = ''; write()" />
+              <Button size="sm" type="submit">Save</Button>
+            </form>
+            <button v-else type="button" @click="noteLink.show(note.id)"><span>Note {{ index + 1 }}{{ note.done ? ', settled' : '' }}</span>{{ note.label }}</button>
+          </li>
+        </ol>
+      </div>
     </section>
 
     <section>
@@ -128,19 +151,21 @@ h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
 .check { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; block-size: 44rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .check__fields { display: grid; align-content: start; gap: var(--ui-space-3); padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); overflow: auto; background: var(--ui-surface); }
 .facts { display: grid; align-content: start; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); list-style: none; background: var(--ui-surface); }
-.facts button { appearance: none; display: grid; gap: var(--ui-space-1); inline-size: 100%; padding: var(--ui-space-1); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; font-size: var(--ui-text-sm); text-align: start; cursor: pointer; }
-.facts span { color: var(--ui-muted); }
+.facts > li > button { appearance: none; display: grid; gap: var(--ui-space-1); inline-size: 100%; padding: var(--ui-space-1); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; font-size: var(--ui-text-sm); text-align: start; cursor: pointer; }
+.facts > li > button > span { color: var(--ui-muted); }
 .paper { block-size: 40rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
-.line { margin-block-start: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.write { display: grid; justify-items: start; gap: var(--ui-space-2); }
 .switch { margin-block-end: var(--ui-space-3); }
 h3 { margin-block: var(--ui-space-4) var(--ui-space-1); font-size: var(--ui-text-md); }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-4); }
 .states > * { block-size: 24rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
 .shelf { display: flex; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
 .shelf > li { inline-size: 7rem; }
+/* On a phone the paper stays at the top while the fields pass under it, and none of them ends up behind it. */
 @media (max-width: 48rem) {
-  .check { grid-template-columns: minmax(0, 1fr); block-size: auto; }
-  .check__paper { block-size: 26rem; }
+  .check { --paper: 42dvh; grid-template-columns: minmax(0, 1fr); block-size: auto; }
+  .check__paper { position: sticky; inset-block-start: 0; z-index: 1; block-size: var(--paper); border-block-end: 1px solid var(--ui-border); border-radius: 0; }
+  .check > :last-child * { scroll-margin-block: calc(var(--paper) + var(--ui-space-4)) var(--ui-space-4); }
   .check__fields, .facts { border-inline-start: 0; border-block-start: 1px solid var(--ui-border); }
 }
 /* On paper the page lets go of its height, and what stands beside the document stays away. */

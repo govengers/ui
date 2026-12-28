@@ -117,7 +117,7 @@ defineExpose({ into })
 .ui-page-bar__words { flex: 1; min-inline-size: 0; max-inline-size: 24rem; }
 .ui-page-bar__count { min-inline-size: 4rem; color: var(--ui-muted); }
 .ui-page-bar__thumbs { inline-size: 20rem; max-inline-size: 100%; }
-/* In a narrow pane the hand does what these do: it scrolls and pinches, and the menu has every size. */
+/* In a narrow pane the hand does what these do: it scrolls and pinches, and the menu has every size. A single page leaves room for them. */
 @container (max-width: 34rem) { .ui-page-bar__steps { display: none; } }
-@container (max-width: 28rem) { .ui-page-bar__step { display: none; } .ui-page-bar[data-mode="finding"] { gap: 0; } .ui-page-bar__count { padding-inline: var(--ui-space-2); } }
+@container (max-width: 28rem) { .ui-page-bar[data-mode="finding"] .ui-page-bar__step, .ui-page-bar__pages ~ * .ui-page-bar__step { display: none; } .ui-page-bar[data-mode="finding"] { gap: 0; } .ui-page-bar__count { padding-inline: var(--ui-space-2); } }
 </style>

@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: The pages of a document: size, thumbnails, words, notes, marks tied to fields
 intent: [document viewer, pdf viewer, invoice preview, page preview, annotate document, highlight field, scan, receipt beside form, document capture, page thumbnails, search in document, print preview, comment pin]
-uses: [Button, EmptyState, FileTile, focus, format, Icon, Input, Menu, Popover, shortcuts, Skeleton, zoom]
+uses: [Button, EmptyState, FileTile, focus, format, Icon, Input, Menu, Popover, shortcuts, Skeleton, Tooltip, zoom]
 livewire: false
 status: ready
 laws: [law-of-proximity, doherty-threshold, jakobs-law, working-memory]
@@ -56,6 +56,16 @@ const link = useMarkLink()
 ```
 
 It fills the height it is given and scrolls inside: give it, or the pane around it, one.
+
+Where paper and fields do not fit beside each other, the paper stays at the top while the fields pass under it, and the
+fields keep clear of it:
+
+```css
+@media (max-width: 48rem) {
+  .paper { position: sticky; inset-block-start: 0; z-index: 1; block-size: 42dvh; }
+  .fields * { scroll-margin-block: calc(42dvh + var(--ui-space-4)) var(--ui-space-4); }
+}
+```
 
 ## Props
 
@@ -124,6 +134,10 @@ The component exposes `go(page)` and `zoomTo(scale)`.
 check: the pointer on it lights the place, the focus in it brings the place into sight. The pointer on the place lights
 the field, a press puts the focus into it. `link.show('total')` is for a Button "Show on page".
 
+A place that is asked for comes up near enough to be read: on a page that was made to fit a phone a figure is a line of
+five pixels, so with `zoom` at `auto` the page grows out of the place, up to 100%, and stays there for the next one. A
+size that somebody chose is kept. Going from one found word to the next does the same.
+
 ## Keys
 
 | Key | What |
@@ -139,12 +153,14 @@ They work while the focus is inside, with `main` everywhere on the page.
 ## Motion
 
 The ring goes from mark to mark in `--ui-duration`, so the eye goes with it. A page up to two screens away is scrolled to,
-further is simply there. Another version fades in on the paper that stays. A new pin grows by half.
+further is simply there. A page that comes nearer grows out of the place that was asked for. Another version fades in on
+the paper that stays. A new pin grows by half.
 
 ## Agent
 
 `role="group"` with the title; each page is a group "Page 2 of 3", the scrolling part a region. Marks are not in the
-accessibility tree, for the fields beside them say the same; pins are Buttons "Note 1: Ask whether ...".
+accessibility tree, for the fields beside them say the same; pins are Buttons "Note 1: Ask whether ...", and show the
+note itself while the pointer or the focus is on them or after a tap.
 
 ## Gotchas
 
