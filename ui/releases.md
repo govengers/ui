@@ -69,6 +69,8 @@ One optional sentence about the line.
   `http`. It is taken out of the words and stands in the list's `leads`, by the words. A bullet that is nothing but a link has the words of the link.
 - Bold words with a colon at the start of a bullet say whom it is for (`**Administrators:** `). They are taken out of the
   words, too, and stand in the list's `audiences`. A bullet without them is for everybody. Write one name one way.
+- The same words in two releases are one line in the news of the line. With another link, for others, or twice in one
+  release they are refused: an item is known by its words.
 - A file named `<M>.<m>.md` holds that line. HTML comments, also over several lines, are skipped.
 - Anything else is refused with `file:line: problem`, never dropped silently.
 

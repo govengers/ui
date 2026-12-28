@@ -158,6 +158,18 @@ test('bold words with a colon at the start of a bullet say whom it is for, and a
   expect(mergedGroups(line)[0]?.audiences).toEqual({ 'The route goes on without a connection.': 'Drivers' })
 })
 
+describe('the same words twice', () => {
+  const two = (first: string, second: string) => parseChangelog('2.5.md', `# 2.5 - Routes\n\n## 2.5.1 - 2026-12-02\n\n### Fixes\n- ${first}\n\n## 2.5.0 - 2026-12-01\n\n### Fixes\n- ${second}\n`)
+  test('in two releases are one line in the news of both', () => {
+    expect(mergedGroups(two('Small fixes.', 'Small fixes.'))[0]?.items).toEqual(['Small fixes.'])
+  })
+  test('for others, or with another link, are refused: an item is known by its words', () => {
+    expect(() => two('**Drivers:** Export.', '**Office:** Export.')).toThrow('2.5.md:6: "Export." stands there twice')
+    expect(() => two('Export. [Go](/a)', 'Export. [Go](/b)')).toThrow('stands there twice')
+    expect(() => two('Export.\n- Export.', 'Import.')).toThrow('stands there twice')
+  })
+})
+
 describe('decideWhatsNew', () => {
   const { lines } = parseChangelogs({ a: line23, b: line24 })
 

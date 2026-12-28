@@ -179,6 +179,15 @@ export function parseChangelog(file: string, text: string): ReleaseLine {
     entry.groups = entry.groups.filter((group) => group.items.length > 0)
     entry.groups.sort((left, right) => changeGroups.indexOf(left.group) - changeGroups.indexOf(right.group))
   }
+  // An item is known by its words, here and in the merged list of the line.
+  const said = new Map<string, string>()
+  for (const { items, leads, audiences } of result.releases.flatMap(({ groups }) => groups)) {
+    for (const [index, item] of items.entries()) {
+      const about = JSON.stringify([audiences?.[item], leads?.[item]?.to])
+      if (items.indexOf(item) !== index || (said.get(item) ?? about) !== about) throw new ChangelogError(file, lines.findIndex((text) => text.includes(item)) + 1, `"${item}" stands there twice: say the second one in other words, or for whom it is and where it leads the same way`)
+      said.set(item, about)
+    }
+  }
   result.releases.sort((left, right) => compareVersions(right.version, left.version))
   return result
 }
@@ -211,7 +220,8 @@ export function mergedGroups(line: ReleaseLine): ChangeList[] {
     .map((group): ChangeList => {
       const lists = [...line.releases].reverse().flatMap((release) => release.groups.filter((list) => list.group === group))
       return {
-        group, items: lists.flatMap(({ items }) => items),
+        // "Small fixes" of three releases are one line.
+        group, items: [...new Set(lists.flatMap(({ items }) => items))],
         leads: Object.assign({}, ...lists.map(({ leads }) => leads)) as Record<string, ChangeLead>,
         audiences: Object.assign({}, ...lists.map(({ audiences }) => audiences)) as Record<string, string>,
       }
