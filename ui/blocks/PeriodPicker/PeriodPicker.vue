@@ -140,5 +140,10 @@ defineExpose({
 @media (max-width: 22rem) {
   .ui-period-picker__sign { display: none; }
 }
+/* A phone with large letters: the name has a line of its own, the arrows stand under it. */
+@media (max-width: 18rem) {
+  .ui-period-picker { flex-wrap: wrap; }
+  .ui-period-picker__trigger { flex: 1 0 100%; order: -1; }
+}
 [dir="rtl"] .ui-period-picker__arrow { scale: -1 1; }
 </style>
