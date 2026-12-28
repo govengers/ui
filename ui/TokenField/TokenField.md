@@ -45,7 +45,7 @@ they were taken. What a pasted list holds becomes tokens at once.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `TokenField.vue` | to use it: skim; to change it: read | the tokens, the keys in them, pasting |
+| `TokenField.vue`, `FieldToken.vue` | to use it: skim; to change it: read | the text, the keys, pasting; one token |
 | the card of `listbox` | always | `ListOption`, what a row and a token can hold |
 | the card of `OptionList` | to change the open list | the rows, the search and the panel |
 | the card of `Field` | when its props show up here | label, hint and error |

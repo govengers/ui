@@ -42,7 +42,7 @@ function setup(initial: Record<string, unknown> = {}) {
       await flush()
     },
     leave: async () => { root.querySelector<HTMLElement>('#after')!.focus(); await flush() },
-    tokens: () => [...root.querySelectorAll('.ui-token-field__token')].map((token) => token.textContent?.trim()),
+    tokens: () => [...root.querySelectorAll('.ui-field-token')].map((token) => token.textContent?.trim()),
     marked: () => document.activeElement?.getAttribute('aria-label'),
     remove: async (name: string) => { root.querySelector<HTMLElement>(`button[aria-label="Remove ${name}"]`)!.click(); await flush() },
   }
@@ -141,7 +141,7 @@ describe('taking away', () => {
 
   test('to read only there is no X, and no key takes one', async () => {
     const { root, input, press, emitted } = setup({ modelValue: ['ada'], readonly: true })
-    expect(root.querySelector('.ui-token-field__remove')).toBeNull()
+    expect(root.querySelector('.ui-field-token__remove')).toBeNull()
     input.focus()
     await press('Backspace')
     expect(emitted).toEqual([])
@@ -198,7 +198,7 @@ describe('several records at once', () => {
   test('a value some have is set for all with a press on its words, or taken away from all', async () => {
     const { root, emitted, partly, remove, tokens } = setup({ modelValue: ['ada'], partly: ['bo', 'gre'] })
     expect(tokens()).toEqual(['Adaeze Obi', 'Bo Li', 'Greta Ruiz-Ortega'])
-    root.querySelector<HTMLElement>('.ui-token-field__all')!.click()
+    root.querySelector<HTMLElement>('.ui-field-token__all')!.click()
     await flush()
     expect(emitted).toEqual([['ada', 'bo']])
     expect(partly).toEqual([['gre']])

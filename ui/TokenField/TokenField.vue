@@ -8,10 +8,10 @@ import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import { fold, type ListOption } from '../listbox'
 import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionValue } from '../OptionList/options'
-import OptionFace from '../OptionList/OptionFace.vue'
 import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
 import { usePhone } from '../OptionList/phone'
+import FieldToken from './FieldToken.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -93,7 +93,7 @@ function remove({ value, label, partly }: ListOption & { partly?: boolean }): vo
   said.value = t('ui.tokenRemoved', { name: label })
 }
 
-const marks = (): HTMLElement[] => [...(root.value?.querySelectorAll<HTMLElement>('.ui-token-field__remove') ?? [])]
+const marks = (): HTMLElement[] => [...(root.value?.querySelectorAll<HTMLElement>('.ui-field-token__remove') ?? [])]
 /** Takes the token away and leaves the focus beside it: on the one that moved up, the one before, or in the text. */
 async function removeAt(at: number, back = false): Promise<void> {
   const inside = root.value?.contains(document.activeElement) && document.activeElement !== input.value
@@ -205,14 +205,7 @@ defineExpose({ focus: () => input.value?.focus() })
 <template>
   <div ref="root" class="ui-token-field ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-listing="listing || undefined" @mousedown="press" @focusout="onFocusOut">
     <TransitionGroup v-if="tokens.length > 0" tag="ul" name="ui-token" class="ui-token-field__tokens" role="list" :aria-label="t('ui.chosenOf', { name: title })">
-      <li v-for="(token, at) in tokens" :key="token.value" class="ui-token-field__token" :class="{ 'ui-changed': blinking === token.value }" :data-partly="token.partly || undefined" :data-value="token.value">
-        <OptionFace :option="token" />
-        <button v-if="token.partly && !locked" type="button" class="ui-token-field__all" tabindex="-1" :title="t('ui.tokenAll')" :aria-label="`${token.label}, ${t('ui.tokenAll')}`" @mousedown.prevent @click="add([token])">{{ token.label }}</button>
-        <span v-else class="ui-token-field__words" :title="token.label">{{ token.label }}</span>
-        <button v-if="!locked" type="button" class="ui-token-field__remove" tabindex="-1" :aria-label="t('ui.removeFile', { name: token.label })" @mousedown.prevent @click="removeAt(at)" @keydown="onTokenKey($event, at)">
-          <Icon name="x" size="sm" />
-        </button>
-      </li>
+      <FieldToken v-for="(token, at) in tokens" :key="token.value" :option="token" :partly="token.partly" :locked="locked" :again="blinking === token.value" @remove="removeAt(at)" @all="add([token])" @move="(event) => onTokenKey(event, at)" />
     </TransitionGroup>
     <input
       ref="input"
@@ -268,59 +261,7 @@ defineExpose({ focus: () => input.value?.focus() })
 /* The tokens and the text flow as one line. */
 .ui-token-field__tokens { display: contents; list-style: none; }
 
-.ui-token-field__token {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-space-1);
-  min-width: 0;
-  max-width: 100%;
-  height: var(--_token);
-  padding-inline-start: var(--ui-space-2);
-  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
-  border: var(--ui-border-width) solid transparent;
-  border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-control) - var(--ui-space-1)));
-  color: var(--ui-ink);
-  font-size: var(--ui-text-sm);
-  cursor: default;
-  --ui-icon-md: var(--ui-icon-sm);
-  --ui-option-face: calc(var(--_token) - var(--ui-space-2));
-}
-.ui-token-field__token:has(> .ui-option-face) { padding-inline-start: var(--ui-space-1); }
-.ui-token-field__token[data-partly] { background: none; border: var(--ui-border-width) dashed var(--ui-border-strong); color: var(--ui-muted); }
-.ui-token-field__words, .ui-token-field__all { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-token-field__all { padding: 0; background: none; border: 0; color: inherit; font: inherit; }
-.ui-token-field:is([data-invalid]) .ui-token-field__token { border-color: transparent; }
-/* Without its X the words end as they begin. */
-.ui-token-field__token > :last-child:not(button) { padding-inline-end: var(--ui-space-2); }
-.ui-token-field:has(> input:disabled) .ui-token-field__token { color: var(--ui-muted); }
-
-.ui-token-field__remove {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  width: 1.5rem;
-  height: var(--_token);
-  margin: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: inherit;
-  color: var(--ui-muted);
-}
-/* A full target for a finger; the sign stays where it is. */
-@media (pointer: coarse) {
-  .ui-token-field__remove, .ui-token-field__all { height: var(--ui-touch-min); margin-block: calc((var(--_token) - var(--ui-touch-min)) / 2); }
-  .ui-token-field__remove { width: var(--ui-touch-min); margin-inline: calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-space-1)); }
-  .ui-token-field__all { min-width: var(--ui-touch-min); }
-}
-@media (hover: hover) {
-  .ui-token-field__remove:hover, .ui-token-field__all:hover { color: var(--ui-ink); }
-}
-/* The ring is the token's: it is what Backspace takes away. */
-.ui-token-field__remove:focus-visible { outline: 0; }
-.ui-token-field__token:has(> .ui-token-field__remove:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 0; }
+.ui-token-field:has(> input:disabled) :deep(.ui-field-token) { color: var(--ui-muted); }
 
 /* As wide as what is typed: it goes to the next line when it has to, not before. */
 .ui-token-field__input { flex: 1 1 auto; width: 2rem; min-width: 2rem; field-sizing: content; align-self: auto; height: var(--_box); margin: calc((var(--_token) - var(--_box)) / 2) 0; padding: 0 var(--ui-space-1); }
