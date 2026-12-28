@@ -68,3 +68,8 @@ test('a column with fields that a narrow row leaves out stays out: what gives a 
   expect(rules.length).toBeGreaterThan(4)
   expect(rules.filter((line) => !line.includes('[data-phone="detail"]'))).toEqual([])
 })
+
+test('only its own box makes the names stay: a page around it may be marked wide for a reason of its own', async () => {
+  const css = await Bun.file(new URL('rows.css', import.meta.url)).text()
+  expect(css.split('[data-wide]').slice(0, -1).filter((before) => !before.endsWith(':where(.ui-table__box)'))).toEqual([])
+})

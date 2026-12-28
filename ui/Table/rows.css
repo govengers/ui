@@ -91,7 +91,7 @@
 @media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
 .ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 /* It stays in sight while the columns pass by over it. */
-[data-wide] .ui-table__within { --_in: calc(var(--_select) + var(--_open) + var(--_name)); position: sticky; inset-inline-start: var(--_in); width: calc(var(--_room) - var(--_in) - var(--ui-table-inset)); }
+:where(.ui-table__box)[data-wide] .ui-table__within { --_in: calc(var(--_select) + var(--_open) + var(--_name)); position: sticky; inset-inline-start: var(--_in); width: calc(var(--_room) - var(--_in) - var(--ui-table-inset)); }
 .ui-table__row[data-open]:has(+ .ui-table__inside) > * { border-block-end-color: transparent; border-image: none; }
 .ui-table__inside > td { animation: ui-table-open var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-table-open { from { opacity: 0; } }
@@ -132,17 +132,17 @@
   @media (forced-colors: active) { tr > :is(:first-child, :last-child) { border-image: none; } }
 }
 
-/* ---- Names stay while the other columns pass by ---- */
-[data-wide] :is(.ui-table__row, .ui-table__group, .ui-table__foot > tr) > .ui-table__select, [data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener, [data-wide] .ui-table__row > [data-first], [data-wide] .ui-table__name { position: sticky; inset-inline-start: 0; z-index: 1; background: inherit; }
-[data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener { inset-inline-start: var(--_select); }
-[data-wide] .ui-table__row > [data-first], [data-wide] .ui-table__foot .ui-table__name { inset-inline-start: calc(var(--_select) + var(--_open)); }
-[data-wide] .ui-table__group > .ui-table__name { inset-inline-start: var(--_select); }
+/* ---- Names stay while the other columns pass by. Whatever holds the table may be called wide, too. ---- */
+:where(.ui-table__box)[data-wide] :is(.ui-table__row, .ui-table__group, .ui-table__foot > tr) > .ui-table__select, :where(.ui-table__box)[data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener, :where(.ui-table__box)[data-wide] .ui-table__row > [data-first], :where(.ui-table__box)[data-wide] .ui-table__name { position: sticky; inset-inline-start: 0; z-index: 1; background: inherit; }
+:where(.ui-table__box)[data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener { inset-inline-start: var(--_select); }
+:where(.ui-table__box)[data-wide] .ui-table__row > [data-first], :where(.ui-table__box)[data-wide] .ui-table__foot .ui-table__name { inset-inline-start: calc(var(--_select) + var(--_open)); }
+:where(.ui-table__box)[data-wide] .ui-table__group > .ui-table__name { inset-inline-start: var(--_select); }
 [data-scrolled] .ui-table__row > [data-first], [data-scrolled] .ui-table__name { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
 /* Half a figure reads as another one: what goes under the names fades before it is cut. */
 [data-scrolled] .ui-table__row > [data-first]::after, [data-scrolled] .ui-table__name::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-border-width)); width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
 [dir="rtl"] .ui-table__row > [data-first]::after, [dir="rtl"] .ui-table__name::after { --_way: -90deg; }
 /* A sticking cell lies over the ring of its row, so it draws its part of it. */
-[data-wide] .ui-table__row:focus-visible > .ui-table__select, [data-wide] .ui-table__row:focus-visible > .ui-table__opener, [data-wide] .ui-table__row:focus-visible > [data-first] { box-shadow: inset 0 2px var(--ui-focus), inset 0 -2px var(--ui-focus); }
+:where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > .ui-table__select, :where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > .ui-table__opener, :where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > [data-first] { box-shadow: inset 0 2px var(--ui-focus), inset 0 -2px var(--ui-focus); }
 
 /* ---- Instead of rows ---- */
 .ui-table__bone { width: 60%; }
