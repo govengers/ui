@@ -39,7 +39,7 @@ export function columns(t: Translate): CustomerColumn[] {
     { key: 'country', label: t('customers.list.fields.country'), sortable: true, from: 48 },
     { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, optional: true },
     { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: true, align: 'end' },
-    { key: 'createdAt', label: t('customers.list.fields.createdAt'), sortable: true, from: 40 },
+    { key: 'createdAt', label: t('customers.list.fields.createdAt'), figures: true, sortable: true, from: 40 },
   ]
 }
 

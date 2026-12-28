@@ -106,15 +106,15 @@
   --ui-shadow-md: 0 6px 18px light-dark(rgb(22 29 38 / 0.16), rgb(6 8 10 / 0.45));
   --ui-shadow-lg: 0 18px 44px light-dark(rgb(22 29 38 / 0.26), rgb(6 8 10 / 0.6));
 
-  /* Panes, and what stands in them close together. */
+  /* Panes, and what stands in them close together. Low controls are for a mouse. */
   --ui-page-blocks: touch;
   --ui-page-p: var(--ui-space-4);
   --ui-page-max: 160rem;
   --ui-card-p: var(--ui-space-4);
   --ui-grid-gap: var(--ui-space-3);
-  --ui-control-h: 2rem;
-  --ui-control-h-sm: 1.75rem;
-  --ui-control-h-lg: 2.5rem;
+  --ui-control-h: max(2rem, var(--ui-touch-floor));
+  --ui-control-h-sm: max(1.75rem, var(--ui-touch-floor));
+  --ui-control-h-lg: max(2.5rem, var(--ui-touch-floor));
   --ui-control-px: 0.625rem;
   --ui-row-py: 0.3125rem;
   --ui-table-row-min: 2.25rem;

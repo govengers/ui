@@ -74,12 +74,12 @@ const subtitle = computed(() => {
 // Each step shows the date that matters in it; only the mixed list names the step.
 const columns = computed<TableColumn[]>(() => {
   const all: Record<string, TableColumn> = {
-    number: { key: 'number', label: t('starter.orders.number'), sortable: true },
+    number: { key: 'number', label: t('starter.orders.number'), figures: true, sortable: true },
     customerName: { key: 'customerName', label: t('starter.orders.customer'), sortable: true },
-    createdAt: { key: 'createdAt', label: t('starter.orders.createdAt'), sortable: true, hideOnPhone: true },
-    dueAt: { key: 'dueAt', label: t('starter.orders.dueAt'), sortable: true },
-    paidAt: { key: 'paidAt', label: t('starter.orders.paidAt'), sortable: true },
-    shippedAt: { key: 'shippedAt', label: t('starter.orders.shippedAt'), sortable: true },
+    createdAt: { key: 'createdAt', label: t('starter.orders.createdAt'), figures: true, sortable: true, hideOnPhone: true },
+    dueAt: { key: 'dueAt', label: t('starter.orders.dueAt'), figures: true, sortable: true },
+    paidAt: { key: 'paidAt', label: t('starter.orders.paidAt'), figures: true, sortable: true },
+    shippedAt: { key: 'shippedAt', label: t('starter.orders.shippedAt'), figures: true, sortable: true },
     status: { key: 'status', label: t('starter.orders.status') },
     reason: { key: 'reason', label: t('starter.orders.reason') },
     total: { key: 'total', label: t('starter.orders.total'), sortable: true, align: 'end' },

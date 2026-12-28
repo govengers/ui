@@ -52,7 +52,7 @@ const lists: Partial<Record<NeedGroup, string>> = { late: '/orders?tab=open', wa
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('home.watch.column.name') },
-  { key: 'number', label: t('home.watch.column.number'), from: 72 },
+  { key: 'number', label: t('home.watch.column.number'), figures: true, from: 72 },
   { key: 'note', label: t('home.watch.column.note'), hideOnPhone: true, from: 38 },
   { key: 'owner', label: t('home.watch.column.owner') },
   { key: 'since', label: t('home.watch.column.age'), align: 'end', phone: 'figure' },
@@ -92,7 +92,6 @@ function find({ id }: DayEvent): void {
       <template #group-actions="{ group, rows: here }">
         <Button v-if="(group.count ?? 0) > here.length && lists[group.key as NeedGroup]" size="sm" variant="ghost" :to="lists[group.key as NeedGroup]">{{ t('home.watch.all') }}</Button>
       </template>
-      <template #cell-number="{ row }"><span class="watch__number">{{ row.number }}</span></template>
       <template #cell-owner="{ row }">
         <span v-if="row.owner" class="watch__owner" :data-you="row.owner.id === me.data.value?.id || undefined"><Avatar :name="row.owner.name" size="xs" aria-hidden="true" />{{ row.owner.id === me.data.value?.id ? t('home.watch.you') : row.owner.name }}</span>
         <span v-else class="watch__nobody">{{ t('home.watch.nobody') }}</span>
@@ -118,7 +117,6 @@ function find({ id }: DayEvent): void {
 /* As a Badge says it: late or failed, and somebody has to do something. */
 .watch__group:is([data-group="late"], [data-group="stopped"]) > .ui-icon { color: var(--ui-danger); }
 .watch__group[data-group="waiting"] > .ui-icon { color: var(--ui-warning); }
-.watch__number { font-family: var(--ui-font-figures); }
 .watch__owner { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); }
 .watch__owner[data-you] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .watch__nobody { color: var(--ui-muted); }

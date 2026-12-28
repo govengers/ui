@@ -74,7 +74,7 @@ const waitingReads = [steps, unpaid, onHold]
 
 // ---- the newest orders ----
 const columns = computed<TableColumn[]>(() => [
-  { key: 'number', label: t('home.dashboard.recent.number'), phone: 'detail' },
+  { key: 'number', label: t('home.dashboard.recent.number'), figures: true, phone: 'detail' },
   { key: 'customerName', label: t('home.dashboard.recent.customer'), phone: 'title' },
   { key: 'createdAt', label: t('home.dashboard.recent.createdAt') },
   { key: 'status', label: t('home.dashboard.recent.status') },
