@@ -15,6 +15,7 @@ import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionB
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { formatCurrency } from '../../../../ui/format'
 import { useUndo } from '../../../../ui/undo'
+import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import SampleShell from '../SampleShell.vue'
 import { companyName, signOut } from './session'
@@ -33,8 +34,8 @@ const counts = computed(() => ({ 'orders.list': waiting.data.value?.orders }))
 
 const searching = ref(false)
 const groups = computed(() => [
-  searchGroup({ key: 'customers', label: t('starter.nav.customers'), target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city }) }),
-  searchGroup({ key: 'orders', label: t('starter.nav.orders'), target: live.orders, result: (order) => ({ id: order.id, label: order.number, hint: `${order.customerName}, ${formatCurrency(order.total, locale.value, order.currency)}` }) }),
+  searchGroup({ key: 'customers', label: t('starter.nav.customers'), target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city, also: [customer.contact, customer.email] }) }),
+  searchGroup({ key: 'orders', label: t('starter.nav.orders'), target: live.orders, result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: formatCurrency(order.total, locale.value, order.currency) }) }),
 ])
 const go = ({ group, id }: { group: string; id: string }): void => void router.push({ name: `${group}.detail`, params: { id } })
 
@@ -60,5 +61,5 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', deta
     <template #banners><ConnectionBanner /></template>
     <slot />
   </SampleShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('starter.search')" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('starter.search')" @select="go" />
 </template>

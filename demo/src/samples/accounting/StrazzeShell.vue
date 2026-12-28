@@ -13,6 +13,7 @@ import { toast } from '../../../../ui/Toast/toast'
 import { useAgentAction } from '../../../../ui/agent/registry'
 import { useUndo } from '../../../../ui/undo'
 import { undo } from './actions'
+import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import SampleShell from '../SampleShell.vue'
 import { useWords } from './parts/words'
@@ -67,5 +68,5 @@ const account = computed<Account>(() => ({ name: words.person('nele'), detail: t
     </template>
     <slot />
   </SampleShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('accounting.search.placeholder')" storage-key="strazze.recent" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav, letters)" :placeholder="t('accounting.search.placeholder')" storage-key="strazze.recent" @select="go" />
 </template>

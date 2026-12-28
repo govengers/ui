@@ -14,6 +14,7 @@ import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionB
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { useAgentAction } from '../../../../ui/agent/registry'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
+import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { open, to } from './areas'
 import { provideDirectory } from './directory'
@@ -75,6 +76,10 @@ const account = computed<Account>(() => ({ name: me.value?.name ?? '', detail: t
   { label: t('projects.frame.shortcuts'), icon: 'command', run: () => { shortcutsOpen.value = true } },
 ] }))
 
+const commands = computed(() => [
+  { id: 'new', label: t('projects.frame.newIssue'), icon: 'plus' as const, keys: 'c' as const, action: 'createIssue', run: () => create() },
+  ...commandsIn(account.value.menu),
+])
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
   { keys: 'c', label: t('projects.frame.newIssue'), run: () => create() },
   ...open.map(({ name, key }) => ({ keys: `g ${key}` as Keys, label: t('projects.nav.goTo', { area: t(`projects.nav.${name}`) }), run: () => void router.push(to(name)!) })),
@@ -92,6 +97,6 @@ useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens th
     <template #banners><ConnectionBanner /></template>
     <slot />
   </AppShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('projects.frame.search')" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commands" :nav="nav" :placeholder="t('projects.frame.search')" @select="go" />
   <NewIssue v-model="creating" :given="given" />
 </template>

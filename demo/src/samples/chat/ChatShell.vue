@@ -11,6 +11,7 @@ import Icon from '../../../../ui/Icon/Icon.vue'
 import Kbd from '../../../../ui/Kbd/Kbd.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import { ariaKeys } from '../../../../ui/shortcuts'
+import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { begin } from './begin'
 import { openDirect } from './commands/channels'
@@ -69,7 +70,7 @@ function go({ group, id }: { group: string; id: string }): void {
     <template v-if="show === 'offline'" #banners><Banner variant="warning" data-stays>{{ t('chat.talk.offline') }}</Banner></template>
     <slot />
   </AppShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('chat.search.placeholder')" :storage-key="`chat.${state.workspace}`" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="areas" :placeholder="t('chat.search.placeholder')" :storage-key="`chat.${state.workspace}`" @select="go" />
 </template>
 
 <style scoped>

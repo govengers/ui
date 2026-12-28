@@ -11,6 +11,7 @@ import Icon from '../../../../ui/Icon/Icon.vue'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
+import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { useAct } from './act'
 import NewTask from './parts/NewTask.vue'
@@ -78,6 +79,10 @@ const account = computed<Account>(() => ({ name: name(you(state.value)), detail:
   { label: t('agents.account.startOver'), icon: 'undo-2', run: () => sample.startOver() },
 ] }))
 const desk = linkTo('desk')!
+const commands = computed(() => [
+  ...(state.value.agents.length > 0 ? [{ id: 'new', label: t('agents.task.new'), icon: 'plus' as const, keys: 'c' as const, run: () => { asking.value = true } }] : []),
+  ...commandsIn(account.value.menu),
+])
 </script>
 
 <template>
@@ -94,7 +99,7 @@ const desk = linkTo('desk')!
     <slot />
   </AppShell>
   <NewTask v-model="asking" />
-  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('agents.search.placeholder')" storage-key="tillerway.recent" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commands" :nav="placesIn(nav, letters)" :placeholder="t('agents.search.placeholder')" storage-key="tillerway.recent" @select="go" />
   <p class="news" role="status">{{ news }}</p>
 </template>
 

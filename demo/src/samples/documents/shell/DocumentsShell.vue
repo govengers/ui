@@ -12,6 +12,7 @@ import CommandPalette from '../../../../../ui/blocks/CommandPalette/CommandPalet
 import ConnectionBanner from '../../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { ariaKeys } from '../../../../../ui/shortcuts'
+import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
 import { me, personOf } from '../model/people'
@@ -64,7 +65,7 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
     <template #banners><ConnectionBanner /></template>
     <slot />
   </SampleShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('documents.shell.search')" @select="go">
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('documents.shell.search')" @select="go">
     <template #preview="{ pick }"><FoundPage v-if="hitOf(pick?.id)" class="preview" :hit="hitOf(pick!.id)!" /></template>
   </CommandPalette>
   <OtherDocument v-if="chosen" v-model="reading" :id="chosen.id" :key="chosen.id" :title="chosen.title" :marked="chosen.marked" />

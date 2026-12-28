@@ -12,8 +12,9 @@ import Kbd from '../../../../../ui/Kbd/Kbd.vue'
 import CommandPalette from '../../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import ConnectionBanner from '../../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
-import { ariaKeys, useShortcuts, type Shortcut } from '../../../../../ui/shortcuts'
+import { ariaKeys, useShortcuts, type Keys, type Shortcut } from '../../../../../ui/shortcuts'
 import { useUndo } from '../../../../../ui/undo'
+import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
 import { recordRoute } from '../records'
@@ -42,7 +43,7 @@ const go = ({ id }: { id: string }): void => {
 }
 
 /** g and a letter: the areas, for whoever keeps both hands on the keys. */
-const letters: Readonly<Record<string, Shortcut['keys']>> = { shortages: 'g h', 'sales.list': 'g s', 'production.board': 'g p', 'receiving.list': 'g r', purchasing: 'g u', stock: 'g k' }
+const letters: Readonly<Record<string, Keys>> = { shortages: 'g h', 'sales.list': 'g s', 'production.board': 'g p', 'receiving.list': 'g r', purchasing: 'g u', stock: 'g k' }
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
   ...props.nav.flatMap((area): Shortcut[] => {
     const keys = letters[area.name]
@@ -76,7 +77,7 @@ const account = computed<Account>(() => ({
     <template #banners><ConnectionBanner /></template>
     <slot />
   </SampleShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('erp.search.placeholder')" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav, letters)" :placeholder="t('erp.search.placeholder')" @select="go" />
 </template>
 
 <style scoped>
