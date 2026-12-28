@@ -95,7 +95,8 @@ const address = computed(() => stageAddress(import.meta.env.BASE_URL, { piece: p
 
 <template>
   <div ref="frame" class="preview" inert aria-hidden="true" :data-top="(state === 'here' && fit.top) || undefined" :data-page="entry.tier === 'page' || undefined">
-    <iframe v-if="state === 'framed'" class="document" :src="address" :style="page" title="" loading="lazy" tabindex="-1" />
+    <!-- A new frame for a new address: one that is sent on adds a step to the Back button of the page. -->
+    <iframe v-if="state === 'framed'" :key="address" class="document" :src="address" :style="page" title="" loading="lazy" tabindex="-1" />
     <div v-else-if="state === 'here'" ref="inner" class="inner" :data-settled="settled || undefined" :style="{ width: layout ? `${layout}px` : undefined, height: fit.height, '--_scale': fit.scale }">
       <component :is="view" />
     </div>
