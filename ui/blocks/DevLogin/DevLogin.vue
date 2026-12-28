@@ -9,6 +9,7 @@ import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
+import Kbd from '../../Kbd/Kbd.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import type { DevUser } from '../../session'
 
@@ -24,17 +25,17 @@ const id = useId()
 const list = ref<DevUser[]>()
 const loading = ref(false)
 /** What a developer wants to read as it is: the route and its answer. */
-const loadError = ref('')
+const loadError = ref<string>()
 const signingIn = ref<string>()
-const refused = ref<{ id: string; why: string }>()
+const refused = ref<{ id: string; name: string; why: string }>()
 
-const textOf = (failure: unknown): string => (failure instanceof Error ? failure.message : String(failure))
+const textOf = (failure: unknown): string => (failure instanceof Error && failure.message) || String(failure)
 
 async function load(): Promise<void> {
   loading.value = true
   try {
     list.value = await props.users()
-    loadError.value = ''
+    loadError.value = undefined
   } catch (failure) {
     loadError.value = textOf(failure)
   } finally {
@@ -57,6 +58,14 @@ const shown = computed(() => {
     .filter((user) => words.every((word) => `${user.name} ${user.description ?? ''}`.toLowerCase().includes(word)))
     .sort((a, b) => Number(b.id === last) - Number(a.id === last))
 })
+/** The one that Enter in the filter signs in. Its row says so. */
+const next = computed(() => (wanted.value.trim() && signingIn.value === undefined ? shown.value[0] : undefined))
+function enter(event: KeyboardEvent): void {
+  // The end of a composition, and a key that is held down, choose nobody.
+  if (event.key !== 'Enter' || event.isComposing) return
+  event.preventDefault()
+  if (!event.repeat) void pick(next.value)
+}
 
 async function pick(user: DevUser | undefined): Promise<void> {
   if (user === undefined || signingIn.value !== undefined) return
@@ -66,7 +75,7 @@ async function pick(user: DevUser | undefined): Promise<void> {
     await props.login(user.id)
     try { localStorage.setItem(key, user.id) } catch { /* it is a convenience */ }
   } catch (failure) {
-    refused.value = { id: user.id, why: textOf(failure) }
+    refused.value = { id: user.id, name: user.name, why: textOf(failure) }
   } finally {
     signingIn.value = undefined
   }
@@ -80,7 +89,7 @@ async function pick(user: DevUser | undefined): Promise<void> {
       <h2 :id="id" class="ui-dev-login__title">{{ t('ui.devLogin') }}</h2>
       <p class="ui-dev-login__hint">{{ t('ui.devLoginHint') }}</p>
     </header>
-    <div v-if="loadError" class="ui-dev-login__failed" role="alert">
+    <div v-if="loadError !== undefined" class="ui-dev-login__failed" role="alert">
       <p>{{ t('ui.devLoginFailed') }}</p>
       <code>{{ loadError }}</code>
       <Button size="sm" :loading="loading" @click="load">{{ t('ui.retry') }}</Button>
@@ -92,7 +101,8 @@ async function pick(user: DevUser | undefined): Promise<void> {
           <span class="ui-dev-login__who"><Skeleton :width="`${10 - row}rem`" /><Skeleton :width="`${5 + row * 2}rem`" /></span>
         </div>
       </template>
-      <Input v-if="many" v-model="wanted" class="ui-dev-login__filter" type="search" name="devUser" :aria-label="t('ui.devLoginFind', { n: list?.length })" :placeholder="t('ui.devLoginFind', { n: list?.length })" @keydown.enter.prevent="wanted.trim() && pick(shown[0])" />
+      <Input v-if="many" v-model="wanted" class="ui-dev-login__filter" type="search" name="devUser" :aria-label="t('ui.devLoginFind', { n: list?.length })" :placeholder="t('ui.devLoginFind', { n: list?.length })" @keydown="enter" />
+      <p class="ui-visually-hidden" role="status">{{ next ? t('ui.devLoginEnter', { name: next.name }) : '' }}</p>
       <ul class="ui-dev-login__list" :data-scrolls="many || undefined">
         <li v-for="user in shown" :key="user.id">
           <button
@@ -103,7 +113,7 @@ async function pick(user: DevUser | undefined): Promise<void> {
             :aria-disabled="signingIn !== undefined || undefined"
             :aria-busy="signingIn === user.id || undefined"
             :aria-label="t('ui.signInAs', { name: user.name })"
-            :aria-describedby="user.description || refused?.id === user.id ? `${id}-${user.id}` : undefined"
+            :aria-describedby="`${id}-${user.id} ${id}-${user.id}-last`"
             @click="pick(user)"
           >
             <Avatar :name="user.name" size="sm" aria-hidden="true" />
@@ -113,11 +123,14 @@ async function pick(user: DevUser | undefined): Promise<void> {
               <span v-else-if="user.description" :id="`${id}-${user.id}`" class="ui-dev-login__description">{{ user.description }}</span>
             </span>
             <Icon v-if="signingIn === user.id" name="loader-circle" busy class="ui-dev-login__end" />
-            <span v-else-if="user.id === last" class="ui-dev-login__end">{{ t('ui.loginLast') }}</span>
+            <Kbd v-else-if="user.id === next?.id" keys="enter" hint class="ui-dev-login__end" />
+            <span v-else-if="user.id === last" :id="`${id}-${user.id}-last`" class="ui-dev-login__end">{{ t('ui.loginLast') }}</span>
           </button>
         </li>
       </ul>
-      <p v-if="shown.length === 0" class="ui-dev-login__none" role="status">{{ t('ui.noMatches') }}</p>
+      <p v-if="shown.length === 0" class="ui-dev-login__none" role="status">{{ t('ui.noOptionFor', { text: wanted.trim() }) }}</p>
+      <!-- The filter has moved on, and the row that would say it is not there. -->
+      <p v-if="refused && !shown.some((user) => user.id === refused?.id)" class="ui-dev-login__none ui-dev-login__why" role="alert">{{ refused.name }}: {{ refused.why }}</p>
     </Skeleton>
   </section>
 </template>
@@ -147,7 +160,7 @@ async function pick(user: DevUser | undefined): Promise<void> {
   font: inherit;
   font-size: var(--ui-text-sm);
   text-align: start;
-  transition: opacity var(--ui-duration-fast) var(--ui-ease-out), background-color var(--ui-duration-fast) var(--ui-ease);
+  transition: background-color var(--ui-duration-fast) var(--ui-ease);
 }
 .ui-dev-login__list[data-scrolls] > li:first-child > .ui-dev-login__user { border-block-start-color: transparent; }
 @media (hover: hover) {
@@ -155,13 +168,15 @@ async function pick(user: DevUser | undefined): Promise<void> {
 }
 .ui-dev-login__user:active:is(button):not([aria-disabled]) { background: var(--ui-surface-3); transition: none; }
 .ui-dev-login__user:focus-visible { outline-offset: -2px; }
-/* One is on the way in: it keeps its ink, the others wait. */
+/* One is on the way in: it keeps its ink, the others wait. What is on them pales, not the ring around them. */
 .ui-dev-login__user[aria-disabled] { cursor: progress; }
-.ui-dev-login__user[aria-disabled]:not([aria-busy]) { opacity: var(--ui-disabled-opacity); }
+.ui-dev-login__user > * { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-dev-login__user[aria-disabled]:not([aria-busy]) > * { opacity: var(--ui-disabled-opacity); }
 .ui-dev-login__who { display: grid; flex: 1; min-width: 0; line-height: var(--ui-leading-tight); gap: var(--ui-space-1) var(--ui-space-3); }
 .ui-dev-login__name { font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-dev-login__description { color: var(--ui-muted); overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-dev-login__why { color: var(--ui-danger); overflow-wrap: anywhere; }
 .ui-dev-login__end { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.ui-dev-login__none { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-dev-login__none { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.ui-dev-login__none:not(.ui-dev-login__why) { color: var(--ui-muted); }
 </style>

@@ -4,7 +4,7 @@ tier: block
 group: Accounts
 line: Sign in as a test user with one press, for development builds only
 intent: [seed users, switch test user, dev login, development login, one click login, log in as user, local login]
-uses: [Avatar, Button, Icon, Input, Skeleton, session]
+uses: [Avatar, Button, Icon, Input, Kbd, Skeleton, session]
 livewire: false
 status: ready
 laws: [fittss-law, doherty-threshold]
@@ -35,7 +35,7 @@ below; `templates/project/LoginRoute.vue` does exactly that.
 |------|------|-----|
 | this card | always | the contract |
 | `DevLogin.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Avatar`, `Button`, `Input`, `Skeleton` | when their props show up here | what the composed pieces do |
+| the cards of `Avatar`, `Button`, `Input`, `Kbd`, `Skeleton` | when their props show up here | what the composed pieces do |
 | `ui/session.md` | wiring `users` and `login` | where both come from |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -58,11 +58,11 @@ Do not load:
 | Key | What |
 |-----|------|
 | `Tab`, `Enter` | from user to user, signs in |
-| `Enter` in the filter | signs in the first match; nothing while the filter is empty |
+| `Enter` in the filter | signs in the first match, whose row shows the key; nothing while the filter is empty, or while an input method still writes |
 
 ## Texts
 
-`ui.devLogin`, `ui.devLoginHint`, `ui.signInAs`, `ui.loginLast`, `ui.devLoginFind`, `ui.noMatches`,
+`ui.devLogin`, `ui.devLoginHint`, `ui.signInAs`, `ui.loginLast`, `ui.devLoginFind`, `ui.devLoginEnter`, `ui.noOptionFor`,
 `ui.devLoginFailed`, `ui.retry`. What the server answered shows as it is, for the developer.
 
 ## Keeping it out of production
@@ -98,7 +98,8 @@ Like `login`, it is never bound: drive mode pauses on it (D52).
 
 - The list loads once on mount; a failed load says what to look at, the server's line and Retry.
 - While one login runs the others are `aria-disabled` and pale, the pressed one is `aria-busy` and keeps
-  the focus. A refusal stands in its row, so that no other user slides under the pointer.
+  the focus. A refusal stands in its row, so that no other user slides under the pointer; when the filter takes
+  that row away, it stands under the list with the name.
 - More than 8 users: a filter over name and description, and the list scrolls at 24rem. The card is
   26rem wide, or as wide as its place, and keeps that width while the filter takes rows away.
 - The last one is kept in `localStorage` as `ui.dev-login-last`, after a sign-in that went through.

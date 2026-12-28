@@ -62,6 +62,38 @@ test('more than eight: Enter in the filter takes the first match, and next time 
   expect(rows()[0]!.textContent).toContain('Last used')
 })
 
+test('Enter that ends a composition, or is held down, signs nobody in', async () => {
+  const asked: string[] = []
+  await show(async () => people(9), async (id) => void asked.push(id))
+  const input = view!.root.querySelector('input')!
+  input.value = 'acc'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  expect(view!.root.querySelector('[role="status"]')?.textContent).toBe('Enter signs in as Person 7.')
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }))
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, repeat: true }))
+  await settle(1)
+  expect(asked).toEqual([])
+})
+
+test('a refusal is said under the list when the filter has moved on from its row', async () => {
+  let end = (): void => undefined
+  await show(async () => people(9), () => new Promise((_, reject) => (end = () => reject(new Error('answered 403')))))
+  rows()[0]!.click()
+  const input = view!.root.querySelector('input')!
+  input.value = 'acc'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  end()
+  await settle(2)
+  expect([...view!.root.querySelectorAll('[role="alert"]')].map((line) => line.textContent)).toEqual(['Person 0: answered 403'])
+})
+
+test('a list that fails without a word has its Retry, too', async () => {
+  await show(async () => { throw new Error() })
+  expect(view!.root.querySelector('.ui-dev-login__failed button')).not.toBeNull()
+})
+
 test('a list that does not come says what to look at, and Retry asks again', async () => {
   let up = false
   await show(async () => { if (!up) throw new Error('GET /auth/dev/users answered 502'); return people(2) })
