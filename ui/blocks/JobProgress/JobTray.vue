@@ -9,8 +9,8 @@ import { useLiveConnection } from '@/api/vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Popover from '../../Popover/Popover.vue'
-import { toast } from '../../Toast/toast'
-import { finished, onScreen, type JobLike } from './job'
+import { dismiss, toast, toasts } from '../../Toast/toast'
+import { endOf, finished, onScreen, type JobLike } from './job'
 import JobProgress from './JobProgress.vue'
 import type { JobCall, JobRead } from './useJob'
 
@@ -32,7 +32,9 @@ const open = ref(false)
 const running = computed(() => props.jobs.filter((job) => !finished(job)))
 /** Ended while one was here, and not looked at since. */
 const fresh = ref(new Set<string>())
-const failed = computed(() => props.jobs.some((job) => fresh.value.has(job.id) && job.status === 'failed'))
+/** Of those the ones that are in the list still: one that newer jobs have pushed out can be found no more, and its toast tells of it. */
+const unseen = computed(() => props.jobs.filter(({ id }) => fresh.value.has(id)))
+const failed = computed(() => unseen.value.some(({ status }) => status === 'failed'))
 /** Those of them that were on the screen since, in the list in here or on a page that shows them. One further down in the list was not. */
 const looked = new Set<string>()
 function settle(): void {
@@ -40,33 +42,47 @@ function settle(): void {
   looked.clear()
 }
 watch(() => [...fresh.value].filter((id) => onScreen.has(id)), (ids) => {
-  for (const id of ids) looked.add(id)
+  for (const id of ids) {
+    looked.add(id)
+    // Its toast says what one is looking at.
+    const said = toasts.find(({ key }) => key === `job:${id}`)
+    if (said) dismiss(said.id)
+  }
   // Under an open list its Button stays as it is.
   if (!open.value) settle()
 })
 watch(open, (now) => { if (!now) settle() })
 
-let before = new Map<string, boolean>()
+/** How each of them stood: its end, or undefined while it ran. */
+let before = new Map<string, string | undefined>()
 watch(() => props.jobs, (jobs) => {
   const old = before
-  before = new Map(jobs.map((job) => [job.id, finished(job)]))
+  before = new Map(jobs.map((job) => [job.id, endOf(job)]))
   for (const job of jobs) {
-    if (old.get(job.id) !== false || !finished(job) || job.status === 'cancelled') continue
+    if (!old.has(job.id) || !finished(job) || old.get(job.id) === endOf(job) || job.status === 'cancelled') continue
     if (onScreen.has(job.id)) continue
     looked.delete(job.id)
     fresh.value = new Set([...fresh.value, job.id])
-    const name = props.title(job)
-    toast(job.status === 'failed'
-      ? { key: `job:${job.id}`, message: t('ui.jobFailed', { name }), detail: job.error ?? undefined, variant: 'danger', action: { label: t('ui.details'), run: () => { open.value = true } } }
-      : { key: `job:${job.id}`, message: t('ui.jobReady', { name }), variant: 'success', action: { label: props.resultRoute ? props.resultLabel ?? t('ui.openResult') : t('ui.details'), run: () => void toResult(job) } })
+    if (job.status === 'failed') toast({ key: `job:${job.id}`, message: t('ui.jobFailed', { name: props.title(job) }), detail: job.error ?? undefined, variant: 'danger', action: { label: t('ui.details'), run: () => { open.value = true } } })
+    else void tellReady(job)
   }
 }, { immediate: true, deep: true })
+/** What came out is said with it: five that were skipped are no plain success. */
+async function tellReady(job: JobLike): Promise<void> {
+  const result = props.outcome && await resultOf(job)
+  const said = result == null ? undefined : props.outcome?.(result, job)
+  const { text, warning } = typeof said === 'string' ? { text: said, warning: false } : said ?? { text: undefined, warning: false }
+  // Looked at meanwhile, or running again.
+  if (!fresh.value.has(job.id) || onScreen.has(job.id) || before.get(job.id) !== endOf(job)) return
+  toast({ key: `job:${job.id}`, message: t('ui.jobReady', { name: props.title(job) }), detail: text, variant: warning ? 'warning' : 'success', action: { label: props.resultRoute ? props.resultLabel ?? t('ui.openResult') : t('ui.details'), run: () => void toResult(job) } })
+}
 
 /** The list has no results in it: read when somebody wants to see it. Without one, or without an answer, the tray says how it stands. */
 const connection = useLiveConnection()
 const router = useRouter()
+const resultOf = async (job: JobLike): Promise<unknown> => job.result ?? (props.target ? await connection.value.query(props.target, { id: job.id }).then((read) => read.result, () => undefined) : undefined)
 async function toResult(job: JobLike): Promise<void> {
-  const result = job.result ?? (props.resultRoute && props.target ? await connection.value.query(props.target, { id: job.id }).then((read) => read.result, () => undefined) : undefined)
+  const result = props.resultRoute && await resultOf(job)
   const route = result == null ? undefined : props.resultRoute?.(result, job)
   if (route) void router.push(route)
   else open.value = true
@@ -74,11 +90,11 @@ async function toResult(job: JobLike): Promise<void> {
 </script>
 
 <template>
-  <Popover v-if="open || running.length > 0 || fresh.size > 0" v-model="open" :title="t('ui.jobsTitle')" align="end">
+  <Popover v-if="open || running.length > 0 || unseen.length > 0" v-model="open" :title="t('ui.jobsTitle')" align="end">
     <template #trigger="{ expanded, toggle }">
       <Button variant="ghost" size="sm" v-bind="expanded" @click="toggle">
         <template #icon><Icon :name="running.length > 0 ? 'loader-circle' : failed ? 'circle-exclamation-point' : 'check'" :busy="running.length > 0" class="ui-job-tray__sign" :data-failed="failed || undefined" /></template>
-        {{ running.length > 0 ? t('ui.jobsRunning', { n: running.length }) : t('ui.jobsReady', { n: fresh.size }) }}
+        {{ running.length > 0 ? t('ui.jobsRunning', { n: running.length }) : t('ui.jobsReady', { n: unseen.length }) }}
       </Button>
     </template>
     <ul v-if="open && jobs.length > 0" class="ui-job-tray">

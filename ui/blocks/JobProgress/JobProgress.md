@@ -83,7 +83,9 @@ application lists it in `generate.Options.Enums`. A status it does not know show
 | `target`, `cancel`, `retry`, `resultRoute`, `resultLabel`, `outcome` | as above | none | handed to its rows; the Toast leads to the result, too |
 
 It is there only while something runs or ended since one last looked, in its list or on a page where the job is on the
-screen: of one far down in a list, out of sight, the Toast tells all the same, and it counts as finished until one has scrolled to it.
+screen, by half at least: of one far down in a list the Toast tells all the same, and it counts as finished until one has
+scrolled to it. The Toast says the `outcome`, too, as a warning where it is one, and goes once its row is seen. A job that
+newer ones have pushed out of `jobs` is no longer counted.
 
 ## What it says
 
@@ -94,7 +96,7 @@ screen: of one far down in a list, out of sight, the Toast tells all the same, a
 | running | "Row 214 of 476" and "45%, about 2 min left". The time left only from a tenth and ten seconds on; it is reckoned at each report and never grows in between; when that runs out the time so far stands there and says so |
 | running, its worker silent | a warning sign, "No update for 1m 15s" |
 | the connection is lost for 3 s, and it is not over | a warning sign, "Connection lost 45s ago": what is known is of then, so no time left |
-| running, a cancel asked for | "Stopping at the next step" |
+| running, a cancel asked for | "Stopping at the next step", and with a silent worker "Asked to stop, no update for 1m 15s" |
 | succeeded | "Done in 3m 40s" or the `outcome`, and when; the bar runs to its end |
 | failed | the sign of a failure where the tick of a success stands, the `error` as dark as the name, then what its class means |
 | cancelled | "Cancelled at 45%" |
@@ -110,7 +112,7 @@ screen: of one far down in a list, out of sight, the Toast tells all the same, a
 
 | Event | Payload | When |
 |-------|---------|------|
-| `done` | `JobLike, live` | the job is `succeeded`, `failed` or `cancelled`: once per run, a retried one again. `live` is `false` when it was over before anybody looked: a fast job, or a page opened later |
+| `done` | `JobLike, live` | the job is `succeeded`, `failed` or `cancelled`: once per run, a retried one again, also when it ran while the connection was gone (told by `status` and `finishedAt`). `live` is `false` when it was over before anybody looked: a fast job, or a page opened later |
 
 ## With livewire
 
@@ -139,7 +141,7 @@ is shown or can be cancelled until the new one is there.
 "Open result" is a link with `data-action="openResult"`; Cancel and "Run again" carry `data-action` = the mutation's name;
 their names have the title in them, "Cancel: Price list". A lost result read offers Retry as `data-action="retryResult"`. The
 bar is a native `<progress>` named by the title. The panel says aloud when it starts, ends or fails, not each percent. The rows of a list have one line together: it says
-which of those on the screen ended, those of one moment in one go. A worker that went quiet, or a lost connection, is said once.
+which of those on the screen ended, with their `outcome`, those of one moment in one go. A worker that went quiet, or a lost connection, is said once.
 
 ## Gotchas
 
@@ -150,6 +152,6 @@ which of those on the screen ended, those of one moment in one go. A worker that
   retention deletes finished jobs (7 days by default), and with them the result: a refused item read shows none, a server
   that was busy or broken is asked again by Retry.
 - `progress` is `null` until the attempt's first report and again after a claim. A failed job keeps the progress of its last attempt.
-- For half a second after a Button took the place of another a press does nothing: it was meant for the one before
+- For half a second after a Button took the place of another, or another job that of the one before, a press does nothing: it was meant for the one before
   ([steady](../../steady.md)).
 - `JobTray` needs [Toast](../../Toast/Toast.md) mounted in the frame.

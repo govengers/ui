@@ -54,8 +54,8 @@ test('Retry runs a dead job again, and done fires for each run', async () => {
   button('cancelJob')?.click()
   await reading()
   await settle(8)
-  // The first had failed before anybody looked.
-  expect(done).toEqual([['failed', false], ['succeeded', true]])
+  // The first had failed before anybody looked; nothing was mended, so the second one fails as well.
+  expect(done).toEqual([['failed', false], ['failed', true]])
 })
 
 test('Cancel stops a running job', async () => {
@@ -192,13 +192,21 @@ test('a result that a broken server does not give is asked for again, one that i
 test('only what is on the screen counts as seen, not what is far down on the page', async () => {
   const globals = globalThis as Record<string, unknown>
   const { IntersectionObserver } = globals
-  let tell!: (inside: boolean) => void
-  globals['IntersectionObserver'] = class { constructor(run: (entries: { isIntersecting: boolean }[]) => void) { tell = (isIntersecting) => run([{ isIntersecting }]) } observe(): void { tell(false) } disconnect(): void {} }
+  let tell!: (share: number, of?: number) => void
+  globals['IntersectionObserver'] = class { constructor(run: (entries: unknown[]) => void) { tell = (share, of = 800) => run([{ intersectionRatio: share, intersectionRect: { height: 60 * share }, rootBounds: { height: of } }]) } observe(): void { tell(0) } disconnect(): void {} }
   try {
     view = mount(JobProgress as Component, () => ({ job: row({ id: 'far' }) }))
     await settle()
     expect(onScreen.has('far')).toBe(false)
-    tell(true)
+    // An edge at the foot of the window shows nobody how it ended.
+    tell(0.2)
+    await settle()
+    expect(onScreen.has('far')).toBe(false)
+    tell(0.6)
+    await settle()
+    expect(onScreen.has('far')).toBe(true)
+    // Larger than the window it is seen all the same.
+    tell(0.4, 40)
     await settle()
     expect(onScreen.has('far')).toBe(true)
   } finally {
@@ -266,17 +274,18 @@ test('JobTray counts what runs, says once what ended off the screen, and leads t
   expect(toasts.map(({ message }) => message)).toEqual(['Report job-1 is ready'])
   expect(toasts[0]!.action?.label).toBe('Open result')
   expect(view.root.querySelector('button')!.textContent).toContain('1 finished')
-  // A page that shows it is as good as the list: nothing is left to be looked at.
+  // A page that shows it is as good as the list: nothing is left to be looked at, and its Toast goes.
   watching.value = true
   await settle()
   expect(view.root.querySelector('button')).toBeNull()
+  expect(toasts).toHaveLength(0)
   // One that is on the screen says it itself.
   jobs.value = [row({ id: 'c' })]
   await settle()
   expect(view.root.querySelector('button')!.textContent).toContain('1 running')
   jobs.value = [row({ id: 'c', status: 'failed' })]
   await settle()
-  expect(toasts).toHaveLength(1)
+  expect(toasts).toHaveLength(0)
   expect([...view.root.querySelectorAll('button')].map(({ textContent }) => textContent)).not.toContain('1 finished')
 })
 
@@ -301,6 +310,86 @@ test('while one job is being stopped another one can be, too', async () => {
   await settle()
   expect(cancel().getAttribute('aria-busy')).toBe('true')
   answers[1]!()
+})
+
+test('a press that began on the Cancel of one job does not stop the next one in the same panel', async () => {
+  const asked: string[] = []
+  const id = ref('a')
+  view = mount(JobProgress as Component, () => ({ job: row({ id: id.value }), cancel: async (job: JobLike) => asked.push(job.id) }))
+  await settle()
+  const cancel = (): HTMLButtonElement => view!.root.querySelector<HTMLButtonElement>('.ui-job__action button')!
+  const before = cancel()
+  id.value = 'b'
+  await settle()
+  // Another Button: what was pressed on the first one is not released on this one.
+  expect(cancel()).not.toBe(before)
+  cancel().click()
+  await settle()
+  expect(asked).toEqual([])
+  await reading()
+  cancel().click()
+  await settle()
+  expect(asked).toEqual(['b'])
+})
+
+test('one that failed and succeeded while nobody could see it is told as another end', async () => {
+  const done: unknown[] = []
+  const job = ref(row({ id: 'r', status: 'failed', finishedAt: ago(300) }))
+  toasts.splice(0)
+  view = mount(defineComponent(() => () => h('div', [
+    h(JobProgress as Component, { job: job.value, onDone: ({ status }: JobLike, seen: boolean) => done.push([status, seen]) }),
+    h(JobTray as Component, { jobs: [{ ...job.value, id: 'elsewhere' }], title: () => 'Price list' }),
+  ])))
+  await settle()
+  job.value = row({ id: 'r', status: 'succeeded', finishedAt: ago(1) })
+  await settle()
+  expect(done).toEqual([['failed', false], ['succeeded', true]])
+  expect(toasts.map(({ message }) => message)).toEqual(['Price list is ready'])
+})
+
+const skipped = { outcome: (result: unknown) => ({ text: `${(result as { rows: number }).rows} of 476 contacts, 5 skipped`, warning: true as const }) }
+
+test('what came out is said with the end, aloud and in the Toast: five that were skipped are no plain success', async () => {
+  const jobs = ref([row({ id: 'job-1' })])
+  const answered = { ...row({ id: 'job-1', status: 'succeeded' }), result: { rows: 471 } }
+  toasts.splice(0)
+  for (const Part of [JobProgress, JobTray] as Component[]) {
+    jobs.value = [row({ id: 'job-1' })]
+    view = mount(Part, () => ({ ...(Part === JobTray ? { jobs: jobs.value } : { job: jobs.value[0], variant: 'inline' }), title: () => 'Contacts', target: live['jobs.item'], ...skipped }))
+    const { connection } = view.pair.value
+    connection.query = (async () => answered) as unknown as typeof connection.query
+    await settle()
+    jobs.value = [row({ id: 'job-1', status: 'succeeded', result: null })]
+    await settle()
+    await new Promise((resolve) => setTimeout(resolve, 260))
+    if (Part === JobTray) expect(toasts.map(({ message, detail, variant }) => [message, detail, variant])).toEqual([['Contacts is ready', '471 of 476 contacts, 5 skipped', 'warning']])
+    else expect(document.querySelector('body > .ui-visually-hidden[role=status]')!.textContent).toBe('Contacts is ready. 471 of 476 contacts, 5 skipped.')
+    view.unmount()
+  }
+  view = undefined
+})
+
+test('one that newer jobs have pushed out of the list is not counted: nobody could find it', async () => {
+  const jobs = ref([row({ id: 'old' }), row({ id: 'keeps' })])
+  view = mount(JobTray as Component, () => ({ jobs: jobs.value, title: ({ id }: JobLike) => id }))
+  await settle()
+  jobs.value = [row({ id: 'old', status: 'succeeded' }), row({ id: 'keeps', status: 'succeeded' })]
+  await settle()
+  expect(view.root.querySelector('button')!.textContent).toContain('2 finished')
+  jobs.value = [row({ id: 'new', status: 'cancelled' }), jobs.value[1]!]
+  await settle()
+  expect(view.root.querySelector('button')!.textContent).toContain('1 finished')
+})
+
+test('asked to stop, a worker that is heard no more is said to be silent still', async () => {
+  const job = ref(row({ cancelRequested: true, progress: 51, heartbeatAt: ago(5) }))
+  view = mount(JobProgress as Component, () => ({ job: job.value }))
+  const text = (): string => view!.root.querySelector('.ui-job__line')!.textContent!
+  await settle()
+  expect(text()).toStartWith('Stopping at the next step')
+  job.value = row({ cancelRequested: true, progress: 51, heartbeatAt: ago(75) })
+  await settle()
+  expect(text()).toStartWith('Asked to stop, no update for 1m 15s')
 })
 
 test('a job that ends by itself keeps the focus that was on its Cancel', async () => {
@@ -347,11 +436,12 @@ test('with the tray open, one that fails further down in its list is told, and s
   const globals = globalThis as Record<string, unknown>
   const { IntersectionObserver } = globals
   const seen = new Set(['Report 1'])
-  const watched: [Element, (entries: { isIntersecting: boolean }[]) => void][] = []
+  const watched: [Element, (entries: unknown[]) => void][] = []
+  const shows = (share: number): unknown[] => [{ intersectionRatio: share, rootBounds: null }]
   globals['IntersectionObserver'] = class {
-    run: (entries: { isIntersecting: boolean }[]) => void
-    constructor(run: (entries: { isIntersecting: boolean }[]) => void) { this.run = run }
-    observe(element: Element): void { watched.push([element, this.run]); this.run([{ isIntersecting: seen.has(element.querySelector('.ui-job__name')?.textContent?.trim() ?? '') }]) }
+    run: (entries: unknown[]) => void
+    constructor(run: (entries: unknown[]) => void) { this.run = run }
+    observe(element: Element): void { watched.push([element, this.run]); this.run(shows(seen.has(element.querySelector('.ui-job__name')?.textContent?.trim() ?? '') ? 1 : 0)) }
     disconnect(): void {}
   }
   try {
@@ -373,7 +463,7 @@ test('with the tray open, one that fails further down in its list is told, and s
     await press()
     expect([trigger()?.getAttribute('aria-expanded'), trigger()?.textContent?.trim()]).toEqual(['false', '1 finished'])
     await press()
-    watched.filter(([element]) => element.textContent!.includes('Report 2')).at(-1)![1]([{ isIntersecting: true }])
+    watched.filter(([element]) => element.textContent!.includes('Report 2')).at(-1)![1](shows(1))
     await settle()
     expect(trigger()?.textContent).toContain('1 finished')
     await press()

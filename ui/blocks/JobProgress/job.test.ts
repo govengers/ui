@@ -1,19 +1,19 @@
 import { describe, expect, test } from 'bun:test'
-import { actionsOf, errorClassKey, finishedNow, onScreen, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
+import { actionsOf, endOf, errorClassKey, onScreen, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
 
 const job = (status: JobLike['status'], patch: Partial<JobLike> = {}): JobLike => ({ id: 'job-1', kind: 'export', status, progress: null, ...patch })
 
 describe('job', () => {
-  test('finishedNow: succeeded, failed and cancelled finish, queued and running do not', () => {
-    for (const status of ['succeeded', 'failed', 'cancelled'] as const) expect(finishedNow(job(status), undefined)).toBe(true)
-    expect(finishedNow(job('queued'), undefined)).toBe(false)
-    expect(finishedNow(job('running'), undefined)).toBe(false)
-    expect(finishedNow(undefined, undefined)).toBe(false)
+  test('endOf: succeeded, failed and cancelled are ends, queued and running are not', () => {
+    for (const status of ['succeeded', 'failed', 'cancelled'] as const) expect(endOf(job(status))).toBeTruthy()
+    for (const none of [job('queued'), job('running'), undefined]) expect(endOf(none)).toBeUndefined()
   })
 
-  test('finishedNow: not again for the reported run, again for the next job', () => {
-    expect(finishedNow(job('succeeded'), 'job-1')).toBe(false)
-    expect(finishedNow(job('failed', { id: 'job-2' }), 'job-1')).toBe(true)
+  test('endOf: one end is itself, another job, another way or another time is another end', () => {
+    const failed = job('failed', { finishedAt: '2026-11-02T09:00:00Z' })
+    expect(endOf({ ...failed })).toBe(endOf(failed)!)
+    const others = [{ ...failed, id: 'job-2' }, { ...failed, status: 'succeeded' as const }, { ...failed, finishedAt: '2026-11-02T09:05:00Z' }]
+    expect(new Set([failed, ...others].map(endOf)).size).toBe(4)
   })
 
   test('actionsOf: cancel while queued or running without a cancel on its way, retry only when dead', () => {

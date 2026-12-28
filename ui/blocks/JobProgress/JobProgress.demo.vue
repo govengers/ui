@@ -107,7 +107,7 @@ const csv = computed(() => `data:text/csv;charset=utf-8,${encodeURIComponent(csv
     </section>
 
     <section>
-      <h2>Failed import</h2>
+      <h2>Contact import</h2>
       <JobProgress class="one" :title="fair!.title" :job="fair!.job" :outcome="outcome" :cancel="worker.cancel">
         <template #failure><Button size="sm" @click="wrong = true">Review row 214</Button></template>
       </JobProgress>
@@ -124,7 +124,7 @@ const csv = computed(() => `data:text/csv;charset=utf-8,${encodeURIComponent(csv
       <h2>In the top bar</h2>
       <div class="bar">
         <span>Roastery</span>
-        <JobTray :jobs="jobs" :title="nameOf" :target="live['jobs.item']" :result-route="resultRoute" :cancel="calls.cancelJob" :retry="calls.retryJob" />
+        <JobTray :jobs="jobs" :title="nameOf" :target="live['jobs.item']" :result-route="resultRoute" :outcome="outcome" :cancel="calls.cancelJob" :retry="calls.retryJob" />
       </div>
       <div class="start">
         <Button data-action="startJob" :loading="starting" @click="start">Create revenue report</Button>

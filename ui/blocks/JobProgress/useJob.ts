@@ -7,7 +7,7 @@ import { useLive, useLiveConnection, useLiveStatus } from '@/api/vue'
 import { rememberFocus } from '../../focus'
 import { now as nowOf } from '../../now'
 import { errorText, isTemporary } from '../../submit'
-import { finished, finishedNow, type JobLike } from './job'
+import { endOf, finished, type JobLike } from './job'
 
 export type JobRead = LiveTarget<{ id: string }, JobLike>
 /** The mutation, or a function of the page that does it. */
@@ -119,15 +119,16 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
   let reported: string | undefined
   let seen: string | undefined
   // By what counts and not by the object: a page may change the job it holds in place.
-  watch([() => current.value?.id, () => current.value?.status], () => {
+  watch([() => current.value?.id, () => current.value?.status, () => current.value?.finishedAt], () => {
     const job = current.value
-    if (job !== undefined && !finished(job)) {
-      seen = job.id
-      reported = undefined // a retry runs the id again: its end is reported too
-    }
-    if (!finishedNow(job, reported)) return
-    reported = job.id
-    ended(job, seen === job.id)
+    if (job === undefined) return
+    const [before, end] = [seen, endOf(job)]
+    seen = job.id
+    if (end === undefined) return void (reported = undefined) // it runs, again perhaps: its end is told, too
+    if (end === reported) return
+    reported = end
+    // One that somebody saw fail, and that ran again while the connection was gone, has ended before their eyes.
+    ended(job, before === job.id)
   }, { immediate: true })
 
   return {

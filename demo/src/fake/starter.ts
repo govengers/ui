@@ -127,6 +127,8 @@ function runJob(context: Context, id: string): void {
     } else {
       const progress = Math.min(100, (job.progress ?? 0) + 10 + Math.floor(context.random() * 20))
       if (progress === 100) return end({ status: 'succeeded', progress, progressMessage: '', result: { fileId: 'fil-3', rows: 1240 } })
+      // What a run cannot mend stops the next one at the same place.
+      if (job.errorClass === 'permanent' && progress >= 60) return end({ status: 'failed', progress: 60 })
       patch({ progress, progressMessage: `step ${Math.ceil(progress / 10)} of 10` })
     }
     context.after(context.latency * 4, step)

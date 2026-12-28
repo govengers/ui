@@ -17,7 +17,7 @@ import { formatDateTime, formatPercent, formatSpan, formatTime } from '../../for
 import { useNow } from '../../now'
 import { useSteady } from '../../steady'
 import { sayEnd } from './aloud'
-import { actionsOf, errorClassKey, finished, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
+import { actionsOf, errorClassKey, finished, inView, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
 import { useJob, type JobCall, type JobRead } from './useJob'
 
 const props = withDefaults(defineProps<{
@@ -58,7 +58,17 @@ const { current, loading, unread, readAgain, result, resultError, readResult, cu
   // The panel has a line of its own, and of what is off the screen the tray tells.
   if (!live || !inline.value || !inSight.value) return
   const words = job.status === 'cancelled' ? `${name.value}: ${t('ui.cancelled')}` : t(job.status === 'failed' ? 'ui.jobFailed' : 'ui.jobReady', { name: name.value })
-  sayEnd(job.id, `${words}.`)
+  void known(job).then(() => sayEnd(job.id, [`${words}.`, ...(current.value?.id === job.id && cameOut.value ? [`${cameOut.value.text}.`] : [])].join(' ')))
+})
+/** What came out is part of how it ended, and may still have to be read: five contacts that were skipped are no plain "ready". It is not waited for longer than somebody waits for a word. */
+const known = (job: JobLike): Promise<void> => job.status !== 'succeeded' || !props.outcome || result.value !== undefined ? Promise.resolve() : new Promise((resolve) => {
+  const stop = watch([result, resultError], () => over())
+  const late = setTimeout(() => over(), 3000)
+  function over(): void {
+    stop()
+    clearTimeout(late)
+    resolve()
+  }
 })
 
 const name = computed(() => (typeof props.title === 'function' ? current.value && props.title(current.value) : props.title) ?? (current.value ? wordsOf(current.value.kind) : ''))
@@ -71,10 +81,11 @@ const cutFor = computed(() => {
 const state = computed(() => {
   const job = current.value
   if (cutFor.value !== undefined) return 'cut'
-  if (job?.status === 'running' && job.cancelRequested) return 'cancelling'
+  // Asked to stop, a worker that is heard no more does not stop either: that has to be said still.
+  if (job?.status === 'running' && job.cancelRequested && silence(job, clock.value) === undefined) return 'cancelling'
   return job?.status === 'running' && job.heartbeatAt && silence(job, clock.value) !== undefined ? 'silent' : job?.status
 })
-const known = ['queued', 'running', 'cancelling', 'silent', 'cut', 'succeeded', 'failed', 'cancelled']
+const states = ['queued', 'running', 'cancelling', 'silent', 'cut', 'succeeded', 'failed', 'cancelled']
 const share = computed(() => (current.value ? shareOf(current.value) : undefined))
 
 // ---- Time ----
@@ -121,7 +132,7 @@ const now = computed(() => {
   switch (state.value) {
     case 'queued': return job.ahead ? t('ui.jobAhead', { n: job.ahead }) : t('ui.jobWaiting')
     case 'cut': return t('ui.jobCut', { time: formatSpan(cutFor.value!) })
-    case 'silent': return t('ui.jobSilent', { time: formatSpan(silence(job, clock.value)!) })
+    case 'silent': return t(job.cancelRequested ? 'ui.jobStoppingSilent' : 'ui.jobSilent', { time: formatSpan(silence(job, clock.value)!) })
     case 'cancelling': return t('ui.jobStopping')
     case 'succeeded': return cameOut.value?.text ?? (lasted.value ? t('ui.jobDoneIn', { time: lasted.value }) : t('ui.done'))
     case 'failed': return job.error ? upper(job.error) : errorClassKey(job) ? t(errorClassKey(job)!) : t('ui.jobNoReason')
@@ -158,8 +169,9 @@ const news = computed(() => {
 const route = computed(() => (result.value === undefined || current.value === undefined ? undefined : props.resultRoute?.(result.value, current.value)))
 const actions = computed(() => (current.value === undefined ? { cancel: false, retry: false } : actionsOf(current.value)))
 const offered = computed(() => (resultError.value ? 'read' : props.cancel && actions.value.cancel ? 'cancel' : props.retry && actions.value.retry ? 'retry' : route.value ? 'open' : undefined))
-/** One Button takes the place of the other: a press meant for Cancel must not open the result that just came. */
-const steady = useSteady(() => offered.value)
+/** One Button takes the place of the other: a press meant for Cancel must not open the result that just came, nor stop the next job in the same panel. */
+const button = computed(() => offered.value && `${current.value?.id} ${offered.value}`)
+const steady = useSteady(() => button.value)
 /** It ends by itself while the focus is on Cancel: it goes on to what stands there then, else to the job. */
 const place = ref<HTMLElement | null>(null)
 useKeptFocus(place, () => place.value?.querySelector<HTMLElement>('button, a') ?? root.value)
@@ -176,7 +188,7 @@ watch(() => current.value?.id, () => { more.value = false })
 /** It is on the screen, not only on the page: of one far down in a list the tray has to tell. */
 const root = ref<HTMLElement | null>(null)
 const inSight = ref(typeof IntersectionObserver === 'undefined')
-const sight = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => { inSight.value = entries.at(-1)!.isIntersecting })
+const sight = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => { inSight.value = inView(entries.at(-1)!) }, { threshold: [0, 0.25, 0.5, 0.75, 1] })
 onMounted(() => sight?.observe(root.value!))
 onBeforeUnmount(() => sight?.disconnect())
 watch(() => (inSight.value ? current.value?.id : undefined), (id, _, cleanup) => { if (id !== undefined) cleanup(show(id)) }, { immediate: true })
@@ -194,7 +206,7 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
       <template v-else>
         <div class="ui-job__name">
           <span>{{ name }}</span>
-          <Badge v-if="!known.includes(state ?? '')">{{ state }}</Badge>
+          <Badge v-if="!states.includes(state ?? '')">{{ state }}</Badge>
         </div>
         <div class="ui-job__state">
           <ProgressBar v-if="!inline || ['running', 'cancelling', 'silent'].includes(state ?? '') || (state === 'cut' && current.status === 'running')" class="ui-job__bar" :label="name" :value="share" :still="state !== 'running' && state !== 'succeeded'" />
@@ -214,10 +226,10 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
           <p v-if="resultError || refusal" class="ui-job__refusal" role="alert">{{ resultError ?? refusal }}</p>
         </div>
         <div ref="place" class="ui-job__action" v-bind="steady">
-          <Button v-if="offered === 'read'" variant="ghost" size="sm" data-action="retryResult" @click="readResult()">{{ t('ui.retry') }}</Button>
-          <Button v-else-if="offered === 'cancel'" variant="ghost" size="sm" :data-action="calls.cancel" :loading="acting === 'cancel'" :aria-label="`${t('ui.cancel')}: ${name}`" @click="act('cancel')">{{ t('ui.cancel') }}</Button>
-          <Button v-else-if="offered === 'retry'" :variant="inline || current.errorClass === 'permanent' ? 'ghost' : 'secondary'" size="sm" :data-action="calls.retry" :loading="acting === 'retry'" :aria-label="`${t('ui.retryJob')}: ${name}`" @click="act('retry')">{{ t('ui.retryJob') }}</Button>
-          <Button v-else-if="offered === 'open'" :variant="inline ? 'ghost' : 'primary'" size="sm" :to="route!" data-action="openResult" :aria-label="`${resultLabel ?? t('ui.openResult')}: ${name}`">{{ resultLabel ?? t('ui.openResult') }}</Button>
+          <Button v-if="offered === 'read'" :key="button ?? ''" variant="ghost" size="sm" data-action="retryResult" @click="readResult()">{{ t('ui.retry') }}</Button>
+          <Button v-else-if="offered === 'cancel'" :key="button ?? ''" variant="ghost" size="sm" :data-action="calls.cancel" :loading="acting === 'cancel'" :aria-label="`${t('ui.cancel')}: ${name}`" @click="act('cancel')">{{ t('ui.cancel') }}</Button>
+          <Button v-else-if="offered === 'retry'" :key="button ?? ''" :variant="inline || current.errorClass === 'permanent' ? 'ghost' : 'secondary'" size="sm" :data-action="calls.retry" :loading="acting === 'retry'" :aria-label="`${t('ui.retryJob')}: ${name}`" @click="act('retry')">{{ t('ui.retryJob') }}</Button>
+          <Button v-else-if="offered === 'open'" :key="button ?? ''" :variant="inline ? 'ghost' : 'primary'" size="sm" :to="route!" data-action="openResult" :aria-label="`${resultLabel ?? t('ui.openResult')}: ${name}`">{{ resultLabel ?? t('ui.openResult') }}</Button>
         </div>
       </template>
     </div>

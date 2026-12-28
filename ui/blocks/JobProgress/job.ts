@@ -40,10 +40,8 @@ export interface JobLike {
 /** A job that ended: succeeded, failed (dead) or cancelled. */
 export const finished = (job: JobLike): boolean => job.status === 'succeeded' || job.status === 'failed' || job.status === 'cancelled'
 
-/** Whether the job finished and was not reported yet; the caller forgets `reported` when the job runs again. */
-export function finishedNow(job: JobLike | undefined, reported: string | undefined): job is JobLike {
-  return job !== undefined && finished(job) && job.id !== reported
-}
+/** Which end it is: of one that ran again while nobody could see it, the next one is another. Undefined while it runs. */
+export const endOf = (job: JobLike | undefined): string | undefined => (job && finished(job) ? [job.id, job.status, job.finishedAt].join(' ') : undefined)
 
 /** The actions the job allows: cancel while queued or running and no cancel is on its way, retry once dead. */
 export function actionsOf(job: JobLike): { cancel: boolean; retry: boolean } {
@@ -87,6 +85,10 @@ export function silence(job: JobLike, now: Date): number | undefined {
   const seconds = (now.getTime() - Date.parse(job.heartbeatAt)) / 1000
   return seconds >= quietFor ? seconds : undefined
 }
+
+/** Half of it is to be seen, or it fills half of the screen: an edge at the foot of the window shows nobody how it ended. */
+export const inView = ({ intersectionRatio, intersectionRect, rootBounds }: Pick<IntersectionObserverEntry, 'intersectionRatio' | 'intersectionRect' | 'rootBounds'>): boolean =>
+  intersectionRatio >= 0.5 || (rootBounds !== null && intersectionRect.height >= rootBounds.height / 2)
 
 /** The jobs that a JobProgress shows right now, by id: JobTray says nothing about what one can see. */
 export const onScreen = shallowReactive(new Map<string, number>())
