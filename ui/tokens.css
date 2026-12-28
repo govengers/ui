@@ -266,6 +266,8 @@
   /* Their size to the text beside them: a serif sets small figures. */
   --ui-table-figure-size: 1em;
   --ui-table-text: var(--ui-text-sm);
+  /* The same in a table narrower than 52rem, where large letters may cost the last column. */
+  --ui-table-text-narrow: var(--ui-table-text);
   /* The least row height with a mouse; touch screens keep --ui-touch-min. */
   --ui-table-row-min: var(--ui-touch-min);
 

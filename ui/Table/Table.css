@@ -69,8 +69,8 @@
 
 /* Separate, because collapsed lines belong to the table and stay behind when a row slides or a cell sticks. */
 .ui-table__table { width: 100%; border-collapse: separate; border-spacing: 0; border-block-end: var(--ui-table-edge) solid var(--ui-ink); font-size: var(--ui-table-text); }
-/* Letters larger than usual have to have the room: in a narrow table they would push the last figure out of it. */
-@container (max-width: 52rem) { .ui-table__table { font-size: min(var(--ui-table-text), var(--ui-text-sm)); } }
+/* Between a phone's two lines and a wide table larger letters may push the last figure out of it. */
+@container (max-width: 52rem) { .ui-table__table { font-size: var(--ui-table-text-narrow); } }
 /* The sums have a last line of their own. */
 .ui-table__table:has(> tfoot) { border-block-end: 0; }
 .ui-table__table[data-held] { table-layout: fixed; }
