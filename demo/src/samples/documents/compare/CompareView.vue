@@ -2,9 +2,9 @@
 // What somebody changed in a document: both versions clause by clause, and the list of the changes
 // with what each comes to. Whoever has to decide does so here, and what goes back quotes the change
 // that is open.
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
 import type { DiffChange } from '../../../../../ui/blocks/Diff/diff'
@@ -49,7 +49,7 @@ const face = computed(() => (to.value?.paper ? liveryOf(sheetsOf(to.value.paper)
 // ---- the decision, when it is about the version on the right ----
 const task = computed(() => (data.value?.task && to.value?.number === data.value.document.version ? data.value.task : null))
 let here = true
-onBeforeUnmount(() => { here = false })
+onBeforeRouteLeave(() => { here = false })
 /** Back to where the person came from: the desk opens what waits next. Who has gone on meanwhile stays there. */
 function decided(): void {
   if (!here) return
