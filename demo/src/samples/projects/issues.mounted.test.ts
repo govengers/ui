@@ -96,7 +96,7 @@ describe('the list', () => {
     const bar = app.root.querySelector<HTMLElement>('.ui-selection-bar')!
     expect(said(bar)).toContain('2 selected, 5 days')
     await press(bar.querySelector<HTMLElement>('[name="cycle"]'))
-    expect(said(option('Cycle 30'))).toContain('34 of 67 days, 39 with this')
+    expect(said(option('Cycle 30'))).toContain('34 of 67 days, 39 with these')
     await press(option('Cycle 30'))
     expect([stored(app, 'FW-219').cycle, stored(app, 'APP-138').cycle]).toEqual([30, 30])
     // They are gone from this tab, so nothing is ticked that nobody sees.

@@ -29,6 +29,10 @@ const { form, submit, busy, error, errors } = useSubmit(async () => {
   if (Object.keys(patch).length > 0) await updateIssue(props.issue, patch, { onFailure: 'throw' })
   emit('close')
 })
+/** Escape is pressed for many reasons: what was typed goes with Cancel alone. */
+function leave(): void {
+  if (touched.title === undefined && touched.text === undefined) emit('close')
+}
 const mentions = (query: string) => people.value.filter(({ name }) => name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(({ id, name, role }) => ({ value: firstNameOf(id), label: name, hint: role }))
 
 const line = useTemplateRef<{ focus: () => void }>('line')
@@ -37,7 +41,7 @@ onMounted(() => (props.first === 'title' ? line : editor).value?.focus())
 </script>
 
 <template>
-  <form v-bind="form" class="edit" @keydown.esc="emit('close')">
+  <form v-bind="form" class="edit" @keydown.esc="leave">
     <Field :label="t('projects.fields.title')" :error="errors['title']" required><Input v-model="title" ref="line" name="title" /></Field>
     <Field :label="t('projects.fields.text')"><MarkdownEditor ref="editor" v-model="text" name="text" :rows="12" :mentions="mentions" @submit="submit()" /></Field>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
