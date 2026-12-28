@@ -10,17 +10,18 @@ import Input from '../../../../../ui/Input/Input.vue'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
 import { useWords } from '../words'
-import type { HeldUp } from '../world/reads'
 
 const open = defineModel<boolean>({ required: true })
-const props = defineProps<{ orders: readonly HeldUp[] }>()
+interface Late { id: string; customer: string; promised: string; /** The day the plan can hold. */ ships: string }
+const props = defineProps<{ orders: readonly Late[] }>()
+const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
 const words = useWords()
 const send = useCommands()
 
 /** What <input type="date"> holds, in the reader's own zone. */
 const asDate = (moment: string): string => new Date(moment).toLocaleDateString('sv-SE')
-const rows = ref<{ order: HeldUp; date: string }[]>([])
+const rows = ref<{ order: Late; date: string }[]>([])
 watch(open, (is) => { if (is) rows.value = props.orders.map((order) => ({ order, date: asDate(order.ships) })) }, { immediate: true })
 const count = computed(() => rows.value.length)
 
@@ -28,6 +29,7 @@ const { form, busy, error } = useSubmit(async () => {
   const orders = rows.value.map(({ order, date }) => ({ id: order.id, promised: new Date(`${date}T12:00`).toISOString() }))
   await send('promiseNewDates', { body: { orders }, count: orders.length, onFailure: 'throw' })
   open.value = false
+  emit('done')
 })
 </script>
 

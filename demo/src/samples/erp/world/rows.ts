@@ -34,7 +34,7 @@ export interface SalesRow {
   /** Working days after the promised date; 0 when it holds. */
   daysLate: number
   /** The parts that make it late. */
-  because: string[]
+  because: { item: string; name: string }[]
   total: number; by: string; lines: ShownLine[]
 }
 export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow {
@@ -45,7 +45,7 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
     const { state, ship, late, because, total } = forecasts.get(order.id)!
     return {
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', contents: contentsOf(order.lines), items: order.lines.map((line) => line.item), state, status: order.status,
-      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), daysLate: late, because, total, by: nameOf(order.by),
+      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), daysLate: late, because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), made: line.made ?? null, promised: date(line.promised) })),
     }
   }

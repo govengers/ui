@@ -17,6 +17,22 @@ export const messages = {
       purchase: { approval: 'To approve', ordered: 'Ordered', arrived: 'At the gate', received: 'Received', returned: 'Sent back' },
       bin: { free: 'Free', inspection: 'In inspection' },
       daysLate: '1 day late | {n} days late',
+      asPromised: 'as promised',
+
+      order: {
+        title: 'Sales orders',
+        open: '{n} open order, {total}. | {n} open orders, {total}.', lateOfThem: 'One of them will ship late. | {n} of them will ship late.', onTime: 'All of them ship as promised.',
+        tab: { open: 'Open', late: 'Late', ready: 'Ready to ship', drafts: 'Drafts', shipped: 'Shipped', cancelled: 'Cancelled' },
+        search: 'Order, customer or item', keySearch: 'Search in the list', export: 'Export as CSV', exportFailed: 'The file could not be written. Try again in a moment.', file: 'sales-orders',
+        number: 'Order', customer: 'Customer', item: 'Item', contents: 'Contents', promised: 'Promised', wanted: 'Wanted by', ships: 'Ships', total: 'Total',
+        ship: 'Ship order', promise: 'Promise a new date', cancel: 'Cancel order', discard: 'Discard draft',
+        none: 'No order matches', noneText: 'Try the number, the customer or the item, or take a filter away.',
+        empty: { open: 'No open orders', late: 'Every open order ships as promised', ready: 'Nothing is packed and waiting', drafts: 'No drafts', shipped: 'Nothing has been shipped yet', cancelled: 'No order was cancelled' },
+        gone: 'There is no order {order}', goneText: 'It may have been a draft that was discarded.',
+        shipsLate: 'Ships on {day}, 1 day late. | Ships on {day}, {n} days late.', shipsOnTime: 'Ships on {day}, as promised.', isReady: 'Packed and ready to ship.', isDraft: 'Not confirmed yet.', isShipped: 'Shipped.', isCancelled: 'Cancelled.',
+        wasPromised: 'Promised for {day}.', wasWanted: 'Wanted by {day}.', waitsFor: 'It waits for',
+        madeIn: 'Made in', fromStock: 'From stock', net: 'Net total', contact: 'Contact', deliverTo: 'Deliver to', terms: 'Terms', net30: '{n} days net', takenBy: 'Taken by',
+      },
 
       shortages: {
         title: 'Shortages',
@@ -42,7 +58,7 @@ export const messages = {
         free: 'free', alone: '{n} order | {n} orders', aloneNone: 'none alone',
         over: '{op} on {day} goes to {hours} of {capacity} h',
         held: 'Orders it holds up',
-        customer: 'Customer', order: 'Order', promised: 'Promised', ships: 'Ships', total: 'Total', asPromised: 'as promised',
+        customer: 'Customer', order: 'Order', promised: 'Promised', ships: 'Ships', total: 'Total',
         pick: 'Pick the cheapest fix', clear: 'Clear',
         apply: 'Apply one fix | Apply {n} fixes',
         promise: 'Promise new dates',
@@ -130,6 +146,22 @@ export const messages = {
       purchase: { approval: 'Zu genehmigen', ordered: 'Bestellt', arrived: 'Am Tor', received: 'Eingebucht', returned: 'Zurückgegeben' },
       bin: { free: 'Frei', inspection: 'In Prüfung' },
       daysLate: '1 Tag zu spät | {n} Tage zu spät',
+      asPromised: 'wie zugesagt',
+
+      order: {
+        title: 'Kundenaufträge',
+        open: '{n} offener Auftrag, {total}. | {n} offene Aufträge, {total}.', lateOfThem: 'Einer davon geht zu spät raus. | {n} davon gehen zu spät raus.', onTime: 'Alle gehen wie zugesagt raus.',
+        tab: { open: 'Offen', late: 'Verspätet', ready: 'Versandbereit', drafts: 'Entwürfe', shipped: 'Versendet', cancelled: 'Storniert' },
+        search: 'Auftrag, Kunde oder Artikel', keySearch: 'In der Liste suchen', export: 'Als CSV exportieren', exportFailed: 'Die Datei ließ sich nicht schreiben. Versuch es gleich noch einmal.', file: 'kundenauftraege',
+        number: 'Auftrag', customer: 'Kunde', item: 'Artikel', contents: 'Inhalt', promised: 'Zugesagt', wanted: 'Gewünscht bis', ships: 'Versand', total: 'Summe',
+        ship: 'Versenden', promise: 'Neuen Termin zusagen', cancel: 'Auftrag stornieren', discard: 'Entwurf verwerfen',
+        none: 'Kein Auftrag passt', noneText: 'Versuch es mit der Nummer, dem Kunden oder dem Artikel, oder nimm einen Filter weg.',
+        empty: { open: 'Keine offenen Aufträge', late: 'Jeder offene Auftrag geht wie zugesagt raus', ready: 'Nichts steht gepackt bereit', drafts: 'Keine Entwürfe', shipped: 'Noch nichts versendet', cancelled: 'Kein Auftrag wurde storniert' },
+        gone: 'Einen Auftrag {order} gibt es nicht', goneText: 'Vielleicht war es ein Entwurf, der verworfen wurde.',
+        shipsLate: 'Geht am {day} raus, 1 Tag zu spät. | Geht am {day} raus, {n} Tage zu spät.', shipsOnTime: 'Geht am {day} raus, wie zugesagt.', isReady: 'Gepackt und versandbereit.', isDraft: 'Noch nicht bestätigt.', isShipped: 'Versendet.', isCancelled: 'Storniert.',
+        wasPromised: 'Zugesagt für {day}.', wasWanted: 'Gewünscht bis {day}.', waitsFor: 'Er wartet auf',
+        madeIn: 'Gefertigt in', fromStock: 'Vom Lager', net: 'Summe netto', contact: 'Kontakt', deliverTo: 'Lieferung an', terms: 'Zahlung', net30: '{n} Tage netto', takenBy: 'Aufgenommen von',
+      },
 
       shortages: {
         title: 'Fehlteile',
@@ -155,7 +187,7 @@ export const messages = {
         free: 'nichts', alone: '{n} Auftrag | {n} Aufträge', aloneNone: 'allein keiner',
         over: '{op} am {day} kommt auf {hours} von {capacity} h',
         held: 'Aufträge, die darauf warten',
-        customer: 'Kunde', order: 'Auftrag', promised: 'Zugesagt', ships: 'Versand', total: 'Summe', asPromised: 'wie zugesagt',
+        customer: 'Kunde', order: 'Auftrag', promised: 'Zugesagt', ships: 'Versand', total: 'Summe',
         pick: 'Günstigste Lösung wählen', clear: 'Leeren',
         apply: 'Eine Maßnahme anwenden | {n} Maßnahmen anwenden',
         promise: 'Neue Termine zusagen',

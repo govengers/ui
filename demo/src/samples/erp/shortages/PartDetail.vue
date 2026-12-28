@@ -8,6 +8,7 @@ import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
+import PromiseDates from '../sales/PromiseDates.vue'
 import type { FixKind } from '../rules/fixes'
 import { useWords } from '../words'
 import type { ShortageDetail, ShortageRow } from '../world/reads'
@@ -16,7 +17,6 @@ import CauseLine from './CauseLine.vue'
 import FixBar from './FixBar.vue'
 import FixList from './FixList.vue'
 import HeldOrders from './HeldOrders.vue'
-import PromiseDates from './PromiseDates.vue'
 
 const picks = defineModel<FixKind[]>('picks', { required: true })
 const props = defineProps<{

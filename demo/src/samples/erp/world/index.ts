@@ -2,6 +2,7 @@
 // Views import `live` and `calls` from here, as they would from the generated api.ts of a project.
 import { ops, type Tables } from '../data/model'
 import { seedTables } from '../data/seed'
+import type { LiveTarget } from '@/api/runtime'
 import { worldOf } from '../../../fake/world'
 import { calls as commands, type Context, type Shown } from './calls'
 import { board, offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
@@ -71,4 +72,8 @@ export const erp = define({
   calls: commands,
 })
 
-export const { live, calls } = erp
+export const { live, calls, downloads } = erp
+
+type QueryOf<Target> = Target extends LiveTarget<infer Query, infer _> ? Query : never
+/** The filter document of a list: `toFilterDocument(...) as FilterOf<'sales'>`. */
+export type FilterOf<Name extends keyof Shown> = NonNullable<QueryOf<(typeof live)[Name]>['filter']>

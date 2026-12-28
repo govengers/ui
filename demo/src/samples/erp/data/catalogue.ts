@@ -49,6 +49,8 @@ const boms: Readonly<Record<string, readonly BomLine[]>> = {
 /** The parts of a finished item; none for a bought one. */
 export const bomOf = (item: string): readonly BomLine[] => boms[item] ?? []
 export const isMade = (item: string): boolean => item in boms
+/** What customers buy: benches and tables that are made here, and what goes with them from stock. */
+export const products: readonly string[] = items.filter((item) => item.price !== undefined).map((item) => item.id)
 
 /** Hours per piece at each work centre. */
 const routing: Readonly<Record<string, Record<Op, number>>> = {
