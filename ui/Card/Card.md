@@ -4,7 +4,7 @@ tier: primitive
 group: Surfaces
 line: One topic on one surface: title, actions, body, footer; as a whole a link when it has one
 intent: [panel, box, tile, link card, clickable card, card, surface, section container, pane]
-uses: []
+uses: [Icon]
 livewire: false
 status: ready
 laws: [aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragnanz]
@@ -35,6 +35,7 @@ the actions. With `to` the whole card is a link and the Buttons in it still are 
 |------|------|-----|
 | this card | always | the contract |
 | `Card.vue` | to use it: skim; to change it: read | the behaviour |
+| the card of `Icon` | only when changing the sign of a link card | names and sizes |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -53,7 +54,7 @@ Do not load:
 | `level` | `2 \| 3 \| 4` | `2` | the level of the title among the headings of the page. The size stays |
 | `as` | `div \| article \| section` | `div` | the root element; `article` for one of many things that stand for themselves |
 | `flush` | `boolean` | `false` | no padding around the body; header and footer keep theirs |
-| `to` | `RouteLocationRaw` | none | the whole card is a link, named by the title |
+| `to` | `RouteLocationRaw` | none | the whole card is a link, named by the title. A chevron at the end of the title says so, unless `actions` stand there |
 | `label` | `string` | none | with `to` and without `title`: what the link is called. Without it the whole body is read out as its name |
 
 ## Slots
@@ -68,13 +69,13 @@ Do not load:
 
 ## Recipes
 
-A Table with its sum. In a card a Table has no frame and no corners, there is nothing to switch off:
+A Table with its sum under the figures. In a card a Table has no frame and no corners, there is nothing to switch off:
 
 ```vue
 <Card title="Open invoices" description="3 open, 1 overdue" flush>
   <template #actions><Button size="sm">New invoice</Button></template>
-  <Table :columns="columns" :rows="invoices" row-key="number" />
-  <template #footer><p>€6,920.95 to come in</p><Button size="sm" variant="ghost" to="/invoices">All invoices</Button></template>
+  <Table :columns="columns" :rows="invoices" row-key="number"><template #total-total>€6,920.95</template></Table>
+  <template #footer><p>€5,034.10 came in last week</p><Button size="sm" variant="ghost" to="/invoices">All invoices</Button></template>
 </Card>
 ```
 
@@ -97,8 +98,8 @@ With `to`: <kbd>Tab</kbd> comes to the title first, then to the actions and the 
 
 ## Motion
 
-None but colour: on hover the border gets stronger and the shadow deeper, on press the ground darker. The
-card stays where it is; one that lifts away from the pointer flickers at its edge.
+None but colour: on hover the border gets stronger, the shadow deeper and the title underlined, on press the ground
+darker. The card stays where it is; one that lifts away from the pointer flickers at its edge.
 
 ## Agent
 
@@ -112,6 +113,8 @@ there is one link whose name is the title, and Buttons beside it: press the link
 - With `to`, text in the card cannot be selected: the link lies over it. Links, Buttons, fields and
   everything with a `tabindex` lie above the link, so they work.
 - Below 14rem of width, or when the actions leave less than 8.5rem, the actions go under the title.
+- In `actions` with a `to`, no chevron shows: there the hover and the ring say that the card opens. On a touch screen
+  nothing does, so name the title like the thing it opens.
 - Panes that touch show the colour of the line in cells that stay empty. Take a number of columns that
   the cards fill.
 - What leaves the card is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.

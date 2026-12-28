@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Card: one topic on one surface, with a title, actions, a body and a footer. With `to` the whole card
-// is a link that is named by its title, and Buttons in it stay Buttons. `flush` lets a Table reach the
+// is a link that is named by its title and shows a sign for it, and Buttons in it stay Buttons. `flush` lets a Table reach the
 // edges; a Table in a card never has a frame of its own. `<section>`s in the body are its parts, with
 // a rule between them.
 import { useId } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import Icon from '../Icon/Icon.vue'
 
 withDefaults(defineProps<{
   title?: string | undefined
@@ -43,6 +44,7 @@ const id = useId()
         <p v-if="description" class="ui-card__description">{{ description }}</p>
       </div>
       <div v-if="slots.actions" class="ui-card__actions"><slot name="actions" /></div>
+      <Icon v-else-if="to && title && !slots.header" name="chevron-right" size="sm" class="ui-card__way" />
     </div>
     <RouterLink v-if="to && (!title || slots.header)" :to="to" class="ui-card__link" :aria-label="label" :aria-labelledby="label ? undefined : id" />
     <div v-if="slots.default" :id="id" class="ui-card__body"><slot /></div>
@@ -71,19 +73,34 @@ const id = useId()
 .ui-card[data-flush] { --ui-table-inset: var(--ui-card-p); }
 
 /* The title takes what the actions leave, 8.5rem at the least, and breaks inside a word if it has to;
-   with less room the actions go below it. --_narrow is huge under 14rem and nothing above. */
-.ui-card__header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-3); padding: var(--ui-card-p) var(--ui-card-p) 0; font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
-.ui-card__words, .ui-card__actions { --_narrow: calc((14rem - 100%) * 999); --_raise: calc((1lh - var(--ui-control-h-sm)) / 2); }
-.ui-card__words { flex: 1 1 clamp(8.5rem, var(--_narrow), 100%); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+   with less room the actions go below it. --_narrow is huge under 14rem and nothing above. A control is
+   higher than the first line by twice --_raise: the header keeps that much less room above, the words
+   take it back, so both stand on one line and yet nothing overlaps where the actions are below. */
+.ui-card__header {
+  --_raise: max(0px, (var(--ui-control-h-sm) - var(--ui-leading-tight) * var(--ui-text-lg)) / 2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ui-space-2) var(--ui-space-3);
+  padding: var(--ui-card-p) var(--ui-card-p) 0;
+  font-size: var(--ui-text-lg);
+  line-height: var(--ui-leading-tight);
+}
+.ui-card__header:has(> .ui-card__actions) { padding-block-start: calc(var(--ui-card-p) - var(--_raise)); }
+.ui-card__header:has(> .ui-card__actions) > .ui-card__words { padding-block-start: var(--_raise); }
+.ui-card__words { --_narrow: calc((14rem - 100%) * 999); flex: 1 1 clamp(8.5rem, var(--_narrow), 100%); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .ui-card__title { font-size: inherit; line-height: inherit; }
 .ui-card__description { margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; hyphens: none; }
 /* On the middle of the title's first line, a Badge as well as a Button. Every control in it is a small
    one; what opens over the page has its usual size. */
-.ui-card__actions { --_usual: var(--ui-control-h); flex: none; max-width: 100%; min-height: var(--ui-control-h-sm); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-block: clamp(var(--_raise), var(--_narrow), 0px); }
+.ui-card__actions { --_usual: var(--ui-control-h); flex: none; max-width: 100%; min-height: var(--ui-control-h-sm); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-block-end: calc(-1 * var(--ui-space-1)); }
 .ui-card__actions > * { --ui-control-h: var(--ui-control-h-sm); }
 .ui-card__actions :deep(:is([popover], dialog)) { --ui-control-h: var(--_usual); }
-/* A ghost Button ends where its words or its icon end, on the edge of the text. */
-.ui-card__actions:has(> :last-child[data-variant="ghost"], > :last-child > [data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--ui-space-2)); }
+/* The last ghost Button ends where its words or its sign end, on the edge of the text: --_out is the
+   room it has beside them. */
+.ui-card__actions, .ui-card__footer { --_out: calc(var(--ui-space-3) + var(--ui-border-width)); }
+:is(.ui-card__actions, .ui-card__footer):has(> :last-child[data-icon-only], > :last-child > [data-icon-only]) { --_out: calc((var(--ui-control-h-sm) - var(--ui-icon-md)) / 2); }
+.ui-card__actions:has(> :last-child[data-variant="ghost"], > :last-child > [data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--_out)); }
 
 /* The title belongs to what follows: nearer to it than to the edge. */
 .ui-card__body { flex: 1; min-width: 0; padding: var(--ui-card-p); }
@@ -99,19 +116,24 @@ const id = useId()
 .ui-card__media > :slotted(*) { display: block; width: 100%; }
 
 .ui-card__footer { margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-3) var(--ui-card-p); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-card__footer:has(> :last-child[data-variant="ghost"]) { padding-inline-end: calc(var(--ui-card-p) - var(--ui-space-2)); }
+.ui-card__footer:has(> :last-child[data-variant="ghost"]) { padding-inline-end: calc(var(--ui-card-p) - var(--_out)); }
 /* Words before the Buttons stand on the text's edge. */
 .ui-card__footer > :slotted(p:first-child) { flex: 1 1 8rem; }
 
 /* ---- the whole card is a link: the title's link reaches over it, controls lie above that ---- */
-.ui-card__link { color: inherit; text-decoration: none; }
+.ui-card__link { color: inherit; text-decoration-line: none; text-decoration-color: var(--ui-border-strong); }
 .ui-card__link::after { content: ""; position: absolute; inset: 0; }
+/* It opens: said at rest, where the end of the line is free, also to a finger that cannot hover. */
+.ui-card__way { flex: none; margin-block: calc((var(--ui-leading-tight) * var(--ui-text-lg) - var(--ui-icon-sm)) / 2) 0; margin-inline-end: calc(-0.25 * var(--ui-icon-sm)); color: var(--ui-muted); }
+[dir="rtl"] .ui-card__way { scale: -1 1; }
 /* No weight, so a control that places itself keeps its place. */
 :where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 1; }
 .ui-card[data-link] { transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }
 /* It stays put under the pointer: a card that moves away from it flickers at its edge (D122). */
 @media (hover: hover) {
   .ui-card:has(> .ui-card__link:hover, > .ui-card__header .ui-card__link:hover) { box-shadow: var(--ui-shadow-md); border-color: var(--ui-border-strong); }
+  .ui-card__link:hover { text-decoration-line: underline; }
+  .ui-card__words:has(.ui-card__link:hover) + .ui-card__way { color: var(--ui-ink); }
 }
 .ui-card:has(> .ui-card__link:active, > .ui-card__header .ui-card__link:active) { transition: none; background: var(--ui-surface-2); }
 /* Inside the edge: where cards touch, the neighbour would lie over a ring around this one. */

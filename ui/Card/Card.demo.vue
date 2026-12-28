@@ -33,8 +33,8 @@ const saved = ref('Saved at 09:44')
     <h2>Open invoices of a week, down to the sum</h2>
     <Card title="Open invoices" description="3 open, 1 overdue since Dec 14" flush>
       <template #actions><Button size="sm" data-action="createInvoice"><template #icon><Icon name="plus" /></template>New invoice</Button></template>
-      <Table :columns="columns" :rows="invoices" row-key="number" caption="Open invoices" />
-      <template #footer><p>€6,920.95 to come in</p><Button size="sm" variant="ghost" :to="here">All invoices</Button></template>
+      <Table :columns="columns" :rows="invoices" row-key="number" caption="Open invoices"><template #total-total>€6,920.95</template></Table>
+      <template #footer><p>€5,034.10 came in last week</p><Button size="sm" variant="ghost" :to="here">All invoices</Button></template>
     </Card>
   </section>
   <section>
@@ -65,16 +65,16 @@ const saved = ref('Saved at 09:44')
     <h2>A long name keeps its actions</h2>
     <div class="grid" data-few>
       <Card lang="de" title="Rechtsschutzversicherungsgesellschaften"><template #actions><Button size="sm">Edit</Button></template><p class="text">Payment by direct debit on the 15th.</p></Card>
-      <Card lang="de" title="Vereinigte Werkstätten für Schiffsausrüstung und Maschinenbau Bremerhaven"><template #actions><Button size="sm">Edit</Button><Button size="sm" variant="danger">Close</Button></template><p class="text">14 open invoices, 3 of them overdue.</p></Card>
+      <Card lang="de" title="Vereinigte Werkstätten für Schiffsausrüstung und Maschinenbau Bremerhaven"><template #actions><Button size="sm">Edit</Button><Button size="sm">New order</Button></template><p class="text">14 open invoices, 3 of them overdue.</p></Card>
       <Card title="Bo Li"><template #actions><Badge variant="warning">On hold</Badge></template><p class="text">No order since March.</p></Card>
     </div>
   </section>
   <section>
     <h2>Panes that touch: the look sets the gap, the grid shows its line</h2>
     <div class="panes">
-      <Card title="Running" description="4 of 12 agents"><p class="text">Next check of the fuel prices at 09:42.</p></Card>
+      <Card title="Running" description="4 of 12 agents" :to="here"><p class="text">Next check of the fuel prices at 09:42.</p></Card>
       <Card title="Waiting for you" :to="here"><p class="text">Refund of €218.40 to Kestrel Coffee, since 08:51.</p></Card>
-      <Card title="Failed today"><p class="text">Timetable import, twice. The server of the port answered with an empty file.</p></Card>
+      <Card title="Failed today" :to="here"><p class="text">Timetable import, twice. The server of the port answered with an empty file.</p></Card>
     </div>
   </section>
   <section>
@@ -104,7 +104,7 @@ const saved = ref('Saved at 09:44')
 .project { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: var(--ui-space-4); }
 .project p, .text, .narrow p { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .narrow h3 { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); }
-.panes { --ui-grid-gap: 1px; --ui-grid-line: var(--ui-border-strong); --ui-card-line: transparent; --ui-card-shadow: none; --ui-radius-card: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); padding: var(--ui-grid-gap); background: var(--ui-grid-line); }
+.panes { --ui-grid-gap: 1px; --ui-grid-line: var(--ui-border); --ui-card-line: transparent; --ui-card-shadow: none; --ui-radius-card: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); padding: var(--ui-grid-gap); background: var(--ui-grid-line); }
 .plan { background: var(--ui-paper); fill: none; stroke: var(--ui-on-paper); stroke-width: 3; }
 .plan .thin { stroke-width: 1; }
 </style>

@@ -28,6 +28,15 @@ test('a link card is one link, named by its title alone', () => {
   expect(links[0]!.closest('h2')).not.toBeNull()
 })
 
+test('a link card shows at rest that it opens, a plain one does not', () => {
+  const sign = (props: Record<string, unknown>, slots = {}) => show(props, slots).root.querySelector('.ui-card__header > .ui-card__way')
+  expect(sign({ title: 'Gate 2', to: '/projects/7' })).not.toBeNull()
+  expect(sign({ title: 'Gate 2' })).toBeNull()
+  // The end of the line is taken, and a header of your own says it itself.
+  expect(sign({ title: 'Gate 2', to: '/projects/7' }, { actions: () => h('button', 'Edit') })).toBeNull()
+  expect(sign({ title: 'Gate 2', to: '/projects/7', label: 'Gate 2' }, { header: () => h('h3', 'Gate 2') })).toBeNull()
+})
+
 test('a Button in a link card is no part of the link and works', async () => {
   let watched = 0
   const { root, links } = show({ title: 'Crane way, hall 3', to: '/projects/7' }, { actions: () => h(Button, { label: 'Watch', onClick: () => watched++ }) })
