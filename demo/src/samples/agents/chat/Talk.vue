@@ -87,7 +87,7 @@ defineExpose({ focus: () => field.value?.focus(), toField })
     </PaneHead>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <MessageList class="messages"
-      :messages="reading.loading.value || reading.failed.value ? [] : lines" :author-of="authorOf" :label="thread.title" :me="me" :variant="opposite ? 'turns' : 'rows'" :new-from="newFrom" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.failed') : undefined"
+      :messages="reading.loading.value || reading.failed.value ? [] : lines" :author-of="authorOf" :label="thread.title" :me="me" :variant="opposite ? 'turns' : 'rows'" :place-key="`tillerway.${thread.id}`" :new-from="newFrom" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.failed') : undefined"
       @reload="reading.retry" @read="newFrom = undefined" @seen="act('readThread', { thread: thread.id })" @leave="field?.focus()"
     >
       <template #text="{ message: line }">
