@@ -88,6 +88,17 @@ onMounted(() => {
   size.observe(bar.value!)
 })
 watch(stays, pad, { flush: 'post' })
+/** The first change brings the bar over the field it is made in: the box scrolls by what it covers of it. */
+watch(stays, async (now) => {
+  if (!now) return
+  await nextTick()
+  const field = document.activeElement
+  if (!padded || !field || !bar.value || bar.value.contains(field) || !padded.contains(field) || !stuck.value) return
+  // Where it will stand: at this moment it is still on its way in.
+  const edge = padded === document.documentElement ? window.innerHeight : padded.getBoundingClientRect().bottom
+  const hidden = field.getBoundingClientRect().bottom + 12 - (edge - (parseFloat(getComputedStyle(bar.value).bottom) || 0) - bar.value.offsetHeight)
+  if (hidden > 0) padded.scrollBy({ top: hidden, behavior: 'instant' })
+}, { flush: 'post' })
 onBeforeUnmount(() => {
   size?.disconnect()
   if (padded) padded.style.scrollPaddingBottom = ''

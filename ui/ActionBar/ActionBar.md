@@ -105,6 +105,7 @@ with the focus goes (Discard, once there is nothing left to discard), the last B
 - A sticky bar stops at `--ui-sticky-bottom`: 0 outside a shell, the phone bar's height inside
   `AppShell` on phones, so the two stack instead of the ActionBar covering the tabs. A scroll box
   that is not the page (a `Sheet` body) sets the token again on itself.
+- The first change brings the bar in over the lower edge: a field it would cover scrolls clear of it.
 - While a sticky bar is on the page, the page's `scroll-padding-bottom` is the bar's height plus
   what it stands on, so a field focused by the browser (a refused `required`), by script
   (`DetailForm` after a refused save, `Stepper` after `blocked`) or by Tab scrolls clear of it

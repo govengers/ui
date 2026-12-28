@@ -13,6 +13,7 @@ import PageHeader from '../PageHeader/PageHeader.vue'
 import Sheet from '../Sheet/Sheet.vue'
 import { formatCurrency, formatDate } from '../format'
 import { useShortcuts } from '../shortcuts'
+import { useSteady } from '../steady'
 import { useSubmit } from '../submit'
 
 const { t, locale } = useI18n()
@@ -31,9 +32,19 @@ const { form, busy, errors, clear } = useSubmit(async () => {
   stored.value = sent
 })
 const state = computed(() => busy.value ? 'saving' as const : Object.keys(errors).length > 0 ? 'error' as const : changed.value ? 'dirty' as const : 'clean' as const)
+/** What was discarded can be had back for eight seconds. */
+const discarded = ref<typeof stored.value>()
+let offer: ReturnType<typeof setTimeout> | undefined
 function discard(): void {
+  discarded.value = { ...draft.value }
   draft.value = { ...stored.value }
   clear()
+  clearTimeout(offer)
+  offer = setTimeout(() => { discarded.value = undefined }, 8000)
+}
+function takeBack(): void {
+  draft.value = { ...discarded.value! }
+  discarded.value = undefined
 }
 const element = ref<HTMLFormElement | null>(null)
 // As a press on Save does it, with what the browser checks.
@@ -62,6 +73,11 @@ async function decide(what: string): Promise<void> {
   decided.value = [...decided.value, `${invoice.value.number} ${what}`]
   going.value = ''
 }
+function undo(): void { decided.value = decided.value.slice(0, -1) }
+/** The same Buttons are about another invoice now: a second press is not meant for it. */
+const steady = useSteady(() => invoice.value?.number)
+/** Read out, as the invoice changes above the Buttons. */
+const nextUp = computed(() => decided.value.length > 0 && invoice.value ? `Next is ${invoice.value.number}, ${invoice.value.supplier}, ${formatCurrency(invoice.value.amount, locale.value, 'EUR')}` : '')
 
 const panel = ref(false)
 const place = ref({ street: 'Hafenstraße 12', city: '24103 Kiel', gate: 'Gate 2, ring twice', hours: '7:00 to 15:30', contact: 'Lotte Vermeer', phone: '+49 431 555 0112' })
@@ -73,9 +89,14 @@ function keep(): void {
   panel.value = false
 }
 const states = reactive<{ state: 'dirty' | 'saving' | 'error' | 'clean' }[]>([{ state: 'dirty' }, { state: 'saving' }, { state: 'error' }, { state: 'clean' }])
+/** Save with nothing to save says so. */
+const nothing = ref(false)
 async function save(row: (typeof states)[number]): Promise<void> {
-  row.state = row.state === 'clean' ? 'dirty' : 'saving'
-  if (row.state !== 'saving') return
+  if (row.state === 'clean') {
+    nothing.value = true
+    return void setTimeout(() => { nothing.value = false }, 2000)
+  }
+  row.state = 'saving'
   await wait(900)
   row.state = 'clean'
 }
@@ -106,6 +127,7 @@ const counted = ref(3)
           </Card>
           <ActionBar :state="state">
             <Button v-if="changed" :disabled="busy" @click="discard">Discard</Button>
+            <Button v-else-if="discarded" @click="takeBack">Undo discard</Button>
             <Button :variant="changed ? 'primary' : 'secondary'" type="submit" keys="mod+s" data-action="updateCustomer" :loading="busy">Save</Button>
           </ActionBar>
         </form>
@@ -118,9 +140,10 @@ const counted = ref(3)
     <Card :title="invoice ? `Invoice ${invoice.number}` : 'All three are decided'">
       <DescriptionList v-if="invoice" :items="about" />
       <ul v-else class="decided"><li v-for="one in decided" :key="one">{{ one }}</li></ul>
-      <ActionBar :sticky="false">
+      <p class="ui-visually-hidden" role="status">{{ nextUp }}</p>
+      <ActionBar :sticky="false" v-bind="steady">
         <template v-if="invoice" #danger><Button variant="danger-quiet" data-action="rejectInvoice" :disabled="!!going" :loading="going === 'rejected'" @click="decide('rejected')">Reject</Button></template>
-        <template #lead>{{ invoice ? decided.at(-1) : '' }}</template>
+        <template #lead><span v-if="invoice && decided.length > 0" class="last">{{ decided.at(-1) }}<Button variant="ghost" size="sm" :disabled="!!going" @click="undo">Undo</Button></span></template>
         <template v-if="invoice">
           <Button data-action="returnInvoice" :disabled="!!going" :loading="going === 'sent back'" @click="decide('sent back')">Send back</Button>
           <Button variant="primary" data-action="approveInvoice" :disabled="!!going" :loading="going === 'approved'" @click="decide('approved')">Approve</Button>
@@ -135,6 +158,7 @@ const counted = ref(3)
     <div class="states">
       <ActionBar v-for="(row, at) in states" :key="at" :sticky="false" :state="row.state">
         <template v-if="row.state === 'error'" #lead>Not saved: the phone number has a letter in it.</template>
+        <template v-else-if="row.state === 'clean' && nothing" #lead>{{ t('ui.formNothing') }}</template>
         <Button v-if="row.state !== 'clean'" :disabled="row.state === 'saving'" @click="row.state = 'clean'">Discard</Button>
         <Button :variant="row.state === 'clean' ? 'secondary' : 'primary'" data-action="updateCustomer" :loading="row.state === 'saving'" @click="save(row)">Save</Button>
       </ActionBar>
@@ -165,6 +189,7 @@ const counted = ref(3)
 .frame { height: 30rem; overflow: auto; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
 .form { display: grid; gap: var(--ui-space-4); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: var(--ui-space-4); }
+.last { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }
 .decided { margin: 0; padding: 0; list-style: none; }
 .states { display: grid; gap: var(--ui-space-2); }
 </style>

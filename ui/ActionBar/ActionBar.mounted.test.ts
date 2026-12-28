@@ -119,3 +119,33 @@ test('the box it sticks in knows how high it is, and forgets it when nothing is 
     expect(room()).toBe('')
   } finally { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', own) }
 })
+
+test('the first change does not bring the bar over the field it is made in: the box scrolls by what it covers', async () => {
+  let see: ((entries: Partial<IntersectionObserverEntry>[]) => void) | undefined
+  ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+    constructor(callback: typeof see) { see = callback }
+    observe() {}
+    disconnect() {}
+  }
+  const { getBoundingClientRect } = Element.prototype
+  const by: number[] = []
+  Element.prototype.getBoundingClientRect = function (this: Element) { return (this.matches('input') ? { top: 700, bottom: 744 } : { top: 0, bottom: 800 }) as DOMRect }
+  const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 80 })
+  try {
+    const given = reactive<Record<string, unknown>>({ state: 'clean' })
+    view = mount(defineComponent({ render: () => h('div', { class: 'box', style: 'overflow: auto' }, [h('input'), h(ActionBar as Component, given, { default: () => h('button', 'Save') })]) }))
+    await settle()
+    const box = view.root.querySelector<HTMLElement>('.box')!
+    box.scrollBy = ((to: ScrollToOptions) => { by.push(to.top!) }) as typeof box.scrollBy
+    see!([{ isIntersecting: false, intersectionRatio: 0, boundingClientRect: { bottom: 1200 } as DOMRect, rootBounds: { bottom: 799 } as DOMRect }])
+    view.root.querySelector('input')!.focus()
+    given['state'] = 'dirty'
+    await settle()
+    expect(by).toEqual([36])
+  } finally {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', own)
+    Element.prototype.getBoundingClientRect = getBoundingClientRect
+    delete (globalThis as Record<string, unknown>)['IntersectionObserver']
+  }
+})
