@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Row extends object">
 // What stands between the head of a Table and its end: the lines of lines.ts, the sums at the foot, and
 // what is there instead of rows while they load, when there are none and when they could not be read.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
@@ -9,7 +9,8 @@ import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import type { Line } from './lines'
-import { follows } from './moves'
+import { isOwn } from '../changed'
+import { arrivals, follows } from './moves'
 import { phoneRoles, textOf, valueOf, type TableColumn, type TableGroup, type TableKey } from './table'
 import { tickBox, useRowActs } from './useRowActs'
 import { useRowFocus } from './useRowFocus'
@@ -104,7 +105,16 @@ const moves = ref(false)
 watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([now, count], [was, had]) => {
   const first = focus.rows()[was.findIndex((id, index) => id !== now[index])]
   moves.value = count === had && follows(was, now) && (!first || first.getBoundingClientRect().bottom >= 0)
+  const own = isOwn() ? arrivals(was, now) : []
+  if (own.length === 0) return
+  arrived.value = new Set(own)
+  clearTimeout(timer)
+  timer = setTimeout(() => (arrived.value = new Set()), 1500)
 })
+/** What the person's own act brought, tinted for a moment. */
+const arrived = ref<ReadonlySet<TableKey>>(new Set())
+let timer: ReturnType<typeof setTimeout> | undefined
+onScopeDispose(() => clearTimeout(timer))
 </script>
 
 <template>
@@ -146,7 +156,7 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
         <td v-if="acts" class="ui-table__actions" role="cell"><slot name="group-actions" :group="line.group" :rows="line.rows" /></td>
       </tr>
 
-      <tr v-else-if="line.kind === 'row'" v-bind="rowAttrs?.(line.row)" class="ui-table__row" role="row" :data-line="line.id" :data-key="line.key" :data-even="line.nth % 2 === 1 || undefined" :data-open="line.open || undefined"
+      <tr v-else-if="line.kind === 'row'" v-bind="rowAttrs?.(line.row)" :class="['ui-table__row', { 'ui-changed': arrived.has(line.id) }]" role="row" :data-line="line.id" :data-key="line.key" :data-even="line.nth % 2 === 1 || undefined" :data-open="line.open || undefined"
         :style="{ '--_level': line.level || undefined }" :data-state="selection.chosen.value.has(line.key) ? 'selected' : undefined" :aria-current="current === line.key || undefined" :tabindex="pressable && !linkOf(line.row) ? 0 : undefined" :data-plain="(rowTo && !onRowClick && current === undefined && !linkOf(line.row)) || undefined">
         <td v-if="selectable" class="ui-table__select" role="cell" @click.capture="note">
           <Checkbox v-if="line.level === 0" class="ui-table__check" :model-value="selection.chosen.value.has(line.key)" :label="t('ui.selectRow', { row: nameOf(line.row) })" hide-label @update:model-value="tick(line.key)" />

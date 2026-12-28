@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone
 intent: [data grid, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, subtotals, totals row, expandable rows, tree table, master detail list, frozen column, resizable columns, shift select, inline editing, statement, ledger]
-uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, focus, selection]
+uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, changed, focus, selection]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
@@ -158,6 +158,8 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 
 - Rows slide to new places and a new one fades in, while at least half of the list stays and it has 50
   rows or fewer (`moves.ts`). Another page, a first load and most filters swap at once.
+- A row the person's own act brought, created or put back by an undo, is tinted for a moment
+  ([changed](../changed.md)); one that somebody else added only fades in.
 - A change that starts above the screen swaps at once, so the row being read stays under the eye.
 - The selection bar fades in over the toolbar, or over the head without one; no row moves. On a phone it
   stands where Select all and the order stood, and its actions at the lower edge of the screen.

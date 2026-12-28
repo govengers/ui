@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { follows } from './moves'
+import { arrivals, follows } from './moves'
 
 const keys = (count: number, from = 0): number[] => Array.from({ length: count }, (_, index) => from + index)
 
@@ -27,4 +27,14 @@ test('up to 50 rows follow, 51 on either side do not', () => {
   expect(follows(keys(49), keys(50))).toBe(true)
   expect(follows(keys(50), keys(51))).toBe(false)
   expect(follows(keys(51), keys(50))).toBe(false)
+})
+
+test('what arrived is a row in a list that stays, not the one that comes up at its end', () => {
+  expect(arrivals(['a', 'b', 'c'], ['x', 'a', 'b', 'c'])).toEqual(['x'])
+  expect(arrivals(['a', 'b', 'c'], ['a', 'b', 'c', 'x'])).toEqual(['x'])
+  // A full page: the new one pushes the last one off, a deleted one lets the next one up.
+  expect(arrivals(['a', 'b', 'c'], ['x', 'a', 'b'])).toEqual(['x'])
+  expect(arrivals(['a', 'b', 'c'], ['a', 'c', 'd'])).toEqual([])
+  expect(arrivals(['a', 'b', 'c'], ['d', 'e', 'f'])).toEqual([])
+  expect(arrivals([], ['a'])).toEqual([])
 })

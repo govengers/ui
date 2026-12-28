@@ -56,6 +56,8 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     if (event.detail < 2 && window.getSelection()?.isCollapsed === false) return
     if (current.value === undefined) return follow(element, line, event)
     current.value = line.key
+    // From here the arrow keys go on; the browser alone would give the focus to what holds the table.
+    focus.focus(element)
     if (event.detail === 2) follow(element, line, event)
   }
 

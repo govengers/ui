@@ -1,7 +1,7 @@
 // The keyboard in the rows of a Table. A line has one stop: its link, its button, or the row itself. The
 // arrow keys go from stop to stop; as one tab stop, Tab goes in at the row it left and out again after
 // that row's own controls.
-import { nextTick, onMounted, onUpdated, ref, watch, type Ref } from 'vue'
+import { nextTick, onBeforeUpdate, onMounted, onUpdated, ref, watch, type Ref } from 'vue'
 import { rememberFocus } from '../focus'
 
 export interface RowFocusOptions {
@@ -48,6 +48,13 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
   }
   onMounted(park)
   onUpdated(park)
+  // A row that gets another place is taken out and put in again, and loses the focus on the way.
+  let held: Element | null = null
+  onBeforeUpdate(() => { held = lineAt(document.activeElement) && document.activeElement })
+  onUpdated(() => {
+    if (held?.isConnected && document.activeElement === document.body) (held as HTMLElement).focus({ preventScroll: true })
+    held = null
+  })
   watch(active, park, { flush: 'post' })
 
   /** The line that a key leads to; undefined: the key is not for rows. */
