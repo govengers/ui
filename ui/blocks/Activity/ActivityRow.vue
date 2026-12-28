@@ -1,0 +1,141 @@
+<script setup lang="ts">
+// ActivityRow: one entry of an Activity. What somebody said has their face and stands in full; what
+// happened is one quiet line with a small mark, the old value struck out before the new one.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import Avatar from '../../Avatar/Avatar.vue'
+import Icon from '../../Icon/Icon.vue'
+import { formatDateTime, formatSpan, formatTime } from '../../format'
+import { useNow } from '../../now'
+import { around, personOf, type ActivityEntry } from './activity'
+
+const props = defineProps<{ entry: ActivityEntry }>()
+defineSlots<{
+  mark?: () => unknown
+  text?: () => unknown
+  detail?: () => unknown
+  end?: () => unknown
+}>()
+
+const { t, locale } = useI18n()
+const person = computed(() => personOf(props.entry.by))
+const words = computed(() => (props.entry.what === undefined ? undefined : around(props.entry.what)))
+const said = computed(() => props.entry.text !== undefined)
+const changes = computed(() => props.entry.changes ?? [])
+const now = useNow('second', () => props.entry.running === true)
+const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime() - Date.parse(props.entry.at)) / 1000) : formatTime(props.entry.at, locale.value)))
+</script>
+
+<template>
+  <div class="ui-activity-row" :data-said="said || undefined" :data-tone="entry.tone" :data-running="entry.running || undefined">
+    <span class="ui-activity-row__mark">
+      <slot name="mark">
+        <Avatar v-if="said && person" :name="person.name" :src="person.src" size="sm" aria-hidden="true" />
+        <Icon v-else-if="entry.running" name="loader-circle" size="sm" busy :label="t('ui.running')" />
+        <Icon v-else-if="entry.icon" :name="entry.icon" size="sm" />
+        <span v-else class="ui-activity-row__dot" />
+      </slot>
+    </span>
+    <p class="ui-activity-row__line">
+      <strong v-if="person" class="ui-activity-row__name">{{ person.name }}</strong>
+      <template v-if="words">
+        {{ ' ' + words[0] }}<template v-if="entry.object">
+          <RouterLink v-if="entry.object.to" class="ui-activity-row__object" :to="entry.object.to">{{ entry.object.label }}</RouterLink>
+          <a v-else-if="entry.object.href" class="ui-activity-row__object" :href="entry.object.href">{{ entry.object.label }}</a>
+          <span v-else class="ui-activity-row__object">{{ entry.object.label }}</span>
+        </template>{{ words[1] }}
+      </template>
+    </p>
+    <span class="ui-activity-row__end">
+      <span v-if="entry.result" class="ui-activity-row__result">{{ entry.result }}</span>
+      <time class="ui-activity-row__time" :datetime="entry.at" :title="formatDateTime(entry.at, locale)">{{ time }}</time>
+      <slot name="end" />
+    </span>
+    <!-- Under the line and as wide as the row: the time stands beside the first line only. -->
+    <div v-if="said || changes.length > 0 || entry.detail" class="ui-activity-row__more">
+      <ul v-if="changes.length > 0" class="ui-activity-row__changes">
+        <li v-for="(change, index) in changes" :key="index">
+          <span v-if="change.field" class="ui-activity-row__field">{{ change.field }}</span>
+          <del v-if="change.from !== undefined"><span class="ui-visually-hidden">{{ t('ui.changeFrom') + ' ' }}</span>{{ change.from }}</del>
+          <Icon v-if="change.from !== undefined && change.to !== undefined" name="arrow-right" size="sm" class="ui-activity-row__arrow" />
+          <ins v-if="change.to !== undefined"><span class="ui-visually-hidden">{{ t('ui.changeTo') + ' ' }}</span>{{ change.to }}</ins>
+        </li>
+      </ul>
+      <div v-if="said" class="ui-activity-row__text"><slot name="text">{{ entry.text }}</slot></div>
+      <details v-if="entry.detail" class="ui-activity-row__detail">
+        <summary><Icon name="chevron-right" size="sm" />{{ entry.detail.label }}</summary>
+        <div class="ui-activity-row__behind"><slot name="detail"><pre tabindex="0">{{ entry.detail.text }}</pre></slot></div>
+      </details>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ui-activity-row {
+  display: grid;
+  grid-template-columns: var(--ui-activity-gutter, 1.75rem) minmax(0, 1fr) auto;
+  column-gap: var(--ui-space-3);
+  font-size: var(--ui-text-sm);
+  color: var(--ui-ink-2);
+}
+/* The mark stands on the middle of the first line. */
+.ui-activity-row__mark { display: grid; place-items: center; height: 1lh; color: var(--ui-muted); }
+.ui-activity-row[data-said] .ui-activity-row__mark { height: 1.75rem; }
+.ui-activity-row[data-said] :is(.ui-activity-row__line, .ui-activity-row__end) { padding-block-start: calc((1.75rem - 1lh) / 2); }
+.ui-activity-row__dot { width: 0.4375rem; height: 0.4375rem; border-radius: var(--ui-radius-pill); background: var(--ui-border-strong); }
+.ui-activity-row[data-tone="success"] .ui-activity-row__mark { color: var(--ui-success-ink); }
+.ui-activity-row[data-tone="warning"] .ui-activity-row__mark { color: var(--ui-warning-ink); }
+.ui-activity-row[data-tone="danger"] .ui-activity-row__mark { color: var(--ui-danger); }
+.ui-activity-row[data-running] .ui-activity-row__mark { color: var(--ui-info-ink); }
+.ui-activity-row[data-tone] .ui-activity-row__dot { background: currentColor; }
+
+.ui-activity-row__line, .ui-activity-row__more { min-width: 0; overflow-wrap: anywhere; }
+.ui-activity-row__more { grid-column: 2 / -1; }
+.ui-activity-row__name { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-activity-row[data-running] .ui-activity-row__line { color: var(--ui-ink); }
+.ui-activity-row__object { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
+@media (hover: hover) { a.ui-activity-row__object:hover { color: var(--ui-accent); text-decoration-color: currentColor; } }
+
+.ui-activity-row__changes { display: grid; margin: 0; padding: 0; list-style: none; }
+.ui-activity-row__changes > li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); }
+.ui-activity-row__field { color: var(--ui-muted); }
+.ui-activity-row__changes del { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
+.ui-activity-row__changes ins { color: var(--ui-ink); font-weight: var(--ui-weight-medium); text-decoration: none; }
+.ui-activity-row__arrow { align-self: center; color: var(--ui-muted); }
+[dir="rtl"] .ui-activity-row__arrow { rotate: 180deg; }
+
+.ui-activity-row__text { max-width: var(--ui-measure); color: var(--ui-ink); white-space: pre-line; }
+
+.ui-activity-row__detail > summary { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: 1.5rem; color: var(--ui-muted); list-style: none; cursor: pointer; }
+.ui-activity-row__detail > summary::-webkit-details-marker { display: none; }
+.ui-activity-row__detail > summary > .ui-icon { margin-inline-start: -0.125rem; transition: rotate var(--ui-duration-move) var(--ui-ease); }
+[dir="rtl"] .ui-activity-row__detail > summary > .ui-icon { rotate: 180deg; }
+.ui-activity-row__detail[open] > summary > .ui-icon { rotate: 90deg; }
+@media (hover: hover) { .ui-activity-row__detail > summary:hover { color: var(--ui-ink); } }
+@media (pointer: coarse) { .ui-activity-row__detail > summary { min-height: var(--ui-touch-min); } }
+.ui-activity-row__detail[open] > .ui-activity-row__behind { animation: ui-activity-open var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes ui-activity-open { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
+.ui-activity-row__behind > pre {
+  max-height: 16rem;
+  margin: var(--ui-space-1) 0 0;
+  padding: var(--ui-space-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-xs);
+  white-space: pre-wrap;
+}
+
+.ui-activity-row__end { display: flex; align-items: baseline; gap: var(--ui-space-3); align-self: start; color: var(--ui-muted); white-space: nowrap; }
+.ui-activity-row__result { color: var(--ui-ink-2); }
+.ui-activity-row__time { min-width: 4.5em; font-size: var(--ui-text-xs); line-height: calc(var(--ui-text-sm) * var(--ui-leading)); text-align: end; }
+
+/* In a pane or on a phone the result stands under the sentence, and only the time beside it. */
+@container (max-width: 26rem) {
+  .ui-activity-row__end { flex-direction: column; align-items: flex-end; gap: 0; }
+}
+</style>

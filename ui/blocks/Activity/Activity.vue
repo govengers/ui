@@ -1,0 +1,169 @@
+<script setup lang="ts">
+// Activity: who did what when on a record, by day, with what people said about it in between. The
+// older ones wait behind a Button; what somebody else adds never moves the row one is reading: above
+// a reader it waits, below one it says so.
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Banner from '../../Banner/Banner.vue'
+import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { useBeyond } from '../../beyond'
+import { useNow } from '../../now'
+import { dayName, daysOf, sentence, type ActivityEntry, type ActivityOrder } from './activity'
+import ActivityRow from './ActivityRow.vue'
+import { useArrivals } from './arrivals'
+
+const props = withDefaults(defineProps<{
+  entries: readonly ActivityEntry[]
+  /** Which one stands first. `oldest` reads as a story and ends where the next word is written; `newest` answers "what happened last". */
+  order?: ActivityOrder | undefined
+  /** How many stand open at first, the newest ones; the others behind one press. */
+  limit?: number | undefined
+  /** How many still older ones the server has: they are asked for with `older`. */
+  older?: number | undefined
+  /** Its name for assistive technology. */
+  label?: string | undefined
+  loading?: boolean | undefined
+  /** Why it could not be read, as a sentence. */
+  error?: string | undefined
+}>(), { order: 'oldest', limit: 10, older: 0 })
+const emit = defineEmits<{ older: []; retry: [] }>()
+defineSlots<{
+  /** In place of the face or the sign. */
+  mark?: (scope: { entry: ActivityEntry }) => unknown
+  /** How what somebody said is drawn, a MarkdownView for one. */
+  text?: (scope: { entry: ActivityEntry }) => unknown
+  /** What is folded behind an entry with a `detail`. */
+  detail?: (scope: { entry: ActivityEntry }) => unknown
+  /** After the time: a Menu for one's own comment. */
+  end?: (scope: { entry: ActivityEntry }) => unknown
+  /** In place of the sentence when nothing has happened yet. */
+  empty?: () => unknown
+}>()
+
+const { t, locale } = useI18n()
+const id = useId()
+const root = ref<HTMLElement | null>(null)
+const head = ref<HTMLElement | null>(null)
+const foot = ref<HTMLElement | null>(null)
+const now = useNow()
+
+const hovered = ref(false)
+const edge = (side: 'top' | 'bottom') => (): number => Math.max(0, parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--ui-sticky-${side}`)) || 0)
+const above = useBeyond(head, 'top', edge('top'))
+const below = useBeyond(foot, 'bottom', edge('bottom'))
+const reading = (): boolean => hovered.value || above.value || (root.value?.contains(document.activeElement) ?? false)
+const { shown, folded, waiting, arrived, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, reading)
+const days = computed(() => daysOf(shown.value))
+const more = computed(() => folded.value + props.older)
+
+/** New ones at the end, under the edge of the screen, until they are seen. */
+const unseen = ref(0)
+watch(arrived, (entries) => { if (props.order === 'oldest' && below.value) unseen.value += entries.length })
+watch(below, (hidden) => { if (!hidden) unseen.value = 0 })
+const news = computed(() => (props.order === 'newest' ? waiting.value : unseen.value))
+const heard = computed(() => arrived.value.map(sentence).join('. '))
+
+const rowOf = (entry: string | undefined): HTMLElement | undefined => [...root.value?.querySelectorAll<HTMLElement>('[data-entry]:not([inert])') ?? []].find((row) => row.dataset['entry'] === entry)
+/** To the row, for the eye and for the keys; the Button that led there may be gone. */
+async function goTo(entry: string | undefined): Promise<void> {
+  await nextTick()
+  const row = rowOf(entry)
+  if (!row) return
+  row.focus({ preventScroll: true })
+  row.scrollIntoView({ block: 'nearest', behavior: getComputedStyle(row).getPropertyValue('--ui-motion').trim() === '0' ? 'auto' : 'smooth' })
+}
+function showOlder(): void {
+  const [local, remote] = [folded.value, props.older]
+  const next = unfold()
+  if (local > 0) void goTo(next)
+  if (remote > 0) emit('older')
+}
+/** The Button goes with the error: the focus goes on to what it brought. */
+let retried = false
+function retry(): void {
+  retried = true
+  emit('retry')
+}
+watch(() => props.error, async (error) => {
+  await nextTick()
+  if (!error && retried && document.activeElement === document.body) rowOf(shown.value[0]?.id)?.focus({ preventScroll: true })
+  retried = false
+})
+function showNew(): void {
+  if (props.order === 'newest') return void goTo(letIn())
+  unseen.value = 0
+  void goTo(shown.value.at(-1)?.id)
+}
+</script>
+
+<template>
+  <section ref="root" class="ui-activity" :aria-label="label ?? t('ui.activity')" :aria-busy="loading || undefined" :data-order="order" @pointerenter="hovered = $event.pointerType !== 'touch'" @pointerleave="hovered = false">
+    <span ref="head" class="ui-activity__edge" />
+    <Banner v-if="error" variant="danger" class="ui-activity__error">
+      {{ error }}
+      <template #action><Button size="sm" :loading="loading" @click="retry">{{ t('ui.retry') }}</Button></template>
+    </Banner>
+    <template v-if="entries.length === 0">
+      <div v-if="loading" class="ui-activity__loading"><div v-for="n in 4" :key="n"><Skeleton shape="circle" width="1.75rem" /><Skeleton :width="['70%', '45%', '60%', '50%'][n - 1]" /></div></div>
+      <div v-else-if="!error" class="ui-activity__empty"><slot name="empty">{{ t('ui.activityEmpty') }}</slot></div>
+    </template>
+    <template v-else>
+      <div v-if="news > 0 && order === 'newest'" class="ui-activity__news"><Button size="sm" @click="showNew"><template #icon><Icon name="arrow-up" /></template>{{ t('ui.activityNew', { n: news }, news) }}</Button></div>
+      <div v-if="more > 0 && order === 'oldest'" class="ui-activity__more"><Button size="sm" variant="ghost" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
+      <div v-for="(day, index) in days" :key="day.key" class="ui-activity__day">
+        <p :id="`${id}-${day.key}`" class="ui-activity__date"><time :datetime="day.key">{{ dayName(day.at, now, locale, t) }}</time></p>
+        <TransitionGroup tag="ol" name="ui-list" class="ui-activity__entries" :aria-labelledby="`${id}-${day.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
+          <li v-for="entry in day.entries" :key="entry.id" class="ui-activity__entry" :data-entry="entry.id" :data-last="(index === days.length - 1 && entry === day.entries.at(-1)) || undefined" tabindex="-1">
+            <ActivityRow :entry="entry">
+              <template v-if="$slots.mark" #mark><slot name="mark" :entry="entry" /></template>
+              <template v-if="$slots.text" #text><slot name="text" :entry="entry" /></template>
+              <template v-if="$slots.detail" #detail><slot name="detail" :entry="entry" /></template>
+              <template v-if="$slots.end" #end><slot name="end" :entry="entry" /></template>
+            </ActivityRow>
+          </li>
+        </TransitionGroup>
+      </div>
+      <div v-if="more > 0 && order === 'newest'" class="ui-activity__more"><Button size="sm" variant="ghost" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
+      <div v-if="news > 0 && order === 'oldest'" class="ui-activity__news" data-end><Button size="sm" @click="showNew"><template #icon><Icon name="arrow-down" /></template>{{ t('ui.activityNew', { n: news }, news) }}</Button></div>
+    </template>
+    <span ref="foot" class="ui-activity__edge" />
+    <p class="ui-visually-hidden" role="status">{{ heard }}</p>
+  </section>
+</template>
+
+<style scoped>
+.ui-activity { --ui-activity-gutter: 1.75rem; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; max-width: var(--ui-content-max); }
+.ui-activity__edge { height: 0; }
+.ui-activity__day + .ui-activity__day { margin-block-start: var(--ui-space-6); }
+.ui-activity__date { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+.ui-activity__entries { position: relative; margin: 0; padding: 0; list-style: none; }
+.ui-activity__entry { position: relative; width: 100%; padding-block-end: var(--ui-space-4); border-radius: var(--ui-radius-sm); scroll-margin-block-start: var(--ui-space-10); }
+.ui-activity__entry:last-child { padding-block-end: 0; }
+.ui-activity__entry:focus-visible { outline-offset: var(--ui-space-1); }
+/* From one mark to the next, so it needs no ground to hide behind. */
+.ui-activity__entry:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(1.3125rem + var(--ui-space-1)) 0;
+  inset-inline-start: calc((var(--ui-activity-gutter) - var(--ui-border-width)) / 2);
+  width: var(--ui-border-width);
+  background: var(--ui-border);
+}
+.ui-activity__entry:has(> [data-said])::before { inset-block-start: calc(1.75rem + var(--ui-space-1)); }
+.ui-activity__more { margin-block: 0 var(--ui-space-4); }
+.ui-activity[data-order="newest"] .ui-activity__more { margin-block: var(--ui-space-4) 0; }
+.ui-activity__more > .ui-button { margin-inline-start: calc(-1 * var(--ui-space-2)); }
+
+/* It stands over the list, on the line of the day: nothing moves when it comes, and it covers no row. */
+.ui-activity__news { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-2)); z-index: var(--ui-z-sticky); display: grid; justify-items: center; height: 0; }
+.ui-activity__news[data-end] { inset-block: auto calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-control-h-sm) + var(--ui-space-3)); }
+.ui-activity__news > .ui-button { margin-block-start: -0.375rem; border-radius: var(--ui-radius-pill); padding-inline: var(--ui-space-3); background: var(--ui-raised); box-shadow: var(--ui-shadow-md); animation: ui-activity-news var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes ui-activity-news { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel)); } }
+
+.ui-activity__error { margin-block-end: var(--ui-space-4); border-radius: var(--ui-radius-control); }
+.ui-activity__empty { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-activity__loading { display: grid; gap: var(--ui-space-4); }
+.ui-activity__loading > div { display: flex; align-items: center; gap: var(--ui-space-3); }
+</style>

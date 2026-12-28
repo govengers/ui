@@ -363,6 +363,13 @@ export const messages = {
       amountMore: '{n} more',
       amountWith: '{value} with this change',
       noLimit: 'no limit set',
+      // Activity
+      activity: 'Activity',
+      activityEmpty: 'Nothing has happened here yet.',
+      activityOlder: 'Show 1 earlier entry | Show {n} earlier entries',
+      activityNew: '1 new entry | {n} new entries',
+      changeFrom: 'from',
+      changeTo: 'to',
     },
   },
   de: {
@@ -726,6 +733,13 @@ export const messages = {
       amountMore: '{n} mehr',
       amountWith: '{value} mit dieser Änderung',
       noLimit: 'ohne Grenze',
+      // Activity
+      activity: 'Verlauf',
+      activityEmpty: 'Hier ist noch nichts passiert.',
+      activityOlder: '1 früheren Eintrag zeigen | {n} frühere Einträge zeigen',
+      activityNew: '1 neuer Eintrag | {n} neue Einträge',
+      changeFrom: 'von',
+      changeTo: 'auf',
     },
   },
 } as const

@@ -1,0 +1,118 @@
+// Activity mounted: the older ones behind one press, a new one that never moves a reader, the
+// person's own at once, and a focus that goes on when its Button is gone.
+import { expect, test } from 'bun:test'
+import { ref, type Component } from 'vue'
+import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { own } from '../../changed'
+import Activity from './Activity.vue'
+import type { ActivityEntry } from './activity'
+
+const start = Date.now() - 3 * 24 * 3_600_000
+const entry = (n: number, more: Partial<ActivityEntry> = {}): ActivityEntry => ({ id: `e${n}`, at: new Date(start + n * 60_000).toISOString(), by: 'Bo Li', what: `did ${n}`, ...more })
+const many = (n: number): ActivityEntry[] => Array.from({ length: n }, (_, index) => entry(index + 1))
+
+const ids = (view: Mounted) => [...view.root.querySelectorAll<HTMLElement>('[data-entry]:not([inert])')].map((row) => row.dataset['entry'])
+const button = (view: Mounted, text: string) => [...view.root.querySelectorAll('button')].find((each) => each.textContent?.includes(text))
+const hover = (view: Mounted, type: string) => view.root.querySelector('.ui-activity')!.dispatchEvent(Object.assign(new Event(type), { pointerType: 'mouse' }))
+
+function show(first: ActivityEntry[], props: Record<string, unknown> = {}) {
+  const entries = ref(first)
+  return { entries, view: mount(Activity as Component, () => ({ entries: entries.value, ...props })) }
+}
+
+test('the newest stand open, the others come with one press and the focus goes to the first of them', async () => {
+  const { view } = show(many(12), { limit: 4 })
+  await settle()
+  expect(ids(view)).toEqual(['e9', 'e10', 'e11', 'e12'])
+  button(view, 'Show 8 earlier entries')!.click()
+  await settle()
+  expect(ids(view)).toHaveLength(12)
+  expect((document.activeElement as HTMLElement).dataset['entry']).toBe('e1')
+  expect(button(view, 'earlier')).toBeUndefined()
+})
+
+test('one or two more are not worth a Button', async () => {
+  const { view } = show(many(6), { limit: 4 })
+  await settle()
+  expect(ids(view)).toHaveLength(6)
+})
+
+test('older ones of the server are counted and asked for', async () => {
+  let asked = 0
+  const { view } = show(many(9), { limit: 4, older: 30, order: 'newest', onOlder: () => { asked += 1 } })
+  await settle()
+  button(view, 'Show 35 earlier entries')!.click()
+  await settle()
+  expect([ids(view).length, asked]).toEqual([9, 1])
+  button(view, 'Show 30 earlier entries')!.click()
+  expect(asked).toBe(2)
+})
+
+test('newest first: somebody else is let in at once while nobody reads, else on demand', async () => {
+  const { view, entries } = show(many(3), { order: 'newest' })
+  await settle()
+  entries.value = [...entries.value, entry(4)]
+  await settle()
+  expect(ids(view)).toEqual(['e4', 'e3', 'e2', 'e1'])
+  expect(view.root.querySelector('[role="status"]')?.textContent).toBe('Bo Li did 4')
+
+  hover(view, 'pointerenter')
+  entries.value = [...entries.value, entry(5), entry(6)]
+  await settle()
+  hover(view, 'pointerleave')
+  entries.value = [...entries.value, entry(7)]
+  await settle()
+  expect(ids(view)[0]).toBe('e4')
+  button(view, '3 new entries')!.click()
+  await settle()
+  expect(ids(view).slice(0, 4)).toEqual(['e7', 'e6', 'e5', 'e4'])
+  expect((document.activeElement as HTMLElement).dataset['entry']).toBe('e7')
+})
+
+test("the person's own word is never kept back, and what waited comes with it", async () => {
+  const { view, entries } = show(many(3), { order: 'newest' })
+  await settle()
+  hover(view, 'pointerenter')
+  entries.value = [...entries.value, entry(4)]
+  await settle()
+  own(() => { entries.value = [...entries.value, entry(5, { by: 'Ruth Zellmer', what: undefined, text: 'I look at it.' })] })
+  await settle()
+  expect(ids(view).slice(0, 3)).toEqual(['e5', 'e4', 'e3'])
+})
+
+test('another record starts over; a deleted entry does not unfold the rest', async () => {
+  const { view, entries } = show(many(12), { limit: 4 })
+  await settle()
+  entries.value = entries.value.filter(({ id }) => id !== 'e9')
+  await settle()
+  expect(ids(view)).toEqual(['e10', 'e11', 'e12'])
+  hover(view, 'pointerenter')
+  entries.value = many(3).map((each) => ({ ...each, id: `other-${each.id}` }))
+  await settle()
+  expect(ids(view)).toEqual(['other-e1', 'other-e2', 'other-e3'])
+})
+
+test('an entry says what it was and what it is, where it points and what is behind it', async () => {
+  const { view } = show([
+    entry(1, { what: 'moved {object}', object: { label: 'PO-7731', to: '/orders/7731' }, changes: [{ field: 'Delivery', from: 'Thursday', to: 'Friday' }] }),
+    entry(2, { at: new Date(Date.now() - 65_000).toISOString(), by: undefined, what: 'Running the tests', running: true, result: '131 of 218', detail: { label: 'Show the log', text: 'ok 1\nok 2' } }),
+  ])
+  await settle()
+  const [first, second] = [...view.root.querySelectorAll<HTMLElement>('[data-entry]')]
+  expect(first!.querySelector('a')?.getAttribute('href')).toBe('/orders/7731')
+  expect([first!.querySelector('del')?.textContent, first!.querySelector('ins')?.textContent]).toEqual(['from Thursday', 'to Friday'])
+  expect(second!.querySelector('time')?.textContent).toBe('1m 05s')
+  expect(second!.querySelector('details pre')?.textContent).toBe('ok 1\nok 2')
+})
+
+test('a failed read says so and is not drawn as empty; after Retry the focus is in the list', async () => {
+  const failed = ref(true)
+  const view = mount(Activity as Component, () => ({ entries: failed.value ? [] : many(2), error: failed.value ? 'The history could not be read.' : undefined, onRetry: () => { failed.value = false } }))
+  await settle()
+  expect(view.root.textContent).toContain('The history could not be read.')
+  expect(view.root.textContent).not.toContain('Nothing has happened')
+  button(view, 'Retry')!.focus()
+  button(view, 'Retry')!.click()
+  await settle()
+  expect((document.activeElement as HTMLElement).dataset['entry']).toBe('e1')
+})

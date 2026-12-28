@@ -80,6 +80,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Icon: A Lucide icon by its name, in three sizes with one weight of line (symbol, glyph, pictogram, spinner)
 
 ## Records
+- ui/blocks/Activity: Who did what when on a record, by day, with old and new values and the comments in between (activity feed, history, timeline)
 - ui/blocks/DetailDrawer*: Side panel with one record, with previous and next through the list (quick view, row detail, detail panel)
 - ui/blocks/WorkflowStatus*: Lifecycle of a record with the steps that are allowed now (state machine, approval, timeline)
 
