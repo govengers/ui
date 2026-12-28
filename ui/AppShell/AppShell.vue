@@ -7,10 +7,13 @@ export type { Account } from './ShellAccount.vue'
 // AppShell: the frame around every page (D25, D92, D128): brand, areas, the application's own list,
 // the person, banners, the page and a dock. Its own width decides the form: a column of areas, names
 // under icons, tabs at the bottom. The grounds are those of the layout at every width.
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Icon from '../Icon/Icon.vue'
 import NavList from '../NavList/NavList.vue'
 import type { NavEntry } from '../NavList/nav'
+import { ariaKeys, useShortcuts } from '../shortcuts'
+import Tooltip from '../Tooltip/Tooltip.vue'
 import ShellAccount, { type Account } from './ShellAccount.vue'
 import ShellAreas from './ShellAreas.vue'
 import ShellTabs from './ShellTabs.vue'
@@ -33,7 +36,7 @@ const props = withDefaults(defineProps<{
   tabs?: boolean | undefined
   /** On tablets and phones the dock shrinks to a strip so a guide or drive plan can reach the page. */
   dockCollapsed?: boolean | undefined
-  /** Remembers in this browser, under this key, which groups are folded. */
+  /** Remembers in this browser, under this key, which groups are folded; whether the column is, it always does. */
   remember?: string | undefined
 }>(), { nav: () => [], layout: 'bar', tabs: true })
 
@@ -49,7 +52,10 @@ defineSlots<{
 
 const { t } = useI18n()
 const shell = ref<HTMLElement | null>(null)
-const { size, page, banner } = useShellSize(shell)
+const main = ref<HTMLElement | null>(null)
+const { onFocusin, size, room, page, banner, canFold, folded, fold } = useShellSize(shell, () => !props.bare && props.nav.length > 0 && (props.layout === 'bar' || props.layout === 'sidebar'), `${props.remember ?? 'ui.nav'}.column`)
+const foldWord = computed(() => t(folded.value ? 'ui.navUnfold' : 'ui.navFold'))
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => canFold.value ? [{ keys: 'mod+b', label: foldWord.value, run: foldColumn }] : [])
 
 const phone = computed(() => size.value === 'phone')
 /** The areas stand in the top bar. */
@@ -57,6 +63,24 @@ const inBar = computed(() => props.layout === 'top' && !phone.value)
 const shape = computed(() => props.layout === 'tiles' ? 'tiles' : size.value === 'rail' ? 'rail' : 'list')
 /** The person stands at the foot of the column where there is one, else at the end of the bar. */
 const atFoot = computed(() => !props.bare && !phone.value && !inBar.value)
+
+/** The page takes its new place at once and slides there from the old one. */
+async function foldColumn(): Promise<void> {
+  const content = main.value?.firstElementChild
+  const before = content?.getBoundingClientRect().left ?? 0
+  fold()
+  await nextTick()
+  if (!content?.animate) return
+  const way = before - content.getBoundingClientRect().left
+  const style = getComputedStyle(content)
+  content.animate([{ translate: `calc(var(--ui-moves) * ${way}px)` }, { translate: '0px' }], { duration: parseFloat(style.getPropertyValue('--ui-duration')), easing: style.getPropertyValue('--ui-ease').trim() })
+}
+
+/** Not by the address: that leaves a step in the history that goes nowhere, and in a hash router it is a route. */
+function skip(): void {
+  main.value?.scrollIntoView?.()
+  main.value?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
@@ -67,12 +91,14 @@ const atFoot = computed(() => !props.bare && !phone.value && !inBar.value)
     :data-size="size"
     :data-bare="bare || undefined"
     :data-whole="page || undefined"
+    :data-dock-over="room !== 'wide' || undefined"
     :data-dock-collapsed="dockCollapsed || undefined"
     :style="{ '--ui-shell-banner': `${banner}px` }"
+    @focusin="onFocusin"
   >
-    <a href="#ui-main" class="ui-app-shell__skip">{{ t('ui.skipToContent') }}</a>
+    <a href="#ui-main" class="ui-app-shell__skip" @click.prevent="skip">{{ t('ui.skipToContent') }}</a>
     <div class="ui-app-shell__frame">
-      <header class="ui-app-shell__top">
+      <header class="ui-app-shell__top" data-sticks>
         <div class="ui-app-shell__line">
           <div class="ui-app-shell__brand"><slot name="brand"><span class="ui-app-shell__title ui-display">{{ title }}</span></slot></div>
           <nav v-if="inBar && !bare && nav.length > 0" class="ui-app-shell__nav" :aria-label="t('ui.mainNav')"><ShellAreas :nav="nav" /></nav>
@@ -83,24 +109,29 @@ const atFoot = computed(() => !props.bare && !phone.value && !inBar.value)
           </div>
         </div>
       </header>
-      <div v-if="!bare && !phone && (!inBar || $slots.navList)" class="ui-app-shell__side">
+      <div v-if="!bare && !phone && (!inBar || $slots.navList)" class="ui-app-shell__side" data-sticks>
         <div class="ui-app-shell__scroll">
           <nav v-if="!inBar && nav.length > 0" class="ui-app-shell__nav" :aria-label="t('ui.mainNav')"><NavList :entries="nav" :shape="shape" :remember="remember" /></nav>
-          <div v-if="$slots.navList" class="ui-app-shell__list"><slot name="navList" /></div>
+          <!-- Who folds the column wants the room, not the list in a column of its own. -->
+          <div v-if="$slots.navList && !(canFold && folded)" class="ui-app-shell__list"><slot name="navList" /></div>
         </div>
         <div v-if="!inBar && ($slots.navFooter || account)" class="ui-app-shell__foot">
           <div v-if="$slots.navFooter" class="ui-app-shell__nav-footer"><slot name="navFooter" /></div>
           <ShellAccount v-if="account" :account="account" :compact="shape !== 'list'" />
         </div>
+        <button v-if="canFold" type="button" class="ui-app-shell__fold" :aria-label="foldWord" :aria-keyshortcuts="ariaKeys('mod+b')" @click="foldColumn">
+          <Icon :name="folded ? 'chevron-right' : 'chevron-left'" size="sm" />
+          <Tooltip :text="foldWord" kind="label" keys="mod+b" placement="end" />
+        </button>
       </div>
     </div>
     <div class="ui-app-shell__body">
       <div v-if="$slots.banners" class="ui-app-shell__banners"><slot name="banners" /></div>
-      <main id="ui-main" class="ui-app-shell__main" tabindex="-1"><slot /></main>
+      <main id="ui-main" ref="main" class="ui-app-shell__main" tabindex="-1"><slot /></main>
     </div>
-    <Transition name="ui-app-shell-dock"><aside v-if="$slots.dock" class="ui-app-shell__dock"><slot name="dock" /></aside></Transition>
+    <Transition name="ui-app-shell-dock"><aside v-if="$slots.dock" class="ui-app-shell__dock" data-sticks><slot name="dock" /></aside></Transition>
     <Transition name="ui-app-shell-tabs">
-      <div v-if="phone && !bare && tabs && nav.length > 0" class="ui-app-shell__tabs">
+      <div v-if="phone && !bare && tabs && nav.length > 0" class="ui-app-shell__tabs" data-sticks>
         <ShellTabs :nav="nav">
           <template v-if="$slots.navList" #list><slot name="navList" /></template>
           <template v-if="$slots.navFooter" #footer><slot name="navFooter" /></template>

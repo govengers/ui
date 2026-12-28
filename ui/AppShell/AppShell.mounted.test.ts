@@ -1,12 +1,12 @@
 // AppShell mounted: where areas, person and the application's list stand in each layout and size,
 // the phone's tabs and what "More" holds, what a row of areas folds away, the keyboard's place when
-// the size changes, and what the page is told about bars and banners. jsdom lays nothing out: widths
+// the size changes, the column that folds, and what the page is told about bars and banners. jsdom lays nothing out: widths
 // are given here, how it looks is a browser check.
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, reactive, type Component, type WritableComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type Router } from 'vue-router'
-import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import { messages } from '../messages'
 import AppShell, { type NavEntry } from './AppShell.vue'
@@ -30,6 +30,7 @@ afterEach(() => {
   Object.assign(Element.prototype, { getClientRects, getBoundingClientRect })
   Object.assign(window, { innerWidth })
   document.documentElement.removeAttribute('style')
+  localStorage.clear()
 })
 
 const areas = (n: number): NavEntry[] => Array.from({ length: n }, (_, index) => ({ label: `Area ${index + 1}`, icon: 'house', to: `/area-${index + 1}`, ...(index === 5 ? { count: 3 } : {}) }))
@@ -222,6 +223,84 @@ test('bare has no navigation at any width and no layout, but the person stays', 
     expect(root.querySelector('.ui-shell-account')).not.toBeNull()
     view!.unmount()
   }
+})
+
+const knob = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.ui-app-shell__fold')
+test('the person folds the column by its knob or by Ctrl B; it stays so, and the list of its own makes room', async () => {
+  let root = await shell(areas(3), { slots: ['navList', 'dock'], remember: 'orders' })
+  expect(knob(root)!.getAttribute('aria-label')).toBe(messages.en.ui.navFold)
+  knob(root)!.click()
+  await settle()
+  const form = () => [shellOf(root).dataset['size'], shellOf(root).hasAttribute('data-dock-over'), !!root.querySelector('.in-navList')]
+  // As narrow as on a tablet, but the dock keeps its place beside the page: there is room for it.
+  expect(form()).toEqual(['rail', false, false])
+  expect(knob(root)!.getAttribute('aria-label')).toBe(messages.en.ui.navUnfold)
+  view!.unmount()
+  root = await shell(areas(3), { slots: ['navList', 'dock'], remember: 'orders' })
+  expect(form()).toEqual(['rail', false, false])
+  key(document.body, 'b', { ctrlKey: true })
+  await settle()
+  expect(form()).toEqual(['wide', false, true])
+  expect(localStorage.getItem('orders.column')).toBe('no')
+  view!.unmount()
+  // Another application on the same address has a wish of its own.
+  localStorage.setItem('orders.column', 'yes')
+  root = await shell(areas(3), { remember: 'stock' })
+  expect(shellOf(root).dataset['size']).toBe('wide')
+})
+
+test('only a column with names can be folded: not a bar, large icons, a tablet or a page without areas', async () => {
+  localStorage.setItem('ui.nav.column', 'yes')
+  for (const [props, form] of [[{ layout: 'top' }, 'wide'], [{ layout: 'tiles' }, 'wide'], [{ bare: true }, 'wide'], [{ at: tablet }, 'rail'], [{ at: phone }, 'phone']] as const) {
+    const root = await shell(areas(3), { ...props })
+    expect([knob(root), shellOf(root).dataset['size']], JSON.stringify(props)).toEqual([null, form])
+    view!.unmount()
+  }
+})
+
+test('the skip link goes to the page and leaves the address and the history alone', async () => {
+  const root = await shell(areas(3), { path: '/area-2?view=late' })
+  const link = root.querySelector<HTMLAnchorElement>('.ui-app-shell__skip')!
+  const press = new MouseEvent('click', { bubbles: true, cancelable: true })
+  link.dispatchEvent(press)
+  expect(press.defaultPrevented).toBe(true)
+  expect(document.activeElement?.id).toBe('ui-main')
+  expect(router.currentRoute.value.fullPath).toBe('/area-2?view=late')
+})
+
+test('the focus in a bar that sticks leaves the page where it is; in the page it may scroll', async () => {
+  const Framed = defineComponent({ render: () => h('div', { class: 'box', style: 'overflow: auto' }, h(AppShell as Component, { title: 'Harlow Freight', account }, () => h('button', { class: 'in-page' }, 'Open'))) })
+  view = mount(Framed)
+  await settle()
+  const box = view.root.querySelector<HTMLElement>('.box')!
+  let top = 0
+  Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => top, set: (to: number) => { top = to } })
+  box.scrollTo = ((to: ScrollToOptions) => { top = to.top! }) as typeof box.scrollTo
+  top = 240
+  box.dispatchEvent(new Event('scroll'))
+  // What a browser does before it says that the focus moved.
+  top = 0
+  view.root.querySelector<HTMLElement>('.ui-shell-account')!.focus()
+  expect(top).toBe(240)
+  top = 90
+  view.root.querySelector<HTMLElement>('.in-page')!.focus()
+  expect(top).toBe(90)
+})
+
+test('a tap on the tab of this page goes back to its top; on the tab of a record it opens the area', async () => {
+  const went: ScrollToOptions[] = []
+  const root = await shell(areas(3), { at: phone, path: '/area-2' })
+  const box = (document.scrollingElement ?? document.documentElement) as HTMLElement
+  Object.defineProperty(document, 'scrollingElement', { configurable: true, get: () => box })
+  box.scrollTo = ((to: ScrollToOptions) => { went.push(to) }) as typeof box.scrollTo
+  const tap = async () => { root.querySelector<HTMLAnchorElement>('.ui-shell-tabs a[href="/area-2"]')!.click(); await settle() }
+  await tap()
+  expect(went.map(to => to.top)).toEqual([0])
+  await router.push('/area-2/cus-069')
+  await settle()
+  await tap()
+  expect([went.length, router.currentRoute.value.path]).toEqual([1, '/area-2'])
+  Reflect.deleteProperty(document, 'scrollingElement')
 })
 
 test('the skip link, the navigation, More and the person are named in the current language', async () => {

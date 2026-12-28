@@ -55,7 +55,7 @@ watch(stays, async (now) => {
 </script>
 
 <template>
-  <div ref="bar" class="ui-action-bar" :data-sticky="stays || leaves || undefined" :data-over="over || undefined" :data-leaves="leaves || undefined" :data-state="shown">
+  <div ref="bar" class="ui-action-bar" :data-sticky="stays || leaves || undefined" :data-sticks="over || undefined" :data-over="over || undefined" :data-leaves="leaves || undefined" :data-state="shown">
     <div class="ui-action-bar__row">
       <div v-if="slots.danger" class="ui-action-bar__danger"><slot name="danger" /></div>
       <div class="ui-action-bar__lead" role="status"><slot name="lead"><span v-if="words" :key="words" class="ui-action-bar__words"><Icon v-if="sign" :name="sign" size="sm" />{{ words }}</span></slot></div>

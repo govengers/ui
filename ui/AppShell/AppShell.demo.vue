@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { looks } from '@/looks'
 import { brandLooks, preset } from '@/presets'
@@ -10,58 +11,83 @@ import Icon from '../Icon/Icon.vue'
 import NavList from '../NavList/NavList.vue'
 import Page from '../Page/Page.vue'
 import PageHeader from '../PageHeader/PageHeader.vue'
-import Select from '../Select/Select.vue'
+import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
+import { formatCurrency, formatNumber } from '../format'
 
-// The areas change the address of this page only: what is current follows it as in an application.
 const route = useRoute()
-const area = (label: string, icon: NavItem['icon'], more: Partial<NavItem> = {}): NavItem => ({ label, icon, to: { query: { area: label.toLowerCase() } }, ...more })
-const orders = area('Orders', 'list', { to: { query: {} }, count: 3 })
-const nav: NavEntry[] = [area('Overview', 'house'), orders, area('Customers', 'users'), area('Items', 'package'), area('Settings', 'settings')]
-const title = computed(() => {
-  const name = String(route.query['area'] ?? 'orders')
-  return name.charAt(0).toUpperCase() + name.slice(1)
-})
+const { locale } = useI18n()
+
+// A wholesaler for boats, one table per area. A number under a head in `money` is an amount.
+type Cell = string | number
+const money = new Set(['Total', 'Open', 'Price'])
+const tables: Record<string, { head: string[]; rows: Cell[][]; act?: string }> = {
+  Orders: { act: 'New order', head: ['Order', 'Customer', 'Status', 'Total'], rows: [
+    ['2612-0148', 'Lindqvist Boats', 'Waiting', 1240], ['2612-0147', 'Atelier Demir', 'Waiting', 386.5], ['2612-0146', 'Wrona Metal', 'Waiting', 9015.4],
+    ['2612-0145', 'Kestrel Coffee', 'Sent', 742.8], ['2612-0144', 'Haus am See', 'Sent', 128], ['2612-0143', 'Lindqvist Boats', 'Sent', 2310.25],
+  ] },
+  Customers: { act: 'New customer', head: ['Customer', 'City', 'Open'], rows: [['Lindqvist Boats', 'Bremen', 1240], ['Atelier Demir', 'Hamburg', 386.5], ['Wrona Metal', 'Szczecin', 9015.4], ['Kestrel Coffee', 'Flensburg', 0], ['Haus am See', 'Plön', 0]] },
+  Items: { act: 'New item', head: ['Item', 'Place', 'In stock', 'Price'], rows: [['Mooring line, 14 mm, 50 m', '3-14-B', 64, 62], ['Fender, 80 cm, navy', '3-20-A', 110, 39.5], ['Shackle, stainless, 10 mm', '1-02-C', 1480, 4.5], ['Boat hook, 2.1 m', '2-07-A', 12, 34.9]] },
+  Suppliers: { head: ['Supplier', 'Delivers', 'Next truck'], rows: [['Nordkai Shipping', 'Ropes, fenders', 'Monday, 7:00'], ['Brandt Fittings', 'Shackles, cleats', 'Thursday, 9:30'], ['Vermeer Paints', 'Paint, varnish', 'not planned']] },
+  Invoices: { act: 'New invoice', head: ['Invoice', 'Customer', 'Status', 'Total'], rows: [['2612-0131', 'Haus am See', 'Overdue', 418.6], ['2612-0128', 'Atelier Demir', 'Overdue', 96.4], ['2612-0140', 'Kestrel Coffee', 'Sent', 742.8]] },
+  Places: { head: ['Place', 'Holds', 'In stock'], rows: [['1-02-C', 'Shackle, stainless, 10 mm', 1480], ['2-07-A', 'Boat hook, 2.1 m', 12], ['3-14-B', 'Mooring line, 14 mm, 50 m', 64], ['3-20-A', 'Fender, 80 cm, navy', 110]] },
+  Counts: { act: 'Count again', head: ['Place', 'Item', 'Booked', 'Counted'], rows: [['3-14-B', 'Mooring line, 14 mm, 50 m', 64, 52], ['3-20-A', 'Fender, 80 cm, navy', 110, 118], ['1-02-C', 'Shackle, stainless, 10 mm', 1480, 1480], ['2-07-A', 'Boat hook, 2.1 m', 12, 12]] },
+  People: { act: 'Invite', head: ['Name', 'Works in'], rows: [['Jana Behrens', 'Sales'], ['Lotte Vermeer', 'Warehouse'], ['Ruben Castell', 'Purchasing']] },
+  Printers: { head: ['Printer', 'Stands at', 'Status'], rows: [['Labels 1', 'Packing table', 'Ready'], ['Labels 2', 'Gate 2', 'Out of paper']] },
+}
+const icons: Record<string, NavItem['icon']> = { Orders: 'list', Customers: 'users', Items: 'package', Suppliers: 'truck', Invoices: 'receipt-text', Places: 'map-pin', Counts: 'clipboard-list', People: 'user', Printers: 'printer' }
+const counts: Record<string, number> = { Orders: 3, Invoices: 2, Counts: 2, Printers: 1 }
+
+/** The areas of one shell on this page: `key` in the address is its own, `home` is where it starts. */
+function areas(key: string, home: string, names: string[]): NavItem[] {
+  return names.map(label => ({ label, icon: icons[label], count: counts[label], to: { query: label === home ? {} : { [key]: label } } }))
+}
+function pageOf(key: string, home: string) {
+  const title = String(route.query[key] ?? home)
+  const { head, rows, act } = tables[title] ?? tables['Orders']!
+  const columns: TableColumn[] = head.map((label, at) => ({ key: String(at), label, ...(typeof rows[0]![at] === 'number' ? { align: 'end' as const } : {}) }))
+  const show = (cell: Cell, at: number): string => typeof cell === 'string' ? cell : money.has(head[at]!) ? formatCurrency(cell, locale.value, 'EUR') : formatNumber(cell, locale.value)
+  return { title, act, columns, rows: rows.map(cells => Object.fromEntries(cells.map((cell, at) => [String(at), show(cell, at)]))) }
+}
+/** Only what somebody has to see to gets a badge. */
+const urgent = (value: unknown): boolean => ['Waiting', 'Overdue', 'Out of paper'].includes(String(value))
+
+const five = ['Orders', 'Customers', 'Items', 'Suppliers', 'Invoices']
+const all = [...five, 'Places', 'Counts', 'People', 'Printers']
+const first = areas('one', 'Orders', five)
+const device = areas('device', 'Orders', all)
+const bar = areas('bar', 'Invoices', all)
+const notes = areas('notes', 'Orders', five)
+const grouped: NavEntry[] = [
+  ...areas('group', 'Counts', ['Orders', 'Customers', 'Invoices']),
+  { label: 'Warehouse', icon: 'warehouse', items: areas('group', 'Counts', ['Items', 'Places', 'Counts']) },
+  { label: 'Administration', icon: 'settings', folded: true, items: areas('group', 'Counts', ['People', 'Printers']) },
+]
 
 const account: Account = {
   name: 'Jana Behrens',
-  detail: 'Harlow Supplies',
+  detail: 'Sales',
   menu: [{ label: 'Profile', icon: 'user' }, { label: 'Dark theme', icon: 'moon' }, { label: 'Deutsch', icon: 'globe' }, { label: '-' }, { label: 'Sign out', icon: 'log-out' }],
 }
 
 /** The layout that goes with the look on screen. */
 const layout = computed(() => [...brandLooks, ...looks].find(look => look.preset === preset.value)?.shell ?? 'bar')
-
-const columns: TableColumn[] = [
-  { key: 'number', label: 'Order' },
-  { key: 'customer', label: 'Customer' },
-  { key: 'status', label: 'Status' },
-  { key: 'total', label: 'Total', align: 'end' },
-]
-interface Order { id: number; number: string; customer: string; status: string; total: string }
-const rows: Order[] = [
-  { id: 1, number: '2612-0148', customer: 'Lindqvist Boats', status: 'Waiting', total: '1.240,00 €' },
-  { id: 2, number: '2612-0147', customer: 'Atelier Demir', status: 'Waiting', total: '386,50 €' },
-  { id: 3, number: '2612-0146', customer: 'Wrona Metal', status: 'Waiting', total: '9.015,00 €' },
-  { id: 4, number: '2612-0145', customer: 'Kestrel Coffee', status: 'Sent', total: '742,80 €' },
-  { id: 5, number: '2612-0144', customer: 'Haus am See', status: 'Sent', total: '128,00 €' },
-  { id: 6, number: '2612-0143', customer: 'Lindqvist Boats', status: 'Sent', total: '2.310,00 €' },
-]
-
-const layouts = (['bar', 'sidebar', 'top', 'tiles'] as const).map(value => ({ value, label: value }))
 const chosen = ref<'bar' | 'sidebar' | 'top' | 'tiles'>('sidebar')
-const grouped: NavEntry[] = [
-  area('Overview', 'house'), orders, area('Customers', 'users'),
-  { label: 'Warehouse', icon: 'warehouse', items: [area('Items', 'package'), area('Places', 'map-pin'), area('Counts', 'clipboard-list', { count: 2 })] },
-  { label: 'Administration', icon: 'settings', folded: true, items: [area('People', 'users'), area('Printers', 'printer', { count: 1 }), area('Settings', 'settings')] },
-]
+const layouts = (['bar', 'sidebar', 'top', 'tiles'] as const).map(value => ({ value, label: value }))
 
-const chats: NavEntry[] = [
-  { label: 'Today', items: ['Stock count hall 3', 'Three late trucks', 'Labels of order 0148'].map((label, index) => ({ label, to: { query: { area: 'assistant', chat: `t${index}` } }, unread: index === 0 })) },
-  { label: 'Last week', items: ['Shift plan over the holidays', 'Oil change of the forklifts', 'Shortest tour through hall 1', 'Pallet deposit owed to us'].map((label, index) => ({ label, to: { query: { area: 'assistant', chat: `w${index}` } }, unread: false })) },
+// The application's own list: what was asked, by day.
+const talks = [
+  { day: 'Today', id: 'count', name: 'Stock count hall 3', ask: 'Which places differ by more than five units?', answer: 'Two. 3-14-B has 12 mooring lines fewer than booked, 3-20-A has 8 fenders more. Lotte counted both at 16:40. Shall I ask for a second count?' },
+  { day: 'Today', id: 'trucks', name: 'Three late trucks', ask: 'Why were three trucks late this morning?', answer: 'All three stood on the A1 between Sittensen and Bremen. They came 40 to 75 minutes late; no order missed its tour.' },
+  { day: 'Today', id: 'labels', name: 'Labels of order 0148', ask: 'Print the labels of 2612-0148 again.', answer: 'Eight labels went to the printer at the packing table at 9:12.' },
+  { day: 'Last week', id: 'shift', name: 'Shift plan over the holidays', ask: 'Who works between Christmas and New Year?', answer: 'Eight people until Wednesday, four on Thursday. Friday the halls are closed.' },
+  { day: 'Last week', id: 'oil', name: 'Oil change of the forklifts', ask: 'When is the next service due?', answer: 'Both forklifts in January. The workshop has room on the 7th.' },
+  { day: 'Last week', id: 'tour', name: 'Shortest tour through hall 1', ask: 'In which order do I pick 2612-0146?', answer: 'Aisles 2, 5, 4, 7: 410 m instead of 560 m.' },
 ]
-const many: NavEntry[] = [...nav.slice(0, 4), area('Suppliers', 'truck'), area('Invoices', 'receipt-text', { count: 2 }), area('Calendar', 'calendar'), area('Files', 'folder'), area('Printers', 'printer', { count: 1 }), area('Settings', 'settings')]
-const dock = ref(false)
+const talk = computed(() => talks.find(({ id }) => id === (route.query['talk'] ?? 'count')) ?? talks[0]!)
+const conversations: NavEntry[] = ['Today', 'Last week'].map(day => ({ label: day, items: talks.filter(each => each.day === day).map(({ id, name }) => ({ id, label: name, to: { query: id === 'count' ? {} : { talk: id } }, unread: id === 'labels' })) }))
+
+const dock = ref(window.innerWidth > 1100)
 </script>
 
 <template>
@@ -69,15 +95,15 @@ const dock = ref(false)
     <h2>The orders of a wholesaler, in the layout of the look on screen</h2>
     <div class="frame">
       <div class="screen">
-        <AppShell title="Harlow Supplies" :nav="nav" :account="account" :layout="layout">
+        <AppShell title="Harlow Supplies" :nav="first" :account="account" :layout="layout">
           <template #actions>
             <Button variant="ghost" label="Search"><template #icon><Icon name="search" /></template></Button>
             <Button variant="ghost" label="Notifications"><template #icon><Icon name="bell" /></template></Button>
           </template>
-          <Page>
-            <PageHeader :title="title"><template #actions><Button variant="primary">New order</Button></template></PageHeader>
-            <Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id">
-              <template #cell-status="{ row }"><Badge :variant="(row as Order).status === 'Sent' ? 'success' : 'warning'">{{ (row as Order).status }}</Badge></template>
+          <Page v-for="page in [pageOf('one', 'Orders')]" :key="page.title">
+            <PageHeader :title="page.title" :actions="page.act ? [{ label: page.act, primary: true }] : []" />
+            <Table :columns="page.columns" :rows="page.rows" row-key="0">
+              <template #cell-2="{ value }"><Badge v-if="urgent(value)" variant="warning">{{ value }}</Badge><template v-else>{{ value }}</template></template>
             </Table>
           </Page>
         </AppShell>
@@ -87,11 +113,13 @@ const dock = ref(false)
 
   <section>
     <h2>Groups that fold, in each layout</h2>
-    <div class="controls"><Select v-model="chosen" :options="layouts" aria-label="Layout" /></div>
+    <SegmentedControl v-model="chosen" :options="layouts" label="Layout" class="choice" />
     <div class="frame">
       <div class="screen">
         <AppShell title="Harlow Supplies" :nav="grouped" :account="account" :layout="chosen">
-          <Page><PageHeader :title="title" /></Page>
+          <Page v-for="page in [pageOf('group', 'Counts')]" :key="page.title">
+            <PageHeader :title="page.title" /><Table :columns="page.columns" :rows="page.rows" row-key="0" />
+          </Page>
         </AppShell>
       </div>
     </div>
@@ -100,17 +128,12 @@ const dock = ref(false)
   <section>
     <h2>The same application on a tablet and on a phone</h2>
     <div class="devices">
-      <div class="frame tablet">
+      <div v-for="size in ['tablet', 'phone']" :key="size" class="frame" :class="size">
         <div class="screen">
-          <AppShell title="Harlow Supplies" :nav="many" :account="account" :layout="layout">
-            <Page><PageHeader :title="title" /><Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id" /></Page>
-          </AppShell>
-        </div>
-      </div>
-      <div class="frame phone">
-        <div class="screen">
-          <AppShell title="Harlow Supplies" :nav="many" :account="account" :layout="layout">
-            <Page><PageHeader :title="title" /><Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id" /></Page>
+          <AppShell title="Harlow Supplies" :nav="device" :account="account" :layout="layout">
+            <Page v-for="page in [pageOf('device', 'Orders')]" :key="page.title">
+              <PageHeader :title="page.title" /><Table :columns="page.columns" :rows="page.rows" row-key="0" />
+            </Page>
           </AppShell>
         </div>
       </div>
@@ -121,9 +144,14 @@ const dock = ref(false)
     <h2>A list of the application's own under the areas</h2>
     <div class="frame">
       <div class="screen">
-        <AppShell title="Harlow Supplies" :nav="nav.slice(0, 3)" :account="account" layout="sidebar">
-          <template #navList><NavList :entries="chats" label="Conversations" size="sm" /></template>
-          <Page><PageHeader :title="title" /></Page>
+        <AppShell title="Harlow Supplies" :nav="areas('list', '', ['Orders', 'Customers', 'Items'])" :account="account" layout="sidebar">
+          <template #navList><NavList :entries="conversations" label="Conversations" size="sm" :current="route.query['list'] ? null : undefined" /></template>
+          <Page v-if="route.query['list']"><PageHeader :title="pageOf('list', '').title" /><Table :columns="pageOf('list', '').columns" :rows="pageOf('list', '').rows" row-key="0" /></Page>
+          <Page v-else width="content">
+            <PageHeader :title="talk.name" />
+            <p class="ask">{{ talk.ask }}</p>
+            <p class="answer">{{ talk.answer }}</p>
+          </Page>
         </AppShell>
       </div>
     </div>
@@ -133,8 +161,10 @@ const dock = ref(false)
     <h2>More areas than the bar has room for</h2>
     <div class="frame low tablet">
       <div class="screen">
-        <AppShell title="Harlow Supplies" :nav="many" :account="account" layout="top">
-          <Page><PageHeader :title="title" /></Page>
+        <AppShell title="Harlow Supplies" :nav="bar" :account="account" layout="top">
+          <Page v-for="page in [pageOf('bar', 'Invoices')]" :key="page.title">
+            <PageHeader :title="page.title" /><Table :columns="page.columns" :rows="page.rows" row-key="0" />
+          </Page>
         </AppShell>
       </div>
     </div>
@@ -144,10 +174,18 @@ const dock = ref(false)
     <h2>A dock beside the page</h2>
     <div class="frame">
       <div class="screen">
-        <AppShell title="Harlow Supplies" :nav="nav" :account="account">
+        <AppShell title="Harlow Supplies" :nav="notes" :account="account" :layout="layout">
           <template #actions><Button variant="ghost" label="Notes" :aria-expanded="dock" @click="dock = !dock"><template #icon><Icon name="message-square" /></template></Button></template>
-          <Page><PageHeader :title="title" /><Table :columns="columns" :rows="rows" :row-key="row => (row as Order).id" /></Page>
-          <template v-if="dock" #dock><div class="dock"><strong>Notes on this list</strong><p>Wrona Metal pays by transfer: send after the money is in.</p></div></template>
+          <Page v-for="page in [pageOf('notes', 'Orders')]" :key="page.title">
+            <PageHeader :title="page.title" /><Table :columns="page.columns" :rows="page.rows" row-key="0" />
+          </Page>
+          <template v-if="dock" #dock>
+            <div class="dock">
+              <h3>Notes</h3>
+              <p><strong>Wrona Metal</strong> pays by transfer: send 0146 after the money is in.</p>
+              <p><strong>Lindqvist Boats</strong> takes the ropes and the fenders in one trip, Monday at seven.</p>
+            </div>
+          </template>
         </AppShell>
       </div>
     </div>
@@ -158,7 +196,7 @@ const dock = ref(false)
     <div class="frame low">
       <div class="screen">
         <AppShell title="Harlow Supplies" bare>
-          <Page width="content"><PageHeader title="You are signed out" /><p class="text">Close this window, or sign in again.</p></Page>
+          <Page width="content"><PageHeader title="You are signed out" /><p class="answer">Close this window, or sign in again.</p></Page>
         </AppShell>
       </div>
     </div>
@@ -168,12 +206,14 @@ const dock = ref(false)
 <style scoped>
 /* A screen of its own: the shell takes the form that fits its width, and what is fixed stays inside. */
 .frame { --ui-shell-h: 32rem; height: 32rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
-.frame.low { --ui-shell-h: 16rem; height: 16rem; }
+.frame.low { --ui-shell-h: 20rem; height: 20rem; }
 .screen { height: 100%; overflow: auto; }
-.controls { width: 12rem; margin-block-end: var(--ui-space-3); }
+.choice { margin-block-end: var(--ui-space-3); }
 .devices { display: flex; flex-wrap: wrap; gap: var(--ui-space-6); }
 .tablet { flex: 1 1 49rem; max-width: 56rem; }
 .phone { width: 20rem; max-width: 100%; }
-.dock { padding: var(--ui-space-5); }
-.text, .dock p { margin: var(--ui-space-2) 0 0; color: var(--ui-ink-2); }
+.dock { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-5); font-size: var(--ui-text-sm); }
+.dock p, .ask, .answer { margin: 0; text-wrap: pretty; }
+.ask { justify-self: end; align-self: end; max-width: 26rem; padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
+.answer { max-width: 60ch; color: var(--ui-ink-2); }
 </style>

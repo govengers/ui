@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { scroller } from '../beyond'
 import { currentOf, isGroup, itemsOf, keyOf, type NavEntry as Entry, type NavItem } from '../NavList/nav'
 import NavEntry from '../NavList/NavEntry.vue'
 import NavList from '../NavList/NavList.vue'
@@ -33,11 +34,17 @@ watch(() => route.fullPath, () => { open.value = false })
 function onClick(event: MouseEvent): void {
   if ((event.target as Element).closest('a[href]')) open.value = false
 }
+/** A tap on the tab of the page one is on goes back to its top, as everywhere on a phone. */
+function toTop(event: MouseEvent): void {
+  if (!(event.target as Element).closest('a[aria-current="page"]')) return
+  const box = scroller(row.value!) ?? document.scrollingElement
+  box?.scrollTo({ top: 0, behavior: getComputedStyle(row.value!).getPropertyValue('--ui-motion').trim() === '0' ? 'auto' : 'smooth' })
+}
 </script>
 
 <template>
   <nav class="ui-app-shell__nav ui-shell-tabs" :aria-label="t('ui.mainNav')">
-    <ul ref="row" class="ui-shell-tabs__row">
+    <ul ref="row" class="ui-shell-tabs__row" @click="toTop">
       <li v-for="item in tabs" :key="keyOf(item)" class="ui-shell-tabs__tab">
         <NavEntry :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :mark="item.mark" :current="item === current?.item ? (current.exact ? 'page' : 'true') : undefined" shape="stack" />
       </li>
@@ -60,9 +67,11 @@ function onClick(event: MouseEvent): void {
 .ui-shell-tabs__row { isolation: isolate; flex: 1; min-width: 0; display: flex; margin: 0; padding: var(--ui-space-1); list-style: none; }
 /* Equal shares whatever the names: a long or enlarged one ends in an ellipsis and More stays on the screen. */
 .ui-shell-tabs__tab { container-type: inline-size; flex: 1 1 0; min-width: 0; }
-/* Enlarged text grows the names as far as a tab has room, not past it. */
+/* Enlarged text grows the names as far as a tab has room, not past it: a whole name before a large one. */
 .ui-shell-tabs__tab > :deep(*) { font-size: min(var(--ui-text-xs), 19.5cqi); }
-.ui-shell-tabs__row { --ui-nav-list-lines: 1; }
+@container (max-width: 3.5rem) { .ui-shell-tabs__tab > :deep(*) { font-size: 16.5cqi; } }
+/* With two areas a tab is half a screen wide; the mark on it stays as wide as one of five. */
+.ui-shell-tabs__row { --ui-nav-list-lines: 1; --ui-nav-list-mark-w: min(100%, 5rem); }
 .ui-shell-tabs__row :deep(.ui-nav-entry) { min-height: 0; height: 100%; padding: var(--ui-space-1) 0; gap: 0.125rem; }
 .ui-shell-tabs__sheet { display: flex; flex-direction: column; gap: var(--ui-space-4); margin-inline: calc(-1 * var(--ui-space-3)); }
 .ui-shell-tabs__footer { margin-inline: var(--ui-space-3); padding-block-start: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); border-block-start: var(--ui-border-width) solid var(--ui-divider); }

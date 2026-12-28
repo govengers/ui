@@ -3,8 +3,8 @@ name: AppShell
 tier: layout
 group: Frame
 line: The frame of an application: brand, areas, its own list, the person, banners, the page and a dock
-intent: [sidebar, navbar, app layout, bottom tabs, navigation rail, app shell, layout, navigation, top bar, main menu, dock, more tab, account menu, user menu]
-uses: [Avatar, fit, Icon, Menu, NavList, Sheet, Tooltip]
+intent: [sidebar, collapsible sidebar, navbar, app layout, bottom tabs, navigation rail, app shell, layout, navigation, top bar, main menu, dock, more tab, account menu, user menu]
+uses: [Avatar, beyond, fit, Icon, Menu, NavList, Sheet, shortcuts, Tooltip]
 livewire: false
 status: ready
 laws: [millers-law, serial-position-effect, jakobs-law]
@@ -34,7 +34,7 @@ entry of the current area carries one mark, and a record keeps the area it belon
 |------|------|-----|
 | this card | always | the contract |
 | `AppShell.vue`, `AppShell.css` | to use it: skim; to change it: read | the parts, and where they stand |
-| `ShellAreas.vue`, `ShellTabs.vue`, `ShellAccount.vue`, `size.ts` | to change it | the row of the top bar, the phone's tabs, the person, the width |
+| `ShellAreas.vue`, `ShellTabs.vue`, `ShellAccount.vue`, `size.ts` | to change it | the row of the top bar, the phone's tabs, the person; the width, the folded column, the page's place |
 | the card of [NavList](../NavList/NavList.md) | to fill `nav` | what an entry can say, and which one is current |
 | the card of `Menu` | to fill the account's menu | its items |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -57,7 +57,7 @@ Do not load:
 | `layout` | `'bar' \| 'sidebar' \| 'top' \| 'tiles'` | `'bar'` | see below; once per application |
 | `tabs` | `boolean` | `true` | `false` takes the phone's tabs away while a conversation or a form is open over them; that page needs a way back (`back` of PageHeader) |
 | `dockCollapsed` | `boolean` | `false` | on tablets and phones the dock is a strip, so that a guide reaches the page |
-| `remember` | `string` | - | the key under which this browser keeps which groups are folded |
+| `remember` | `string` | `'ui.nav'` for the column | the key under which this browser keeps which groups are folded, and with `.column` whether the column is. Give one where two applications share an address |
 
 | Layout | From 64rem | Tablet | Phone |
 |--------|-----------|--------|-------|
@@ -65,6 +65,9 @@ Do not load:
 | `sidebar` | one column: brand, areas, person | names under icons, a bar over them | top bar and tabs |
 | `top` | brand, areas, person in one bar on the page's edges; what has no room is under More | the same | top bar and tabs |
 | `tiles` | a bar over a column of large icons | the same | top bar and tabs |
+
+In `bar` and `sidebar` the person can fold the column at its edge: names under icons as on a tablet, and
+the room goes to the page. The `navList` is away while it is folded; the dock keeps its place.
 
 ## Events
 
@@ -89,23 +92,28 @@ None.
 | `Tab` | first the skip link, then brand, areas, person, page |
 | `ArrowDown`, `ArrowUp`, `Home`, `End` | through the column of areas |
 | `Escape` | closes More, a group beside the rail, the account's menu |
+| `Ctrl B`, `Cmd B` | folds the column and unfolds it, where there is one with names |
 
-A screen that gets narrower or wider keeps the keyboard on the same entry.
+A tap on the tab of the page one is on goes back to its top.
+
+A screen that gets narrower or wider keeps the keyboard on the same entry. The focus in a bar, the column or
+the tabs leaves the page where it was scrolled to.
 
 ## Motion
 
 The mark travels to the new entry in `--ui-duration`; nothing moves on the first paint. The page makes
-room for the dock at once and the dock slides in over that room. The phone's tabs slide out and in with
+room for the dock at once and the dock slides in over that room. When the column folds the page slides to
+its new edge. The phone's tabs slide out and in with
 `tabs`. With reduced motion things fade.
 
 ## Texts
 
-`ui.skipToContent`, `ui.mainNav`, `ui.more`, `ui.account`.
+`ui.skipToContent`, `ui.mainNav`, `ui.navFold`, `ui.navUnfold`, `ui.shortcutsEverywhere`, `ui.more`, `ui.account`.
 
 ## Agent
 
 Areas are links with their labels; `aria-current` is `page` on this page and `true` on the area a record
-belongs to. The page is `main#ui-main`.
+belongs to. The page is `main#ui-main`; the skip link puts the focus there and leaves the address alone.
 
 ## Look
 
@@ -121,5 +129,8 @@ pill on the page's ground, or a slab from edge to edge. Counts read `--ui-nav-co
   its own inside the page sets both to `0px`.
 - `100dvh` high. In a preview or beside something else set `--ui-shell-h` around it; the box that scrolls
   is then its own, and `contain: layout` on a box around that keeps the dock and the tabs inside.
+- What sticks to an edge of the screen and holds something to press carries `data-sticks`, as the bars here,
+  PageHeader's page bar and [ActionBar](../ActionBar/ActionBar.md) do. Without it a browser scrolls the page to
+  where the thing would stand if it did not stick, each time the focus goes in.
 - An `actions` slot with words in it leaves the title little room on phones: icon-only Buttons there.
 - An area that shows when it should not: give the route a path under the area, or the entry a `match`.

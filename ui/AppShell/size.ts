@@ -1,6 +1,7 @@
 // How wide the shell itself is, not the screen: a shell shown in a frame (a preview, a page beside a
 // chat) takes the form that fits there. And what sticks to its edges, told to the page.
-import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { scroller } from '../beyond'
 
 /** phone: tabs at the bottom, up to 48rem. rail: names under icons, up to 64rem. wide: everything. */
 export type ShellSize = 'phone' | 'rail' | 'wide'
@@ -11,11 +12,21 @@ const sizeAt = (width: number): ShellSize => {
 }
 
 /**
- * The shell's size, whether it is the page itself, and the height of the banner that stays.
- * `keep` is the attribute of a banner that sticks under the top bar.
+ * The shell's form, whether it is the page itself, and the height of the banner that stays.
+ *
+ * `room` is what its width has room for. `size` is what it draws: the same, unless the person has
+ * folded the column, which then is the rail on a wide screen too. `foldable`: this layout has a
+ * column to fold. `key`: where the browser keeps the wish.
  */
-export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>) {
-  const size = ref<ShellSize>(sizeAt(window.innerWidth))
+export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable: () => boolean, key: string) {
+  const room = ref<ShellSize>(sizeAt(window.innerWidth))
+  const folded = ref(stored(key))
+  const canFold = computed(() => room.value === 'wide' && foldable())
+  const size = computed<ShellSize>(() => canFold.value && folded.value ? 'rail' : room.value)
+  function fold(): void {
+    folded.value = !folded.value
+    try { localStorage.setItem(key, folded.value ? 'yes' : 'no') } catch { /* A blocked storage only forgets. */ }
+  }
   /** Not in a scroll box: only then its bars are the page's, and <html> hears of them. */
   const page = ref(true)
   const banner = ref(0)
@@ -24,7 +35,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>) {
   function measure(): void {
     const element = shell.value
     if (!element) return
-    size.value = sizeAt(element.offsetWidth || window.innerWidth)
+    room.value = sizeAt(element.offsetWidth || window.innerWidth)
     banner.value = element.querySelector<HTMLElement>(stays)?.offsetHeight ?? 0
   }
   /** Banners come and go inside the slot: the one that stays is observed when it is there. */
@@ -71,7 +82,29 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>) {
     const entries = [...shell.value.querySelectorAll<HTMLElement>('.ui-app-shell__nav .ui-nav-entry')].filter(entry => entry.getClientRects().length > 0)
     ;(entries.find(entry => href && entry.getAttribute('href') === href) ?? entries.find(entry => entry.hasAttribute('data-current')) ?? entries[0])?.focus()
   })
-  return { size, page, banner }
+  // What sticks (data-sticks) is on the screen already. A browser scrolls to where it would stand if it
+  // did not, and before it says that the focus moved: the page ran to its top for a Button of the top
+  // bar, to its end for one of the phone's tabs. So the last place is kept, and taken again.
+  let box: Element | null = null
+  let place = 0
+  const keep = (): void => { place = box?.scrollTop ?? 0 }
+  onMounted(() => {
+    box = scroller(shell.value!) ?? document.scrollingElement
+    ;(box === document.scrollingElement ? window : box)?.addEventListener('scroll', keep, { passive: true })
+    keep()
+  })
+  onBeforeUnmount(() => {
+    box?.removeEventListener('scroll', keep)
+    window.removeEventListener('scroll', keep)
+  })
+  function onFocusin(event: FocusEvent): void {
+    if (box && box.scrollTop !== place && (event.target as Element).closest('[data-sticks], [data-stays]')) box.scrollTo({ top: place, behavior: 'instant' })
+  }
+  return { onFocusin, size, room, page, banner, canFold, folded, fold }
+}
+
+function stored(key: string): boolean {
+  try { return localStorage.getItem(key) === 'yes' } catch { return false }
 }
 
 /** A banner with this attribute sticks under the top bar; the others scroll away with the page. */

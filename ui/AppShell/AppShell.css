@@ -111,6 +111,8 @@
   grid-area: side;
   position: sticky;
   top: var(--_bar);
+  /* Its knob reaches over the page's margin. */
+  z-index: 1;
   display: flex;
   flex-direction: column;
   width: calc(var(--ui-sidebar-w) + var(--_start));
@@ -144,11 +146,40 @@
 .ui-app-shell__side .ui-app-shell__nav-footer { padding-inline: calc(var(--_edge) - var(--ui-nav-inset)); }
 .ui-app-shell__nav-footer { color: var(--ui-on-nav); font-size: var(--ui-text-sm); }
 
+/* The person folds the column at its edge, on the line of the first area. The knob shows under a
+   pointer in the column and with the focus; where nothing can hover it stands there. */
+.ui-app-shell__fold {
+  position: absolute;
+  inset-block-start: calc(var(--ui-space-3) + (var(--ui-control-h) - 1.5rem) / 2);
+  inset-inline-end: -0.75rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: var(--ui-border-width) solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-sm);
+  color: var(--ui-ink-2);
+  transition: opacity var(--ui-duration-fast) var(--ui-ease-out);
+}
+[dir="rtl"] .ui-app-shell__fold > .ui-icon { scale: -1 1; }
+.ui-app-shell__side .ui-app-shell__fold:focus-visible { outline-color: var(--ui-focus); }
+@media (hover: hover) {
+  .ui-app-shell__fold { opacity: 0; }
+  .ui-app-shell__fold:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
+  .ui-app-shell__frame:hover .ui-app-shell__fold, .ui-app-shell__side:hover > .ui-app-shell__fold, .ui-app-shell__fold:focus-visible { opacity: 1; }
+}
+@media (pointer: coarse) { .ui-app-shell__fold::after { content: ""; position: absolute; inset: calc((1.5rem - var(--ui-touch-min)) / 2); } }
+
 /* sidebar: brand and actions are the head of the column. What does not fit beside the brand takes a row under it. */
 .ui-app-shell[data-layout="sidebar"][data-size="wide"] > .ui-app-shell__frame {
   grid-area: side;
   position: sticky;
   top: 0;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   width: calc(var(--ui-sidebar-w) + var(--_start));
@@ -160,10 +191,12 @@
   .ui-app-shell__top { position: static; flex: none; }
   .ui-app-shell__top::after { display: none; }
   .ui-app-shell__line { flex-wrap: wrap; gap: 0 var(--ui-space-2); min-height: var(--ui-topbar-h); padding-block: var(--ui-space-2); padding-inline-end: var(--_edge); }
-  .ui-app-shell__brand { flex: 1 1 auto; }
-  .ui-app-shell__actions { margin-inline-start: var(--_pull); }
+  /* A name and two icons have one line in 16rem: it is as large as the text, and the icons stand close. */
+  .ui-app-shell__brand { flex: 1 1 auto; font-size: var(--ui-text-md); }
+  .ui-app-shell__actions { gap: 0; margin-inline: var(--_pull); }
   .ui-app-shell__side { position: static; flex: 1; min-height: 0; width: auto; height: auto; border: 0; }
   .ui-app-shell__scroll { padding-block-start: var(--ui-space-2); }
+  .ui-app-shell__fold { inset-block-start: calc(var(--ui-topbar-h) + var(--ui-space-2) + (var(--ui-control-h) - 1.5rem) / 2); }
 }
 
 /* top: brand, areas and person in one bar, on the edges of the page's column at every width. */
@@ -203,14 +236,14 @@
 
 /* ---- the dock: the page makes room at once, the dock slides in over that room ---- */
 .ui-app-shell__dock { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; grid-area: dock; position: sticky; top: var(--_bar); width: var(--ui-dock-w); height: calc(var(--_h) - var(--_bar)); border-inline-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
-.ui-app-shell:not([data-size="wide"]) .ui-app-shell__dock { position: fixed; inset: var(--_bar) 0 0 auto; width: min(var(--ui-dock-w), 100%); height: auto; z-index: var(--ui-z-drawer); box-shadow: var(--ui-shadow-lg); }
-[dir="rtl"] .ui-app-shell:not([data-size="wide"]) .ui-app-shell__dock { inset: var(--_bar) auto 0 0; }
+.ui-app-shell[data-dock-over] .ui-app-shell__dock { position: fixed; inset: var(--_bar) 0 0 auto; width: min(var(--ui-dock-w), 100%); height: auto; z-index: var(--ui-z-drawer); box-shadow: var(--ui-shadow-lg); }
+[dir="rtl"] .ui-app-shell[data-dock-over] .ui-app-shell__dock { inset: var(--_bar) auto 0 0; }
 .ui-app-shell[data-size="phone"] .ui-app-shell__dock { inset: var(--_bar) 0 0; width: auto; border: 0; }
-.ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-app-shell__dock { inset-block: auto var(--ui-sticky-bottom); height: var(--ui-control-h-lg); overflow: hidden; }
+.ui-app-shell[data-dock-collapsed][data-dock-over] .ui-app-shell__dock { inset-block: auto var(--ui-sticky-bottom); height: var(--ui-control-h-lg); overflow: hidden; }
 .ui-app-shell-dock-enter-active { transition: translate var(--ui-duration-slow) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-app-shell-dock-leave-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 /* Its column is gone at once: it leaves over the page that already took the room. */
-.ui-app-shell[data-size="wide"] .ui-app-shell-dock-leave-active { position: fixed; inset-inline-end: 0; }
+.ui-app-shell:not([data-dock-over]) .ui-app-shell-dock-leave-active { position: fixed; inset-inline-end: 0; }
 .ui-app-shell-dock-enter-from, .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * 100%) 0; opacity: var(--ui-moves); }
 [dir="rtl"] .ui-app-shell-dock-enter-from, [dir="rtl"] .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * -100%) 0; }
 

@@ -92,7 +92,7 @@ watch(past, (gone) => {
 
 <template>
   <!-- Before the header, so that it stands at the top from the moment the title is gone. -->
-  <div v-if="stays" ref="bar" class="ui-page-bar" :data-shown="past || undefined" :inert="!past || undefined">
+  <div v-if="stays" ref="bar" class="ui-page-bar" data-sticks :data-shown="past || undefined" :inert="!past || undefined">
     <div class="ui-page-bar__line">
       <Button v-if="up?.to" :to="up.to" variant="ghost" size="sm" :label="up.label" class="ui-page-bar__up"><template #icon><Icon name="chevron-left" /></template></Button>
       <span class="ui-page-bar__title" aria-hidden="true">{{ title }}</span>
