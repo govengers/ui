@@ -51,7 +51,7 @@ Do not load:
 | `text` | what happened, as the toast says it: "6 receipts archived" |
 | `do` | does it; runs again when it is done again |
 | `undo` | takes it back; its argument is what `do` answered: a new id, the rows as they were |
-| `onFailure` | `toast` (default): says why, with another try where that helps. `throw`: hands it on, inside [`useSubmit`](submit.md) |
+| `onFailure` | `toast` (default): says what was not done and why, with another try where that helps. `throw`: hands it on, inside [`useSubmit`](submit.md) |
 
 ```ts
 const { change } = useUndo()

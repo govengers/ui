@@ -17,7 +17,7 @@ export interface Change<T> {
   do: () => T
   /** Takes it back, with what `do` answered: the ids it created, the rows as they were. */
   undo: (result: Awaited<T>) => unknown
-  /** When `do` fails: `toast` (default) says why and offers another try; `throw` hands it to the caller, as inside `useSubmit`. */
+  /** When `do` fails: `toast` (default) says what was not done and why, and offers another try; `throw` hands it to the caller, as inside `useSubmit`. */
   onFailure?: 'toast' | 'throw' | undefined
 }
 
@@ -78,7 +78,7 @@ export function provideUndo(): Undo {
       result = await call
     } catch (failure) {
       if (wanted.onFailure === 'throw') throw failure
-      sayFailed(errorText(failure, t), failure, () => change(wanted))
+      sayFailed(t('ui.changeFailed', { change: wanted.text, reason: errorText(failure, t) }), failure, () => change(wanted))
       return false
     } finally {
       running.delete(call)

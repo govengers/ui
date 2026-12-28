@@ -141,7 +141,7 @@ describe('many at once', () => {
     const { history, archived, archive, restore, offer } = app()
     const went = await history.change({ text: '3 receipts archived', ...together(['R-1', 'R-2', 'R-3'], (id) => (id === 'R-2' ? Promise.reject(refusal('R-2 is locked.')) : archive(id)), restore) })
     expect([went, archived.value, history.undoable.value]).toEqual([false, [], undefined])
-    expect(offer()).toEqual([['R-2 is locked.', undefined, 'danger', Infinity]])
+    expect(offer()).toEqual([['Not done: 3 receipts archived. R-2 is locked.', undefined, 'danger', Infinity]])
   })
   test('go on where the way back stopped', async () => {
     const { history, archive, restore, archived } = app()
@@ -162,7 +162,7 @@ describe('when it fails', () => {
     let fail = true
     const going = history.change({ text: 'R-1 archived', do: () => { if (fail) throw new NetworkError('gone'); return archive('R-1') }, undo: () => undefined })
     expect(await going).toBe(false)
-    expect(offer()).toEqual([['The server did not answer. Check the connection and try again.', 'Retry', 'danger', Infinity]])
+    expect(offer()).toEqual([['Not done: R-1 archived. The server did not answer. Check the connection and try again.', 'Retry', 'danger', Infinity]])
     expect(history.undoable.value).toBeUndefined()
     fail = false
     toasts[0]!.action!.run()
