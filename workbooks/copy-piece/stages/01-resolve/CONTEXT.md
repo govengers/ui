@@ -10,8 +10,9 @@ Piece names, or a need in the human's words ("I need a file upload").
    cards' `intent`; "Not here, use this" at its end says what stands in for a piece that does not
    exist. Check the choice against the card's "Use something else when"; propose the piece, do not
    copy a second candidate "just in case".
-3. For each name read its card; take `uses`; repeat until closed. Order the closure: modules
-   (`format`, `theme`, `agent`), primitives, layout, blocks, pages.
+3. `bun <source>/scripts/needs.ts <Name...>` prints the closure in the order to copy it, with every
+   file, npm package, `ui.*` message and token; keep it for the next stages. Read the cards of the
+   pieces you were asked for, not of all they use.
 4. For each piece in the closure check the project (`src/ui/<Name>/`, `src/ui/blocks/<Name>/`,
    `src/pages/<Name>/`, `src/ui/<name>.ts`) and read its header line: same commit = skip; older =
    upgrade candidate (stage 02 step 4); absent = copy.

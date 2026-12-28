@@ -11,8 +11,9 @@ is the project's own afterwards (P1).
 |----------|------|-----|
 | `stages/<current>/CONTEXT.md` | always | contract |
 | `workbooks/_shared/learn/CONTEXT.md` | last stage | the run report contract |
-| `<source>/INDEX.md` | stage 01 | find pieces by intent, read `uses` |
-| the card of every piece in the closure | stage 01 | `uses`, messages, livewire props, gotchas |
+| `<source>/INDEX.md` | stage 01 | find pieces by the words people say |
+| `bun <source>/scripts/needs.ts <Name...>` | stage 01 | the closure in order, with files, packages, messages and tokens |
+| the card of every piece asked for | stage 01 | when to use it, livewire props, gotchas |
 | the project's `DESIGN.md`, `src/ui/INDEX.md` | stage 01 | what is already there, which preset |
 | `<source>/ui/tokens.css` and the project's `src/ui/tokens.css` | stage 02 | tokens the copied files read and the project lacks |
 | `<source>/ui/motion.css`, `<source>/ui/base.css` | stage 02, when a copied file uses a `.ui-*` class of `motion.css` the project lacks | the shared motion |
@@ -30,7 +31,7 @@ is the project's own afterwards (P1).
 ## Stages
 
 1. `01-resolve`: names to pieces, the closure, what exists already and at which commit
-2. `02-copy`: directories minus cards, demos and tests; header line; single-file modules; missing tokens
+2. `02-copy`: the listed files; header line; npm packages; missing tokens
 3. `03-wire`: messages, livewire import paths, the project's index line
 4. `04-verify`: type-check, lint, first use in the browser for a block or page
 5. `05-learn`: mandatory run report

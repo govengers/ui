@@ -64,6 +64,10 @@ brand-read name +urls:
 brand name *args:
     bun scripts/brand/derive.ts brands/{{name}}/brand.json {{args}}
 
+# What a project needs for a piece: the pieces in the order to copy them, files, packages, messages, tokens: just needs SearchTable.
+needs *names:
+    @bun scripts/needs.ts {{ names }}
+
 # Pictures of demo pages, with what a picture hides in one line each: just look ui/Button --widths=1280,390 --themes=light,dark --looks=neutral,ledger. Without a page it lists its flags.
 look *args:
     @bun scripts/look.ts {{ args }}

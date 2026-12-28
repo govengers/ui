@@ -21,7 +21,7 @@ table (ICM, `workbooks/README.md`); procedure lives in the workbooks, facts in t
 | `skills/` | thin entry points that name a workbook; installed into `~/.claude/skills` and into projects |
 | `templates/project/` | files `start-project` copies into a target |
 | `demo/` | the demonstrator (`just demo`); `demo/src/fake/` the in-browser livewire engine |
-| `scripts/` | index, contrast, screenshots, touch-probe (D87), ui-lint, cards, `tokens.test.ts` (the touch floor per pointer and density, D84); `just look` (any page as pictures in any look, theme and width, with what a picture hides), `just look-distance` (looks differ in structure), `just browser` (the browser for all of them in a container); `scripts/test/` the mounted-test harness (D69); `just ci` runs all that needs no browser |
+| `scripts/` | index, contrast, screenshots, touch-probe (D87), ui-lint, cards (`readContract` reads one to the end), `tokens.test.ts` (the touch floor per pointer and density, D84); `just needs` (what a piece brings along); `just look` (any page as pictures in any look, theme and width, with what a picture hides), `just look-distance` (looks differ in structure), `just browser` (the browser for all of them in a container); `scripts/test/` the mounted-test harness (D69); `just ci` runs all that needs no browser |
 | `docs/design.md` | every decision, numbered D1 onward; a change is a new number |
 | `journal/`, `TODO.md` | run reports and the monthly line; defects seen on the way |
 

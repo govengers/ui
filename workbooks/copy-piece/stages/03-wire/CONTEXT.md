@@ -4,9 +4,8 @@
 The copied pieces; the cards' "Messages" and "With livewire" sections.
 
 ## Process
-1. Messages: every `ui.*` key a copied piece calls (`grep -o "t('ui\.[a-zA-Z]*'" -r <dir>`) exists
-   in the project's `src/ui/messages.ts` for every locale the project has; add missing ones from
-   `<source>/ui/messages.ts`.
+1. Messages: every `ui.*` key `needs` lists exists in the project's `src/ui/messages.ts` for every
+   locale the project has; add missing ones from `<source>/ui/messages.ts`.
 2. Livewire: a block imports `@/api/runtime` and `@/api/vue`. Check they resolve to the project's
    generated client. A different path: rewrite those two import lines in the copy and record it.
    A page recipe imports its descriptors on one line under `// In a project:`; rewrite that line
