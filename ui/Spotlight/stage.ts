@@ -2,7 +2,7 @@
 // the bubble at it before every frame, through scrolling, a live update that moves it and a change of
 // target. Inline style straight on the elements: placing every frame must not render the component.
 import { nextTick, onBeforeUnmount, type Ref } from 'vue'
-import { controlOf, isSubmit } from '../agent/act'
+import { controlOf, isSubmit } from '../agent/control'
 import { moves, useGlide } from '../agent/glide'
 import { useLayer } from '../agent/layer'
 import { resolveTarget, type DriveTarget } from '../agent/types'

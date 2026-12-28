@@ -12,7 +12,9 @@ import Switch from '../Switch/Switch.vue'
 import Textarea from '../Textarea/Textarea.vue'
 import TokenField from '../TokenField/TokenField.vue'
 import ValuePicker from '../ValuePicker/ValuePicker.vue'
-import { answerTo, blocked, controlOf, fill, nameOf, press, spelled } from './act'
+import { answerTo } from './answer'
+import { controlOf, nameOf } from './control'
+import { blocked, fill, press, spelled } from './act'
 import { resolveTarget } from './types'
 
 const customer = () => reactive({ name: '', note: '', terms: null as string | null, statement: false, reminders: true, channel: 'letter', country: null as string | null, since: '' })

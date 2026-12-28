@@ -1,40 +1,12 @@
 // act: does on the page what a step asks for, the way a press or typing would, and says when it could
 // not. A step that did nothing must never count as done: the person watching has only the agent's word.
-import { nextTick } from 'vue'
+import { answerTo, fieldRefusal, settled } from './answer'
+import { controlOf, isSubmit, nameOf, short } from './control'
 import type { Refusal } from './refusal'
 
 type Texted = HTMLInputElement | HTMLTextAreaElement
 /** A button that opens a list of values, as ValuePicker is one. */
 const picker = 'button[name][aria-haspopup][aria-expanded]'
-const controls = 'input:not([type="hidden"]), select, textarea, button, a[href], [role="switch"], [role="checkbox"], [contenteditable]:not([contenteditable="false"])'
-
-/** The control a step is about: itself, the control of a label, the field in a wrapper. */
-export function controlOf(element: HTMLElement): HTMLElement {
-  if (element.matches(controls)) return element
-  return element.closest<HTMLElement>('a[href], button') ?? element.closest('label')?.control ?? element.querySelector<HTMLElement>(controls) ?? element
-}
-
-const short = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').replace(/ \*$/, '').trim()
-
-/** The words of a label without what stands in it: the options of a list, a star for "required". */
-function wordsOf(label: Element | undefined): string {
-  const copy = label?.cloneNode(true) as Element | undefined
-  copy?.querySelectorAll('select, textarea, [aria-hidden="true"]').forEach(part => part.remove())
-  return short(copy?.textContent)
-}
-
-/** What a person calls it: its label, its words, its placeholder. */
-export function nameOf(element: HTMLElement): string {
-  const labelled = element.getAttribute('aria-labelledby')?.split(' ').map(id => document.getElementById(id)?.textContent).join(' ')
-  const label = wordsOf((element as HTMLInputElement).labels?.[0])
-  const words = element.matches('input, select, textarea') ? '' : element.textContent
-  return [element.getAttribute('aria-label'), labelled, label, words, element.getAttribute('placeholder'), element.getAttribute('name')].map(short).find(Boolean) ?? ''
-}
-
-export function isSubmit(control: HTMLElement): control is HTMLButtonElement | HTMLInputElement {
-  return (control instanceof HTMLButtonElement && control.type === 'submit') || (control instanceof HTMLInputElement && ['submit', 'image'].includes(control.type))
-}
-
 /** What stands in the way of a press or of typing right now; it may pass by itself, a rule that is not met yet. */
 export function blocked(element: HTMLElement, typing: boolean): Refusal | undefined {
   const control = controlOf(element)
@@ -54,44 +26,6 @@ export function spelled(element: HTMLElement): boolean {
   return control instanceof HTMLInputElement && ['text', 'search', 'email', 'tel', 'url', 'password'].includes(control.type)
 }
 
-/** Lets the page answer: Vue renders, a rule marks its field. */
-async function settled(): Promise<void> {
-  await nextTick()
-  await new Promise(resolve => setTimeout(resolve))
-  await nextTick()
-}
-
-/** How long the page may take to answer a press, and how often it is asked, in ms. */
-const answers = 30_000
-const again = 100
-
-/** What the page reports as gone wrong right now, in its own words: a dialog's error, a Banner, a Toast. */
-const complaints = (): Map<Element, string> => new Map([...document.querySelectorAll('[role="alert"]')].filter(alert => !alert.closest('[data-agent-ui]')).map(alert => [alert, short(alert.textContent)] as const).filter(([, words]) => words !== ''))
-
-/**
- * What becomes of a press: call it before, and the answer after. While the button, its form or its
- * dialog says `aria-busy` nothing is decided; what is reported as wrong then was the answer.
- */
-export function answerTo(control: HTMLElement): () => Promise<Refusal | undefined> {
-  const form = isSubmit(control) ? control.form : null
-  const places = [control, form, control.closest('dialog')]
-  let before = complaints()
-  // Taken away since: said a second time it is an answer again.
-  const kept = (): void => { const now = complaints(); before = new Map([...before].filter(([alert, words]) => now.get(alert) === words)) }
-  return async () => {
-    await settled()
-    kept()
-    for (let waited = 0; places.some(place => place?.isConnected && place.getAttribute('aria-busy') === 'true'); waited += again) {
-      if (waited >= answers) return { why: 'unanswered', name: nameOf(control) }
-      await new Promise(resolve => setTimeout(resolve, again))
-      kept()
-    }
-    await settled()
-    const [, wrong] = [...complaints()].find(([alert, words]) => before.get(alert) !== words) ?? []
-    return (form ? formRefusal(form) : undefined) ?? (wrong === undefined ? undefined : { why: 'invalid', name: nameOf(control), hint: wrong })
-  }
-}
-
 /** A real click, and what became of it. */
 export async function press(element: HTMLElement): Promise<Refusal | undefined> {
   const control = controlOf(element)
@@ -103,18 +37,6 @@ export async function press(element: HTMLElement): Promise<Refusal | undefined> 
   control.focus({ preventScroll: true })
   element.click()
   return answer()
-}
-
-/** The first field the page marked as wrong. */
-export function formRefusal(form: HTMLFormElement): Refusal | undefined {
-  return form.isConnected ? fieldRefusal(form.querySelector<HTMLInputElement>('[aria-invalid="true"]')) : undefined
-}
-
-/** What a field says about its value: the page's own words, else the browser's. */
-export function fieldRefusal(field: HTMLInputElement | null): Refusal | undefined {
-  if (!field) return undefined
-  const said = field.getAttribute('aria-describedby')?.split(' ').map(id => document.getElementById(id)?.textContent).join(' ')
-  return { why: 'invalid', name: nameOf(field), hint: short(said) || field.validationMessage }
 }
 
 /** Past the property a framework may have wrapped, then the event it listens to. */

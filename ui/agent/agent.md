@@ -33,7 +33,7 @@ folder of modules without a component, copied as it is.
 |------|------|-----|
 | this card | always | the contract |
 | `types.ts`, `registry.ts` | to use it: skim; to change it: read | actions, plans, targets; what the open page can do |
-| `act.ts`, `refusal.ts`, `layer.ts`, `glide.ts` | only when changing Spotlight, Tour or AgentCursor | press and type, and why it did not work; stand above an open dialog; travel |
+| `act.ts`, `answer.ts`, `control.ts`, `refusal.ts`, `layer.ts`, `glide.ts` | only when changing Spotlight, Tour or AgentCursor | press and type, what the page made of it, and why it did not work; stand above an open dialog; travel |
 
 Do not load:
 
@@ -55,7 +55,9 @@ Do not load:
 |------|-------|
 | `types.ts` | `AgentAction`, `AgentPage`, `AppMap`, `DriveTarget`, `DriveStep`, `DrivePlan`, `PlacedStep`; `selectorOf`, `resolveTarget`, `openDialog` |
 | `registry.ts` | `useAgentAction`, `boundActions`, `findAction` |
-| `act.ts` | `press` and `fill`, which answer a `Refusal` when it did not go through; `answerTo`, `blocked`, `nameOf`, `controlOf` |
+| `act.ts` | `press` and `fill`, which answer a `Refusal` when it did not go through; `blocked` |
+| `answer.ts` | `answerTo(control)`: what the page makes of a press; `fieldRefusal` |
+| `control.ts` | `controlOf`, `nameOf`: the control of an element, and what a person calls it |
 | `refusal.ts` | `Refusal`, `Failure` and `refusalText`, the sentence about it (`ui.plan…`) |
 | `layer.ts` | `useLayer`: a manual popover that moves into the open dialog and stays on top |
 | `glide.ts` | `useGlide`: one clock for what travels together, on the look's time and curve |
