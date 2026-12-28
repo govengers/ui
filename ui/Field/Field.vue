@@ -139,7 +139,7 @@ onBeforeUnmount(() => clearTimeout(pause))
 
 <style scoped>
 /* The label with what stands beside it, the control, the lines under it with the count at their end. */
-.ui-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.ui-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; column-gap: var(--ui-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui-field > * { grid-column: 1 / -1; }
 .ui-field__label { grid-row: 1; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-1); padding: 0; margin-block-end: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 /* Muted, not red: a form with six fields to fill in is nothing bad yet. */
