@@ -1,16 +1,17 @@
 <script setup lang="ts">
 // ApprovalRoute: who has to agree, in which order, and where it stands: the people in steps, what each
 // of them decided and said, whose turn it is and since when. `compact` is one row of faces for a
-// table cell; everything it shows is in its name for assistive technology, too.
+// table cell: a button named by the whole sentence, with the route itself on a card beside it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Tooltip from '../../Tooltip/Tooltip.vue'
+import HoverCard from '../../HoverCard/HoverCard.vue'
 import Icon from '../../Icon/Icon.vue'
 import { doneAt, dueIn } from '../../due'
 import { formatAge } from '../../format'
 import { useNow } from '../../now'
-import { isDone, namesOf, shownIn, standingOf, waitingFor, type RoutePerson, type RouteStep, type StepState } from './route'
+import { facesOf, heldSince, isDone, namesOf, shownIn, standingOf, waitingFor, type RoutePerson, type RouteStep, type StepState } from './route'
 import RouteFace from './RouteFace.vue'
+import RouteWhen from './RouteWhen.vue'
 
 const props = defineProps<{
   steps: readonly RouteStep[]
@@ -18,9 +19,9 @@ const props = defineProps<{
   askedBy?: { name: string; src?: string | undefined } | undefined
   /** ISO time. */
   askedAt?: string | undefined
-  /** Until when: a date, or an ISO time. */
+  /** Until when: a date, or an ISO time. It stands until the route is finished, also while it is back with the one who asked. */
   due?: string | undefined
-  /** One row of faces, for a table cell. */
+  /** One row of faces, for a table cell; a press opens the whole route. */
   compact?: boolean | undefined
 }>()
 defineSlots<{
@@ -36,20 +37,25 @@ const until = computed(() => (props.due && !finished.value ? dueIn(props.due, lo
 const back = computed(() => standing.value.states[standing.value.at] === 'back')
 
 /** That it is late is said in words where there are words; the row of a table has the sign. */
-const faceOf = (person: RoutePerson, state: StepState): 'approved' | 'sentBack' | 'waiting' | 'late' | 'next' =>
-  person.answer ?? (state === 'waiting' ? (props.compact && until.value?.state === 'late' ? 'late' : 'waiting') : 'next')
+const turn = computed(() => (props.compact && until.value?.state === 'late' ? 'late' : 'waiting'))
+const faceOf = (person: RoutePerson, state: StepState): 'approved' | 'sentBack' | 'waiting' | 'late' | 'next' => person.answer ?? (state === 'waiting' ? turn.value : 'next')
 const moment = (at: string): string => doneAt(at, locale.value, now.value)
 /** What there is to say about a person, in a few words. */
 const answerOf = (person: RoutePerson): string => [t(person.answer === 'approved' ? 'ui.approved' : 'ui.sentBack'), person.at && moment(person.at)].filter(Boolean).join(', ')
 /** "3 days ago", and after a week the day as the answers have it. */
 const age = (at: string): string => (now.value.getTime() - Date.parse(at) < 7 * 86_400_000 ? formatAge(at, locale.value, now.value) : doneAt(at, locale.value, now.value, true))
-/** Since when it waits, and the last reminder; how long is left stands beside it. */
-const askedOf = (person?: RoutePerson): string => [standing.value.since && t('ui.routeAsked', { when: age(standing.value.since) }), person?.remindedAt && t('ui.routeReminded', { when: age(person.remindedAt) })].filter(Boolean).join(', ')
+/** Since when it waits for them, and the last reminder; how long is left stands beside it. */
+function askedOf(person: RoutePerson | undefined): string[] {
+  const since = person ? heldSince(person, standing.value.since) : standing.value.since
+  return [since && t('ui.routeAsked', { when: age(since) }), person?.remindedAt && t('ui.routeReminded', { when: age(person.remindedAt) })].filter((part) => typeof part === 'string' && part !== '') as string[]
+}
+/** What stands over a step of several people: what it is about, and how many of them it takes until it is done. */
 function ruleOf(step: RouteStep): string | undefined {
   const n = step.people.length
   const done = step.people.filter(({ answer }) => answer === 'approved').length
-  if (n < 2 || isDone(step)) return undefined
-  const rule = step.need === 'one' ? t('ui.routeOne', { n }) : t(n === 2 ? 'ui.routeBoth' : 'ui.routeAll', { n, done })
+  if (n < 2) return undefined
+  if (isDone(step)) return step.title
+  const rule = step.need === 'one' ? t('ui.routeOne', { n }) : [t(n === 2 ? 'ui.routeBoth' : 'ui.routeAll', { n }), done > 0 && t('ui.routeSoFar', { done })].filter(Boolean).join(', ')
   return step.title ? `${step.title}: ${rule}` : rule
 }
 /** Any one of them can answer: since when is said once, for all of them. */
@@ -61,29 +67,32 @@ const sentence = computed(() => {
   const step = t('ui.step', { n: standing.value.at + 1, total: props.steps.length })
   const last = props.steps[standing.value.at]!
   const names = namesOf(waitingFor(props.steps, props.askedBy), locale.value, last.need === 'one' ? 'disjunction' : 'conjunction')
-  const who = names && t('ui.routeWaits', { who: names })
-  if (back.value) return [step, t('ui.routeBack', { by: last.people.find(({ answer }) => answer === 'sentBack')!.name }), who].filter(Boolean).join('. ')
-  return `${step}. ${[who, until.value && t('ui.due', { when: until.value.text })].filter(Boolean).join(', ')}`
+  const who = [names && t('ui.routeWaits', { who: names }), until.value && t('ui.due', { when: until.value.text })].filter(Boolean).join(', ')
+  return [step, back.value && t('ui.routeBack', { by: last.people.find(({ answer }) => answer === 'sentBack')!.name }), who].filter(Boolean).join('. ')
 })
 
-/** In a cell: at most so many steps, those that are done go first. */
-const room = 4
-const hidden = computed(() => (props.compact && props.steps.length > room ? Math.min(props.steps.length - room + 1, standing.value.at) : 0))
+/** In a cell: at most so many steps and faces of a step. Those that are done go first, those far ahead are a number. */
+const [room, faces] = [4, 3]
+const hidden = computed(() => (props.steps.length > room ? Math.min(props.steps.length - room + 1, standing.value.at) : 0))
+const inCell = computed(() => props.steps.map((step, index) => ({ step, index })).slice(hidden.value, props.steps.length - hidden.value > room ? hidden.value + room - 1 : undefined))
+const ahead = computed(() => props.steps.length - hidden.value - inCell.value.length)
 </script>
 
 <template>
-  <Tooltip v-if="compact" :text="sentence" kind="label">
-    <span class="ui-approval-route" data-compact role="img" :aria-label="sentence" :data-state="finished ? 'done' : standing.states[standing.at]">
-      <span v-if="back && askedBy" class="ui-approval-route__faces" data-state="done"><RouteFace :name="askedBy.name" :src="askedBy.src" state="waiting" /></span>
+  <HoverCard v-if="compact" :label="t('ui.route')">
+    <button type="button" class="ui-approval-route" data-compact :aria-label="sentence" :data-state="finished ? 'done' : standing.states[standing.at]">
+      <span v-if="back && askedBy" class="ui-approval-route__faces" data-state="done"><RouteFace :name="askedBy.name" :src="askedBy.src" :state="turn" /></span>
       <span v-if="hidden > 0" class="ui-approval-route__hidden"><Icon name="check" size="sm" />{{ hidden }}</span>
-      <template v-for="(step, index) in steps" :key="index">
-        <span v-if="index >= hidden" class="ui-approval-route__faces" :data-state="standing.states[index]">
-          <RouteFace v-for="person in shownIn(step).slice(0, 3)" :key="person.name" :name="person.name" :src="person.src" :state="faceOf(person, standing.states[index]!)" />
-          <span v-if="shownIn(step).length > 3" class="ui-approval-route__rest">+{{ shownIn(step).length - 3 }}</span>
-        </span>
-      </template>
-    </span>
-  </Tooltip>
+      <span v-for="{ step, index } in inCell" :key="index" class="ui-approval-route__faces" :data-state="standing.states[index]">
+        <RouteFace v-for="person in facesOf(step, faces)" :key="person.name" :name="person.name" :src="person.src" :state="faceOf(person, standing.states[index]!)" />
+        <span v-if="shownIn(step).length > faces" class="ui-approval-route__rest">+{{ shownIn(step).length - faces }}</span>
+      </span>
+      <span v-if="ahead > 0" class="ui-approval-route__ahead">+{{ ahead }}</span>
+    </button>
+    <template #card>
+      <ApprovalRoute class="ui-approval-route__card" :steps="steps" :asked-by="askedBy" :asked-at="askedAt" :due="due"><template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template></ApprovalRoute>
+    </template>
+  </HoverCard>
 
   <div v-else class="ui-approval-route" :data-state="finished ? 'done' : standing.states[standing.at]">
     <ol class="ui-approval-route__steps" :aria-label="t('ui.route')">
@@ -92,20 +101,21 @@ const hidden = computed(() => (props.compact && props.steps.length > room ? Math
           <RouteFace :name="askedBy.name" :src="askedBy.src" :state="back ? 'waiting' : 'asked'" />
           <div class="ui-approval-route__words">
             <p class="ui-approval-route__name">{{ askedBy.name }}</p>
-            <p class="ui-approval-route__state">{{ back ? t('ui.routeHasIt', { when: standing.since ? age(standing.since) : '' }) : askedAt ? t('ui.routeAskedAt', { when: moment(askedAt) }) : t('ui.routeAskedFor') }}</p>
+            <p v-if="back" class="ui-approval-route__state"><RouteWhen :parts="[standing.since ? t('ui.routeHasIt', { when: age(standing.since) }) : t('ui.sentBack')]" :until="until" /></p>
+            <p v-else class="ui-approval-route__state">{{ askedAt ? t('ui.routeAskedAt', { when: moment(askedAt) }) : t('ui.routeAskedFor') }}</p>
           </div>
         </div>
       </li>
       <li v-for="(step, index) in steps" :key="index" class="ui-approval-route__step" :data-state="standing.states[index]" :aria-current="standing.states[index] === 'waiting' ? 'step' : undefined">
         <p v-if="ruleOf(step)" class="ui-approval-route__rule">
-          {{ ruleOf(step) }}<template v-if="together(step) && standing.states[index] === 'waiting'">. {{ askedOf() }}<template v-if="until">, <span :data-late="until.state === 'late' || undefined">{{ t('ui.due', { when: until.text }) }}</span></template></template>
+          {{ ruleOf(step) }}<template v-if="together(step) && standing.states[index] === 'waiting'">. <RouteWhen :parts="askedOf(undefined)" :until="until" /></template>
         </p>
         <div v-for="person in shownIn(step)" :key="person.name" class="ui-approval-route__person" :data-turn="(standing.states[index] === 'waiting' && !person.answer) || undefined">
           <RouteFace :name="person.name" :src="person.src" :state="faceOf(person, standing.states[index]!)" />
           <div class="ui-approval-route__words">
             <p class="ui-approval-route__who"><span class="ui-approval-route__name">{{ person.name }}</span><span v-if="step.title && step.people.length === 1" class="ui-approval-route__title">{{ step.title }}</span></p>
             <p v-if="person.answer" class="ui-approval-route__state">{{ answerOf(person) }}</p>
-            <p v-else-if="standing.states[index] === 'waiting' && !together(step)" class="ui-approval-route__state">{{ askedOf(person) }}<template v-if="until">, <span :data-late="until.state === 'late' || undefined">{{ t('ui.due', { when: until.text }) }}</span></template></p>
+            <p v-else-if="standing.states[index] === 'waiting' && !together(step)" class="ui-approval-route__state"><RouteWhen :parts="askedOf(person)" :until="until" /></p>
             <p v-if="person.handedFrom" class="ui-approval-route__state">{{ t('ui.routeHanded', { name: person.handedFrom.name }) }}<template v-if="person.handedFrom.reason">: {{ person.handedFrom.reason }}</template></p>
             <p v-if="person.comment" class="ui-approval-route__comment">{{ person.comment }}</p>
           </div>
@@ -150,15 +160,17 @@ const hidden = computed(() => (props.compact && props.steps.length > room ? Math
 .ui-approval-route__step[data-state="done"] .ui-approval-route__name { color: var(--ui-ink); }
 [data-turn] .ui-approval-route__name { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .ui-approval-route__state { color: var(--ui-muted); }
-.ui-approval-route [data-late] { color: var(--ui-danger); }
 .ui-approval-route__comment { max-width: var(--ui-measure); margin-block-start: var(--ui-space-1); color: var(--ui-ink); white-space: pre-line; }
 .ui-approval-route__rule { position: relative; margin-block-end: calc(-1 * var(--ui-space-1)); padding-inline-start: calc(1.75rem + var(--ui-space-3)); color: var(--ui-muted); }
 .ui-approval-route__title { color: var(--ui-muted); }
 .ui-approval-route__actions { display: flex; gap: var(--ui-space-2); }
 
+/* On the card, which is as wide as what is in it. */
+.ui-approval-route__card { width: 20rem; max-width: 100%; }
+
 /* ---- one row of faces ---- */
 /* Ring and sign stand over the faces; the room for them is its own, for a cell may cut what sticks out. */
-.ui-approval-route[data-compact] { container-type: normal; display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: var(--ui-space-2); padding: 0.1875rem 0.25rem 0.25rem 0.1875rem; vertical-align: middle; }
+.ui-approval-route[data-compact] { container-type: normal; border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; font-size: var(--ui-text-sm); text-align: start; cursor: pointer; display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: var(--ui-space-2); padding: 0.1875rem 0.25rem 0.25rem 0.1875rem; vertical-align: middle; }
 .ui-approval-route__faces { display: inline-flex; align-items: center; }
 /* The sign of one beside the ring of the next. */
 .ui-approval-route__faces > * + * { margin-inline-start: 0.625rem; }
@@ -166,7 +178,11 @@ const hidden = computed(() => (props.compact && props.steps.length > room ? Math
 .ui-approval-route__faces + .ui-approval-route__faces:not([data-state="next"])::before { background-size: 100% 100%; }
 .ui-approval-route__hidden { display: inline-flex; align-items: center; gap: 0.125rem; margin-inline-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-approval-route__hidden + .ui-approval-route__faces::before { display: none; }
-.ui-approval-route__rest { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-approval-route__ahead { margin-inline-start: var(--ui-space-2); }
+.ui-approval-route__rest { margin-inline-start: var(--ui-space-1); }
+.ui-approval-route :is(.ui-approval-route__rest, .ui-approval-route__ahead) { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+
+@media (pointer: coarse) { .ui-approval-route[data-compact] { min-height: var(--ui-touch-min); } }
 
 /* Without grounds the way would be gone. */
 @media (forced-colors: active) {

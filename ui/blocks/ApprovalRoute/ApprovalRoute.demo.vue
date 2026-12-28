@@ -19,7 +19,7 @@ const on = (days: number): string => {
 }
 
 // A new forklift: checked, agreed by two who both have to, then signed.
-const lena: RoutePerson = { name: 'Lena Ostrowski', answer: 'approved', at: ago(5, '10:31'), comment: 'It is in the budget of hall 2. The old one goes back to the dealer for 4,200.00.' }
+const lena: RoutePerson = { name: 'Lena Ostrowski', answer: 'approved', at: ago(5, '10:31'), comment: 'It is in the budget for hall 2. The dealer takes the old one back for 4,180.00.' }
 const forklift = ref<RouteStep[]>([
   { title: 'Budget', people: [lena] },
   { people: [{ name: 'Tomasz Wrona', answer: 'approved', at: ago(4, '07:48') }, { name: 'Mira Hoffmann', handedFrom: { name: 'Henrik Falk', reason: 'on holiday until Friday', at: ago(3, '16:05') } }] },
@@ -39,7 +39,7 @@ function remind(person: RoutePerson): void {
 
 const meter: RouteStep[] = [
   { people: [{ name: 'Bo Li', answer: 'approved', at: ago(6) }] },
-  { people: [{ name: 'Aylin Demir', answer: 'sentBack', at: ago(1, '16:20'), comment: 'The meter reading of hall 3 is missing. Without it 1,180 kWh stay unexplained.' }] },
+  { people: [{ name: 'Aylin Demir', answer: 'sentBack', at: ago(1, '16:20'), comment: 'The meter reading for hall 3 is missing. Without it, 1,180 kWh are unaccounted for.' }] },
   { people: [{ name: 'Ruth Zellmer' }] },
 ]
 const pool: RouteStep[] = [
@@ -52,25 +52,25 @@ const rows: Row[] = [
   { id: 'r1', what: 'Lease of hall 4', asked: ago(8), due: on(-2), steps: [{ people: [done('Lena Ostrowski', 8)] }, { people: [{ name: 'Henrik Falk' }] }, { people: [{ name: 'Ruth Zellmer' }] }] },
   { id: 'r2', what: 'Forklift, electric, 1.6 t', asked: ago(5), due: on(3), steps: [{ people: [lena] }, { people: [done('Tomasz Wrona', 4), { name: 'Mira Hoffmann' }] }, { people: [{ name: 'Ruth Zellmer' }] }] },
   { id: 'r3', what: 'Electricity, November', asked: ago(6), due: on(5), steps: meter, by: { name: 'Jonas Eide' } },
-  { id: 'r4', what: 'Safety instruction, version 7', asked: ago(1), due: on(12), steps: ['Lena Ostrowski', 'Tomasz Wrona', 'Aylin Demir', 'Jonas Eide', 'Bo Li'].map((name, index): RouteStep => ({ people: [done(name, 5 - index)] })).concat([{ people: [{ name: 'Mira Hoffmann' }] }, { people: [{ name: 'Ruth Zellmer' }] }]) },
+  { id: 'r4', what: 'Safety instructions, version 7', asked: ago(6), due: on(12), steps: ['Lena Ostrowski', 'Tomasz Wrona', 'Aylin Demir', 'Jonas Eide', 'Bo Li'].map((name, index): RouteStep => ({ people: [done(name, 5 - index)] })).concat([{ people: [{ name: 'Mira Hoffmann' }] }, { people: [{ name: 'Ruth Zellmer' }] }]) },
   { id: 'r5', what: 'Cleaning, second half-year', asked: ago(9), due: on(1), steps: [{ people: [done('Jonas Eide', 7)] }, { people: [done('Ruth Zellmer', 6)] }] },
 ]
-const columns = [{ key: 'what', label: 'Asks for' }, { key: 'route', label: 'Route' }, { key: 'waits', label: 'Waits for' }]
+const columns = [{ key: 'what', label: 'Request' }, { key: 'route', label: 'Route' }, { key: 'waits', label: 'Waiting for' }]
 </script>
 
 <template>
   <section>
-    <h2>A new forklift, waiting for the second of two</h2>
+    <h2>A new forklift, one approval still to come in the second step</h2>
     <div ref="route" tabindex="-1"><ApprovalRoute :steps="forklift" :asked-by="{ name: 'Bo Li' }" :asked-at="ago(6, '14:02')" :due="on(1)">
       <template #actions="{ person }"><Button size="sm" data-action="remindApprover" :disabled="person.remindedAt !== undefined" @click="remind(person)">Remind</Button></template>
     </ApprovalRoute></div>
     <div v-if="answered" class="answers">
-      <Button size="sm" @click="answer('approved')">{{ answered.name }} agrees</Button>
-      <Button size="sm" @click="answer('sentBack', 'Please add the offer of a second dealer.')">{{ answered.name }} sends it back</Button>
+      <Button size="sm" @click="answer('approved')">Approve as {{ answered.name }}</Button>
+      <Button size="sm" @click="answer('sentBack', 'Please add a quote from a second dealer.')">Send back as {{ answered.name }}</Button>
     </div>
   </section>
   <section>
-    <h2>In the cell of a table: late, waiting, sent back, a long route, finished</h2>
+    <h2>In a table: overdue, waiting, sent back, a long route, finished</h2>
     <Table :rows="rows" :columns="columns" row-key="id" caption="Open approvals">
       <template #cell-route="{ row }"><ApprovalRoute compact :steps="row.steps" :asked-by="row.by" :asked-at="row.asked" :due="row.due" /></template>
       <template #cell-waits="{ row }">{{ waitingFor(row.steps, row.by).map(({ name }) => name).join(', ') || '-' }}</template>

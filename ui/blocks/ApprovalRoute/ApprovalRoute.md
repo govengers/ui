@@ -4,7 +4,7 @@ tier: block
 group: Records
 line: Who has to agree, in which order, whose turn it is and since when
 intent: [approval chain, approval workflow, sign-off, approvers, four-eyes principle, release, who has to approve, waiting for, handed over]
-uses: [Avatar, due, format, Icon, now, Tooltip]
+uses: [Avatar, due, format, HoverCard, Icon, now]
 livewire: false
 status: ready
 laws: [goal-gradient-effect, serial-position-effect]
@@ -14,7 +14,7 @@ laws: [goal-gradient-effect, serial-position-effect]
 
 The people of an approval in their steps: what each decided and said, whose turn it is, since when and
 until when. All of a step have to agree, or one of them is enough. Sent back, it is with the one who
-asked. `compact` is one row of faces for the cell of a table.
+asked. `compact` is one row of faces for the cell of a table; a press on it opens the whole route beside it.
 
 ## When to use it
 
@@ -33,7 +33,7 @@ asked. `compact` is one row of faces for the cell of a table.
 |------|------|-----|
 | this card | always | the contract |
 | `route.ts` | always | the types, and the rules of a route |
-| `ApprovalRoute.vue`, `RouteFace.vue` | to change it | the route, the face with its sign |
+| `ApprovalRoute.vue`, `RouteFace.vue`, `RouteWhen.vue` | to change it | the route, the face with its sign, since when and until when |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -50,8 +50,8 @@ Do not load:
 | `steps` | `readonly RouteStep[]` | required | in their order: `{ people, need?, title? }` |
 | `askedBy` | `{ name, src? }` | - | who asked: the first line, and who has it once it was sent back; with `compact` their face stands first then |
 | `askedAt` | `string` | - | ISO time |
-| `due` | `string` | - | until when: a date (`2027-01-15`) or an ISO time |
-| `compact` | `boolean` | `false` | one row of faces |
+| `due` | `string` | - | until when: a date (`2027-01-15`) or an ISO time. It stands until the route is finished, also while it was sent back |
+| `compact` | `boolean` | `false` | one row of faces, a button: resting on it shows the whole route on a [HoverCard](../../HoverCard/HoverCard.md), a press keeps it open |
 
 `RouteStep`: `people` is `{ name, src?, answer?, at?, comment?, handedFrom?, remindedAt? }[]`, with `answer` `'approved'` or
 `'sentBack'` and nothing while there is none; `handedFrom` is `{ name, reason?, at? }`. `need` is `'all'` (default) or
@@ -59,7 +59,8 @@ Do not load:
 
 Where it stands is worked out, never handed over: it is the first step that has not agreed. `route.ts` has the
 same rules for the page: `standingOf(steps, askedAt)` (`{ states, at, since }`), `waitingFor(steps, askedBy)` (the people
-who have it now), `isDone(step)`, `namesOf(people, locale)`.
+who have it now), `heldSince(person, since)` (since when one of them has it, who may have taken over later), `isDone(step)`,
+`namesOf(people, locale)`.
 
 ```vue
 <ApprovalRoute :steps="route.steps" :asked-by="route.askedBy" :asked-at="route.at" :due="route.due">
@@ -77,7 +78,7 @@ None: the decision itself is a [DecisionCard](../DecisionCard/DecisionCard.md) b
 
 | Slot | Props | Content |
 |------|-------|---------|
-| `actions` | `{ person, step, index }` | beside each person whose turn it is: remind, hand over |
+| `actions` | `{ person, step, index }` | beside each person whose turn it is: remind, hand over. With `compact` it stands on the card |
 
 ## Motion
 
@@ -90,8 +91,9 @@ appears around the next face. Nothing moves on the first paint.
 
 ## Agent
 
-An ordered list; the step whose turn it is has `aria-current="step"`. The compact form is one picture whose name is
-the sentence: "Step 2 of 3. Waits for Henrik Falk, due 2 days ago", or "Step 2 of 3. Sent back by Aylin Demir. Waits for Jonas Eide". When the route moves on, a polite status says
+An ordered list; the step whose turn it is has `aria-current="step"`. The compact form is one button whose name is
+the sentence: "Step 2 of 3. Waiting for Henrik Falk, due 2 days ago", or "Step 2 of 3. Sent back by Aylin Demir. Waiting for Jonas Eide";
+pressed, a `dialog` with the list. When the route moves on, a polite status says
 the new sentence.
 
 ## Gotchas
@@ -100,5 +102,6 @@ the new sentence.
   waits for them, and the reason stands where it was given.
 - In a table the name of the person who has it deserves a column of its own; faces alone do not answer the
   question on a phone.
-- The compact form shows three people of a step and three or four steps; what is done before them is a tick with a number.
+- The compact form shows three people of a step, those it hangs on first, and three or four steps; what is done before them
+  is a tick with a number, what comes after them a number.
 - A name appears once in a step: it is the key.

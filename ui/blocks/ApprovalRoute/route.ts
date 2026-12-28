@@ -43,10 +43,13 @@ export function standingOf(steps: readonly RouteStep[], askedAt?: string): Route
   const back = steps[at]?.people.find(({ answer }) => answer === 'sentBack')
   const states = steps.map((_, index): StepState => (index < at ? 'done' : index > at ? 'next' : back ? 'back' : 'waiting'))
   // It came here with the last answer anybody gave, also one that sent it back to this step.
-  const moments = steps.flatMap((step, index) => step.people.flatMap((person) => (index === at && person !== back ? [person.handedFrom?.at] : [person.at])))
-  const since = back?.at ?? [askedAt, ...moments].filter((moment) => moment !== undefined).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)
+  const since = back?.at ?? latest([askedAt, ...steps.flatMap(({ people }, index) => (index === at ? [] : people.map((person) => person.at)))])
   return { states, at, since }
 }
+const latest = (moments: readonly (string | undefined)[]): string | undefined => moments.filter((moment) => moment !== undefined).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)
+
+/** Since when this person has it: since it came to their step, or since they took over from somebody. */
+export const heldSince = (person: RoutePerson, since: string | undefined): string | undefined => latest([since, person.handedFrom?.at])
 
 /** Who has it now: those whose answer is missing, or, sent back, the one who asked. */
 export function waitingFor(steps: readonly RouteStep[], askedBy?: { name: string; src?: string | undefined }): RoutePerson[] {
@@ -58,6 +61,14 @@ export function waitingFor(steps: readonly RouteStep[], askedBy?: { name: string
 /** Who a step shows: where one was enough, only that one once it is done. */
 export function shownIn(step: RouteStep): readonly RoutePerson[] {
   return step.need === 'one' && isDone(step) ? step.people.filter(({ answer }) => answer === 'approved') : step.people
+}
+
+/** The faces of a step where only so many fit: those it depends on come before those who have agreed, all in their order. */
+export function facesOf(step: RouteStep, room: number): readonly RoutePerson[] {
+  const people = shownIn(step)
+  if (people.length <= room) return people
+  const shown = new Set([...people.filter(({ answer }) => answer !== 'approved'), ...people.filter(({ answer }) => answer === 'approved')].slice(0, room))
+  return people.filter((person) => shown.has(person))
 }
 
 /** "Jonas Behrends, Leyla Sandkamp and Marta Wieczorek", in the language of the page. */
