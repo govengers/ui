@@ -145,6 +145,21 @@ test('a failed read says so and offers to try again; it is never an empty list',
   expect(names().length).toBeGreaterThan(80)
 })
 
+test('while it is tried again, the rows of the search before still say that they are old', async () => {
+  const { root, engine, router } = await open()
+  engine.show('error')
+  await router.push('/customers?search=zelt')
+  await settle(10)
+  const notice = () => root.querySelector('.ui-banner__fold:not([inert])')
+  const again = () => [...root.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent!.includes('Retry'))!
+  expect(notice()).not.toBeNull()
+  engine.show('loading')
+  again().click()
+  await settle(4)
+  expect(notice()).not.toBeNull()
+  expect(again().getAttribute('aria-busy')).toBe('true')
+})
+
 test('more than a hundred come in pages, and the page stands in the address', async () => {
   const view = await open()
   const [first] = view.engine.store.tables.customers

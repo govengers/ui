@@ -2,7 +2,7 @@
 // Directory recipe (D126): people and places one knows by face or by name, as pictures under their
 // letter, with a search, a way to every letter and one press to write to somebody. A list that is
 // compared by columns is a ListPage. What it lists stands in customers.directory.ts.
-import { computed, nextTick, onScopeDispose, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
@@ -61,6 +61,9 @@ const filter = computed(() => ({ ...searched.value, ...(view.value === all ? {} 
 const size = 100
 const list = useLiveList(of.list, { filter: filter.value, sort: of.sort, limit: size })
 const { items, error, loading, stale, retry } = list
+/** The last failure, until a read went through: while "Try again" is on its way the rows are still those of the search before. */
+const failure = shallowRef(error.value)
+watch([error, stale], ([now, old]) => { if (now || !old) failure.value = now })
 const total = computed(() => list.total.value ?? 0)
 list.page.value = pageAsked.value
 watch(filter, value => (list.filter.value = value))
@@ -156,9 +159,9 @@ watch(items, showFresh, { flush: 'post' })
       <div v-else-if="groups.length > 1" class="directory__letters"><DirectoryLetters :heads="groups" :label="word('letters')" /></div>
     </div>
 
-    <Banner v-if="error && items.length > 0" variant="danger">
-      {{ errorText(error, t) }}
-      <template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template>
+    <Banner :open="failure !== undefined && items.length > 0" variant="danger">
+      {{ errorText(failure, t) }}
+      <template #action><Button size="sm" :loading="!error" @click="retry()">{{ t('ui.retry') }}</Button></template>
     </Banner>
     <EmptyState v-if="error && items.length === 0" kind="failed" :title="word('failed')" :description="errorText(error, t)">
       <template #action><Button @click="retry()">{{ t('ui.retry') }}</Button></template>
