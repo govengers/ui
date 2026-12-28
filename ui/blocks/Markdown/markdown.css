@@ -36,7 +36,9 @@
 .ui-markdown :deep(.ui-markdown__task input:checked::before) { content: ""; position: absolute; inset: 0; background: var(--ui-on-accent); clip-path: polygon(14% 52%, 26% 40%, 42% 56%, 74% 22%, 86% 34%, 42% 80%); }
 .ui-markdown :deep(.ui-markdown__task input:enabled) { cursor: pointer; }
 /* What a finger meets is larger than the box. */
-.ui-markdown :deep(.ui-markdown__task input:enabled::after) { content: ""; position: absolute; inset: calc((var(--ui-space-4) - var(--ui-control-h-sm)) / 2); }
+.ui-markdown :deep(.ui-markdown__task input:enabled::after) { content: ""; position: absolute; inset: calc((var(--ui-space-4) - var(--ui-control-h-sm)) / 2 - var(--ui-border-width)); }
+/* The next task is as far away as a finger is wide. */
+@media (pointer: coarse) { .ui-markdown :deep(.ui-markdown__task:has(> input:enabled)) { min-height: var(--ui-touch-min); } }
 @media (hover: hover) { .ui-markdown :deep(.ui-markdown__task input:enabled:hover) { border-color: var(--ui-field-line-hover); } }
 .ui-markdown :deep(.ui-markdown__task[data-done]) { color: var(--ui-muted); }
 
