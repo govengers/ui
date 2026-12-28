@@ -53,9 +53,9 @@ watch(() => added.value !== undefined && noteOf(added.value) !== undefined, asyn
         <span>{{ noteOf(entry.id)!.number }}</span><span class="ui-visually-hidden">, {{ t('documents.parts.showOnPage', { field: t('documents.document.note.title', { n: noteOf(entry.id)!.number }) }) }}</span>
       </button>
     </template>
-    <template #text="{ entry }"><span :class="{ settled: noteOf(entry.id)?.resolvedAt }">{{ entry.text }}</span></template>
-    <template #end="{ entry }">
-      <Button v-if="noteOf(entry.id)?.resolvedAt === null" size="sm" variant="ghost" data-action="resolveNote" @click="settle(noteOf(entry.id)!)">{{ t('documents.document.note.resolve') }}</Button>
+    <template #text="{ entry }">
+      <span :class="{ settled: noteOf(entry.id)?.resolvedAt }">{{ entry.text }}</span>
+      <div v-if="noteOf(entry.id)?.resolvedAt === null" class="settle"><Button size="sm" variant="ghost" data-action="resolveNote" @click="settle(noteOf(entry.id)!)">{{ t('documents.document.note.resolve') }}</Button></div>
     </template>
   </Activity>
 </template>
@@ -68,4 +68,6 @@ watch(() => added.value !== undefined && noteOf(added.value) !== undefined, asyn
 .pin:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (pointer: coarse) { .pin { position: relative; } .pin::after { content: ''; position: absolute; inset: -.625rem; } }
 .settled { color: var(--ui-muted); }
+/* Under what was said, its word on the same edge. */
+.settle { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
 </style>
