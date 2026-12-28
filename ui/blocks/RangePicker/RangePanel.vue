@@ -1,0 +1,217 @@
+<script setup lang="ts">
+// What RangePicker opens, in a Popover or on a phone in a Sheet: the quick choices with their days, two
+// fields to type into, the calendar, and what the range is compared with.
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Calendar from '../../Calendar/Calendar.vue'
+import type { Month } from '../../Calendar/calendar'
+import DateField from '../../DateField/DateField.vue'
+import { dateOf, dayOf, firstWeekday, formatDay, formatDays, plus, startOf, type Day, type Days, type Weekday } from '../../dates'
+import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
+import { moveActive } from '../../listbox'
+import { useNow } from '../../now'
+import RadioGroup from '../../RadioGroup/RadioGroup.vue'
+import TimeField from '../../TimeField/TimeField.vue'
+import { anyTime, calendarRange, comparedRange, inOrder, instantOf, isAnyTime, labelOf, rangeToDays, relativeRange, sameRange, type Comparison, type RangePreset, type TimeRange } from './range'
+
+const props = defineProps<{
+  modelValue: TimeRange
+  comparison: Comparison | undefined
+  presets: readonly RangePreset[]
+  minutes: boolean
+  required: boolean
+  months: 1 | 2
+  min: Day | undefined
+  max: Day | undefined
+  firstDay: Weekday | undefined
+}>()
+const emit = defineEmits<{
+  /** `done`: nothing is left to choose, the panel may close. */
+  choose: [range: TimeRange, done: boolean]
+  'update:comparison': [comparison: Comparison]
+}>()
+
+const { t, locale } = useI18n()
+const now = useNow()
+const today = computed(() => dayOf(now.value))
+const first = computed(() => props.firstDay ?? firstWeekday(locale.value))
+const list = ref<HTMLElement | null>(null)
+/** The first day was pressed, the last one is still to come: nothing is chosen until then. */
+const begun = ref<Day>()
+
+// ---- quick choices ----
+const short = { day: 'numeric', month: 'short' } as const
+/** Which days a name means today: nobody has to guess whether "last 7 days" has today in it. */
+function daysOf(range: TimeRange): string {
+  const { from, to } = rangeToDays(range, now.value)
+  if (!range.calendar || !from || !to) return ''
+  if (from === to) return formatDay(from, locale.value, short)
+  if (from === startOf(from, 'year') && to.slice(5) === '12-31') return from.slice(0, 4)
+  return new Intl.DateTimeFormat(locale.value, short).formatRange(dateOf(from), dateOf(to))
+}
+const choices = computed(() => [...(props.required ? [] : [{ key: 'any', label: t('ui.anyTime'), range: anyTime }]), ...props.presets.map((preset) => {
+  if (typeof preset !== 'string') return preset
+  const range = preset.startsWith('-') ? relativeRange(preset) : calendarRange(preset as Exclude<typeof preset, `-${string}`>, today.value, first.value)
+  return { key: preset, label: labelOf(range, t, locale.value), range }
+})].map((choice) => ({ ...choice, days: daysOf(choice.range), current: begun.value === undefined && sameRange(choice.range, props.modelValue) })))
+/** The one tab stop of the list: where the focus was, else the choice that holds. */
+const stood = ref<number>()
+const stop = computed(() => stood.value ?? Math.max(0, choices.value.findIndex(({ current }) => current)))
+
+function onKeydown(event: KeyboardEvent): void {
+  const options = [...list.value!.querySelectorAll<HTMLElement>('[role="option"]')]
+  const next = moveActive(options.indexOf(event.target as HTMLElement), options.length, event.key)
+  if (next === undefined) return
+  event.preventDefault()
+  options[next]?.focus()
+}
+
+// ---- typed, or pressed in the calendar ----
+const days = computed(() => rangeToDays(props.modelValue, now.value))
+const clock = (value: TimeRange['from']): string | null => {
+  if (value === '' || (typeof value === 'string' && value.length === 10)) return null
+  const at = instantOf(value, now.value)
+  return at.getHours() + at.getMinutes() === 0 ? null : `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
+}
+const form = computed(() => ({
+  from: begun.value ?? days.value.from ?? null,
+  // "The last hour" goes on: its end stays empty where times can be set.
+  to: begun.value || (props.minutes && props.modelValue.to === '') ? null : days.value.to ?? null,
+  fromTime: begun.value ? null : clock(props.modelValue.from),
+  toTime: begun.value ? null : clock(props.modelValue.to),
+}))
+watch(() => props.modelValue, () => (begun.value = undefined))
+
+const at = (day: Day, time: string | null): string => {
+  const date = dateOf(day)
+  date.setHours(...(time ?? '00:00').split(':').map(Number) as [number, number], 0, 0)
+  return date.toISOString()
+}
+function put(change: Partial<typeof form.value>, done = false): void {
+  const next = { ...form.value, ...change }
+  // A first day after the last one: the last one is of the range before, and is typed next.
+  if (change.from && next.to && change.from > next.to) next.to = null
+  const { from, to, fromTime, toTime } = next
+  // Without times two days; with one a moment each, and a last day without a time ends at midnight.
+  const timed = Boolean((from && fromTime) || (to && toTime))
+  const range = inOrder({
+    from: from === null ? '' : timed ? at(from, fromTime) : from,
+    to: to === null ? '' : timed ? (toTime ? at(to, toTime) : at(plus(to, { days: 1 }), null)) : to,
+  })
+  begun.value = undefined
+  if ((props.required && isAnyTime(range)) || sameRange(range, props.modelValue)) return
+  emit('choose', range, done)
+}
+function press(range: Days): void {
+  if (sameRange({ ...range }, props.modelValue)) emit('choose', props.modelValue, !props.minutes)
+  else put({ ...range }, !props.minutes)
+}
+
+/** The month at the right holds the end of the range; for what lies ahead the one at the left its beginning. */
+function monthsOf({ from, to }: Partial<Days>): Month {
+  const ahead = Boolean(props.min && props.min >= startOf(today.value, 'month'))
+  const day = ahead ? from ?? today.value : to ?? from ?? today.value
+  return plus(startOf(day, 'month'), { months: ahead || props.months === 1 ? 0 : -1 }).slice(0, 7)
+}
+const month = ref(monthsOf(days.value))
+watch(days, (next, before) => {
+  if (next.from !== before.from || next.to !== before.to) month.value = monthsOf(next)
+})
+
+// ---- comparison ----
+const comparisons = computed(() => (['none', 'previous', 'year'] as const).map((value) => {
+  const range = comparedRange(props.modelValue, value)
+  return { value, label: t(`ui.compare${value === 'none' ? 'None' : value === 'previous' ? 'Previous' : 'Year'}`), disabled: value !== 'none' && !range, ...(range ? { description: formatDays(rangeToDays(range) as Days, locale.value) } : {}) }
+}))
+
+defineExpose({
+  /** Where a keyboard begins: the choice that holds. */
+  focus: () => {
+    stood.value = undefined
+    void nextTick(() => list.value?.querySelector<HTMLElement>('[tabindex="0"]')?.focus())
+  },
+})
+</script>
+
+<template>
+  <div class="ui-range-panel" :data-minutes="minutes ? months : undefined">
+    <div ref="list" class="ui-range-panel__choices" role="listbox" :aria-label="t('ui.quickChoices')" @keydown="onKeydown">
+      <button
+        v-for="(choice, index) in choices"
+        :key="choice.key"
+        type="button"
+        role="option"
+        class="ui-range-panel__choice"
+        :aria-selected="choice.current"
+        :tabindex="index === stop ? 0 : -1"
+        :data-range="choice.key"
+        @focus="stood = index"
+        @click="emit('choose', choice.range, true)"
+      >
+        <span>{{ choice.label }}</span>
+        <span v-if="choice.days" class="ui-range-panel__days">{{ choice.days }}</span>
+        <Icon v-else-if="choice.current" name="check" size="sm" />
+      </button>
+    </div>
+    <div class="ui-range-panel__when">
+      <div class="ui-range-panel__fields">
+        <Field :label="t('ui.from')"><DateField :model-value="form.from" name="from" :calendar="false" :min="min" :max="max" @update:model-value="put({ from: $event })" /></Field>
+        <Field v-if="minutes" :label="t('ui.fromClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.fromTime" name="fromTime" :disabled="!form.from" @update:model-value="put({ fromTime: $event })" /></Field>
+        <Field :label="t('ui.to')"><DateField :model-value="form.to" name="to" :calendar="false" :min="min" :max="max" :placeholder="begun ? t('ui.lastDay') : undefined" @update:model-value="put({ to: $event })" /></Field>
+        <Field v-if="minutes" :label="t('ui.toClock')" hide-label class="ui-range-panel__clock"><TimeField :model-value="form.toTime" name="toTime" :disabled="!form.to" @update:model-value="put({ toTime: $event })" /></Field>
+      </div>
+      <Calendar v-model:month="month" class="ui-range-panel__calendar" mode="range" :range="days" :months="months" :min="min" :max="max" :first-day="firstDay" @begin="begun = $event" @update:range="press" />
+    </div>
+    <Field v-if="comparison !== undefined" :label="t('ui.compareWith')" group class="ui-range-panel__comparison">
+      <RadioGroup :model-value="comparison" :options="comparisons" @update:model-value="emit('update:comparison', $event as Comparison)" />
+    </Field>
+  </div>
+</template>
+
+<style scoped>
+.ui-range-panel { display: grid; grid-template-columns: minmax(14rem, auto) auto; grid-template-rows: auto 1fr; }
+.ui-range-panel__choices { display: flex; flex-direction: column; grid-row: 1; padding: var(--ui-space-2); }
+/* Alone in its column it takes the height it needs to be easy to hit. */
+.ui-range-panel:not(:has(> .ui-range-panel__comparison)) > .ui-range-panel__choices { --_row: var(--ui-control-h); }
+.ui-range-panel__choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  min-height: var(--_row, var(--ui-control-h-sm));
+  padding: 0 var(--ui-space-3);
+  background: none;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-text-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+.ui-range-panel__choice[aria-selected="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+@media (hover: hover) {
+  .ui-range-panel__choice:hover:not([aria-selected="true"]) { background: var(--ui-surface-2); }
+}
+.ui-range-panel__choice:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
+.ui-range-panel__days { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+[aria-selected="true"] > .ui-range-panel__days { color: inherit; }
+
+.ui-range-panel__when { display: flex; flex-direction: column; grid-row: 1 / -1; grid-column: 2; gap: var(--ui-space-4); padding: var(--ui-space-4); border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+/* The fields end where the calendar ends; it decides the width. */
+.ui-range-panel__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-3); width: 0; min-width: 100%; }
+.ui-range-panel[data-minutes] .ui-range-panel__fields { grid-template-columns: minmax(0, 1fr) 7rem; }
+.ui-range-panel[data-minutes="2"] .ui-range-panel__fields { grid-template-columns: repeat(2, minmax(0, 1fr) 7rem); }
+/* The label of a time is for screen readers; the field stands on the line of its day. */
+.ui-range-panel__clock { align-self: end; }
+.ui-range-panel__comparison { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4) var(--ui-space-5); }
+
+/* In a Sheet: one column, the choices in two, the calendar from edge to edge. */
+@media (max-width: 48rem) {
+  .ui-range-panel { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+  .ui-range-panel__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-1); padding: 0; }
+  .ui-range-panel__days { display: none; }
+  .ui-range-panel__when { padding: 0; border: 0; }
+  .ui-range-panel__calendar { width: 100%; }
+  .ui-range-panel__comparison { padding: 0; }
+}
+</style>

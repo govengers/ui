@@ -1,0 +1,157 @@
+// RangePicker mounted: quick choices, two presses in the calendar, typing in either order, open ends, the
+// address, the steps, midnight. The clock stands on Monday, 28.12.2026, 10:30.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { defineComponent, h, ref } from 'vue'
+import { useRouter, type Router } from 'vue-router'
+import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { setClock } from '../../now'
+import RangePicker from './RangePicker.vue'
+import { anyTime, calendarRange, relativeRange, toQuery, type Comparison, type TimeRange } from './range'
+
+const at = (year: number, month: number, day: number, hour: number, minute: number) => () => new Date(year, month, day, hour, minute).getTime()
+beforeEach(() => setClock(at(2026, 11, 28, 10, 30)))
+afterEach(() => setClock())
+
+/** Vue drops an event of the millisecond its listener was attached in. */
+async function drawn(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  await settle(1)
+}
+
+interface Open extends Mounted { range: { value: TimeRange }; comparison: { value: Comparison | undefined }; sent: string[]; router: Router }
+async function open(props: Record<string, unknown> = {}, start: TimeRange = anyTime, address?: string): Promise<Open> {
+  const range = ref<TimeRange>({ ...start })
+  const comparison = ref(props['comparison'] as Comparison | undefined)
+  const sent: string[] = []
+  const ready = ref(false)
+  let router!: Router
+  const view = mount(defineComponent({
+    setup() {
+      router = useRouter()
+      return () => (ready.value ? h(RangePicker, { ...props, modelValue: range.value, comparison: comparison.value, 'onUpdate:modelValue': (next: TimeRange) => { range.value = next; sent.push(toQuery(next)) }, 'onUpdate:comparison': (next: Comparison) => { comparison.value = next } }) : null)
+    },
+  }))
+  await router.push(address ?? '/')
+  ready.value = true
+  await drawn()
+  return { ...view, range, comparison, sent, router }
+}
+const trigger = (view: Mounted) => view.root.querySelector<HTMLButtonElement>('.ui-range-picker__trigger')!
+async function panel(view: Mounted): Promise<void> {
+  trigger(view).click()
+  await drawn()
+}
+const day = (view: Mounted, text: string) => view.root.querySelector<HTMLButtonElement>(`[data-day="${text}"]`)!
+/** Types and leaves. jsdom gives nothing in a closed popover the focus, and has no open one: the blur is said. */
+async function type(view: Mounted, name: string, text: string): Promise<void> {
+  const field = view.root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+  field.value = text
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  field.dispatchEvent(new FocusEvent('blur'))
+  await settle(1)
+}
+const fields = (view: Mounted) => ['from', 'to'].map((name) => view.root.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value)
+
+test('the quick choices say their days, and one press takes them', async () => {
+  const view = await open()
+  await panel(view)
+  const options = [...view.root.querySelectorAll<HTMLElement>('[role="option"]')]
+  expect(options.map((option) => option.textContent!.replace(/\s/g, ' ').trim())).toEqual(['Any time', 'TodayDec 28', 'Last 7 daysDec 22 – 28', 'Last 30 daysNov 29 – Dec 28', 'This monthDec 1 – 31', 'Last monthNov 1 – 30', 'This quarterOct 1 – Dec 31', 'This year2026'])
+  expect(options.map((option) => option.getAttribute('aria-selected')).indexOf('true')).toBe(0)
+  options[4]!.click()
+  await settle(1)
+  expect([view.range.value, trigger(view).getAttribute('aria-label')]).toEqual([{ from: '2026-12-01', to: '2026-12-31', calendar: 'thisMonth' }, 'Time range: This month'])
+  expect(fields(view)).toEqual(['12/01/2026', '12/31/2026'])
+})
+
+test('two presses make a range; after the first nothing has changed yet', async () => {
+  const view = await open({}, calendarRange('thisMonth', '2026-12-28'))
+  await panel(view)
+  day(view, '2026-12-14').click()
+  await settle(1)
+  expect([view.sent, fields(view), view.root.querySelector<HTMLInputElement>('[name="to"]')!.placeholder]).toEqual([[], ['12/14/2026', ''], 'Last day'])
+  expect(view.root.querySelector('[role="option"][aria-selected="true"]')).toBeNull()
+  day(view, '2026-12-01').click()
+  await settle(1)
+  expect([view.sent, fields(view)]).toEqual([['2026-12-01..2026-12-14'], ['12/01/2026', '12/14/2026']])
+})
+
+test('typed: either side may stay open, a first day after the last one begins a new range', async () => {
+  const view = await open()
+  await panel(view)
+  await type(view, 'to', '30.6.2026')
+  expect([toQuery(view.range.value), trigger(view).textContent!.trim()]).toEqual(['..2026-06-30', 'Until 06/30/2026'])
+  await type(view, 'from', '20.12.2026')
+  expect([toQuery(view.range.value), fields(view)]).toEqual(['2026-12-20..', ['12/20/2026', '']])
+  await type(view, 'to', '1.3.2026')
+  expect(toQuery(view.range.value)).toBe('2026-03-01..2026-12-20')
+  await type(view, 'from', '')
+  await type(view, 'to', '')
+  expect(toQuery(view.range.value)).toBe('')
+})
+
+test('the cross clears and the keyboard stays; a report has nothing to clear and never loses its range', async () => {
+  const view = await open({ label: 'Created' }, calendarRange('today', '2026-12-28'))
+  view.root.querySelector<HTMLButtonElement>('.ui-range-picker__clear')!.click()
+  await settle(1)
+  expect([view.sent, document.activeElement === trigger(view), trigger(view).getAttribute('aria-label')]).toEqual([[''], true, 'Created: Any time'])
+  const report = await open({ required: true }, { from: '2026-12-01', to: '' })
+  await panel(report)
+  expect([report.root.querySelector('.ui-range-picker__clear'), report.root.querySelector('[data-range="any"]')]).toEqual([null, null])
+  await type(report, 'from', '')
+  expect([report.sent, fields(report)]).toEqual([[], ['12/01/2026', '']])
+})
+
+test('steps go by the length of the range and end at the limits; the comparison follows', async () => {
+  const view = await open({ steps: true, required: true, comparison: 'previous', max: '2026-12-28' }, calendarRange('thisMonth', '2026-12-28'))
+  const [before, after] = ['The time before', 'The time after'].map((name) => view.root.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!) as [HTMLButtonElement, HTMLButtonElement]
+  expect([after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([true, 'Time range: This month, compared with November 2026'])
+  before.click()
+  await settle(1)
+  before.click()
+  await settle(1)
+  expect([view.sent, after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([['2026-11-01..2026-11-30', '2026-10-01..2026-10-31'], false, 'Time range: October 2026, compared with September 2026'])
+  await panel(view)
+  view.root.querySelectorAll<HTMLInputElement>('input[type="radio"]')[2]!.click()
+  await settle(1)
+  expect(view.comparison.value).toBe('year')
+})
+
+test('to the minute: a time makes moments of the days, a last day without one ends at midnight', async () => {
+  const view = await open({ granularity: 'minute' }, relativeRange('-1h'))
+  await panel(view)
+  expect([fields(view), view.root.querySelector<HTMLInputElement>('[name="fromTime"]')!.value.replace(/\s/g, ' ')]).toEqual([['12/28/2026', ''], '9:30 AM'])
+  await type(view, 'to', '28.12.')
+  expect(view.range.value).toEqual({ from: new Date(2026, 11, 28, 9, 30).toISOString(), to: new Date(2026, 11, 29).toISOString() })
+  expect(fields(view)).toEqual(['12/28/2026', '12/28/2026'])
+  await type(view, 'toTime', '1145')
+  expect(view.range.value.to).toBe(new Date(2026, 11, 28, 11, 45).toISOString())
+  await type(view, 'fromTime', '')
+  await type(view, 'toTime', '')
+  expect(view.range.value).toEqual({ from: '2026-12-28', to: '2026-12-28' })
+})
+
+test('the address names the range, under a name of its own', async () => {
+  const view = await open({ syncQuery: 'due' }, anyTime, '/?due=thisMonth&page=2')
+  expect(view.range.value).toEqual({ from: '2026-12-01', to: '2026-12-31', calendar: 'thisMonth' })
+  await panel(view)
+  view.root.querySelector<HTMLButtonElement>('[data-range="lastMonth"]')!.click()
+  await settle(2)
+  expect(view.router.currentRoute.value.query).toEqual({ due: 'lastMonth', page: '2' })
+  await view.router.push('/?due=2026-12-01..2026-12-14')
+  await settle(1)
+  expect(view.range.value).toEqual({ from: '2026-12-01', to: '2026-12-14' })
+  view.root.querySelector<HTMLButtonElement>('.ui-range-picker__clear')!.click()
+  await settle(2)
+  expect(view.router.currentRoute.value.query).toEqual({})
+})
+
+test('a name goes along with the days: after midnight today is another day', async () => {
+  // Kept as a word somewhere, without its days.
+  const view = await open({}, { from: '', to: '', calendar: 'today' })
+  expect(view.range.value).toEqual({ from: '2026-12-28', to: '2026-12-28', calendar: 'today' })
+  setClock(at(2026, 11, 29, 0, 1))
+  await settle(1)
+  expect(view.range.value).toEqual({ from: '2026-12-29', to: '2026-12-29', calendar: 'today' })
+})

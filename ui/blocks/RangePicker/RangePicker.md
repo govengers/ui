@@ -2,9 +2,9 @@
 name: RangePicker
 tier: block
 group: Input
-line: Time range, as quick choices or with a start and an end
-intent: [date range, period, time filter, last 7 days, time range, range picker, quick ranges, from to, grafana time picker, created between]
-uses: [Popover, Button, Icon, Field, Input]
+line: From when until when, for a list or a report, as a quick choice, typed or in a calendar
+intent: [date range, period, time filter, last 7 days, this month, time range, range picker, quick ranges, from to, created between, compare with previous period]
+uses: [Button, Calendar, DateField, dates, Field, Icon, listbox, now, Popover, RadioGroup, Sheet, TimeField]
 livewire: false
 status: ready
 laws: [choice-overload, hicks-law, jakobs-law, parkinsons-law]
@@ -12,20 +12,20 @@ laws: [choice-overload, hicks-law, jakobs-law, parkinsons-law]
 
 # RangePicker
 
-A Grafana-style time range: a button showing the range ("Any time", "Last 7 days", "Today",
-"02.11.26, 10:00 - 02.11.26, 12:00") opens quick ranges (any time; last 5 minutes to last 90
-days; today, yesterday, this week, this month) and an absolute form with two native date-time
-inputs. The value is livewire time
-values, so a page ANDs `rangeToConditions(field, range)` straight into its filter.
+A button that says the range ("This month", "Dec 1 – 14, 2026", "Until 06/30/2026"). It opens the quick choices, each with the
+days it means, two fields to type into and the calendar, two months wide where there is room; on a phone a Sheet. A
+quick choice applies at once, a range in the calendar with its second press, a typed day when somebody leaves the field.
 
 ## When to use it
 
-- Narrowing a list or a chart by time: the last 7 days, this month, or from one minute to another.
+- Narrowing a list by time: created, due, paid. The page adds `rangeToConditions(field, range)` to its filter.
+- The time a report is about, with `required`, `steps` and a `comparison`.
 - With `syncQuery` the range stands in the address, so a link brings it back.
 
 ## Use something else when
 
-- One date or one time in a form: [Input](../../Input/Input.md) with `type="date"` or `type="time"`.
+- One date in a form: [DateField](../../DateField/DateField.md).
+- Days to choose on the page itself, leave or a booking: [Calendar](../../Calendar/Calendar.md) with `mode="range"`.
 - Narrowing by status, owner or tag: [FacetFilter](../FacetFilter/FacetFilter.md).
 
 ## Load
@@ -33,10 +33,9 @@ values, so a page ANDs `rangeToConditions(field, range)` straight into its filte
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `RangePicker.vue`, `range.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Popover`, `Button`, `Icon`, `Field`, `Input` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
-| `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
+| `RangePicker.vue`, `RangePanel.vue`, `range.ts`, `media.ts` | to use it: skim `range.ts`; to change it: read | the button, the panel, what a range is |
+| the cards of `Calendar`, `DateField` | to change the panel | their props |
+| `@/api/runtime` | when wiring it | `RelativeTime` |
 
 Do not load:
 
@@ -45,69 +44,85 @@ Do not load:
 | `RangePicker.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `TimeRange` | required | v-model |
-| `syncQuery` | `boolean` | `false` | reads and writes `?t=-7d`, `?t=today`, `?t=<from>..<to>`; any time removes `t` (vue-router, replace) |
+| `modelValue` | `TimeRange` | required | v-model. Start a list with `{ ...anyTime }`, a report with `calendarRange('thisMonth')` |
+| `label` | `string` | none | what the time is of: "Created". It stands in the button and names it |
+| `presets` | `RangePreset[]` | `dayPresets` | names below, `-15m`, or `{ key, label, range }`; eight at most |
+| `granularity` | `day \| minute` | `day` | `minute` adds a time to each side and takes `logPresets` |
+| `required` | `boolean` | `false` | always a range: no "Any time", no cross |
+| `steps` | `boolean` | `false` | an arrow on each side: the month before, the seven days before |
+| `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the range is compared with |
+| `min`, `max` | `Day` | none | the first and the last day. With a `min` from today on, the calendar begins with this month |
+| `firstDay` | `1` to `7` | the language's | 1 is Monday; also where "this week" begins |
+| `syncQuery` | `boolean \| string` | `false` | reads and writes `?t=`; a text is another name for it: two pickers in one list |
 
-`TimeRange` (from `range.ts`): `{ from: TimeValue; to: TimeValue; calendar? }`. A `TimeValue` is
-an RFC 3339 string, livewire's `{ relative: '-7d' }` (s, m, h, d, w), or `''` for now, which is no
-bound. `{ from: '', to: '' }` is any time (exported as `anyTime`): no conditions, no `t`, the
-usual default of a list. `calendar` (`today`, `yesterday`, `thisWeek`, `thisMonth`) marks a calendar range, so its
-label and URL stay "today" while `from` and `to` hold the instants computed when it was chosen.
+## A range
 
-`range.ts` also exports `rangeToConditions(field, range)`, `labelOf(range, t, locale)`,
-`anyTime`, `isAnyTime(range)`, `relativeRange('-7d')`, `calendarRange(key)`, `toQuery(range)`
-(`''` for any time) and `fromQuery(text)` (undefined without a `t`).
+`{ from, to, calendar? }`. A side is a day (`2026-12-28`, it belongs to the range), a moment (RFC 3339), livewire's
+`{ relative: '-7d' }`, or `''` for open. `calendar` is its name, and the days follow it: `today`, `yesterday`, `thisWeek`,
+`lastWeek`, `last7Days`, `last30Days`, `thisMonth`, `lastMonth`, `thisQuarter`, `lastQuarter`, `thisYear`, `lastYear`, `last12Months`.
 
-## Slots
-
-None.
+| From `range.ts` | Answer |
+|-----------------|--------|
+| `rangeToConditions(field, range)` | `field >= from` and `field < to`, a day taken whole; an open side has none. For a column with moments |
+| `rangeToDays(range)` | `{ from?, to? }` as days, for a column of dates, a chart, rows in the browser |
+| `anyTime`, `isAnyTime(range)` | no range |
+| `calendarRange('thisMonth')`, `relativeRange('-7d')` | a range to start with |
+| `shiftRange(range, -1)`, `comparedRange(range, comparison)` | the one before, the one it is compared with; undefined for an open range |
+| `labelOf(range, t, locale)` | its name, for a heading or an export |
+| `toQuery(range)`, `fromQuery(text)` | its text in an address: `thisMonth`, `2026-12-01..2026-12-14`, `..2026-06-30`, `-7d` |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:modelValue` | `TimeRange` | a quick range chosen, the form applied, or `?t=` changed with `syncQuery` |
+| `update:modelValue` | `TimeRange` | chosen, typed, cleared, stepped, `?t=` changed, or the days of a name moved on after midnight |
+| `update:comparison` | `Comparison` | another comparison |
+
+## Slots
+
+None.
 
 ## Exposes
 
 `open()`: opens the picker (a demo, a keyboard shortcut).
 
-## With livewire
+## Keys
 
-The picker reads nothing; its value goes into the list's filter:
+| Keys | What |
+|------|------|
+| `ArrowUp`, `ArrowDown`, `Home`, `End` | between the quick choices; `Enter` takes one |
+| `Tab` | to the fields, whose keys are those of [DateField](../../DateField/DateField.md), then to the calendar |
+| `Escape` | takes back the first end of a range, then closes; the focus returns to the button |
+
+## With livewire
 
 ```ts
 const range = ref<TimeRange>({ ...anyTime })
-watchEffect(() => {
-  list.filter.value = { where: { and: [...rangeToConditions('createdAt', range.value), ...facetConditions] } } as OrdersFilter
-})
+const filter = computed(() => ({ where: { and: rangeToConditions('createdAt', range.value) } }))
 ```
 
-`rangeToConditions` returns `field >= from` and `field <= to`; a side that is now is left out,
-so any time yields no condition at all.
-A relative `from` stays relative on the wire: the server re-runs the read on its safety tick, so
-"last 15 minutes" keeps moving.
+A relative side stays relative on the wire: the server reads again on its own clock, so "last 15 minutes" keeps moving.
+
+## Texts
+
+`ui.timeRange`, `ui.anyTime`, `ui.today` to `ui.last12Months`, `ui.lastMinutes` to `ui.lastWeeks`, `ui.agoMinutes` to `ui.agoWeeks`,
+`ui.fromTime`, `ui.untilTime`, `ui.quickChoices`, `ui.compareWith` to `ui.versus`, `ui.timeBefore`, `ui.timeAfter`.
 
 ## Agent
 
-The trigger's name is "Time range: Last 7 days". Quick ranges are `menuitemradio` with
-`aria-checked` and `data-range` (`any`, `-7d`, `today`); the form's inputs are named `from` and `to`.
-An agent can set the v-model or `?t=` instead of clicking.
+The button's name is "Created: This month". The choices are options with `data-range="lastMonth"`, the fields are named `from`
+and `to` and take `2026-12-28`. An agent can set the v-model or `?t=2026-12-01..2026-12-14` instead.
 
 ## Gotchas
 
-- Livewire has no "start of day": today, yesterday, this week (Monday) and this month are
-  instants computed when chosen, so a list left open past midnight keeps yesterday's start until
-  the range is chosen again or the page reloads with `?t=today`.
-- The form edits local time (datetime-local) and emits UTC instants; an empty "To" is now.
-- With `syncQuery` the URL wins on load when it has `t`; without it the initial v-model holds and
-  is written only once the user picks a range. Any time is no `t`, so with a default other than
-  `anyTime` a reload after choosing any time comes back with the default; make `anyTime` the
-  default of a synced list.
-- Keyboard: arrows, Home and End move between the quick ranges, Tab moves into the form, Escape
-  closes and focus returns to the trigger.
+- "This month" ends with the month, so what is due on the 31st is in it. For what has happened so far take `last30Days`.
+- A day means the day where the browser stands. `rangeToConditions` makes the moments of it, also on the days the clocks
+  change; do not add `T00:00:00Z` yourself.
+- The upper condition is `lt`, not `lte`: what happened at midnight belongs to one day only.
+- With `syncQuery` the address wins on load. Any time is no `t`, so a list with another start than `anyTime` comes back with
+  that start after a reload: make `anyTime` the start of a list, or set `required`.
+- A last day before the first one is put in order. A first day after the last one begins a new range with an open end.

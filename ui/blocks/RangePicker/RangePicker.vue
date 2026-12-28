@@ -1,159 +1,172 @@
 <script setup lang="ts">
-// RangePicker: a Grafana-style time range (D34) on Popover. Quick ranges (relative, calendar)
-// and an absolute form with two native datetime-local inputs. The value is livewire time values;
-// the page ANDs rangeToConditions(field, range) into its filter.
+// RangePicker: from when until when, for a list or a report. A button that says the range, a panel with
+// quick choices, two fields and a calendar. The value is range.ts; the page adds
+// rangeToConditions(field, range) to its filter.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '../../Button/Button.vue'
-import Field from '../../Field/Field.vue'
+import { dayOf, firstWeekday, type Day, type Weekday } from '../../dates'
 import Icon from '../../Icon/Icon.vue'
-import Input from '../../Input/Input.vue'
+import { useNow } from '../../now'
 import Popover from '../../Popover/Popover.vue'
-import { anyTime, calendarQuick, calendarRange, fromLocalInput, fromQuery, labelOf, relativeQuick, relativeRange, sameRange, toLocalInput, toQuery, type TimeRange } from './range'
+import Sheet from '../../Sheet/Sheet.vue'
+import { useMedia } from './media'
+import { anyTime, calendarRange, comparedRange, dayPresets, fromQuery, isAnyTime, labelOf, logPresets, shiftRange, toQuery, type Comparison, type RangePreset, type TimeRange } from './range'
+import RangePanel from './RangePanel.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: TimeRange
-  /** Read the range from `?t=` and write it back (`?t=-7d`, `?t=today`, `?t=<from>..<to>`; any time is no `t`). */
-  syncQuery?: boolean
-}>()
-const emit = defineEmits<{ 'update:modelValue': [range: TimeRange] }>()
+  /** What the time is of: "Created". It stands in the button; without it the button says the range alone. */
+  label?: string | undefined
+  /** The quick choices: names of `range.ts`, `-15m`, or ranges of your own. */
+  presets?: readonly RangePreset[] | undefined
+  /** `minute` for events with a time: it adds two fields for it. */
+  granularity?: 'day' | 'minute' | undefined
+  /** A report always has a range: no "Any time" and nothing to clear. */
+  required?: boolean | undefined
+  /** An arrow on each side: the month before, the seven days before. */
+  steps?: boolean | undefined
+  /** What the range is compared with; offered as soon as it is not undefined. */
+  comparison?: Comparison | undefined
+  min?: Day | undefined
+  max?: Day | undefined
+  firstDay?: Weekday | undefined
+  /** Read the range from the address and write it back: `?t=thisMonth`, `?t=2026-12-01..2026-12-14`. A text is the name instead of `t`. */
+  syncQuery?: boolean | string | undefined
+}>(), { granularity: 'day' })
+const emit = defineEmits<{ 'update:modelValue': [range: TimeRange]; 'update:comparison': [comparison: Comparison] }>()
 
 const { t, locale } = useI18n()
+const now = useNow()
+const today = computed(() => dayOf(now.value))
+const first = computed(() => props.firstDay ?? firstWeekday(locale.value))
+const phone = useMedia('(max-width: 48rem)')
+const wide = useMedia('(min-width: 62rem)')
 const popover = ref<InstanceType<typeof Popover> | null>(null)
-const list = ref<HTMLElement | null>(null)
-const label = computed(() => labelOf(props.modelValue, t, locale.value))
-const quick = computed(() => [
-  { key: 'any', group: 'any', range: anyTime },
-  ...relativeQuick.map(relative => ({ key: relative, group: 'relative', range: relativeRange(relative) })),
-  ...calendarQuick.map(key => ({ key, group: 'calendar', range: { from: '', to: '', calendar: key } satisfies TimeRange })),
-].map(item => ({ ...item, label: labelOf(item.range, t, locale.value), current: isCurrent(item.range) })))
-const from = ref('')
-const to = ref('')
+const panel = ref<InstanceType<typeof RangePanel> | null>(null)
+const sheet = ref(false)
+/** The panel is made when somebody opens it first. */
+const made = ref(false)
 
-function isCurrent(range: TimeRange): boolean {
-  return range.calendar ? props.modelValue.calendar === range.calendar : !props.modelValue.calendar && sameRange(props.modelValue, range)
+const name = computed(() => props.label ?? t('ui.timeRange'))
+const text = computed(() => labelOf(props.modelValue, t, locale.value))
+const versus = computed(() => {
+  const range = props.comparison && comparedRange(props.modelValue, props.comparison)
+  return range ? labelOf(range, t, locale.value) : ''
+})
+const said = computed(() => `${name.value}: ${text.value}${versus.value && `, ${t('ui.comparedWith', { range: versus.value })}`}`)
+const clearable = computed(() => !props.required && !isAnyTime(props.modelValue))
+const bound = computed(() => ({
+  modelValue: props.modelValue, comparison: props.comparison, presets: props.presets ?? (props.granularity === 'minute' ? logPresets : dayPresets),
+  minutes: props.granularity === 'minute', required: Boolean(props.required), min: props.min, max: props.max, firstDay: props.firstDay,
+}))
+
+async function open(): Promise<void> {
+  if (phone.value) return void (sheet.value = true)
+  made.value = true
+  await nextTick()
+  popover.value?.toggle()
 }
-
-function choose(range: TimeRange): void {
-  emit('update:modelValue', range.calendar ? calendarRange(range.calendar) : range)
+function choose(range: TimeRange, done: boolean): void {
+  if (toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
+  if (!done) return
   popover.value?.close()
+  sheet.value = false
+}
+function clear(event: MouseEvent): void {
+  emit('update:modelValue', anyTime)
+  // The cross goes with the range; the keyboard stays where it was.
+  ;(event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>('.ui-range-picker__trigger')?.focus()
 }
 
-function apply(): void {
-  if (from.value === '') return
-  emit('update:modelValue', { from: fromLocalInput(from.value), to: fromLocalInput(to.value) })
-  popover.value?.close()
-}
+const beside = computed(() => ([-1, 1] as const).map((by) => {
+  const range = shiftRange(props.modelValue, by)
+  return range && !(props.min && String(range.to) < props.min) && !(props.max && String(range.from) > props.max) ? range : undefined
+}))
 
-/** On open: the form shows the current range as instants, focus goes to the current quick range. */
-function onOpen(): void {
-  from.value = toLocalInput(props.modelValue.from)
-  to.value = toLocalInput(props.modelValue.to)
-  void nextTick(() => (list.value?.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.value?.querySelector<HTMLElement>('button'))?.focus())
-}
+// "Today" is another day after midnight, and "this month" another month: a list that stays open goes along.
+watch([today, first], () => {
+  const key = props.modelValue.calendar
+  if (!key) return
+  const range = calendarRange(key, today.value, first.value)
+  if (range.from !== props.modelValue.from || range.to !== props.modelValue.to) emit('update:modelValue', range)
+}, { immediate: true })
 
-// Like Menu: arrows, Home and End move between the quick ranges; Tab moves on into the form.
-function onKeydown(event: KeyboardEvent): void {
-  const items = [...list.value?.querySelectorAll<HTMLElement>('button') ?? []]
-  const index = items.indexOf(event.target as HTMLElement)
-  const moves: Record<string, number> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }
-  const move = moves[event.key]
-  if (move === undefined) return
-  event.preventDefault()
-  items[(move + items.length) % items.length]?.focus()
-}
-
-defineExpose({ open: () => popover.value?.open() })
+defineExpose({ open })
 
 if (props.syncQuery) {
   const route = useRoute()
   const router = useRouter()
+  const key = typeof props.syncQuery === 'string' ? props.syncQuery : 't'
+  const read = (): TimeRange | undefined => fromQuery(route.query[key], today.value, first.value)
   // By path, so a catch-all route param is not re-encoded (a/b to a%2Fb).
   const write = (range: TimeRange): void => {
-    const { t: _, ...query } = route.query
-    const text = toQuery(range)
-    void router.replace({ path: route.path, hash: route.hash, query: text === '' ? query : { ...query, t: text } })
+    const { [key]: _, ...query } = route.query
+    const next = toQuery(range)
+    void router.replace({ path: route.path, hash: route.hash, query: next === '' ? query : { ...query, [key]: next } })
   }
-  // The URL wins on load when it names a range; a URL without one means the initial v-model.
-  const initial = fromQuery(route.query['t'])
+  // The address wins on load when it names a range; one without means the initial v-model.
+  const initial = read()
   if (initial) emit('update:modelValue', initial)
-  watch(() => route.query['t'], (text) => {
-    const range = fromQuery(text)
+  watch(() => route.query[key], () => {
+    const range = read()
     if (range && toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
   })
   watch(() => props.modelValue, (range) => {
-    if (toQuery(range) !== (route.query['t'] ?? '')) write(range)
+    if (toQuery(range) !== (route.query[key] ?? '')) write(range)
   })
 }
 </script>
 
 <template>
-  <Popover ref="popover" :label="t('ui.timeRange')" @open="onOpen">
-    <template #trigger="{ toggle, expanded }">
-      <Button v-bind="expanded" class="ui-range-picker__trigger" :aria-label="`${t('ui.timeRange')}: ${label}`" @click="toggle">
-        <template #icon><Icon name="clock" /></template>
-        <span class="ui-range-picker__label">{{ label }}<Icon name="chevron-down" size="sm" /></span>
-      </Button>
-    </template>
-    <div class="ui-range-picker">
-      <div ref="list" class="ui-range-picker__quick" role="menu" :aria-label="t('ui.timeRange')" @keydown="onKeydown">
-        <template v-for="(item, index) in quick" :key="item.key">
-          <div v-if="index > 0 && item.group !== quick[index - 1]?.group" role="separator" class="ui-range-picker__separator" />
-          <button
-            type="button"
-            role="menuitemradio"
-            :tabindex="item.current || (index === 0 && !quick.some(other => other.current)) ? 0 : -1"
-            class="ui-range-picker__item"
-            :aria-checked="item.current"
-            :data-range="item.key"
-            @click="choose(item.range)"
-          >
-            {{ item.label }}<Icon v-if="item.current" name="check" size="sm" />
-          </button>
-        </template>
-      </div>
-      <form class="ui-range-picker__absolute" @submit.prevent="apply">
-        <Field :label="t('ui.from')" required><Input v-model="from" type="datetime-local" name="from" /></Field>
-        <Field :label="t('ui.to')" :hint="t('ui.now')"><Input v-model="to" type="datetime-local" name="to" /></Field>
-        <Button type="submit" variant="primary" :disabled="from === ''">{{ t('ui.apply') }}</Button>
-      </form>
-    </div>
-  </Popover>
+  <div class="ui-range-picker">
+    <Button v-if="steps" variant="ghost" :label="t('ui.timeBefore')" :disabled="!beside[0]" @click="beside[0] && choose(beside[0], false)"><template #icon><Icon name="chevron-left" class="ui-range-picker__arrow" /></template></Button>
+    <Popover ref="popover" :label="name" @open="panel?.focus()">
+      <template #trigger="{ expanded }">
+        <span class="ui-range-picker__box">
+          <Button v-bind="phone ? { 'aria-haspopup': 'dialog', 'aria-expanded': sheet } : expanded" class="ui-range-picker__trigger" :data-clearable="clearable || undefined" :aria-label="said" @click="open">
+            <template #icon><Icon name="calendar" /></template>
+            <span class="ui-range-picker__text"><span v-if="label" class="ui-range-picker__of">{{ label }}</span><span class="ui-range-picker__range">{{ text }}</span><span v-if="versus" class="ui-range-picker__of">{{ t('ui.versus', { range: versus }) }}</span><Icon v-if="!clearable" name="chevron-down" size="sm" /></span>
+          </Button>
+          <button v-if="clearable" type="button" class="ui-range-picker__clear" :aria-label="t('ui.clear')" @click="clear"><Icon name="x" size="sm" /></button>
+        </span>
+      </template>
+      <RangePanel v-if="made && !phone" ref="panel" v-bind="bound" :months="wide ? 2 : 1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
+    </Popover>
+    <Button v-if="steps" variant="ghost" :label="t('ui.timeAfter')" :disabled="!beside[1]" @click="beside[1] && choose(beside[1], false)"><template #icon><Icon name="chevron-right" class="ui-range-picker__arrow" /></template></Button>
+    <Sheet v-if="phone" v-model="sheet" :title="name">
+      <RangePanel v-bind="bound" :months="1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
+    </Sheet>
+  </div>
 </template>
 
 <style scoped>
-/* An absolute range is long: on a narrow phone it wraps inside the button instead of widening the page. */
-.ui-range-picker__trigger { max-width: 100%; white-space: normal; line-height: var(--ui-leading-tight); text-align: start; }
-.ui-range-picker__label { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
-.ui-range-picker { display: flex; flex-wrap: wrap; }
-.ui-range-picker__quick { display: flex; flex-direction: column; min-width: 11rem; padding: var(--ui-space-1); }
-.ui-range-picker__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-3);
-  min-height: var(--ui-control-h);
-  padding: 0 var(--ui-space-3);
+.ui-range-picker { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-width: 0; max-width: 100%; }
+.ui-range-picker__box { position: relative; display: inline-flex; min-width: 0; }
+.ui-range-picker__trigger { min-width: 0; max-width: 100%; }
+/* The cross takes the place of the chevron, so the button keeps its width when a range comes or goes. */
+.ui-range-picker__trigger[data-clearable] { padding-inline-end: calc(var(--ui-control-px) + var(--ui-icon-sm) + var(--ui-space-2)); }
+.ui-range-picker__trigger :deep(.ui-button__label) { min-width: 0; }
+.ui-range-picker__text { display: flex; align-items: center; gap: var(--ui-space-2); line-height: var(--ui-leading-tight); }
+.ui-range-picker__text > * { flex: none; }
+.ui-range-picker__text > .ui-range-picker__range { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.ui-range-picker__of { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-range-picker__clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: var(--ui-control-h);
+  padding: 0;
   background: none;
   border: 0;
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-text-sm);
-  text-align: start;
-  white-space: nowrap;
+  border-radius: var(--ui-radius-button);
+  color: var(--ui-muted);
 }
 @media (hover: hover) {
-  .ui-range-picker__item:hover { background: var(--ui-surface-2); }
+  .ui-range-picker__clear:hover { color: var(--ui-ink); }
 }
-.ui-range-picker__item:focus-visible { background: var(--ui-surface-2); outline-offset: calc(var(--ui-border-width) * -2); }
-.ui-range-picker__item[aria-checked="true"] { color: var(--ui-accent); font-weight: var(--ui-weight-medium); }
-.ui-range-picker__separator { height: var(--ui-border-width); margin: var(--ui-space-1) calc(var(--ui-space-1) * -1); background: var(--ui-divider); }
-.ui-range-picker__absolute {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-3);
-  width: 16rem;
-  padding: var(--ui-space-4);
-  border-inline-start: var(--ui-border-width) solid var(--ui-divider);
-}
+[dir="rtl"] .ui-range-picker__arrow { scale: -1 1; }
 </style>
