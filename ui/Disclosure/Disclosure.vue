@@ -8,7 +8,7 @@ const groups = new Map<string, Set<() => void>>()
 // at once, and finds and links into what is closed; the script lets the height follow, in and out. So a
 // closing one stays `open` for the browser until its content has folded up. At rest nothing of this is
 // set, and what the browser opens by itself (a search in the page, a link to an anchor) is there at once.
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from '../Icon/Icon.vue'
 
 const props = defineProps<{
@@ -31,6 +31,7 @@ const slots = defineSlots<{
   hint?: () => unknown
 }>()
 
+const box = ref<HTMLDetailsElement>()
 const row = ref<HTMLElement>()
 const fold = ref<HTMLElement>()
 /** The browser's own state. */
@@ -54,14 +55,40 @@ watch(open, async (now) => {
   if (!now && fold.value?.contains(document.activeElement)) row.value?.focus({ preventScroll: true })
   moving.value = true
   folded.value = !now
+  if (now && props.group) stay()
   await nextTick()
   await Promise.allSettled((fold.value?.getAnimations?.() ?? []).map((motion) => motion.finished))
   if (mine !== turns) return
   moving.value = folded.value = false
   shown.value = now
-  // Where the one above closed, the row that was pressed may have gone up out of sight.
+  // At the end of the page there may be nothing left to scroll by.
   if (now && props.group) row.value?.scrollIntoView?.({ block: 'nearest' })
 })
+
+/** The one above closes, and its height with it: the pressed row stays under the pointer. The browser holds what it saw first, and that is what closes. */
+function stay(): void {
+  const top = row.value!.getBoundingClientRect().top
+  let page: Element | null = row.value!
+  while (page && !(page.scrollHeight > page.clientHeight && /auto|scroll/.test(getComputedStyle(page).overflowY))) page = page.parentElement
+  page ??= document.scrollingElement!
+  const hold = (): void => {
+    if (!row.value || !moving.value) return
+    page.scrollBy({ top: row.value.getBoundingClientRect().top - top, behavior: 'instant' })
+    requestAnimationFrame(hold)
+  }
+  requestAnimationFrame(hold)
+}
+
+// A field in it is refused while it is closed, by a check or by the server: what is wrong has to be seen.
+// Opened on the element and not by the way, so that the field can take the focus in the same moment.
+let watcher: MutationObserver | undefined
+onMounted(() => {
+  watcher = new MutationObserver((changes) => {
+    if (!open.value && changes.some(({ target }) => (target as Element).ariaInvalid === 'true')) box.value!.open = true
+  })
+  watcher.observe(fold.value!, { subtree: true, attributeFilter: ['aria-invalid'] })
+})
+onBeforeUnmount(() => watcher?.disconnect())
 
 /** The browser opened or closed it. */
 function follow(event: Event): void {
@@ -82,8 +109,9 @@ watch(() => props.group, (name, _, leave) => {
 </script>
 
 <template>
-  <details class="ui-disclosure" :open="shown" :data-open="open || undefined" :data-quiet="quiet || undefined" @toggle="follow">
-    <summary ref="row" class="ui-disclosure__row" @click.prevent="open = !open">
+  <details ref="box" class="ui-disclosure" :open="shown" :data-open="open || undefined" :data-quiet="quiet || undefined" @toggle="follow">
+    <!-- A second press soon after the first would mark a word of the label. -->
+    <summary ref="row" class="ui-disclosure__row" @mousedown="$event.detail > 1 && $event.preventDefault()" @click.prevent="open = !open">
       <Icon name="chevron-right" class="ui-disclosure__chevron" />
       <component :is="level ? `h${level}` : 'span'" class="ui-disclosure__label"><slot name="label">{{ label }}</slot></component>
       <span v-if="hint || slots.hint" class="ui-disclosure__hint"><slot name="hint">{{ hint }}</slot></span>

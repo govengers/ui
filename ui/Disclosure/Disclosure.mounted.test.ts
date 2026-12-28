@@ -1,8 +1,10 @@
 // Disclosure mounted: the press asks for it, the element stays open until it has folded up, one of a
 // group closes the others, and what the browser opens or refuses by itself is followed.
 import { expect, test } from 'bun:test'
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
+import Field from '../Field/Field.vue'
+import Input from '../Input/Input.vue'
 import Disclosure from './Disclosure.vue'
 
 function show(props: Record<string, unknown> = {}, content: () => unknown = () => h('input', { name: 'reference' })) {
@@ -54,6 +56,27 @@ test('what the browser opens is followed, and a field it refuses opens it', asyn
   const refused = show({}, () => h('input', { required: true }))
   refused.root.querySelector('input')!.checkValidity(); await settle()
   expect(refused.box.open).toBe(true)
+})
+
+test('a field that is refused while it is closed opens it, and can take the focus in the same moment', async () => {
+  const problem = ref<string>()
+  const said: boolean[] = []
+  const { root, box } = show({ 'onUpdate:open': (now: boolean) => said.push(now) }, () => h(Field, { label: 'Reference', error: problem.value }, () => h(Input, { name: 'reference', modelValue: 'PO-8812' })))
+  await settle()
+  problem.value = 'On another shipment already.'
+  await nextTick(); await nextTick()
+  expect(box.open).toBe(true)
+  await settle()
+  expect(said).toEqual([true])
+  // Closed again by the person, it stays closed: nothing new was refused.
+  await press(root.querySelector('summary')!)
+  expect(box.open).toBe(false)
+})
+
+test('a second press soon after the first marks no word', () => {
+  const { row } = show()
+  const down = (detail: number) => row.dispatchEvent(new MouseEvent('mousedown', { detail, cancelable: true, bubbles: true }))
+  expect([down(1), down(2)]).toEqual([true, false])
 })
 
 test('the focus in one that closes goes to its row', async () => {

@@ -7,6 +7,7 @@ import Checkbox from '../Checkbox/Checkbox.vue'
 import Field from '../Field/Field.vue'
 import Input from '../Input/Input.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
+import { useSubmit } from '../submit'
 import Disclosure from './Disclosure.vue'
 
 const parts = [
@@ -23,6 +24,11 @@ const reference = ref('PO-8812')
 const partly = ref(true)
 const quietly = ref(false)
 const set = computed(() => [reference.value !== '', partly.value, quietly.value].filter(Boolean).length)
+// A server in the page: it knows the reference already, and says so at the field.
+const { form, busy, done, errors } = useSubmit(async () => {
+  await new Promise(resolve => setTimeout(resolve, 600))
+  if (reference.value === 'PO-8812') throw Object.assign(new Error('refused'), { status: 422, code: 'invalid', fields: { reference: 'PO-8812 is on shipment 2026-118 already.' } })
+})
 
 const answer = `POST /v1/timetables 502
 upstream answered with 0 bytes after 30.0 s
@@ -54,17 +60,17 @@ function load(now: boolean) {
     </Card>
   </section>
   <section>
-    <h2>What a form needs less often</h2>
-    <form class="narrow form" @submit.prevent>
+    <h2>What a form needs less often, open by itself when something in it is refused</h2>
+    <form class="narrow form" v-bind="form">
       <Field label="Ship to"><Input model-value="Lindqvist Boats, Bremen" name="ship-to" /></Field>
       <Disclosure quiet label="More about the shipment" :hint="`${set} set`">
         <div class="form">
-          <Field label="Their reference"><Input v-model="reference" name="reference" /></Field>
+          <Field label="Their reference" :error="errors['reference']"><Input v-model="reference" name="reference" /></Field>
           <Checkbox v-model="partly" label="Send in parts" />
           <Checkbox v-model="quietly" label="No mail to the customer" />
         </div>
       </Disclosure>
-      <div><Button type="submit" variant="primary">Create shipment</Button></div>
+      <div><Button type="submit" variant="primary" :loading="busy" :done="done" data-action="createShipment">Create shipment</Button></div>
     </form>
   </section>
   <section>

@@ -86,8 +86,8 @@ order of the keyboard. When a page closes one that holds the focus, the row gets
 ## Motion
 
 The height takes `--ui-duration-move`, the content fades with it; a press in between turns it round where it is.
-Under reduced motion it is open at once and only fades. What the browser opens by itself does not move, because the
-browser scrolls to it.
+Under reduced motion it is open at once and only fades. What the browser opens by itself, or a refused field, does not
+move: somebody is on the way into it. In a `group` the pressed row stays under the pointer while the one above it closes.
 
 ## Agent
 
@@ -98,8 +98,8 @@ folds up; `data-open` on the root is what was asked for. Read a closed one witho
 
 - No Button and no link in the row: a press there is a press on the row. Put them into the content, or beside it.
 - `group` closes what the person may want to compare. Take it only where the parts exclude each other.
-- A field in a closed one that the browser refuses opens it. An error that comes from the server does not:
-  open it yourself when its fields are in `errors`.
+- A field in a closed one that is refused, by a check of the browser or by the server, opens it at once, and the
+  focus can go to it. It is found by `aria-invalid`, which [Field](../Field/Field.md) sets.
 - The ground under the pointer reaches `--ui-space-2` past the words on both sides. In a box that clips and
   has no padding it is cut there.
 - On paper only the rows of closed ones are printed. Open what belongs on the paper.
