@@ -1,7 +1,7 @@
 // Board and list of the issues: the same ones under the same address, changed on a card, in a cell and
 // for all that are ticked.
 import { describe, expect, test } from 'bun:test'
-import { settle } from '../../../../scripts/test/mount'
+import { onUnmountAll, settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
 
@@ -103,6 +103,24 @@ describe('the list', () => {
     expect(app.root.querySelector('[data-selecting]')).toBeNull()
     await press(button('Undo'))
     expect([stored(app, 'FW-219').cycle, stored(app, 'APP-138').cycle]).toEqual([29, 29])
+  })
+
+  test('a phone keeps one line of pickers: the priority is set behind the dots, and the row says it', async () => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
+    onUnmountAll(() => Object.defineProperty(Element.prototype, 'clientWidth', own))
+    const app = await open('/issues?layout=list')
+    expect(said(row(app.root, 'FW-217'))).toContain('High')
+    // The usual priority says nothing.
+    expect(said(row(app.root, 'FW-219'))).not.toContain('Medium')
+    await press(row(app.root, 'FW-219').querySelector('input'))
+    const bar = app.root.querySelector<HTMLElement>('.ui-selection-bar')!
+    expect([bar.querySelector('[name="priority"]'), bar.querySelector('[name="cycle"]')?.getAttribute('aria-label')]).toEqual([null, 'Cycle'])
+    await press(bar.querySelector<HTMLElement>('[aria-haspopup="menu"]'))
+    await press(button('Priority'))
+    await press(button('Urgent'))
+    expect(stored(app, 'FW-219').priority).toBe('urgent')
+    expect(said(row(app.root, 'FW-219'))).toContain('Urgent')
   })
 
   test('a new one is written in its group, one after the other', async () => {

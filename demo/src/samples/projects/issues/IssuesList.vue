@@ -12,11 +12,13 @@ import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu from '../../../../../ui/Menu/Menu.vue'
+import type { MenuEntry } from '../../../../../ui/Menu/menu'
 import Table, { type TableColumn, type TableGroup, type TableKey } from '../../../../../ui/Table/Table.vue'
 import { useDrag } from '../../../../../ui/drag'
 import { formatNumber } from '../../../../../ui/format'
 import { useCommands, type IssuePatch } from '../commands'
-import type { Issue } from '../model'
+import { marks } from '../marks'
+import { priorities, type Issue } from '../model'
 import IssuePicker from '../parts/IssuePicker.vue'
 import { useRoom } from '../room'
 import { useWords } from '../words'
@@ -57,7 +59,7 @@ const columns = computed((): (TableColumn & ColumnOption)[] => [
   { key: 'id', label: t('projects.fields.id'), figures: true, width: '5.5rem', phone: 'detail' },
   { key: 'title', label: t('projects.fields.issue'), sortable: true, kind: 'text', required: true, phone: 'title' },
   { key: 'status', label: t('projects.fields.status'), width: '8.5rem', from: 60 },
-  { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '6.5rem', from: 54 },
+  { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '6.5rem', from: 54, hideOnPhone: true },
   { key: 'project', label: t('projects.fields.project'), sortable: true, kind: 'text', width: '8.5rem', from: 84, hideOnPhone: true },
   { key: 'reported', label: t('projects.fields.reported'), sortable: true, kind: 'date', width: '11rem', phone: 'detail' },
   { key: 'assignee', label: t('projects.fields.person'), sortable: true, kind: 'text', width: roomy.value ? '10.5rem' : '5rem', phone: 'detail' },
@@ -85,6 +87,13 @@ watch(issues, (now) => {
   if (selected.value.some((id) => !here.has(id))) selected.value = selected.value.filter((id) => here.has(id))
 })
 const change = (some: readonly Issue[], patch: IssuePatch): Promise<unknown> => (some.length === 1 ? updateIssue(some[0]!, patch) : bulkUpdateIssues(some.map(({ id }) => id), patch))
+
+// One line of pickers is all a phone has for them; what is set most seldom goes behind the dots.
+const setters = computed(() => (['cycle', 'status', 'assignee', 'priority'] as const).filter((field) => !view.asPage || field !== 'priority'))
+const further = computed((): MenuEntry[] => [
+  ...(view.asPage ? [{ label: t('projects.fields.priority'), icon: marks.priority.high.icon, items: priorities.map((priority) => ({ label: t(marks.priority[priority].word), icon: marks.priority[priority].icon, run: () => void change(ticked.value, { priority }) })) }] : []),
+  { label: t('projects.board.deleteMany', { n: ticked.value.length }, ticked.value.length), icon: 'trash', danger: true, action: 'bulkDeleteIssues', run: () => void removeTicked() },
+])
 
 // ---- A new one in its group ----
 /** A row without an id holds the field for it. */
@@ -142,8 +151,8 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       </template>
       <template #selection="{ words: count }">{{ t('projects.board.selected', { words: count, days: words.days(sumOf(ticked)) }) }}</template>
       <template #bulk>
-        <IssuePicker v-for="field in (['cycle', 'status', 'assignee', 'priority'] as const)" :key="field" :field="field" :issues="ticked" :verb="t(`projects.board.set.${field}`)" />
-        <Menu :label="t('projects.board.more')" :items="[{ label: t('projects.board.deleteMany', { n: ticked.length }, ticked.length), icon: 'trash', danger: true, action: 'bulkDeleteIssues', run: () => void removeTicked() }]" />
+        <IssuePicker v-for="field in setters" :key="field" :field="field" :issues="ticked" :verb="t(view.asPage && field === 'cycle' ? 'projects.fields.cycle' : `projects.board.set.${field}`)" />
+        <Menu :label="t('projects.board.more')" :items="further" />
       </template>
 
       <template #group="{ group }"><span class="group" :data-over="over === group.key || undefined">{{ group.label }}</span></template>
@@ -155,7 +164,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 
       <template #cell-title="{ row }">
         <NewRow v-if="row.id === ''" :given="view.by === 'none' ? {} : patchOf(draft!)" :first="issues.filter((issue) => groupOf(issue) === draft)[0]" @close="draft = undefined" />
-        <span v-else class="issue"><span class="title">{{ row.title }}</span><IssueSigns :issue="row" /></span>
+        <span v-else class="issue"><span class="title">{{ row.title }}</span><IssueSigns :issue="row" :weighs="view.asPage && !isTold('priority')" /></span>
       </template>
       <template v-for="field in (['status', 'priority', 'project', 'assignee', 'estimate', 'due', 'cycle', 'labels'] as const)" :key="field" #[`cell-${field}`]="{ row }">
         <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :bare="field === 'assignee' && !roomy && !view.asPage" :align="field === 'estimate' ? 'end' : 'start'" />
@@ -185,7 +194,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 /* The group that would take the rows in the hand. */
 .issues-list :deep(:is(tr:has([data-over]), tr.over) > *) { background: var(--ui-selected); }
 @container (max-width: 34rem) {
-  .issue { display: grid; }
-  .title { display: block; min-width: 0; word-break: normal; text-wrap: pretty; }
+  .issue { flex-wrap: wrap; row-gap: 0; }
+  .title { display: block; flex-basis: 100%; min-width: 0; word-break: normal; text-wrap: pretty; }
 }
 </style>
