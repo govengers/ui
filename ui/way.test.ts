@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
+import { computed } from 'vue'
 import { backTo, forgetWays, joined, keepWay, wayOf, type Way } from './way'
 
 const way = (patch: Partial<Way> = {}): Way => ({ address: '/customers?search=caf&page=2&item=c', ids: ['c', 'd'], before: 2, total: 9, size: 2, query: { sort: ['name'] }, ...patch })
@@ -22,6 +23,14 @@ test('a sign-out after a reload forgets what only the storage still knows', () =
   expect(sessionStorage.getItem('draft')).toBe('not a way')
 })
 
+test('a link that leads back after a reload is gone with the sign-out, too', () => {
+  sessionStorage.setItem('ui.way.orders', JSON.stringify(way({ address: '/orders?search=ada' })))
+  const back = computed(() => backTo('orders', '/orders'))
+  expect(back.value).toBe('/orders?search=ada')
+  forgetWays()
+  expect(back.value).toBe('/orders')
+})
+
 test('rows read past an end join on their side, without those that are known', () => {
   // d and e have moved up since: they come again, or as the first ones.
   expect(joined(way(), 'after', ['b', 'c', 'd', 'e', 'f']).ids).toEqual(['c', 'd', 'e', 'f'])
@@ -43,6 +52,9 @@ test('back to the list as it was left, on the page of the record', () => {
   expect(backTo('customers', '/customers', 'd')).toBe('/customers')
   // Opened from elsewhere: the list as it was.
   expect(backTo('customers', '/customers', 'z')).toBe('/customers?page=2')
+  // One list without pages: its preview is that of the record that is open now.
+  keepWay('customers', way({ address: '/customers?item=c', size: 0, before: 0 }))
+  expect([backTo('customers', '/customers', 'd'), backTo('customers', '/customers', 'z')]).toEqual(['/customers?item=d', '/customers?item=c'])
   // A question in the search, and the place on the page.
   keepWay('customers', way({ address: '/customers?search=who?&page=2#north' }))
   expect(backTo('customers', '/customers', 'c')).toBe('/customers?search=who%3F&page=2#north')

@@ -1,7 +1,7 @@
 // way: the list a record was opened from, as it was left. The list keeps it, the page of the record reads
 // it: to go through the records in the same order, and to get back to the same rows. It lives in the
 // tab: a reload keeps it, another tab has none.
-import { shallowReactive } from 'vue'
+import { ref, shallowReactive } from 'vue'
 
 export interface Way {
   /** The address of the list, with its search, filters, order and page. */
@@ -19,6 +19,8 @@ export interface Way {
 }
 
 const ways = shallowReactive(new Map<string, Way>())
+/** One more whenever all are forgotten: what was read from the storage alone is read again. */
+const age = ref(0)
 const key = (list: string): string => `ui.way.${list}`
 
 export function keepWay(list: string, way: Way): void {
@@ -29,6 +31,7 @@ export function keepWay(list: string, way: Way): void {
 }
 
 export function wayOf(list: string): Way | undefined {
+  void age.value
   const known = ways.get(list)
   if (known) return known
   try {
@@ -45,6 +48,7 @@ export function forgetWays(): void {
   try {
     for (const name of Object.keys(sessionStorage)) if (name.startsWith(key(''))) sessionStorage.removeItem(name)
   } catch { /* no storage: nothing was kept */ }
+  age.value++
 }
 
 /** The rows read past one end of the way join it: those it does not have yet, on their side of the ones it has. None: there it ends. */
@@ -71,11 +75,12 @@ export function backTo(list: string, usual: string, id?: string): string {
   const [path = '', search = ''] = address.split(/\?(.*)/s)
   const query = new URLSearchParams(search)
   const at = id === undefined ? -1 : way.ids.indexOf(id)
+  // A list without pages (`size` 0) has previews all the same.
+  if (at >= 0 && query.has('item')) query.set('item', id!)
   if (at >= 0 && way.size > 0) {
     const page = Math.floor((way.before + at) / way.size) + 1
     if (page > 1) query.set('page', String(page))
     else query.delete('page')
-    if (query.has('item')) query.set('item', id!)
   }
   const text = query.toString()
   return `${path}${text === '' ? '' : `?${text}`}${hash === undefined ? '' : `#${hash}`}`
