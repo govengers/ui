@@ -35,6 +35,16 @@ describe('the Fleet', () => {
     expect(text(root.querySelector('[data-lane-row="reviews"]'))).toContain('Paused by Oskar Lind, 10 Nov')
   })
 
+  test('the day is named once: around today in words, since the lanes have the date', async () => {
+    const { root } = await open()
+    const when = (): string => text(root.querySelector('.when h2'))
+    expect(when()).toBe('Today')
+    await press(root.querySelector('.when button[aria-label="Next day"]'))
+    expect(when()).toBe('Tomorrow')
+    await press(root.querySelector('.when button[aria-label="Next day"]'))
+    expect(when()).toBe('Saturday 21 November')
+  })
+
   test('a bar opens its run beside the lanes, with the way to decide; the address says so', async () => {
     const { root, router } = await open()
     await press(bar(root, 'R-2418'))

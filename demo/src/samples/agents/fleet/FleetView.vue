@@ -15,7 +15,7 @@ import { formatDateTime } from '../../../../../ui/format'
 import { useWide } from '../parts/media'
 import { useWords } from '../parts/words'
 import { lanesOf } from '../rules/fleet'
-import { day as oneDay } from '../rules/time'
+import { day as oneDay, startOfDay } from '../rules/time'
 import { useReading, useStore } from '../store'
 import FleetLanes from './FleetLanes.vue'
 import FleetList from './FleetList.vue'
@@ -39,9 +39,14 @@ const facts = useFacts(fleet, loading, wide)
 const paused = computed(() => state.value.fleet[0]!.paused)
 const pausing = ref(false)
 
+/** The lanes name the day themselves: over them the days around today are said as one says them. */
 const heading = computed(() => {
   const { from, to } = range.value
-  return view.value === 'week' ? dates(from, to - oneDay / 2) : formatDateTime(dateOf(day.value), locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
+  if (view.value === 'week') return dates(from, to - oneDay / 2)
+  const away = Math.round((from - startOfDay(now.value.getTime())) / oneDay)
+  if (!wide.value || Math.abs(away) > 1) return formatDateTime(dateOf(day.value), locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
+  const said = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(away, 'day')
+  return said.charAt(0).toLocaleUpperCase(locale.value) + said.slice(1)
 })
 const week = computed(() => view.value === 'week')
 const before = computed(() => (hasBefore.value ? t(week.value ? 'agents.fleet.previousWeek' : 'agents.fleet.previousDay') : t('agents.fleet.nothingBefore', { date: date(dateOf(firstDay).getTime()) })))
