@@ -30,5 +30,5 @@ const open = ref(false)
 
 <style scoped>
 .step { display: flex; align-items: center; font-variant-numeric: tabular-nums; }
-.pile { inline-size: min(22rem, 90vw); }
+.pile { --ui-list-ground: var(--ui-raised); inline-size: min(22rem, 90vw); }
 </style>
