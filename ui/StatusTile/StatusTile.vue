@@ -100,7 +100,7 @@ const word = computed(() => (props.error || props.value === null ? undefined : p
 .ui-status-tile__body :deep(.ui-figure > .ui-figure__label) { grid-area: 1 / 1; overflow-wrap: anywhere; }
 .ui-status-tile__end { grid-area: 1 / 2; display: flex; align-items: center; gap: var(--ui-space-2); min-height: 1lh; color: var(--ui-ink-2); }
 /* Little room: the word has its own line under the number. */
-@container (max-width: 14rem) {
+@container (max-width: 20rem) {
   .ui-status-tile__end:has(.ui-badge) { grid-area: auto / 1 / auto / -1; justify-content: space-between; }
 }
 

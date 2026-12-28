@@ -40,8 +40,8 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
   <section>
     <h2>What needs somebody today, with a word for it</h2>
     <div class="watch">
-      <StatusTile label="Delivered on time this week" :value="0.84" :format="percent" :compare="{ value: 0.86, label: 'last week' }" better="more" :format-difference="points" :state="{ tone: 'danger', label: '3 weeks below 90%' }" :to="{ path: '/deliveries', query: { tab: 'late', week: '2026-51' } }">
-        <Sparkline tone="danger" :values="onTime" :level="0.9" :ends="['Week 44', 'this week']" label="Share of deliveries on time over eight weeks: from 94 to 84 percent, under the 90 that are wanted for three weeks" />
+      <StatusTile label="Delivered on time this week" :value="0.84" :format="percent" :compare="{ value: 0.86, label: 'last week' }" better="more" :format-difference="points" :state="{ tone: 'danger', label: '3 weeks below 90%' }" :to="{ path: '/deliveries', query: { week: '2026-51', sort: 'late' } }">
+        <Sparkline tone="danger" :values="onTime" :level="0.9" :ends="['Week 44, 94%', 'this week, 84%']" label="Share of deliveries on time over eight weeks: from 94 to 84 percent, under the 90 that are wanted for three weeks" />
       </StatusTile>
       <StatusTile label="Messages without an answer" :value="7" note="The oldest from Friday, 16:40" :state="{ tone: 'warning', label: 'Over a day' }" :to="{ path: '/messages', query: { tab: 'open' } }" />
     </div>
