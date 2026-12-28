@@ -203,6 +203,35 @@ describe('a press means what stood there when it was pressed', () => {
     await press('F9')
     expect([archived.value, calls]).toEqual([['R-1'], ['archive R-1', 'restore R-1', 'archive R-1']])
   })
+  test('the button names what it takes back, also while that is still on its way', async () => {
+    const { history, calls, put } = app()
+    await put('R-1')
+    const { went, answer } = slow(history, calls)
+    expect(history.undoable.value).toBe('slow')
+    answer(refusal())
+    await went
+    expect(history.undoable.value).toBe('R-1 archived')
+  })
+  test('taken back before the server had answered: no dead offer meanwhile, and it can be done again', async () => {
+    const { history, calls, offer } = app()
+    const { went, answer } = slow(history, calls)
+    const back = history.undo()
+    answer()
+    await Promise.all([went, back])
+    expect([offer().map(([message, action]) => [message, action]), history.redoable.value]).toEqual([[['Undone: “slow”', 'Redo']], 'slow'])
+    toasts[0]!.action!.run()
+    await settle(1)
+    expect(history.undoable.value).toBe('slow')
+  })
+  test('a slow one that was begun before does not end what can be done again', async () => {
+    const { history, calls, put } = app()
+    const { went, answer } = slow(history, calls)
+    await put('R-1')
+    await history.undo()
+    answer()
+    await went
+    expect([history.undoable.value, history.redoable.value]).toEqual(['slow', 'R-1 archived'])
+  })
   test('done again and then taken back, pressed one after the other at once', async () => {
     const { history, put, calls } = app()
     await put('R-1')
@@ -295,6 +324,18 @@ describe('many at once', () => {
     expect([archived.value, history.undoable.value]).toEqual([['R-2'], undefined])
     expect(offer()).toEqual([['Only 2 of 3 undone: “3 receipts archived” R-2 is booked.', undefined, 'danger', Infinity]])
   })
+  test('say after a second try how many of all are back', async () => {
+    const { history, archive, restore, offer } = app()
+    let away = true
+    const takeBack = (id: string) => (id === 'R-2' && away ? Promise.reject(new NetworkError('gone')) : id === 'R-1' ? Promise.reject(refusal('R-1 is booked.')) : restore(id))
+    await history.change({ text: '3 receipts archived', ...together(['R-1', 'R-2', 'R-3'], archive, takeBack) })
+    await history.undo()
+    expect(offer()[0]![0]).toStartWith('Only 1 of 3 undone')
+    away = false
+    toasts[0]!.action!.run()
+    await settle(3)
+    expect(offer().map(([message]) => message)).toEqual(['Only 2 of 3 undone: “3 receipts archived” R-1 is booked.'])
+  })
   test('go on where the way back stopped', async () => {
     const { history, archive, restore, archived } = app()
     let fail = true
@@ -320,6 +361,17 @@ describe('when it fails', () => {
     toasts[0]!.action!.run()
     await settle(2)
     expect([archived.value, history.undoable.value]).toEqual([['R-1'], 'R-1 archived'])
+  })
+  test('stays to be read when the next press goes through, and goes once its own try did', async () => {
+    const { history, put, archived, offer } = app()
+    await put('R-1')
+    let away = true
+    await history.change({ text: 'R-2 archived', do: () => undefined, undo: () => { if (away) throw new NetworkError('gone') } })
+    await Promise.all([history.undo(), history.undo()])
+    expect([archived.value, offer().map(([message, action]) => [message, action])]).toEqual([[], [['Not undone: “R-2 archived” The server did not answer. Check the connection and try again.', 'Retry'], ['Undone: “R-1 archived”', 'Redo']]])
+    away = false
+    await history.undo()
+    expect(offer().map(([message]) => message)).toEqual(['Undone: “R-2 archived”'])
   })
   test('says it in words of its own', async () => {
     const { history, offer } = app()
@@ -446,7 +498,8 @@ test('what fails after it was cleared is said, and not offered again; nobody wai
   expect(archived.value).toEqual([])
   refuse(new NetworkError('gone'))
   expect(await late).toBe(false)
-  expect(offer().map(([message, action]) => [message, action])).toEqual([['Not done: “late” The server did not answer. Check the connection and try again.', undefined]])
+  // Beside the offer of the history of now, not in its place.
+  expect(offer().map(([message, action]) => [message, action])).toEqual([['Undone: “R-1 archived”', 'Redo'], ['Not done: “late” The server did not answer. Check the connection and try again.', undefined]])
 })
 
 test('goes with its application: no offer, no keys, nothing said later', async () => {

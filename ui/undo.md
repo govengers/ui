@@ -96,7 +96,7 @@ all six. On the way back one that is refused does not hold up the others: "Only 
 
 ## When the way back fails
 
-- No answer: the step stays, the toast says so and offers another try.
+- No answer: the step stays, a toast of its own says so and offers another try. It stands until it was read, whatever goes through after it.
 - Refused: the server would say the same again. The step is gone, the toast says why, the one before it is next.
 
 ## Gotchas

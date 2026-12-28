@@ -8,7 +8,7 @@ import { rememberFocus } from './focus'
 import { topOpening } from './modal'
 import { useShortcuts } from './shortcuts'
 import { errorText, isTemporary } from './submit'
-import { dismiss, toast, toasts } from './Toast/toast'
+import { dismiss, toast, toasts, type ToastItem, type ToastOptions } from './Toast/toast'
 
 export interface Change<T> {
   /** What happened, as the toast says it: "6 receipts archived". */
@@ -41,6 +41,8 @@ type Side = 'done' | 'undone'
 
 /** A change: on its way, done, or taken back. */
 interface Step {
+  /** Its own for good, and higher than that of all before it. */
+  number: number
   text: string
   undone: string | undefined
   /** Where it stands. Undefined while it is on its way for the first time. */
@@ -67,49 +69,63 @@ const kept = 50
 
 const undoKey: InjectionKey<Undo> = Symbol('undo')
 
+/** Changes and presses, in their order. */
+let turns = 0
+
 /** Once, in the application's root component: one history for everything below it, and its keys. */
 export function provideUndo(): Undo {
   const { t } = useI18n()
   const steps = shallowReactive<Step[]>([])
   let queue: Promise<void> = Promise.resolve()
-  let turns = 0
-  /** How many changes went through. */
-  let landed = 0
-  let shown: number | undefined
+  /** The number of the newest change that went through. */
+  let newest = 0
   /** Another one with every `clear()`: what began before it belongs to a history that is forgotten. */
   let age = {}
   let gone = false
 
-  /** One at a time: an offer that was overtaken would take back something else than it says. */
-  function say(message: string, offer?: { label: string; run: () => unknown }, failed?: { detail: string | undefined }): void {
-    if (gone) return
-    const action = offer && { label: offer.label, run: () => void offer.run() }
-    shown = toast({ key: 'undo', message, action, ...(failed ? { ...failed, variant: 'danger' } : { duration: offered }) })
+  /** What went through, with the way back: one toast at a time, or an offer that was overtaken would take back something else than it says. */
+  let offer: { step: Step; item: ToastItem | undefined } | undefined
+  /** What did not, one toast each: it stays until it is read, whatever goes through after it. */
+  const refusals = new Map<Step, ToastItem>()
+  function put(options: ToastOptions): ToastItem | undefined {
+    if (gone) return undefined
+    const mine = toast(options)
+    return toasts.find(({ id }) => id === mine)
   }
-  /** With another try where that can help. A text that comes with the answer is not there yet: then the reason stands alone. */
-  function sayFailed(message: string, failure: unknown, again?: () => unknown): void {
-    const reason = errorText(failure, t)
-    const offer = again && isTemporary(failure) ? { label: t('ui.retry'), run: again } : undefined
-    if (message === '') say(reason, offer, { detail: undefined })
-    else say(message, offer, { detail: reason })
+  /** Only while it still says what was put there. */
+  const take = (item: ToastItem | undefined): void => { if (item && toasts.includes(item)) dismiss(item.id) }
+  const press = (label: string, run: () => unknown): ToastOptions['action'] => ({ label: t(label), run: () => void run() })
+
+  function say(step: Step, message: string, action?: ToastOptions['action']): void {
+    take(refusals.get(step))
+    refusals.delete(step)
+    offer = { step, item: put({ key: 'undo', message, action, duration: offered }) }
   }
-  const offerUndo = (step: Step): void => say(step.text, { label: t('ui.undo'), run: () => send(step, 'undone') })
-  const offerRedo = (step: Step): void => say(step.undone ?? t('ui.undone', { change: step.text }), { label: t('ui.redo'), run: () => send(step, 'done') })
+  function sayFailed(step: Step, message: string, reason: string, action?: ToastOptions['action']): void {
+    if (offer?.step === step) take(offer.item)
+    // A text that comes with the answer is not there yet: then the reason stands alone.
+    const item = put({ key: `undo-${step.number}`, variant: 'danger', action, ...(message === '' ? { message: reason } : { message, detail: reason }) })
+    if (item) refusals.set(step, item)
+  }
+  const offerUndo = (step: Step): void => say(step, step.text, press('ui.undo', () => send(step, 'undone')))
+  const offerRedo = (step: Step): void => say(step, step.undone ?? t('ui.undone', { change: step.text }), press('ui.redo', () => send(step, 'done')))
   /** A part of it stands and could not be taken back: that is a step like any other, or nobody could reach it again. */
   const nameOf = (step: Step): string => (step.part ? t('ui.changePartly', { ...step.part, change: step.text }) : step.text)
-  const sayPartly = (step: Step, reason: unknown): void => say(nameOf(step), { label: t('ui.undo'), run: () => send(step, 'undone') }, { detail: errorText(reason, t) })
+  const sayPartly = (step: Step, reason: unknown): void => sayFailed(step, nameOf(step), errorText(reason, t), press('ui.undo', () => send(step, 'undone')))
 
   async function change<T>(wanted: Change<T>): Promise<boolean> {
     // The row that was archived takes the pressed button with it.
     const back = rememberFocus()
     const began = age
     let result!: Awaited<T>
+    const number = ++turns
     const step: Step = shallowReactive({
-      text: '',
-      undone: undefined,
+      number,
+      text: wanted.text,
+      undone: wanted.undone,
       at: undefined,
       side: 'done',
-      turn: ++turns,
+      turn: number,
       within: topOpening.value,
       came: Promise.resolve(),
       part: undefined,
@@ -138,44 +154,45 @@ export function provideUndo(): Undo {
       if (wanted.onFailure === 'throw') throw failure
       drop(steps, step)
       // After `clear()` nothing of before is done again.
-      sayFailed(wanted.failed ?? (wanted.text && t('ui.changeFailed', { change: wanted.text })), failure, began === age ? () => change(wanted) : undefined)
+      sayFailed(step, wanted.failed ?? (wanted.text && t('ui.changeFailed', { change: wanted.text })), errorText(failure, t), began === age && isTemporary(failure) ? press('ui.retry', () => change(wanted)) : undefined)
       return false
     } finally {
       void nextTick(back)
     }
     if (began === age) {
       step.at = 'done'
-      landed += 1
+      newest = Math.max(newest, number)
       // Something new was done: what was taken back before belongs to a past that did not happen.
-      for (const other of steps.filter(({ at }) => at === 'undone')) drop(steps, other)
+      for (const other of steps.filter(({ at, turn }) => at === 'undone' && turn < number)) drop(steps, other)
       const old = steps.filter(({ at }) => at === 'done').sort((one, other) => one.turn - other.turn)
       if (old.length > kept) drop(steps, old[0]!)
       if (partly) sayPartly(step, partly.reason)
-      // One that took longer than what was done after it: the offer on the screen stays the one the keys mean.
-      else if (last('done') === step || !toasts.some(({ id }) => id === shown)) offerUndo(step)
+      // Taken back already, before it was there: then it says so in a moment. One that took longer than what was done
+      // after it: the offer on the screen stays the one the keys mean.
+      else if (step.side === 'done' && (last('done') === step || !offer?.item || !toasts.includes(offer.item))) offerUndo(step)
     }
     if (partly && wanted.onFailure === 'throw') throw partly.reason
     return !partly
   }
 
   /** The last one that stands on this side, or will: what a press means. Under a dialog only what was done in it: nobody sees what happens on the page behind. */
-  function last(side: Side, there = false): Step | undefined {
+  function last(side: Side): Step | undefined {
     const top = topOpening.value
-    return steps.filter((step) => step.side === side && (!there || step.at === side) && (top === null || step.within === top)).sort((one, other) => one.turn - other.turn).at(-1)
+    return steps.filter((step) => step.side === side && (top === null || step.within === top)).sort((one, other) => one.turn - other.turn).at(-1)
   }
 
   /** Presses are worked off one after the other: three of them are three steps. Which one each of them means is settled in the press. */
   function send(step: Step | undefined, to: Side): Promise<void> {
     if (!step || step.side === to || !steps.includes(step)) return Promise.resolve()
-    const [began, before, turn] = [age, landed, step.turn]
-    Object.assign(step, { side: to, turn: ++turns })
+    const [began, before, turn] = [age, step.turn, ++turns]
+    Object.assign(step, { side: to, turn })
     return (queue = queue.then(async () => {
       await step.came
       // Refused on its way: it is gone, and with it what this press was for. The step before it stays.
       if (began === age && step.at !== to && steps.includes(step)) await move(step, to, turn, before)
     }))
   }
-  /** `turn` is what it had before the press, `before` how many changes had gone through then. */
+  /** `turn` is the number of the press, `before` what the step had until then. */
   async function move(step: Step, to: Side, turn: number, before: number): Promise<void> {
     const began = age
     let partly: Partly | undefined
@@ -188,8 +205,8 @@ export function provideUndo(): Undo {
       const message = failure instanceof Partly ? t('ui.undoPartly', { n: failure.all - failure.left.length, all: failure.all, change }) : t(to === 'done' ? 'ui.redoFailed' : 'ui.undoFailed', { change })
       // The server said no and would say it again; the steps before this one are still good.
       if (!isTemporary(reason)) drop(steps, step)
-      else if (step.side === to) Object.assign(step, { side: step.at, turn })
-      return sayFailed(message, reason, began === age ? () => send(step, to) : undefined)
+      else if (step.side === to) Object.assign(step, { side: step.at, turn: before })
+      return sayFailed(step, message, errorText(reason, t), began === age && isTemporary(reason) ? press('ui.retry', () => send(step, to)) : undefined)
     }
     if (began !== age) return
     step.at = to
@@ -199,11 +216,11 @@ export function provideUndo(): Undo {
       return partly ? sayPartly(step, partly.reason) : offerUndo(step)
     }
     // Overtaken by a new change on the way back: there is no way forward from here, and its own offer stands.
-    if (landed !== before) return drop(steps, step)
+    if (newest > turn) return drop(steps, step)
     if (!step.part) return offerRedo(step)
     // Done again it would do all of it, and that never happened.
     drop(steps, step)
-    say(t('ui.undonePartly', { change: step.text }))
+    say(step, t('ui.undonePartly', { change: step.text }))
   }
   const undo = (): Promise<void> => send(last('done'), 'undone')
   const redo = (): Promise<void> => send(last('undone'), 'done')
@@ -213,8 +230,9 @@ export function provideUndo(): Undo {
     steps.length = 0
     // One that never answers holds nobody up any more.
     queue = Promise.resolve()
-    if (shown !== undefined) dismiss(shown)
-    shown = undefined
+    for (const item of [offer?.item, ...refusals.values()]) take(item)
+    offer = undefined
+    refusals.clear()
   }
 
   useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
@@ -226,7 +244,7 @@ export function provideUndo(): Undo {
     clear()
   })
 
-  const history: Undo = { change, undo, redo, undoable: computed(() => { const step = last('done', true); return step && nameOf(step) }), redoable: computed(() => last('undone', true)?.text), clear }
+  const history: Undo = { change, undo, redo, undoable: computed(() => { const step = last('done'); return (step && nameOf(step)) || undefined }), redoable: computed(() => last('undone')?.text || undefined), clear }
   provide(undoKey, history)
   return history
 }
@@ -264,7 +282,6 @@ export function together<Item, T>(items: readonly Item[], act: (item: Item) => T
   const these = [...items]
   return {
     undo: async (done) => {
-      const all = done.length
       const failures: unknown[] = []
       for (const one of [...done].reverse()) {
         try {
@@ -275,7 +292,8 @@ export function together<Item, T>(items: readonly Item[], act: (item: Item) => T
           if (isTemporary(failure)) break
         }
       }
-      if (failures.length > 0) throw done.length < all ? new Partly(failures[0], done, all) : failures[0]
+      // Of all that were meant, also those of an earlier try.
+      if (failures.length > 0) throw done.length < these.length ? new Partly(failures[0], done, these.length) : failures[0]
     },
     do: async () => {
       const answers = await Promise.allSettled(these.map(async (item) => ({ item, result: await act(item) })))

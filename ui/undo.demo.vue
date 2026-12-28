@@ -37,8 +37,8 @@ async function save(receipt: Receipt, archived: boolean) {
 }
 
 const { change, undo, redo, undoable, redoable } = provideUndo()
+const ticked = computed(() => open.value.filter(({ id }) => chosen.value.includes(id)))
 function archive(...these: Receipt[]) {
-  chosen.value = chosen.value.filter((id) => !these.some((receipt) => receipt.id === id))
   const what = these.length === 1 ? these[0]!.shop : `${these.length} receipts`
   return change({
     text: `${what} archived`,
@@ -53,8 +53,8 @@ function archive(...these: Receipt[]) {
   <section>
     <h2>Receipts to sort out</h2>
     <div class="tools">
-      <Button data-action="archiveReceipts" :disabled="chosen.length === 0" @click="archive(...open.filter((receipt) => chosen.includes(receipt.id)))">
-        <template #icon><Icon name="archive" /></template>{{ chosen.length > 1 ? `Archive ${chosen.length} receipts` : 'Archive' }}
+      <Button data-action="archiveReceipts" :disabled="ticked.length === 0" @click="archive(...ticked)">
+        <template #icon><Icon name="archive" /></template>{{ ticked.length > 1 ? `Archive ${ticked.length} receipts` : 'Archive' }}
       </Button>
       <Switch v-model="down" class="server" label="The server is down" />
       <span class="history">
@@ -62,10 +62,10 @@ function archive(...these: Receipt[]) {
         <Button variant="ghost" :label="redoable ? t('ui.redoOf', { change: redoable }) : t('ui.redo')" keys="mod+shift+z" :disabled="!redoable" @click="redo"><template #icon><Icon name="redo-2" /></template></Button>
       </span>
     </div>
-    <TransitionGroup tag="ul" name="ui-list" class="receipts">
+    <TransitionGroup tag="ul" name="ui-list" class="receipts" @before-leave="($event as HTMLElement).inert = true">
       <li v-for="receipt in open" :key="receipt.id" class="receipt">
         <Checkbox :model-value="chosen" :value="receipt.id" :label="receipt.shop" hide-label @update:model-value="chosen = $event as string[]" />
-        <span class="what">{{ receipt.shop }}<span class="muted">{{ receipt.person }}, {{ formatDate(receipt.date, locale) }}</span></span>
+        <span class="what">{{ receipt.shop }}<span class="muted">{{ receipt.person }}, <span class="day">{{ formatDate(receipt.date, locale) }}</span></span></span>
         <span class="amount">{{ formatCurrency(receipt.amount, locale, 'EUR') }}</span>
         <Button variant="ghost" :label="`Archive ${receipt.shop}`" data-action="archiveReceipt" @click="archive(receipt)"><template #icon><Icon name="archive" /></template></Button>
       </li>
@@ -85,6 +85,7 @@ function archive(...these: Receipt[]) {
 .receipt + .receipt { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .what { display: grid; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.day { white-space: nowrap; }
 .total { display: flex; justify-content: space-between; margin-block: var(--ui-space-3); }
 @media (hover: none) { .keys { display: none; } }
 @media (max-width: 40rem) { .server { order: 1; flex-basis: 100%; } }
