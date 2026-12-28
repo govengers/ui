@@ -90,7 +90,7 @@ A model works unbound too: the table then keeps it.
 | `hasDetail` | `(row) => boolean` | all | which rows open, with a `detail` slot |
 | `rowTo` | `(row) => RouteLocationRaw \| undefined` | none | the first cell becomes the link, a press anywhere on the row follows it; undefined for a row without a page |
 | `rowName` | `(row) => string` | the first column | what names a row in its box and its opener, where two read the same: "Hotel Nordlicht, 2026-0917" |
-| `rowAttrs` | `(row) => object` | none | attributes and listeners of a row: a class, what `useDrag` binds. The line under a row takes the colour of `--ui-table-rule` on it, for one that stands over a sum |
+| `rowAttrs` | `(row) => object` | none | attributes and listeners of a row: a class, what `useDrag` binds, `--ui-table-rule` for its line |
 | `oneStop` | `boolean` | `false` | all rows are one tab stop; always so with `current`. For lists of more than a screen whose rows open, are pressed or ticked |
 | `density` | `compact \| comfortable` | the look's | on touch a row keeps 44 px |
 | `frameless` | `boolean` | `false` | no box of its own: in `<Card flush>`, in a pane |
