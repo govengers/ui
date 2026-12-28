@@ -33,6 +33,7 @@ describe('the settings', () => {
     expect(aloud(root)).toBe('You are told about mentions, decisions and direct messages, Mon to Fri from 07:30 to 17:30. #lunch-friday tells you nothing. What Seun sends you comes at once, at any hour.')
     expect(sum(root)).toBe('5 of 32 messages would have told you')
     expect(groups(root)).toEqual(['At once3', 'Held until 07:302', 'Would not have told you27'])
+    expect([...root.querySelectorAll('.would .ui-item__note')].map(said)).toEqual(['let through', 'let through', 'asks you', 'direct', 'names you'])
     expect([...root.querySelectorAll('input[name="about"]')].map((radio) => said(radio.closest('label')))).toEqual(['Every message27 of 32', 'Mentions, decisions and direct messages5 of 32', 'Nothing2 of 32'])
   })
 
@@ -104,8 +105,14 @@ describe('the settings', () => {
     expect(said(root.querySelector('.when'))).toContain('At least one day is needed.')
   })
 
-  test('a pause says until when, and ends by one press', async () => {
+  test('a pause says until when, and ends by one press: half an hour, an hour, or until the hours begin again', async () => {
     const { root } = await open()
+    const pauses = (): string[] => [...root.querySelectorAll('main [role="menuitem"]')].map(said).filter((text) => text.startsWith('Pause'))
+    expect(pauses()).toEqual(['Pause until 09:22', 'Pause until 09:52', 'Pause until tomorrow at 07:30'])
+    // Who works on Fridays only is left alone until Friday.
+    for (const nth of [1, 2, 3, 4]) await press(day(root, nth))
+    expect(pauses().at(-1)).toBe('Pause until Fri 22 Jan 07:30')
+    for (const nth of [1, 2, 3, 4]) await press(day(root, nth))
     await press([...root.querySelectorAll<HTMLElement>('main [role="menuitem"]')].find((item) => said(item) === 'Pause until tomorrow at 07:30'))
     expect(said(root.querySelector('main .ui-banner'))).toContain('Paused until tomorrow at 07:30.')
     await press(labelled(root.querySelector('main')!, 'On again'))

@@ -86,7 +86,7 @@ const wordsHint = computed(() => {
 .rules { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); max-width: 40rem; }
 .aloud { margin: 0; font-size: var(--ui-text-lg); line-height: var(--ui-leading-snug, 1.4); text-wrap: pretty; }
 .when { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-3) var(--ui-space-8); }
-.held { flex-basis: 100%; margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.held { flex-basis: 100%; margin: calc(-1 * var(--ui-space-1)) 0 0; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .times, .days { min-height: var(--ui-control-h); align-items: center; }
 .times { display: flex; gap: var(--ui-space-2); }
 .time { width: 6rem; }

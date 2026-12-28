@@ -23,10 +23,8 @@ export async function answered(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 4))
   await settle(12)
 }
-/** Vue drops an event of the millisecond its listener was attached in. */
 export async function press(element: HTMLElement | null | undefined): Promise<void> {
   expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
   element!.click()
   await answered()
 }

@@ -31,13 +31,16 @@ const { changed } = useChanged(told)
 type Row = ListItem & { person?: Person; /** The channel it stands in. */ place?: string; /** Held: the one who could be let through. */ late?: Id; /** Quiet: the conversation that could be louder. */ quiet?: Id }
 const direct = (id: Id): boolean => state.conversations[id]?.kind === 'direct'
 
-function rowOf({ message, until, why, word }: Told): Row {
+/** Why it tells you, in two words; a question of theirs says more than the name in it. */
+const reason = ({ message, why, word }: Told): string => t(`chat.notifications.why.${why !== 'addressed' ? why : message.decision?.of === state.me ? 'asks' : direct(message.in) ? 'direct' : why}`, { word })
+function rowOf(told: Told): Row {
+  const { message, until, why, word } = told
   const person = personOf(state, message.from)
   return {
     id: message.id, person, title: person.name, ...(direct(message.in) ? {} : { place: words.where(message.in) }),
     end: words.clock(message.at), text: passageOf(message, word ?? ''), to: addressOf(placeOf(message), message.id),
     // Where every message tells you there is no reason to look for.
-    ...(why === 'every' && rules.value.about === 'all' ? {} : { note: t(`chat.notifications.why.${why === 'addressed' && direct(message.in) ? 'direct' : why}`, { word }) }),
+    ...(why === 'every' && rules.value.about === 'all' ? {} : { note: reason(told) }),
     // Only what is meant for you is let through, whoever writes.
     ...(until !== undefined && addresses(state, message) ? { late: message.from } : {}),
   }

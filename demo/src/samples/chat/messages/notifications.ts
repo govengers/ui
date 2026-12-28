@@ -24,7 +24,7 @@ const en = {
   now: 'At once', held: 'Held until {time}', quiet: 'Would not have told you',
   none: 'None of {n} message | None of {n} messages', noneText: 'You would find {n} conversation in Catch up. | You would find {n} conversations in Catch up.', nothing: 'Nothing was written', nothingText: 'As soon as there are messages, you see here what your choices do with them.',
   messages: '{n} message | {n} messages',
-  why: { every: 'every message', addressed: 'names you', direct: 'direct', word: '“{word}”', person: 'let through' },
+  why: { every: 'every message', addressed: 'names you', asks: 'asks you', direct: 'direct', word: '“{word}”', person: 'let through' },
   let: 'Let through', letIt: 'Always let {name} through', tell: 'Tell me', tellIt: 'Tell me every message in {name}',
   notice: { said: '{name} in {place}', answered: '{name} answered in {place}', show: 'Open' },
 }
@@ -51,7 +51,7 @@ const de: typeof en = {
   now: 'Sofort', held: 'Zurückgehalten bis {time}', quiet: 'Wäre nicht gemeldet worden',
   none: 'Keine von {n} Nachricht | Keine von {n} Nachrichten', noneText: 'Im Aufholen fändest du {n} Unterhaltung. | Im Aufholen fändest du {n} Unterhaltungen.', nothing: 'Es wurde nichts geschrieben', nothingText: 'Sobald es Nachrichten gibt, siehst du hier, was deine Wahl mit ihnen macht.',
   messages: '{n} Nachricht | {n} Nachrichten',
-  why: { every: 'jede Nachricht', addressed: 'nennt dich', direct: 'direkt', word: '„{word}“', person: 'durchgelassen' },
+  why: { every: 'jede Nachricht', addressed: 'nennt dich', asks: 'fragt dich', direct: 'direkt', word: '„{word}“', person: 'durchgelassen' },
   let: 'Durchlassen', letIt: '{name} immer durchlassen', tell: 'Melden', tellIt: 'Jede Nachricht in {name} melden',
   notice: { said: '{name} in {place}', answered: '{name} hat in {place} geantwortet', show: 'Öffnen' },
 }
