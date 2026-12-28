@@ -70,12 +70,12 @@ function tell(): void {
   min-height: var(--ui-space-6);
   max-width: 100%;
   padding-inline: var(--_px);
-  /* Without a ground (forced colours) this is its edge. */
-  border: var(--ui-border-width) solid transparent;
+  /* Its edge where a look draws one, and in forced colours, which leave no ground. */
+  border: var(--ui-border-width) solid color-mix(in srgb, var(--_dot) var(--ui-badge-line), transparent);
   border-radius: var(--ui-radius-badge);
   /* A tint of what is under it, not of a card: it has a shape of its own on the page, on a hovered row
      and in a grey column too. The words on it are measured in the test. */
-  background: color-mix(in srgb, var(--_dot) 16%, transparent);
+  background: color-mix(in srgb, var(--_dot) var(--ui-badge-tint), transparent);
   /* Its own face, also in a heading that has another one. */
   font-family: var(--ui-font-sans);
   font-size: var(--ui-text-xs);
@@ -84,7 +84,7 @@ function tell(): void {
   white-space: nowrap;
   vertical-align: middle;
   /* Another state: the colour goes over, so that the eye can follow it. */
-  transition: background-color var(--ui-duration) var(--ui-ease), color var(--ui-duration) var(--ui-ease);
+  transition: background-color var(--ui-duration) var(--ui-ease), border-color var(--ui-duration) var(--ui-ease), color var(--ui-duration) var(--ui-ease);
 }
 /* The line of its words is the line of the text around it, also with a dot or an icon before them. */
 .ui-badge::before { content: "\200b"; width: 0; margin-inline-end: calc(-1 * var(--_gap)); }
@@ -96,7 +96,7 @@ function tell(): void {
 .ui-badge[data-count][data-size="sm"] { min-width: var(--ui-space-5); padding-inline: var(--ui-space-1); }
 .ui-badge__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) 9%, transparent); color: var(--ui-ink-2); }
+.ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) calc(0.56 * var(--ui-badge-tint)), transparent); color: var(--ui-ink-2); }
 .ui-badge[data-variant="accent"] { --_dot: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
 .ui-badge[data-variant="info"] { --_dot: var(--ui-info); color: var(--ui-on-info-soft); }
 .ui-badge[data-variant="success"] { --_dot: var(--ui-success); color: var(--ui-on-success-soft); }

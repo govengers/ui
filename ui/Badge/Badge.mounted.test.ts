@@ -49,15 +49,20 @@ test('every ground has a shape on the page and holds its words at 4.5:1, also on
   const base = readFileSync(join(root, 'tokens.css'), 'utf8')
   const style = readFileSync(join(import.meta.dir, 'Badge.vue'), 'utf8')
   const tint = /\.ui-badge \{[^}]*?  background: ([^;]+);/.exec(style)![1]!
+  const line = /\.ui-badge \{[^}]*?  border: \S+ solid ([^;]+);/.exec(style)![1]!
   const grey = /\[data-variant="neutral"\][^}]*background: ([^;]+);/.exec(style)![1]!
   const low: string[] = []
   for (const preset of readdirSync(join(root, 'presets')).filter(file => file.endsWith('.css'))) for (const variant of ['neutral', 'info', 'success', 'warning', 'danger']) {
-    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--_dot', `var(--ui-${variant})`).set('--ground', variant === 'neutral' ? grey : tint)
+    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--_dot', variant === 'neutral' ? 'var(--ui-muted)' : `var(--ui-${variant})`)
+    // The shares of a look are percentages, one of them reckoned with; contrast-core reads plain ones.
+    const share = (name: string) => parseFloat(tokens.get(name)!)
+    const plain = (value: string) => value.replace(/calc\(([\d.]+) \* var\((--ui-badge-\w+)\)\)/, (_, factor: string, name: string) => `${Number(factor) * share(name)}%`).replace(/var\((--ui-badge-\w+)\)/, (_, name: string) => `${share(name)}%`)
+    tokens.set('--ground', plain(variant === 'neutral' ? grey : tint)).set('--line', plain(line))
     for (const scheme of ['light', 'dark'] as Scheme[]) for (const under of ['--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised']) {
       const place = resolve(tokens, under, scheme)
       const ground = resolve(tokens, '--ground', scheme, place)
       const words = contrast(resolve(tokens, variant === 'neutral' ? '--ui-ink-2' : `--ui-on-${variant}-soft`, scheme), ground)
-      const shape = contrast(ground, place)
+      const shape = Math.max(contrast(ground, place), share('--ui-badge-line') > 0 ? contrast(resolve(tokens, '--line', scheme, place), place) : 1)
       if (words < 4.5 || shape < 1.15) low.push(`${preset} ${scheme} ${variant} on ${under}: words ${words.toFixed(2)}, shape ${shape.toFixed(2)}`)
     }
   }

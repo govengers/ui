@@ -224,7 +224,7 @@
   --ui-header-bleed: 0px;
   --ui-header-rule: 0px;
   /* Where it stands: `above` what is on the page, or `beside` it in a margin this wide, where it stays while the
-     page scrolls. Without the room for that (Page.vue) it stands above again. */
+     page scrolls. AppShell grants it where it has the room, else the head stands above. */
   --ui-header-place: above;
   --ui-header-w: 17rem;
 
@@ -302,6 +302,9 @@
   --ui-radius-card: 10px;
   /* Badge and count. A Badge that asks for a pill is one unless this is 0, a look without round parts. */
   --ui-radius-badge: var(--ui-radius-sm);
+  /* How much of its state's colour a Badge has in its ground, and in a line around it. */
+  --ui-badge-tint: 16%;
+  --ui-badge-line: 0%;
   --ui-radius-pill: 999px;
   --ui-border-width: 1px;
 

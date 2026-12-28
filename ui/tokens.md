@@ -80,7 +80,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-border` | around a card or a table |
 | `--ui-border-strong` | around a field or a Button: 3:1 to the ground |
 | `--ui-field-line-hover` | around a field under the pointer |
-| `--ui-field-autofill` | the ground of a field the browser filled in, in place of its own blue |
+| `--ui-field-autofill` | a field the browser filled in, in place of its blue |
 | `--ui-divider` | between two rows or two parts of one surface |
 
 ## Accent and the primary action
@@ -148,6 +148,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-space-1`, `--ui-space-2`, `--ui-space-3`, `--ui-space-4`, `--ui-space-5`, `--ui-space-6`, `--ui-space-8`, `--ui-space-10`, `--ui-space-12`, `--ui-space-16` | the number is quarters of 16 px: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Up to 2 inside a control, 3 and 4 inside a group, 6 and more between groups |
 | `--ui-page-p`, `--ui-page-max`, `--ui-content-max` | the page's margin, its widest, the widest of a form or a text page |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
+| `--ui-badge-tint`, `--ui-badge-line` | the share of its state's colour in the ground of a Badge, and in the line of a stamp |
 | `--ui-border-width` | every line around something |
 | `--ui-shadow-sm` | what lies on the page: a card, the thumb of a switch |
 | `--ui-shadow-md` | what hangs on a control: a menu, a list, a toast |
@@ -168,7 +169,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, how far the rows' ground reaches past their text in a Card, the ground of a group's head, the line over the sums and the one under them (`3px double`) |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
-| `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide, where title, facts and views stay while the page scrolls |
+| `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide, where it stays while the page scrolls |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: from edge to edge with a rule between them, or plates with corners at a distance from the edges |
 | `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; with a distance it is a card with corners of its own |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | the sidebar and the phone bar |
