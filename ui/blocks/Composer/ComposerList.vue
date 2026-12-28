@@ -43,7 +43,7 @@ watch(() => props.active, async () => {
 
 <style scoped>
 .ui-composer-list { inset: auto; width: max-content; min-width: min(18rem, calc(100vw - 2 * var(--ui-space-2))); max-width: min(28rem, calc(100vw - 2 * var(--ui-space-2))); margin: 0; padding: var(--ui-space-1); overflow: auto; border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); box-shadow: var(--ui-shadow-md); list-style: none; }
-.ui-composer-list__option { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h-sm); padding: var(--ui-space-1) var(--ui-space-2); border-radius: var(--ui-radius-sm); font-size: var(--ui-text-sm); cursor: pointer; }
+.ui-composer-list__option { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h-sm); padding: var(--ui-space-1) var(--ui-space-2); border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-card) - var(--ui-space-1) - var(--ui-border-width))); font-size: var(--ui-text-sm); cursor: pointer; }
 .ui-composer-list__option > .ui-icon { color: var(--ui-muted); }
 .ui-composer-list__label { min-width: 0; overflow-wrap: anywhere; }
 .ui-composer-list__label > b { font-weight: var(--ui-weight-semibold); }

@@ -58,7 +58,7 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
   min-height: max(2.25rem, var(--ui-control-h-sm));
   padding-inline: var(--ui-space-2);
   border: var(--ui-border-width) solid transparent;
-  border-radius: var(--ui-radius-sm);
+  border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-card) - var(--ui-space-1) - var(--ui-border-width)));
   font-size: var(--ui-text-sm);
   line-height: var(--ui-leading-tight);
   cursor: pointer;

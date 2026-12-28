@@ -58,7 +58,7 @@ watch(() => props.active, () => list.value?.querySelector('[aria-selected="true"
   gap: var(--ui-space-4);
   min-height: var(--ui-control-h-sm);
   padding: 0 var(--ui-space-3);
-  border-radius: var(--ui-radius-sm);
+  border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-control) - var(--ui-space-1) - var(--ui-border-width)));
   font-size: var(--ui-text-sm);
   cursor: pointer;
 }
