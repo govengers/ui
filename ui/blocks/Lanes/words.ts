@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { clockOptions, elapsedText, type Axis } from './axis'
 import type { LaneRow, Shown } from './lanes'
 import type { Conflict, Placed, Shift } from './rules'
-import { dayStart, hour, minute, momentOf, type Calendar } from './time'
+import { dayStart, minute, momentOf, type Calendar } from './time'
 import type { IconName } from '../../Icon/icons'
 
 export const stateIcon: Record<string, IconName | undefined> = { waiting: 'hand', failed: 'circle-exclamation-point', skipped: 'ban' }
@@ -62,7 +62,8 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
   const dayCount = (n: number): string => (worked() ? t('ui.lanesWorkDays', { n }, n) : t('ui.lanesDays', { n }, n))
   /** "20 working days", "34m". */
   const length = (item: Dated): string => (item.mark ? '' : item.days ? dayCount(calendar().count(item.start, item.end)) : span(item.end - item.start))
-  const span = (ms: number): string => elapsedText(axis().scale === 'elapsed' ? ms : Math.max(ms, 0) >= hour ? Math.round(ms / minute) * minute : ms, locale.value)
+  /** By the clock in full minutes, as its two ends are said; only what takes less than one has seconds. */
+  const span = (ms: number): string => elapsedText(axis().scale !== 'elapsed' && ms >= minute ? Math.round(ms / minute) * minute : ms, locale.value)
 
   const state = ({ item }: Pick<Shown, 'item'>): string => {
     if (item.fixed && !item.state) return t('ui.lanesFixed')

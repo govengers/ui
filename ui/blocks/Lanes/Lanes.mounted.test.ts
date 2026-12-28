@@ -232,6 +232,10 @@ describe('the other view, and what is not there', () => {
     const { root } = show({ scale: 'elapsed', view: 'table', from: undefined, to: undefined, rows: [{ id: 'a', label: 'Read', bars: [{ id: 'a1', label: 'Read', start: 0, end: 4000, state: 'done' }] }, { id: 'b', label: 'Ask', bars: [{ id: 'b1', label: 'Ask', start: 1000, state: 'running' }] }] })
     expect(root.querySelector('[data-lane-row="b"] .ui-lanes-table__length')!.textContent).toBe('3s')
   })
+  test('by the clock a length is said in full minutes, as its two ends are', () => {
+    const { bar } = show({ scale: 'hours', from: '2027-03-01T08:00', to: '2027-03-01T18:00', working: undefined, rows: [{ id: 'gate', label: 'Gate', bars: [{ id: 'v1', label: 'Unload', start: '2027-03-01T09:00:00', end: '2027-03-01T09:42:01' }] }] })
+    expect(bar('v1').getAttribute('aria-label')).toContain('42m, ')
+  })
   test('one row fails alone and offers another try', async () => {
     const tried: unknown[] = []
     const { root } = show({ rows: [...plan(), { id: 'roof', label: 'Roof', bars: [], error: 'Could not be read.' }], onRetry: (row?: string) => tried.push(row) })
