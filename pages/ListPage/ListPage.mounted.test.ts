@@ -202,6 +202,15 @@ test('deleting one names it, and Cancel changes nothing', async () => {
   expect([view.names()[0], toasts[0]!.message]).toEqual([second, `${first} deleted`])
 })
 
+test('an export that did not come says why in a sentence, not in the words of the browser', async () => {
+  const view = await open('/customers')
+  view.pair.value.client.download = () => Promise.reject(new TypeError('Failed to fetch'))
+  for (const row of view.rows().slice(0, 2)) await press(row.querySelector('.ui-table__select input')!)
+  await press(buttonNamed(view.root.querySelector('[data-selecting]')!, 'Export'))
+  await until(() => toasts.length > 0)
+  expect([toasts[0]!.message, toasts[0]!.detail]).toEqual(['The export did not come', 'The server did not answer. Check the connection and try again.'])
+})
+
 test('ticked customers go to another colleague without a question, and back', async () => {
   const view = await open('/customers')
   const [first, second] = view.rows().map((row) => row.dataset['key']!) as [string, string]

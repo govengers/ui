@@ -32,6 +32,7 @@ import type { Walk } from '../../ui/blocks/SearchTable/useWalk'
 import { formatAge, formatCountry, formatCurrency, formatDate, formatDateTime, formatNumber } from '../../ui/format'
 import { useNow } from '../../ui/now'
 import { useShortcuts } from '../../ui/shortcuts'
+import { errorText } from '../../ui/submit'
 import { together, useUndo } from '../../ui/undo'
 import { createCustomer, deleteCustomer, updateCustomer } from './actions'
 import { columns, defaultSort, detailRoute, facets, facts, figures, hasDetail, rowActions, statusKeys, statusTone, tabs, type Names } from './customers.list'
@@ -112,7 +113,7 @@ async function exportCsv(scope: CustomersFilter): Promise<void> {
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href))
   } catch (failure) {
-    toast({ message: t('customers.list.exportFailed'), detail: (failure as Error).message, variant: 'danger' })
+    toast({ message: t('customers.list.exportFailed'), detail: errorText(failure, t), variant: 'danger' })
   } finally {
     exporting.value = false
   }
