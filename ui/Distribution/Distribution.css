@@ -32,8 +32,8 @@ button.ui-distribution__bin:focus-visible { outline-offset: 1px; }
 /* The ring also around a bar of nothing. */
 button.ui-distribution__bin[aria-pressed="true"] { background: var(--ui-selected); }
 button.ui-distribution__bin[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid var(--ui-accent); }
-/* One is chosen: it keeps the colour, as in a Chart. */
-.ui-distribution__bins:has([aria-pressed="true"]) .ui-distribution__bin:not([aria-pressed="true"], :hover) .ui-distribution__bar:not([data-none]) { background: var(--ui-chart-quiet); }
+/* One is chosen: it keeps the colour, as in a Chart. In a :where, so that the pointer still wins over it. */
+:where(.ui-distribution__bins:has([aria-pressed="true"])) .ui-distribution__bin:not([aria-pressed="true"]) .ui-distribution__bar:not([data-none]) { background: var(--ui-chart-quiet); }
 .ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data-none]) { background: var(--ui-chart-mark); }
 /* The bars pale while they are read again; their number can still be read. */
 .ui-distribution[data-state="refreshing"] .ui-distribution__bar:not([data-none]) { background: color-mix(in srgb, var(--ui-chart) 45%, transparent); transition: background-color var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
