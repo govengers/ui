@@ -115,7 +115,7 @@ useAgentAction(deleteCustomer, () => remove())
     <PageHeader :title="customer?.name ?? t('customers.detail.title')" :loading="!customer && !missing" :back="back" :back-label="t('customers.detail.back')" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="customers" :id="id" :target="live.customers" :to="other => ({ name: 'customers.detail', params: { id: other } })" /></template>
       <template v-if="customer && !missing && customer.status !== 'active'" #status><Badge :variant="customer.status === 'onHold' ? 'warning' : undefined">{{ t(`customers.detail.status.${customer.status}`) }}</Badge></template>
-      <template v-if="customer && !missing" #subtitle>{{ t('customers.detail.since', { date: formatDate(customer.createdAt, locale) }) }}</template>
+      <template v-if="customer && !missing" #subtitle>{{ t(customer.status === 'active' ? 'customers.detail.sinceActive' : 'customers.detail.since', { date: formatDate(customer.createdAt, locale) }) }}</template>
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('customers.detail.notFound') : undefined" :description="missing === 'not-found' ? t('customers.detail.notFoundHint') : missing === 'failed' ? errorText(error, t) : undefined">

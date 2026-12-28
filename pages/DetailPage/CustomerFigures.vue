@@ -35,7 +35,7 @@ const average = computed(() => months.value.slice(0, -1).reduce((sum, { revenue 
 <template>
   <Card class="figures">
     <div class="row">
-      <Figure :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="money" :note="data && owed" :loading="loading" />
+      <Figure :class="{ late: data && data.lateDays > 0 }" :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="money" :note="data && owed" :loading="loading" />
       <Figure :label="t('customers.detail.figures.revenue')" :value="data?.revenue ?? null" :format="money" :note="data && earned" :loading="loading" />
       <!-- Nothing earned yet is said by the figure: there are no months to draw. -->
       <Chart v-if="loading || error || months.some(({ revenue }) => revenue > 0)" class="months" type="bar" size="sm" height="5rem" :label="t('customers.detail.figures.chart')" :by="t('customers.detail.figures.month')" :categories="categories" :series="[{ key: 'revenue', label: t('customers.detail.figures.revenue'), values: months.map(month => month.revenue) }]"
@@ -49,6 +49,8 @@ const average = computed(() => months.value.slice(0, -1).reduce((sum, { revenue 
 /* Half of a phone each, and more for an amount that is longer. */
 .row { display: grid; grid-template-columns: repeat(2, minmax(min-content, 1fr)); gap: var(--ui-space-5) var(--ui-space-6); align-items: start; }
 .row > * { min-width: 0; }
+/* What is late is seen before it is read. */
+.late :deep(.ui-figure__foot) { color: var(--ui-danger); }
 .months { grid-column: 1 / -1; }
 /* The first one stands where a look with a margin for its titles has that margin. */
 @container (min-width: 44rem) { .row { grid-template-columns: 11.5rem minmax(0, 1fr) minmax(0, 1.4fr); } .months { grid-column: auto; } }
