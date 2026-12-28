@@ -8,8 +8,12 @@ import Field from '../Field/Field.vue'
 import { formatNumber } from '../format'
 import Input from '../Input/Input.vue'
 import Popover from '../Popover/Popover.vue'
+import { pageOf } from './pages'
 
-const props = defineProps<{ pages: number }>()
+const props = defineProps<{
+  /** The last page, or Infinity where nobody knows it. */
+  pages: number
+}>()
 const emit = defineEmits<{ go: [page: number] }>()
 defineSlots<{
   /** The button that opens it. */
@@ -23,9 +27,9 @@ const wanted = ref('')
 const refused = ref('')
 
 function jump(close: () => void): void {
-  const page = Number(wanted.value.trim() || NaN)
-  if (!Number.isInteger(page) || page < 1 || page > props.pages) {
-    refused.value = t('ui.pageBetween', { pages: formatNumber(props.pages, locale.value) })
+  const page = pageOf(wanted.value)
+  if (!(page >= 1 && page <= props.pages)) {
+    refused.value = props.pages === Infinity ? t('ui.pageFrom') : t('ui.pageBetween', { pages: formatNumber(props.pages, locale.value) })
     return
   }
   close()
@@ -43,7 +47,7 @@ function fresh(): void {
       <form class="ui-page-jump" novalidate @submit.prevent="jump(close)">
         <Field :label="t('ui.goToPage')" :error="refused || undefined">
           <div class="ui-page-jump__wanted">
-            <Input v-model="wanted" name="page" size="sm" inputmode="numeric" autocomplete="off" :placeholder="`1–${formatNumber(pages, locale)}`" @update:model-value="refused = ''" />
+            <Input v-model="wanted" name="page" size="sm" inputmode="numeric" autocomplete="off" :placeholder="pages === Infinity ? undefined : `1–${formatNumber(pages, locale)}`" @update:model-value="refused = ''" />
             <Button type="submit" size="sm">{{ t('ui.go') }}</Button>
           </div>
         </Field>

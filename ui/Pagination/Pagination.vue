@@ -19,6 +19,8 @@ const props = withDefaults(defineProps<{
   page?: number | undefined
   pageSize?: number | undefined
   total?: number | undefined
+  /** Offset mode: the server stopped counting at `total`, there are more. It says "1,000+", and no page is the last. */
+  capped?: boolean | undefined
   pageSizes?: readonly number[] | undefined
   /** Offset mode: what is counted, in the form that fits `total`: "customers". */
   noun?: string | undefined
@@ -26,6 +28,8 @@ const props = withDefaults(defineProps<{
   to?: ((page: number) => RouteLocationRaw) | undefined
   /** The page asked for is on its way. */
   loading?: boolean | undefined
+  /** It did not come: the range stays that of the rows still there. */
+  error?: boolean | undefined
   /** Cursor mode: whether a page exists before and after this one. */
   hasPrevious?: boolean | undefined
   hasNext?: boolean | undefined
@@ -44,22 +48,26 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const number = (value: number): string => formatNumber(value, locale.value)
 
-const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
+const counted = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
+const pages = computed(() => (props.capped ? Infinity : counted.value))
+/** As wide as the longest number that is drawn. */
+const digits = computed(() => number(Math.max(counted.value, props.capped ? props.page + 1 : 0)).length)
 /** The page, or the last while the asked one lies past it: rows may have gone. */
 const here = computed(() => Math.min(props.page, pages.value))
 const places = computed(() => placesOf(here.value, pages.value))
 const sizes = computed(() => [...new Set([...props.pageSizes, props.pageSize])].sort((a, b) => a - b))
-const sizable = computed(() => props.total > sizes.value[0]!)
+const sizable = computed(() => sizes.value.length > 1 && props.total > sizes.value[0]!)
 
-// While the next page is on its way the rows are still those of the one before, and so is the range.
-const now = computed(() => ({ from: (props.page - 1) * props.pageSize + 1, to: Math.min(props.page * props.pageSize, props.total), total: props.total }))
+// While the next page is on its way, or did not come, the rows are still those of the one before, and so is the range.
+const now = computed(() => ({ from: (props.page - 1) * props.pageSize + 1, to: Math.min(props.page * props.pageSize, props.capped ? Infinity : props.total), total: props.total }))
 const shown = shallowRef(now.value)
-watch([now, () => props.loading], () => { if (!props.loading) shown.value = now.value })
+watch([now, () => props.loading, () => props.error], () => { if (!props.loading && !props.error) shown.value = now.value })
 const range = computed(() => {
-  const { from, to, total } = shown.value
+  const { from, to } = shown.value
+  const total = `${number(shown.value.total)}${props.capped ? '+' : ''}`
   // Also on a page past the last, whose rows are gone: nothing of the list is shown there.
-  if (pages.value === 1 || from > total) return props.noun ? `${number(total)} ${props.noun}` : t('ui.inAll', { total: number(total) })
-  return [t('ui.rangeOf', { from: number(from), to: number(to), total: number(total) }), props.noun].filter(Boolean).join(' ')
+  if (pages.value === 1 || from > to) return props.noun ? `${total} ${props.noun}` : t('ui.inAll', { total })
+  return [t('ui.rangeOf', { from: number(from), to: number(to), total }), props.noun].filter(Boolean).join(' ')
 })
 
 // Quick presses go through; only an answer that takes long shows on the arrow that asked for it.
@@ -67,7 +75,7 @@ const pressed = ref<'previous' | 'next'>()
 const slow = ref(false)
 watch(() => props.loading, (loading, _, onCleanup) => {
   slow.value = false
-  if (!loading) return
+  if (!loading) return void (pressed.value = undefined)
   const timer = setTimeout(() => (slow.value = true), 400)
   onCleanup(() => clearTimeout(timer))
 }, { immediate: true })
@@ -88,6 +96,7 @@ function resize(size: number): void {
 }
 
 function go(page: number): void {
+  pressed.value = undefined
   if (props.to) void router.push(props.to(page))
   else emit('update:page', page)
 }
@@ -102,14 +111,14 @@ function go(page: number): void {
         <Button size="sm" :disabled="!hasPrevious" :loading="slow && pressed === 'previous'" @click="turn('previous')">{{ t('ui.previous') }}<template #icon><Icon name="chevron-left" size="sm" class="ui-pagination__way" /></template></Button>
         <Button size="sm" :disabled="!hasNext" :loading="slow && pressed === 'next'" @click="turn('next')">{{ t('ui.next') }}<template #trailing><Icon name="chevron-right" size="sm" class="ui-pagination__way" /></template></Button>
       </div>
-      <div v-else-if="pages > 1" class="ui-pagination__turns" :style="{ '--_digits': number(pages).length }">
+      <div v-else-if="pages > 1" class="ui-pagination__turns" :style="{ '--_digits': digits }">
         <Button size="sm" :label="t('ui.previous')" v-bind="link(before)" :disabled="page <= 1" :loading="slow && pressed === 'previous'" @click="turn('previous')"><template #icon><Icon name="chevron-left" size="sm" class="ui-pagination__way" /></template></Button>
         <ul class="ui-pagination__pages">
           <li v-for="place in places" :key="place">
             <RouterLink v-if="typeof place === 'number' && to" v-slot="{ href, navigate }" :to="to(place)" custom>
               <a class="ui-pagination__page" :href="href" :aria-label="t('ui.pageNumber', { page: number(place) })" :aria-current="place === page ? 'page' : undefined" @click="navigate">{{ number(place) }}</a>
             </RouterLink>
-            <button v-else-if="typeof place === 'number'" type="button" class="ui-pagination__page" :aria-label="t('ui.pageNumber', { page: number(place) })" :aria-current="place === page ? 'page' : undefined" @click="emit('update:page', place)">{{ number(place) }}</button>
+            <button v-else-if="typeof place === 'number'" type="button" class="ui-pagination__page" :aria-label="t('ui.pageNumber', { page: number(place) })" :aria-current="place === page ? 'page' : undefined" @click="go(place)">{{ number(place) }}</button>
             <PageJump v-else :pages="pages" @go="go">
               <template #trigger="{ toggle, expanded }"><button type="button" class="ui-pagination__page" v-bind="expanded" :aria-label="t('ui.goToPage')" @click="toggle"><Icon name="ellipsis" size="sm" /></button></template>
             </PageJump>
@@ -132,7 +141,8 @@ function go(page: number): void {
 .ui-pagination { container-type: inline-size; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-pagination__row { display: flex; align-items: center; gap: var(--ui-space-2) var(--ui-space-6); min-height: var(--ui-control-h-sm); }
 .ui-pagination__range { flex: 1; min-width: 0; margin: 0; color: var(--ui-ink-2); font-variant-numeric: tabular-nums; }
-.ui-pagination__turns { flex: none; display: flex; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
+/* The script has waited already before it says that a page takes long. */
+.ui-pagination__turns { --ui-loading-delay: 0ms; flex: none; display: flex; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
 [dir="rtl"] .ui-pagination__way { scale: -1 1; }
 
 .ui-pagination__pages { display: flex; margin: 0; padding: 0; list-style: none; }
@@ -157,7 +167,7 @@ function go(page: number): void {
 @media (hover: hover) { .ui-pagination__page:hover { background: var(--ui-surface-2); color: var(--ui-ink); } }
 .ui-pagination__page:active { background: var(--ui-surface-3); transition: none; }
 .ui-pagination__page[aria-expanded="true"] { background: var(--ui-surface-3); color: var(--ui-ink); }
-.ui-pagination__page[aria-current] { background: var(--ui-current); color: var(--ui-on-current); }
+.ui-pagination__page[aria-current] { background: var(--ui-current); color: var(--ui-on-current); box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-current-line); }
 /* Forced colours drop the ground. */
 @media (forced-colors: active) { .ui-pagination__page[aria-current] { border: var(--ui-border-width) solid Highlight; } }
 

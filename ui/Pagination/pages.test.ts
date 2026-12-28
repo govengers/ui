@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { placesOf } from './pages'
+import { pageOf, placesOf } from './pages'
 
 test('up to seven pages all stand there', () => {
   expect(placesOf(1, 1)).toEqual([1])
@@ -26,4 +26,13 @@ test('from eight on there are seven places on every page, with the first, the la
       expect(numbers).toEqual([...numbers].sort((a, b) => a - b))
     }
   }
+})
+
+test('without a last page there is none to press', () => {
+  expect([placesOf(2, Infinity), placesOf(41, Infinity)]).toEqual([[1, 2, 3, 4, 5, 'after'], [1, 'before', 40, 41, 42, 'after']])
+})
+
+test('a page is typed as one reads it, with the signs of any language between the thousands', () => {
+  expect(['1000', ' 12 ', '1.000', '1,000', '1 000', '1\u202f000', '1’000', '1.284.000'].map(pageOf)).toEqual([1000, 12, 1000, 1000, 1000, 1000, 1000, 1284000])
+  for (const wrong of ['', '1e3', '0x10', '1.5', '10.00', '-3', 'twelve']) expect(pageOf(wrong)).toBeNaN()
 })

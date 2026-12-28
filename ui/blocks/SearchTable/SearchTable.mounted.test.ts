@@ -236,6 +236,53 @@ test('a page that has rows stays, although a capped total puts it past the last 
   expect([view.root.querySelectorAll('.ui-table__row').length, router().currentRoute.value.query['page']]).toEqual([3, '6'])
 })
 
+test('with the cap of the server given, the pager says that there are more, leads on past it and knows the end when it is there', async () => {
+  const view = table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: 3, countCap: 10, noun: () => 'customers' }))
+  const all = view.engine.store.tables.customers.length
+  view.pair.value = cappedPair(view)
+  await settle(8)
+  const pager = () => view.root.querySelector('.ui-pagination')!
+  const next = () => pager().querySelector<HTMLButtonElement>('button[aria-label="Next"]')!
+  const range = () => pager().querySelector('.ui-pagination__range')!.textContent
+  expect(range()).toBe('1–3 of 10+ customers')
+  for (let page = 1; page * 3 < all; page++) {
+    expect(next().disabled).toBe(false)
+    next().click()
+    await settle(8)
+  }
+  const last = Math.ceil(all / 3)
+  if (all % 3 !== 0) expect([range(), next().disabled]).toEqual([`${last * 3 - 2}–${all} of ${all} customers`, true])
+  expect([pager().querySelector('[aria-current]')!.textContent, view.root.querySelectorAll('.ui-table__row').length]).toEqual([String(last), all - (last - 1) * 3])
+})
+
+test('a next page that does not come leaves the rows, their range and the way back', async () => {
+  const view = table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: 3 }))
+  await settle()
+  const before = names(view.root)
+  view.engine.show('error')
+  view.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]')!.click()
+  await settle()
+  expect([names(view.root), view.root.querySelector('.ui-pagination__range')!.textContent!.startsWith('1–3 of')]).toEqual([before, true])
+})
+
+test('the same without a total: the rows stay, Next waits for the retry, and Previous leads back', async () => {
+  const view = table = mount(SearchTable as Component, () => ({ target: live.orders, columns: [{ key: 'number', label: 'Order' }], rowKey: 'id', pageSize: 3, mode: 'cursor' }))
+  await settle()
+  const button = (nth: number) => view.root.querySelectorAll<HTMLButtonElement>('.ui-pagination button')[nth]!
+  const first = names(view.root)
+  button(1).click()
+  await settle()
+  const second = names(view.root)
+  expect(second).not.toEqual(first)
+  view.engine.show('error')
+  button(1).click()
+  await settle()
+  expect([names(view.root), button(0).disabled, button(1).disabled]).toEqual([second, false, true])
+  button(0).click()
+  await settle()
+  expect(names(view.root)).toEqual(first)
+})
+
 test('a list whose connection ended keeps its page', async () => {
   const { view, router, show } = routed()
   table = view

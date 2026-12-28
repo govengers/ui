@@ -71,6 +71,7 @@ Do not load:
 | `defaultSort` | `TableSort \| undefined` | none | `{ key, direction }`; none is the resource's default sort |
 | `pageSize` | `number` | `25` | the read's `limit`, and the number of placeholder rows on a load; the rows-per-page select changes it in offset mode |
 | `mode` | `offset \| cursor` | `offset` | must match the resource: cursor resources have no total; read once |
+| `countCap` | `number` | none | offset: the resource's `CountCap`, if it has one. A total above it is shown as "1,000+" and the pager leads on past it; without it a capped total looks like the whole |
 | `selectable` | `boolean` | `false` | checkbox column and selection bar |
 | `selectMatching` | `boolean` | `false` | with all rows of the page ticked the bar offers "Select all 1,248". Only where the actions in `bulk` heed `allMatching` |
 | `rowActions` | `(row) => MenuItem[]` | none | one `Menu` per row in the actions column, named "Actions for <first column>" |
@@ -128,6 +129,7 @@ first page arrives; the end of the connection (logout, 4401) or a new pair (acco
 keeps them. In offset mode a page whose rows all left (deletes, live changes) steps back to the
 last page instead of standing empty past it, with placeholders until that page arrives, never an
 empty state. A page that has rows never steps back: under a count cap the total is a lower bound.
+A page that does not come leaves the rows and their range as they were, with the way back open.
 Another page is read from its first row: when its rows are there, the head of the list comes back into
 sight if it is out of it, and the focus stays on the pager.
 

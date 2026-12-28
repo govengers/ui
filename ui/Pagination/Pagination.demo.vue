@@ -29,7 +29,9 @@ watch([page, pageSize], (_, __, onCleanup) => {
   onCleanup(() => clearTimeout(timer))
 })
 
+const messages = ['Ines Duarte: two boxes are missing', 'Jonas Reuter: the ladders came', 'Kofi Mensah: gate 3 is closed until noon', 'Nele Voss: the credit note is out', 'Mara Lindqvist: they want blue ones', 'Ines Duarte: found them', 'Kofi Mensah: the truck is late', 'Jonas Reuter: please send the bill again']
 const batch = ref(0)
+const events = ref(41)
 const small = ref(1)
 const smallSize = ref(50)
 
@@ -45,20 +47,25 @@ const at = (to: number) => ({ query: { ...route.query, page: to === 1 ? undefine
     <Pagination v-model:page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[5, 10, 25]" noun="invoices" :loading="loading" />
   </section>
   <section>
-    <h2>Pages as links</h2>
-    <Pagination :page="linked" :total="132" :page-sizes="[25]" :to="at" />
+    <h2>The same in a narrow panel</h2>
+    <div class="narrow"><p v-for="{ number, customer } in rows" :key="number" class="row"><strong>{{ number }}</strong> {{ customer }}</p><Pagination v-model:page="page" v-model:page-size="pageSize" :total="total" noun="invoices" :loading="loading" /></div>
   </section>
   <section>
-    <h2>One page</h2>
+    <h2>Articles, each page with its address</h2>
+    <Pagination :page="linked" :total="132" :page-sizes="[25]" :to="at" noun="articles" />
+  </section>
+  <section>
+    <h2>Events, of which nobody counts more than a thousand</h2>
+    <Pagination v-model:page="events" :total="1000" :page-sizes="[25]" capped noun="events" />
+  </section>
+  <section>
+    <h2>Messages, two at a time</h2>
+    <p v-for="message in messages.slice(batch * 2, batch * 2 + 2)" :key="message" class="row">{{ message }}</p>
+    <Pagination mode="cursor" :has-previous="batch > 0" :has-next="batch < 3" @previous="batch -= 1" @next="batch += 1" />
+  </section>
+  <section>
+    <h2>Customers, all on one page</h2>
     <Pagination v-model:page="small" v-model:page-size="smallSize" :total="40" noun="customers" />
-  </section>
-  <section>
-    <h2>A list that nobody counted</h2>
-    <Pagination mode="cursor" :has-previous="batch > 0" :has-next="batch < 3" :label="`Messages ${batch * 25 + 1} to ${batch * 25 + 25}`" @previous="batch -= 1" @next="batch += 1" />
-  </section>
-  <section>
-    <h2>In a narrow panel</h2>
-    <div class="narrow"><Pagination v-model:page="page" v-model:page-size="pageSize" :total="total" noun="invoices" :loading="loading" /></div>
   </section>
 </template>
 
@@ -66,4 +73,6 @@ const at = (to: number) => ({ query: { ...route.query, page: to === 1 ? undefine
 .first { min-height: 22rem; }
 .list { margin-block-end: var(--ui-space-3); }
 .narrow { max-width: 22rem; }
+.row { margin: 0; padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.row + nav, .narrow nav { margin-block-start: var(--ui-space-3); }
 </style>

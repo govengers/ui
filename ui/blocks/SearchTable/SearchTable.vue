@@ -62,6 +62,8 @@ const props = withDefaults(defineProps<{
   rowAttrs?: ((row: Item) => Record<string, unknown>) | undefined
   density?: 'compact' | 'comfortable' | undefined
   frameless?: boolean | undefined
+  /** The resource's `CountCap`, if it has one: a total above it only says that there are more. */
+  countCap?: number | undefined
 }>(), { pageSize: 25, mode: 'offset' })
 
 const emit = defineEmits<{ rows: [rows: Item[]]; total: [total: number | null]; clear: [] }>()
@@ -155,10 +157,12 @@ const status = useLiveStatus()
 const size = computed(() => limit.value ?? props.pageSize)
 const index = ref(0)
 watch(() => JSON.stringify([list.filter.value, list.sort.value, limit.value]), () => (index.value = 0))
-const window = computed(() => cursorWindow(items.value, index.value, size.value, hasMore.value))
+// Until the tile that was asked for has come the window stays on the one before, also when it never comes.
+const here = computed(() => Math.min(index.value, Math.max(0, Math.ceil(items.value.length / size.value) - 1)))
+const window = computed(() => cursorWindow(items.value, here.value, size.value, hasMore.value))
 function next() {
-  if (needsMore(items.value.length, index.value, size.value) && hasMore.value) list.loadMore()
-  index.value++
+  if (needsMore(items.value.length, here.value, size.value) && hasMore.value) list.loadMore()
+  index.value = here.value + 1
 }
 
 // Null until the first page.
@@ -188,8 +192,16 @@ watch([rows, error], () => {
 function turn(way?: 'previous' | 'next') {
   turned = true
   if (way === 'next') next()
-  else if (way) index.value--
+  // Counted from the rows that are there: what was asked for may still be on its way.
+  else if (way) index.value = Math.max(0, here.value - 1)
 }
+// Where the server stops counting the total is the cap and one more. The page that is not full is the last, and then it is known.
+const counted = computed(() => {
+  const sum = shownTotal.value ?? 0
+  if (props.countCap === undefined || sum <= props.countCap) return { sum, capped: false }
+  const end = (page.value - 1) * size.value + rows.value.length
+  return !list.stale.value && rows.value.length > 0 && rows.value.length < size.value ? { sum: end, capped: false } : { sum: props.countCap, capped: true }
+})
 // Offset mode: an empty page of a list that has rows lies past the last page and is about to step
 // back (below); it shows placeholders, not an empty state for a query nobody asked (D101).
 const pastEnd = computed(() => !cursor && rows.value.length === 0 && (total.value ?? 0) > 0)
@@ -207,9 +219,12 @@ watch(shownTotal, (value) => emit('total', value), { immediate: true })
 // (livewire D14), so a page that has rows is never past the end. A query that still loads shows the
 // rows before it (D76) or has no total yet, so this never acts on an old answer.
 if (!cursor) {
+  let full = 1
   watch([shownTotal, size, page, () => items.value.length], ([count, perPage, at, shown]) => {
+    if (shown > 0 && !list.stale.value) full = at
     if (count === null || shown > 0) return
-    const last = Math.max(1, Math.ceil(count / perPage))
+    // Past a cap the last page that is known is the one before, where somebody came from.
+    const last = counted.value.capped && full === at - 1 ? full : Math.max(1, Math.ceil(count / perPage))
     if (at > last) page.value = last
   })
 }
@@ -217,7 +232,8 @@ if (!cursor) {
 /** What a search found, for those who do not see the rows change. */
 const found = computed(() => {
   if (search.value.trim() === '' || list.stale.value || shownTotal.value === null) return ''
-  return shownTotal.value === 0 ? t('ui.emptyQuery', { query: search.value.trim() }) : t('ui.resultCount', { n: shownTotal.value }, shownTotal.value)
+  const { sum, capped } = counted.value
+  return sum === 0 ? t('ui.emptyQuery', { query: search.value.trim() }) : t('ui.resultCount', { n: capped ? `${sum}+` : sum }, sum)
 })
 
 address?.keep({ sort, search, page: cursor ? undefined : page, size: computed({ get: () => size.value, set: (value) => (limit.value = value) }) })
@@ -230,7 +246,7 @@ if (props.way) {
     // On the way out the address is that of the next page already.
     if (list.stale.value || error.value || route.path !== path) return
     keepWay(props.way!, {
-      address: route.fullPath, ids: rows.value.map((row) => String(keyOf(row))), before: cursor ? index.value * size.value : (page.value - 1) * size.value, total: shownTotal.value, size: size.value,
+      address: route.fullPath, ids: rows.value.map((row) => String(keyOf(row))), before: cursor ? here.value * size.value : (page.value - 1) * size.value, total: shownTotal.value, size: size.value,
       query: { ...(list.filter.value !== undefined && { filter: list.filter.value }), ...(list.sort.value?.length && { sort: list.sort.value }) },
     })
   }, { flush: 'post', immediate: true })
@@ -249,13 +265,13 @@ const walk = useWalk<Item>({
   rows: () => rows.value,
   settled: () => !list.stale.value,
   query: () => JSON.stringify([list.filter.value, list.sort.value]),
-  start: () => (cursor ? index.value : page.value - 1) * size.value,
+  start: () => (cursor ? here.value : page.value - 1) * size.value,
   size: () => size.value,
   total: () => shownTotal.value ?? undefined,
   more: () => cursor && window.value.hasNext,
   turnTo: (to) => {
     if (!cursor) page.value = to + 1
-    else if (to > index.value) next()
+    else if (to > here.value) next()
     else index.value = to
   },
   failed: () => error.value !== undefined,
@@ -287,7 +303,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
       :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="failure" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
       :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
-        <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">
+        <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="counted.capped ? null : shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">
           <template v-if="$slots.toolbar" #default><slot name="toolbar" /></template>
           <template v-if="$slots.tools" #end><slot name="tools" /></template>
         </FilterBar>
@@ -310,8 +326,8 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
         </slot>
       </template>
     </Table>
-    <Pagination v-if="cursor && !(error && rows.length === 0)" mode="cursor" :has-previous="window.hasPrevious" :has-next="window.hasNext" :loading="reading" @previous="turn('previous')" @next="turn('next')" />
-    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" v-model:page="page" :page-size="size" :total="shownTotal ?? 0" :noun="noun?.(shownTotal ?? 0)" :loading="reading" @update:page="turn()" @update:page-size="(value) => (limit = value)" />
+    <Pagination v-if="cursor && !(error && rows.length === 0)" mode="cursor" :has-previous="window.hasPrevious" :has-next="window.hasNext && !error" :loading="reading" @previous="turn('previous')" @next="turn('next')" />
+    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" v-model:page="page" :page-size="size" :total="counted.sum" :capped="counted.capped" :noun="noun?.(counted.sum)" :loading="reading" :error="error !== undefined" @update:page="turn()" @update:page-size="(value) => (limit = value)" />
   </div>
 </template>
 

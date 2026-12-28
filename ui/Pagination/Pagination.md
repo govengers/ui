@@ -57,10 +57,12 @@ Do not load:
 | `page` | `number` | `1` | offset: 1-based; use `v-model:page` |
 | `pageSize` | `number` | `25` | offset: use `v-model:page-size` |
 | `total` | `number` | `0` | offset: the number of rows in the whole list. At 0 nothing is drawn: the empty state of the list says it |
-| `pageSizes` | `readonly number[]` | `[25, 50, 100]` | offset: the choices; a `pageSize` not in the list is added. The choice is there only where `total` is more than the smallest |
+| `capped` | `boolean` | `false` | offset: the server stopped counting at `total` (livewire's `CountCap`): "26–50 of 1,000+", no last page, and Next always leads on |
+| `pageSizes` | `readonly number[]` | `[25, 50, 100]` | offset: the choices; a `pageSize` not in the list is added. The choice is there only where there is more than one, and `total` is more than the smallest |
 | `noun` | `string` | none | offset: what is counted, in the form that fits `total`: `t('customers.noun', total)` |
 | `to` | `(page: number) => RouteLocationRaw` | none | offset: the pages are links that open in a new tab, too, and `update:page` is not emitted for them; the page reads `page` from the route |
 | `loading` | `boolean` | `false` | the page asked for is on its way: the range stays that of the rows still there, and after 400 ms the arrow that was pressed says so |
+| `error` | `boolean` | `false` | the page asked for did not come: the range stays that of the rows still there |
 | `hasPrevious`, `hasNext` | `boolean` | `false` | cursor: disable the arrows at the ends |
 | `label` | `string` | none | cursor: text at the start, e.g. "25 of many" |
 
@@ -102,5 +104,8 @@ live region. Paging is navigation, not a mutation: no `data-action`.
   read has to drop answers that come too late (livewire's `useLiveList` does).
 - A page beyond the last, because rows have gone, is not corrected: step back where the data is, as `SearchTable`
   does. Until then the pager gives the count alone, no page is the current one, and Previous leads to the last.
+- With `capped` the page after the last has no rows: whoever shows the list steps back, and gives the `total` it then
+  knows. `SearchTable` does both with its `countCap`.
+- A page may be typed as it is drawn: 1.284, 1,284 and 1 284 are the same.
 - In cursor mode `page`, `pageSize` and `total` are ignored.
 - Pages in the query: hand `to` a location with the rest of the query in it, or filters are lost with every page.

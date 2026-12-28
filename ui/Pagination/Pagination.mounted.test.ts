@@ -153,6 +153,65 @@ test('while a page is on its way the range is that of the rows still there, and 
   expect([range(), busy()]).toEqual(['51–75 of 100', null])
 })
 
+test('a page that takes long shows on the arrow that asked for it, not on one that was pressed before', async () => {
+  const state = pager({ total: 5000 })
+  jest.useFakeTimers()
+  const busy = () => named('Next')!.getAttribute('aria-busy')
+  named('Next')!.click()
+  state.loading = true
+  await nextTick()
+  // Still on its way, and somebody presses a number.
+  named('Page 5')!.click()
+  await nextTick()
+  jest.advanceTimersByTime(400)
+  await nextTick()
+  expect([current(), busy()]).toEqual(['5', null])
+  state.loading = false
+  await nextTick()
+  // Turned from outside, long after an arrow.
+  named('Next')!.click()
+  state.loading = true
+  await nextTick()
+  state.loading = false
+  await nextTick()
+  state.page = 80
+  state.loading = true
+  await nextTick()
+  jest.advanceTimersByTime(400)
+  await nextTick()
+  expect([current(), busy()]).toEqual(['80', null])
+})
+
+test('a page that did not come leaves the range with the rows still there', async () => {
+  const state = pager({ total: 100, page: 2 })
+  named('Next')!.click()
+  state.loading = true
+  await nextTick()
+  state.loading = false
+  state.error = true
+  await nextTick()
+  expect([range(), current()]).toEqual(['26–50 of 100', '3'])
+  state.error = false
+  await nextTick()
+  expect(range()).toBe('51–75 of 100')
+})
+
+test('where the server stopped counting there is no last page: the way on stays open, and any number is one', async () => {
+  pager({ total: 1000, capped: true, page: 40, noun: 'invoices' })
+  const numbers = () => [...view!.root.querySelectorAll('.ui-pagination__pages .ui-pagination__page')].map(place => place.textContent)
+  expect([range(), numbers()]).toEqual(['976–1,000 of 1,000+ invoices', ['1', '', '39', '40', '41', '']])
+  named('Next')!.click()
+  await nextTick()
+  named('Next')!.click()
+  await nextTick()
+  expect([range(), current(), (named('Next') as HTMLButtonElement).disabled]).toEqual(['1,026–1,050 of 1,000+ invoices', '42', false])
+})
+
+test('one page size is no choice', () => {
+  pager({ total: 132, pageSizes: [25] })
+  expect(view!.root.querySelector('select')).toBeNull()
+})
+
 test('without a total there is only the way on and back', () => {
   pager({ mode: 'cursor', hasNext: true, label: '25 of many' })
   const [previous, next] = view!.root.querySelectorAll('button')

@@ -748,6 +748,7 @@ export const messages = {
       pageNumber: 'Page {page}',
       goToPage: 'Go to page',
       pageBetween: 'A number from 1 to {pages}',
+      pageFrom: 'A number from 1 on',
       // RecurrenceField
       ruleDay: 'Every day | Every {n} days',
       ruleWeekday: 'Every weekday',
@@ -1934,6 +1935,7 @@ export const messages = {
       pageNumber: 'Seite {page}',
       goToPage: 'Gehe zu Seite',
       pageBetween: 'Eine Zahl von 1 bis {pages}',
+      pageFrom: 'Eine Zahl ab 1',
       // RecurrenceField
       ruleDay: 'Jeden Tag | Alle {n} Tage',
       ruleWeekday: 'Montag bis Freitag',
