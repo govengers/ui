@@ -23,7 +23,7 @@ render what it returns. A single file, `ui/changelog.ts`.
 
 ## Use something else when
 
-- The dialog: [WhatsNew](blocks/WhatsNew/WhatsNew.md).
+- The panel that shows them once: [WhatsNew](blocks/WhatsNew/WhatsNew.md).
 - The page: [Changelog](../pages/Changelog/Changelog.md).
 
 ## Load
@@ -58,12 +58,14 @@ One optional sentence about the line.
 ## 2.4.0 - 2026-11-03
 
 ### Features
-- Save any filter under a name and share its link.
+- Save any filter under a name and share its link. [Open the customers](/customers)
 ```
 
 - `# M.m - Title` once, first; `## M.m.p - YYYY-MM-DD` per patch of that line; `### Features`,
   `### Fixes`, `### Changes` or `### Security` (any case) under a release; `-` or `*` bullets, a
   wrapped bullet is indented. The dash may be a hyphen, an en dash or an em dash.
+- A markdown link at the end of a bullet is where the item leads: an address in the application or one that begins with
+  `http`. It is taken out of the words and stands in the list's `leads`, by the words.
 - A file named `<M>.<m>.md` holds that line. HTML comments, also over several lines, are skipped.
 - Anything else is refused with `file:line: problem`, never dropped silently.
 
@@ -100,6 +102,6 @@ A project test asserts `changelogErrors` is empty, so a typo fails CI and never 
 
 ## Gotchas
 
-- Bullets are plain text: inline markdown (backticks, links) shows as typed. Keep them short.
+- Bullets are plain text: inline markdown (backticks, a link in the middle) shows as typed. Keep them short.
 - The running version comes from the build (`import.meta.env.VITE_APP_VERSION`); a dev build
   without one never shows the notes.

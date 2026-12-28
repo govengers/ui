@@ -112,6 +112,31 @@ describe('versions', () => {
   })
 })
 
+describe('leads', () => {
+  const { releases: [release], ...line } = parseChangelog('2.5.md', `# 2.5 - Routes
+
+## 2.5.0 - 2026-12-01
+
+### Features
+- Plan a route for the van. [Open the routes](/routes?day=today)
+- See [the map](/map) while you plan.
+- A long bullet that goes on in the
+  next line. [Read more](https://example.com/routes)
+- [Only a link](/x)
+`)
+  test('the link at the end of a bullet is where it leads, and no part of its words', () => {
+    expect(release?.groups[0]).toEqual({
+      group: 'Features',
+      items: ['Plan a route for the van.', 'See [the map](/map) while you plan.', 'A long bullet that goes on in the next line.', '[Only a link](/x)'],
+      leads: {
+        'Plan a route for the van.': { label: 'Open the routes', to: '/routes?day=today' },
+        'A long bullet that goes on in the next line.': { label: 'Read more', to: 'https://example.com/routes' },
+      },
+    })
+    expect(mergedGroups({ ...line, releases: [release!] })[0]?.leads?.['Plan a route for the van.']?.to).toBe('/routes?day=today')
+  })
+})
+
 describe('decideWhatsNew', () => {
   const { lines } = parseChangelogs({ a: line23, b: line24 })
 

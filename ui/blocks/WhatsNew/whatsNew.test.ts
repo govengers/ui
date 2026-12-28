@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { readSeen, resetWhatsNew, writeSeen } from './whatsNew'
+import { parseChangelog } from '../../changelog'
+import { dayOfLine, linesSince, readSeen, resetWhatsNew, writeSeen } from './whatsNew'
 
 function memory() {
   const values = new Map<string, string>()
@@ -25,4 +26,22 @@ describe('whatsNew memory', () => {
     expect(readSeen('notes', blocked)).toBeUndefined()
     expect(() => writeSeen('2.4', 'notes', blocked)).not.toThrow()
   })
+})
+
+test('linesSince: every version with something new after the last visit, up to the running one', () => {
+  const line = (version: string, group: string) => parseChangelog(`${version}.md`, `# ${version} - Title ${version}
+
+## ${version}.1 - 2026-03-09
+
+### Fixes
+- Two
+
+## ${version}.0 - 2026-03-01
+
+### ${group}
+- One
+`)
+  const lines = [line('2.5', 'Features'), line('2.4', 'Features'), line('2.3', 'Fixes'), line('2.2', 'Features'), line('2.1', 'Features')]
+  expect(linesSince(lines, '2.4', '2.1').map((each) => each.line)).toEqual(['2.4', '2.2'])
+  expect(dayOfLine(lines[0]!)).toBe('2026-03-01T12:00:00')
 })

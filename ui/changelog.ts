@@ -7,8 +7,16 @@ export type ChangeGroup = (typeof changeGroups)[number]
 
 export interface ChangeList {
   group: ChangeGroup
-  /** One bullet each, as written (inline markdown is not rendered). */
+  /** One bullet each, as written (inline markdown is not rendered), without the link it leads to. */
   items: string[]
+  /** Where an item leads, by its text: the markdown link a bullet ends with. */
+  leads?: Record<string, ChangeLead>
+}
+
+export interface ChangeLead {
+  label: string
+  /** An address in the application, or one that begins with `http`. */
+  to: string
 }
 
 /** One patch release: `## 2.4.1 - 2026-11-10`. */
@@ -44,6 +52,7 @@ const lineHeading = new RegExp(String.raw`^#\s+(\d+\.\d+)${dash}(.+)$`)
 const releaseHeading = new RegExp(String.raw`^##\s+(\d+\.\d+\.\d+)${dash}(\d{4}-\d{2}-\d{2})\s*$`)
 const groupHeading = /^###\s+(\S.*?)\s*$/
 const bullet = /^[-*]\s+(.*)$/
+const lead = /\s*\[([^\]]+)\]\(([^()\s]+)\)$/
 
 /** The `major.minor` of a version (`v2.4.1`, `2.4.1-rc.1`, `2.4`), or undefined for anything else (`development`). */
 export function versionLine(version: string | null | undefined): string | undefined {
@@ -70,6 +79,17 @@ export function compareVersions(left: string, right: string): number {
 function validDate(date: string): boolean {
   const parsed = new Date(`${date}T00:00:00Z`)
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date)
+}
+
+/** Takes the link at the end of a bullet out of its words; only now, for it may stand on a wrapped line. */
+function takeLeads(list: ChangeList): void {
+  list.items = list.items.map((item) => {
+    const [all = '', label = '', to = ''] = lead.exec(item) ?? []
+    const text = item.slice(0, item.length - all.length)
+    if (all === '' || text === '') return item
+    list.leads = { ...list.leads, [text]: { label, to } }
+    return text
+  })
 }
 
 /** Parses one changelog file; throws a ChangelogError naming the file and line of the first problem. */
@@ -149,6 +169,7 @@ export function parseChangelog(file: string, text: string): ReleaseLine {
   if (result === undefined) throw new ChangelogError(file, 1, 'empty file')
   result.intro = intro.join(' ')
   for (const entry of result.releases) {
+    for (const group of entry.groups) takeLeads(group)
     entry.groups = entry.groups.filter((group) => group.items.length > 0)
     entry.groups.sort((left, right) => changeGroups.indexOf(left.group) - changeGroups.indexOf(right.group))
   }
@@ -181,14 +202,17 @@ export function parseChangelogs(files: Record<string, string>): { lines: Release
 /** A line's groups merged over its releases, oldest release first, so the x.y.0 features lead. */
 export function mergedGroups(line: ReleaseLine): ChangeList[] {
   return changeGroups
-    .map((group) => ({ group, items: [...line.releases].reverse().flatMap((release) => release.groups.find((list) => list.group === group)?.items ?? []) }))
+    .map((group): ChangeList => {
+      const lists = [...line.releases].reverse().flatMap((release) => release.groups.filter((list) => list.group === group))
+      return { group, items: lists.flatMap(({ items }) => items), leads: Object.assign({}, ...lists.map(({ leads }) => leads)) as Record<string, ChangeLead> }
+    })
     .filter((list) => list.items.length > 0)
 }
 
 export interface WhatsNewDecision {
   /** The line whose notes to show now, if any. */
   show: ReleaseLine | undefined
-  /** What to store as seen: at once when nothing is shown, when the dialog closes otherwise. */
+  /** What to store as seen: at once when nothing is shown, when the notes are closed otherwise. */
   remember: string | undefined
 }
 

@@ -18,9 +18,9 @@ Name a filter once, use it everywhere.
 ## 2.4.0 - 2026-11-03
 
 ### Features
-- Save any filter of the customer list under a name and share its link.
+- Save any filter of the customer list under a name and share its link. [Open the customers](/customers)
 - Counts next to every facet value update live.
-- Pick the columns of every table; the choice is remembered.
+- Pick the columns of every table; the choice is remembered. [Try it with the orders](/orders)
 
 ### Changes
 - The customer drawer opens on the right on every screen size.
@@ -38,7 +38,7 @@ Name a filter once, use it everywhere.
 ## 2.3.0 - 2026-10-06
 
 ### Features
-- Exports and imports run in the background; follow them on the dashboard.
+- Exports and imports run in the background; follow them on the dashboard. [Open the dashboard](/)
 - Upload attachments to a customer by drag and drop.
 `,
   '/changelog/2.2.md': `# 2.2 - Dark mode

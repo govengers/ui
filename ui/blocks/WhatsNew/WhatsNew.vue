@@ -1,14 +1,19 @@
 <script setup lang="ts">
-// WhatsNew (D34, D62): the release notes dialog of the running minor line, once per user. On mount
-// it reads the stored line, asks changelog.ts's decideWhatsNew, stores a first visit silently and
-// opens for a newer line with features; it stores the line when it closes, however it closes.
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+// WhatsNew: after an update, once, in the lower corner: what the person can do now, and the way there.
+// It takes no focus and covers no work; all of it is behind one Button, and `open` brings it back from
+// a menu. changelog.ts decides whether there is something to say.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { RouteLocationRaw } from 'vue-router'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
-import { decideWhatsNew, mergedGroups, versionLine, type ChangeGroup, type ReleaseLine } from '../../changelog'
-import { defaultStorageKey, readSeen as readLocal, writeSeen as writeLocal } from './whatsNew'
+import Icon from '../../Icon/Icon.vue'
+import { compareVersions, decideWhatsNew, mergedGroups, versionLine, type ChangeGroup, type ReleaseLine } from '../../changelog'
+import { rememberFocus } from '../../focus'
+import { formatDate } from '../../format'
+import { topModal } from '../../modal'
+import { dayOfLine, defaultStorageKey, linesSince, readSeen as readLocal, writeSeen as writeLocal } from './whatsNew'
+import WhatsNewItem from './WhatsNewItem.vue'
 
 type Maybe<T> = T | Promise<T>
 
@@ -21,47 +26,62 @@ const props = withDefaults(defineProps<{
   readSeen?: (() => Maybe<string | null | undefined>) | undefined
   /** Stores the line the user saw; localStorage under storageKey by default. */
   writeSeen?: ((line: string) => Maybe<void>) | undefined
-  storageKey?: string
-  title?: string | undefined
-  /** The changelog page, shown as "All changes". */
+  storageKey?: string | undefined
+  /** The changelog page, shown as "Earlier versions". */
   to?: RouteLocationRaw | undefined
-  /** Items shown per group; the rest is counted. */
-  limit?: number
-  /** Opens the running line's notes (the newest line on a dev build) whatever is stored: a "What's new" menu entry. */
-  force?: boolean | undefined
-  /** In the page flow through Dialog's inline; decides and stores nothing. Docs and previews only. */
-  inline?: boolean | undefined
-}>(), { storageKey: defaultStorageKey, limit: 6 })
-
+}>(), { storageKey: defaultStorageKey })
+/** All of it, in a dialog: for a lasting "What's new" in a menu. */
+const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ close: [] }>()
-const { t } = useI18n()
-const open = ref(false)
-const notes = shallowRef<ReleaseLine>()
+defineSlots<{
+  /** A picture of the newest thing, at the top of the panel. */
+  picture?: (scope: { line: ReleaseLine }) => unknown
+}>()
+
+/** How many new things the panel names; the others are behind the Button. */
+const most = 3
+/** The page is there and at rest before something comes into its corner, in ms. */
+const calm = 1200
+/** Stood this long, it was seen: it goes with the next page, in ms. */
+const seenAfter = 10_000
+
+const { t, locale } = useI18n()
+const id = useId()
+const route = useRoute()
+const panel = useTemplateRef<HTMLElement>('panel')
+/** What came since the last visit, newest first. */
+const news = shallowRef<ReleaseLine[]>([])
+const shown = ref(false)
 let remember: string | undefined
+let since = 0
+let timer: ReturnType<typeof setTimeout> | undefined
 let unmounted = false
 
 const groupLabels: Record<ChangeGroup, string> = { Features: 'ui.groupFeatures', Fixes: 'ui.groupFixes', Changes: 'ui.groupChanges', Security: 'ui.groupSecurity' }
-const groups = computed(() => (notes.value ? mergedGroups(notes.value) : []))
-
-function lineToShow(): ReleaseLine | undefined {
+const newest = computed(() => news.value[0])
+const features = computed(() => (newest.value ? mergedGroups(newest.value).find(({ group }) => group === 'Features') : undefined))
+const total = computed(() => news.value.flatMap(mergedGroups).reduce((sum, { items }) => sum + items.length, 0))
+const also = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(news.value.slice(1).map(({ title }) => title)))
+/** From the menu: what came last, whether it was seen or not. */
+const lines = computed(() => {
+  if (news.value.length > 0) return news.value
   const running = versionLine(props.version)
-  return props.releases.find((line) => line.line === running) ?? props.releases[0]
+  return props.releases.filter(({ line }) => running === undefined || compareVersions(line, running) <= 0).slice(0, 1)
+})
+const stamp = (line: ReleaseLine, words: 'ui.whatsNewIn' | 'ui.versionOf'): string => {
+  const day = dayOfLine(line)
+  return [t(words, { version: line.line }), ...(day ? [formatDate(day, locale.value)] : [])].join(', ')
 }
 
-function store(line: string): void {
-  // A failed write shows the notes once more; nothing to tell the user.
-  Promise.resolve()
-    .then(() => (props.writeSeen ? props.writeSeen(line) : writeLocal(line, props.storageKey)))
-    .catch(() => undefined)
+async function store(line: string): Promise<void> {
+  try {
+    await (props.writeSeen ? props.writeSeen(line) : writeLocal(line, props.storageKey))
+  } catch {
+    // shown once more at the next visit; nothing the person could do about it
+  }
 }
 
 onMounted(async () => {
-  if (props.inline || props.force) {
-    notes.value = lineToShow()
-    open.value = !props.inline && notes.value !== undefined
-    remember = props.inline ? undefined : versionLine(props.version)
-    return
-  }
   let seen: string | null | undefined
   try {
     seen = await (props.readSeen ? props.readSeen() : readLocal(props.storageKey))
@@ -72,59 +92,149 @@ onMounted(async () => {
   const decision = decideWhatsNew(props.releases, props.version, seen)
   remember = decision.remember
   if (decision.show === undefined) {
-    if (remember !== undefined) store(remember)
+    if (remember !== undefined) void store(remember)
     return
   }
-  notes.value = decision.show
-  open.value = true
+  news.value = linesSince(props.releases, decision.show.line, versionLine(seen)!)
+  wait()
 })
-onBeforeUnmount(() => { unmounted = true })
+onBeforeUnmount(() => {
+  unmounted = true
+  clearTimeout(timer)
+  settle()
+})
 
-function onClose(): void {
-  if (props.inline) return
-  if (remember !== undefined) store(remember)
+/** Not over a dialog, not in a page nobody sees, not while a phone's keyboard is up. */
+const busy = (): boolean => topModal.value !== null || document.hidden || (matchMedia('(pointer: coarse)').matches && document.activeElement?.matches('input, textarea, [contenteditable]') === true)
+function wait(): void {
+  timer = setTimeout(() => (busy() ? wait() : void show()), calm)
+}
+
+const lift = '--ui-toast-lift'
+let before = ''
+async function show(): Promise<void> {
+  if (open.value) return
+  shown.value = true
+  since = performance.now()
+  await nextTick()
+  const root = document.documentElement
+  if (!panel.value) return
+  // Toasts come above it; it stands itself above whatever the page already has down there.
+  const under = getComputedStyle(root).getPropertyValue(lift).trim() || '0px'
+  panel.value.style.setProperty('--_lift', under)
+  panel.value.showPopover()
+  before = root.style.getPropertyValue(lift)
+  root.style.setProperty(lift, `calc(${under} + ${panel.value.offsetHeight}px + var(--ui-space-3))`)
+}
+/** The corner belongs to the toasts again. */
+function settle(): void {
+  if (!shown.value) return
+  shown.value = false
+  if (before) document.documentElement.style.setProperty(lift, before)
+  else document.documentElement.style.removeProperty(lift)
+}
+
+/** Closed, followed or read in full: seen. */
+async function close(): Promise<void> {
+  if (!shown.value) return
+  const back = panel.value?.contains(document.activeElement) ? rememberFocus(panel.value) : undefined
+  panel.value?.hidePopover()
+  settle()
+  back?.()
+  if (remember !== undefined) await store(remember)
   emit('close')
 }
+function readAll(): void {
+  open.value = true
+}
+watch(open, (is) => { if (is) void close() })
+watch(() => route?.path, () => { if (shown.value && performance.now() - since > seenAfter) void close() })
 </script>
 
 <template>
-  <Dialog
-    v-if="notes"
-    v-model="open"
-    class="ui-whats-new"
-    :inline="inline"
-    :title="title ?? t('ui.whatsNewIn', { version: notes.line })"
-    :description="notes.title"
-    @close="onClose"
-  >
-    <div class="ui-whats-new__notes">
-      <slot :line="notes" :groups="groups">
-        <p v-if="notes.intro" class="ui-whats-new__intro">{{ notes.intro }}</p>
-        <template v-for="list in groups" :key="list.group">
-          <h3>{{ t(groupLabels[list.group]) }}</h3>
-          <ul>
-            <li v-for="(item, index) in list.items.slice(0, limit)" :key="index">{{ item }}</li>
-            <li v-if="list.items.length > limit" class="ui-whats-new__more">{{ t('ui.andMore', { n: list.items.length - limit }) }}</li>
-          </ul>
-        </template>
-      </slot>
-    </div>
-    <template #actions>
-      <slot name="actions" :close="() => (open = false)">
-        <Button v-if="to" variant="ghost" :to="to" @click="open = false">{{ t('ui.allChanges') }}</Button>
-        <Button variant="primary" @click="open = false">{{ t('ui.gotIt') }}</Button>
-      </slot>
-    </template>
-  </Dialog>
+  <div class="ui-whats-new-root">
+    <section v-if="newest" ref="panel" popover="manual" class="ui-whats-new ui-panel" :aria-labelledby="`${id}-title`" @keydown.esc.stop="close">
+      <div v-if="$slots.picture" class="ui-whats-new__picture"><slot name="picture" :line="newest" /></div>
+      <header class="ui-whats-new__head">
+        <div>
+          <h2 :id="`${id}-title`" class="ui-whats-new__title">{{ newest.title }}</h2>
+          <p class="ui-whats-new__stamp">{{ stamp(newest, 'ui.whatsNewIn') }}</p>
+        </div>
+        <Button variant="ghost" size="sm" :label="t('ui.close')" @click="close"><template #icon><Icon name="x" /></template></Button>
+      </header>
+      <p v-if="newest.intro">{{ newest.intro }}</p>
+      <ul v-if="features" class="ui-whats-new__features">
+        <WhatsNewItem v-for="item in features.items.slice(0, most)" :key="item" :text="item" :lead="features.leads?.[item]" @follow="close" />
+      </ul>
+      <p v-if="also" class="ui-whats-new__also">{{ t('ui.whatsNewAlso', { what: also }) }}</p>
+      <Button size="sm" class="ui-whats-new__all" @click="readAll">{{ t('ui.whatsNewAll', { n: total }, total) }}</Button>
+    </section>
+    <Dialog v-model="open" :title="t('ui.whatsNew')">
+      <div class="ui-whats-new__lines">
+        <section v-for="line in lines" :key="line.line">
+          <h3 class="ui-whats-new__title">{{ line.title }}</h3>
+          <p class="ui-whats-new__stamp">{{ stamp(line, 'ui.versionOf') }}</p>
+          <p v-if="line.intro" class="ui-whats-new__intro">{{ line.intro }}</p>
+          <template v-for="list in mergedGroups(line)" :key="list.group">
+            <h4 class="ui-whats-new__group">{{ t(groupLabels[list.group]) }}</h4>
+            <ul class="ui-whats-new__items"><WhatsNewItem v-for="item in list.items" :key="item" :text="item" :lead="list.leads?.[item]" @follow="open = false" /></ul>
+          </template>
+        </section>
+      </div>
+      <template v-if="to" #actions><Button variant="ghost" :to="to" @click="open = false">{{ t('ui.whatsNewEarlier') }}</Button></template>
+    </Dialog>
+    <p class="ui-visually-hidden" role="status">{{ shown && newest ? `${t('ui.whatsNewIn', { version: newest.line })}: ${newest.title}` : '' }}</p>
+  </div>
 </template>
 
 <style scoped>
-.ui-whats-new__notes { display: flex; flex-direction: column; gap: var(--ui-space-3); }
-.ui-whats-new__intro { color: var(--ui-ink-2); }
-.ui-whats-new__notes :deep(h3) { font-size: var(--ui-text-md); }
-.ui-whats-new__notes :deep(h3:not(:first-child)) { margin-top: var(--ui-space-2); }
-.ui-whats-new__notes :deep(ul),
-.ui-whats-new__notes :deep(ol) { display: flex; flex-direction: column; gap: var(--ui-space-1); margin: 0; padding-inline-start: var(--ui-space-5); }
-.ui-whats-new__notes :deep(li) { color: var(--ui-ink-2); }
-.ui-whats-new__more { list-style: none; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-whats-new-root { display: contents; }
+/* In the corner where toasts come, above what the page has at its foot; they come above this one. */
+.ui-whats-new {
+  --ui-origin-x: 100%;
+  --ui-origin-y: 100%;
+  --_gap: var(--ui-space-4);
+  position: fixed;
+  inset-block: auto calc(var(--_gap) + max(0px, var(--ui-sticky-bottom, 0px)) + max(var(--_lift, 0px), var(--ui-toast-bar, 0px)));
+  inset-inline: auto calc(var(--_gap) + var(--ui-toast-dock, 0px));
+  z-index: var(--ui-z-overlay);
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  width: min(24rem, calc(100% - 2 * var(--_gap)));
+  max-height: calc(100dvh - 2 * var(--_gap) - var(--ui-topbar-h, 0px));
+  margin: 0;
+  padding: var(--ui-card-p);
+  overflow: auto;
+  border: var(--ui-border-width) solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-md);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-sm);
+}
+[dir="rtl"] .ui-whats-new { --ui-origin-x: 0; }
+/* Only while it is open: a display on the closed one would overrule the browser's display: none. */
+.ui-whats-new:popover-open { display: flex; }
+.ui-whats-new > * { flex: none; }
+.ui-whats-new__picture { margin: calc(-1 * var(--ui-card-p)) calc(-1 * var(--ui-card-p)) var(--ui-space-1); border-block-end: var(--ui-border-width) solid var(--ui-raised-line); background: var(--ui-sunk); }
+.ui-whats-new__head { display: flex; align-items: start; justify-content: space-between; gap: var(--ui-space-3); }
+/* The cross stands on the line of the title, with its lines on the edge of the text. */
+.ui-whats-new__head > .ui-button { margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h-sm)) / 2); margin-inline-end: calc((var(--ui-control-h-sm) - var(--ui-icon-sm)) / -2); }
+.ui-whats-new__title { font-size: var(--ui-text-lg); }
+.ui-whats-new__lines .ui-whats-new__title { font-size: var(--ui-text-xl); }
+.ui-whats-new__stamp { margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-whats-new__features { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: 0; padding: 0; color: var(--ui-ink-2); list-style: none; }
+.ui-whats-new__also { color: var(--ui-muted); }
+.ui-whats-new__all { align-self: start; }
+/* A phone has no corner to spare: what it is about, and the way to all of it. */
+@media (max-width: 40rem) {
+  .ui-whats-new { --_gap: var(--ui-space-3); width: calc(100% - 2 * var(--_gap)); }
+  .ui-whats-new :is(.ui-whats-new__picture, .ui-whats-new__features, .ui-whats-new__also) { display: none; }
+}
+
+.ui-whats-new__lines { display: flex; flex-direction: column; gap: var(--ui-space-8); }
+.ui-whats-new__intro { margin-block-start: var(--ui-space-3); }
+.ui-whats-new__group { margin-block: var(--ui-space-4) var(--ui-space-1); font-family: inherit; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
+.ui-whats-new__items { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: 0; padding-inline-start: var(--ui-space-5); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.ui-whats-new__items ::marker { color: var(--ui-muted); }
 </style>

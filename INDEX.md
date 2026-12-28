@@ -90,7 +90,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/JobProgress*: Background job with its progress, result, Cancel and Retry (progress bar)
 - ui/blocks/NotificationInbox*: A bell that counts what waits for you, and a panel with the news of the last days behind it (unread)
 - ui/blocks/UpdateHint*: Notice that a newer version is deployed, with Reload (new version)
-- ui/blocks/WhatsNew: Release notes in a dialog, once per user and version (announcement)
+- ui/blocks/WhatsNew: After an update, once: what is new and the way there, in the corner of the page (what's new)
 
 ## Surfaces
 - ui/Avatar: Who is meant, small: picture or initials of a person, a company or an agent, with presence (user picture)

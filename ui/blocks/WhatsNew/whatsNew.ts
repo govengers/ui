@@ -2,6 +2,7 @@
 // A project that wants once per user passes readSeen and writeSeen backed by a user setting. A
 // storage that is missing or blocked reads as nothing stored: decideWhatsNew treats that as a
 // first visit, so the notes never open on every load.
+import { compareVersions, mergedGroups, type ReleaseLine } from '../../changelog'
 
 type Memory = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -39,4 +40,15 @@ export function resetWhatsNew(storageKey = defaultStorageKey, storage = local())
   } catch {
     // nothing stored, nothing to forget
   }
+}
+
+/** What came since the last visit: the running line and every one with something new in between, newest first. */
+export function linesSince(lines: readonly ReleaseLine[], running: string, seen: string): ReleaseLine[] {
+  return lines.filter((line) => compareVersions(line.line, running) <= 0 && compareVersions(line.line, seen) > 0 && mergedGroups(line).some(({ group }) => group === 'Features'))
+}
+
+/** The day its `x.y.0` came, for `formatDate`: noon, or west of UTC it would be the day before. */
+export const dayOfLine = (line: ReleaseLine): string | undefined => {
+  const date = line.releases.at(-1)?.date
+  return date === undefined ? undefined : `${date}T12:00:00`
 }

@@ -1,57 +1,54 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { releases } from '@/fake/changelog'
-import WhatsNew from './WhatsNew.vue'
-import { readSeen, resetWhatsNew, writeSeen } from './whatsNew'
 import Button from '../../Button/Button.vue'
+import WhatsNew from './WhatsNew.vue'
 
-const storageKey = 'demo.whatsNew'
-const version = '2.4.1'
-// Mounted on demand, so the dialog does not cover the demo (and its screenshot) on load.
-const mounted = ref(0)
-const forced = ref(false)
-const stored = ref(readSeen(storageKey))
-
-function mount(seen: string | undefined, force = false) {
-  if (seen === undefined) resetWhatsNew(storageKey)
-  else writeSeen(seen, storageKey)
-  stored.value = seen
-  forced.value = force
-  mounted.value += 1
-  // The block stores a first visit right after its mount.
-  setTimeout(() => { stored.value = readSeen(storageKey) })
+/** The line somebody saw last; undefined before anybody came back. */
+const away = ref<string>()
+const visit = ref(0)
+const all = ref(false)
+function comeBack(seen: string): void {
+  away.value = seen
+  visit.value += 1
 }
+onMounted(() => comeBack('2.3'))
 </script>
 
 <template>
   <section>
-    <h2>Once per user: running 2.4.1, decided from what is stored</h2>
-    <div class="row">
-      <Button @click="mount('2.3')">Last saw 2.3: opens</Button>
-      <Button @click="mount(undefined)">First visit: silent, stores 2.4</Button>
-      <Button variant="ghost" @click="mounted += 1; forced = false">Mount again</Button>
-      <Button variant="ghost" @click="mount(stored, true)">Menu entry (force)</Button>
-      <span class="muted">stored: {{ stored ?? 'nothing' }}</span>
+    <h2>The first visit after an update</h2>
+    <div class="page">
+      <Button @click="comeBack('2.3')">Come back to version 2.4</Button>
+      <WhatsNew v-if="away === '2.3'" :key="visit" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="() => undefined">
+        <template #picture>
+          <div class="picture" aria-hidden="true">
+            <span data-on>All <b>93</b></span><span>Overdue <b>6</b></span><span>Cafés in Hamburg <b>12</b></span>
+          </div>
+        </template>
+      </WhatsNew>
     </div>
-    <WhatsNew
-      v-if="mounted > 0"
-      :key="mounted"
-      :version="version"
-      :releases="releases"
-      :storage-key="storageKey"
-      :force="forced"
-      :to="{ hash: '#changelog' }"
-      @close="stored = readSeen(storageKey)"
-    />
   </section>
 
   <section>
-    <h2>Inline preview of the 2.4 line (patches merged, x.y.0 first)</h2>
-    <WhatsNew inline :version="version" :releases="releases" :limit="2" />
+    <h2>Somebody who was away for two versions</h2>
+    <Button @click="comeBack('2.1')">Come back after a holiday</Button>
+    <WhatsNew v-if="away === '2.1'" :key="visit" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="() => undefined" />
+  </section>
+
+  <section>
+    <h2>Reading it again, from a menu</h2>
+    <Button @click="all = true">What's new</Button>
+    <WhatsNew v-model:open="all" version="2.4.1" :releases="releases" :read-seen="() => '2.4'" :to="{ hash: '#changelog' }" />
   </section>
 </template>
 
 <style scoped>
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
-.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+@media (min-width: 48rem) {
+  .page { width: min(45rem, 90vw); min-height: 30rem; }
+}
+.picture { display: flex; justify-content: center; gap: var(--ui-space-2); padding: var(--ui-space-8) var(--ui-space-4); overflow: hidden; font-size: var(--ui-text-xs); white-space: nowrap; }
+.picture span { padding: var(--ui-space-1) var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink-2); }
+.picture span[data-on] { border-color: transparent; background: var(--ui-selected); color: var(--ui-on-selected); }
+.picture b { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 </style>
