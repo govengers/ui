@@ -249,7 +249,8 @@ and presets do not read them.
 - A soft ground wants its own `--ui-on-<state>-soft`, a chosen row `--ui-on-selected`.
 - `--ui-motion` belongs on `<html>`: the other motion tokens are computed there and would not follow further down.
 - `.ui-visually-hidden` (`base.css`) hides something for eyes only. Use it, not a copy.
-- `.ui-fade-end`, `.ui-fade-x` (`base.css`): a box that scrolls fades where it goes on, at its foot or at both ends of
-  a row. The ground and the border belong to the box around it.
+- `.ui-fade-y`, `.ui-fade-end`, `.ui-fade-x` (`base.css`): a box that scrolls fades where it goes on: at head and foot,
+  at its foot only where something sticks to its head, or at both ends of a row. The ground and the border belong to
+  the box around it.
 - `data-density="compact"` on `<html>` tightens controls, rows, cards and gaps. Touch screens keep their targets.
 - An unknown name fails silently in CSS. `ui-lint` reports it (UL-008).
