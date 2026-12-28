@@ -83,7 +83,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
         :loading="!data && !read.error.value" :error="read.error.value ? errorText(read.error.value, t) : undefined" @retry="read.retry()"
       >
         <template v-if="data && from && to" #actions><VersionPair :versions="data.versions" :from="from" :to="to" @choose="choose" /></template>
-        <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }}</template>
+        <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }} <template v-if="to.note">{{ t('documents.compare.why', { person: to.byName, text: to.note }) }}</template></template>
       </Diff></Card>
       <SendBackDialog v-if="task?.route" v-model="sendingBack" :item="task" :send-back="decisions.sendBack" :quote="quote" />
     </template>

@@ -1,7 +1,7 @@
 // What happened to a document, newest first. Most of it other rows know already: when it came, who
 // decided, which versions there are, which notes. Only what nothing else says is in `activity`.
 import { personOf } from '../model/people'
-import type { ActivityKind, ChangedValue, DocumentRow, Id, Moment } from '../model/types'
+import type { Activity, ActivityKind, ChangedValue, DocumentRow, Id, Moment } from '../model/types'
 import { headingOf } from '../papers'
 import type { Context } from './shown'
 
@@ -22,6 +22,11 @@ export interface HistoryEntry {
   copyOf?: number
   note?: { id: Id; place: string; open: boolean }
 }
+/** What was said about a hold or a longer time is kept with the entry. */
+function wordsOf({ what, from, to }: Activity): Pick<HistoryEntry, 'from' | 'to' | 'said'> {
+  if (what === 'held' || what === 'released') return { said: to ?? '' }
+  return what === 'keptLonger' ? { to: to!, said: from ?? '' } : { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) }
+}
 export function historyOf({ tables }: Context, document: DocumentRow): HistoryEntry[] {
   const { id } = document
   const name = (person: Id): string => personOf(person).name
@@ -34,7 +39,9 @@ export function historyOf({ tables }: Context, document: DocumentRow): HistoryEn
       for (const { by, at, answer, comment = '' } of step.decisions) entries.push({ id: `${route.id}-${index}-${by}`, at, by: name(by), what: answer, said: comment })
     }
   }
-  for (const { id: key, at, by, number, note, copyOf } of versions.filter((each) => each.number > 1)) entries.push({ id: key, at, by: name(by), what: 'version', version: number, said: note, ...(copyOf === undefined ? {} : { copyOf }) })
+  // The one it came with is the document itself.
+  const first = Math.min(...versions.map(({ number }) => number))
+  for (const { id: key, at, by, number, note, copyOf } of versions.filter((each) => each.number > first)) entries.push({ id: key, at, by: name(by), what: 'version', version: number, said: note, ...(copyOf === undefined ? {} : { copyOf }) })
   for (const { id: key, at, by, text, block, version, resolvedAt } of tables.notes.filter((each) => each.document === id)) {
     const about = { said: text, version, note: { id: key, place: headingOf(versions.find(({ number }) => number === version)?.paper, block), open: resolvedAt === null } }
     entries.push({ id: key, at, by: name(by), what: 'noted', ...about })
@@ -44,6 +51,8 @@ export function historyOf({ tables }: Context, document: DocumentRow): HistoryEn
     entries.push({ id: `${share.id}-shared`, at: share.at, by: name(share.by), what: 'shared', to: share.forWhom })
     for (const [index, visit] of share.visits.entries()) entries.push({ id: `${share.id}-${index}`, at: visit.at, by: share.forWhom, what: 'opened' })
   }
-  for (const { id: key, at, by, what, field, from, to } of tables.activity.filter((each) => each.document === id)) entries.push({ id: key, at, by: name(by), what, ...(field === undefined ? {} : { field }), ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) })
+  const kept = tables.activity.filter((each) => each.document === id)
+  if (document.hold !== null && !kept.some(({ what, at }) => what === 'held' && at === document.hold!.at)) entries.push({ id: `${id}-held`, at: document.hold.at, by: name(document.hold.by), what: 'held', said: document.hold.reason })
+  for (const each of kept) entries.push({ id: each.id, at: each.at, by: name(each.by), what: each.what, ...(each.field === undefined ? {} : { field: each.field }), ...wordsOf(each) })
   return entries.sort((one, other) => other.at.localeCompare(one.at))
 }

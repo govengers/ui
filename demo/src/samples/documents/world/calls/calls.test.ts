@@ -114,6 +114,15 @@ describe('versions', () => {
     expect(archive.document(id)).toMatchObject({ ownerName: 'Marta Wieczorek', endsOn: '2024-06-30', keepUntil: '2030-12-31' })
     expect(archive.read('document', { id }).history.slice(0, 2).map(({ what, field, from, to }) => [what, field, from, to])).toEqual([['changed', 'owner', 'ines', 'marta'], ['changed', 'term', endsOn!, '2024-06-30']])
   })
+  test('the history says each thing once, a hold with its reason', async () => {
+    const archive = openArchive()
+    expect(archive.read('document', { id: 'DOC-0222' }).history.map(({ what, by, said }) => [what, by, said])).toEqual([['held', 'Marta Wieczorek', 'Insurance claim water damage Ostertor 2020, still open'], ['arrived', '', undefined]])
+    await archive.send('placeHold', undefined, { documents: ['DOC-0412'], reason: 'Dispute about the roof' })
+    const { history } = archive.read('document', { id: 'DOC-0412' })
+    expect(history.filter(({ what }) => what === 'held')).toMatchObject([{ by: 'Ines Kollmar', said: 'Dispute about the roof' }])
+    expect(history.filter(({ what }) => what === 'version').map(({ version }) => version)).toEqual([4, 3, 2])
+    expect(archive.read('document', { id: 'DOC-0629' }).history.map(({ what, version }) => [what, version])).toEqual([['version', 5], ['arrived', undefined]])
+  })
   test('each version knows what it changed, each note its clause and its number', () => {
     const { versions, notes, history, task } = openArchive().read('document', { id: 'DOC-0412' })
     expect(versions.map(({ number, pages, changes }) => [number, pages, changes?.list.length])).toEqual([[4, 3, 5], [3, 3, 1], [2, 3, 2], [1, 3, undefined]])

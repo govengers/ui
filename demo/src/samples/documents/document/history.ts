@@ -29,7 +29,7 @@ export function useHistory(): (id: Id, history: readonly HistoryEntry[], names: 
       : version !== undefined ? { label: t('documents.words.version', { n: version }), to: documentAt(id, { tab: 'versions', version }) } : undefined
     const label = field === undefined ? '' : t(te(`documents.words.field.${field}`, 'en') ? `documents.words.field.${field}` : `documents.document.${field}`)
     return {
-      id: entry.id, at, what: t(`documents.document.did.${key}`, { object: '{object}', to, from, copyOf }),
+      id: entry.id, at, what: t(`documents.document.did.${key}`, { object: '{object}', to: what === 'keptLonger' ? words.value.day(to!) : to, from, copyOf }),
       ...(by === '' ? {} : { by }), ...(object === undefined ? {} : { object }), ...(said ? { text: said } : {}),
       ...(what === 'changed' ? { changes: [{ field: label, from: written(field, from, names), to: written(field, to, names) }] } : {}),
       ...(what === 'tagged' ? { changes: [{ field: t('documents.document.tags'), from: from || undefined, to: to || undefined }] } : {}),

@@ -21,7 +21,7 @@ export const searches: SavedSearch[] = [
 ]
 export const notes: Note[] = [
   { id: 'note-1', document: 'DOC-0412', version: 4, page: 1, block: '4.1', x: 0.9, y: 0.8, by: 'henrik', at: at('2027-01-11 08:33'), text: 'Six months is short. Moving 2,000 pallets takes us four.', resolvedAt: null },
-  { id: 'note-2', document: 'DOC-0412', version: 3, page: 2, block: '7.1', x: 0.9, y: 0.4, by: 'marta', at: at('2026-12-09 17:10'), text: 'Ask whether they plan solar modules.', resolvedAt: at('2027-01-07 16:25') },
+  { id: 'note-2', document: 'DOC-0412', version: 3, page: 2, block: '7.1', x: 0.9, y: 0.365, by: 'marta', at: at('2026-12-09 17:10'), text: 'Ask whether they plan solar modules.', resolvedAt: at('2027-01-07 16:25') },
 ]
 export const activity: Activity[] = [
   { id: 'activity-1', document: 'DOC-0412', by: 'ines', at: at('2026-11-18 14:40'), what: 'tagged', to: 'Original on paper' },
