@@ -13,6 +13,7 @@ const facts = computed((): Description[] => {
   const known = customer.data.value
   return [
     { key: 'contact', label: t('erp.order.contact'), value: known?.contact },
+    { key: 'phone', label: t('erp.why.phone'), value: known?.phone, href: known && `tel:${known.phone.replaceAll(' ', '')}` },
     { key: 'deliverTo', label: t('erp.order.deliverTo'), value: known && `${known.deliverTo}, ${known.city}` },
     { key: 'terms', label: t('erp.order.terms'), value: known && t('erp.order.net30', { n: known.terms }) },
     { key: 'by', label: t('erp.order.takenBy'), value: props.by },
@@ -21,5 +22,5 @@ const facts = computed((): Description[] => {
 </script>
 
 <template>
-  <DescriptionList :items="facts" :columns="1" :loading="customer.loading.value" />
+  <DescriptionList :items="facts" :columns="1" beside :loading="customer.loading.value" />
 </template>

@@ -80,18 +80,18 @@ export const suppliers: readonly Supplier[] = [
 /** Percent of a year's deliveries that came on the confirmed day. */
 export const onTime = ({ deliveries, lateDeliveries }: Supplier): number => Math.round(((deliveries - lateDeliveries) / deliveries) * 100)
 
-/** `terms`: days net. */
+/** `terms`: days net. The numbers are of the range that is kept free for films and samples: they reach nobody. */
 export const customers: readonly Customer[] = [
-  { id: 'aldervik', name: 'Aldervik Instruments', contact: 'Ingrid Solheim', deliverTo: 'Goods in, door 4', city: 'Kiel', terms: 30 },
-  { id: 'birkmoor', name: 'Birkmoor Medical', contact: 'Dr. Paul Wendt', deliverTo: 'Building C, ground floor', city: 'Tuttlingen', terms: 14 },
-  { id: 'dreyholt', name: 'Dreyholt Elektrobau', contact: 'Nadine Kuhlmann', deliverTo: 'Yard, ramp 1', city: 'Bielefeld', terms: 30 },
-  { id: 'ellerbrook', name: 'Ellerbrook College', contact: 'Tom Ashdown', deliverTo: 'Workshop wing, side entrance', city: 'Hanover', terms: 30 },
-  { id: 'hartlage', name: 'Hartlage Tools', contact: 'Renate Hartlage', deliverTo: 'Main gate', city: 'Osnabrück', terms: 14 },
-  { id: 'kettwich', name: 'Kettwich Drives', contact: 'Silke Aretz', deliverTo: 'Hall 3, gate B', city: 'Oldenburg', terms: 30 },
-  { id: 'ostrand', name: 'Ostrand Logistics', contact: 'Mehmet Yıldız', deliverTo: 'Dock 12', city: 'Bremen', terms: 45 },
-  { id: 'pellwitz', name: 'Pellwitz Labs', contact: 'Clara Nowak', deliverTo: 'Lab building, goods lift', city: 'Jena', terms: 30 },
-  { id: 'rimsdal', name: 'Rimsdal Robotics', contact: 'Jan-Erik Thorsen', deliverTo: 'Test hall, gate 2', city: 'Flensburg', terms: 30 },
-  { id: 'solvenna', name: 'Solvenna Optics', contact: 'Beatrix Lang', deliverTo: 'Clean room lock, call ahead', city: 'Wetzlar', terms: 30 },
+  { id: 'aldervik', name: 'Aldervik Instruments', contact: 'Ingrid Solheim', phone: '+49 171 3920012', deliverTo: 'Goods in, door 4', city: 'Kiel', terms: 30 },
+  { id: 'birkmoor', name: 'Birkmoor Medical', contact: 'Dr. Paul Wendt', phone: '+49 171 3920027', deliverTo: 'Building C, ground floor', city: 'Tuttlingen', terms: 14 },
+  { id: 'dreyholt', name: 'Dreyholt Elektrobau', contact: 'Nadine Kuhlmann', phone: '+49 171 3920033', deliverTo: 'Yard, ramp 1', city: 'Bielefeld', terms: 30 },
+  { id: 'ellerbrook', name: 'Ellerbrook College', contact: 'Tom Ashdown', phone: '+49 171 3920048', deliverTo: 'Workshop wing, side entrance', city: 'Hanover', terms: 30 },
+  { id: 'hartlage', name: 'Hartlage Tools', contact: 'Renate Hartlage', phone: '+49 171 3920051', deliverTo: 'Main gate', city: 'Osnabrück', terms: 14 },
+  { id: 'kettwich', name: 'Kettwich Drives', contact: 'Silke Aretz', phone: '+49 171 3920064', deliverTo: 'Hall 3, gate B', city: 'Oldenburg', terms: 30 },
+  { id: 'ostrand', name: 'Ostrand Logistics', contact: 'Mehmet Yıldız', phone: '+49 171 3920070', deliverTo: 'Dock 12', city: 'Bremen', terms: 45 },
+  { id: 'pellwitz', name: 'Pellwitz Labs', contact: 'Clara Nowak', phone: '+49 171 3920085', deliverTo: 'Lab building, goods lift', city: 'Jena', terms: 30 },
+  { id: 'rimsdal', name: 'Rimsdal Robotics', contact: 'Jan-Erik Thorsen', phone: '+49 171 3920092', deliverTo: 'Test hall, gate 2', city: 'Flensburg', terms: 30 },
+  { id: 'solvenna', name: 'Solvenna Optics', contact: 'Beatrix Lang', phone: '+49 171 3920006', deliverTo: 'Clean room lock, call ahead', city: 'Wetzlar', terms: 30 },
 ]
 
 export const people: readonly Person[] = [

@@ -20,7 +20,7 @@ export interface Item {
 
 /** Deliveries of the last twelve months, how many of them were late, and by how many working days each of the last twelve was, oldest first. */
 export interface Supplier { id: string; name: string; city: string; contact: string; deliveries: number; lateDeliveries: number; late: number[]; freeFreight: number; freight: number }
-export interface Customer { id: string; name: string; contact: string; deliverTo: string; city: string; terms: number }
+export interface Customer { id: string; name: string; contact: string; phone: string; deliverTo: string; city: string; terms: number }
 
 /** Parts per piece and the operation that needs them. The frame is made within the order, it is no item of its own. */
 export interface BomLine { part: string; per: number; op: Op }
