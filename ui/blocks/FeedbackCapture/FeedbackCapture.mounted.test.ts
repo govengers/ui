@@ -1,7 +1,7 @@
 // FeedbackCapture mounted (D69): what the dialog shows is what is sent, no more; an empty report is
 // refused at its field; one written without a connection is kept and goes when there is one.
 import { afterEach, expect, test } from 'bun:test'
-import { ref, type Component } from 'vue'
+import { ref, shallowRef, type Component } from 'vue'
 import { createLivePair } from '../../../demo/src/api/runtime'
 import { calls } from '../../../demo/src/fake/api'
 import { mount, settle } from '../../../scripts/test/mount'
@@ -23,12 +23,18 @@ afterEach(() => { online(true); toasts.length = 0 })
 async function opened(props: Record<string, unknown> = {}) {
   const open = ref(true)
   const sent: FeedbackReport[] = []
-  const network = { down: false }
-  const view = mount(FeedbackCapture as Component, () => ({ 'modelValue': open.value, 'onUpdate:modelValue': (now: boolean) => { open.value = now }, 'send': calls.createFeedback, buffer, ...props }))
+  /** The Idempotency-Key of every try. */
+  const keys: string[] = []
+  const network: { down: boolean; refuses: number; slow?: Promise<void> } = { down: false, refuses: 0 }
+  const more = shallowRef(props)
+  const view = mount(FeedbackCapture as Component, () => ({ 'modelValue': open.value, 'onUpdate:modelValue': (now: boolean) => { open.value = now }, 'send': calls.createFeedback, buffer, ...more.value }))
   view.pair.value = createLivePair({
     identity: () => 'test:ada',
     client: { baseURL: '/api/v1', fetch: (async (_: unknown, init?: RequestInit) => {
+      keys.push((init!.headers as Record<string, string>)['Idempotency-Key']!)
       if (network.down) throw new TypeError('Failed to fetch')
+      await network.slow
+      if (network.refuses) return Response.json({ code: 'too_large' }, { status: network.refuses })
       sent.push(JSON.parse(String(init?.body)) as FeedbackReport)
       return Response.json({ id: 'f-1', createdAt: 'x' }, { status: 201 })
     }) as unknown as typeof fetch },
@@ -46,7 +52,7 @@ async function opened(props: Record<string, unknown> = {}) {
     field().dispatchEvent(new Event('input', { bubbles: true }))
     await settle(1)
   }
-  return { view, open, sent, network, field, press, write }
+  return { view, open, sent, keys, network, more, field, press, write }
 }
 
 test('a report goes with its details, says thank you with its number, and leaves an empty form', async () => {
@@ -162,10 +168,20 @@ test('what was covered stays covered however the picture is closed, and what cou
     press('Add the picture of the page')
     await settle(1)
     expect(view.root.textContent).toContain('2 areas hidden')
+    // One place was to be hidden and is not: the report does not go before that is settled, and the picture says so.
     await write('A name was wrong')
     press('Send report')
     await settle()
-    expect(sent[0]!.screenshot).toBe('data:image/jpeg,2')
+    expect(sent).toEqual([])
+    expect(view.root.querySelector('.ui-feedback-shot__failed')!.textContent).toContain('not ready to send')
+    expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Hide details')
+    paint.works = true
+    press('Hide details')
+    await settle(1)
+    await enter()
+    press('Send report')
+    await settle()
+    expect(sent[0]!.screenshot).toBe('data:image/jpeg,3')
   } finally {
     paint.back()
   }
@@ -186,4 +202,86 @@ test('while a report waits for a connection the browser asks before the tab is c
   window.dispatchEvent(new Event('online'))
   await settle()
   expect(await asks()).toBe(false)
+})
+
+test('a report that was begun is there again as it was left, and can be begun anew', async () => {
+  const { open, more, sent, press, write, field, view } = await opened()
+  view.root.querySelectorAll<HTMLElement>('.ui-feedback-details li button')[1]!.click()
+  await write('The list')
+  open.value = false
+  await settle()
+  more.value = { buffer: { ...buffer, entries: () => [] } }
+  open.value = true
+  await settle()
+  expect(field().value).toBe('The list')
+  expect(view.root.textContent).toContain('You are back in the report you began.')
+  expect(view.root.textContent).toContain('Includes the page and your browser, 1 error message.')
+  press('Start over')
+  await settle()
+  expect([field().value, document.activeElement === field()]).toEqual(['', true])
+  expect(view.root.textContent).not.toContain('You are back')
+  await write('Another one')
+  press('Send report')
+  await settle()
+  expect(sent[0]!.entries).toEqual([])
+})
+
+test('a sentence that only stood there does not go along with the next error', async () => {
+  const { open, more, field, view } = await opened({ prefill: { text: 'The invoice was not saved.', about: 'Error 1' } })
+  expect(field().value).toBe('The invoice was not saved.')
+  open.value = false
+  await settle()
+  more.value = { prefill: { text: 'The customer was not saved.', about: 'Error 2' } }
+  open.value = true
+  await settle()
+  expect(field().value).toBe('The customer was not saved.')
+  expect(view.root.textContent).toContain('About: Error 2')
+  expect(view.root.textContent).not.toContain('You are back')
+})
+
+test('sent again because no answer came, it is the same report; with other words it is another', async () => {
+  const { network, keys, press, write } = await opened()
+  network.down = true
+  await write('Once')
+  press('Send report')
+  await settle()
+  press('Send report')
+  await settle()
+  await write('Once more')
+  press('Send report')
+  await settle()
+  expect(keys).toHaveLength(3)
+  expect([keys[0] === keys[1], keys[1] === keys[2]]).toEqual([true, false])
+})
+
+test('one that was kept and is refused comes back into the form', async () => {
+  const { open, network, keys, press, write, field } = await opened()
+  network.down = true
+  online(false)
+  await write('Too much of it')
+  press('Send report')
+  await settle()
+  network.down = false
+  network.refuses = 413
+  online(true)
+  window.dispatchEvent(new Event('online'))
+  await settle()
+  expect(keys[0]).toBe(keys[1])
+  expect(toasts.map(({ message, action }) => [message, action?.label])).toEqual([['Your report was not sent', 'Open the report']])
+  toasts[0]!.action!.run()
+  await settle()
+  expect([open.value, field().value]).toEqual([true, 'Too much of it'])
+})
+
+test('while it goes nothing in it can be changed', async () => {
+  const { network, press, write, view } = await opened()
+  let answer!: () => void
+  network.slow = new Promise((resolve) => { answer = resolve })
+  await write('Slow')
+  press('Send report')
+  await settle(1)
+  expect(view.root.querySelector('.ui-feedback__body')!.hasAttribute('inert')).toBe(true)
+  answer()
+  await settle()
+  expect(view.root.querySelector('.ui-feedback__body')!.hasAttribute('inert')).toBe(false)
 })

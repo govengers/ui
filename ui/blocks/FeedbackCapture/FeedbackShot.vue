@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // FeedbackShot: the picture that goes along with a report, small beside the words, so that nobody sends
-// one unseen. Large, one covers what is nobody's business: the only part that no code can redact.
-import { ref, shallowRef, watch } from 'vue'
+// one unseen. Large, one covers what is nobody's business: the only part that no code can redact. On a phone
+// a table of a wide screen is as small as a stamp, so it gets larger there, and a finger covers or moves it.
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
 import Icon from '../../Icon/Icon.vue'
+import { useZoom, type Scale, type Size } from '../../zoom'
 import { cover, type Cover } from './describe'
 
 const props = defineProps<{
@@ -20,9 +22,33 @@ const { t } = useI18n()
 const large = ref(false)
 const places = shallowRef<readonly Cover[]>([])
 const drawing = ref<Cover>()
+/** The last place could not be painted: what goes along would show what somebody wanted to hide. */
 const failed = ref(false)
 const layer = ref<HTMLElement | null>(null)
+const opener = ref<InstanceType<typeof Button> | null>(null)
 
+// ---- How large ----
+const room = ref<HTMLElement | null>(null)
+const natural = ref<Size>()
+const chosen = ref<Scale>('auto')
+/** A finger and a mouse move the picture instead of covering. */
+const moves = ref(false)
+const zoom = useZoom(room, { chosen, size: () => natural.value, auto: 'whole', pull: () => moves.value })
+watch(zoom.beyond, (now) => { if (!now) moves.value = false })
+watch(large, (now) => { if (now) { chosen.value = 'auto'; moves.value = false } })
+function loaded(event: Event): void {
+  const { naturalWidth: width, naturalHeight: height } = event.target as HTMLImageElement
+  if (width > 0) natural.value = { width, height }
+}
+const larger = (): void => { if (zoom.larger.value) void zoom.to(zoom.larger.value) }
+async function smaller(): Promise<void> {
+  if (zoom.smaller.value) await zoom.to(zoom.smaller.value)
+  if (!zoom.beyond.value) await zoom.to('auto')
+}
+/** Two taps cover two lines, they do not come closer: with one finger only the hand has the gestures of the zoom. */
+const touches = computed(() => ({ ...zoom.on, touchstart: (event: TouchEvent) => { if (moves.value || event.touches.length > 1) zoom.on.touchstart(event) } }))
+
+// ---- What is covered ----
 /** What one press covers: a name in a table. */
 const line = { width: 0.24, height: 0.05 }
 const inside = ({ x, y, width, height }: Cover): Cover => {
@@ -32,18 +58,28 @@ const inside = ({ x, y, width, height }: Cover): Cover => {
 function add(place: Cover): void {
   places.value = [...places.value, inside(place)]
 }
-/** The same by keyboard: Enter lays one down, the arrows push it, with Shift they make it larger or smaller. */
+/** The same by keyboard: Enter lays one down in the middle of what is seen, the arrows push it, with Shift they make it larger or smaller. */
 function key(event: KeyboardEvent): void {
-  if (event.key === 'Enter' || event.key === ' ') add({ x: 0.5 - line.width / 2, y: 0.5 - line.height / 2, ...line })
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  const way = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[event.key]
+  if (event.key === 'Enter' || event.key === ' ') add(middle())
   else if (event.key === 'Backspace' || event.key === 'Delete') places.value = places.value.slice(0, -1)
-  else {
-    const way = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[event.key]
+  else if (event.key === '+') larger()
+  else if (event.key === '-') void smaller()
+  else if (event.key === '0') void zoom.to('auto')
+  else if (way) {
     const last = places.value.at(-1)
-    if (!way || !last || event.metaKey || event.ctrlKey || event.altKey) return
+    if (!last) return
     const [across, down] = [way[0] * 0.02, way[1] * 0.02]
     places.value = [...places.value.slice(0, -1), inside(event.shiftKey ? { ...last, width: last.width + across, height: last.height + down } : { ...last, x: last.x + across, y: last.y + down })]
-  }
+    void nextTick(() => layer.value?.querySelector('.ui-feedback-shot__place:last-of-type')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
+  } else return
   event.preventDefault()
+}
+function middle(): Cover {
+  const [view, whole] = [room.value!.getBoundingClientRect(), layer.value!.getBoundingClientRect()]
+  const share = (from: number, to: number, start: number, size: number): number => (size > 0 ? ((Math.max(from, start) + Math.min(to, start + size)) / 2 - start) / size : 0.5)
+  return { x: share(view.left, view.right, whole.left, whole.width) - line.width / 2, y: share(view.top, view.bottom, whole.top, whole.height) - line.height / 2, ...line }
 }
 
 function at(event: PointerEvent): { x: number; y: number } {
@@ -51,22 +87,31 @@ function at(event: PointerEvent): { x: number; y: number } {
   const within = (share: number): number => Math.min(1, Math.max(0, share))
   return { x: within((event.clientX - left) / width), y: within((event.clientY - top) / height) }
 }
+let stop: (() => void) | undefined
 function press(event: PointerEvent): void {
-  if (event.button !== 0 || !event.isPrimary) return
+  // A second finger makes it a pinch: the first one covers nothing.
+  if (!event.isPrimary) return stop?.()
+  if (event.button !== 0 || moves.value) return
   layer.value?.setPointerCapture?.(event.pointerId)
   const from = at(event)
   const move = (now: PointerEvent): void => {
+    if (now.pointerId !== event.pointerId) return
     const to = at(now)
     drawing.value = { x: Math.min(from.x, to.x), y: Math.min(from.y, to.y), width: Math.abs(to.x - from.x), height: Math.abs(to.y - from.y) }
   }
-  const end = (event: PointerEvent): void => {
+  const end = (now: PointerEvent): void => {
+    if (now.pointerId !== event.pointerId) return
+    // A press without a way covers about one line where it was.
+    const drawn = drawing.value
+    stop?.()
+    if (now.type !== 'pointercancel') add(drawn && drawn.width > 0.004 && drawn.height > 0.004 ? drawn : { x: from.x - line.width / 2, y: from.y - line.height / 2, ...line })
+  }
+  stop = () => {
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', end)
     window.removeEventListener('pointercancel', end)
-    // A press without a way covers about one line where it was.
-    const drawn = drawing.value
-    if (event.type !== 'pointercancel') add(drawn && drawn.width > 0.004 && drawn.height > 0.004 ? drawn : { x: from.x - line.width / 2, y: from.y - line.height / 2, ...line })
     drawing.value = undefined
+    stop = undefined
   }
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', end)
@@ -84,7 +129,7 @@ async function paint(): Promise<void> {
       painted = now
       failed.value = false
     } catch {
-      // Not covered is not to be taken for covered: the black goes, too.
+      // Not covered is not to be taken for covered: the black goes, too, and the picture stays here until another try holds.
       places.value = painted
       failed.value = true
     }
@@ -92,8 +137,13 @@ async function paint(): Promise<void> {
 }
 watch(places, () => { painting ??= paint().finally(() => { painting = undefined }) })
 defineExpose({
-  /** When the picture is as black as it looks. */
-  settled: (): Promise<void> => painting ?? Promise.resolve(),
+  /** When everything is painted: whether the picture is as black as somebody wanted it. False: it must not go. */
+  settled: async (): Promise<boolean> => {
+    await painting
+    return !failed.value
+  },
+  /** To the Button that opens it. */
+  focus: (): void => (opener.value?.$el as HTMLElement | undefined)?.focus(),
 })
 const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` })
 </script>
@@ -103,15 +153,23 @@ const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ lef
     <button type="button" class="ui-feedback-shot__small" :aria-label="t('ui.shotOpen')" @click="large = true"><img :src="covered" :alt="t('ui.screenshotAlt')"></button>
     <div class="ui-feedback-shot__words">
       <p>{{ places.length > 0 ? t('ui.shotCovered', { n: places.length }, places.length) : t('ui.shotTitle') }}</p>
+      <p v-if="failed" class="ui-feedback-shot__failed" role="alert">{{ t('ui.shotFailed') }}</p>
       <div>
-        <Button size="sm" @click="large = true">{{ t('ui.shotCover') }}</Button>
+        <Button ref="opener" size="sm" @click="large = true">{{ t('ui.shotCover') }}</Button>
         <Button size="sm" variant="ghost" @click="emit('remove')">{{ t('ui.remove') }}</Button>
       </div>
     </div>
     <Dialog v-model="large" size="xl" :title="t('ui.shotCoverTitle')" :description="t('ui.shotCoverHint')" :error="failed ? t('ui.shotFailed') : undefined" :dirty="false">
-      <div ref="layer" class="ui-feedback-shot__large" role="application" tabindex="0" :aria-label="t('ui.shotCoverKeys')" @pointerdown.prevent="press" @keydown="key">
-        <img :src="source" alt="" draggable="false">
-        <span v-for="(one, index) in drawing ? [...places, drawing] : places" :key="index" class="ui-feedback-shot__place" :style="place(one)" />
+      <div ref="room" class="ui-feedback-shot__room" v-on="touches">
+        <div ref="layer" data-zoomed class="ui-feedback-shot__large" :data-moves="moves || undefined" role="application" tabindex="0" :aria-label="t('ui.shotCoverKeys')" :style="natural ? { inlineSize: `${zoom.width.value}px`, blockSize: `${zoom.height.value}px` } : undefined" @pointerdown="press" @keydown="key">
+          <img :src="source" alt="" draggable="false" @load="loaded">
+          <span v-for="(one, index) in drawing ? [...places, drawing] : places" :key="index" class="ui-feedback-shot__place" :style="place(one)" />
+        </div>
+      </div>
+      <div class="ui-feedback-shot__tools">
+        <Button size="sm" :label="t('ui.zoomOut')" :disabled="!zoom.beyond.value" @click="smaller"><template #icon><Icon name="minus" /></template></Button>
+        <Button size="sm" :label="t('ui.zoomIn')" :disabled="!zoom.larger.value" @click="larger"><template #icon><Icon name="plus" /></template></Button>
+        <Button size="sm" :aria-pressed="moves" :disabled="!zoom.beyond.value" @click="moves = !moves"><template #icon><Icon name="hand" /></template>{{ t('ui.shotMove') }}</Button>
       </div>
       <template #actions>
         <Button variant="ghost" :disabled="places.length === 0" @click="places = places.slice(0, -1)"><template #icon><Icon name="undo-2" /></template>{{ t('ui.undo') }}</Button>
@@ -129,9 +187,15 @@ const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ lef
 @keyframes ui-feedback-shot { from { opacity: 0; scale: calc(1 - var(--ui-motion) * .04); } }
 .ui-feedback-shot__words { display: grid; gap: var(--ui-space-2); min-inline-size: 0; font-size: var(--ui-text-sm); }
 .ui-feedback-shot__words > p { margin: 0; }
+.ui-feedback-shot__words > .ui-feedback-shot__failed { color: var(--ui-danger); }
 .ui-feedback-shot__words > div { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
-.ui-feedback-shot__large { position: relative; inline-size: fit-content; max-inline-size: 100%; margin-inline: auto; cursor: crosshair; touch-action: none; user-select: none; box-shadow: 0 0 0 1px var(--ui-border); }
-.ui-feedback-shot__large:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
-.ui-feedback-shot__large > img { display: block; max-inline-size: 100%; max-block-size: 60dvh; }
+/* A table to work on: the picture in the middle of it, or larger than it and to be scrolled. */
+.ui-feedback-shot__room { display: grid; align-items: safe center; justify-items: safe center; block-size: min(56dvh, 40rem); overflow: auto; overscroll-behavior: contain; border-radius: var(--ui-radius-control); background: var(--ui-sunk); }
+.ui-feedback-shot__large { position: relative; flex: none; cursor: crosshair; touch-action: none; user-select: none; box-shadow: 0 0 0 1px var(--ui-border); }
+.ui-feedback-shot__large[data-moves] { cursor: grab; touch-action: pan-x pan-y; }
+.ui-feedback-shot__room[data-pulling] > .ui-feedback-shot__large { cursor: grabbing; }
+.ui-feedback-shot__large:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-feedback-shot__large > img { display: block; inline-size: 100%; block-size: 100%; -webkit-user-drag: none; }
 .ui-feedback-shot__place { position: absolute; background: black; }
+.ui-feedback-shot__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }
 </style>

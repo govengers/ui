@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { calls } from '@/fake/api'
+import { calls, type FeedbackReceipt } from '@/fake/api'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import Toast from '../../Toast/Toast.vue'
@@ -26,9 +26,8 @@ async function screenshot(): Promise<string> {
   canvas.getContext('2d')?.drawImage(image, 0, 0)
   return canvas.toDataURL('image/jpeg', 0.8)
 }
-/** The server numbers what it gets. */
-let number = 213
-const receipt = (): string => `FB-${++number}`
+/** What the server answered is the number people ask for it with. */
+const receipt = ({ id }: FeedbackReceipt): string => `FB-${id.slice(-4).toUpperCase()}`
 
 const open = ref(false)
 const about = ref(false)
@@ -37,23 +36,23 @@ const about = ref(false)
 <template>
   <div class="demo">
     <section>
-      <h2>What somebody is asked</h2>
-      <FeedbackCapture inline :send="calls.createFeedback" :buffer="buffer" version="2.4.1" />
-    </section>
-
-    <section>
-      <h2>From the menu, with a picture of the page</h2>
+      <h2>From the account menu</h2>
       <Button @click="open = true">Send feedback</Button>
       <FeedbackCapture v-model="open" :send="calls.createFeedback" :buffer="buffer" :screenshot="screenshot" :receipt="receipt" version="2.4.1" />
     </section>
 
     <section>
-      <h2>From the error itself</h2>
+      <h2>From an error</h2>
       <Banner variant="danger" title="The customer was not saved" live="off">
         Something went wrong on our side. What you typed is still here.
         <template #action><Button size="sm" @click="about = true">Report this</Button></template>
       </Banner>
       <FeedbackCapture v-model="about" :send="calls.createFeedback" :buffer="buffer" :receipt="receipt" :prefill="{ type: 'bug', about: 'The customer was not saved (error 7F3A)' }" />
+    </section>
+
+    <section>
+      <h2>On a page of its own</h2>
+      <FeedbackCapture inline :send="calls.createFeedback" :buffer="buffer" :receipt="receipt" version="2.4.1" />
     </section>
     <Toast />
   </div>

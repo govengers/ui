@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: Report a problem in one sentence; errors, browser and a picture go along
 intent: [bug report, support request, screenshot, feedback, report a bug, send feedback, feature request, console log capture, screenshot report]
-uses: [Button, Checkbox, CopyButton, Dialog, Disclosure, Field, Icon, SegmentedControl, Textarea, Toast, focus, submit]
+uses: [Button, Checkbox, CopyButton, Dialog, Disclosure, Field, Icon, SegmentedControl, Textarea, Toast, focus, submit, zoom]
 livewire: true
 status: ready
 laws: [postels-law, teslers-law, peak-end-rule]
@@ -16,8 +16,8 @@ Somebody says what went wrong and goes back to work (D65). Asked is one sentence
 help you?" or "What do you want to know?", and for a problem how much it gets in the way. What a developer
 needs besides is frozen when it opens: the last errors, warnings and failed requests from the ring buffer that
 `installFeedbackBuffer()` keeps, the page, the browser, and through a hook a picture of the page before the dialog
-covers it. All of it can be seen in words, each line can stay here, and on the picture one covers names and
-amounts. "As data" prints the very report that is sent. Credentials are redacted before they enter the buffer.
+covers it. All of it can be seen in words, each line can stay here, and on the picture one hides names and
+amounts, closer on a phone. "Raw data" prints the very report that is sent. Credentials are redacted before they enter the buffer.
 
 ## When to use it
 
@@ -36,7 +36,7 @@ amounts. "As data" prints the very report that is sent. Credentials are redacted
 |------|------|-----|
 | this card | always | the contract |
 | `feedback.ts` | to use it: the types and `installFeedbackBuffer` | what a report is |
-| `FeedbackCapture.vue`, `FeedbackShot.vue`, `FeedbackDetails.vue`, `describe.ts`, `redact.ts` | only to change it | the form, the picture, the lines, the words, what is masked |
+| `FeedbackCapture.vue`, `FeedbackShot.vue`, `FeedbackDetails.vue`, `outbox.ts`, `describe.ts`, `redact.ts` | only to change it | the form, the picture, the lines, what waits for a connection, the words, what is masked |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -48,7 +48,7 @@ Do not load:
 
 ```vue
 <FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version" :screenshot="picture"
-  :receipt="(answer) => `FB-${answer.number}`" />
+  :receipt="({ id }) => id" />
 ```
 
 ## Props
@@ -56,13 +56,13 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `boolean` | `false` | open state, `v-model` |
-| `send` | `MutationTarget<NoParameters, FeedbackReport, unknown>` | required | the create call, `calls.createFeedback`; the report is its body |
-| `receipt` | `(answer: unknown) => string \| undefined` | none | how it can be asked for later: "Thank you. Your report is FB-214." |
-| `prefill` | `{ type?, text?, about? }` | none | for "Report this": `about` stands under the field and goes along, `text` never replaces a sentence somebody began |
+| `send` | `MutationTarget<NoParameters, FeedbackReport, Answer>` | required | the create call, `calls.createFeedback`; the report is its body |
+| `receipt` | `(answer: Answer) => string \| undefined` | none | how it can be asked for later, from what the server answers, typed by `send`: "Thank you. Your report number is FB-214." |
+| `prefill` | `{ type?, text?, about? }` | none | for "Report this": `about` stands under the field and goes along, `text` never replaces a sentence somebody began, and goes when nobody touched it and the next error comes |
 | `buffer` | `FeedbackBuffer \| undefined` | the installed one | where the entries come from; none installed means no entries |
 | `screenshot` | `() => Promise<string \| null \| undefined>` | none | the page as a data URL; runs before the dialog shows; after a failure or 3 s it opens without a picture |
 | `version` | `string \| undefined` | none | the build, for the environment |
-| `inline` | `boolean` | `false` | open in the page flow through Dialog's `inline`, frozen at mount; docs and previews only |
+| `inline` | `boolean` | `false` | it stands in the page, on one that is only this: without X, "Start over" in place of Cancel; frozen at mount |
 
 ## Events
 
@@ -82,9 +82,14 @@ button can show it as loading.
 |------|----|
 | an idea or a question | leaves the technical details out until somebody ticks them, and asks for no severity |
 | Send without a word | says so at the field and puts the focus there |
-| no connection | keeps the report, says so in a Toast, and sends it when there is one; the browser asks before the tab is closed, which loses it |
-| the server refuses | stays open, with everything in it and the reason |
-| Cancel | keeps the sentence for the next opening; the details are taken anew |
+| a place could not be painted black | does not send, says so beside the picture and in it, until another try holds or the picture is removed |
+| Send, and while it runs | nothing in it can be changed: what is there goes |
+| no connection | keeps the report, says so in a Toast, and sends it when there is one, also from another page of the application. The browser asks before the tab is closed, which loses it |
+| the server is busy then | asks it again after 5, 15 and 60 s, then says so with Retry |
+| the server refuses it then | says why in a Toast, and "Open the report" brings it back into the form |
+| the server refuses at once | stays open, with everything in it and the reason |
+| no answer, and Send again | sends the same Idempotency-Key as long as nothing was changed: one report, not two |
+| Cancel | keeps all of it: the words, what was left out, the picture and what is hidden in it. Opened again it says so and offers "Start over", which takes everything anew. About another error only the words stay |
 
 ## The modules
 
@@ -135,11 +140,13 @@ const picture = async () => (await html2canvas(document.body, {
 | Key | On | Does |
 |-----|----|------|
 | Ctrl or Cmd + Enter | the text | sends |
-| Enter | the large picture | covers a line in the middle |
+| Enter | the large picture | hides a line in the middle of what is seen |
 | arrows, with Shift | the large picture | push the last black place, change its size |
 | Backspace | the large picture | takes the last one away |
+| `+` `-` `0` | the large picture | larger, smaller, the whole picture |
 
-By pointer one drags over a place, or presses once and about a line is covered.
+By pointer one drags over a place, or presses once and about a line is hidden. Two fingers or the Buttons make the picture
+larger; "Move the picture" turns the finger and the mouse into a hand that moves it.
 
 ## Agent
 
@@ -153,8 +160,8 @@ A dialog named "Send feedback". Fields `type`, `severity`, `text`, `technical`; 
   Client looks `fetch` up per request, so it is recorded.
 - The user's own text is sent as typed, not redacted.
 - What is covered is painted into the picture as soon as it lies there: closing the picture by Escape or X keeps it, and the
-  server never has what was under it. A place that could not be painted does not stay black. A picture that is left out
-  and added again is as black as it was.
+  server never has what was under it. A place that could not be painted does not stay black, and Send waits for it. A
+  picture that is left out and added again is as black as it was.
 - XHR and WebSocket frames are not recorded; failed livewire calls over the socket show up as the
   console errors the app logs for them.
 - A Toast says the thank you: the frame mounts `<Toast />` once.

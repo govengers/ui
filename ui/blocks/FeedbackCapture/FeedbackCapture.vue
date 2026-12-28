@@ -1,12 +1,12 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Answer">
 // FeedbackCapture (D65): somebody says what went wrong, in one sentence, and goes back to work. On open it
 // freezes what a developer needs (the last errors, failed requests, the browser) and, through the
 // screenshot hook, the page before the dialog covers it. All of it is shown in words and each part can
 // stay here; "as data" prints exactly what is sent. It goes over REST, so a report leaves while the
-// socket is down, and without any connection it is kept and goes when there is one.
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+// socket is down, and without any connection it is kept and goes when there is one: outbox.ts.
+import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MutationTarget, NoParameters } from '@/api/runtime'
+import { idempotencyKey, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { useLivePair } from '@/api/vue'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
@@ -17,16 +17,17 @@ import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
 import Textarea from '../../Textarea/Textarea.vue'
 import { toast } from '../../Toast/toast'
 import { controlsIn } from '../../focus'
-import { useSubmit } from '../../submit'
+import { errorText, isTemporary, useSubmit } from '../../submit'
 import { buildReport, collectEnvironment, feedbackBuffer, runScreenshotHook, type FeedbackBuffer, type FeedbackReport, type FeedbackSeverity, type FeedbackSnapshot, type FeedbackType } from './feedback'
 import FeedbackDetails from './FeedbackDetails.vue'
 import FeedbackShot from './FeedbackShot.vue'
+import { useOutbox } from './outbox'
 
 const props = defineProps<{
   /** Open state (v-model). */
   modelValue?: boolean | undefined
   /** The create call, e.g. calls.createFeedback; the report is its body. */
-  send: MutationTarget<NoParameters, FeedbackReport, unknown>
+  send: MutationTarget<NoParameters, FeedbackReport, Answer>
   /** The ring buffer; the one installFeedbackBuffer() put on the page by default. */
   buffer?: FeedbackBuffer | undefined
   /** Captures the page as a data URL (html2canvas-pro in the project); runs before the dialog opens, given up after 3 s. */
@@ -36,11 +37,11 @@ const props = defineProps<{
   /** "Report this" beside an error: what it is about, and a first sentence. Read when it opens. */
   prefill?: { type?: FeedbackType | undefined; text?: string | undefined; about?: string | undefined } | undefined
   /** How the report can be asked for later, from the server's answer: "FB-214". It stands in the thank you. */
-  receipt?: ((answer: unknown) => string | undefined) | undefined
-  /** Open in the page flow through Dialog's inline, frozen at mount; docs and previews only. */
+  receipt?: ((answer: Answer) => string | undefined) | undefined
+  /** Open in the page flow through Dialog's inline, frozen at mount: a page that is only this. */
   inline?: boolean | undefined
 }>()
-const emit = defineEmits<{ 'update:modelValue': [open: boolean]; sent: [report: FeedbackReport, answer: unknown] }>()
+const emit = defineEmits<{ 'update:modelValue': [open: boolean]; sent: [report: FeedbackReport, answer: Answer] }>()
 const { t } = useI18n()
 const pair = useLivePair()
 
@@ -64,9 +65,18 @@ const types = computed(() => (['bug', 'idea', 'question'] as const).map((value) 
 const severities = computed(() => (['low', 'medium', 'high', 'critical'] as const).map((value) => ({ value, label: t(`ui.severity${value[0]!.toUpperCase()}${value.slice(1)}`) })))
 const asks = computed(() => t({ bug: 'ui.feedbackBugText', idea: 'ui.feedbackIdeaText', question: 'ui.feedbackQuestionText' }[form.type]))
 
+/** What `prefill` wrote: as long as nobody has touched it, it is nobody's sentence, and none for the next error. */
+let given = ''
+/** The last report has gone: what is still to be seen while the dialog closes is no draft. */
+let over = true
+/** Somebody has begun a report: words, or a choice about what goes along. All of it is there again, as it was left. */
+const begun = (): boolean => !over && (form.text !== given || technical.value !== undefined || left.value.size > 0 || leftOut.value || picture.value !== (snapshot.value?.screenshot ?? undefined))
+/** One opens it and finds what one had begun: it says so, for the errors and the picture in it are of then. */
+const again = ref(false)
+
 let turn = 0
-watch(() => props.modelValue || props.inline, async (now) => {
-  if (!now) return
+/** Freezes what a developer needs, as it is now. A sentence that was begun stays. */
+async function take(): Promise<void> {
   const mine = ++turn
   capturing.value = true
   const frozen: FeedbackSnapshot = { environment: collectEnvironment(props.version), entries: (props.buffer ?? feedbackBuffer())?.entries() ?? [], screenshot: null }
@@ -79,14 +89,45 @@ watch(() => props.modelValue || props.inline, async (now) => {
   left.value = new Set()
   about.value = props.prefill?.about
   if (props.prefill?.type) form.type = props.prefill.type
-  // A sentence that was begun and not sent wins: it is the person's own.
-  if (props.prefill?.text && form.text === '') form.text = props.prefill.text
+  if (over || form.text === given) form.text = given = props.prefill?.text ?? ''
+  over = false
   capturing.value = false
+}
+/** Set by a report that came back: it is not taken anew when it opens. */
+let back = false
+watch(() => props.modelValue || props.inline, (now) => {
+  if (!now) return
+  again.value = back || begun()
+  // About another error it is another report: only the words come along.
+  if (!back && !(again.value && about.value === props.prefill?.about)) void take()
+  back = false
 }, { immediate: true })
+/** An empty form. */
+function clear(): void {
+  over = true
+  given = form.text = ''
+  form.severity = 'medium'
+  technical.value = undefined
+  again.value = false
+  generation.value++
+}
+/** How long a dialog needs to leave the screen, in ms: it must not stand in the new picture. */
+const leaving = 400
+async function startOver(): Promise<void> {
+  clear()
+  if (props.screenshot && !props.inline) {
+    capturing.value = true
+    await new Promise((resolve) => setTimeout(resolve, leaving))
+  }
+  await take()
+  await nextTick()
+  body.value?.querySelector('textarea')?.focus()
+}
 
 const open = computed({
   get: () => Boolean(props.modelValue || props.inline) && !capturing.value && snapshot.value !== undefined,
-  set: (value: boolean) => { if (!value) emit('update:modelValue', false) },
+  // It steps aside for a new picture: nobody has closed it.
+  set: (value: boolean) => { if (!value && !capturing.value) emit('update:modelValue', false) },
 })
 defineExpose({ capturing })
 const report = computed(() => (snapshot.value ? buildReport(form, { ...snapshot.value, screenshot: (leftOut.value ? undefined : picture.value) ?? null }, { technical: withDetails.value, screenshot: true, left: left.value }, about.value) : undefined))
@@ -105,22 +146,53 @@ function leave(index: number, out: boolean): void {
 }
 
 // ---- Sending ----
-/** Written without a connection: it goes by itself as soon as there is one, for as long as the page is open. */
-const kept = shallowRef<FeedbackReport[]>([])
-const call = (body: FeedbackReport): Promise<unknown> => pair.value.client.call(props.send, {}, body)
-function thank(body: FeedbackReport, answer: unknown): void {
-  const number = props.receipt?.(answer)
-  toast({ message: number ? t('ui.feedbackSentAs', { number }) : t('ui.feedbackSent'), variant: 'success' })
-  emit('sent', body, answer)
+interface Letter {
+  body: FeedbackReport
+  /** The same for every try: a server whose answer was lost does not take one report for two. */
+  key: string
+  /** To open it again when the server does not want it. */
+  draft: { form: typeof form; technical: boolean | undefined; left: ReadonlySet<number>; about: string | undefined; snapshot: FeedbackSnapshot; picture: string | undefined }
 }
-function finish(): void {
-  form.text = ''
-  form.severity = 'medium'
-  technical.value = undefined
-  emit('update:modelValue', false)
-  generation.value++
+let gone = false
+onBeforeUnmount(() => { gone = true })
+/** The last one that was tried: pressed again with the same words, it is the same report. */
+let tried: Letter | undefined
+const deliver = ({ body: report, key }: Letter): Promise<Answer> => pair.value.client.call(props.send, {}, report, { idempotencyKey: key })
+function thank({ body: report, key }: Letter, answer: Answer): void {
+  const number = props.receipt?.(answer)
+  toast({ key: `ui:feedback:${key}`, message: number ? t('ui.feedbackSentAs', { number }) : t('ui.feedbackSent'), variant: 'success' })
+  emit('sent', report, answer)
+}
+/** Written without a connection: it goes by itself as soon as there is one, for as long as the tab is open. */
+const outbox = useOutbox<Letter>({
+  send: deliver,
+  sent: (letter, answer) => thank(letter, answer as Answer),
+  failed(letter, error, retry) {
+    const edits = !gone && !isTemporary(error)
+    toast({ key: `ui:feedback:${letter.key}`, message: t('ui.feedbackNotSent'), detail: errorText(error, t), variant: 'danger', action: edits ? { label: t('ui.feedbackOpen'), run: () => reopen(letter) } : { label: t('ui.retry'), run: retry } })
+  },
+})
+/** Back into the form, to say it in another way. Into one that is begun go its words, so that neither is lost. */
+function reopen({ draft }: Letter): void {
+  if (begun()) form.text = [form.text, draft.form.text].filter(Boolean).join('\n\n')
+  else {
+    Object.assign(form, draft.form)
+    technical.value = draft.technical
+    left.value = draft.left
+    leftOut.value = false
+    about.value = draft.about
+    // What was covered is the picture now: what lay under it does not come back.
+    snapshot.value = { ...draft.snapshot, screenshot: draft.picture ?? null }
+    picture.value = draft.picture
+    taken.value = ++turn
+    given = ''
+    over = false
+  }
+  back = true
+  emit('update:modelValue', true)
 }
 const shot = ref<InstanceType<typeof FeedbackShot>>()
+const body = ref<HTMLElement | null>(null)
 const around = ref<HTMLElement | null>(null)
 /** The Button that was pressed goes: the focus is on what stands there then. */
 async function leavePicture(out: boolean): Promise<void> {
@@ -129,52 +201,38 @@ async function leavePicture(out: boolean): Promise<void> {
   controlsIn(around.value!).at(-1)?.focus()
 }
 const submission = useSubmit(async () => {
-  await shot.value?.settled()
-  const body = report.value
-  if (body === undefined) return
+  // Somebody wanted something hidden, and it is not: nothing goes, and the picture says why.
+  if (!leftOut.value && shot.value && !await shot.value.settled()) {
+    void nextTick(() => shot.value?.focus())
+    throw new DOMException('not covered', 'AbortError')
+  }
+  const now = report.value
+  if (now === undefined || snapshot.value === undefined) return
+  const same = tried !== undefined && JSON.stringify(tried.body) === JSON.stringify(now)
+  const letter: Letter = same ? tried! : { body: now, key: idempotencyKey(), draft: { form: { ...form }, technical: technical.value, left: left.value, about: about.value, snapshot: snapshot.value, picture: leftOut.value ? undefined : picture.value } }
+  tried = letter
   try {
-    thank(body, await call(body))
+    thank(letter, await deliver(letter))
   } catch (error) {
     if (navigator.onLine !== false) throw error
-    kept.value = [...kept.value, body]
-    toast({ key: 'ui:feedback', message: t('ui.feedbackKept'), detail: t('ui.feedbackKeptHint'), busy: true })
+    toast({ key: `ui:feedback:${letter.key}`, message: t('ui.feedbackKept'), detail: t('ui.feedbackKeptHint'), busy: true })
+    outbox.add(letter)
   }
-  finish()
+  tried = undefined
+  clear()
+  emit('update:modelValue', false)
+  if (props.inline) await take()
 })
 const { busy, error, errors } = submission
-
-async function flush(): Promise<void> {
-  const waiting = kept.value
-  kept.value = []
-  for (const body of waiting) {
-    try {
-      const answer = await call(body)
-      const number = props.receipt?.(answer)
-      toast({ key: 'ui:feedback', message: number ? t('ui.feedbackSentAs', { number }) : t('ui.feedbackSent'), variant: 'success' })
-      emit('sent', body, answer)
-    } catch {
-      kept.value = [...kept.value, body]
-    }
-  }
-}
-/** The tab is about to go, and with it a report that waits: the browser asks. */
-function onLeave(event: BeforeUnloadEvent): void {
-  event.preventDefault()
-}
-watch(() => kept.value.length > 0, (waits) => window[waits ? 'addEventListener' : 'removeEventListener']('beforeunload', onLeave as EventListener))
-onMounted(() => window.addEventListener('online', flush))
-onBeforeUnmount(() => {
-  window.removeEventListener('online', flush)
-  window.removeEventListener('beforeunload', onLeave as EventListener)
-})
 </script>
 
 <template>
-  <Dialog v-model="open" class="ui-feedback" :inline="inline" :title="t('ui.feedback')" :form="submission.form" :busy="busy" :error="error" :dirty="false">
-    <div v-if="report && snapshot" :key="generation" class="ui-feedback__body">
+  <Dialog v-model="open" class="ui-feedback" :data-page="inline || undefined" :inline="inline" :title="t('ui.feedback')" :form="submission.form" :busy="busy" :error="error" :dirty="false">
+    <div v-if="report && snapshot" ref="body" :key="generation" class="ui-feedback__body" :inert="busy || undefined">
+      <p v-if="again" class="ui-feedback__again"><span>{{ t('ui.feedbackAgain') }}</span><Button size="sm" variant="ghost" @click="startOver">{{ t('ui.startOver') }}</Button></p>
       <SegmentedControl v-model="form.type" name="type" block :label="t('ui.feedbackType')" :options="types" />
       <Field :label="asks" :error="errors['text'] ? t('ui.feedbackTextMissing') : undefined" :hint="about ? t('ui.feedbackAbout', { about }) : undefined" required>
-        <Textarea v-model="form.text" name="text" :rows="4" :max-rows="10" autofocus />
+        <Textarea v-model="form.text" name="text" :rows="4" :max-rows="10" :autofocus="!inline" />
       </Field>
       <Transition name="ui-swap">
         <Field v-if="form.type === 'bug'" group :label="t('ui.severity')">
@@ -191,7 +249,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <template #actions="{ close }">
-      <Button :disabled="busy" @click="close">{{ t('ui.cancel') }}</Button>
+      <Button :disabled="busy" @click="inline ? startOver() : close()">{{ t(inline ? 'ui.startOver' : 'ui.cancel') }}</Button>
       <Button variant="primary" type="submit" :loading="busy" :data-action="send.name">{{ t('ui.sendReport') }}</Button>
     </template>
   </Dialog>
@@ -200,4 +258,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .ui-feedback__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5, 1.25rem); }
 .ui-feedback__details { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ui-feedback__again { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-3); margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+/* In the page there is nothing to close. */
+.ui-feedback[data-page] :deep(.ui-dialog__close) { display: none; }
 </style>
