@@ -6,7 +6,9 @@ import { RouterLink } from 'vue-router'
 import { needLive } from '../../live'
 import BarList from '../../../../../ui/BarList/BarList.vue'
 import Card from '../../../../../ui/Card/Card.vue'
+import CellGrid from '../../../../../ui/CellGrid/CellGrid.vue'
 import Chart from '../../../../../ui/Chart/Chart.vue'
+import Distribution from '../../../../../ui/Distribution/Distribution.vue'
 import Meter from '../../../../../ui/Meter/Meter.vue'
 import ProgressRing from '../../../../../ui/ProgressRing/ProgressRing.vue'
 import ShareBar from '../../../../../ui/ShareBar/ShareBar.vue'
@@ -26,6 +28,17 @@ const kg = (value: number): string => `${count(value)} kg`
 const categories = months.map((month) => ({ key: month, label: `${month} 2026`, short: month }))
 const customers = [{ label: 'Hotel Seeblick', value: 4812.6 }, { label: 'Klinikum Auental', value: 4120.35 }, { label: 'Kantine Nordkai', value: 2975.4 }, { label: 'Café Morgenrot', value: 1208.15 }]
 const buyers = [{ key: 'cafes', label: 'Cafés', value: sold.cafes[5]! }, { key: 'shops', label: 'Shops', value: sold.shops[5]! }, { key: 'homes', label: 'At home', value: sold.homes[5]! }]
+/** The orders of December by the days until they were at the door: together as many as were placed. */
+const days = [38, 121, 84, 41, 12, 7]
+const door = days.map((orders, index) => ({ key: String(index), to: index + 1, label: index === 0 ? '1 day' : `${index + 1} days`, short: String(index + 1), count: orders }))
+/** The shelves of the ring beside it: 31 of 48 are counted, on two of them something else lay than the books say. */
+const counted = 31
+const wrong = [9, 22]
+const shelves = [{ key: 'all', cells: Array.from({ length: 48 }, (_, index) => {
+  const [text, state] = [String(index + 1), wrong.includes(index) ? 'wrong' : index < counted ? 'right' : 'open']
+  return { key: text, label: `Shelf ${text}`, text, state }
+}) }]
+const found = [{ key: 'wrong', label: 'Not as in the books', icon: 'triangle-alert', tone: 'danger' }, { key: 'right', label: 'Right', icon: 'check', tone: 'success' }, { key: 'open', label: 'Not counted yet' }] as const
 
 const Job = defineAsyncComponent(async () => { await needLive(); return import('./RunningJob.vue') })
 </script>
@@ -40,6 +53,8 @@ const Job = defineAsyncComponent(async () => { await needLive(); return import('
     <div><dt>What is it made of?<span><RouterLink to="/ui/ShareBar">ShareBar</RouterLink>; over several periods a <RouterLink to="/ui/Chart">Chart</RouterLink> with stacked bars, never a pie</span></dt><dd><Card title="Who bought the coffee in December"><ShareBar label="Who bought the coffee in December" :parts="buyers" :format="kg" /></Card></dd></div>
     <div><dt>How much of it is done?<span><RouterLink to="/ui/ProgressRing">ProgressRing</RouterLink></span></dt><dd><Card title="Stocktaking"><ProgressRing label="Shelves counted" :value="31 / 48" detail="31 of 48" /></Card></dd></div>
     <div><dt>Is it within the limit?<span><RouterLink to="/ui/Meter">Meter</RouterLink></span></dt><dd><Card title="Green coffee in store"><Meter show="numbers" label="Green coffee in store" :value="2_640" :limit="3_000" unit="kg" /></Card></dd></div>
+    <div><dt>Which of many are not right?<span><RouterLink to="/ui/CellGrid">CellGrid</RouterLink>, up to 500 cells</span></dt><dd><Card title="Stocktaking, shelf by shelf"><CellGrid label="Shelves of the store" :groups="shelves" :states="found" /></Card></dd></div>
+    <div><dt>How long does it usually take?<span><RouterLink to="/ui/Distribution">Distribution</RouterLink>, not an average</span></dt><dd><Card title="Days from the order to the door, December"><Distribution label="Days from the order to the door, December" :bins="door" axis="Days" counted="Orders" height="6rem" :marks="[{ value: 4, label: '9 of 10 within 4 days' }]" /></Card></dd></div>
     <div><dt>How far is the running job?<span><RouterLink to="/ui/blocks/JobProgress">JobProgress</RouterLink></span></dt><dd><component :is="Job" /></dd></div>
   </dl>
 </template>
