@@ -94,7 +94,7 @@ export const en = {
   issue: {
     open: 'Open full page', done: '{done} of {all} done', noText: 'No description yet.', write: 'Write one', edit: 'Edit', save: 'Save', cancel: 'Cancel', plan: 'Plan',
     textHint: 'Markdown. A line that begins with "- [ ]" becomes a box to tick.',
-    history: 'History', comment: 'Write a comment', commentSend: 'Send', commentMissing: 'Write something first.', earlier: 'Show {n} earlier entries | Show {n} earlier entry | Show {n} earlier entries',
+    history: 'History', comment: 'Write a comment', commentSend: 'Send', commentMissing: 'Write something first.',
     waitsFor: 'Waits for', waitsForNone: 'Nothing. It can go on.', holdsUp: 'Holds up', addLink: 'Add an issue it waits for', findIssue: 'Find an issue', removeLink: 'It no longer waits for {id}',
     start: 'Start', review: 'Ask for review', approve: 'Approve', reopen: 'Reopen',
     copyLink: 'Copy link', linkCopied: 'The link to {id} is copied', linkFailed: 'The browser did not let us copy the link', delete: 'Delete issue', deleteAsk: 'Delete {id}?', deleteText: '"{title}" goes with its history. You can take it back right afterwards.',

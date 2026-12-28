@@ -127,7 +127,7 @@ useShortcuts(() => t('projects.nav.issue'), () => [
             <template v-else>
               <IssueText v-if="issue.text" :issue="issue" />
               <p v-else class="none">{{ t('projects.issue.noText') }} <Button size="sm" @click="editing = true">{{ t('projects.issue.write') }}</Button></p>
-              <IssueHistory :entries="record.entries" :last="Infinity" />
+              <IssueHistory :entries="record.entries" :limit="20" />
               <IssueComment ref="comment" v-model="word" :issue="issue" :label="label" />
             </template>
           </template>

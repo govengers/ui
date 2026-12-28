@@ -29,7 +29,7 @@ describe('the page of an issue', () => {
   test('says what it is, what was said, what it waits for and that it takes long', async () => {
     const { root } = await open('/issues/FW-214')
     expect(said(root.querySelector('main h1'))).toBe('Radio drops off the mesh after a brown-out')
-    expect([valueOf(root, 'status'), valueOf(root, 'assignee'), valueOf(root, 'estimate'), valueOf(root, 'due')]).toEqual(['doing', 'tomasz', '3', '2027-02-11'])
+    expect([valueOf(root, 'status'), valueOf(root, 'assignee'), valueOf(root, 'estimate'), valueOf(root, 'due')]).toEqual(['doing', 'tomasz', '3', '02/11/2027'])
     expect([...root.querySelectorAll('.links li p')].map(said)).toEqual(['HW-88 Rework the antenna match on board rev CMatteo, due today', 'FW-221 Freeze the radio parameter tableTomasz, due Friday'])
     expect(said(root.querySelector('.late'))).toBe('In progress for 10 days. 85 of 100 issues are done within 5 days.')
     expect(said(root.querySelector('.history'))).toContain('Reproduced on 3 of 5 boards')
@@ -87,7 +87,7 @@ describe('the page of an issue', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await settle()
     await press(button('Send', app.root))
-    expect(said(app.root.querySelector('.history li:last-child'))).toContain('Yes, for the pilot.')
+    expect(said(app.root.querySelector('.history [data-last]'))).toContain('Yes, for the pilot.')
     expect([field.value, field.placeholder]).toEqual(['', 'Write a comment'])
     expect(said(app.root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))).toBe('3')
   })

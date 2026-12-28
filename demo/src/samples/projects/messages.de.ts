@@ -94,7 +94,7 @@ export const de: Same<typeof en> = {
   issue: {
     open: 'Ganze Seite öffnen', done: '{done} von {all} erledigt', noText: 'Noch keine Beschreibung.', write: 'Schreiben', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', plan: 'Planung',
     textHint: 'Markdown. Eine Zeile, die mit "- [ ]" beginnt, wird ein Kästchen zum Abhaken.',
-    history: 'Verlauf', comment: 'Kommentar schreiben', commentSend: 'Senden', commentMissing: 'Schreib zuerst etwas.', earlier: '{n} frühere Einträge zeigen | {n} früheren Eintrag zeigen | {n} frühere Einträge zeigen',
+    history: 'Verlauf', comment: 'Kommentar schreiben', commentSend: 'Senden', commentMissing: 'Schreib zuerst etwas.',
     waitsFor: 'Wartet auf', waitsForNone: 'Nichts. Es kann weitergehen.', holdsUp: 'Hält auf', addLink: 'Aufgabe hinzufügen, auf die sie wartet', findIssue: 'Aufgabe finden', removeLink: 'Wartet nicht mehr auf {id}',
     start: 'Beginnen', review: 'Um Prüfung bitten', approve: 'Freigeben', reopen: 'Wieder öffnen',
     copyLink: 'Link kopieren', linkCopied: 'Der Link zu {id} ist kopiert', linkFailed: 'Der Browser hat das Kopieren nicht erlaubt', delete: 'Aufgabe löschen', deleteAsk: '{id} löschen?', deleteText: '"{title}" verschwindet samt Verlauf. Gleich danach lässt es sich noch zurücknehmen.',

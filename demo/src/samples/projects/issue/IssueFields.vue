@@ -4,6 +4,7 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
+import DateField from '../../../../../ui/DateField/DateField.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import Select from '../../../../../ui/Select/Select.vue'
@@ -59,12 +60,11 @@ function reach(name: string): void {
 const letters: readonly [Keys, 'status' | 'assignee' | 'priority' | 'estimate' | 'cycle', string][] = [['s', 'status', 'status'], ['a', 'assignee', 'person'], ['p', 'priority', 'priority'], ['e', 'estimate', 'days'], ['y', 'cycle', 'cycle']]
 useShortcuts(() => t('projects.nav.issue'), () => letters.map(([keys, name, label]) => ({ keys, label: t(`projects.fields.${label}`), run: () => reach(name) })))
 
-/** Typed values are sent when somebody leaves the field or presses Enter. */
-function typed(event: Event, field: 'estimate' | 'due'): void {
+/** Days are sent when somebody leaves the field or presses Enter. */
+function estimate(event: Event): void {
   const { value, validity } = event.target as HTMLInputElement
-  if (!validity.valid) return
-  const next = value === '' ? null : field === 'estimate' ? Number(value) : value
-  if (next !== props.issue[field]) void set({ [field]: next })
+  const days = value === '' ? null : Number(value)
+  if (validity.valid && days !== props.issue.estimate) void set({ estimate: days })
 }
 </script>
 
@@ -76,11 +76,11 @@ function typed(event: Event, field: 'estimate' | 'due'): void {
     </div>
     <div class="row">
       <span aria-hidden="true">{{ t('projects.fields.days') }}</span>
-      <Field :label="t('projects.fields.days')" hide-label><Input :model-value="shown.estimate" name="estimate" type="number" min="0.5" max="20" step="0.5" data-action="updateIssue" @change="typed($event, 'estimate')" /></Field>
+      <Field :label="t('projects.fields.days')" hide-label><Input :model-value="shown.estimate" name="estimate" type="number" min="0.5" max="20" step="0.5" data-action="updateIssue" @change="estimate" /></Field>
     </div>
     <div class="row">
       <span aria-hidden="true">{{ t('projects.fields.due') }}</span>
-      <Field :label="t('projects.fields.due')" hide-label><Input :model-value="shown.due" name="due" type="date" data-action="updateIssue" @change="typed($event, 'due')" /></Field>
+      <Field :label="t('projects.fields.due')" hide-label><DateField :model-value="shown.due" name="due" data-action="updateIssue" @update:model-value="(due) => set({ due })" /></Field>
     </div>
   </div>
 </template>
