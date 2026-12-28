@@ -80,7 +80,7 @@ test('without a drag a press on the grip offers the ways, and Reset leaves the l
   expect(foot.textContent).toContain('Reset')
 })
 
-test('while something is searched for no key moves a column; the arrows pass a box that cannot be ticked', async () => {
+test('while something is searched for no key moves a column between others, its grip leads to both ends; the arrows pass a box that cannot be ticked', async () => {
   const names = Array.from({ length: 13 }, (_, index) => `c${index}`)
   const choice = useColumns(names.map((name, index) => ({ key: name, label: `Column ${index}`, required: index === 0 })))
   const view = mount(ColumnsPicker, () => ({ choice }))
@@ -100,6 +100,16 @@ test('while something is searched for no key moves a column; the arrows pass a b
   key(box('c5'), 'ArrowDown', { altKey: true })
   await settle()
   expect(choice.all.value.map((column) => column.key)).toEqual(names)
+  Bun.sleepSync(2)
+  row(view, 'c5').querySelector<HTMLElement>('[data-drag-grip]')!.click()
+  await settle()
+  Bun.sleepSync(2)
+  const ways = [...row(view, 'c5').querySelectorAll<HTMLElement>('[role="menuitem"]')]
+  expect(ways.map((way) => way.textContent!.trim())).toEqual(['To the start', 'To the end'])
+  ways[0]!.click()
+  await settle()
+  expect(choice.all.value.map((column) => column.key).slice(0, 3)).toEqual(['c0', 'c5', 'c1'])
+  expect([search.value, row(view, 'c5').contains(document.activeElement)]).toEqual(['', true])
 })
 
 test('Tab leads from a box to the grip of its own row only', async () => {
@@ -124,8 +134,8 @@ test('the boxes say what the table has room for, on a phone and beside a record,
   view.root.querySelector<HTMLElement>('.ui-filter-row')!.click()
   await settle()
   Bun.sleepSync(2)
-  expect(row(view, 'email').textContent).toContain('No room now')
-  expect(row(view, 'owner').textContent).not.toContain('No room now')
+  expect(row(view, 'email').textContent).toContain('Chosen, no room now')
+  expect(row(view, 'owner').textContent).not.toContain('Chosen, no room now')
   const box = row(view, 'email').querySelector('input')!
   expect(box.checked).toBe(false)
   box.click()

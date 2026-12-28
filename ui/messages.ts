@@ -1178,7 +1178,7 @@ export const messages = {
       // ColumnsPicker
       orderedByThis: 'The list is in this order',
       columnsShown: '{n} of {total} shown',
-      columnNoRoom: 'No room now',
+      columnNoRoom: 'Chosen, no room now',
       columnsKeys: 'Alt with the up or down arrow moves a column.',
       moveFirst: 'To the start',
       moveLast: 'To the end',
@@ -2386,7 +2386,7 @@ export const messages = {
       // ColumnsPicker
       orderedByThis: 'Die Liste ist danach geordnet',
       columnsShown: '{n} von {total} sichtbar',
-      columnNoRoom: 'Gerade kein Platz',
+      columnNoRoom: 'Gewählt, gerade kein Platz',
       columnsKeys: 'Alt mit Pfeil nach oben oder unten verschiebt eine Spalte.',
       moveFirst: 'An den Anfang',
       moveLast: 'Ans Ende',

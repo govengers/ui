@@ -56,7 +56,10 @@ const rows = computed(() => {
   const lift = drag.lift.value
   return [...all.value.slice(0, start.value).map((item) => ({ kind: 'item' as const, item, hidden: false })), ...withGap(free.value, lift, lift?.spot, free.value.filter(({ key }) => lift?.ids.includes(key)))]
 })
-const movable = (key: string): boolean => !text.value.trim() && free.value.length > 1 && free.value.some((column) => column.key === key)
+const canMove = (key: string): boolean => free.value.length > 1 && free.value.some((column) => column.key === key)
+/** Among the few that a search has found nobody can say between which two it goes: then only the two ends are offered. */
+const searching = computed(() => text.value.trim() !== '')
+const movable = (key: string): boolean => !searching.value && canMove(key)
 function step(key: string, by: number): void {
   if (!movable(key)) return
   const at = free.value.findIndex((column) => column.key === key)
@@ -66,11 +69,19 @@ function step(key: string, by: number): void {
 const waysOf = (key: string): MenuItem[] => {
   const at = free.value.findIndex((column) => column.key === key)
   const last = free.value.length - 1
-  return [
+  // The search has done its job: the column is seen where it stands now.
+  const toEnd = (by: number) => (): void => {
+    text.value = ''
+    step(key, by)
+  }
+  const ends: MenuItem[] = [
+    { label: t('ui.moveFirst'), disabled: at === 0, run: toEnd(-last) },
+    { label: t('ui.moveLast'), disabled: at === last, run: toEnd(last) },
+  ]
+  return searching.value ? ends : [
     { label: t('ui.moveUp'), icon: 'arrow-up', keys: 'alt+arrowup', disabled: at === 0, run: () => step(key, -1) },
     { label: t('ui.moveDown'), icon: 'arrow-down', keys: 'alt+arrowdown', disabled: at === last, run: () => step(key, 1) },
-    { label: t('ui.moveFirst'), disabled: at === 0, run: () => step(key, -last) },
-    { label: t('ui.moveLast'), disabled: at === last, run: () => step(key, last) },
+    ...ends,
   ]
 }
 
@@ -124,9 +135,9 @@ const count = computed(() => t('ui.columnsShown', { n: number(on.value.length), 
                 <span v-if="squeezed(entry.item.key)" class="ui-columns-list__note">{{ t('ui.columnNoRoom') }}</span>
               </span>
             </Checkbox>
-            <Menu v-if="movable(entry.item.key)" :items="waysOf(entry.item.key)" :label="t('ui.moveCard', { card: entry.item.label })">
+            <Menu v-if="canMove(entry.item.key)" :items="waysOf(entry.item.key)" :label="t('ui.moveCard', { card: entry.item.label })">
               <template #trigger="{ toggle, expanded }">
-                <button type="button" class="ui-columns-list__grip" :tabindex="entry.item.key === at || fixed(entry.item.key, entry.item.required) ? 0 : -1" data-drag-grip v-bind="expanded" :aria-label="t('ui.moveCard', { card: entry.item.label })" @click="toggle"><Icon name="grip-vertical" size="sm" /></button>
+                <button type="button" class="ui-columns-list__grip" :tabindex="entry.item.key === at || fixed(entry.item.key, entry.item.required) ? 0 : -1" data-drag-grip :data-still="searching || undefined" v-bind="expanded" :aria-label="t('ui.moveCard', { card: entry.item.label })" @click="toggle"><Icon name="grip-vertical" size="sm" /></button>
               </template>
             </Menu>
           </div>
@@ -159,6 +170,7 @@ const count = computed(() => t('ui.columnsShown', { n: number(on.value.length), 
 .ui-columns-list__words { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--ui-space-3); padding-inline-end: var(--ui-space-2); }
 .ui-columns-list__note { color: var(--ui-muted); }
 .ui-columns-list__grip { display: grid; flex: none; place-items: center; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-muted); cursor: grab; touch-action: none; }
+.ui-columns-list__grip[data-still] { cursor: pointer; touch-action: auto; }
 .ui-columns-list__nothing { padding: var(--ui-space-3); color: var(--ui-muted); }
 /* In a panel the rows scroll between the search and the foot. */
 :global(.ui-popover__body:has(> .ui-columns-list)) { display: flex; flex-direction: column; }

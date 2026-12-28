@@ -116,8 +116,9 @@ The button is named "Columns"; every row carries `data-column="<key>"`, its box 
 - Kept is what a person decided, not the list: a column that comes later is there for everybody the way its page wants
   it, and one that is gone drops out.
 - A box says what stands in the table now. Where that is too narrow for a column (`from`, `hideOnPhone`) its box is empty and
-  "No room now" stands beside it; a tick brings it there all the same, because `shown` takes `from` and `hideOnPhone` off it. Unticked, it is again as the page wants it: a try on
+  "Chosen, no room now" stands beside it; a tick brings it there all the same, because `shown` takes `from` and `hideOnPhone` off it. Unticked, it is again as the page wants it: a try on
   the phone hides nothing on the desk.
 - Reset becomes Undo until something else is changed, also when the list was closed in between.
-- The last column cannot be taken away. From 13 columns on they are found by typing; while a search is on none is moved.
+- The last column cannot be taken away. From 13 columns on they are found by typing; while a search is on the grip offers
+  only the start and the end, and the search is empty after it.
 - A blocked or full `localStorage` keeps the choice until the page is left, silently.
