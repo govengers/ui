@@ -23,6 +23,7 @@ import { signsOf, useNotices } from './parts/notices'
 import { useWords } from './parts/words'
 import { resultLink, searchGroups } from './search'
 import { documentsToCheck, overdue, toPlace } from './state/derived'
+import { speak } from './state/language'
 import { openBooks, reading } from './state/start'
 import { bring, calls, live } from './world'
 
@@ -33,6 +34,7 @@ const sample = useSample()
 const words = useWords()
 
 openBooks(sample)
+watch(locale, speak, { immediate: true })
 useAnswers()
 const { rows: notices } = useNotices()
 watch(notices, (now) => bring(sample.engine, now), { immediate: true })

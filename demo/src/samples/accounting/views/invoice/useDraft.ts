@@ -2,6 +2,7 @@
 // moment after the last one, the first time as well, so that a blank page nobody wrote on leaves nothing
 // behind. Whoever goes away takes along what was not saved yet.
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Line } from '../../../../../../ui/blocks/LineItems/LineItems.vue'
 import { useActs } from '../../acts/acts'
 import { changed, newDraft, saveDraft, type DraftChange, type DraftLine } from '../../commands/invoices'
@@ -55,6 +56,9 @@ export function useDraft(at: () => string, named: (id: string) => void) {
     save()
     load()
   }, { immediate: true, flush: 'sync' })
+  // In the other language the lines from the seed say something else (state/language.ts).
+  const { locale } = useI18n()
+  watch(locale, () => { save(); load() }, { flush: 'post' })
   function change(what: DraftChange): void {
     if (what.customer !== undefined) {
       row.value.lines.forEach(({ tax }, index) => { if (tax !== 'IGL') inland.set(lines.value[index]!.id, tax) })

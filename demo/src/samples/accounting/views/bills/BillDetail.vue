@@ -23,7 +23,7 @@ import PayDay from './PayDay.vue'
 
 const props = defineProps<{ bill: Bill }>()
 const { t } = useI18n()
-const { money, date, due, time, account, person, about } = useWords()
+const { money, date, due, time, account, person } = useWords()
 const { reopenBill, cancelOrders } = useBillActs()
 
 const state = computed(() => billState(props.bill))
@@ -61,7 +61,7 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
     <div class="head">
       <p class="figure ui-display">{{ money(billGross(bill)) }}</p>
       <p :data-late="late || undefined">{{ stands }}</p>
-      <p class="about">{{ about(bill) }}</p>
+      <p class="about">{{ bill.text }}</p>
     </div>
     <Field v-if="state === 'approved' && bill.via === undefined && !onStatement(bill.id)" class="day-field" :label="t('accounting.pay.column.payOn')" :hint="saves"><PayDay :bill="bill" /></Field>
     <div v-if="state !== 'paid'" class="acts">

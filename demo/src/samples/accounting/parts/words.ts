@@ -55,11 +55,6 @@ export function useWords() {
   /** 1200 Bank */
   const account = (no: string): string => `${no} ${accountName(no)}`
   const person = (id: Person): string => t(`accounting.people.${id}`)
-  /** What a bill or a slip is about: "Cotton board, 12 packs". */
-  const about = ({ id, text, reading }: Pick<Bill, 'id' | 'text' | 'reading'>): string => {
-    const key = `accounting.bills.about.${reading?.from === 'upload' ? 'upload' : id}`
-    return te(key) ? t(key) : text
-  }
   /** How a bill came in: "by mail on 03.12.2026", and `short` "by mail, 03.12.". */
   const came = ({ date: day, reading }: Pick<Bill, 'date' | 'reading'>, short = false): string => {
     const arrived = reading?.arrived ?? day
@@ -92,6 +87,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, about, came, locale: computed(() => locale.value) }
+  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, came, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>

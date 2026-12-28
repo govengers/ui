@@ -24,7 +24,7 @@ import NoBills from './bills/NoBills.vue'
 interface Row { id: string; supplier: string; about: string; number: string; date: string; due: string; state: BillState; late: boolean; gross: number; debit: boolean }
 
 const { t } = useI18n()
-const { money, date, due, about } = useWords()
+const { money, date, due } = useWords()
 offerBillListActs()
 const at = useAddress('bills.all', { q: '', sort: '-date', id: '' })
 
@@ -34,7 +34,7 @@ const sort = computed({
   set: ({ key, direction }: TableSort) => { at.sort = `${direction === 'desc' ? '-' : ''}${key}` },
 })
 const all = computed((): Row[] => billRows.value.map(({ row, state, gross, late }) => ({
-  id: row.id, supplier: supplierOf(row.supplier)?.name ?? row.supplier, about: about(row), number: row.no, date: row.date, due: row.due, state, gross, debit: state === 'approved' && row.via === 'debit',
+  id: row.id, supplier: supplierOf(row.supplier)?.name ?? row.supplier, about: row.text, number: row.no, date: row.date, due: row.due, state, gross, debit: state === 'approved' && row.via === 'debit',
   late: state === 'approved' && row.via === undefined && late > 0,
 })))
 /** What still needs somebody comes before what is done. */

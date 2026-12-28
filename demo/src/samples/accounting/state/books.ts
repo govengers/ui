@@ -69,7 +69,14 @@ interface Step { table: Table; id: string; before: unknown }
 function set(table: Table, id: string, row: unknown): void {
   if (table === 'entries') for (const entry of [tables.entries[id], row] as (Entry | undefined)[]) if (entry) mustBeOpen(entry.date)
   if (row === undefined) delete tables[table][id]
-  else tables[table][id] = row
+  else tables[table][id] = told(row)
+}
+
+/** What stands in the books is told in the language of the page (state/language.ts), also what Undo brings back. */
+let told = (row: unknown): unknown => row
+export function tell(how: (row: unknown) => unknown): void {
+  told = how
+  for (const name of names) for (const [id, row] of Object.entries(tables[name])) if (told(row) !== row) tables[name][id] = told(row)
 }
 
 function takeBack(steps: Step[]): void {
@@ -119,7 +126,7 @@ export function reset(rows: Rows): void {
   for (const forget of forgets) forget()
   for (const name of names) {
     for (const id of Object.keys(tables[name])) delete tables[name][id]
-    for (const row of (rows as unknown as Record<Table, { id: string }[] | undefined>)[name] ?? []) tables[name][row.id] = row
+    for (const row of (rows as unknown as Record<Table, { id: string }[] | undefined>)[name] ?? []) tables[name][row.id] = told(row)
   }
 }
 

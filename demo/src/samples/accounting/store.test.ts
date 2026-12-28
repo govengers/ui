@@ -13,10 +13,12 @@ import { sum } from './rules/money'
 import { emptyRows, startRows } from './rules/opening'
 import { resultOf } from './rules/result'
 import { splitOfR3 } from './seed'
+import { inGerman } from './seed.de'
 import { books, Refused, reset, type Back } from './state/books'
 import { cashWith, direct } from './state/cash'
 import * as is from './state/derived'
 import { lookAt, waitingDocuments } from './state/documents'
+import { speak } from './state/language'
 import { proposalOf, reasonOf } from './state/reason'
 
 let restore = (): void => {}
@@ -324,4 +326,23 @@ test('payments: the discount as long as it holds, ordered, back from the bank as
   expect([is.billState(books.bills['b14']!), is.balance('3736'), is.bank.value.statement]).toEqual(['paid', -1025, 1771430 - 59756 - 25561])
   for (const back of done.reverse()) back()
   expect(snapshot()).toEqual(start)
+})
+
+test('the books speak the language of the page, also what is taken back in the other one, and the words of the visitor stay', () => {
+  const texts = (): string[] => [books.invoices['RE-2026-0187']!.lines[1]!.text, books.bills['b11']!.text, books.entries['e-r3']!.text]
+  const back = bills.approveBill('b11')
+  invoices.saveDraft({ ...books.invoices['draft-1']!, lines: [{ ...books.invoices['draft-1']!.lines[0]!, text: 'Mein eigener Text' }] })
+  speak('de')
+  expect(texts()).toEqual(['Handzettel A6', 'Feinkarton, 12 Pakete', 'Briefmarken und Archivkartons'])
+  expect(books.entries['e-b11']!.text).toBe('Feinkarton, 12 Pakete')
+  back()
+  expect([books.bills['b11']!.text, books.invoices['draft-1']!.lines[0]!.text]).toEqual(['Feinkarton, 12 Pakete', 'Mein eigener Text'])
+  speak('en')
+  expect(texts()).toEqual(['Flyers A6', 'Cotton board, 12 packs', 'Stamps and archive boxes'])
+})
+
+test('every text of the seed has its German', () => {
+  const said = [...Object.values(books.invoices).flatMap(({ lines }) => lines), ...Object.values(books.bills), ...Object.values(books.receipts)].map(({ text }) => text)
+  expect(said.filter((text) => !(text in inGerman))).toEqual([])
+  expect(new Set(Object.values(inGerman)).size).toBe(Object.keys(inGerman).length)
 })

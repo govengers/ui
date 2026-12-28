@@ -34,10 +34,10 @@ const kinds: Readonly<Record<string, Kind>> = {
   bills: {
     icon: areaIcons.bills, to: placeOf.bills, all: (q) => linkTo('bills.all', {}, { q }),
     // With the receipts that still lie in the list. Later they are entries.
-    find: (text, { money, about }) => [
+    find: (text, { money }) => [
       ...billRows.value.map(({ row }) => ({ document: { kind: 'bill' as const, id: row.id, row }, no: row.no })),
       ...inbox.value.map((row) => ({ document: { kind: 'receipt' as const, id: row.id, row }, no: undefined })),
-    ].map(({ document, no }) => ({ id: document.id, label: senderOf(document), hint: [no, about(document.row)].filter(Boolean).join(', '), detail: money(grossOf(document)) }))
+    ].map(({ document, no }) => ({ id: document.id, label: senderOf(document), hint: [no, document.row.text].filter(Boolean).join(', '), detail: money(grossOf(document)) }))
       .filter(({ label, hint, detail }) => holds(text, label, hint, detail)),
   },
   lines: {
