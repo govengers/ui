@@ -107,6 +107,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/AgentCursor: Visible pointer that carries out a plan on the page, step by step (drive mode)
 - ui/Spotlight: Points at one thing on the page and says a sentence about it (coach mark)
 - ui/blocks/AgentDock*: Chat with the app's agent, its steps and approvals, and guided plans (chatbot)
+- ui/blocks/Tour: Leads a person through a plan, one step at a time, on the real page (product tour)
 
 ## Accounts
 - ui/blocks/ApiKeyManager*: The user's API keys, with scopes, a secret shown once, and revoke (api tokens)

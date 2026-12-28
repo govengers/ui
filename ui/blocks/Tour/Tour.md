@@ -1,0 +1,114 @@
+---
+name: Tour
+tier: block
+group: Agents
+line: Leads a person through a plan, one step at a time, on the real page
+intent: [product tour, onboarding tour, guided tour, walkthrough, first steps, feature introduction, demo script, step by step guide]
+uses: [Button, Spotlight, agent]
+livewire: false
+status: ready
+laws: [goal-gradient-effect, paradox-of-the-active-user, zeigarnik-effect]
+---
+
+# Tour
+
+Runs a `DrivePlan` with the person's own hands. At every stop a small card stands beside the button or the
+field and says what to do there; the tour goes on when it is done. It opens other pages by itself, survives
+a reload, and is left with one press.
+
+## When to use it
+
+- The first use of a page or a feature, a story through a sample, "Show me" on an answer of an assistant.
+- The steps are known: a plan from an assistant, or a constant beside the page.
+
+## Use something else when
+
+- One thing is pointed at: [Spotlight](../../Spotlight/Spotlight.md).
+- The assistant does the steps while the person watches: [AgentCursor](../../AgentCursor/AgentCursor.md).
+- What a release brought: [WhatsNew](../WhatsNew/WhatsNew.md).
+- The steps are a form in parts: [Stepper](../Stepper/Stepper.md).
+- An empty page has to say how to begin: [EmptyState](../../EmptyState/EmptyState.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `Tour.vue`, `walk.ts`, `tour.ts` | to use it: skim; to change it: read | the behaviour; `walk.ts` is when it goes on, `tour.ts` the stops of a plan and what is remembered |
+| the cards of `Spotlight`, `agent` | when their props show up here | the drawing; what a step is |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `Tour.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `plan` | `DrivePlan \| null` | required | the steps; `null` ends it without a word. The same steps in a new object, or with other words, do not start it over |
+| `remember` | `string` | none | a name in this browser: it goes on after a reload or on the next page that mounts it, and `tourSeen(name)` knows later that it was finished or left |
+| `acts` | `boolean` | `false` | the button does the step ("Do it for me"): for a demonstration, not for real data |
+| `closing` | `string` | none | a last sentence in the middle of the page, with "From the start" |
+
+## Slots
+
+None.
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `step` | `index: number` | a stop begins |
+| `done` | none | the last stop is done, or its closing sentence is closed |
+| `close` | `index: number` | the person left at this stop |
+
+## Steps
+
+| Kind | What the person sees, and what goes on |
+|------|----------------------------------------|
+| `navigate` | nothing: the page is opened before the next stop. The stops after it stand where the person has come to by then |
+| `spotlight` | a sentence and Next |
+| `click`, `pause` | a sentence and a quiet Skip; a press on the target goes on, and so does another way that brings what the next stop shows |
+| `fill` | a sentence, the focus in the field; a value goes on. Next stands there as soon as the field holds something |
+| `wait` | the sentence, no button; goes on as soon as the target is there, and is not counted |
+
+The sentence is the step's `ask`, else its `say`.
+
+## Keys
+
+| Keys | What it does |
+|------|--------------|
+| Arrow Right, Arrow Left | in the card: the button, Back |
+| Tab, Shift+Tab | from the card into the target and back |
+| Escape | leaves the tour; an open dialog stays open |
+
+## Motion
+
+Spotlight's: ring and light travel to the next target, the card fades out and in beside it. What the person
+did stays in sight for 400 ms before the tour goes on. Under reduced motion nothing travels.
+
+## Agent
+
+The card carries `data-agent-ui`: no plan can press its buttons. The plan is the one AgentCursor runs, so
+"Show me" and "Do it" on the same answer need no second list of steps.
+
+## Messages
+
+`ui.next`, `ui.back`, `ui.done`, `ui.close`, `ui.planLooking`, `ui.notHereYet`, `ui.tourElsewhere`, `ui.tourThere`,
+`ui.tourSkip`, `ui.tourDo`, `ui.tourAgain`, `ui.tourLeave`, and the reasons `ui.plan…` of `agent`.
+
+## Gotchas
+
+- Mount it in the shell, not on a page, when the tour goes over several pages; or give it `remember` and
+  mount it on each of them.
+- To show it once: `<Tour :plan="tourSeen('orders') ? null : plan" remember="orders" />`. `forgetTour('orders')`
+  lets it start again.
+- A target that is gone (the person closed the dialog) offers Back to the last stop that can be shown, and
+  Skip; the tour goes on by itself once the target is there. On another page it offers the way back.
+- A form that refuses keeps the tour at its button, and the card says which field.
+- Four to seven stops. A tour says where things are, not what every field means: that belongs in the
+  field's hint.

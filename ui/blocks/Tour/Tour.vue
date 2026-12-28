@@ -1,0 +1,118 @@
+<script setup lang="ts">
+// Tour: a DrivePlan as a walk the person does themselves (D25). A Spotlight at every stop says what to
+// do; the tour goes on when it is done, whichever way: a press, a value, Next, or because what comes
+// next is there already. It goes to other pages by itself and lives on through a reload. The steps are walk.ts.
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../Button/Button.vue'
+import Spotlight from '../../Spotlight/Spotlight.vue'
+import type { DrivePlan } from '../../agent/types'
+import { countOf, keep, keptOf, outlineOf, settle, stopsOf } from './tour'
+import { useWalk } from './walk'
+
+const props = defineProps<{
+  /** The steps; `null` ends the tour without a word. */
+  plan: DrivePlan | null
+  /** A name for it in this browser: it goes on after a reload or on another page, and `tourSeen(name)` knows it later. */
+  remember?: string | undefined
+  /** The button does the step for a person who does not want to: for a demonstration, not for real data. */
+  acts?: boolean | undefined
+  /** A last sentence in the middle of the page, with a way back to the start. */
+  closing?: string | undefined
+}>()
+
+const emit = defineEmits<{
+  /** A stop begins. */
+  step: [index: number]
+  /** The last one is done. */
+  done: []
+  /** The person left at this stop. */
+  close: [index: number]
+}>()
+
+const { t } = useI18n()
+const spotlight = useTemplateRef<{ focus(): void }>('spotlight')
+/** After the last stop: the closing word stands there. */
+const over = ref(false)
+
+const { stops, index, stop, sight, refused, back, elsewhere, does, skips, go, next, found, acted, set, leave } = useWalk({
+  acts: () => props.acts === true,
+  begins(at) {
+    if (props.remember) keep(props.remember, { outline: outlineOf(props.plan), index: at })
+    emit('step', at)
+  },
+  stands(at, path) {
+    if (props.remember) keep(props.remember, { outline: outlineOf(props.plan), index: at, path })
+  },
+  ends() {
+    leave()
+    if (props.closing) over.value = true
+    else finish()
+  },
+})
+const answers = computed(() => stop.value !== undefined && sight.value !== 'looking' && stop.value.until !== 'there')
+const count = computed(() => countOf(stops.value, index.value ?? 0))
+
+const words = computed(() => (over.value ? props.closing ?? '' : refused.value || (stop.value?.text ?? '')))
+const missing = computed(() => {
+  if (stop.value?.until === 'there' && stop.value.text !== '') return stop.value.text
+  if (sight.value !== 'gone') return t('ui.planLooking')
+  return elsewhere.value === undefined ? t('ui.notHereYet') : t('ui.tourElsewhere')
+})
+/** What the button of this stop does, in a word. */
+const nextLabel = computed(() => {
+  if (does.value) return t('ui.tourDo')
+  if (skips.value) return t('ui.tourSkip')
+  return index.value === stops.value.length - 1 ? t('ui.done') : t('ui.next')
+})
+
+function finish(): void {
+  over.value = false
+  if (props.remember) settle(props.remember)
+  emit('done')
+}
+function close(): void {
+  if (over.value) return finish()
+  const at = index.value ?? 0
+  leave()
+  if (props.remember) settle(props.remember)
+  emit('close', at)
+}
+function restart(): void {
+  over.value = false
+  go(0)
+}
+
+watch(() => outlineOf(props.plan), (outline) => {
+  over.value = false
+  set(props.plan ? stopsOf(props.plan) : [], props.remember ? keptOf(props.remember, outline) : undefined)
+}, { immediate: true })
+// The same stops with other words: the language changed.
+watch(() => props.plan, (plan) => { if (plan) stops.value = stopsOf(plan) })
+// The button that was pressed may be gone at the next stop; the keyboard stays in the bubble.
+watch([index, over, sight, nextLabel], async () => {
+  const held = document.activeElement?.closest('.ui-spotlight__bubble')
+  await nextTick()
+  if (held?.isConnected && !held.contains(document.activeElement) && document.activeElement === document.body) spotlight.value?.focus()
+})
+</script>
+
+<template>
+  <Spotlight
+    ref="spotlight" :open="over || stop !== undefined" :target="stop?.target ?? null" :text="words" :missing-text="missing"
+    :step="stop && stop.until !== 'there' ? count.step : undefined" :total="count.total" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
+    :can-next="answers" :can-back="back !== undefined" @next="next" @back="go(back!)" @close="close" @acted="acted" @found="found"
+  >
+    <template #actions>
+      <template v-if="over">
+        <Button size="sm" variant="ghost" @click="restart">{{ t('ui.tourAgain') }}</Button>
+        <Button size="sm" variant="primary" @click="finish">{{ t('ui.close') }}</Button>
+      </template>
+      <template v-else-if="stop">
+        <Button v-if="back !== undefined" size="sm" variant="ghost" @click="go(back!)">{{ t('ui.back') }}</Button>
+        <Button v-if="sight === 'gone' && elsewhere" size="sm" variant="primary" @click="go(index!)">{{ t('ui.tourThere') }}</Button>
+        <Button v-else-if="answers" size="sm" :variant="skips ? 'secondary' : 'primary'" @click="next">{{ nextLabel }}</Button>
+      </template>
+    </template>
+  </Spotlight>
+</template>

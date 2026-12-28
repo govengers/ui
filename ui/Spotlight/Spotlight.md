@@ -23,6 +23,7 @@ input. It works over an open dialog, scrolls its target into view and stays at i
 
 ## Use something else when
 
+- Several steps one after the other, over several pages: [Tour](../blocks/Tour/Tour.md).
 - The clicks are done for the person: [AgentCursor](../AgentCursor/AgentCursor.md).
 - A remark on hover: [Tooltip](../Tooltip/Tooltip.md).
 - What a release brought: [WhatsNew](../blocks/WhatsNew/WhatsNew.md).
@@ -77,7 +78,7 @@ Do not load:
 | `next` | none | the primary button, Arrow Right in the card |
 | `back` | none | Back, Arrow Left in the card |
 | `close` | none | the X, or Escape anywhere |
-| `acted` | none | the person used the target: pressed it, or gave its field a value; once per target |
+| `acted` | none | the person used the target: pressed it, or gave its field a value |
 | `found` | `there: boolean` | the target is there, or has not come for 400 ms |
 
 ## Exposes

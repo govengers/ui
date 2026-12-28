@@ -1,0 +1,198 @@
+// Tour mounted: what moves it on, what it says when the target is not there, that it goes to other
+// pages, comes back after its page went away, and does not start over when the page renders again.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { h, ref, type Component } from 'vue'
+import { useRouter, type Router } from 'vue-router'
+import { key, mount, settle } from '../../../scripts/test/mount'
+import type { DrivePlan, DriveStep, DriveTarget } from '../../agent/types'
+import Tour from './Tour.vue'
+import { outlineOf, tourSeen } from './tour'
+
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const { showPopover } = HTMLElement.prototype
+beforeEach(() => { HTMLElement.prototype.showPopover = function () { this.removeAttribute('popover') } })
+afterEach(() => { HTMLElement.prototype.showPopover = showPopover })
+
+const at = (id: string): DriveTarget => ({ selector: `#${id}` })
+const press = (id: string, say = `press ${id}`): DriveStep => ({ kind: 'click', target: at(id), say })
+const look = (id: string, say = `look ${id}`): DriveStep => ({ kind: 'spotlight', target: at(id), say })
+const type = (id: string, value: string): DriveStep => ({ kind: 'fill', target: at(id), value, say: `type ${id}` })
+
+function stage(html: string, steps: DriveStep[], more: Record<string, unknown> = {}) {
+  const page = document.createElement('div')
+  page.innerHTML = html
+  document.body.append(page)
+  const heard: string[] = []
+  const plan = ref<DrivePlan | null>({ goal: 'x', steps })
+  let router: Router | undefined
+  const Page = { inheritAttrs: false, setup(_: unknown, { attrs }: { attrs: Record<string, unknown> }) { router = useRouter(); return () => h(Tour as Component, attrs) } }
+  const view = mount(Page as Component, () => ({ plan: plan.value, onStep: (index: number) => heard.push(`step ${index}`), onDone: () => heard.push('done'), onClose: (index: number) => heard.push(`close ${index}`), ...more }))
+  return { heard, plan, page, router: () => router!, by: (id: string) => page.querySelector<HTMLInputElement>(`#${id}`)!, end: () => { view.unmount(); page.remove() } }
+}
+const words = () => document.querySelector('.ui-spotlight__text')?.textContent
+const button = (name: string) => [...document.querySelectorAll<HTMLElement>('.ui-spotlight__bubble button')].find(each => (each.getAttribute('aria-label') ?? each.textContent)?.trim() === name)
+const buttons = () => [...document.querySelectorAll<HTMLElement>('.ui-spotlight__foot button')].map(each => each.textContent?.trim())
+
+test('a press on the target goes on, and so does a value in the field; the last one ends it', async () => {
+  const { heard, by, end } = stage('<button id="a" type="button">A</button><input id="b">', [press('a'), type('b', 'x')])
+  await wait(40)
+  expect(words()).toBe('press a')
+  expect(buttons()).toEqual(['Skip'])
+  by('a').click()
+  await wait(460)
+  expect(words()).toBe('type b')
+  expect(buttons()).toEqual(['Back', 'Skip'])
+  by('b').value = 'something else'
+  by('b').dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  expect(buttons()).toEqual(['Back', 'Done'])
+  by('b').dispatchEvent(new Event('change', { bubbles: true }))
+  await wait(460)
+  expect(heard).toEqual(['step 0', 'step 1', 'done'])
+  end()
+})
+
+test('a form that sends the person back keeps the tour at its button and says why', async () => {
+  const { heard, by, end } = stage('<form><input id="n" name="Name" required><button id="s">Save</button></form>', [press('s'), look('n')])
+  await wait(40)
+  by('n').form!.addEventListener('submit', event => event.preventDefault())
+  by('s').click()
+  await wait(460)
+  expect(heard).toEqual(['step 0'])
+  expect(words()).toStartWith('Name: ')
+  by('n').value = 'Ada'
+  by('s').click()
+  await wait(460)
+  expect(heard).toEqual(['step 0', 'step 1'])
+  end()
+})
+
+test('they found another way: the next target is there now', async () => {
+  const { heard, page, end } = stage('<button id="open" type="button">Open</button>', [press('open'), look('panel')])
+  await wait(40)
+  page.insertAdjacentHTML('beforeend', '<div id="panel">Panel</div>')
+  await wait(700)
+  expect(heard).toEqual(['step 0', 'step 1'])
+  end()
+})
+
+test('a target that goes away can be left out, and Back leads to what can be shown', async () => {
+  const { by, heard, end } = stage('<button id="a" type="button">A</button><button id="b" type="button">B</button><p id="c">C</p>', [look('a'), press('b'), look('c')])
+  await wait(40)
+  button('Next')!.click()
+  await wait(40)
+  by('b').remove()
+  await wait(480)
+  expect(words()).toBe('This is not on the page yet.')
+  expect(buttons()).toEqual(['Back', 'Skip'])
+  button('Back')!.click()
+  await wait(40)
+  expect(words()).toBe('look a')
+  expect(heard).toEqual(['step 0', 'step 1', 'step 0'])
+  end()
+})
+
+test('it goes to the page a stop stands on, and waits without a button until something is there', async () => {
+  const { page, end } = stage('<p id="a">A</p>', [look('a'), { kind: 'navigate', path: '/orders' }, { kind: 'wait', target: at('b'), say: 'The answer is on its way.' }, look('b')])
+  await wait(40)
+  button('Next')!.click()
+  await wait(500)
+  expect(words()).toBe('The answer is on its way.')
+  expect(buttons()).toEqual(['Back'])
+  page.insertAdjacentHTML('beforeend', '<p id="b">B</p>')
+  await wait(120)
+  expect(words()).toBe('look b')
+  end()
+})
+
+test('the arrows are Next and Back, Escape leaves', async () => {
+  const { heard, end } = stage('<p id="a">A</p><p id="b">B</p>', [look('a'), look('b')])
+  await wait(40)
+  const bubble = document.querySelector('.ui-spotlight__bubble')!
+  key(bubble, 'ArrowRight')
+  await wait(40)
+  key(bubble, 'ArrowLeft')
+  await wait(40)
+  key(bubble, 'Escape')
+  expect(heard).toEqual(['step 0', 'step 1', 'step 0', 'close 0'])
+  end()
+})
+
+test('other words do not start it over, another plan does', async () => {
+  const { heard, plan, end } = stage('<p id="a">A</p><p id="b">B</p>', [look('a'), look('b')])
+  await wait(40)
+  button('Next')!.click()
+  await wait(40)
+  plan.value = { goal: 'x', steps: [look('a', 'sieh a'), look('b', 'sieh b')] }
+  await wait(40)
+  expect(words()).toBe('sieh b')
+  expect(heard).toEqual(['step 0', 'step 1'])
+  plan.value = { goal: 'x', steps: [look('b')] }
+  await wait(40)
+  expect(heard).toEqual(['step 0', 'step 1', 'step 0'])
+  end()
+})
+
+test('remembered: it goes on where it was, and once left it is known', async () => {
+  const steps = [look('a'), look('b')]
+  const first = stage('<p id="a">A</p><p id="b">B</p>', steps, { remember: 'orders' })
+  await wait(40)
+  button('Next')!.click()
+  await wait(40)
+  first.end()
+  const second = stage('<p id="a">A</p><p id="b">B</p>', steps, { remember: 'orders' })
+  await wait(40)
+  expect(words()).toBe('look b')
+  expect(tourSeen('orders')).toBe(false)
+  button('Leave the tour')!.click()
+  await settle()
+  expect(second.heard).toEqual(['step 1', 'close 1'])
+  expect(tourSeen('orders')).toBe(true)
+  second.end()
+})
+
+test('where a press leads is left alone, and Back opens the page of before', async () => {
+  const { by, router, end } = stage('<button id="a" type="button">A</button><p id="b">B</p>', [{ kind: 'navigate', path: '/orders' }, press('a'), look('b')])
+  by('a').addEventListener('click', () => { void router().push('/orders/12') })
+  await wait(40)
+  expect(router().currentRoute.value.fullPath).toBe('/orders')
+  by('a').click()
+  await wait(460)
+  expect(words()).toBe('look b')
+  expect(router().currentRoute.value.fullPath).toBe('/orders/12')
+  button('Back')!.click()
+  await wait(40)
+  expect(router().currentRoute.value.fullPath).toBe('/orders')
+  end()
+})
+
+test('taken up on another page it does not pull the person away, it offers the way', async () => {
+  sessionStorage.setItem('ui.tour.way', JSON.stringify({ outline: outlineOf({ goal: 'x', steps: [look('late')] }), index: 0, path: '/orders' }))
+  const { router, end } = stage('', [look('late')], { remember: 'way' })
+  await wait(460)
+  expect(words()).toBe('This is on another page.')
+  expect(router().currentRoute.value.fullPath).toBe('/')
+  button('Take me there')!.click()
+  await wait(40)
+  expect(router().currentRoute.value.fullPath).toBe('/orders')
+  end()
+})
+
+test('for a demonstration the button does the step; a closing word offers the start again', async () => {
+  const { heard, by, end } = stage('<input id="b"><button id="a" type="button">A</button>', [type('b', 'x'), press('a')], { acts: true, closing: 'That was it.' })
+  let presses = 0
+  by('a').addEventListener('click', () => { presses += 1 })
+  await wait(40)
+  button('Do it for me')!.click()
+  await wait(560)
+  expect(by('b').value).toBe('x')
+  button('Do it for me')!.click()
+  await wait(560)
+  expect(presses).toBe(1)
+  expect(words()).toBe('That was it.')
+  button('From the start')!.click()
+  await wait(40)
+  expect(words()).toBe('type b')
+  expect(heard).toEqual(['step 0', 'step 1', 'step 0'])
+  end()
+})

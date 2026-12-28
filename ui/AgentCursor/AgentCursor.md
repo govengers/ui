@@ -24,7 +24,8 @@ stops it: the person has taken over, and Continue goes on from there.
 
 ## Use something else when
 
-- The person does the clicks and is only shown where: [Spotlight](../Spotlight/Spotlight.md).
+- The person does the clicks and is only shown where: [Tour](../blocks/Tour/Tour.md).
+- One thing is pointed at: [Spotlight](../Spotlight/Spotlight.md).
 - Chat and plans together: [AgentDock](../blocks/AgentDock/AgentDock.md), which contains it.
 - Nobody has to watch: the server does it and [JobProgress](../blocks/JobProgress/JobProgress.md) shows how far it is.
 

@@ -3,7 +3,7 @@ name: Adding the in-app agent
 tier: pattern
 line: Giving an application its own agent, on the page and on the server
 intent: [assistant, chatbot, guide mode, drive mode, in-app agent, show me how, automation, app map]
-uses: [AgentDock, Spotlight, AgentCursor, AppShell]
+uses: [AgentDock, Spotlight, AgentCursor, Tour, AppShell]
 livewire: true
 status: ready
 ---
@@ -63,4 +63,7 @@ waits:
 - Push `by` and `decidedAt`, and `error` when the write failed; then start a new run that tells the
   agent the outcome, if it has more to do.
 
-No tour is hand-written: the plan is derived from `app-map.json` and the page intents (D28).
+The plan of an answer is never hand-written: the agent derives it from `app-map.json` and the page intents
+(D28). A tour that does not depend on a question, the first use of a page, may be a constant plan beside that
+page, run by [Tour](../ui/blocks/Tour/Tour.md); its targets are the same action and field names, so a renamed
+action fails the same check.

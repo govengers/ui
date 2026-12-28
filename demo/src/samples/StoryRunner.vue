@@ -37,7 +37,7 @@ watch(() => props.run.done.value, (done) => { if (done) toast({ message: t('samp
 </script>
 
 <template>
-  <component :is="Tour" v-if="Tour && step" :plan="planOf(story)" @done="run.stop()" @close="run.stop()" />
+  <component :is="Tour" v-if="Tour && step" :plan="planOf(story)" acts @done="run.stop()" @close="run.stop()" />
   <Spotlight
     v-else
     :target="step?.target ?? null"
