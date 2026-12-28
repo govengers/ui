@@ -31,7 +31,7 @@ test('taken away by a press or by Delete it hands the focus to the next one, the
   const tags = ref(['Printing', 'Kiel', '2027'])
   view = mount(defineComponent(() => () => h('div', tags.value.map(tag => h(Badge, { key: tag, removable: true, onRemove: () => { tags.value = tags.value.filter(each => each !== tag) } }, { default: () => tag })))))
   const buttons = () => [...view!.root.querySelectorAll<HTMLButtonElement>('.ui-badge__remove')]
-  const focused = () => document.activeElement?.parentElement?.textContent?.trim()
+  const focused = () => document.activeElement?.closest('.ui-badge')?.querySelector('.ui-badge__text')?.textContent?.trim()
   const name = (button: Element) => button.getAttribute('aria-labelledby')!.split(' ').map(id => { const part = document.getElementById(id)!; return part.getAttribute('aria-label') ?? part.textContent }).join(' ')
   expect(buttons().map(name)).toEqual(['Remove Printing', 'Remove Kiel', 'Remove 2027'])
   await new Promise(resolve => setTimeout(resolve, 2))
@@ -42,6 +42,31 @@ test('taken away by a press or by Delete it hands the focus to the next one, the
   key(document.activeElement!, 'Delete')
   await settle(1)
   expect([tags.value, focused()]).toEqual([['Printing'], 'Printing'])
+})
+
+test('a key that is held down takes away one, and the cross says whole what it takes', async () => {
+  const tags = ref(['Ropes, fenders and deck equipment', 'Kiel', '2027'])
+  view = mount(defineComponent(() => () => h('div', tags.value.map(tag => h(Badge, { key: tag, removable: true, onRemove: () => { tags.value = tags.value.filter(each => each !== tag) } }, { default: () => tag })))))
+  await new Promise(resolve => setTimeout(resolve, 2))
+  const [first] = [...view.root.querySelectorAll<HTMLButtonElement>('.ui-badge__remove')]
+  first!.focus()
+  await settle(1)
+  expect(first!.querySelector('[role="tooltip"]')?.textContent).toBe('Remove Ropes, fenders and deck equipment')
+  const press = async (name: string, repeat: boolean) => {
+    const event = new KeyboardEvent('keydown', { key: name, repeat, bubbles: true, cancelable: true })
+    document.activeElement!.dispatchEvent(event)
+    await settle(1)
+    return event.defaultPrevented
+  }
+  await press('Delete', false)
+  await press('Delete', true)
+  // Enter presses a button again and again while it is down, unless that is refused.
+  expect([await press('Enter', true), await press('Enter', false), tags.value]).toEqual([true, false, ['Kiel', '2027']])
+})
+
+test('a number that can be taken away has a name too', () => {
+  view = mount(Badge as Component, () => ({ count: 3, label: '3 cards', removable: true }))
+  expect(view.root.querySelector('button')!.getAttribute('aria-labelledby')!.split(' ').map(id => view!.root.querySelector(`[id="${id}"]`) !== null)).toEqual([true, true])
 })
 
 test('every ground has a shape on the page and holds its words at 4.5:1, also on a card, a hovered and a raised ground, in every look and both themes', () => {

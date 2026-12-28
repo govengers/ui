@@ -4,7 +4,7 @@ tier: primitive
 group: Surfaces
 line: A word or a number someone has to notice: a state, a count, a tag that can be taken away
 intent: [chip, pill, status dot, badge, status label, count, tag, removable tag, unread count]
-uses: [focus, Icon]
+uses: [focus, Icon, Tooltip]
 livewire: false
 status: ready
 laws: [aesthetic-usability-effect, law-of-pragnanz, law-of-similarity, von-restorff-effect]
@@ -57,7 +57,7 @@ Do not load:
 | `count` | `number` | none | a number instead of the slot, round (square in a look without round corners), written in the reader's language |
 | `max` | `number` | none | the highest number written out: 99 shows 120 as "99+" |
 | `label` | `string` | none | what a screen reader says instead of the bare number: "3 cards" |
-| `removable` | `boolean` | `false` | a cross at its end; on touch screens the whole is 44px high |
+| `removable` | `boolean` | `false` | a cross at its end, whose tooltip has the whole text; on touch screens the whole is 44px high, and a text too long for one line has two |
 
 ```vue
 <Badge :variant="late ? 'danger' : 'neutral'" :plain="!late">{{ late ? `${days} days late` : 'Paid' }}</Badge>
@@ -75,7 +75,7 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `remove` | none | the cross was pressed, or Delete or Backspace on it. The page takes it away, the focus goes to the cross of the next one, else to the one before |
+| `remove` | none | the cross was pressed, or Delete or Backspace on it; a key that is held down takes away one. The page takes it away, the focus goes to the cross of the next one, else to the one before |
 
 ## Keys
 
@@ -86,7 +86,8 @@ Do not load:
 ## Motion
 
 Another `variant` fades over in `--ui-duration`. A number that changes is there at once. Around tags that come and go
-the page puts `<TransitionGroup name="ui-list">` (`ui/motion.css`).
+the page puts `<TransitionGroup name="ui-list">` (`ui/motion.css`), its box `position: relative`, and sets `inert` on the one that
+leaves (`@before-leave`).
 
 ## Texts
 
@@ -103,6 +104,7 @@ named "Remove <text>".
 - The same badge on almost every row says nothing: make the normal one `plain`.
 - One sign is enough: a tinted ground or a dot, not both. Colour alone never carries the meaning, the word does.
 - The corners belong to the look (`--ui-radius-badge`), so there is no round variant for words.
+- A text that is cut shows the rest to a mouse only. What a finger or the keyboard has to be able to read is no badge, or gets the room.
 - `count` shows 0 as well: leave the Badge out where nothing waits.
 - In a column always write `:plain="..."`, also where it is false: that is what lines the words up. Not behind other words in
   the same cell, which the ground would touch.
@@ -110,4 +112,4 @@ named "Remove <text>".
   whether a line in the colour of the state goes round them, belongs to the look: `--ui-badge-tint`, `--ui-badge-line`. In
   `signal` they are full, with `--ui-on-badge` for the words: so keep a Badge to what is not normal. On a picture or a
   filled bar it has no shape that is measured.
-- `accent` is the colour of the look, which may be yellow or green: never use it for a state of work, that is `info`.
+- `accent` is the colour of the look, which may be yellow or green, or its ink: never use it for a state of work, that is `info`.

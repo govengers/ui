@@ -4,10 +4,11 @@
 // thing without a ground, for the normal case beside it; one that is told not to be plain stands among
 // plain ones, so its ground hangs out and the words keep one line. With `removable` it has a button that takes
 // it away; the page removes it, the focus goes to its neighbour.
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, onMounted, onUpdated, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rememberFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
+import Tooltip from '../Tooltip/Tooltip.vue'
 
 const props = withDefaults(defineProps<{
   variant?: 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger' | undefined
@@ -40,6 +41,19 @@ function remove(): void {
   emit('remove')
   void nextTick(back)
 }
+/** The focus goes on to the next cross: a key that is held down would take away one after the other. */
+function onKey(event: KeyboardEvent): void {
+  const takes = event.key === 'Delete' || event.key === 'Backspace'
+  if (!takes && !(event.repeat && event.key === 'Enter')) return
+  event.preventDefault()
+  if (!event.repeat) remove()
+}
+
+/** What the cross takes away, whole: for its tooltip, where the text beside it may be cut. */
+const whole = ref('')
+const read = (): void => { if (props.removable) whole.value = (props.label ?? text.value?.textContent ?? '').trim() }
+onMounted(read)
+onUpdated(read)
 
 /** The whole text for the pointer, only where a part of it is missing. */
 function tell(): void {
@@ -51,18 +65,23 @@ function tell(): void {
   <span class="ui-badge" :data-variant="variant" :data-size="size" :data-plain="plain || undefined" :data-hang="plain === false || undefined" :data-count="count !== undefined || undefined" :data-removable="removable || undefined">
     <span v-if="dot" class="ui-badge__dot" aria-hidden="true" />
     <slot name="icon" />
-    <template v-if="count !== undefined"><span dir="ltr" :aria-hidden="label ? 'true' : undefined">{{ number }}</span><span v-if="label" class="ui-visually-hidden">{{ label }}</span></template>
+    <template v-if="count !== undefined"><span ref="text" dir="ltr" :id="removable && !label ? `${id}-text` : undefined" :aria-hidden="label ? 'true' : undefined">{{ number }}</span><span v-if="label" :id="removable ? `${id}-text` : undefined" class="ui-visually-hidden">{{ label }}</span></template>
     <span v-else :id="removable ? `${id}-text` : undefined" ref="text" class="ui-badge__text" @pointerenter="tell"><slot /></span>
-    <button v-if="removable" :id="id" type="button" class="ui-badge__remove" :aria-label="t('ui.remove')" :aria-labelledby="`${id} ${id}-text`" @click="remove" @keydown.delete.prevent="remove"><Icon name="x" /></button>
+    <button v-if="removable" :id="id" type="button" class="ui-badge__remove" :aria-label="t('ui.remove')" :aria-labelledby="`${id} ${id}-text`" @click="remove" @keydown="onKey"><Icon name="x" /><Tooltip :text="`${t('ui.remove')} ${whole}`" kind="label" /></button>
   </span>
 </template>
 
 <style scoped>
+/* Without weight, so that a list it leaves can take it out of the row and fade it (ui/motion.css, ui-list).
+   Another state: the colour goes over, so that the eye can follow it. */
+:where(.ui-badge) {
+  position: relative;
+  transition: background-color var(--ui-duration) var(--ui-ease), border-color var(--ui-duration) var(--ui-ease), color var(--ui-duration) var(--ui-ease);
+}
 .ui-badge {
   --ui-icon-md: 0.875rem;
   --_px: var(--ui-space-2);
   --_gap: var(--ui-space-1);
-  position: relative;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -83,8 +102,6 @@ function tell(): void {
   line-height: 1.25;
   white-space: nowrap;
   vertical-align: middle;
-  /* Another state: the colour goes over, so that the eye can follow it. */
-  transition: background-color var(--ui-duration) var(--ui-ease), border-color var(--ui-duration) var(--ui-ease), color var(--ui-duration) var(--ui-ease);
 }
 /* The line of its words is the line of the text around it, also with a dot or an icon before them. */
 .ui-badge::before { content: "\200b"; width: 0; margin-inline-end: calc(-1 * var(--_gap)); }
@@ -97,7 +114,7 @@ function tell(): void {
 .ui-badge__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .ui-badge[data-variant="neutral"] { --_dot: var(--ui-muted); background: color-mix(in srgb, var(--ui-ink) min(9%, calc(0.56 * var(--ui-badge-tint))), transparent); color: var(--ui-ink-2); }
-.ui-badge[data-variant="accent"] { --_dot: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
+.ui-badge[data-variant="accent"] { --_dot: var(--ui-accent); background: var(--ui-badge-accent); color: var(--ui-on-badge-accent); }
 .ui-badge[data-variant="info"] { --_dot: var(--ui-info); color: var(--ui-on-badge, var(--ui-on-info-soft)); }
 .ui-badge[data-variant="success"] { --_dot: var(--ui-success); color: var(--ui-on-badge, var(--ui-on-success-soft)); }
 .ui-badge[data-variant="warning"] { --_dot: var(--ui-warning); background: var(--ui-badge-warning); color: var(--ui-on-badge, var(--ui-on-badge-warning)); }
@@ -110,6 +127,7 @@ function tell(): void {
 
 .ui-badge[data-removable] { padding-inline-end: 0; }
 .ui-badge__remove {
+  position: relative;
   display: inline-grid;
   flex: none;
   align-self: stretch;
@@ -128,9 +146,13 @@ function tell(): void {
   .ui-badge__remove:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 }
 .ui-badge__remove:active { background: color-mix(in srgb, currentColor 24%, transparent); }
+/* 24px high also in a small one: over its edge, where nothing else is pressed. */
+.ui-badge[data-size="sm"] .ui-badge__remove::before { content: ""; position: absolute; inset: calc((var(--ui-space-5) - var(--ui-space-6)) / 2) 0; }
 .ui-badge__remove:focus-visible { outline-offset: calc(var(--ui-border-width) * -1); }
 @media (pointer: coarse) {
   .ui-badge[data-removable] { min-height: var(--ui-touch-min); font-size: var(--ui-text-sm); }
+  /* It is high enough for two lines, and no pointer rests on it that could ask for the rest. */
+  .ui-badge[data-removable] .ui-badge__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
   .ui-badge__remove { width: var(--ui-touch-min); }
 }
 @media (forced-colors: active) {

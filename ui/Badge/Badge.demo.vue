@@ -15,8 +15,8 @@ const invoices = [
 
 const colours = [
   { variant: 'danger', word: '12 days late', says: 'Late, failed or refused.' },
-  { variant: 'warning', word: 'Due tomorrow', says: 'Somebody has to do something soon.' },
-  { variant: 'info', word: 'In review', says: 'Somebody is at it, or something runs.' },
+  { variant: 'warning', word: 'Due tomorrow', says: 'Waits for somebody: due soon, an answer is missing.' },
+  { variant: 'info', word: 'In review', says: 'In work: a person is reading it, or a job runs.' },
   { variant: 'success', word: 'Released', says: 'Good, and worth knowing.' },
   { variant: 'accent', word: 'New', says: 'Chosen, or not seen before.' },
   { variant: 'neutral', word: 'Draft', says: 'Worth knowing, without a judgement.' },
@@ -25,7 +25,15 @@ const colours = [
 const steps = [['Draft', 'neutral'], ['In review', 'info'], ['Needs an answer', 'warning'], ['Refused', 'danger'], ['Released', 'success']] as const
 const step = ref(1)
 
-const all = ['Frame contract', 'Printing', 'Kiel', '2027']
+/** The heaps of a desk: a press on one says what lies in it. */
+const heaps = [
+  { name: 'To check', count: 3, label: '3 bills', says: 'Weserpapier, Haas Gummi and Brunner Stahl' },
+  { name: 'Late', count: 12, label: '12 bills', variant: 'danger', says: 'The oldest since 04.11.2026: Lindqvist Boats' },
+  { name: 'Archive', count: 1284, label: '1,284 bills', says: 'From 02.01.2019 to today' },
+] as const
+const heap = ref<string>('To check')
+
+const all = ['Ropes, fenders and deck equipment', 'Printing', 'Kiel', '2027']
 const tags = ref([...all])
 </script>
 
@@ -63,22 +71,21 @@ const tags = ref([...all])
   </section>
   <section>
     <h2>A number, read out as a sentence</h2>
-    <h3 class="head">Waiting for you <Badge :count="148" label="148 bills" /></h3>
+    <h3 class="head">Waiting for you <Badge :count="15" label="15 bills" /></h3>
     <div class="row">
-      <Button>To check<template #trailing><Badge :count="3" label="3 bills" size="sm" /></template></Button>
-      <Button>Late<template #trailing><Badge :count="12" label="12 bills" size="sm" variant="danger" /></template></Button>
-      <Button>Archive<template #trailing><Badge :count="1284" :max="999" label="1,284 bills" size="sm" /></template></Button>
+      <Button v-for="{ name, count, label, ...more } in heaps" :key="name" :aria-pressed="heap === name" @click="heap = name">{{ name }}<template #trailing><Badge :count :label :max="999" size="sm" :variant="'variant' in more ? more.variant : undefined" /></template></Button>
     </div>
+    <p class="quiet" role="status">{{ heaps.find(({ name }) => name === heap)!.says }}</p>
   </section>
   <section>
     <h2>Beside a title, with a sign, and small in a dense row</h2>
     <h3 class="head">Frame contract 2027 <Badge><template #icon><Icon name="lock" /></template>Locked</Badge> <Badge variant="warning">Due tomorrow</Badge></h3>
-    <p class="dense">Offer 2026-118, version 3 <Badge size="sm" variant="info">In review</Badge> <Badge size="sm"><template #icon><Icon name="lock" /></template>Locked</Badge></p>
+    <p class="dense"><span>Offer 2026-118, version 3</span><Badge size="sm" variant="info">In review</Badge><Badge size="sm"><template #icon><Icon name="lock" /></template>Locked</Badge></p>
   </section>
   <section>
     <h2>One that can be taken away</h2>
     <div class="row">
-      <TransitionGroup tag="div" name="ui-list" class="row row--tags">
+      <TransitionGroup tag="div" name="ui-list" class="row row--tags" @before-leave="($event as HTMLElement).inert = true">
         <Badge v-for="tag in tags" :key="tag" removable @remove="tags = tags.filter((each) => each !== tag)">{{ tag }}</Badge>
       </TransitionGroup>
       <Button size="sm" variant="ghost" :disabled="tags.length === all.length" @click="tags = [...all]"><template #icon><Icon name="undo-2" /></template>Put them back</Button>
@@ -94,7 +101,6 @@ const tags = ref([...all])
   <section>
     <h2>A name longer than its place stays on one line</h2>
     <div class="narrow"><Badge>Frame contract for ropes, fenders and deck equipment</Badge></div>
-    <div class="narrow"><Badge removable>Frame contract for ropes, fenders and deck equipment</Badge></div>
   </section>
 </template>
 
@@ -114,13 +120,14 @@ const tags = ref([...all])
 .says dd { margin: 0; color: var(--ui-muted); }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-lg); }
 .head + .row { margin-block-start: var(--ui-space-3); }
-.dense { margin: var(--ui-space-3) 0 0; font-size: var(--ui-text-sm); }
-.row--tags { position: relative; gap: var(--ui-space-2); }
+.quiet { margin: var(--ui-space-3) 0 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.dense { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin: var(--ui-space-3) 0 0; font-size: var(--ui-text-sm); }
+.row--tags { position: relative; gap: var(--ui-space-2); min-width: 0; max-width: 30rem; }
+.row--tags > * { max-width: 12rem; }
 .states { display: grid; max-width: 20rem; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 .states li { display: grid; grid-template-columns: 1fr 6rem; align-items: baseline; padding-block: var(--ui-space-2); }
 .states li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .narrow { max-width: 14rem; }
-.narrow + .narrow { margin-block-start: var(--ui-space-3); }
 @media (max-width: 30rem) {
   .list :is(th, td):first-child { display: none; }
   .list .end { padding-inline-end: var(--ui-space-5); }
