@@ -29,6 +29,12 @@ test('the own change: the number at once, the difference for a moment, said once
     await nextTick()
     await nextTick()
     expect(text('change')).toBe('-300')
+    // Somebody else changes it later: what was said is about a number that is gone.
+    jest.advanceTimersByTime(1600)
+    props['value'] = 12
+    await nextTick()
+    await nextTick()
+    expect([text('value'), said()]).toEqual(['12', ''])
   } finally { jest.useRealTimers() }
 })
 
@@ -49,6 +55,27 @@ test('compared in words, judged only when told which way is good', () => {
   expect(show({ value: 250, compare: before, better: 'less' }).judged()).toBe('bad')
   expect([show({ value: 200, compare: before, better: 'more' }).text('compared'), show({ value: 200, compare: before, better: 'more' }).judged()]).toEqual(['The same as in October', undefined])
   expect(show({ value: 5, compare: { value: 0, label: 'in October' }, relative: true }).text('compared')).toBe('5 more than in October')
+})
+
+test('the note keeps its room while the difference stands in its place', async () => {
+  const { props, root, text } = show({ value: 100, note: 'Wages and rent leave on 4 January.' })
+  own(() => { props['value'] = 90 })
+  await nextTick()
+  await nextTick()
+  expect([text('change'), text('rest'), 'away' in root.querySelector<HTMLElement>('.ui-figure__rest')!.dataset]).toEqual(['-10', 'Wages and rent leave on 4 January.', true])
+})
+
+test('a little more is not "0% more", and what is written as nothing is no difference', () => {
+  const euro = (value: number) => value.toFixed(2)
+  expect(show({ value: 100.01, compare: { value: 100, label: 'in October' }, relative: true }).text('compared')).toBe('<0.1% more than in October')
+  const same = show({ value: 0.1 + 0.2, compare: { value: 0.3, label: 'in October' }, format: euro, better: 'more' })
+  expect([same.text('compared'), same.judged()]).toEqual(['The same as in October', undefined])
+})
+
+test('a number that is none is not known, and nothing is compared with one', () => {
+  expect(show({ value: Number.NaN, compare: { value: 100, label: 'in October' } }).text('missing')).toBe('Not known yet')
+  const { text } = show({ value: 5, compare: { value: Number.NaN, label: 'in October' }, note: 'Since 1 December' })
+  expect([text('value'), text('compared'), text('rest')]).toEqual(['5', undefined, 'Since 1 December'])
 })
 
 test('no value is said, never a zero', () => {

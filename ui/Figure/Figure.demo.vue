@@ -23,9 +23,12 @@ const bills = ref([
 const ticked = ref(['KM 8821', 'F 40552'])
 const paying = computed(() => bills.value.filter(({ id }) => ticked.value.includes(id)).reduce((sum, { amount }) => sum + amount, 0))
 const tick = (id: string, on: boolean) => own(() => { ticked.value = on ? [...ticked.value, id] : ticked.value.filter(other => other !== id) })
+const payments = (count: number) => (count === 1 ? '1 payment' : `${count} payments`)
+const sent = ref('')
 /** What was going to leave has left: the number stays, and the bills are gone. */
 function pay() {
   const back = rememberFocus()
+  sent.value = `${payments(ticked.value.length)} sent, ${euro(paying.value)}.`
   balance.value -= paying.value
   bills.value = bills.value.filter(({ id }) => !ticked.value.includes(id))
   ticked.value = []
@@ -39,7 +42,7 @@ const stock = ref(28)
   <section>
     <h2>Which bills go out today</h2>
     <div class="pay">
-      <Figure size="lg" label="Left on the account" :value="balance - paying" :format="euro" note="Wages and rent leave on 4 January." />
+      <Figure size="lg" :label="ticked.length === 0 ? 'On the account' : `Left after ${payments(ticked.length)}`" :value="balance - paying" :format="euro" note="Before wages and rent on 4 January, €11,264.80" />
       <ul v-if="bills.length > 0">
         <li v-for="bill in bills" :key="bill.id">
           <Checkbox :model-value="ticked.includes(bill.id)" :label="bill.name" :description="`${bill.id}, ${bill.due}`" @update:model-value="tick(bill.id, $event === true)" />
@@ -48,9 +51,10 @@ const stock = ref(28)
       </ul>
       <div v-if="bills.length > 0" class="sum">
         <Button variant="primary" :disabled="ticked.length === 0" data-action="payBills" @click="pay">Pay today</Button>
-        <Figure size="sm" align="end" still :label="ticked.length === 1 ? '1 payment' : `${ticked.length} payments`" :value="paying" :format="euro" />
+        <Figure v-if="ticked.length > 0" size="sm" align="end" still :label="payments(ticked.length)" :value="paying" :format="euro" />
       </div>
       <p v-else class="done">Every bill has gone out.</p>
+      <p class="done" role="status">{{ sent }}</p>
     </div>
   </section>
   <section>
@@ -100,6 +104,7 @@ const stock = ref(28)
 .pay li > span { padding-block: calc((var(--ui-control-h) - 1lh) / 2); }
 .sum { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); }
 .done { margin: 0; color: var(--ui-muted); }
+.done:empty { margin-block-start: calc(-1 * var(--ui-space-5)); }
 .row { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-6) var(--ui-space-12); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-self: center; }
 .sizes { display: grid; gap: var(--ui-space-6); }

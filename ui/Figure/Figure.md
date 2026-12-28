@@ -57,7 +57,7 @@ Do not load:
 | `compare` | `{ value: number; label: string }` | none | what it was; the label goes on after "more than": "in October", "a week ago" |
 | `relative` | `boolean` | `false` | the comparison in percent |
 | `better` | `more \| less` | none | which way is good: colours the comparison. Left out it is neither |
-| `formatDifference` | `(value: number) => string` | `format` | for a difference that is written another way: "1.3 points" between two percentages |
+| `formatDifference` | `(value: number) => string` | `format` | for a difference that is written another way: "1.3 points" between two percentages. Without a plus: the piece adds it |
 | `note` | `string` | none | a sentence in place of the comparison |
 | `still` | `boolean` | `false` | never shows a difference and keeps no line free for it |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
@@ -69,7 +69,7 @@ Do not load:
 
 ## Motion
 
-The number changes in one frame, it never counts. The difference changes places with the line under it, 1.5 s
+The number changes in one frame, it never counts. The difference changes places with the line under it, which keeps its room, 1.5 s
 long; several presses in a row are one difference. Nothing moves for a change by somebody else.
 
 ## Agent
@@ -84,6 +84,9 @@ Text in reading order: name, number, comparison. After the person's own change a
 - Reused for another record it takes the other number for a change: give it a `:key`.
 - A read that failed is not "Not known yet": say it with `missing="The balance could not be read."`. A tile with Retry and
   the last known value is a [StatusTile](../StatusTile/StatusTile.md).
-- One `lg` per page. A long amount gets smaller, never broken or cut.
+- One `lg` per page. A long amount gets smaller, never broken or cut: `lg` by its own width, `sm` and `md` by the nearest
+  container, so give a narrow cell with one `container-type: inline-size`.
+- What a call in `own()` waits for is the person's change as long as it runs, also when somebody else changes the same number
+  in that moment.
 - A figure without a comparison, a period or a note is a number nobody can judge.
 - Two or more that answer to one press are all said, one after the other: `still` on those that only follow.

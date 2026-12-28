@@ -39,24 +39,35 @@ const props = withDefaults(defineProps<{
 const { t, locale } = useI18n()
 const say = (value: number): string => (props.format ?? (amount => formatNumber(amount, locale.value)))(value)
 const differ = (value: number): string => (props.formatDifference ?? say)(value)
-const known = computed(() => (props.loading ? null : props.value))
+/** A NaN, from a division by nothing, is not known. */
+const read = (value: number | null): number | null => (Number.isFinite(value) ? value : null)
+const known = computed(() => (props.loading ? null : read(props.value)))
 const text = computed(() => (known.value === null ? '' : say(known.value)))
+/** About how wide the number is, in em: in the widest face of the looks a digit has 0.64. */
+const wide = computed(() => [...text.value].reduce((sum, sign) => sum + (/[\d+]/.test(sign) ? 0.65 : /[.,'’\s]/.test(sign) ? 0.33 : /[-€$£¥]/.test(sign) ? 0.75 : 0.95), props.unit ? 0.3 + props.unit.length * 0.33 : 0))
+/** What is written as zero is no difference: 0.1 + 0.2 is not more than 0.3. */
+const nothing = (difference: number): boolean => differ(Math.abs(difference)) === differ(0)
 
 const { before } = useChanged(() => props.value)
 const change = computed(() => (props.still || known.value === null || before.value === undefined || before.value === null ? undefined : known.value - before.value))
-const changeText = computed(() => (change.value ? `${change.value > 0 ? '+' : ''}${differ(change.value)}` : undefined))
-/** Said when it happened and left alone: taking the words out again would be nothing to say. */
-const said = ref('')
-watch(changeText, (now) => { if (now) said.value = `${props.label}: ${text.value}${props.unit ? ` ${props.unit}` : ''} (${now})` })
+const changeText = computed(() => (change.value === undefined || !Number.isFinite(change.value) || nothing(change.value) ? undefined : `${change.value > 0 ? '+' : ''}${differ(change.value)}`))
+/** Said when it happened and left alone, for taking the words out again would be nothing to say; gone with the number they are about. */
+const said = ref<{ of: number | null; text: string }>()
+watch(changeText, (now) => { if (now) said.value = { of: props.value, text: `${props.label}: ${text.value}${props.unit ? ` ${props.unit}` : ''} (${now})` } })
 
-const difference = computed(() => (props.compare === undefined || known.value === null ? undefined : known.value - props.compare.value))
+const difference = computed(() => {
+  const by = props.compare === undefined || known.value === null ? Number.NaN : known.value - props.compare.value
+  return !Number.isFinite(by) ? undefined : nothing(by) ? 0 : by
+})
+/** More is never "0% more". */
+const percentOf = (share: number): string => (share < 0.0005 ? `<${formatPercent(0.001, locale.value, 1)}` : formatPercent(share, locale.value, 1))
 /** A percentage of nothing does not exist: then the amount says it. */
 const compared = computed(() => {
   const way = difference.value
   if (way === undefined) return undefined
   const { value, label } = props.compare!
   if (way === 0) return t('ui.sameAs', { label })
-  const n = props.relative && value !== 0 ? formatPercent(Math.abs(way / value), locale.value, 1) : differ(Math.abs(way))
+  const n = props.relative && value !== 0 ? percentOf(Math.abs(way / value)) : differ(Math.abs(way))
   return t(way > 0 ? 'ui.moreThan' : 'ui.lessThan', { n, label })
 })
 const judged = computed(() => (!props.better || !difference.value ? undefined : (difference.value > 0) === (props.better === 'more') ? 'good' : 'bad'))
@@ -67,15 +78,14 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
     <p class="ui-figure__label">{{ label }}</p>
     <Skeleton v-if="loading" class="ui-figure__waiting" />
     <p v-else-if="known === null" class="ui-figure__missing">{{ missing ?? t('ui.notKnown') }}</p>
-    <p v-else class="ui-figure__value ui-display" :style="{ '--chars': text.length + (unit?.length ?? 0) / 2 }"><bdi>{{ text }}</bdi><span v-if="unit" class="ui-figure__unit">&nbsp;{{ unit }}</span></p>
+    <p v-else class="ui-figure__value ui-display" :style="{ '--wide': wide }"><bdi>{{ text }}</bdi><span v-if="unit" class="ui-figure__unit">&nbsp;{{ unit }}</span></p>
     <div v-if="!still || compared || note" class="ui-figure__foot">
-      <Transition name="ui-swap">
-        <p v-if="changeText" key="change" class="ui-figure__change" aria-hidden="true"><bdi>{{ changeText }}</bdi></p>
-        <p v-else-if="compared" key="compared" class="ui-figure__compared" :data-judged="judged"><Icon v-if="difference" :name="difference > 0 ? 'arrow-up' : 'arrow-down'" size="sm" />{{ compared }}</p>
-        <p v-else-if="note" key="note">{{ note }}</p>
-      </Transition>
+      <!-- It keeps its room while the difference stands in its place: a note of two lines would move the page twice. -->
+      <p v-if="compared" class="ui-figure__rest ui-figure__compared" :data-judged="judged" :data-away="changeText ? '' : undefined"><Icon v-if="difference" :name="difference > 0 ? 'arrow-up' : 'arrow-down'" size="sm" />{{ compared }}</p>
+      <p v-else-if="note" class="ui-figure__rest" :data-away="changeText ? '' : undefined">{{ note }}</p>
+      <Transition name="ui-swap"><p v-if="changeText" class="ui-figure__change" aria-hidden="true"><bdi>{{ changeText }}</bdi></p></Transition>
     </div>
-    <span v-if="!still" class="ui-visually-hidden" role="status">{{ said }}</span>
+    <span v-if="!still" class="ui-visually-hidden" role="status">{{ said && said.of === value ? said.text : '' }}</span>
   </div>
 </template>
 
@@ -84,8 +94,8 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
 .ui-figure[data-align="end"] { justify-items: end; text-align: end; }
 .ui-figure__label { color: var(--ui-muted); }
 
-/* A long amount gets smaller rather than broken: about 0.6em to a sign. */
-.ui-figure__value { font-family: var(--ui-font-headline); font-size: min(var(--_size), 100cqi / (var(--chars) * 0.6)); line-height: var(--ui-leading-tight); color: var(--ui-ink); white-space: nowrap; }
+/* A long amount gets smaller rather than broken. */
+.ui-figure__value { font-family: var(--ui-font-headline); font-size: min(var(--_size), 100cqi / var(--wide)); line-height: var(--ui-leading-tight); color: var(--ui-ink); white-space: nowrap; }
 .ui-figure[data-size="sm"] { --_size: var(--ui-text-xl); }
 .ui-figure[data-size="md"] { --_size: var(--ui-text-2xl); }
 /* The one that leads knows its own width. */
@@ -100,6 +110,8 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
 /* Always one line high, so that a difference that comes and goes moves nothing. */
 .ui-figure__foot { display: grid; justify-items: inherit; min-height: 1lh; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-figure__foot > * { grid-area: 1 / 1; }
+.ui-figure__rest { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), visibility var(--ui-duration-fast); }
+.ui-figure__rest[data-away] { opacity: 0; visibility: hidden; }
 .ui-figure__change { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
 .ui-figure__compared { display: flex; gap: var(--ui-space-1); }
 .ui-figure__compared :deep(svg) { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
