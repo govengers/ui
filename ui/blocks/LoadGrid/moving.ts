@@ -1,7 +1,7 @@
 // moving: what is in the hand, what it would do where it is held, and putting it there. Where the pointer is
 // over is the page's business; what is counted is in load.ts.
 import { computed, shallowRef, watch } from 'vue'
-import { useDrag, type StepKey } from '../../drag'
+import { useDrag, useSent, type StepKey } from '../../drag'
 import { errorText } from '../../submit'
 import { capacityOf, cellKey, isHeld, placeOf, samePlace, stepped, type Cell, type LoadItem, type LoadMove, type LoadPeriod, type LoadPlace, type LoadRow } from './load'
 
@@ -51,6 +51,8 @@ export interface MovingOptions {
   /** The place under the pointer. */
   placeAt: (x: number, y: number) => LoadPlace | undefined
   rtl: () => boolean
+  /** One period at a time, a row's name over its strip. */
+  narrow: () => boolean
   say: (amount: number, unit?: boolean) => string
   t: (key: string, values?: Record<string, unknown>) => string
 }
@@ -58,9 +60,9 @@ export interface MovingOptions {
 export function useMoving(options: MovingOptions) {
   const { rows, periods, say, t } = options
   /** Moves on their way to the server: drawn as if they were done. */
-  const sent = shallowRef<ReadonlyMap<string, LoadPlace | null>>(new Map())
-  const items = computed(() => (sent.value.size === 0 ? options.items() : options.items().map((item) => {
-    const to = sent.value.get(item.id)
+  const { places, send } = useSent<LoadPlace | null>(options.items, (id, to) => { const item = options.items().find((each) => each.id === id); return item === undefined || samePlace(placeOf(item), to) })
+  const items = computed(() => (places.value.size === 0 ? options.items() : options.items().map((item) => {
+    const to = places.value.get(item.id)
     return to === undefined ? item : { ...item, row: to?.row ?? null, period: to?.period ?? null }
   })))
   const itemOf = computed(() => new Map(items.value.map((item) => [item.id, item])))
@@ -68,9 +70,12 @@ export function useMoving(options: MovingOptions) {
   const movable = (item: LoadItem): boolean => options.move() !== undefined && !isHeld(item)
 
   const nameOf = ({ row, period }: LoadPlace): string => [rows().find((each) => each.id === row)?.label, periods().find((each) => each.key === period)?.label].filter(Boolean).join(', ')
+  /** Why it may not go there: it is held, or was meanwhile; nobody knows what the row has; or the page says no. */
   function reasonFor(id: string, to: LoadPlace | null): string | undefined {
     const item = itemOf.value.get(id)
-    return item && !samePlace(placeOf(item), to) ? options.refuse()?.({ id, from: placeOf(item), to }) : undefined
+    if (!item || samePlace(placeOf(item), to)) return undefined
+    if (isHeld(item)) return typeof item.fixed === 'string' ? item.fixed : t('ui.lanesFixed')
+    return rows().find((each) => each.id === to?.row)?.error ?? options.refuse()?.({ id, from: placeOf(item), to })
   }
   /** "Lena Aldermann, This week, 4.5 of 3 d, 1.5 d over". */
   function told(id: string, to: LoadPlace | null): string {
@@ -84,14 +89,6 @@ export function useMoving(options: MovingOptions) {
     return [nameOf(to), t('ui.amountOf', { value: say(load), limit: say(limit, true) }), ...(load > limit ? [t('ui.amountOver', { n: say(exact(load - limit), true) })] : [])].join(', ')
   }
 
-  /** Answered, but its new place often comes a moment later with the data: until then it does not go back, or it is another button and the focus is lost. */
-  function whenThere(id: string, to: LoadPlace | null, end: () => void): void {
-    const there = (): boolean => { const item = options.items().find((each) => each.id === id); return item === undefined || samePlace(placeOf(item), to) }
-    if (there()) return end()
-    const done = (): void => { stop(); clearTimeout(timer); end() }
-    const timer = setTimeout(done, 500)
-    const stop = watch(options.items, () => { if (there()) done() })
-  }
   /** What did not go, and why. */
   const refusal = shallowRef<{ id: string; text: string }>()
   /** False: it stays, and the reason stands at it. */
@@ -103,18 +100,8 @@ export function useMoving(options: MovingOptions) {
     if (reason !== undefined) return false
     const answer = options.move()?.({ id, from: placeOf(item), to })
     if (!(answer instanceof Promise)) return answer === false ? false : undefined
-    sent.value = new Map([...sent.value, [id, to]])
-    // A second move of the same thing is still under way: that one counts.
-    const end = (): void => { sent.value = new Map([...sent.value].filter(([key, place]) => key !== id || place !== to)) }
-    return answer.then((went) => {
-      if (went === false) end()
-      else whenThere(id, to, end)
-      return went
-    }, (failure: unknown) => {
-      end()
-      refusal.value = { id, text: errorText(failure, t) }
-      throw failure
-    })
+    send(new Map([[id, to]]), answer, (failure) => { refusal.value = { id, text: errorText(failure, t) } })
+    return answer
   }
 
   const drag = useDrag<LoadPlace>({
@@ -126,12 +113,15 @@ export function useMoving(options: MovingOptions) {
     step: (key: StepKey, { spot }) => {
       if (!spot) return undefined
       const flipped = options.rtl() ? { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[key as string] ?? key : key
-      const to = stepped(toPlace(spot), flipped, { rows: rows(), periods: periods(), tray: options.tray() })
+      const to = stepped(toPlace(spot), flipped, { rows: rows().filter((row) => row.error === undefined), periods: periods(), tray: options.tray() })
       return to === undefined ? undefined : to ?? outside
     },
     drop: ({ ids: [id], spot }) => commit(id, toPlace(spot)),
     name: ([id]) => itemOf.value.get(id!)?.label ?? '',
     where: (spot, [id]) => told(id!, toPlace(spot)),
+    // It is drawn where it would stand, to scale: a copy over it would hide that, and on a phone its name would hide
+    // the name of the row under it.
+    get ghost() { return options.narrow() ? 'none' as const : 'label' as const },
   })
   const draft = computed((): LoadMove | undefined => {
     const lift = drag.lift.value

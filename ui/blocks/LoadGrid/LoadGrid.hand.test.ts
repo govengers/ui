@@ -103,8 +103,70 @@ describe('one period at a time', () => {
     const turn = (label: string) => root.querySelector<HTMLButtonElement>(`thead button[aria-label="${label}"]`)!
     turn('Next').focus()
     turn('Next').click()
-    await settle(1)
+    await settle()
     expect([root.querySelector('.ui-load__when')!.textContent, turn('Next').getAttribute('aria-disabled'), document.activeElement === turn('Next')]).toEqual(['Next week', 'true', true])
+  })
+})
+
+describe('one period at a time, by the keys', () => {
+  test('the page turns with the thing in the hand, and back when it is put back; the focus stays with it', async () => {
+    wide = 360
+    const { root, piece } = show()
+    await settle(1)
+    const seen = () => root.querySelector('.ui-load__when')!.textContent
+    piece('b').focus()
+    for (const name of [' ', 'ArrowRight']) { key(document.activeElement!, name); await settle(1) }
+    expect([seen(), document.activeElement === piece('b')]).toEqual(['Next week', true])
+    key(document.activeElement!, 'Escape')
+    await settle(2)
+    expect([seen(), document.activeElement === piece('b')]).toEqual(['This week', true])
+  })
+})
+
+describe('what stands in a cell, by name', () => {
+  test('its sum lists all of it; what is chosen there has its card', async () => {
+    const { root, cell, card } = show()
+    cell('tom').querySelector<HTMLElement>('button.ui-load__figures')!.click()
+    await settle(1)
+    const list = root.querySelector('.ui-load__list')!
+    expect([list.getAttribute('aria-label'), list.querySelector('.ui-load__list-line')!.textContent!.replace(/\s/g, ' ')]).toEqual(['Tomasz, This week', '5 of 4 d1 d over'])
+    expect([...list.querySelectorAll('li')].map((each) => each.textContent!.replace(/\s/g, ' '))).toEqual(['214 Stairs3 d', '219 Table2 d'])
+    list.querySelectorAll('button')[1]!.click()
+    await settle(1)
+    expect(card()).toContain('219 Table')
+  })
+})
+
+describe('what may not be', () => {
+  test('a row nobody could read has no place, no share in the totals, and gives the focus to its first thing when it is back', async () => {
+    const broken = rows.map((row) => (row.id === 'jonas' ? { ...row, error: 'Not read.' } : row))
+    const { root, props, piece, order } = show({ rows: broken, onRetry: () => { props['rows'] = rows } })
+    expect(root.querySelector('.ui-load__total')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('5 of 8 d 1 d over')
+    await pull(piece('b'), 300, 100)
+    await point(window, 'pointerup', 300, 100)
+    expect(order('tom')).toBe('a b!')
+    const again = root.querySelector<HTMLElement>('.ui-load__broken button')!
+    again.focus()
+    again.click()
+    await settle(2)
+    expect(document.activeElement === piece('c')).toBe(true)
+  })
+  test('held by somebody else while its dialog is open, it is not moved', async () => {
+    const { root, props, piece } = show()
+    piece('b').focus()
+    key(piece('b'), 'p')
+    await settle(1)
+    expect(root.querySelector('#ui-load-plan')).not.toBeNull()
+    props['items'] = items().map((item) => (item.id === 'b' ? { ...item, fixed: true } : item))
+    await settle(1)
+    expect(root.querySelector('#ui-load-plan')).toBeNull()
+  })
+  test('far beside the grid there is no place: letting go there puts it back', async () => {
+    const { root, piece, order } = show()
+    root.querySelector<HTMLElement>('.ui-load')!.getBoundingClientRect = () => box(0, 0, 1000, 160)
+    await pull(piece('b'), 1200, 100)
+    await point(window, 'pointerup', 1200, 100)
+    expect([order('tom'), order('jonas')]).toEqual(['a b!', 'c d'])
   })
 })
 

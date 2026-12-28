@@ -7,7 +7,7 @@ import Dialog from '../../Dialog/Dialog.vue'
 import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
 import Select from '../../Select/Select.vue'
-import { capacityOf, cellKey, placeOf, roomFor, samePlace, type Cell, type LoadItem, type LoadPeriod, type LoadPlace, type LoadRow } from './load'
+import { capacityOf, cellKey, placeOf, roomWith, samePlace, type Cell, type LoadItem, type LoadPeriod, type LoadPlace, type LoadRow } from './load'
 
 const props = defineProps<{
   item: LoadItem | undefined
@@ -26,21 +26,23 @@ const { t } = useI18n()
 const from = computed(() => (props.item ? placeOf(props.item) : null))
 const row = ref('')
 const period = ref('')
-watch(() => props.item, (item) => {
-  if (!item) return
+watch(() => props.item, (item, before) => {
+  // Changed by somebody else while the dialog is open: what was chosen here stays.
+  if (!item || item.id === before?.id) return
   const place = placeOf(item)
   row.value = place?.row ?? ''
   period.value = place?.period ?? (props.periods.find((each) => each.now) ?? props.periods[0])?.key ?? ''
 }, { immediate: true })
 
-/** "2 d free", "full", "1 d over", with this thing not counted; where it stands already that. */
+/** What that place would have with this thing in it: "1 d left", "fits exactly", "0.5 d over"; that it stands there already, or may not. */
 function left(rowId: string, periodKey: string): string {
   const cell = props.cells.get(cellKey(rowId, periodKey))
   if (!cell || !props.item) return ''
   if (samePlace(cell, from.value)) return t('ui.loadHere')
+  if (props.refuse(props.item.id, cell) !== undefined) return props.rows.find((each) => each.id === rowId)?.away?.[periodKey] ?? t('ui.loadBarred')
   if (cell.capacity === 0) return props.rows.find((each) => each.id === rowId)?.away?.[periodKey] ?? t('ui.loadFull')
-  const room = roomFor(props.item, cell)
-  return room === 0 ? t('ui.loadFull') : room > 0 ? t('ui.loadFree', { n: props.say(room, true) }) : t('ui.amountOver', { n: props.say(-room, true) })
+  const room = roomWith(props.item, cell)
+  return room === 0 ? t('ui.loadFits') : room > 0 ? t('ui.loadLeft', { n: props.say(room, true) }) : t('ui.amountOver', { n: props.say(-room, true) })
 }
 /** The system's own list, as on every phone, shows no hint: there it goes behind the name. */
 const drawn = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches && CSS.supports('appearance', 'base-select')
@@ -74,6 +76,7 @@ function save(to: LoadPlace | null): void {
 <template>
   <Dialog :model-value="item !== undefined" size="sm" :title="item ? t('ui.loadPlanOf', { name: item.label }) : ''" @update:model-value="$emit('close')">
     <form v-if="item" id="ui-load-plan" class="ui-load-plan" novalidate @submit.prevent="spot && save(spot)">
+      <p class="ui-load-plan__takes">{{ t('ui.loadTakes', { n: say(item.amount, true) }) }}</p>
       <Field :label="heading"><Select name="row" :model-value="row" :options="rowOptions" @update:model-value="row = String($event ?? '')" /></Field>
       <Field :label="t('ui.loadWhen')"><Select name="period" :model-value="period" :options="periodOptions" @update:model-value="period = String($event ?? '')" /></Field>
       <div class="ui-load-plan__then" role="status">
@@ -91,6 +94,8 @@ function save(to: LoadPlace | null): void {
 
 <style scoped>
 .ui-load-plan { display: grid; gap: var(--ui-space-4); }
+/* Under the title, as a part of it. */
+.ui-load-plan__takes { margin-block-start: calc(-1 * var(--ui-space-2)); color: var(--ui-ink-2); }
 .ui-load-plan__then { min-block-size: 2lh; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-load-plan__then > [data-problem] { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }
 .ui-load-plan__then :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }

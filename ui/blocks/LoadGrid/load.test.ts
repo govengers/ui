@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { cellKey, cellsOf, reachOf, roomFor, scaleOf, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
+import { cellKey, cellsOf, due, reachOf, roomWith, scaleOf, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
 
 const periods: LoadPeriod[] = [{ key: 'w6', label: 'This week', now: true }, { key: 'w7', label: 'Next week' }]
 const rows: LoadRow[] = [{ id: 'tom', label: 'Tomasz', capacity: 4 }, { id: 'leyla', label: 'Leyla', capacity: { w6: 4, w7: 0 } }, { id: 'jonas', label: 'Jonas', capacity: 4 }]
@@ -60,7 +60,16 @@ test('up to the line always to scale; what goes beyond the strip is pressed toge
 test('sums, and what is left for a thing where it stands and elsewhere', () => {
   const cells = cellsOf({ rows, periods, items })
   expect(sumOf(cells.values(), (cell) => cell.period === 'w6')).toEqual({ load: 8, capacity: 12 })
-  expect([roomFor(items[2]!, at(cells, 'tom', 'w6')), roomFor(items[2]!, at(cells, 'jonas', 'w6')), roomFor(items[2]!, at(cells, 'leyla', 'w7'))]).toEqual([0, 2, -2])
+  expect([roomWith(items[2]!, at(cells, 'tom', 'w6')), roomWith(items[2]!, at(cells, 'jonas', 'w6')), roomWith(items[2]!, at(cells, 'leyla', 'w7'))]).toEqual([-2, 0, -4])
+})
+test('a proposal is counted from where a thing stands now; what is gone, held or there already is none of it', () => {
+  const [tom, jonas] = [{ row: 'tom', period: 'w6' }, { row: 'jonas', period: 'w6' }]
+  const known = new Map(items.map((item) => [item.id, item]))
+  // C was proposed when it still stood with Leyla; B is done, E is there, X was deleted.
+  const moves = due([{ id: 'c', from: { row: 'leyla', period: 'w6' }, to: jonas }, { id: 'b', from: tom, to: jonas }, { id: 'e', from: tom, to: jonas }, { id: 'x', from: tom, to: jonas }], known)
+  expect(moves).toEqual([{ id: 'c', from: tom, to: jonas }])
+  const cells = cellsOf({ rows, periods, items, moves })
+  expect([at(cells, 'tom', 'w6').load, at(cells, 'jonas', 'w6').load, at(cells, 'leyla', 'w6').load]).toEqual([4, 4, 0])
 })
 
 describe('by keys', () => {
@@ -71,6 +80,10 @@ describe('by keys', () => {
     expect(walk(stops, 'e', 'ArrowDown', false)).toBe('f')
     expect(walk(stops, 'f', 'ArrowDown', false)).toBeUndefined()
     expect([walk(stops, 'e', 'Home', true), walk(stops, 'a', 'End', true)]).toEqual(['b', 'f'])
+  })
+  test('a row nobody could read is left out: its things are not on the page', () => {
+    const broken = rows.map((row) => (row.id === 'tom' ? { ...row, error: 'Not read.' } : row))
+    expect(stopsOf(broken, periods, cellsOf({ rows, periods, items }), []).map(({ row }) => row)).toEqual(['leyla', 'jonas', null])
   })
   test('rows with nothing in them are stepped over', () => {
     const sparse = stopsOf(rows, periods, cellsOf({ rows, periods, items: items.filter(({ id }) => id !== 'd') }), [])

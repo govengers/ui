@@ -14,6 +14,8 @@ export interface LoadContext {
   bind: (item: LoadItem) => Record<string, unknown>
   movable: (item: LoadItem) => boolean
   press: (item: LoadItem) => void
+  /** Lists what stands in a cell, by name: for what is too short to have one. */
+  list: (row: string, period: string, anchor: HTMLElement) => void
   /** The one tab stop. */
   stop: ComputedRef<string | undefined>
   /** In the hand, and how it was lifted. */

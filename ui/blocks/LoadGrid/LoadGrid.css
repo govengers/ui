@@ -38,16 +38,19 @@ thead .ui-load__name { z-index: 3; background: var(--ui-table-head); font-size: 
 .ui-load__head { display: grid; padding: var(--ui-space-2) var(--ui-space-3); }
 .ui-load__when { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); min-inline-size: 0; font-weight: var(--ui-weight-medium); }
 .ui-load__period[data-now] .ui-load__when { color: var(--ui-on-table-head-active); font-weight: var(--ui-weight-semibold); }
-.ui-load__total { justify-self: start; font-family: var(--ui-font-figures); white-space: nowrap; }
-.ui-load__total, .ui-load__quiet { unicode-bidi: plaintext; }
+.ui-load__much { font-weight: var(--ui-weight-semibold); }
+[dir="rtl"] .ui-load__head :deep(svg) { scale: -1 1; }
+/* In a narrow column what is over stands under the sum. */
+.ui-load__total { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); min-inline-size: 0; font-family: var(--ui-font-figures); white-space: nowrap; }
+.ui-load__total > span, .ui-load__quiet { unicode-bidi: plaintext; }
 .ui-load__quiet { color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 thead .ui-load__quiet { color: var(--ui-on-table-head); }
 
 .ui-load__group > th { padding: var(--ui-space-4) var(--ui-space-3) var(--ui-space-1); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); font-weight: var(--ui-weight-semibold); }
 .ui-load__group > th > span { position: sticky; inset-inline-start: var(--ui-space-3); }
-.ui-load__title { display: flex; align-items: center; gap: var(--ui-space-2); inline-size: 100%; padding: 0; background: none; border: 0; color: var(--ui-ink); text-align: start; }
+.ui-load__title { display: flex; align-items: center; gap: var(--ui-space-2); inline-size: 100%; padding: 0; background: none; border: 0; color: var(--ui-ink); text-align: start; scroll-margin-inline-start: calc(-1 * (var(--_name) + var(--ui-space-4))); }
 .ui-load__title > .ui-load__quiet { margin-inline-start: auto; }
-.ui-load__label { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+.ui-load__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; min-inline-size: 0; line-height: 1.25; overflow-wrap: anywhere; }
 @media (hover: hover) { button.ui-load__title:hover .ui-load__label { text-decoration: underline; text-underline-offset: 0.2em; } }
 .ui-load__broken { padding-inline: var(--ui-space-3); }
 .ui-load__broken > span { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }
@@ -66,6 +69,7 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 [data-roomy] .ui-load__tray > p { flex-wrap: wrap; margin-block: var(--ui-space-1) 0; line-height: 1.25rem; }
 
 @media (pointer: coarse) { .ui-load { --_strip: var(--ui-touch-min); } }
+@media (max-width: 64rem) { .ui-load { --_name: 11rem; } }
 
 /* Where there is no room for a second period: the name and the sum over a strip as wide as the screen. */
 [data-narrow] table { display: block; min-inline-size: 0; }
@@ -75,6 +79,7 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 [data-narrow] thead th { display: block; border-inline-start: 0; }
 [data-narrow] .ui-load__head { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-1); }
 [data-narrow] .ui-load__when { margin-inline-end: auto; }
+[data-narrow] .ui-load__total { flex: none; flex-wrap: nowrap; }
 [data-narrow] .ui-load__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ui-space-3); padding: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 [data-narrow] tbody:last-child > .ui-load__row:last-child { border-block-end: 0; }
 [data-narrow] .ui-load__row > .ui-load__name { position: static; inline-size: auto; padding: 0; border: 0; }

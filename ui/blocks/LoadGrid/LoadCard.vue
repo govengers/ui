@@ -16,6 +16,8 @@ const props = defineProps<{
   refused?: string | undefined
   /** The next period: the one move that needs no choice. */
   onward?: string | undefined
+  /** What would be too much there. */
+  tooMuch?: string | undefined
   opens: boolean
   movable: boolean
   anchor: () => Element | Box | null
@@ -68,7 +70,7 @@ function act(what: 'open' | 'plan' | 'onward'): void {
     </template>
     <div v-if="mode === 'pressed' && (movable || opens)" class="ui-load__card-acts">
       <Button v-if="movable" size="sm" @click="act('plan')">{{ t('ui.loadPlan') }}</Button>
-      <Button v-if="movable && onward" size="sm" :aria-label="t('ui.loadTo', { period: onward })" @click="act('onward')"><template #icon><Icon name="arrow-right" /></template>{{ onward }}</Button>
+      <Button v-if="movable && onward" size="sm" :aria-label="[t('ui.loadTo', { period: onward }), tooMuch].filter(Boolean).join(', ')" class="ui-load__card-onward" @click="act('onward')"><template #icon><Icon name="arrow-right" /></template>{{ onward }}<span v-if="tooMuch" class="ui-load__card-much">{{ tooMuch }}</span></Button>
       <Button v-if="opens" size="sm" :variant="movable ? 'ghost' : 'secondary'" @click="act('open')">{{ t('ui.lanesOpen') }}</Button>
     </div>
   </div>
@@ -84,5 +86,7 @@ function act(what: 'open' | 'plan' | 'onward'): void {
 .ui-load__card-line { color: var(--ui-ink-2); }
 .ui-load__card-problem { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }
 .ui-load__card-problem > :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+[dir="rtl"] .ui-load__card-onward :deep(svg) { scale: -1 1; }
+.ui-load__card-much { margin-inline-start: var(--ui-space-2); color: var(--ui-danger); font-weight: var(--ui-weight-normal); }
 .ui-load__card-acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }
 </style>

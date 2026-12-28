@@ -42,7 +42,7 @@ row of that period says what it would have with it, and who may not have it step
 | `load.ts` to `LoadMove` | to use it | the types of rows, periods, things and moves |
 | `LoadGrid.demo.vue` | to use it | people by weeks with a tray and a rule, machines by days with a proposal |
 | `load.ts`, `load.test.ts` | to count the same on a server | what stands in a cell and what is over, pure |
-| `LoadCell.vue`, `LoadPiece.vue`, `LoadCard.vue`, `LoadPlan.vue` | to change one of these parts | none of them is used alone |
+| `LoadCell.vue`, `LoadPiece.vue`, `LoadCard.vue`, `LoadList.vue`, `LoadPlan.vue` | to change one of these parts | none of them is used alone |
 | `moving.ts`, `card.ts` | to change what a move does, or when a card opens | the hand and the card, without markup |
 | [`drag`](../../drag.md) | to change how a thing is lifted | pointer, keys, focus, the copy at the pointer |
 
@@ -57,7 +57,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LoadRow[]` | required | `{ id, label, capacity, note?, group?, away?, error? }`; `capacity` is a number for every period or one per period key, `away` says by period key why there is none |
+| `rows` | `LoadRow[]` | required | `{ id, label, capacity, note?, group?, away?, error? }`; a row with `error` says it instead of its strips, counts in no sum and takes nothing; `capacity` is a number for every period or one per period key, `away` says by period key why there is none |
 | `periods` | `LoadPeriod[]` | required | `{ key, label, note?, now? }`, in their order; `now` is the one we are in |
 | `items` | `LoadItem[]` | required | see below; those of one cell stand in the order given, done ones first, and what came into the cell since the page was opened last |
 | `label` | `string` | required | what it is, for a screen reader: "Work of the team" |
@@ -67,7 +67,7 @@ Do not load:
 | `move` | `(move: LoadMove) => unknown` | none | saves a move; a promise is waited for, a rejection puts it back and says why. Without it nothing moves |
 | `refuse` | `(move: LoadMove) => string \| undefined` | none | why this may not be, in a sentence for the person; asked for every row of the period something is held over, so it answers from what is loaded and at once |
 | `tray` | `boolean` | `false` | what has no place yet stands under the rows, and things can be put back there |
-| `suggested` | `LoadMove[]` | none | moves somebody or something proposes: drawn in both cells, not made |
+| `suggested` | `LoadMove[]` | none | moves somebody or something proposes: drawn in both cells, not made. One whose thing is gone, held or there already is left out |
 | `selected` | `string` | none | the id of the thing that is open beside it |
 | `marked` | `string[]` | none | only these things stand out: what a search found |
 | `height` | `string` | none | a CSS length for all of it: the rows scroll in it, the head stays, and what is not planned stays in sight, so that a thing can be dragged from there to any row |
@@ -77,7 +77,8 @@ Do not load:
 
 A thing is `{ id, label, amount, row?, period?, text?, number?, state?, fixed?, problem?, note?, icon? }`. From 4.5 rem on
 its `label` stands on it, cut with an ellipsis, so let it begin with what tells it apart; on a shorter one stands
-`text`, a number or a short name, and where not even that fits nothing, never half of it. Is `text` a key with a
+`text`, a number or a short name, and where not even that fits nothing, never half of it: the last one of a cell
+has its number behind it then, and the sum of the cell, pressed, lists all of them by name. Is `text` a key with a
 part the row says anyway, "FW-214" among the people of the firmware, give the rest as `number`, "214": under
 3.5 rem, and beside a mark under 5, it stands there alone. `state` is
 `planned` (hollow), `running` (the colour of work in progress) or `done` (filled). `fixed` is true, or why:
@@ -112,12 +113,16 @@ for what goes out of the plan.
   was there. Taken back, it has its old place. Save the order if it has to survive a reload.
 - Too much is no error: it is shown and said, and dropping is allowed. Only `refuse` forbids: "Yusuf Demir is
   away next week." The reason stands at the thing while it is in the hand and after it went back.
-- A press opens a card with the three ways on: "Plan", a dialog with who and when, each with what is left
-  there and what both sides then have; the next period by its name; and "Open", when there is a listener.
+- A press opens a card with the three ways on: "Plan", a dialog with who and when, each with "2 d left", "fits
+  exactly", "1.5 d over" or "not possible", and what both sides then have; the next period by its name, and what would
+  be over there; and "Open", when there is a listener.
+- What is saved stands where it was put until `items` say so too, two seconds at most after the answer. A later move of the same thing overtakes the
+  answer of the one before.
 - The scale does not change while something is in the hand. It goes up in steps, 1.25, 1.5, 2, 2.5 times the
   largest capacity, so a little more work does not make everything else shorter.
 - A `suggested` move draws the thing where it would go and its old place dashed, and the sums as "13.5 → 6 of
-  8". The page has the buttons: apply the same array, or take it away.
+  8". The page has the buttons: apply the same array, or take it away, and after it a way back: the same
+  moves with `from` and `to` changed over (the demo).
 
 ## Keys
 
@@ -151,7 +156,7 @@ step of a move and its outcome are said in an assertive live region.
 
 - Capacity and amounts have the same unit. Nothing is converted: 1 d is not 8 h here.
 - Under 40 rem of its own width there is one period at a time, with two buttons in the head. A finger moves
-  things between rows there; into another period they go with the card.
+  things between rows there; into another period they go with the card, or with the arrow keys, which turn the page.
 - Where a period has 16 rem or more its sum stands at the end of the strip and a row is one line of 37 px; with less it
   stands over the strip, 58 px. The red figures say "over" then, and by how much is said to a screen reader and on the strip.
 - A period does not get narrower than 9 rem: then it scrolls sideways and the names stay.

@@ -83,6 +83,15 @@ export const samePlace = (left: LoadPlace | null | undefined, right: LoadPlace |
 export const capacityOf = ({ capacity }: LoadRow, period: string): number => (typeof capacity === 'number' ? capacity : capacity[period] ?? 0)
 export const cellKey = (row: string, period: string): string => JSON.stringify([row, period])
 
+/** Moves as they would be made now: from where each thing stands, without what is gone, held or there already. */
+export function due(moves: readonly LoadMove[], items: ReadonlyMap<string, LoadItem>): LoadMove[] {
+  return moves.flatMap((move) => {
+    const item = items.get(move.id)
+    const from = item ? placeOf(item) : null
+    return !item || isHeld(item) || samePlace(from, move.to) ? [] : [{ ...move, from }]
+  })
+}
+
 export interface CellsOptions {
   rows: readonly LoadRow[]
   periods: readonly LoadPeriod[]
@@ -165,10 +174,9 @@ export function sumOf(cells: Iterable<Cell>, belongs: (cell: Cell) => boolean): 
   return sum
 }
 
-/** What is left there for this thing, itself not counted. */
-export function roomFor(item: LoadItem, cell: Cell): number {
-  const own = samePlace(placeOf(item), cell) ? item.amount : 0
-  return exact(cell.capacity - cell.was + own)
+/** What is left there with this thing in it; below zero it is too much. */
+export function roomWith(item: LoadItem, cell: Cell): number {
+  return exact(cell.capacity - cell.was - (samePlace(placeOf(item), cell) ? 0 : item.amount))
 }
 
 // ---- By keys ----
@@ -178,7 +186,7 @@ export interface Stops { row: string | null; items: { id: string; period: number
 
 export function stopsOf(rows: readonly LoadRow[], periods: readonly LoadPeriod[], cells: ReadonlyMap<string, Cell>, tray: readonly LoadItem[]): Stops[] {
   return [
-    ...rows.map((row) => ({ row: row.id, items: periods.flatMap(({ key }, period) => (cells.get(cellKey(row.id, key))?.parts ?? []).map(({ item }) => ({ id: item.id, period }))) })),
+    ...rows.filter((row) => row.error === undefined).map((row) => ({ row: row.id, items: periods.flatMap(({ key }, period) => (cells.get(cellKey(row.id, key))?.parts ?? []).map(({ item }) => ({ id: item.id, period }))) })),
     { row: null, items: tray.map((item) => ({ id: item.id, period: 0 })) },
   ]
 }

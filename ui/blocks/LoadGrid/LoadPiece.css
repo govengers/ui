@@ -47,7 +47,7 @@
 .ui-load__words { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-1); block-size: 100%; padding-inline-start: calc(var(--ui-space-2) - var(--ui-border-width)); overflow: hidden; }
 .ui-load__words::before { content: ""; inline-size: 0; block-size: 100%; margin-inline-end: calc(-1 * var(--ui-space-1)); }
 .ui-load__words > * { flex: none; }
-.ui-load__words > :deep(svg) { align-self: center; block-size: 100%; }
+.ui-load__words > :deep(svg) { align-self: center; block-size: 100%; visibility: visible; }
 .ui-load__words > span { padding-inline-end: var(--ui-space-1); white-space: nowrap; unicode-bidi: plaintext; }
 .ui-load__long, .ui-load__number { display: none; }
 /* A short thing gives its margins to its number. */
@@ -56,6 +56,22 @@
   .ui-load__words > span { padding-inline-end: 0; }
   .ui-load__number { display: block; }
   .ui-load__number + .ui-load__short { display: none; }
+}
+/* The line runs through no number: where one would stand under it, it stands past it. `--free`: the share of the strip
+   up to the line. The last factor is a switch: no way on while the number fits before the line. */
+.ui-load__piece[data-behind] { --_free: calc(var(--free) / var(--size) * 100cqi); --_past: max(0px, min(var(--_free) + var(--ui-space-1), (var(--letters) * 1ch + var(--ui-space-1) - var(--_free)) * 999)); }
+/* Too short for its number it has none, or, where nothing comes after it, it stands behind it. Asked on the inner
+   container and inherited from there: Chrome does not ask the outer one again for what lies inside the inner one. */
+.ui-load__behind { visibility: hidden; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-space-1) + var(--_past)); color: var(--ui-ink-2); line-height: calc(var(--_high) - 2 * var(--ui-border-width)); white-space: nowrap; text-shadow: 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground); }
+@container ui-load-place (inline-size < 1.875rem) {
+  .ui-load__piece[data-behind="s"] { overflow: visible; }
+  .ui-load__piece[data-behind="s"] > .ui-load__text { visibility: hidden; }
+  .ui-load__piece[data-behind="s"] > .ui-load__behind { visibility: visible; }
+}
+@container ui-load-place (inline-size < 3.375rem) {
+  .ui-load__piece[data-behind="m"] { overflow: visible; }
+  .ui-load__piece[data-behind="m"] > .ui-load__text { visibility: hidden; }
+  .ui-load__piece[data-behind="m"] > .ui-load__behind { visibility: visible; }
 }
 /* Longer, its name stands there, as much of it as there is room for. */
 @container ui-load-text (inline-size >= 4.5rem) {
@@ -91,17 +107,13 @@
 .ui-load__piece[data-comes] { --_ground: var(--ui-accent-soft); --_line: var(--ui-accent); --_ink: var(--ui-on-accent-soft); }
 .ui-load__piece[data-way] { --_line: var(--ui-border-strong); background: none; border-style: dashed; color: var(--ui-muted); }
 .ui-load__piece[data-way="went"]::after { content: none; }
-.ui-load__piece[data-way="comes"] { --_line: var(--ui-accent); background: var(--ui-accent-soft); border-style: solid; color: var(--ui-on-accent-soft); }
-.ui-load__piece[data-way="comes"][data-refused] { --_line: var(--ui-danger); background: none; border-style: dashed; color: var(--ui-danger); }
+.ui-load__piece[data-way="comes"] { --_line: var(--ui-accent); --_ground: var(--ui-accent-soft); background: var(--_ground); border-style: solid; color: var(--ui-on-accent-soft); }
+.ui-load__piece[data-way="comes"][data-refused] { --_line: var(--ui-danger); --_ground: var(--ui-surface); background: none; border-style: dashed; color: var(--ui-danger); }
 .ui-load__piece[data-lifted="keyboard"] { --_line: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent), var(--ui-shadow-md); }
 .ui-load__piece[data-lifted="keyboard"][data-refused] { --_line: var(--ui-danger); border-style: dashed; box-shadow: none; }
 /* What hangs at the pointer went from here: the thing itself stays as its old place, or a finger would lose it. */
 .ui-load__piece[data-lifted="pointer"] { --_line: var(--ui-border-strong); background: none; border-style: dashed; box-shadow: none; color: var(--ui-muted); }
 .ui-load__piece[data-lifted="pointer"]::after { content: none; }
-[data-drag-ghost] > .ui-load__piece { --_line: var(--ui-accent); }
-/* Too much it was where it came from; what it is here the cell says. */
-[data-drag-ghost] > .ui-load__piece::after { content: none; }
-
 @media (pointer: coarse) {
   .ui-load__piece, .ui-load__piece[data-whole] { --_high: var(--ui-touch-min); }
 }

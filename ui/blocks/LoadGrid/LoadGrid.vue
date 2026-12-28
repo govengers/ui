@@ -3,7 +3,7 @@
 // as long as the time it takes, a line says what fits, and what goes beyond it is seen and said. What stands
 // where is counted in load.ts, moving.ts is the hand, card.ts the card; this file puts them together: the
 // table, one period at a time on a phone, the one tab stop and the keys.
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
@@ -14,9 +14,10 @@ import { useCard } from './card'
 import { loadKey } from './context'
 import LoadCard from './LoadCard.vue'
 import LoadCell from './LoadCell.vue'
+import LoadList from './LoadList.vue'
 import LoadPiece from './LoadPiece.vue'
 import LoadPlan from './LoadPlan.vue'
-import { cellKey, cellsOf, placeOf, reachOf, samePlace, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadMove, type LoadPeriod, type LoadPlace, type LoadRow } from './load'
+import { cellKey, cellsOf, due, placeOf, reachOf, roomWith, samePlace, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadMove, type LoadPeriod, type LoadPlace, type LoadRow } from './load'
 import { outside, useMoving } from './moving'
 
 const props = defineProps<{
@@ -87,12 +88,12 @@ const groups = computed(() => {
 const ordered = computed(() => groups.value.flatMap(({ rows }) => rows))
 const moving = useMoving({
   items: () => props.items, rows: () => ordered.value, periods: () => props.periods, tray: () => props.tray === true, cells: () => base.value,
-  move: () => props.move, refuse: () => props.refuse, placeAt, rtl, say, t,
+  move: () => props.move, refuse: () => props.refuse, placeAt, rtl, narrow: () => narrow.value, say, t,
 })
 const { items, itemOf, arrived, draft, refused, refusal, lifted, movable, moveTo } = moving
 watch(draft, (now) => emit('preview', now))
 /** What is not made yet: what is in the hand, else what is proposed. */
-const moves = computed(() => (draft.value ? (samePlace(draft.value.from, draft.value.to) ? [] : [draft.value]) : props.suggested ?? []))
+const moves = computed(() => (draft.value ? (samePlace(draft.value.from, draft.value.to) ? [] : [draft.value]) : due(props.suggested ?? [], itemOf.value)))
 const base = computed(() => cellsOf({ rows: props.rows, periods: props.periods, items: items.value, arrived: arrived.value }))
 /** Only the cells a move takes from or puts into are new ones: a step of a drag draws two, not all. */
 const cells = computed(() => {
@@ -110,10 +111,16 @@ const reach = computed(() => reachOf(base.value.values()))
 const loose = computed(() => (props.tray ? unplanned(items.value, moves.value) : []))
 const byPointer = computed(() => lifted.value?.by === 'pointer')
 const inTray = computed(() => items.value.filter((item) => loose.value.includes(item) || (byPointer.value && props.tray && draft.value?.id === item.id && draft.value.from === null)))
-const total = (key: string): string => {
-  const { load, capacity } = sumOf(cells.value.values(), (cell) => cell.period === key)
-  return t('ui.amountOf', { value: say(load), limit: say(capacity, true) })
-}
+/** What everybody has in a period, and how much of it is too much for who has it: others may still have room. */
+const totals = computed(() => {
+  // Of a row that could not be read nobody knows what it has.
+  const read = [...cells.value.values()].filter((cell) => props.rows.find((row) => row.id === cell.row)?.error === undefined)
+  return new Map(props.periods.map(({ key }) => {
+    const { load, capacity } = sumOf(read, (cell) => cell.period === key)
+    const over = read.reduce((sum, cell) => (cell.period === key ? sum + Math.max(0, cell.load - cell.capacity) : sum), 0)
+    return [key, { sum: t('ui.amountOf', { value: say(load), limit: say(capacity, true) }), over: over > 0.0005 ? t('ui.amountOver', { n: say(Math.round(over * 1000) / 1000, true) }) : '' }] as const
+  }))
+})
 
 // ---- One period at a time where there is no room for more ----
 
@@ -124,8 +131,10 @@ let observer: ResizeObserver | undefined
 function look(): void {
   const width = root.value?.clientWidth ?? 0
   if (width === 0) return
-  narrow.value = width < 640
-  roomy.value = !narrow.value && (width - 224) / props.periods.length >= 256
+  // As the queries in the stylesheets: larger letters need more room.
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  narrow.value = width < 40 * rem
+  roomy.value = !narrow.value && (width - 14 * rem) / props.periods.length >= 16 * rem
 }
 onMounted(() => {
   look()
@@ -140,12 +149,23 @@ onBeforeUnmount(() => {
 const at = computed(() => Math.max(0, props.periods.findIndex((each) => (period.value === undefined ? each.now : each.key === period.value))))
 const seen = computed(() => (narrow.value ? props.periods.slice(at.value, at.value + 1) : props.periods))
 const turn = (by: 1 | -1): void => { hide(); period.value = props.periods[at.value + by]?.key }
+// With one period in sight it goes along with what the keys move, and back when that was put back.
+watch(lifted, (now, last) => {
+  const item = last && !now ? itemOf.value.get(last.id) : undefined
+  if (narrow.value && last?.by === 'keyboard' && item) show(placeOf(item)?.period)
+})
+watch(() => (lifted.value?.by === 'keyboard' ? draft.value?.to?.period : undefined), show)
+function show(key: string | undefined): void {
+  if (narrow.value && key !== undefined && key !== seen.value[0]?.key) period.value = key
+}
 
 /** So far above or below the rows still counts, in px. */
 const near = 48
 function placeAt(x: number, y: number): LoadPlace | undefined {
   const box = root.value
   if (!box) return undefined
+  const { left, right } = box.getBoundingClientRect()
+  if (right > left && (x < left - near || x > right + near)) return undefined
   const under = box.querySelector('[data-load-tray]')?.getBoundingClientRect()
   if (under && y >= under.top && y <= under.bottom + near) return outside
   const rows = [...box.querySelectorAll<HTMLElement>('tr[data-load-row]')].map((row) => ({ id: row.dataset['loadRow']!, box: row.getBoundingClientRect() }))
@@ -184,7 +204,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (!mod && event.key.toLowerCase() === 'p' && item && movable(item)) {
     event.preventDefault()
     hide()
-    planned.value = item
+    planning.value = id
     return
   }
   const key = rtl() ? { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[event.key] ?? event.key : event.key
@@ -197,7 +217,17 @@ function onKeydown(event: KeyboardEvent): void {
 // ---- The card at a thing ----
 
 const { card, pressed, hide, onOver, onFocus } = useCard({ draft, refused, refusal })
-const planned = shallowRef<LoadItem>()
+/** By its id: what the dialog is about may change, or go, while it is open. */
+const planning = ref<string>()
+const planned = computed(() => { const item = planning.value === undefined ? undefined : itemOf.value.get(planning.value); return item && movable(item) ? item : undefined })
+/** The cell whose sum was pressed: all that stands in it by name. */
+const listing = shallowRef<{ row: string; period: string; anchor: HTMLElement }>()
+const listed = computed(() => {
+  const cell = listing.value && cells.value.get(cellKey(listing.value.row, listing.value.period))
+  if (!listing.value || !cell || cell.parts.length === 0) return undefined
+  const over = Math.round((cell.load - cell.capacity) * 1000) / 1000
+  return { cell, anchor: listing.value.anchor, title: moving.nameOf(cell), line: t('ui.amountOf', { value: say(cell.load), limit: say(cell.capacity, true) }), over: over > 0 ? t('ui.amountOver', { n: say(over, true) }) : undefined }
+})
 function press(item: LoadItem): void {
   hide()
   // Nothing to choose from: the press opens it.
@@ -214,7 +244,11 @@ const cardLine = computed(() => {
 const onward = computed(() => {
   const place = cardItem.value ? placeOf(cardItem.value) : null
   const next = place ? props.periods[props.periods.findIndex((each) => each.key === place.period) + 1] : undefined
-  return place && next && moving.reasonFor(cardItem.value!.id, { row: place.row, period: next.key }) === undefined ? { label: next.label, to: { row: place.row, period: next.key } } : undefined
+  const to = place && next ? { row: place.row, period: next.key } : undefined
+  if (!to || moving.reasonFor(cardItem.value!.id, to) !== undefined) return undefined
+  // Said before it is pressed: there it would be too much.
+  const room = roomWith(cardItem.value!, base.value.get(cellKey(to.row, to.period))!)
+  return { label: next!.label, to, ...(room < 0 ? { over: t('ui.amountOver', { n: say(-room, true) }) } : {}) }
 })
 function anchorOf(): Element | null {
   const id = card.value?.id
@@ -225,20 +259,36 @@ function anchorOf(): Element | null {
 const marks = computed(() => (props.marked ? new Set(props.marked) : undefined))
 provide(loadKey, {
   reach, say, movable, press, stop, lifted, open: pressed, bind: moving.bind,
+  list: (row, key, anchor) => { hide(); listing.value = { row, period: key, anchor } },
   sentence: (item) => {
     const place = placeOf(item)
-    return [item.label, say(item.amount, true), stateText(item), place ? moving.nameOf(place) : t('ui.loadTray'), item.problem, item.note, typeof item.fixed === 'string' ? item.fixed : undefined].filter(Boolean).join(', ')
+    const proposed = draft.value ? undefined : moves.value.find((move) => move.id === item.id)
+    return [item.label, say(item.amount, true), stateText(item), place ? moving.nameOf(place) : t('ui.loadTray'), proposed && t('ui.loadProposed', { place: proposed.to ? moving.nameOf(proposed.to) : t('ui.loadTray') }), item.problem, item.note, typeof item.fixed === 'string' ? item.fixed : undefined].filter(Boolean).join(', ')
   },
   selected: () => props.selected,
   marked: () => marks.value,
 })
 const { offers } = moving
+/** The button that asked for another try goes with the reason; the focus then stands at what came. */
+let asked: string | undefined
+function retry(row: string): void {
+  asked = row
+  emit('retry', row)
+}
+watch(() => props.rows, async () => {
+  if (asked === undefined || props.rows.find((row) => row.id === asked)?.error !== undefined) return
+  const first = stops.value.find((each) => each.row === asked)?.items[0]
+  asked = undefined
+  await nextTick()
+  if (document.activeElement === document.body && first) elementOf(first.id)?.focus()
+})
 const isTarget = (row: string, key: string): boolean => draft.value?.to?.row === row && draft.value.to.period === key
 
 /** Nothing is there yet. What is there stays while it is read again. */
-const waits = computed(() => props.loading === true && props.items.length === 0)
+const waits = computed(() => props.loading === true && !props.error && props.items.length === 0)
 const placeholders: LoadRow[] = Array.from({ length: 5 }, (_, index) => ({ id: `ui-load-${index}`, label: '', capacity: 1 }))
-const drawn = computed(() => (props.loading && props.rows.length === 0 ? [{ name: undefined, rows: placeholders }] : groups.value))
+/** Nothing could be read: rows without their things would say that everybody is free. */
+const drawn = computed(() => (props.error && props.items.length === 0 ? [] : props.loading && props.rows.length === 0 ? [{ name: undefined, rows: placeholders }] : groups.value))
 const blank = (row: string, key: string) => ({ row, period: key, capacity: 0, parts: [], goes: [], load: 0, was: 0 })
 </script>
 
@@ -255,7 +305,7 @@ const blank = (row: string, key: string) => ({ row, period: key, capacity: 0, pa
               <span class="ui-load__head">
                 <Button v-if="narrow" size="sm" variant="ghost" :label="t('ui.previous')" :disabled="at === 0" @click="turn(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
                 <span class="ui-load__when">{{ each.label }}<span v-if="each.note" class="ui-load__quiet">{{ each.note }}</span></span>
-                <span v-if="!waits" class="ui-load__total">{{ total(each.key) }}</span>
+                <span v-if="!waits" class="ui-load__total"><span>{{ `${totals.get(each.key)!.sum} ` }}</span><span v-if="totals.get(each.key)!.over" class="ui-load__much">{{ totals.get(each.key)!.over }}</span></span>
                 <Button v-if="narrow" size="sm" variant="ghost" :label="t('ui.next')" :disabled="at >= periods.length - 1" @click="turn(1)"><template #icon><Icon name="chevron-right" /></template></Button>
               </span>
             </th>
@@ -271,7 +321,7 @@ const blank = (row: string, key: string) => ({ row, period: key, capacity: 0, pa
               </component>
             </th>
             <td v-if="row.error && !waits" :colspan="seen.length" role="gridcell" class="ui-load__broken">
-              <span role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ row.error }}<Button size="sm" variant="ghost" @click="$emit('retry', row.id)">{{ t('ui.retry') }}</Button></span>
+              <span role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ row.error }}<Button size="sm" variant="ghost" @click="retry(row.id)">{{ t('ui.retry') }}</Button></span>
             </td>
             <template v-else>
               <LoadCell
@@ -292,12 +342,13 @@ const blank = (row: string, key: string) => ({ row, period: key, capacity: 0, pa
     </div>
     <LoadCard
       :item="cardItem" :mode="card?.mode ?? 'rest'" :line="cardLine" :refused="card?.mode === 'refused' ? refusal?.text : card?.mode === 'hand' ? refused : undefined"
-      :onward="onward?.label" :opens="opens" :movable="cardItem !== undefined && movable(cardItem)" :anchor="anchorOf"
-      @close="pressed = undefined" @open="cardItem && $emit('open', cardItem)" @plan="planned = cardItem" @onward="cardItem && onward && moveTo(cardItem.id, onward.to)"
+      :onward="onward?.label" :too-much="onward?.over" :opens="opens" :movable="cardItem !== undefined && movable(cardItem)" :anchor="anchorOf"
+      @close="pressed = undefined" @open="cardItem && $emit('open', cardItem)" @plan="planning = cardItem?.id" @onward="cardItem && onward && moveTo(cardItem.id, onward.to)"
     >
       <template v-if="slots.note" #default="scope"><slot name="note" v-bind="scope" /></template>
     </LoadCard>
-    <LoadPlan :item="planned" :rows="ordered" :periods="periods" :cells="base" :heading="heading ?? t('ui.lanesRow')" :tray="tray === true" :say="say" :refuse="moving.reasonFor" @close="planned = undefined" @move="moveTo" />
+    <LoadList v-if="listed" :key="`${listed.cell.row} ${listed.cell.period}`" :cell="listed.cell" :title="listed.title" :line="listed.line" :over="listed.over" :say="say" :anchor="listed.anchor" @close="listing = undefined" @choose="press" />
+    <LoadPlan :item="planned" :rows="ordered" :periods="periods" :cells="base" :heading="heading ?? t('ui.lanesRow')" :tray="tray === true" :say="say" :refuse="moving.reasonFor" @close="planning = undefined" @move="moveTo" />
     <moving.Words />
   </section>
 </template>

@@ -41,6 +41,14 @@ const parts = computed(() => {
     }),
   ]
 })
+/** What it would have with the one in the hand: what fits, and what of it does not. */
+const would = computed(() => {
+  if (props.more === undefined || props.target) return []
+  const { load: from, capacity } = props.cell
+  const [line, to] = [Math.max(from, capacity), from + props.more]
+  return [{ from, to: Math.min(line, to), over: false }, { from: line, to, over: true }].filter((part) => part.to > part.from)
+    .map(({ from: start, to: end, over: much }) => ({ over: much, style: { '--at': scale.value(start), '--size': scale.value(end) - scale.value(start) } }))
+})
 /** Only more than the strip is long changes how it is drawn. */
 const total = computed(() => Math.max(load.reach.value, parts.value.reduce((sum, part) => sum + part.size, 0) + (props.more ?? 0)))
 const scale = computed(() => scaleOf(load.reach.value, props.cell.capacity, total.value))
@@ -63,10 +71,10 @@ const nobody = computed(() => (props.cell.capacity === 0 ? props.away : undefine
     <div class="ui-load__inner">
       <div class="ui-load__sum">
         <template v-if="!loading && (nobody !== undefined || cell.capacity > 0 || next > 0)">
-          <span class="ui-load__figures" :data-quiet="next === 0 || nobody !== undefined || undefined">
+          <component :is="cell.parts.length > 0 ? 'button' : 'span'" :type="cell.parts.length > 0 ? 'button' : undefined" :tabindex="cell.parts.length > 0 ? -1 : undefined" :aria-haspopup="cell.parts.length > 0 ? 'dialog' : undefined" class="ui-load__figures" @click="cell.parts.length > 0 && load.list(cell.row, cell.period, $event.currentTarget as HTMLElement)" :data-quiet="next === 0 || nobody !== undefined || undefined">
             <template v-if="nobody !== undefined">{{ nobody }}</template>
             <template v-else><template v-if="changes">{{ load.say(cell.was) }}<Icon name="arrow-right" size="sm" /></template><span>{{ t('ui.amountOf', { value: load.say(next), limit: load.say(cell.capacity) }) }}</span></template>
-          </span>
+          </component>
           <span v-if="over > 0" class="ui-load__over">{{ t('ui.amountOver', { n: load.say(over, true) }) }}</span>
         </template>
       </div>
@@ -74,8 +82,8 @@ const nobody = computed(() => (props.cell.capacity === 0 ? props.away : undefine
         <span v-if="loading" class="ui-load__waiting" :style="{ '--n': index % 4 }"><Skeleton shape="rect" height="100%" /></span>
         <template v-else>
           <span class="ui-load__room" aria-hidden="true" />
-          <span v-if="more !== undefined && !target" class="ui-load__would" aria-hidden="true" :data-over="over > 0 || undefined" :style="{ '--at': scale(cell.load), '--size': scale(cell.load + more) - scale(cell.load) }" />
-          <span v-for="part in drawn" :key="part.key" v-memo="[part]" class="ui-load__place" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" /></span>
+          <span v-for="part in would" :key="`would-${part.over}`" class="ui-load__would" aria-hidden="true" :data-over="part.over || undefined" :style="part.style" />
+          <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === drawn.length - 1]" class="ui-load__place" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :room="nth === drawn.length - 1 ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
           <span v-if="cell.capacity > 0 || next > 0" class="ui-load__line" aria-hidden="true" />
         </template>
       </div>

@@ -47,12 +47,25 @@ describe('what stands there', () => {
     const { root, sum, cell } = show()
     expect([sum('tom', 'w6'), sum('jonas', 'w6'), sum('leyla', 'w7')]).toEqual(['6 of 42 d over', '2 of 4', 'Away'])
     expect(cell('leyla', 'w7').textContent).toBe('Away')
-    expect([...root.querySelectorAll('.ui-load__total')].map((each) => each.textContent!.replace(/\s/g, ' '))).toEqual(['8 of 12 d', '0 of 8 d'])
+    expect([...root.querySelectorAll('.ui-load__total')].map((each) => each.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['8 of 12 d 2 d over', '0 of 8 d'])
     expect([...root.querySelectorAll('.ui-load__group')].map((each) => each.textContent)).toEqual(['Workshop', 'Fitting'])
     expect(root.querySelector('[data-load-tray]')!.textContent!.replace(/\s/g, ' ')).toBe('Not planned yet3 d180 Bench3 d')
   })
   test('every thing says all of it, where it stands included', () => {
     expect(show().piece('b').getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe('219 Table, 2 d, Planned, Tomasz, This week')
+  })
+  test('the number of a short last one can stand behind it: past the line, and only where there is room for that', () => {
+    const last = (amount: number, before = 0.5, text = '206', most = 1): string | undefined => {
+      const grid = show({ items: [{ ...items[2]!, id: 'x', amount: before }, { ...items[2]!, id: 'y', amount, text }, { ...items[1]!, amount: most }] })
+      const { behind } = grid.piece('y').dataset
+      view!.unmount()
+      return behind
+    }
+    expect(last(1)).toBe('s')
+    // 3.5 of 4: a longer one would stand under the line, and past it there is no room for all of it.
+    expect([last(2, 0.5, 'FW-206'), last(3, 0.5, 'FW-206')]).toEqual(['m', undefined])
+    // Cut by the line it needs more room for a number of its own.
+    expect(last(2.5, 2, '206', 6)).toBe('m')
   })
   test('with a number of its own a short strip can say that alone; its sentence keeps the whole name', () => {
     const grid = show({ items: [{ id: 'FW-9', label: 'FW-9 Hinge', text: 'FW-9', number: '9', amount: 1, row: 'tom', period: 'w6' }, ...items] })
@@ -145,7 +158,7 @@ describe('without a drag', () => {
     const then = () => [...root.querySelectorAll('.ui-load-plan__then p')].map((each) => each.textContent!.replace(/\s/g, ' '))
     expect(then()).toEqual(['Tomasz, This week: 6 of 4 d'])
     // Where the system draws the list, what is left stands in the name.
-    expect([...root.querySelectorAll('select[name="row"] option')].map((each) => each.textContent!.replace(/\s/g, ' '))).toEqual(['Tomasz, here now', 'Leyla, 4 d free', 'Jonas, 2 d free'])
+    expect([...root.querySelectorAll('select[name="row"] option')].map((each) => each.textContent!.replace(/\s/g, ' '))).toEqual(['Tomasz, here now', 'Leyla, 2 d left', 'Jonas, fits exactly'])
   })
 })
 
