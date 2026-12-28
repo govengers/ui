@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import Avatar from '../Avatar/Avatar.vue'
 import Button from '../Button/Button.vue'
+import Card from '../Card/Card.vue'
 import Skeleton from './Skeleton.vue'
 
 const deliveries = [
   { firm: 'Halvorsen Timber', what: '14 pallets of spruce, gate 2', time: '07:40' },
   { firm: 'Brandt Logistik', what: 'Lifting columns, 10 of 16', time: '09:15' },
   { firm: 'Okafor and Sons', what: 'Powder coat RAL 7016', time: '11:00' },
-  { firm: 'Vereinigte Werkstätten Bremerhaven', what: 'Return of 3 frames', time: '14:30' },
+  { firm: 'Werkstätten Bremerhaven', what: 'Return of 3 frames', time: '14:30' },
 ]
 const loading = ref(true)
 const took = ref(1600)
@@ -21,6 +22,8 @@ function load(time: number): void {
 }
 load(1600)
 onBeforeUnmount(() => clearTimeout(timer))
+/** What the page says to somebody who does not see the list come. */
+const said = computed(() => (loading.value ? '' : `${deliveries.length} deliveries`))
 
 const grounds = [
   ['bg', 'The page'], ['surface', 'A card'], ['surface-2', 'A hovered row'], ['sunk', 'A well'], ['raised', 'A menu'],
@@ -31,12 +34,9 @@ const grounds = [
 <template>
   <section>
     <h2>A page while its data is on the way</h2>
-    <div class="panel" aria-busy="true">
-      <Skeleton shape="figure" :count="4" />
-      <div class="list">
-        <h3>Deliveries today</h3>
-        <Skeleton shape="row" :count="4" />
-      </div>
+    <div class="page" aria-busy="true">
+      <Skeleton shape="figure" />
+      <Card title="Deliveries today"><Skeleton shape="row" :count="4" /></Card>
     </div>
   </section>
   <section>
@@ -46,7 +46,7 @@ const grounds = [
       <Button size="sm" @click="load(250)">Load in 0.25 s</Button>
       <p>{{ took < 400 ? 'Too quick for a placeholder: the list is simply there.' : 'Long enough to be seen: the list fades in over it.' }}</p>
     </div>
-    <div class="panel narrow">
+    <Card title="Deliveries today" class="narrow">
       <Skeleton :loading="loading" shape="row" :count="4">
         <ul class="deliveries">
           <li v-for="each in deliveries" :key="each.firm">
@@ -56,7 +56,12 @@ const grounds = [
           </li>
         </ul>
       </Skeleton>
-    </div>
+      <span class="ui-visually-hidden" role="status">{{ said }}</span>
+    </Card>
+  </section>
+  <section>
+    <h2>Key figures</h2>
+    <Skeleton shape="figure" :count="4" />
   </section>
   <section>
     <h2>Words, as many lines as they will have</h2>
@@ -98,9 +103,8 @@ const grounds = [
 </template>
 
 <style scoped>
-.panel { display: grid; gap: var(--ui-space-6); padding: var(--ui-card-p); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
-.panel h3 { margin-block-end: var(--ui-space-2); font-size: var(--ui-text-md); }
-.narrow { max-width: 36rem; padding-block: var(--ui-space-2); }
+.page { display: grid; gap: var(--ui-space-6); }
+.narrow { max-width: 36rem; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .deliveries { margin: 0; padding: 0; list-style: none; }
 .deliveries li { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-row-py); }

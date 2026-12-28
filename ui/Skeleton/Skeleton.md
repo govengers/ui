@@ -4,7 +4,7 @@ tier: primitive
 group: Messages
 line: Placeholder in the shape of what is loading, and the way from it to the result
 intent: [skeleton, loading state, loading placeholder, shimmer, loader, spinner, placeholder text, content loader, loading list, loading card]
-uses: []
+uses: [focus]
 livewire: false
 status: ready
 laws: [doherty-threshold, law-of-pragnanz]
@@ -45,8 +45,12 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
-<Skeleton :loading="orders.loading.value" shape="row" :count="6">
-  <OrderList :orders="orders.items.value" />
+<!-- Only while there is nothing yet: a refresh keeps the rows, and what the person does in them. -->
+<Skeleton :loading="orders.loading.value && !orders.items.value.length" shape="row" :count="6">
+  <EmptyState v-if="orders.error.value && !orders.items.value.length" kind="failed" :description="errorText(orders.error.value, t)">
+    <template #action><Button @click="orders.retry()">Try again</Button></template>
+  </EmptyState>
+  <OrderList v-else :orders="orders.items.value" />
 </Skeleton>
 ```
 
@@ -58,7 +62,7 @@ Do not load:
 | `lines` | `number` | by shape | lines of words: 1 in a `text`, 2 in a `row`, 3 in a `card` |
 | `count` | `number` | `1` | how many of a `row`, a `card` or a `figure`. Cards fill a grid of columns of at least 16rem |
 | `lead` | `circle \| square \| none` | `circle` | what stands before the words of a `row`: a person, a file, nothing |
-| `width` | `string` | none | a CSS length, applied as inline style; a circle has `--ui-control-h` without it, the others the full width |
+| `width` | `string` | none | a CSS length, applied as inline style; never wider than its box. Without it a circle is as large as an [Avatar](../Avatar/Avatar.md), the others have the full width |
 | `height` | `string` | none | a CSS length, applied as inline style; `rect` defaults to `--ui-space-16`, a circle follows its width |
 | `loading` | `boolean` | none | only around a result: `true` shows the shape, `false` the default slot. Without the prop the Skeleton is the placeholder alone |
 
@@ -69,12 +73,17 @@ Do not load:
 | default | the result, with `loading` |
 | `shape` | with `loading`: a shape of your own, made of Skeletons and your layout |
 
+## Keys
+
+Is the result loaded anew while the focus is in it ("Try again"), its place holds the focus and gives it to the first
+control of what comes.
+
 ## Motion
 
 - It comes after `--ui-loading-delay` with a fade, its place held from the start: nothing moves when it shows.
 - One slow beat for the whole shape, opacity only. Reduced motion takes the beat, not the delay.
-- The result fades in over the leaving shape in `--ui-duration`, readable in its second frame. Was the shape never
-  seen, the result is there in one frame.
+- The result fades in over the leaving shape in `--ui-duration-fast`. Was the shape never seen, the result is there in
+  one frame.
 
 ## Texts
 
@@ -85,9 +94,13 @@ Do not load:
 Placeholders carry `aria-hidden="true"`. With `loading` the box around the result says `aria-busy` and "Loading" by
 itself; without it the block or the page sets `aria-busy="true"` on the container that loads.
 
+Nothing is read out by itself: several of them stand on one page. What a person asked for with a press the page says
+in one `role="status"` of its own that is there from the start: "4 deliveries", "No deliveries today".
+
 ## Gotchas
 
-- Only for the first load. A refetch keeps the old data on screen: `:loading="read.loading.value && !read.items.value.length"`.
+- Only for the first load. A refetch keeps the old data on screen, as in the example.
+- Four figures stand in one line or two by two. Where the page breaks its own differently, give `shape` its grid.
 - A failed read is neither loading nor a result: show the [Banner](../Banner/Banner.md) or
   [EmptyState](../EmptyState/EmptyState.md) with `kind="failed"` instead of this piece.
 - A `text` of n lines is exactly n lines high in the type around it. Put it into the heading or the paragraph whose

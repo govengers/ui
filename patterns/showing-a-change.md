@@ -23,7 +23,7 @@ answer, it happens in one frame. The pieces below already move; a page rarely ad
 | the same one leaves | the way back or a fade, faster: the user is done with it | `--ui-duration-fast` | the same (D93, D120) |
 | another tab | the line slides to it | `--ui-duration` | `Tabs` (D119) |
 | a row comes, goes or changes places | the rows slide, a new one fades in, a removed one goes at once | `--ui-duration` | `Table` (D118) |
-| data arrives where a placeholder was seen | the result fades in over it; after a quick answer it is simply there | `--ui-duration` | `Skeleton` with `loading` |
+| data arrives where a placeholder was seen | the result fades in over it; after a quick answer it is simply there | `--ui-duration-fast` | `Skeleton` with `loading` |
 | another step | its content comes from the side it lies on | `--ui-duration` | `Stepper` (D121) |
 
 Times, curves, distances and scales come only from the motion tokens (`ui/tokens.md`); the shared rules are

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // Skeleton: a quiet placeholder in the shape of what is loading, shown after --ui-loading-delay and
 // hidden from assistive technology. Around the result, with `loading`, it stands in for it and says
-// aria-busy; the result then fades in if somebody saw the placeholder, and is simply there if not.
+// aria-busy; the result then fades in if somebody saw the placeholder, and is simply there if not. Loaded
+// anew it keeps the focus that was in the result, and gives it to the first control that comes back.
 // width and height are the one place inline style is allowed.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { goOnAt, hold } from '../focus'
 
 const props = withDefaults(defineProps<{
   shape?: 'text' | 'circle' | 'rect' | 'row' | 'card' | 'figure' | undefined
@@ -40,6 +42,10 @@ const seen = ref(false)
 watch(() => props.loading, (loading) => {
   const shape = holder.value?.querySelector('.ui-skeleton')
   if (loading === false) seen.value = shape != null && Number(getComputedStyle(shape).opacity) > 0
+  // "Try again" goes with the result it stood in: the place holds the focus until something is there.
+  const held = document.activeElement
+  if (loading && held && holder.value?.contains(held)) void nextTick(() => holder.value && hold(holder.value, true))
+  if (loading === false && holder.value === held) void nextTick(() => document.activeElement === held && goOnAt(held))
 })
 </script>
 
@@ -78,9 +84,10 @@ watch(() => props.loading, (loading) => {
 </template>
 
 <style scoped>
-.ui-skeleton { display: block; --_beat: calc(5 * var(--ui-duration-slow)); }
+/* A width of its own never leads out of a narrow box. A picture is as large as an Avatar. */
+.ui-skeleton { --_beat: calc(5 * var(--ui-duration-slow)); --_picture: 2.5rem; display: block; max-width: 100%; }
 /* Not auto: beside several lines a flex row would stretch it to an egg. */
-.ui-skeleton[data-shape="circle"] { flex: none; width: var(--ui-control-h); height: fit-content; aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
+.ui-skeleton[data-shape="circle"] { flex: none; width: var(--_picture); height: fit-content; aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
 .ui-skeleton[data-shape="rect"] { width: 100%; height: var(--ui-space-16); border-radius: var(--ui-radius-control); }
 
 .ui-skeleton__fill { display: block; height: 100%; border-radius: inherit; }
@@ -96,7 +103,7 @@ watch(() => props.loading, (loading) => {
 .ui-skeleton__line:last-child:not(:only-child) { width: 60%; }
 
 .ui-skeleton__row { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-row-py); }
-.ui-skeleton__lead { flex: none; width: var(--ui-control-h); aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
+.ui-skeleton__lead { flex: none; width: var(--_picture); aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
 .ui-skeleton__lead[data-lead="square"] { border-radius: var(--ui-radius-control); }
 .ui-skeleton__words { flex: 1; min-width: 0; font-size: var(--ui-text-sm); }
 .ui-skeleton__end { flex: none; width: 4.5rem; font-size: var(--ui-text-sm); }
@@ -115,7 +122,9 @@ watch(() => props.loading, (loading) => {
 .ui-skeleton__card { display: grid; gap: var(--ui-space-3); padding: calc(var(--ui-card-lead) + (var(--ui-card-p) - var(--ui-card-lead)) * var(--ui-card-box)) calc(var(--ui-card-p) * var(--ui-card-box)); background: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), transparent); border: calc(var(--ui-card-line-w) * var(--ui-card-box)) solid var(--ui-card-line); border-block-start: calc(var(--ui-card-line-w) * var(--ui-card-box) + var(--ui-border-width) * (1 - var(--ui-card-box))) solid color-mix(in srgb, var(--ui-card-line) calc(var(--ui-card-box) * 100%), var(--ui-card-rule)); border-radius: calc(var(--ui-radius-card) * var(--ui-card-box)); box-shadow: var(--ui-card-shadow); color: var(--ui-ink); }
 .ui-skeleton__line[data-part="title"] { width: 55%; font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
 
-.ui-skeleton[data-shape="figure"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: var(--ui-space-4); }
+.ui-skeleton[data-shape="figure"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(var(--_least, 6rem), 100%), 1fr)); gap: var(--ui-space-4); }
+/* Four stand in one line or two by two, never three and one: under 27rem --_least is half the width. */
+.ui-skeleton[data-shape="figure"]:has(> :nth-child(4):last-child) { --_least: max(6rem, min((27rem - 100%) * 999, (100% - var(--ui-space-4)) / 2)); }
 .ui-skeleton__line[data-part="label"] { width: 5.5rem; font-size: var(--ui-text-sm); }
 .ui-skeleton__line[data-part="value"]:nth-child(n) { width: min(8.5rem, 90%); font-size: var(--ui-text-2xl); line-height: var(--ui-leading-tight); }
 .ui-skeleton__line[data-part="note"]:nth-child(n) { width: min(7rem, 80%); font-size: var(--ui-text-sm); }
@@ -140,6 +149,6 @@ watch(() => props.loading, (loading) => {
 .ui-skeleton-holder__result { min-width: 0; }
 .ui-skeleton-leave-active { position: absolute; inset-block-start: 0; inset-inline: 0; pointer-events: none; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-skeleton-leave-to { opacity: 0; }
-.ui-skeleton-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out); }
+.ui-skeleton-enter-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-skeleton-enter-from { opacity: 0; }
 </style>

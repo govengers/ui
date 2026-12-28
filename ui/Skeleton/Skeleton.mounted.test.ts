@@ -64,3 +64,19 @@ test('no page measures a bar by the screen: it stands in a column, a margin or a
   const wide = ['pages', 'demo/src', 'ui'].flatMap(folder => [...new Bun.Glob(`${folder}/**/*.vue`).scanSync(root)].filter(file => /<Skeleton[^>]*\d(vw|dvw|vi)\b/.test(readFileSync(`${root}/${file}`, 'utf8'))))
   expect(wide).toEqual([])
 })
+
+test('loaded anew it keeps the focus that was in the result, and gives it to what comes', async () => {
+  const loading = ref(false)
+  const rows = ref(false)
+  const { root } = mount(() => h('main', [h('button', 'Before'), h(Skeleton, { loading: loading.value }, { default: () => rows.value ? h('a', { href: '#1' }, '2026-0417') : h('button', 'Try again') }), h('button', 'After')]))
+  await settle()
+  const holder = root.querySelector('.ui-skeleton-holder')!
+  holder.querySelector('button')!.focus()
+  loading.value = true
+  await settle()
+  expect(document.activeElement).toBe(holder)
+  rows.value = true
+  loading.value = false
+  await settle()
+  expect(document.activeElement!.textContent).toBe('2026-0417')
+})
