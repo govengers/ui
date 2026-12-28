@@ -64,7 +64,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Skeleton: Placeholder in the shape of content that is still loading (shimmer, loading state, loader, spinner)
 - ui/Toast: Short message after an action, with Undo where it helps (snackbar, notification, flash message)
 - ui/Banner: Full-width notice for a state that lasts, with one action (alert, callout, maintenance notice, stale data)
-- ui/blocks/ConnectionBanner*: Notice while the live connection is lost or has ended (offline, reconnecting, socket status)
+- ui/blocks/ConnectionBanner*: Says what keeps the page from its server (network, server, session, version) and what still works (offline, reconnecting, socket status)
 - ui/blocks/FeedbackCapture*: Report dialog that adds errors and environment, and shows what it sends (bug report, support request, screenshot)
 - ui/blocks/JobProgress*: Background job with its progress, result, Cancel and Retry (progress bar, long running task, export progress)
 - ui/blocks/NotificationInbox*: Bell with the unread count and a panel of the newest notifications (mark as read, mentions, notification bell)

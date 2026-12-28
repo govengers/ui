@@ -13,7 +13,7 @@ laws: [cognitive-load, peak-end-rule, selective-attention]
 # Banner
 
 A full-width notice: in the shell for connection, maintenance and impersonation (D34), at the
-top of a page for an error with a retry. The livewire-aware `ConnectionBanner` block wraps it.
+top of a page for an error with a retry.
 
 ## When to use it
 

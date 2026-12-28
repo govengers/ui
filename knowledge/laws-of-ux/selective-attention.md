@@ -18,7 +18,7 @@ louder styling.
 ## In this collection
 
 - Banners appear only when something is wrong or special: ConnectionBanner shows nothing while
-  the socket is open and speaks only while it reconnects or after it ended (D34).
+  the socket is open or away for a moment, says the cause once in full and then leaves a small sign (D34).
 - Banner has four variants (`info`, `warning`, `danger`, `success`) and they are the only notice
   styles; `danger` announces as `role="alert"`.
 - No decorative accent fills (D36): colour never competes with the content.

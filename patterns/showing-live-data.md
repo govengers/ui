@@ -55,4 +55,5 @@ Keep the old clock and call `retry()` once a minute; data stays on screen while 
 
 One `LivePair` per signed-in identity. Login, logout and switch end the pair before the request
 that changes the cookie, then build the next one (livewire D66). The shell's
-`ConnectionBanner` reads `useLiveStatus()` for the rest.
+`ConnectionBanner` reads `useLiveStatus()` for the rest: it names the cause (no network, no answer, the
+session, the version), since when, and what still works.
