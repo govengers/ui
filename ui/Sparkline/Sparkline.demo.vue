@@ -29,7 +29,7 @@ const balance = [1_240, 860, 310, -240, -610, -180, 420, 980]
 <template>
   <section>
     <h2>The course beside each number</h2>
-    <Card title="Sales per shop" flush>
+    <Card title="Sales per shop, weeks 40 to 51" flush>
       <Table :columns="columns" :rows="shops" row-key="shop" caption="Sales per shop, twelve weeks" frameless>
         <template #cell-course="{ row }"><Sparkline size="sm" :values="row.weeks" :range="[2_000, 12_500]" :label="`${row.shop}, sales per week over twelve weeks, ${euro(row.week)} this week`" /></template>
         <template #cell-week="{ row }">{{ euro(row.week) }}</template>

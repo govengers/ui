@@ -100,5 +100,9 @@ const ground = computed(() => (props.zero || (scale.value.low < 0 && scale.value
 .ui-sparkline__dot[data-last] { width: 0.375rem; height: 0.375rem; }
 /* Time runs from left to right on a right-to-left page too. */
 .ui-sparkline__ends { display: flex; justify-content: space-between; gap: var(--ui-space-2); direction: ltr; font-size: var(--ui-text-xs); line-height: var(--ui-leading-tight); color: var(--ui-muted); white-space: nowrap; }
-@media (forced-colors: active) { .ui-sparkline__zero, .ui-sparkline__level { stroke: CanvasText; } }
+@media (forced-colors: active) {
+  .ui-sparkline__zero, .ui-sparkline__level { stroke: CanvasText; }
+  /* There a Skeleton is an outline: cut to a shape, two corners of it would be left. */
+  .ui-sparkline .ui-sparkline__plot > .ui-skeleton { clip-path: none; mask: none; }
+}
 </style>
