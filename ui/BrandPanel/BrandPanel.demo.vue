@@ -73,7 +73,8 @@ const count = (value: number) => formatNumber(value, locale.value)
 </template>
 
 <style scoped>
-.split, .pictured > *, .phone, .lead, .tile, .wide { overflow: hidden; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
+.split, .pictured > *, .phone, .lead, .tile, .wide { overflow: hidden; border-radius: var(--ui-radius-card); }
+.split, .phone { border: var(--ui-border-width) solid var(--ui-border); background: var(--ui-surface); }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); min-height: 30rem; }
 .split > :first-child { min-height: 22rem; }
 .form { display: grid; align-content: center; gap: var(--ui-space-4); padding: var(--ui-space-6) clamp(var(--ui-space-4), 8%, var(--ui-space-12)); }

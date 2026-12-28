@@ -33,7 +33,10 @@ defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
 </template>
 
 <style scoped>
+/* The chrome of the theme that is on, as a colour: the words have the night's (color-scheme), and there the token would be another one. */
+@property --_ground { syntax: "<color>"; inherits: true; initial-value: transparent; }
 .ui-brand-panel {
+  --_ground: var(--ui-chrome);
   /* What stands on it and writes in ink writes in the ink of this ground. */
   --ui-ink: var(--ui-on-chrome);
   --ui-ink-2: var(--ui-on-chrome);
@@ -46,7 +49,7 @@ defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
   width: 100%;
   min-height: 100%;
   overflow: hidden;
-  background: var(--ui-chrome);
+  background: var(--_ground);
   color: var(--ui-on-chrome);
   print-color-adjust: exact;
 }
@@ -55,11 +58,21 @@ defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
 .ui-brand-panel__art { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 /* A picture gives way to the words; it has no height of its own to insist on. */
 img.ui-brand-panel__art { position: absolute; inset: 0; }
-.ui-brand-panel:has(> img) > .ui-brand-panel__words { position: relative; grid-row: 2; background: inherit; }
+.ui-brand-panel:has(> img) > .ui-brand-panel__words { position: relative; grid-row: 2; background: var(--_ground); }
 /* A remnant of a drawing is none: it needs 3rem. */
 div.ui-brand-panel__art { container-type: size; }
 .ui-brand-panel__drawing { display: none; height: 100%; background: var(--ui-brand-mark); mask: var(--ui-brand-pattern); }
 @container (min-height: 3rem) { .ui-brand-panel__drawing { display: block; } }
+
+/* In two parts, each on a ground of its own with the corners of a card, for a look made of tiles. */
+@container style(--ui-brand-parts: apart) {
+  .ui-brand-panel:not([data-plain], [data-shape="band"]) {
+    gap: var(--ui-sheet-inset);
+    background: none;
+    & > .ui-brand-panel__art { grid-row: 1 / 2; border-radius: var(--ui-radius-card); background: var(--_ground); }
+    & > .ui-brand-panel__words { grid-row: 2; border-radius: var(--ui-radius-card); background: var(--_ground); }
+  }
+}
 
 .ui-brand-panel__words {
   /* Where the chrome is dark in both themes, what stands on it takes the dark half of every token; what it
@@ -105,7 +118,7 @@ div.ui-brand-panel__art { container-type: size; }
 }
 
 @media (forced-colors: active) {
-  .ui-brand-panel { border: 1px solid CanvasText; }
+  .ui-brand-panel, .ui-brand-panel__words { border: 1px solid CanvasText; }
   .ui-brand-panel__drawing { forced-color-adjust: none; background: GrayText; }
 }
 </style>

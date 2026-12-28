@@ -35,7 +35,7 @@ in a strip of 5rem as in half a screen.
 | this card | always | the contract |
 | `BrandPanel.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/presets/<preset>.css`, `--ui-brand-pattern` | for a drawing of your own | what the drawing is |
-| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark`, `--ui-brand-edge` |
+| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark`, `--ui-brand-edge`, `--ui-brand-parts` |
 
 Do not load:
 
@@ -74,11 +74,12 @@ Each preset brings its own in `--ui-brand-pattern`, a value for `mask`: an SVG t
 its repeat. Black is painted in `--ui-brand-mark`, and its opacity is how strong. `paper` has a floor in herringbone, `slate`
 four signals over time, `ledger` a page of an account book, `signal` the marking of a hall floor, `harbour` the depth
 lines of a sea chart, `orchard` a planting plan, `soft` big and small
-round tiles. `neutral` has none: the ground alone.
+round tiles. `neutral` has none: the ground alone. In soft the drawing (or the picture) and the words are two tiles
+themselves, `--ui-brand-parts: apart`, and what is around the panel shows between them.
 
 For a brand of your own: one tile, seamless, lines of 1px, drawn from the bottom up (`0 100%`), or from the top (`0 0`) where it fades, for a thing the
 product is about. A line that leaves the tile comes in again on the other side, or it is seen at every seam. In a band
-the drawing comes out of the ground over `--ui-brand-edge`; solid marks look lit by that, so signal sets it to `0px`.
+the drawing comes out of the ground over `--ui-brand-edge`; solid marks look lit by that, so signal and soft set it to `0px`.
 Lines in all directions end above the words as if cut: `linear-gradient(to top, transparent, black 9rem) intersect, `
 before the tile lets them sink into the ground, as in harbour.
 

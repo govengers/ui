@@ -81,6 +81,8 @@
      what it is painted with. This one draws nothing. */
   --ui-brand-pattern: linear-gradient(transparent, transparent);
   --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 50%, var(--ui-chrome));
+  /* Picture and words of a BrandPanel: `one` ground, or two tiles `apart`, as far from each other as from the edge of the screen. */
+  --ui-brand-parts: one;
   /* Over how much of its start the drawing comes out of the ground beside words; 0px cuts it off, for solid marks. */
   --ui-brand-edge: min(4rem, 24%);
   /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
