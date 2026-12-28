@@ -1,7 +1,7 @@
 // One conversation or thread on the screen: what stands in it, how far back it is loaded, who is typing,
 // and what is being written. parts/Talk.vue draws it, in Catch up beside the list and as a view of its own.
 import { computed, onScopeDispose, ref, watch } from 'vue'
-import { saveDraft, sendMessage, type Sent } from './commands/write'
+import { saveDraft, sendMessage, writeAgain, type Sent } from './commands/write'
 import { isMine, memberCount, personOf, placeId, threadOf } from './derive/places'
 import { latency } from './server'
 import { useSample } from '../sample'
@@ -78,11 +78,7 @@ export function useTalk(place: () => Place) {
     get: () => state.drafts[id.value]?.files ?? [],
     set: (next: readonly Id[]) => void saveDraft({ place: place(), text: draft.value, files: next }),
   })
-  /** What was refused or was to go out later comes back into the field, before what is written there by now. */
-  function takeBack(message: { text: string; files?: readonly Id[] | undefined }): void {
-    const text = [message.text, draft.value].filter((each) => each.trim() !== '').join('\n\n')
-    saveDraft({ place: place(), text, files: [...new Set([...(message.files ?? []), ...files.value])] })
-  }
+  const takeBack = ({ text, files }: { text: string; files?: readonly Id[] | undefined }): void => void writeAgain({ place: place(), text, files })
   const send = (what: Omit<Sent, 'place'>): ReturnType<typeof sendMessage> => sendMessage({ place: place(), ...what })
 
   return { id, conversation, thread, root, messages, hidden, fetching, loadOlder, reveal, people, count, typing, closed, draft, files, takeBack, send }

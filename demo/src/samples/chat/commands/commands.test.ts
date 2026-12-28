@@ -352,4 +352,15 @@ describe('the colleagues', () => {
     cancelScheduled({ id: Object.keys(state.scheduled)[0]! })
     expect(state.scheduled).toEqual({})
   })
+
+  test('planned and taken back, a message comes before what was written since, and once only', () => {
+    const place = { conversation: 'matteo' }
+    saveDraft({ place, text: 'Good morning' })
+    const undo = scheduleMessage({ place, text: 'Good morning', at: on(19, '09:00') })
+    expect(state.drafts['matteo']).toBeUndefined()
+    saveDraft({ place, text: 'And the rails?' })
+    undo()
+    undo()
+    expect([state.drafts['matteo']?.text, state.scheduled]).toEqual(['Good morning\n\nAnd the rails?', {}])
+  })
 })

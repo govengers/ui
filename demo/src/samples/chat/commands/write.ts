@@ -115,14 +115,27 @@ export function saveDraft({ place, text, files = [] }: { place: Place; text: str
   return change((rows) => (text.trim() === '' && files.length === 0 ? rows.drop('drafts', id) : rows.put('drafts', { id, text, files })))
 }
 
+/** What was refused or was to go out later comes back into the field, before what is written there by now. */
+export function writeAgain({ place, text, files = [] }: { place: Place; text: string; files?: readonly Id[] | undefined }): Inverse {
+  const draft = state.drafts[placeId(place)]
+  return saveDraft({ place, text: [text, draft?.text ?? ''].filter((each) => each.trim() !== '').join('\n\n'), files: [...new Set([...files, ...(draft?.files ?? [])])] })
+}
+
 export function scheduleMessage({ place, text, files, at }: { place: Place; text: string; files?: readonly Id[]; at: Moment }): Inverse {
   mayChange()
   if (text.trim() === '' && !files?.length) throw new Refused('nothing')
   if (at <= now()) throw new Refused('past')
-  return change((rows) => {
-    rows.put('scheduled', { id: newId(), place, text: text.trim(), at, ...(files?.length ? { files } : {}) })
+  const id = newId()
+  const draft = state.drafts[placeId(place)]
+  change((rows) => {
+    rows.put('scheduled', { id, place, text: text.trim(), at, ...(files?.length ? { files } : {}) })
     rows.drop('drafts', placeId(place))
   })
+  return () => {
+    if (state.scheduled[id] === undefined) return // It went out, or came back by hand.
+    cancelScheduled({ id })
+    if (draft !== undefined) writeAgain({ place, ...draft })
+  }
 }
 export function cancelScheduled({ id }: { id: Id }): Inverse {
   mayChange()
