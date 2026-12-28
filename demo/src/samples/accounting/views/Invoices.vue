@@ -125,45 +125,43 @@ const nextDue = computed(() => {
         :title="(item) => [item.no || t('accounting.state.invoice.draft'), customerOf(item.customer)?.name].filter(Boolean).join(', ')" @update:model-value="at.id = String($event ?? '')"
       >
         <template #list>
-          <div class="list">
-            <div class="bar">
-              <Tabs v-model="at.tab" :items="tabItems" :label="t('accounting.invoices.tabs.label')" />
-              <Input v-if="at.q !== '' || (loading ? tab !== 'overdue' : counts[tab] > 5)" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.invoices.search')" :placeholder="t('accounting.invoices.search')"><template #prefix><Icon name="search" /></template></Input>
-            </div>
-            <ShareBar v-if="phone && tab === 'open'" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
-            <Table
-              v-model:selected="chosen" v-model:sort="sort" v-model:current="current" :columns="columns" :rows="rows" row-key="id" :selectable="tab === 'overdue'" :loading="loading" :loading-rows="5" :caption="t('accounting.invoices.title')"
-              @row-click="open"
-            >
-              <template v-if="tab === 'overdue' && (loading || dueNow.length > 0) && at.q === ''" #toolbar>
-                <div v-if="loading" class="due"><Skeleton width="24rem" /></div>
-                <div v-else class="due">
-                  <p>{{ t('accounting.invoices.remindWhy', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</p>
-                  <Button data-action="sendReminder" @click="remind(dueNow)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remindDue', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</Button>
-                </div>
-              </template>
-              <template #cell-customer="{ row }"><span :class="{ quiet: !row.customer }">{{ row.customer || t('accounting.invoices.noCustomer') }}</span></template>
-              <template #cell-number="{ row }">{{ row.number || t('accounting.invoices.noNumber') }}</template>
-              <template #cell-date="{ row }">{{ date(row.date) }}</template>
-              <template #cell-due="{ row }"><span v-if="row.late > 0" class="late" :title="date(row.due)">{{ due(row.due) }}</span><template v-else>{{ date(row.due) }}</template></template>
-              <template #cell-paid="{ row }">{{ row.paid && date(row.paid) }}</template>
-              <template #cell-reminder="{ row }"><span :class="{ quiet: row.reminder === 0 }">{{ reminded(row) }}</span></template>
-              <template #cell-state="{ row }"><Badge v-if="row.state === 'overdue'" variant="danger">{{ t(invoiceMarks[row.state].word) }}</Badge><span v-else :class="{ quiet: row.state !== 'open' }">{{ t(invoiceMarks[row.state].word) }}</span></template>
-              <template #cell-gross="{ row }">{{ money(row.gross) }}</template>
-              <template #cell-open="{ row }">{{ money(row.open) }}</template>
-              <template v-if="rows.length > 1 && (tab === 'overdue' || tab === 'open')" #total-open="{ rows: summed }">{{ money(sum(summed.map((row) => row.open))) }}</template>
-              <template v-if="rows.length > 1 && tab === 'paid'" #total-gross="{ rows: summed }">{{ money(sum(summed.map((row) => row.gross))) }}</template>
-              <template #actions="{ row }"><Menu v-if="menuOf(row).length > 0" :items="menuOf(row)" :label="t('ui.actionsFor', { row: row.number || row.customer || t('accounting.state.invoice.draft') })" /></template>
-              <template #selection="{ words, rows: ticked }">{{ words }}, {{ money(sum(ticked.map((row) => row.open))) }} EUR</template>
-              <template #bulk="{ selected }">
-                <Button size="sm" variant="primary" data-action="sendReminder" @click="remind(selected)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remind', { n: lettersFor(selected) }, lettersFor(selected)) }}</Button>
-              </template>
-              <template #empty>
-                <EmptyState v-if="at.q !== ''" :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
-                <EmptyState v-else :title="t(`accounting.invoices.none.${tab}.title`)" :description="tab === 'overdue' ? nextDue : t(`accounting.invoices.none.${tab}.text`)" />
-              </template>
-            </Table>
+          <div class="bar">
+            <Tabs v-model="at.tab" :items="tabItems" :label="t('accounting.invoices.tabs.label')" />
+            <Input v-if="at.q !== '' || (loading ? tab !== 'overdue' : counts[tab] > 5)" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.invoices.search')" :placeholder="t('accounting.invoices.search')"><template #prefix><Icon name="search" /></template></Input>
           </div>
+          <ShareBar v-if="phone && tab === 'open'" v-model="age" class="ages" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
+          <Table
+            v-model:selected="chosen" v-model:sort="sort" v-model:current="current" :columns="columns" :rows="rows" row-key="id" :selectable="tab === 'overdue'" :loading="loading" :loading-rows="5" :caption="t('accounting.invoices.title')"
+            @row-click="open"
+          >
+            <template v-if="tab === 'overdue' && (loading || dueNow.length > 0) && at.q === ''" #toolbar>
+              <div v-if="loading" class="due"><Skeleton width="24rem" /></div>
+              <div v-else class="due">
+                <p>{{ t('accounting.invoices.remindWhy', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</p>
+                <Button data-action="sendReminder" @click="remind(dueNow)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remindDue', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</Button>
+              </div>
+            </template>
+            <template #cell-customer="{ row }"><span :class="{ quiet: !row.customer }">{{ row.customer || t('accounting.invoices.noCustomer') }}</span></template>
+            <template #cell-number="{ row }">{{ row.number || t('accounting.invoices.noNumber') }}</template>
+            <template #cell-date="{ row }">{{ date(row.date) }}</template>
+            <template #cell-due="{ row }"><span v-if="row.late > 0" class="late" :title="date(row.due)">{{ due(row.due) }}</span><template v-else>{{ date(row.due) }}</template></template>
+            <template #cell-paid="{ row }">{{ row.paid && date(row.paid) }}</template>
+            <template #cell-reminder="{ row }"><span :class="{ quiet: row.reminder === 0 }">{{ reminded(row) }}</span></template>
+            <template #cell-state="{ row }"><Badge v-if="row.state === 'overdue'" variant="danger">{{ t(invoiceMarks[row.state].word) }}</Badge><span v-else :class="{ quiet: row.state !== 'open' }">{{ t(invoiceMarks[row.state].word) }}</span></template>
+            <template #cell-gross="{ row }">{{ money(row.gross) }}</template>
+            <template #cell-open="{ row }">{{ money(row.open) }}</template>
+            <template v-if="rows.length > 1 && (tab === 'overdue' || tab === 'open')" #total-open="{ rows: summed }">{{ money(sum(summed.map((row) => row.open))) }}</template>
+            <template v-if="rows.length > 1 && tab === 'paid'" #total-gross="{ rows: summed }">{{ money(sum(summed.map((row) => row.gross))) }}</template>
+            <template #actions="{ row }"><Menu v-if="menuOf(row).length > 0" :items="menuOf(row)" :label="t('ui.actionsFor', { row: row.number || row.customer || t('accounting.state.invoice.draft') })" /></template>
+            <template #selection="{ words, rows: ticked }">{{ words }}, {{ money(sum(ticked.map((row) => row.open))) }} EUR</template>
+            <template #bulk="{ selected }">
+              <Button size="sm" variant="primary" data-action="sendReminder" @click="remind(selected)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remind', { n: lettersFor(selected) }, lettersFor(selected)) }}</Button>
+            </template>
+            <template #empty>
+              <EmptyState v-if="at.q !== ''" :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
+              <EmptyState v-else :title="t(`accounting.invoices.none.${tab}.title`)" :description="tab === 'overdue' ? nextDue : t(`accounting.invoices.none.${tab}.text`)" />
+            </template>
+          </Table>
         </template>
         <template #default="{ item }"><InvoiceDetail :invoice="item" /></template>
         <template #actions="{ item }">
@@ -178,7 +176,8 @@ const nextDue = computed(() => {
 <style scoped>
 .owed { container-type: inline-size; }
 .owed > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4) var(--ui-space-10); align-items: start; }
-.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
+/* Right in the slot, not in a box of their own: where the blocks of a page touch, each finds its edge. */
+.bar, .ages { margin-block-end: var(--ui-space-4); }
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ui-space-3) var(--ui-space-4); }
 .search { flex: 0 1 16rem; }
 .due { min-height: var(--ui-control-h); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
