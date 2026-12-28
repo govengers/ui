@@ -121,6 +121,8 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     atEnd.value = following(lastTop, element.scrollTop, element.scrollHeight, element.clientHeight, lineHeight(element))
       // Still on the way down to the end.
       || (frame !== 0 && by > 0)
+      // The list became shorter or its box higher, and the browser moved the reader back to where it ends now.
+      || nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 0.5)
     lastTop = element.scrollTop
     measure(element)
     if (atEnd.value) return

@@ -159,6 +159,23 @@ test('a reader at the end goes along, also when something there gets shorter, 1 
   }
 })
 
+test('a list that becomes shorter leaves the reader at its end, though the browser moved them up', async () => {
+  const { view, list } = await mountList(many(1, 20))
+  const screen = layout(view)
+  screen.report()
+  screen.scroll(1600)
+  screen.above.set('m3', 200)
+  screen.report()
+  screen.scroll(1800)
+  screen.above.delete('m3') // a wider box, say: the lines break elsewhere
+  screen.scroll(1600)
+  screen.above.set('m19', 90) // and once more before the browser has told
+  screen.report()
+  list.value = [...list.value, say('m21', 'bo')]
+  await settle()
+  expect(jump(view)).toBeNull()
+})
+
 test('one stop of the Tab key: the arrows walk, Tab goes through one message and on past the list', async () => {
   const slots = { extras: () => [button('Answer')], actions: () => [button('Later')] }
   const { view, heard } = await mountList(many(1, 3), { newFrom: 'm3' }, slots as never)

@@ -101,7 +101,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | Slot | Props | Content |
 |------|-------|---------|
 | `author` | `{ author, message }` | the name at the head of a group, for a profile behind it |
-| `text` | `{ message }` | the message: a MarkdownView |
+| `text` | `{ message }` | the message: a MarkdownView. When it draws more than words, `data-spoken` on what is to be read when the message arrives |
 | `extras` | `{ message }` | under the text: reactions, files, "4 replies" |
 | `actions` | `{ message }` | over the upper corner while the message is under the pointer, the keys or a tap: small ghost Buttons |
 | `start` | none | above the first message once everything is loaded: what this conversation is |

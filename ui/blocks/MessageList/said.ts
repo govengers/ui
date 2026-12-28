@@ -5,9 +5,9 @@
 /** More than this many at once are counted, not read. */
 export const mostSaid = 3
 
-/** What a row shows, as words: the source would be read with its markdown. */
+/** What a row shows, as words: the source would be read with its markdown. A slot that draws more than words marks those that are read. */
 export function spokenText(row: Element | null): string {
-  return [...(row?.querySelectorAll('[data-spoken]') ?? [])].map((part) => {
+  return [...(row?.querySelectorAll('[data-spoken]') ?? [])].filter((part) => !part.querySelector('[data-spoken]')).map((part) => {
     const copy = part.cloneNode(true) as Element
     // textContent knows neither: the words around a line break would run into one, a picture would be silent.
     for (const gap of copy.querySelectorAll('br, img')) gap.replaceWith(` ${gap.getAttribute('alt') ?? ''} `)
