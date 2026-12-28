@@ -96,7 +96,7 @@ describe('what needs a yes', () => {
     root.querySelector<HTMLElement>('[data-row="PO-3324"] .ui-item__press')!.focus()
     await key('a')
     expect(status(all, 'PO-3324')).toBe('ordered')
-    expect(text(root, '.ui-decision-card__title')).toBe('Ebersroth Coatings, €5,240.00')
+    expect(text(root, '[data-pane="main"] .ui-pane-head')).toStartWith('Ebersroth CoatingsPO-3326')
     await readIt()
     await key('r')
     expect(status(all, 'PO-3326')).toBe('approval')

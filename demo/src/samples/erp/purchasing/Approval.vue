@@ -36,7 +36,7 @@ defineExpose({ approve: () => card.value?.approve(), decline: () => card.value?.
 
 <template>
   <DecisionCard
-    ref="card" bare stays :title="t('erp.buy.ask', { supplier: order.supplierName, amount: words.money(order.total) })" :text="verdict"
+    ref="card" bare stays :title="t('erp.buy.ask', { amount: words.money(order.total) })" :text="verdict"
     :by="{ name: order.by }" :asked-at="order.sentAt ?? undefined" :due="order.decideWhy === 'price' ? undefined : order.decideBy?.slice(0, 10)"
     :approve-label="t('erp.buy.approve', { amount: words.money(order.total) })" :decline-label="t('erp.buy.return')"
     reason="required" :reason-label="t('erp.buy.why', { by: order.by })" :reasons="reasons" :decide="decide" action="decidePurchase"

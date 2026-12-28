@@ -31,7 +31,7 @@ const change = ({ price, last }: Line): string => `${price! > last! ? '+' : '−
 </script>
 
 <template>
-  <Table class="lines" frameless :columns="columns" :rows="rows" row-key="key" :caption="t('erp.buy.lines', { order: purchase.order.id })">
+  <Table frameless :columns="columns" :rows="rows" row-key="key" :caption="t('erp.buy.lines', { order: purchase.order.id })">
     <template #cell-name="{ row }">{{ row.name }}<small v-if="row.item">{{ ' ' }}<RecordLink :id="row.item" /></small></template>
     <template #cell-quantity="{ row }">{{ row.quantity }}<small v-if="row.received">{{ ' ' + t('erp.buy.receivedOf', { quantity: row.received }) }}</small></template>
     <template #cell-price="{ row }"><template v-if="row.price !== null"><small v-if="row.last !== null" class="last" :data-dearer="row.price > row.last || undefined">{{ t('erp.buy.lastPaid', { price: words.money(row.last), change: change(row) }) }}</small>{{ words.money(row.price) }}</template></template>
@@ -41,8 +41,6 @@ const change = ({ price, last }: Line): string => `${price! > last! ? '+' : '−
 </template>
 
 <style scoped>
-/* Two lines each and no head: they begin where the text around them begins. */
-@container purchase (max-width: 34rem) { .lines { margin-inline: calc(-1 * var(--lines-bleed, var(--ui-table-inset))); width: auto; } }
 small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .last { margin-inline-end: var(--ui-space-3); }
 [data-dearer] { color: var(--ui-warning-ink); }

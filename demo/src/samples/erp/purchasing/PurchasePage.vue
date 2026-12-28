@@ -68,8 +68,6 @@ const facts = computed((): Fact[] => {
 .columns { display: grid; }
 .columns > * { min-width: 0; }
 .columns, .side { gap: var(--ui-space-6); }
-/* A Card gives a table its own edges. */
-.columns { --lines-bleed: 0px; }
 .side { display: grid; align-content: start; }
 @media (min-width: 64rem) { .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; } }
 </style>

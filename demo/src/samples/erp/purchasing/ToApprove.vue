@@ -9,11 +9,14 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
 import type { ListItem } from '../../../../../ui/ItemList/items'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { Decision } from '../../../../../ui/blocks/DecisionCard/decision'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
+import RecordLink from '../RecordLink.vue'
+import RecordText from '../RecordText.vue'
 import { useBeside } from '../useBeside'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -78,14 +81,17 @@ useShortcuts(() => t('erp.buy.tab.approve'), () => [
   </div>
   <Panes
     v-else ref="panes" v-model="pane" covers="opened" remember="erp.approvals"
-    :list="{ label: t('erp.buy.tab.approve'), size: 22, min: 18, max: 30 }" :main="{ label: current ?? t('erp.buy.order'), of: current ?? '', min: 26 }"
+    :list="{ label: t('erp.buy.tab.approve'), size: 22, min: 18, max: 30 }" :main="{ label: open?.order.supplierName ?? t('erp.buy.order'), of: current ?? '', min: 26 }"
   >
     <template #list>
       <ItemList class="list" :label="t('erp.buy.tab.approve')" :items="items" :loading="loading" :loading-rows="3" :follow="!narrow" :model-value="marked ?? null" @update:model-value="(id) => !narrow || open === undefined ? choose(id) : undefined" @open="choose($event.id)" />
     </template>
     <template #main>
       <div v-if="loading" class="coming"><Skeleton width="60%" /><Skeleton width="35%" /><Skeleton shape="rect" height="8rem" /><Skeleton shape="rect" height="8rem" /></div>
-      <Approval v-else-if="open" ref="approval" :key="open.order.id" :class="{ comes }" :purchase="open" :decide="(decision) => decide(open!.order.id, decision)" />
+      <template v-else-if="open">
+        <PaneHead :title="open.order.supplierName"><template #subtitle><RecordLink :id="open.order.id" /><template v-if="open.hangs[0]">, <RecordText :text="t('erp.buy.for', { order: open.hangs[0].order })" /></template></template></PaneHead>
+        <Approval ref="approval" :key="open.order.id" :class="{ comes }" :purchase="open" :decide="(decision) => decide(open!.order.id, decision)" />
+      </template>
       <EmptyState v-else kind="not-found" :title="t('erp.buy.decided', { order: current })"><template #action><Button :to="to()">{{ t('erp.buy.others') }}</Button><Button variant="ghost" :to="`/purchasing/${current}`">{{ t('erp.receive.openOrder', { order: current }) }}</Button></template></EmptyState>
     </template>
   </Panes>
