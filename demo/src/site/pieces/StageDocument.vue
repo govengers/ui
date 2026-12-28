@@ -82,6 +82,8 @@ async function open(): Promise<void> {
   if (behind === 'hover') button?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
   else button?.click()
 }
+// Some examples open by themselves as they come up: nobody asked for that either.
+if (props.start.open) hush(true)
 /** From here on a person is at work in it. */
 const touches = ['pointerdown', 'keydown', 'focusin'] as const
 const speak = (): void => hush(false)

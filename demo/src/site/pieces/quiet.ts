@@ -3,16 +3,18 @@
 let quiet = false
 
 const { showModal } = HTMLDialogElement.prototype
-const { focus } = HTMLElement.prototype
+const { focus, showPopover } = HTMLElement.prototype
 const { select } = HTMLInputElement.prototype
-HTMLDialogElement.prototype.showModal = function () {
-  if (!quiet) { showModal.call(this); return }
-  const { inert } = this
-  // The browser looks for something to focus in it, and finds nothing.
-  this.inert = true
-  showModal.call(this)
-  this.inert = inert
+/** The browser looks for something to focus in what opens (`autofocus`), and finds nothing. */
+function unseen(element: HTMLElement, open: () => void): void {
+  if (!quiet) { open(); return }
+  const { inert } = element
+  element.inert = true
+  open()
+  element.inert = inert
 }
+HTMLDialogElement.prototype.showModal = function () { unseen(this, () => showModal.call(this)) }
+HTMLElement.prototype.showPopover = function (...options) { unseen(this, () => showPopover.apply(this, options)) }
 HTMLElement.prototype.focus = function (options) { if (!quiet) focus.call(this, options) }
 // Marking the text of a field focuses it as well.
 HTMLInputElement.prototype.select = function () { if (!quiet) select.call(this) }
