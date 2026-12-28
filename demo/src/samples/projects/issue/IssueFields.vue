@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import DateField from '../../../../../ui/DateField/DateField.vue'
 import Field from '../../../../../ui/Field/Field.vue'
-import Input from '../../../../../ui/Input/Input.vue'
+import NumberField from '../../../../../ui/NumberField/NumberField.vue'
 import Select from '../../../../../ui/Select/Select.vue'
 import { useShortcuts, type Keys } from '../../../../../ui/shortcuts'
 import { useCommands, type IssuePatch } from '../commands'
@@ -61,10 +61,8 @@ const letters: readonly [Keys, 'status' | 'assignee' | 'priority' | 'estimate' |
 useShortcuts(() => t('projects.nav.issue'), () => letters.map(([keys, name, label]) => ({ keys, label: t(`projects.fields.${label}`), run: () => reach(name) })))
 
 /** Days are sent when somebody leaves the field or presses Enter. */
-function estimate(event: Event): void {
-  const { value, validity } = event.target as HTMLInputElement
-  const days = value === '' ? null : Number(value)
-  if (validity.valid && days !== props.issue.estimate) void set({ estimate: days })
+function estimate(days: number | null): void {
+  if ((days === null || (days >= 0.5 && days <= 20)) && days !== props.issue.estimate) void set({ estimate: days })
 }
 </script>
 
@@ -76,7 +74,7 @@ function estimate(event: Event): void {
     </div>
     <div class="row">
       <span aria-hidden="true">{{ t('projects.fields.days') }}</span>
-      <Field :label="t('projects.fields.days')" hide-label><Input :model-value="shown.estimate" name="estimate" type="number" min="0.5" max="20" step="0.5" data-action="updateIssue" @change="estimate" /></Field>
+      <Field :label="t('projects.fields.days')" hide-label><NumberField :model-value="shown.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" :buttons="false" data-action="updateIssue" @change="estimate" /></Field>
     </div>
     <div class="row">
       <span aria-hidden="true">{{ t('projects.fields.due') }}</span>

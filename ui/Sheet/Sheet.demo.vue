@@ -8,6 +8,7 @@ import { useConfirm } from '../Dialog/confirm'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import MoneyInput from '../MoneyInput/MoneyInput.vue'
 import Select from '../Select/Select.vue'
 import Textarea from '../Textarea/Textarea.vue'
 import { formatCurrency, formatDate } from '../format'
@@ -114,7 +115,7 @@ const size = ref<keyof typeof sizes>()
         <Field label="What is to be done" :error="order.errors['work']" required><Textarea v-model="draft.work" name="work" :rows="3" /></Field>
         <Field label="Mechanic"><Select v-model="draft.mechanic" name="mechanic" :options="mechanics" /></Field>
         <Field label="Ready on" :error="order.errors['ready']" required><Input v-model="draft.ready" name="ready" type="date" min="2026-12-28" /></Field>
-        <Field label="Agreed price, €" hint="The owner is asked again above this"><Input :model-value="draft.price.toFixed(2)" name="price" type="number" min="0" step="0.05" @change="draft.price = ($event.target as HTMLInputElement).valueAsNumber" /></Field>
+        <Field label="Agreed price" hint="The owner is asked again above this"><MoneyInput :model-value="Math.round(draft.price * 100)" name="price" :min="0" @change="draft.price = ($event ?? 0) / 100" /></Field>
         <div><Button variant="ghost" class="back" @click="giveBack"><template #icon><Icon name="undo-2" /></template>Give back unrepaired</Button></div>
       </div>
       <template #actions="{ close }">

@@ -51,7 +51,7 @@ const shown = computed(() => props.props.map(prop => ({ prop, options: (prop.val
       <SegmentedControl v-else-if="prop.kind === 'enum' && short(prop.values!)" size="sm" :label="prop.name" :options="options" :model-value="String(valueOf(prop))" @update:model-value="value => change(prop, value)" />
       <Select v-else-if="prop.kind === 'enum'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="options" placeholder="not set" :model-value="(valueOf(prop) as string | undefined) ?? null" @update:model-value="value => change(prop, value)" />
       <Combobox v-else-if="prop.kind === 'icon'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="names" placeholder="not set" :model-value="(valueOf(prop) as string | undefined) ?? null" @update:model-value="value => change(prop, value)" />
-      <Input v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" type="number" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="(valueOf(prop) as number | undefined) ?? null" @update:model-value="value => change(prop, value === '' || value === null ? undefined : Number(value))" />
+      <Input v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" inputmode="decimal" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value === '' || Number.isNaN(Number(value)) ? undefined : Number(value))" />
       <Input v-else :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value)" />
     </div>
   </div>

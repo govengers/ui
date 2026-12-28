@@ -30,6 +30,8 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/DateField: A date typed the way people write it, or chosen in a calendar (date field, due date)
 - ui/Field: Label, hint, error and count around one form control, and the place where every form says what is wrong (form field, required)
 - ui/Input: One line of text, an email, a password, a date or a search, as high as the Button beside it (text field)
+- ui/MoneyInput: An amount of money in whole cents, typed the way people write it, small sums included (price, currency)
+- ui/NumberField: A quantity, hours or a percentage, typed or changed with minus and plus, by whole packs, safe from the wheel (number input, unit)
 - ui/RadioGroup: One choice out of up to about five, all in view, as a list or as cards with a price or a picture (radio buttons)
 - ui/Select: One value out of a short list: the native field, a drawn list for a mouse, a phone's own picker (enum field, dropdown)
 - ui/Slider: A number between two ends set by dragging, or two of them for a range, with its value beside it (range slider, volume)
@@ -111,6 +113,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/session.ts*: Who is signed in, with login, logout, impersonation and the live pair (current user)
 
 ## Modules
+- ui/amount.ts: Numbers read the way people write them, "1.234,5", "1234.5" or "45+44,25", as exact whole units (parse number, cents)
 - ui/beyond.ts: Whether an element has left the screen at the top or is still below it (scroll position)
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (highlight change)
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes)

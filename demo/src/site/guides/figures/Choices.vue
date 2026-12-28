@@ -13,7 +13,7 @@ import Switch from '../../../../../ui/Switch/Switch.vue'
 const grind = ref<string | number>('whole')
 const country = ref<string | number | null>('de')
 const customer = ref<string | number | null>(3)
-const reference = ref<string | number | null>('Breakfast bar')
+const reference = ref<string | null>('Breakfast bar')
 const days = ref<string[]>(['tue', 'fri'])
 const gift = ref(false)
 const notify = ref(true)

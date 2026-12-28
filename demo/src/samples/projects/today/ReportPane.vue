@@ -5,7 +5,7 @@ import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Field from '../../../../../ui/Field/Field.vue'
-import Input from '../../../../../ui/Input/Input.vue'
+import NumberField from '../../../../../ui/NumberField/NumberField.vue'
 import Select from '../../../../../ui/Select/Select.vue'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
@@ -50,7 +50,7 @@ const strict = { onFailure: 'throw' } as const
       <h3>{{ t('projects.request.plan') }}</h3>
       <Field :label="t('projects.fields.person')"><Select v-model="given.assignee" name="assignee" :options="people" /></Field>
       <Field :label="t('projects.fields.cycle')"><Select v-model="given.cycle" name="cycle" :options="cycles" /></Field>
-      <Field :label="t('projects.fields.days')"><Input v-model="given.estimate" name="estimate" type="number" min="0.5" max="20" step="0.5" /></Field>
+      <Field :label="t('projects.fields.days')"><NumberField v-model="given.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" /></Field>
       <Field :label="t('projects.fields.priority')"><Select v-model="given.priority" name="priority" :options="priorities.map((value) => ({ value, label: t(marks.priority[value].word) }))" /></Field>
     </section>
     <template #answer>
