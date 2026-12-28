@@ -1,7 +1,7 @@
 // What a list shows of a row: the stored one with everything the plan knows about it. Days become
 // dates here, so a view formats and never counts.
-import { hoursPer, itemOf, people } from '../data/catalogue'
-import { ops, type Bin, type Entry, type Item, type Notice, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Tables } from '../data/model'
+import { hoursPer, itemOf, onTime, people } from '../data/catalogue'
+import { ops, type Bin, type Entry, type Item, type Notice, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
 import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
@@ -91,23 +91,57 @@ export interface PurchaseRow {
   note: string | null; returned: string | null; dock: number | null; arrivedAt: string | null; announced: [string, string] | null; lines: ShownPurchaseLine[]; charges: PurchaseOrder['charges']
   /** The last day its approval helps in time: an order waits for one of its parts. */
   approveBy: string | null
+  /** Until when to decide and why: the hall waits, a price rises, a contract asks for it. */
+  decideBy: string | null; decideWhy: 'hall' | 'price' | 'contract' | null
+  /** When it was sent, or its approval asked for; when the supplier was last asked to be faster. */
+  sentAt: string | null; askedAt: string | null
+  /** The day it was due before the supplier moved it. */
+  was: string | null
 }
 export function showPurchase({ tables }: Context): (order: PurchaseOrder) => PurchaseRow {
   const { dateOf } = visitCalendar()
+  const last = (id: string, ...kinds: string[]): string | null => tables.history.filter((entry) => kinds.includes(entry.kind) && entry.records.includes(id)).at(-1)?.at ?? null
   return (order) => {
-    const first = order.lines.length === 0 ? null : Math.min(...order.lines.map((line) => line.due))
+    // What is there already is not waited for.
+    const open = order.lines.filter((line) => (line.received ?? 0) < line.quantity || order.status === 'received')
+    const first = open.length === 0 ? null : Math.min(...open.map((line) => line.due))
     const needed = order.status !== 'approval' ? [] : order.lines.flatMap((line) => {
       const { firstShort } = coverage(tables, line.item)
       const lead = itemOf(line.item).lead ?? 0
       // What it cannot bring in time any more is no reason to hurry.
       return firstShort === null || firstShort < lead ? [] : [firstShort - lead]
     })
+    const by = needed.length === 0 ? null : Math.min(...needed)
+    const date = (day: number | undefined): string | null => (day === undefined ? null : dateOf(day))
     return {
       id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text).join(', '), items: order.lines.map((line) => line.item),
       status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: first === null ? null : dateOf(first), total: totalOf(order), by: nameOf(order.by),
       note: order.note ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges,
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: itemOf(line.item).cost })),
-      approveBy: needed.length === 0 ? null : dateOf(Math.min(...needed)),
+      approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),
+      sentAt: last(order.id, 'asked', 'ordered'), askedAt: last(order.id, 'askedEarlier'), was: date(open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)?.was),
+    }
+  }
+}
+
+export interface SupplierRow extends Supplier {
+  /** Percent of a year's deliveries that came on the confirmed day. */
+  onTime: number
+  /** What is on its way: orders, what they come to, how many of them are overdue. */
+  open: number; openTotal: number; overdue: number
+  /** What is bought there: price, days until it comes, how it is packed. */
+  buys: { item: string; name: string; unit: Item['unit']; price: number; lead: number; pack: number; least: number }[]
+}
+export function showSupplier({ tables }: Context): (supplier: Supplier) => SupplierRow {
+  return (supplier) => {
+    const open = tables.purchases.filter((order) => order.supplier === supplier.id && (order.status === 'ordered' || order.status === 'arrived'))
+    return {
+      ...supplier, onTime: onTime(supplier), open: open.length, openTotal: sum(open, totalOf), overdue: open.filter((order) => order.status === 'ordered' && order.lines.some((line) => line.due < 0)).length,
+      buys: [
+        ...tables.items.filter((item) => item.supplier === supplier.id).map((item) => ({ price: item.cost, lead: item.lead ?? 0, pack: item.multiple ?? 1, least: item.moq ?? 1, item: item.id, name: item.name, unit: item.unit })),
+        // Dearer and faster: where to turn when the first one cannot.
+        ...tables.items.flatMap((item) => (item.second?.supplier === supplier.id ? [{ price: item.second.price, lead: item.second.lead, pack: 1, least: item.second.quantity, item: item.id, name: item.name, unit: item.unit }] : [])),
+      ],
     }
   }
 }

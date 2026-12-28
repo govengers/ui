@@ -53,7 +53,7 @@ describe('the morning', () => {
   })
 
   test('ends with no late order after two steps, and Undo takes both back', async () => {
-    const { root } = await open()
+    const { root, router, go } = await open()
     await press(main(root))
     expect(text(root, '.sum')).toBe('All 4 orders ship as promised. €186.00 on top. Assembly on 26 Jan goes to 26.8 of 24 h')
     await press(main(root))
@@ -64,8 +64,13 @@ describe('the morning', () => {
     expect(text(root, '.covered')).toBe('All 4 orders it held up ship as promised.Next part: Castor 125 mm, with brake')
     await press(root.querySelector<HTMLElement>('.covered a'))
     expect(text(root, '.why')).toContain('60 pcs of PO-3318 have stood at dock 2 since 07:10, not booked in.')
-    expect(read(main(root))).toBe('Book in 60 pcs')
+    // Whoever is at the dock counts them: the way there is the button here.
+    expect(read(main(root))).toBe('Open the delivery')
     await press(main(root))
+    expect(router.currentRoute.value.path).toBe('/receiving/PO-3318')
+    await press(root.querySelector<HTMLElement>('[data-action="bookReceipt"]'))
+    expect(text(root, '.goes')).toStartWith('Assembly of MO-2211 can start on 19 Jan. SO-4124 for Hartlage Tools ships on 21 Jan, as promised.')
+    await go('/')
     expect(line(root)).toStartWith('Every customer order ships as promised.')
     expect(texts(root, '.parts h2')).toEqual(['Production waits2', 'Order soon3'])
 

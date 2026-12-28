@@ -16,9 +16,9 @@ import type { FixKind } from '../rules/fixes'
 import { Refusal } from '../../../fake/query'
 import { amount, count, flag, listOf, nonEmpty, nullable, objectOf, oneOf, optional, text, time } from '../../../fake/rules'
 import { worldOf, type Context as ContextOf } from '../../../fake/world'
-import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type NoticeRow, type ProductionRow, type PurchaseRow, type SalesRow } from './rows'
+import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type NoticeRow, type ProductionRow, type PurchaseRow, type SalesRow, type SupplierRow } from './rows'
 
-export interface Shown { sales: SalesRow; production: ProductionRow; purchases: PurchaseRow; items: ItemRow; bins: BinRow; history: HistoryRow; notices: NoticeRow }
+export interface Shown { sales: SalesRow; production: ProductionRow; purchases: PurchaseRow; suppliers: SupplierRow; items: ItemRow; bins: BinRow; history: HistoryRow; notices: NoticeRow }
 export type Context = ContextOf<Tables, Shown>
 const { call } = worldOf<Tables, Shown>()
 
@@ -84,6 +84,7 @@ export const calls = {
   returnPurchase: call({ body: { reason: text }, run: (context, { id }: Id, { reason }) => carryOut(context, () => buying.returnPurchase(context.tables, { id, reason })) }),
   askEarlierDate: call({ run: (context, { id }: Id) => carryOut(context, () => buying.askEarlierDate(context.tables, { id })) }),
 
+  registerArrival: call({ body: { dock: count }, run: (context, { id }: Id, { dock }) => carryOut(context, () => store.registerArrival(context.tables, { id, dock }, context.now())) }),
   bookReceipt: call({
     body: { counted: listOf({ item: itemRule, bin: nonEmpty, quantity: amount, damaged: flag }), rest: oneOf(['later', 'close']) },
     run: (context, { id }: Id, { counted, rest }) => carryOut(context, () => store.bookReceipt(context.tables, { id, counted, rest })),
@@ -105,6 +106,7 @@ export const calls = {
   shipSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.shipSalesOrder(context.tables, { id })) }),
   cancelSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.cancelSalesOrder(context.tables, { id })) }),
 
+  deletePhoto: call({ removes: 'photos', run: (context, { id }: Id) => void context.remove('photos', id) }),
   markNoticeRead: call({
     upserts: 'notices',
     run(context, { id }: Id) {

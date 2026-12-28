@@ -7,19 +7,29 @@ import { round, sum } from '../rules/plan'
 import { Refused } from '../rules/refused'
 import { put, takeFrom } from '../rules/stock'
 
+/** The truck is here, earlier or later than announced: somebody at the gate says at which dock it stands. */
+export function registerArrival(state: State, { id, dock }: { id: string; dock: number }, at: string): Draft {
+  const order = state.purchases.find((each) => each.id === id)
+  if (order === undefined) throw new Refused('gone', { order: id })
+  if (order.status !== 'ordered') throw new Refused('notOnTheWay', { order: id })
+  const taken = state.purchases.find((each) => each.status === 'arrived' && each.dock === dock)
+  if (taken !== undefined) throw new Refused('dockTaken', { order: taken.id, dock })
+  return new Draft(state).add({ table: 'purchases', id, set: { status: 'arrived', dock, arrivedAt: at } }).note('arrived', [id, ...order.lines.map((line) => line.item)], { dock, supplier: order.supplier })
+}
+
 export interface Counted { item: string; bin: string; quantity: number; damaged: boolean }
 /** What was counted goes into the racks. `rest`: what is missing comes later, or never. */
 export function bookReceipt(state: State, { id, counted, rest }: { id: string; counted: readonly Counted[]; rest: 'later' | 'close' }): Draft {
   const order = state.purchases.find((each) => each.id === id)
   if (order === undefined) throw new Refused('gone', { order: id })
-  if (order.status !== 'arrived' && !(order.status === 'ordered' && order.lines.some((line) => line.due <= 0))) throw new Refused('notHere', { order: id })
+  if (order.status !== 'arrived' && order.status !== 'ordered') throw new Refused('notHere', { order: id })
   const lines = counted.filter((line) => line.quantity > 0)
   if (lines.length === 0) throw new Refused('nothingCounted')
   const draft = new Draft(state)
   for (const line of lines) {
     if (!order.lines.some((each) => each.item === line.item)) throw new Refused('notInDelivery', { item: line.item, order: id })
     put(draft, line.bin, line.item, line.quantity, { lot: id, ...(line.damaged ? { state: 'inspection' } : {}) })
-    draft.note('booked', [id, line.item, line.bin], { quantity: line.quantity, unit: itemOf(line.item).unit, item: line.item, bin: line.bin })
+    draft.note(line.damaged ? 'damaged' : 'booked', [id, line.item, line.bin], { quantity: line.quantity, unit: itemOf(line.item).unit, item: line.item, bin: line.bin })
   }
   const after = order.lines.map((line): PurchaseLine => {
     const received = round((line.received ?? 0) + sum(lines.filter((each) => each.item === line.item), (each) => each.quantity))
@@ -27,7 +37,7 @@ export function bookReceipt(state: State, { id, counted, rest }: { id: string; c
     return { ...line, received, ...(open && rest === 'later' ? { due: itemOf(line.item).lead ?? 1 } : {}) }
   })
   const later = rest === 'later' && after.some((line) => (line.received ?? 0) < line.quantity)
-  return draft.add({ table: 'purchases', id, set: { status: later ? 'ordered' : 'received', lines: after } })
+  return draft.add({ table: 'purchases', id, set: { status: later ? 'ordered' : 'received', lines: after, ...(later ? { dock: undefined, arrivedAt: undefined, announced: undefined } : {}) } })
 }
 
 /** A lot that measured well is free for production. */

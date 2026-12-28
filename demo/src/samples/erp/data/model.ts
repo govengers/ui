@@ -52,11 +52,15 @@ export interface PurchaseOrder {
   id: string; supplier: string; status: PurchaseStatus; by: string; lines: PurchaseLine[]; charges: { text: string; amount: number }[]
   note?: string
   /** Where the truck stands and since when, or the time it is announced for. */
-  dock?: number; arrivedAt?: string; announced?: [string, string]
+  dock?: number | undefined; arrivedAt?: string | undefined; announced?: [string, string] | undefined
   /** What the supplier offers when asked to be faster: part of it on another truck. */
   express?: { item: string; quantity: number; due: number; freight: number } | undefined
   returned?: string
+  /** Until when it has to be decided for a reason of its own: a price that rises, a contract. */
+  decide?: { day: number; why: 'price' | 'contract' }
 }
+/** What was wrong with a delivery, seen by the camera of whoever counted it. */
+export interface Photo { id: string; order: string; name: string; size: number; type: string; url: string | null; createdAt: string }
 export interface Transfer { id: string; item: string; quantity: number; due: number; from: string; to: string; done: boolean }
 
 /** Who did what when. `records` are the ids it is shown at, `data` fills the sentence of its `kind` (messages `erp.history`). */
@@ -73,4 +77,4 @@ export interface Notice {
 
 /** What the plan is worked out from; the tables of the world carry it under the same names. */
 export interface State { bins: Bin[]; production: ProductionOrder[]; sales: SalesOrder[]; purchases: PurchaseOrder[]; transfers: Transfer[]; inspections: Inspection[] }
-export interface Tables extends State { items: Item[]; suppliers: Supplier[]; customers: Customer[]; history: Entry[]; people: Person[]; notices: Notice[] }
+export interface Tables extends State { items: Item[]; suppliers: Supplier[]; customers: Customer[]; history: Entry[]; people: Person[]; notices: Notice[]; photos: Photo[] }

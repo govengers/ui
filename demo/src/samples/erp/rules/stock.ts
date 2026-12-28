@@ -7,6 +7,9 @@ import type { Draft } from './changes'
 import { round, sum } from './plan'
 import { Refused } from './refused'
 
+/** What one has to know of a place to say whether something fits in. */
+export type Held = Pick<Bin, 'id' | 'warehouse' | 'item' | 'quantity' | 'capacity' | 'state'>
+
 function set(draft: Draft, bin: Bin, quantity: number): void {
   draft.add(quantity === 0 ? { table: 'bins', remove: bin.id } : { table: 'bins', id: bin.id, set: { quantity } })
 }
@@ -31,7 +34,7 @@ export function takeFrom(draft: Draft, place: string, quantity: number): Bin {
 }
 
 /** What still fits into a place for this item; 0 when something else lies there. */
-export function roomFor(bins: readonly Bin[], place: string, item: string, state: Bin['state'] = 'free'): number {
+export function roomFor(bins: readonly Held[], place: string, item: string, state: Bin['state'] = 'free'): number {
   const bin = bins.find((each) => each.id === place)
   if (bin === undefined) return itemOf(item).perBin
   return bin.item === item && bin.state === state ? round(bin.capacity - bin.quantity) : 0
@@ -48,7 +51,7 @@ export function put(draft: Draft, place: string, item: string, quantity: number,
     : { table: 'bins', id: place, set: { quantity: round(bin.quantity + quantity) } })
 }
 /** Where to put it: with its own kind first, then the first empty place of the same aisle, then any. */
-export function placeFor(bins: readonly Bin[], item: string, quantity: number, warehouse: Bin['warehouse'] = 'hall2'): string | undefined {
+export function placeFor(bins: readonly Held[], item: string, quantity: number, warehouse: Bin['warehouse'] = 'hall2'): string | undefined {
   const own = bins.filter((bin) => bin.item === item && bin.warehouse === warehouse && bin.state === 'free').map((bin) => bin.id)
   const aisle = own[0]?.[0]
   const empty = places.filter((place) => place.warehouse === warehouse && !bins.some((bin) => bin.id === place.id)).sort((left, right) => Number(right.aisle === aisle) - Number(left.aisle === aisle)).map((place) => place.id)

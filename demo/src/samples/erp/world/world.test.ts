@@ -7,6 +7,7 @@ import type { Tables } from '../data/model'
 import { momentOf, provideSample, type SampleContext } from '../../sample'
 import { erp } from '.'
 import type { Done, Shown } from './calls'
+import type { Delivery } from './incoming'
 import type { Overview, ShortageDetail, ShortageRow, ShownOffers, ToOrder } from './reads'
 
 const now = '2027-01-12T08:10'
@@ -44,7 +45,8 @@ const commands: [name: string, body: object | undefined, id: string | undefined,
   ['returnPurchase', { reason: 'Two weeks is early enough.' }, 'PO-3325', ['returned']],
   ['askEarlierDate', undefined, 'PO-3321', ['askedEarlier']],
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], rest: 'close' }, 'PO-3318', ['booked']],
-  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }], rest: 'later' }, 'PO-3318', ['booked', 'booked']],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }], rest: 'later' }, 'PO-3318', ['booked', 'damaged']],
+  ['registerArrival', { dock: 3 }, 'PO-3309', ['arrived']],
   ['releaseInspection', { bin: 'C-03-1' }, undefined, ['fix.release']],
   ['moveStock', { from: 'E-01-1', to: 'A-03-3', quantity: 10 }, undefined, ['fix.transfer']],
   ['moveStock', { from: 'A-03-2', to: 'A-03-1', quantity: 5 }, undefined, ['movedStock']],
@@ -95,6 +97,8 @@ test.each([
   ['placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 23 }] }, undefined, { reason: 'pack', quantity: '10', least: '20' }],
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 95, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'noRoom', bin: 'A-05-1', quantity: '90' }],
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-03-2', quantity: 5, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'otherItem', item: 'AC-650' }],
+  ['registerArrival', { dock: 2 }, 'PO-3309', { reason: 'dockTaken', order: 'PO-3318' }],
+  ['registerArrival', { dock: 3 }, 'PO-3318', { reason: 'notOnTheWay' }],
   ['shipSalesOrder', undefined, 'SO-4116', { reason: 'notReady', day: day('01-13') }],
   ['reportPieces', { good: 1, scrap: 1 }, 'MO-2207', { reason: 'reasonMissing' }],
   ['reportPieces', { good: 4, scrap: 0 }, 'MO-2207', { reason: 'tooMany', quantity: '3' }],
@@ -134,6 +138,13 @@ describe('what a change does to the others', () => {
     expect(await read<Overview>('overview')).toMatchObject({ atGate: 1 })
   })
 
+  test('the rest of a delivery is expected again, and stays in the list of what was booked in', async () => {
+    await call('bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }], rest: 'later' }, 'PO-3318')
+    const all = await read<Delivery[]>('deliveries')
+    const castors = all.find((each) => each.id === 'PO-3318')!
+    expect(castors).toMatchObject({ stage: 'later', dock: null, arrivedAt: null, lines: [{ received: 48, open: 12 }], booked: [{ quantity: 44, damaged: false }, { bin: 'A-05-2', quantity: 4, damaged: true }] })
+    expect(all.map((each) => each.stage).slice(0, 3)).toEqual(['gate', 'today', 'overdue'])
+  })
   test('scrap takes its tube from the rack once more; the last pieces hand the order on', async () => {
     await call('reportPieces', { good: 0, scrap: 2, reason: 'cut wrong' }, 'MO-2207')
     expect(engine.context.shown('items', 'TU-6060').hall).toBe(307.6)

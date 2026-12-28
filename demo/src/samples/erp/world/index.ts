@@ -5,12 +5,13 @@ import { seedTables } from '../data/seed'
 import type { LiveTarget } from '@/api/runtime'
 import { worldOf } from '../../../fake/world'
 import { calls as commands, type Context, type Shown } from './calls'
+import { buying, deliveries, purchase } from './incoming'
 import { chain, wouldShip } from './orderReads'
 import { stock, stockCard } from './stockReads'
 import { board, offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
-import { showBin, showHistory, showItem, showNotice, showProduction, showPurchase, showSales } from './rows'
+import { showBin, showHistory, showItem, showNotice, showProduction, showPurchase, showSales, showSupplier } from './rows'
 
-const { read, define } = worldOf<Tables, Shown>()
+const { read, upload, define } = worldOf<Tables, Shown>()
 
 /** Somebody else works too: Dörte finishes a test table now and then. It is a push, so nothing of it moves. */
 function assembling(context: Context): void {
@@ -55,10 +56,11 @@ export const erp = define({
       sort: ['name'], show: showItem,
     },
     bins: { fields: { id: { type: 'string', search: true }, warehouse: { type: 'enum', enum: ['hall2', 'dockside'] }, item: { type: 'string', search: true }, name: { type: 'string', search: true }, lot: { type: 'string', search: true }, quantity: 'float', state: { type: 'enum', enum: ['free', 'inspection'] }, since: 'time' }, sort: ['id'], show: showBin },
-    suppliers: { fields: { name: { type: 'string', search: true }, city: 'string' }, sort: ['name'] },
+    suppliers: { fields: { name: { type: 'string', search: true }, city: { type: 'string', search: true }, contact: { type: 'string', search: true }, onTime: 'int', open: 'int', openTotal: 'float', freeFreight: 'float' }, sort: ['name'], show: showSupplier },
     customers: { fields: { name: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: 'string' }, sort: ['name'] },
     /** Who did what: filter with `{ field: 'records', op: 'has', value: 'SO-4121' }`. */
     history: { fields: { at: 'time', by: 'string', kind: 'string', records: 'stringArray' }, sort: ['-at'], show: showHistory },
+    photos: { fields: { order: 'string', name: 'string', createdAt: 'time' }, sort: ['createdAt'] },
     notices: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotice },
   },
   reads: {
@@ -73,6 +75,10 @@ export const erp = define({
     stock: read((context) => stock(context)),
     stockCard: read((context, parameters: { item: string }) => stockCard(context, parameters)),
     board: read((context) => board(context)),
+    deliveries: read((context) => deliveries(context)),
+    /** What stands behind each tab of purchasing, and one purchase order with what it does to the stock. */
+    buying: read((context) => buying(context)),
+    purchase: read((context, parameters: { id: string }) => purchase(context, parameters)),
     noticeCount: read((context) => {
       const notices = context.rows('notices')
       return { unread: notices.filter(({ readAt }) => readAt === null).length, needsYou: notices.filter(({ open }) => open).length }
@@ -80,9 +86,16 @@ export const erp = define({
     me: read((context) => context.get('people', context.user)),
   },
   calls: commands,
+  uploads: {
+    /** What is wrong with a delivery, as whoever counts it sees it. */
+    damage: upload({
+      contentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'], maximum: 12_000_000,
+      run: (context, { order }: { order: string; name?: string }, file) => context.insert('photos', { id: context.id(), order, ...file, createdAt: context.now() }),
+    }),
+  },
 })
 
-export const { live, calls, downloads } = erp
+export const { live, calls, uploads, downloads } = erp
 
 type QueryOf<Target> = Target extends LiveTarget<infer Query, infer _> ? Query : never
 /** The filter document of a list: `toFilterDocument(...) as FilterOf<'sales'>`. */

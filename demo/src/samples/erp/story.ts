@@ -12,7 +12,9 @@ export const story: Story = {
     { target: { selector: '[data-page="shortages"] .ui-action-bar .ui-button:last-child' }, say: told('pick') },
     { target: { selector: '[data-page="shortages"] [data-action="applyFixes"]' }, say: told('apply') },
     { target: { selector: '[data-part="CS-125"]' }, say: told('castor') },
-    { target: { selector: '[data-page="shortages"] [data-action="bookReceipt"]' }, say: told('bookIn') },
-    { target: { selector: '[data-page="shortages"] .ui-page-header' }, say: told('end'), look: true },
+    { target: { selector: '[data-page="shortages"] .ui-action-bar a.ui-button' }, say: told('delivery') },
+    { target: { selector: '[data-page="receiving"] [data-action="bookReceipt"]' }, say: told('bookIn') },
+    { target: { selector: '[data-page="receiving"] .goes' }, say: told('booked'), look: true },
+    { path: '/', target: { selector: '[data-page="shortages"] .ui-page-header' }, say: told('end'), look: true },
   ],
 }

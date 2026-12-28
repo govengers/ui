@@ -1,0 +1,43 @@
+<script setup lang="ts">
+// Who needs what is in a purchase order: the production and customer orders that could not go on as
+// planned without it, the first one first, each with the day and what it holds up.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import RecordLink from './RecordLink.vue'
+import { useWords } from './words'
+import type { ShownHang } from './world/incoming'
+
+const props = withDefaults(defineProps<{ hangs: readonly ShownHang[]; /** The rest is said as a number. */ limit?: number }>(), { limit: 4 })
+const { t } = useI18n()
+const words = useWords()
+const shown = computed(() => props.hangs.slice(0, props.limit))
+const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { parts: words.value.list(parts.map((part) => (props.hangs.some((hang) => hang.parts.length > 1) ? `${words.value.quantity(part.quantity, part.unit)} ${part.name}` : words.value.quantity(part.quantity, part.unit)))), op: words.value.fact('op', op), day: words.value.day(day) })
+</script>
+
+<template>
+  <ul class="hangs" :data-waits="shown.some((hang) => hang.until !== null) || undefined">
+    <li v-for="hang in shown" :key="`${hang.order} ${hang.op}`">
+      <span class="who"><RecordLink :id="hang.order" /><template v-if="hang.makes">, {{ hang.makes.quantity }} {{ hang.makes.name }}</template></span>
+      <span class="needs">{{ needs(hang) }}</span>
+      <span v-if="hang.until" class="until" :data-late="(hang.sale?.daysLate ?? 0) > 0 || undefined">{{ t('erp.hangs.until', { day: words.day(hang.until) }) }}</span>
+      <span v-if="hang.sale" class="sale"><RecordLink v-if="hang.sale.id !== hang.order" :id="hang.sale.id" /> {{ hang.sale.customer }}</span>
+    </li>
+    <li v-if="hangs.length > limit" class="rest">{{ t('erp.hangs.more', { n: hangs.length - limit }, hangs.length - limit) }}</li>
+  </ul>
+</template>
+
+<style scoped>
+.hangs { display: grid; margin: 0; padding: 0; list-style: none; container: hangs / inline-size; }
+li { display: grid; grid-template: 'who who' 'needs until' 'sale sale' / minmax(0, 1fr) auto; column-gap: var(--ui-space-4); padding-block: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.who { grid-area: who; color: var(--ui-ink); }
+.needs { grid-area: needs; }
+.until { grid-area: until; color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }
+.until[data-late] { color: var(--ui-danger); }
+.sale { grid-area: sale; }
+.rest { display: block; }
+@container hangs (min-width: 44rem) {
+  li { grid-template: 'who needs sale' / minmax(0, 6fr) minmax(0, 7fr) minmax(0, 5fr); }
+  [data-waits] > li { grid-template: 'who needs until sale' / minmax(0, 6fr) minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr); }
+}
+</style>

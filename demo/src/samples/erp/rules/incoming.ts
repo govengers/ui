@@ -1,0 +1,133 @@
+// What a purchase order brings: who could not go on as planned without it, what the stock looks like
+// with it and without it, and in which places it finds room.
+import { itemOf } from '../data/catalogue'
+import type { Bin, Op, PurchaseOrder, State } from '../data/model'
+import { places } from '../data/places'
+import { coverage, horizon, round, sum, type Coverage } from './plan'
+import { placeFor, roomFor, type Held } from './stock'
+
+/** The state as if this order had never been placed; what is in the racks from it is taken out again. */
+export function without(state: State, { id, lines }: PurchaseOrder): State {
+  const gone = lines.filter((line) => (line.received ?? 0) > 0).map((line): Bin =>
+    ({ id: '', warehouse: 'hall2', item: line.item, quantity: -(line.received ?? 0), capacity: 0, state: 'free', lot: id, since: 0 }))
+  return { ...state, bins: [...state.bins, ...gone], purchases: state.purchases.filter((order) => order.id !== id) }
+}
+/** The state as if it had been approved. */
+export const approved = (state: State, { id }: PurchaseOrder): State => ({ ...state, purchases: state.purchases.map((order) => (order.id === id && order.status === 'approval' ? { ...order, status: 'ordered' } : order)) })
+
+/** The day each demand is covered on, by order; Infinity while nothing on order covers it. */
+function coveredOn({ stock, supplies, demands }: Coverage): Map<string, number> {
+  let claimed = 0
+  return new Map(demands.map(({ order, op, quantity }) => {
+    claimed = round(claimed + quantity)
+    let have = stock
+    let day = have >= claimed ? 0 : Infinity
+    for (const supply of supplies) {
+      if (day !== Infinity) break
+      have = round(have + supply.quantity)
+      if (have >= claimed) day = supply.day
+    }
+    return [`${order} ${op}`, day]
+  }))
+}
+
+export interface Hang {
+  /** The order that needs it, for this operation, on this day. */
+  order: string; op: Op; need: number
+  parts: { item: string; quantity: number }[]
+  /** The day it can go on, when that is later than planned. */
+  until: number | null
+}
+/** The orders that would have to wait longer without this one, the earliest need first. */
+export function hangsOn(state: State, order: PurchaseOrder): Hang[] {
+  const [before, after] = [without(state, order), approved(state, order)]
+  const hangs = new Map<string, Hang>()
+  for (const { item } of order.lines) {
+    const cover = coverage(after, item)
+    const [there, missing] = [coveredOn(cover), coveredOn(coverage(before, item))]
+    for (const demand of cover.demands) {
+      const key = `${demand.order} ${demand.op}`
+      const on = there.get(key)!
+      if (missing.get(key)! <= Math.max(on, demand.need)) continue
+      const hang = hangs.get(key) ?? { order: demand.order, op: demand.op, need: demand.need, parts: [], until: null }
+      hang.parts.push({ item, quantity: demand.quantity })
+      if (on > demand.need) hang.until = Math.max(on, hang.until ?? 0)
+      hangs.set(key, hang)
+    }
+  }
+  return [...hangs.values()].sort((left, right) => left.need - right.need || left.order.localeCompare(right.order))
+}
+
+export interface Reach {
+  item: string
+  /** What is left at the end of each day without this order, and with it. */
+  before: number[]; after: number[]
+  /** Working days the quantity lasts at the pace of the days the plan knows; null when nothing uses it. */
+  lasts: number | null
+}
+export function reachOf(state: State, order: PurchaseOrder, item: string): Reach {
+  const [before, after] = [coverage(without(state, order), item), coverage(approved(state, order), item)]
+  const pace = sum(after.demands, (demand) => demand.quantity) / horizon
+  const quantity = sum(order.lines.filter((line) => line.item === item), (line) => line.quantity)
+  return { item, before: before.balance, after: after.balance, lasts: pace > 0 ? Math.round(quantity / pace) : null }
+}
+
+/** A place in the racks and how many of the counted ones go there. */
+export interface Put { bin: string; quantity: number }
+/**
+ * Where so many go: into the chosen places first; else into the one place that holds them all; else as
+ * many as fit with their own kind and the rest into the empty places next to it. `over` finds no room.
+ */
+export function spread(bins: readonly Held[], item: string, quantity: number, chosen: readonly string[] = [], state: Bin['state'] = 'free'): { puts: Put[]; over: number } {
+  const puts: Put[] = []
+  let left = quantity
+  function into(bin: string | undefined): void {
+    if (bin === undefined || left <= 0 || puts.some((put) => put.bin === bin)) return
+    const fits = Math.min(left, roomFor(bins, bin, item, state))
+    if (fits <= 0) return
+    puts.push({ bin, quantity: fits })
+    left = round(left - fits)
+  }
+  for (const bin of chosen) into(bin)
+  const own = bins.filter((bin) => bin.item === item && bin.warehouse === 'hall2' && bin.state === state).map((bin) => bin.id)
+  const empty = emptyNear(bins, itemOf(item).id)
+  if (left > 0) into([...own, ...empty].find((bin) => !puts.some((put) => put.bin === bin) && roomFor(bins, bin, item, state) >= left))
+  for (const bin of [...own, ...empty]) into(bin)
+  return { puts, over: left }
+}
+
+/** The empty places of the hall, those of the item's own aisle first. */
+export function emptyNear(bins: readonly Held[], item: string): string[] {
+  const aisle = (bins.find((bin) => bin.item === item && bin.warehouse === 'hall2')?.id ?? placeFor(bins, item, 0) ?? 'A')[0]
+  return places.filter((place) => place.warehouse === 'hall2' && !bins.some((bin) => bin.id === place.id)).sort((left, right) => Number(right.aisle === aisle) - Number(left.aisle === aisle)).map((place) => place.id)
+}
+
+/** The racks after these were put away: what the next line of the same delivery finds. */
+export function filled(bins: readonly Held[], item: string, puts: readonly Put[], state: Bin['state'] = 'free'): Held[] {
+  return puts.reduce<Held[]>((all, { bin, quantity }) => all.some((each) => each.id === bin)
+    ? all.map((each) => (each.id === bin ? { ...each, quantity: round(each.quantity + quantity) } : each))
+    : [...all, { id: bin, warehouse: 'hall2', item, quantity, capacity: itemOf(item).perBin, state }], [...bins])
+}
+
+/** One counted item: how many are good, how many are not, and the places somebody chose for each. */
+export interface ToLay { item: string; good: number; bad: number; chosen: readonly string[]; blocked?: string | undefined }
+export interface Laid { item: string; good: Put[]; bad: Put[]; /** How many find no room at all. */ over: number }
+/** A whole delivery put away, line by line: what one of them took the next one does not get. */
+export function layOut(bins: readonly Held[], lines: readonly ToLay[]): Laid[] {
+  let now = [...bins]
+  return lines.map(({ item, good, bad, chosen, blocked }) => {
+    const free = spread(now, item, good, chosen)
+    now = filled(now, item, free.puts)
+    // What is damaged lies apart, never on top of the good ones.
+    const apart = spread(now, item, bad, blocked === undefined ? [] : [blocked], 'inspection')
+    now = filled(now, item, apart.puts, 'inspection')
+    return { item, good: free.puts, bad: apart.puts, over: round(free.over + apart.over) }
+  })
+}
+/** The places one may choose instead: with room for this item and not taken by this delivery already. */
+export function placesFor(bins: readonly Held[], item: string, taken: readonly string[], state: Bin['state'] = 'free'): { id: string; room: number; empty: boolean }[] {
+  const own = bins.filter((bin) => bin.item === item && bin.warehouse === 'hall2' && bin.state === state).map((bin) => bin.id)
+  const empty = emptyNear(bins, item)
+  const near = empty.filter((id) => id[0] === empty[0]?.[0])
+  return [...own, ...near].filter((id) => !taken.includes(id)).map((id) => ({ id, room: roomFor(bins, id, item, state), empty: !own.includes(id) })).filter(({ room }) => room > 0)
+}

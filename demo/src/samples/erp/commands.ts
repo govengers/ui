@@ -7,7 +7,7 @@ import { useWords, type Facts } from './words'
 import { calls, live } from './world'
 import type { Done } from './world/calls'
 
-type Name = Exclude<keyof typeof calls, 'undo' | 'markNoticeRead' | 'markNoticeUnread' | 'markAllNoticesRead'>
+type Name = Exclude<keyof typeof calls, 'undo' | 'markNoticeRead' | 'markNoticeUnread' | 'markAllNoticesRead' | 'deletePhoto'>
 
 export interface Send {
   /** The record it is about; calls without one take none. */

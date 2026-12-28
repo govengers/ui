@@ -18,6 +18,8 @@ const routes: RouteRecordRaw[] = [
       { path: ':id', name: 'sales.detail', component: () => import('./sales/OrderPage.vue'), props: true },
     ],
   },
+  // One page: what is open is in its address, so that a scanned number and a link lead to it.
+  { path: '/receiving/:id?', name: 'receiving.list', component: () => import('./receiving/ReceivingPage.vue'), meta: { title: 'erp.receive.title' } },
 ]
 const names = new Set(routes.flatMap((route) => [route, ...(route.children ?? [])]).map((route) => route.name))
 

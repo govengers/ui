@@ -2,7 +2,8 @@
 // far, written from the same rows so that no line of a history says another day than its order.
 import { plan } from '../rules/plan'
 import { calendar } from '../rules/calendar'
-import { customers, items, people, suppliers } from './catalogue'
+import { totalOf } from '../rules/buying'
+import { approvalLimit, customers, items, people, suppliers } from './catalogue'
 import type { Entry, Notice, State, Tables } from './model'
 import { bins, inspections, production, purchases, sales, transfers } from './rows'
 
@@ -37,7 +38,11 @@ export function seedTables(now: number): Tables {
   entry(-4, '11:20', 'marit', 'planned', ['MO-2216'], { order: 'MO-2216', quantity: 20, item: 'PT-1800' })
   for (const order of state.purchases) {
     const [day, clock] = bought[order.id]!
-    entry(day, clock, order.by, order.status === 'approval' ? 'asked' : 'ordered', [order.id, ...order.lines.map((line) => line.item)], { supplier: order.supplier })
+    const records = [order.id, ...order.lines.map((line) => line.item)]
+    const large = totalOf(order) > approvalLimit
+    entry(day, clock, order.by, large ? 'asked' : 'ordered', records, { supplier: order.supplier })
+    // What costs more than the limit and is on its way was approved the same morning.
+    if (large && order.status !== 'approval') entry(day, '09:35', 'marit', 'approved', records, { supplier: order.supplier, amount: totalOf(order) })
     if (order.arrivedAt !== undefined) history.push({ id: `h-${String(history.length + 1).padStart(3, '0')}`, at: order.arrivedAt, by: 'karim', kind: 'arrived', records: [order.id, ...order.lines.map((line) => line.item)], data: { dock: order.dock ?? 1, supplier: order.supplier } })
   }
   entry(-1, '16:12', 'tamara', 'supplierMoved', ['PO-3307', 'AC-650'], { supplier: 'vestrup', from: 2, day: 10 })
@@ -48,9 +53,9 @@ export function seedTables(now: number): Tables {
 
   const notices: Notice[] = [
     { id: 'n-1', title: 'Vestrup Motion moved PO-3307 to 26 January', body: '40 lifting columns, 8 working days later than confirmed.', kind: 'delivery', by: null, order: null, route: '/?part=AC-650', createdAt: moment(-1, '16:12'), readAt: null },
-    { id: 'n-2', title: 'Tamara Wiesing asks you to approve PO-3324', body: '40 worktops from Moorwald Holzwerk.', kind: 'approval', by: 'tamara', order: 'PO-3324', route: '/?part=TP-1500', createdAt: moment(0, '07:48'), readAt: null },
+    { id: 'n-2', title: 'Tamara Wiesing asks you to approve PO-3324', body: '40 worktops from Moorwald Holzwerk.', kind: 'approval', by: 'tamara', order: 'PO-3324', route: '/purchasing?tab=approve&item=PO-3324', createdAt: moment(0, '07:48'), readAt: null },
     { id: 'n-3', title: 'Tube lot R-88304 measured, 2.9 mm', body: 'Inside the limits. 96 m wait for their release.', kind: 'inspection', by: 'karim', order: null, route: '/?part=TU-6060', createdAt: moment(0, '07:20'), readAt: null },
     { id: 'n-4', title: 'MO-2202 is in test and pack', body: null, kind: 'production', by: null, order: null, route: null, createdAt: moment(0, '07:02'), readAt: moment(0, '07:31') },
   ]
-  return { ...state, items: [...items], suppliers: [...suppliers], customers: [...customers], people: [...people], history: history.sort((left, right) => left.at.localeCompare(right.at)), notices }
+  return { ...state, items: [...items], suppliers: [...suppliers], customers: [...customers], people: [...people], history: history.sort((left, right) => left.at.localeCompare(right.at)), notices, photos: [] }
 }

@@ -18,5 +18,7 @@ export const places: readonly Place[] = racks.flatMap(({ aisle, warehouse, bays,
   return { id: placeOf(aisle, bay, level), aisle, bay, level, warehouse }
 }))
 export const warehouseOf = (place: string): Bin['warehouse'] | undefined => places.find((each) => each.id === place)?.warehouse
+/** Where trucks stand at Hall 2. */
+export const docks = [1, 2, 3, 4] as const
 /** Hall 2 feeds production; a transfer that ends there counts for the plan. */
 export const inHall = (place: string): boolean => place === 'hall2' || warehouseOf(place) === 'hall2'
