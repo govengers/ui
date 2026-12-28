@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // Dialog: the native <dialog> as a modal in the middle, a panel from the bottom on phones (D9). How it
-// opens, stays and leaves is ui/modal.ts; its parts are DialogFrame.vue, shared with Sheet. This file is
-// its size, its place and its props.
-import { ref, useId } from 'vue'
+// opens, stays and leaves is ui/modal.ts; its parts are DialogFrame.vue and the pull of a finger is
+// pull.ts, both shared with Sheet; where it stands is place.ts. This file is its size and its props.
+import { computed, mergeProps, ref, useId } from 'vue'
 import DialogFrame from './DialogFrame.vue'
 import { usePanel, type PanelProps } from './panel'
+import { usePlace } from './place'
+import { usePhone, usePull } from './pull'
 
 const props = withDefaults(defineProps<PanelProps & {
   size?: 'sm' | 'md' | 'lg' | 'xl' | undefined
@@ -20,6 +22,11 @@ defineSlots<{ default?: () => unknown; header?: () => unknown; actions?: (props:
 const id = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
 const { bind, frame, close, asking, discard } = usePanel(dialog, open, props, () => emit('close'))
+
+const phone = usePhone()
+usePlace(dialog, () => !props.inline && !phone.value)
+const pulls = computed(() => phone.value && !props.inline && !props.persistent)
+const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefined), close)
 </script>
 
 <template>
@@ -33,9 +40,9 @@ const { bind, frame, close, asking, discard } = usePanel(dialog, open, props, ()
     :aria-labelledby="$slots.header ? undefined : `${id}-title`"
     :aria-label="$slots.header ? title : undefined"
     :aria-describedby="description ? `${id}-description` : undefined"
-    v-bind="bind"
+    v-bind="mergeProps(bind, pull)"
   >
-    <DialogFrame v-bind="frame" :id="id" v-model:asking="asking" :danger="variant === 'danger'" @close="close" @discard="discard">
+    <DialogFrame v-bind="frame" :id="id" v-model:asking="asking" :pull="pulls" :danger="variant === 'danger'" @close="close" @discard="discard">
       <template v-if="$slots.header" #header><slot name="header" /></template>
       <template v-if="$slots.default" #default><slot /></template>
       <template v-if="$slots.actions" #actions><slot name="actions" :close="close" /></template>
@@ -56,7 +63,9 @@ const { bind, frame, close, asking, discard } = usePanel(dialog, open, props, ()
   background: var(--ui-raised);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
-  overflow: hidden;
+  /* Mostly it is the body that scrolls: DialogFrame.vue. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   /* It holds the focus itself where no control should: its edge says so well enough. */
   outline: none;
   /* Not under [open]: during the exit open is gone while allow-discrete keeps display: flex. */
@@ -68,7 +77,6 @@ const { bind, frame, close, asking, discard } = usePanel(dialog, open, props, ()
 .ui-dialog[data-size="lg"] { max-width: 48rem; }
 .ui-dialog[data-size="xl"] { max-width: 64rem; }
 .ui-dialog[data-inline] { position: static; margin: 0; }
-@media (max-height: 28rem) { .ui-dialog { overflow-y: auto; max-height: calc(100dvh - var(--ui-keyboard, 0px) - 2 * var(--ui-space-3)); } }
 
 /* Phones: from the bottom edge and as wide as the screen, like a Sheet. */
 @media (max-width: 48rem) {

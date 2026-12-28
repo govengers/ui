@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialog from './Dialog.vue'
 import { useConfirm } from './confirm'
@@ -7,11 +7,15 @@ import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import RadioGroup from '../RadioGroup/RadioGroup.vue'
 import Select from '../Select/Select.vue'
-import { formatCurrency } from '../format'
+import Stepper from '../blocks/Stepper/Stepper.vue'
+import type { StepItem } from '../blocks/Stepper/stepper'
+import { formatCurrency, formatDate } from '../format'
 import { useSubmit } from '../submit'
 
 const { locale } = useI18n()
+const day = (date: string) => formatDate(date, locale.value)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** What a server answers that does not want to: a sentence for the person. */
 const refusal = (message: string, status = 409) => Object.assign(new Error(message), { status })
@@ -68,15 +72,33 @@ const destroyYear = (year: string) => confirm({
 
 const contract = ref(false)
 const signedOut = ref(false)
-const clauses = [
+const clauses = computed(() => [
   ['What is maintained', 'The three planers and the edge bander in hall 2, with their extraction. Tools and blades are not part of it.'],
   ['When somebody comes', 'Twice a year, in March and in September, on a day agreed two weeks before. A machine that stands still is looked at within one working day.'],
   ['What it costs', '€186.40 a month, net. Working hours of a planned visit are included, spare parts are billed at the list price of the day.'],
   ['What we need from you', 'Somebody who knows the machines, a power supply that can be switched off, and 2 m of free space on each side.'],
-  ['How long it runs', 'Twelve months from 01.02.2027. It goes on for another twelve unless one of us says no by 30.11.'],
+  ['How long it runs', `Twelve months from ${day('2027-02-01')}. It goes on for another twelve unless one of us says no by ${day('2027-11-30')}.`],
   ['When something breaks', 'We are liable for what our people damage, up to €2,000,000 for each case. Lost production is covered up to three days.'],
   ['Where disputes go', 'First to a talk between the two managers, then to the court in Kassel.'],
-] as const
+])
+
+// Somebody new, in two steps.
+const inviting = ref(false)
+const step = ref('who')
+const guest = reactive({ mail: '', role: 'receipts' })
+const roles = [
+  { value: 'receipts', label: 'Receipts only', description: 'Files them and sees nothing else' },
+  { value: 'books', label: 'All books', description: 'Books, closes months, sees salaries' },
+]
+const steps = computed((): StepItem[] => [
+  { key: 'who', title: 'Person' },
+  { key: 'may', title: 'Access', text: `What ${guest.mail} may do. You can change it later.`, continueLabel: 'Send invitation', action: 'inviteMember', run: () => wait(700) },
+])
+function invite() {
+  Object.assign(guest, { mail: '', role: 'receipts' })
+  step.value = 'who'
+  inviting.value = true
+}
 const sizes = { sm: 'a question', md: 'a short form', lg: 'a text to read', xl: 'something to choose from' } as const
 const size = ref<keyof typeof sizes>()
 </script>
@@ -84,7 +106,7 @@ const size = ref<keyof typeof sizes>()
 <template>
   <section>
     <h2>Changing the bank details of a supplier</h2>
-    <Dialog inline title="Bank details" description="Payments go to this account from 2 January on.">
+    <Dialog inline title="Bank details" :description="`Payments go to this account from ${day('2027-01-02')} on.`">
       <div class="fields">
         <Field label="Account holder"><Input model-value="Brandhorst & Töchter KG" name="holder" /></Field>
         <Field label="IBAN"><Input model-value="DE12 5001 0517 0648 4898 90" name="iban" /></Field>
@@ -106,7 +128,7 @@ const size = ref<keyof typeof sizes>()
       </dl>
       <Button @click="edit"><template #icon><Icon name="pencil" /></template>Change account</Button>
     </div>
-    <Dialog v-model="editing" title="Bank details" :description="`Payments to ${supplier.name} go to this account from 2 January on.`" :form="bank.form" :busy="bank.busy.value" :error="bank.error.value">
+    <Dialog v-model="editing" title="Bank details" :description="`Payments to ${supplier.name} go to this account from ${day('2027-01-02')} on.`" :form="bank.form" :busy="bank.busy.value" :error="bank.error.value">
       <div class="fields">
         <Field label="Account holder" :error="bank.errors['holder']" required><Input v-model="draft.holder" name="holder" autocomplete="off" /></Field>
         <Field label="IBAN" :error="bank.errors['iban']" required><Input v-model="draft.iban" name="iban" autocomplete="off" spellcheck="false" /></Field>
@@ -133,7 +155,7 @@ const size = ref<keyof typeof sizes>()
     <h2>The name typed first, where a mistake costs dearly</h2>
     <ul class="rows">
       <li v-for="year in years" :key="year">
-        <span class="what">Books of {{ year }}<span class="muted">to keep until 31.12.{{ Number(year) + 10 }}</span></span>
+        <span class="what">Books of {{ year }}<span class="muted">to keep until {{ day(`${Number(year) + 10}-12-31`) }}</span></span>
         <Button @click="destroyYear(year)">Destroy</Button>
       </li>
     </ul>
@@ -143,7 +165,7 @@ const size = ref<keyof typeof sizes>()
   <section>
     <h2>A long text with its answer in view</h2>
     <Button @click="contract = true">Read the maintenance contract</Button>
-    <Dialog v-model="contract" size="lg" title="Maintenance of four machines" description="Offer 2027-018 of Nordlicht Maschinenservice, valid until 31.01.2027">
+    <Dialog v-model="contract" size="lg" title="Maintenance of four machines" :description="`Offer 2027-018 of Nordlicht Maschinenservice, valid until ${day('2027-01-31')}`">
       <div class="clauses">
         <section v-for="([title, text], at) in clauses" :key="title">
           <h3>{{ at + 1 }}. {{ title }}</h3>
@@ -154,6 +176,19 @@ const size = ref<keyof typeof sizes>()
         <Button @click="close">Not now</Button>
         <Button variant="primary" data-action="acceptOffer" @click="contract = false">Accept offer</Button>
       </template>
+    </Dialog>
+  </section>
+
+  <section>
+    <h2>One step after the other</h2>
+    <Button @click="invite"><template #icon><Icon name="plus" /></template>Invite somebody</Button>
+    <Dialog v-model="inviting" title="Invite to the books" :dirty="guest.mail !== ''">
+      <Stepper v-model="step" label="Invite to the books" :steps="steps" @finish="inviting = false">
+        <template #default="{ step: { key }, errors }">
+          <Field v-if="key === 'who'" label="Mail address" hint="The invitation goes there and is good for a week" :error="errors['mail']" required><Input v-model="guest.mail" name="mail" type="email" autocomplete="off" /></Field>
+          <Field v-else label="Access" group><RadioGroup v-model="guest.role" name="role" :options="roles" /></Field>
+        </template>
+      </Stepper>
     </Dialog>
   </section>
 

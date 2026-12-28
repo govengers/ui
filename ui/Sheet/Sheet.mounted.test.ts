@@ -42,14 +42,45 @@ test('on a phone it comes from the bottom, whatever side it is told, and changes
   expect(sheet.dataset['side']).toBe('left')
 })
 
-test('pulled down by its head it closes; the body does not pull, and up is no way out', async () => {
+test('pulled down by its head or its body it closes; up is no way out', async () => {
   phone()
-  const { open, pull } = await show()
+  for (const part of ['.ui-dialog__title', '.ui-dialog__body']) {
+    const { open, pull } = await show()
+    await pull(part, 0, -300)
+    expect(open.value).toBe(true)
+    await pull(part, 0, 300)
+    expect(open.value).toBe(false)
+  }
+})
+
+test('by its body only with a finger, not from a field, and not while there is something above to scroll to', async () => {
+  phone()
+  const { open, sheet, pull } = await show()
+  await pull('.ui-dialog__body', 0, 300, 'mouse')
+  await pull('input', 0, 300)
+  const body = sheet.querySelector('.ui-dialog__body')!
+  body.scrollTop = 40
   await pull('.ui-dialog__body', 0, 300)
-  await pull('.ui-dialog__header', 0, -300)
+  body.scrollTop = 0
+  // The last flick back to the start was one too many.
+  body.dispatchEvent(new Event('scroll'))
+  await pull('.ui-dialog__body', 0, 300)
   expect(open.value).toBe(true)
-  await pull('.ui-dialog__title', 0, 300)
-  expect(open.value).toBe(false)
+})
+
+test('the browser scrolls, unless the finger goes the way of the panel', async () => {
+  phone()
+  const { sheet } = await show()
+  const body = sheet.querySelector('.ui-dialog__body')!
+  const move = (x: number, y: number): boolean => {
+    body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerId: 1, clientX: 0, clientY: 0, pointerType: 'touch' }))
+    const event = new Event('touchmove', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'touches', { value: [{ clientX: x, clientY: y }] })
+    body.dispatchEvent(event)
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }))
+    return event.defaultPrevented
+  }
+  expect([move(0, 20), move(4, 20), move(20, 4), move(0, -20)]).toEqual([true, true, false, false])
 })
 
 test('persistent and busy it cannot be pulled away', async () => {

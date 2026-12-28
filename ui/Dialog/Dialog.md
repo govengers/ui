@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: Modal window for a decision or a short form
 intent: [confirm, popup, alert dialog, dialog, modal, confirmation, delete confirm, form dialog, unsaved changes, type to confirm]
-uses: [beyond, Button, Field, Icon, Input, modal, submit]
+uses: [beyond, Button, Field, Icon, Input, modal, submit, swipe]
 livewire: false
 status: ready
 laws: [fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect]
@@ -26,6 +26,7 @@ before typed text is lost. `useConfirm()` is the same for a question: one call, 
 
 - Something to read beside the page, or a longer form: [Sheet](../Sheet/Sheet.md).
 - An act that can be undone: do it with [undo](../undo.md), without a question.
+- More than two or three steps: a page with a [Stepper](../blocks/Stepper/Stepper.md). A short one works in here, see below.
 - A few choices beside their trigger: [Menu](../Menu/Menu.md) or [Popover](../Popover/Popover.md).
 
 ## Load
@@ -33,8 +34,8 @@ before typed text is lost. `useConfirm()` is the same for a question: one call, 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Dialog.vue` | to use it: skim; to change it: read | size, place, props |
-| `DialogFrame.vue`, `panel.ts` | to change it: read | head, body, foot and the question before text is lost, shared with `Sheet` |
+| `Dialog.vue`, `place.ts` | to use it: skim; to change it: read | size and props; where it stands |
+| `DialogFrame.vue`, `panel.ts`, `pull.ts` | to change it: read | head, body, foot, the question before text is lost, the pull of a finger; shared with `Sheet` |
 | `confirm.ts` | to use `useConfirm()`: skim | the type of a question; `Confirm.vue` draws it and is never used by itself |
 | `ui/submit.md` | for a dialog with a form | `form`, `busy`, `error` come from there |
 
@@ -94,7 +95,10 @@ const { form, busy, error, errors } = useSubmit(async () => {
 ```
 
 With `form`, Enter in a field sends it, and closing asks "Discard what you typed?" when a field holds something
-else than before the person touched it. The page's own `open = false` asks nothing.
+else than before the person touched it. Going on typing is an answer, too. The page's own `open = false` asks nothing.
+
+**In steps**: a [Stepper](../blocks/Stepper/Stepper.md) as the body, without `form` and without the `actions` slot. It brings its own form
+and its own buttons, so say with `dirty` when something would be lost.
 
 ## Props
 
@@ -127,6 +131,11 @@ else than before the person touched it. The page's own `open = false` asks nothi
 | `update:modelValue` | `false` | the person closed it |
 | `close` | none | it closed, whoever did it |
 
+## Where it stands
+
+In the middle of the screen; asked from a [Sheet](../Sheet/Sheet.md) that is wider than it, over that sheet. Its upper edge stays where it
+was when it opened: an error or a longer list makes it grow downwards. On a phone it comes from the bottom, and a finger pulls it down again.
+
 ## Keys
 
 | Key | Does |
@@ -140,7 +149,8 @@ overrules it, see [modal](../modal.md).
 ## Motion
 
 `.ui-modal` in `ui/motion.css`: it rises a little and fades in; on a phone it slides up from the edge. It leaves the
-same way, faster. Head and foot get a line and a shadow only while something lies under them.
+same way, faster. Head and foot get a line and a shadow only while something lies under them. Pulled down, the page behind it comes back as
+far as the panel is gone.
 
 ## Texts
 
@@ -159,6 +169,9 @@ is a `role="alert"`.
   with the model reads "Delete 0 customers?" on the way out. `useConfirm()` takes care of that by itself. A secret is
   cleared all the same.
 - Fields without a `name` are not seen by the question about typed text.
-- On a screen lower than 28rem (a phone on its side, a page zoomed in far) head, body and foot scroll together.
+- The body keeps 12rem or its own height, whichever is less. Where head and foot leave less than that (large text, a phone on its side)
+  the whole panel scrolls.
+- A finger pulls it by its head and, once the body is at its start, by the body. Not from a field, a slider or something with
+  `touch-action: none`: a piece that takes a drag itself sets that.
 - Something sticky in the body stops at its edges: it sets `--ui-sticky-top` and `--ui-sticky-bottom` there.
 - `useConfirm()` is called in the setup of a component. Leaving the page closes an open question with `false`.

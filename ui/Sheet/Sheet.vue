@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// Sheet: a panel from an edge on the native <dialog> (D9), on phones always from the bottom, where a
-// finger pulls it down again. How it opens, stays and leaves is ui/modal.ts; its parts are Dialog's
-// DialogFrame.vue. This file is its size, its place and the pull.
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+// Sheet: a panel from an edge on the native <dialog> (D9), on phones always from the bottom. How it
+// opens, stays and leaves is ui/modal.ts; its parts are Dialog's DialogFrame.vue and the pull of a finger
+// Dialog's pull.ts. This file is its size, its place and its props.
+import { computed, mergeProps, ref, useId } from 'vue'
 import DialogFrame from '../Dialog/DialogFrame.vue'
 import { usePanel, type PanelProps } from '../Dialog/panel'
-import { swipe } from '../swipe'
+import { usePhone, usePull } from '../Dialog/pull'
 
 const props = withDefaults(defineProps<PanelProps & {
   size?: 'sm' | 'md' | 'lg' | 'xl' | undefined
@@ -22,21 +22,10 @@ const id = useId()
 const sheet = ref<HTMLDialogElement | null>(null)
 const { bind, frame, close, asking, discard } = usePanel(sheet, open, props, () => emit('close'))
 
-const phone = matchMedia('(max-width: 48rem)')
-const narrow = ref(phone.matches)
-const onWidth = (): void => void (narrow.value = phone.matches)
-phone.addEventListener('change', onWidth)
-onBeforeUnmount(() => phone.removeEventListener('change', onWidth))
-const edge = computed(() => (narrow.value ? 'bottom' : props.side))
-
+const phone = usePhone()
+const edge = computed(() => (phone.value ? 'bottom' : props.side))
 const pulls = computed(() => !props.inline && !props.persistent)
-/** Taken by its head. From the side only with a finger: a mouse there selects the title. */
-function onPointerdown(event: PointerEvent): void {
-  const head = (event.target as Element).closest('.ui-dialog__header')
-  if (!head || !sheet.value?.contains(head) || !pulls.value || props.busy) return
-  if (edge.value !== 'bottom' && event.pointerType === 'mouse') return
-  swipe(event, sheet.value, [edge.value === 'bottom' ? 'down' : edge.value], close)
-}
+const pull = usePull(sheet, () => (!pulls.value || props.busy ? undefined : edge.value === 'bottom' ? 'down' : edge.value), close)
 </script>
 
 <template>
@@ -49,8 +38,7 @@ function onPointerdown(event: PointerEvent): void {
     :aria-labelledby="$slots.header ? undefined : `${id}-title`"
     :aria-label="$slots.header ? title : undefined"
     :aria-describedby="description ? `${id}-description` : undefined"
-    v-bind="bind"
-    @pointerdown="onPointerdown"
+    v-bind="mergeProps(bind, pull)"
   >
     <DialogFrame v-bind="frame" :id="id" v-model:asking="asking" :pull="pulls" @close="close" @discard="discard">
       <template v-if="$slots.header" #header><slot name="header" /></template>
@@ -79,7 +67,9 @@ function onPointerdown(event: PointerEvent): void {
   background: var(--ui-raised);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
-  overflow: hidden;
+  /* Mostly it is the body that scrolls: DialogFrame.vue. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   /* It holds the focus itself where no control should: its edge says so well enough. */
   outline: none;
   /* Not under [open]: during the exit open is gone while allow-discrete keeps display: flex. */
@@ -87,7 +77,6 @@ function onPointerdown(event: PointerEvent): void {
 }
 /* Only when open: a display value on the closed dialog would override the UA's display: none. */
 .ui-sheet[open] { display: flex; }
-@media (max-height: 28rem) { .ui-sheet { overflow-y: auto; } }
 .ui-sheet[data-size="sm"] { --_w: 20rem; }
 .ui-sheet[data-size="lg"] { --_w: 40rem; }
 .ui-sheet[data-size="xl"] { --_w: 56rem; }

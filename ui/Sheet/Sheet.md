@@ -13,7 +13,7 @@ laws: [jakobs-law, law-of-common-region, flow]
 # Sheet
 
 A panel that slides in from an edge and leaves the page behind it in view: from the right, the left or the bottom, on
-a phone always from the bottom, where a finger on its head pulls it down again. Its head, body and foot are those of
+a phone always from the bottom, where a finger pulls it down again. Its head, body and foot are those of
 `Dialog`: a form, why a call failed, and the question before typed text is lost.
 
 ## When to use it
@@ -32,7 +32,7 @@ a phone always from the bottom, where a finger on its head pulls it down again. 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Sheet.vue` | to use it: skim; to change it: read | size, place, the pull |
+| `Sheet.vue` | to use it: skim; to change it: read | size and place; the rest is in `ui/Dialog/` |
 | `ui/Dialog/Dialog.md`, "A form" | for a sheet with a form | it works the same here |
 
 Do not load:
@@ -75,7 +75,8 @@ Do not load:
 ## Motion
 
 `.ui-sheet` in `ui/motion.css`: it slides in from its edge over `--ui-duration-slow` and out over `--ui-duration`. Pulled,
-it goes along with the finger and leaves from where it was let go. Under reduced motion it fades in its place.
+it goes along with the finger, the page behind it comes back as far as the panel is gone, and it leaves from where it was let go. Under
+reduced motion it fades in its place.
 
 ## Agent
 
@@ -85,6 +86,8 @@ The button that saves carries the `data-action` of its call. The sheet is a `dia
 
 - The first focus goes to the first field; on a touch screen to the sheet itself, whose keyboard would cover it.
 - Keep what it shows until it opens again: it is visible for `--ui-duration` after it closed.
-- The head is what a finger pulls: a slider or something that scrolls sideways belongs in the body.
+- A finger pulls it by its head and, once the body is at its start, by the body. Not from a field, a slider or something with
+  `touch-action: none`: a piece that takes a drag itself sets that.
+- A sheet over a sheet from the same edge leaves a strip of the first in view. More than two are too many: go to a page.
 - `--ui-sheet-inset` is the look's: with a distance to the edges the sheet is a card with corners of its own.
 - Something sticky in the body stops at its edges: it sets `--ui-sticky-top` and `--ui-sticky-bottom` there.

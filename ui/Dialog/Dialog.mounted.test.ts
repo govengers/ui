@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import { TestResizeObserver } from '../../scripts/test/resize'
 import Button from '../Button/Button.vue'
 import Input from '../Input/Input.vue'
 import Sheet from '../Sheet/Sheet.vue'
@@ -98,6 +99,16 @@ for (const [name, panel] of [['Dialog', Dialog], ['Sheet', Sheet]] as const) {
       await rest()
       expect(open.value).toBe(false)
     })
+    test('a press in the body is an answer to the question, too: it goes on', async () => {
+      const { dialog, open, field, asks } = await rename(panel)
+      await type(field, 'Brandhorst & Co')
+      await escape(dialog)
+      const body = dialog.querySelector<HTMLElement>('.ui-dialog__body')!
+      expect([asks(), body.dataset['waits']]).toEqual([true, 'true'])
+      field.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      await rest()
+      expect([asks(), body.dataset['waits'], open.value]).toEqual([false, undefined, true])
+    })
     test('typed and taken out again, or put in by the page: nothing to lose', async () => {
       const { dialog, open, name: text, field } = await rename(panel)
       await type(field, 'Brandhorst X')
@@ -133,6 +144,32 @@ for (const [name, panel] of [['Dialog', Dialog], ['Sheet', Sheet]] as const) {
   })
 }
 
+test('a dialog of two steps: going on asks nothing, what was typed in the first step still counts in the second', async () => {
+  const steps = async (typed: string) => {
+    const open = ref(true)
+    const step = ref(1)
+    const values = ref(['Bo Li', 'b.li@example.org'])
+    const view = mount(defineComponent(() => {
+      const { form } = useSubmit(async () => undefined)
+      const field = (at: number, name: string) => h(Input, { key: name, name, modelValue: values.value[at], 'onUpdate:modelValue': (now: unknown) => (values.value[at] = String(now)) })
+      return () => h(Dialog, { modelValue: open.value, 'onUpdate:modelValue': (now: boolean) => (open.value = now), title: 'Invite', form }, {
+        default: () => (step.value === 1 ? field(0, 'name') : field(1, 'mail')),
+        actions: () => h(Button, { onClick: () => step.value++ }, () => 'Next'),
+      })
+    }))
+    await rest()
+    const dialog = view.root.querySelector('dialog')!
+    if (typed) await type(dialog.querySelector('input')!, typed)
+    button(dialog, 'Next').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    click(button(dialog, 'Next'))
+    await rest()
+    expect(dialog.querySelector('input')!.name).toBe('mail')
+    await escape(dialog)
+    return open.value
+  }
+  expect([await steps(''), await steps('Bo Lin')]).toEqual([false, true])
+})
+
 test('dirty overrules what the fields say', async () => {
   const never = await rename(Dialog, { dirty: false })
   await type(never.field, 'x')
@@ -142,6 +179,34 @@ test('dirty overrules what the fields say', async () => {
   expect(always.dialog.querySelector('form')).toBeNull()
   await escape(always.dialog)
   expect([always.open.value, always.asks()]).toEqual([true, true])
+})
+
+test('it keeps its upper edge when it grows, goes up only at the end of the screen, and takes its place anew in another one', async () => {
+  const { dialog } = await rename(Dialog)
+  const grows = (height: number): string => {
+    Object.defineProperty(dialog, 'offsetHeight', { configurable: true, value: height })
+    TestResizeObserver.last!.report()
+    return dialog.style.marginTop
+  }
+  const screen = window.innerHeight
+  expect([screen, grows(300), grows(350), grows(300)]).toEqual([768, '234px', '234px', '234px'])
+  expect(grows(600)).toBe(`${screen - 600 - 32}px`)
+  expect(grows(740)).toBe('14px')
+  // Closed it is not drawn, and the next time it stands in the middle.
+  expect([grows(0), grows(400)]).toEqual(['', '184px'])
+})
+
+test('asked from a sheet it stands over the sheet, when that one is wider', async () => {
+  const sheet = await rename(Sheet, { side: 'right' })
+  sheet.dialog.dataset['side'] = 'right'
+  Object.defineProperties(sheet.dialog, { offsetWidth: { value: 448 }, offsetLeft: { value: 576 } })
+  const over = await rename(Dialog, { size: 'sm' })
+  const wide = (width: number): string => {
+    Object.defineProperties(over.dialog, { offsetHeight: { configurable: true, value: 200 }, offsetWidth: { configurable: true, value: width } })
+    TestResizeObserver.last!.report()
+    return over.dialog.style.marginLeft
+  }
+  expect([wide(384), wide(512)]).toEqual(['608px', 'auto'])
 })
 
 test('danger is announced as an alert', async () => {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The parts of Dialog and Sheet: head, body and foot. The body scrolls between the other two, which get
-// a line and a shadow only while something lies under them. The foot holds the error, the actions, and in
-// their place the question before typed text is lost.
+// a line and a shadow only while something lies under them; where the body would have next to no room, the
+// whole panel scrolls. The foot holds the error, the actions, and in their place the question before typed
+// text is lost.
 import { computed, mergeProps, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBeyond } from '../beyond'
@@ -13,7 +14,7 @@ const props = defineProps<FrameProps & {
   id: string
   typed: Typed
   danger?: boolean | undefined
-  /** On phones a bar at the top says that it can be pulled down. */
+  /** On phones a bar at the top says that a finger can pull it down. */
   pull?: boolean | undefined
 }>()
 const asking = defineModel<boolean>('asking', { required: true })
@@ -39,6 +40,10 @@ watch(asking, async (now) => {
   if (now) question.value?.querySelector<HTMLElement>('button')?.focus()
   else field?.focus()
 })
+// Where the panel itself scrolls, the reason could lie below the button that was pressed.
+const reason = ref<HTMLElement | null>(null)
+watch(reason, (now) => now?.scrollIntoView?.({ block: 'nearest' }))
+
 /** Escape takes the question back, not the whole panel. */
 function onEscape(event: KeyboardEvent): void {
   event.preventDefault()
@@ -57,11 +62,11 @@ function onEscape(event: KeyboardEvent): void {
     <p v-if="description" :id="`${id}-description`" class="ui-dialog__description">{{ description }}</p>
   </header>
   <component :is="form ? 'form' : 'div'" class="ui-dialog__main" v-bind="wrap">
-    <div v-if="$slots.default" class="ui-dialog__body" @focusin="onFocusin">
-      <span ref="start" class="ui-dialog__edge" /><slot /><span ref="end" class="ui-dialog__edge" />
+    <div v-if="$slots.default" class="ui-dialog__middle">
+      <div class="ui-dialog__body" :data-waits="asking || undefined" @focusin="onFocusin" @pointerdown="asking = false"><span ref="start" class="ui-dialog__edge" /><slot /><span ref="end" class="ui-dialog__edge" /></div>
     </div>
     <footer v-if="$slots.actions || error || asking" class="ui-dialog__foot" :data-over="below || undefined">
-      <p v-if="error" class="ui-dialog__error" role="alert"><Icon name="circle-exclamation-point" class="ui-dialog__error-icon" /><span>{{ error }}</span></p>
+      <p v-if="error" ref="reason" class="ui-dialog__error" role="alert"><Icon name="circle-exclamation-point" class="ui-dialog__error-icon" /><span>{{ error }}</span></p>
       <div class="ui-dialog__last">
         <div v-if="$slots.actions" class="ui-dialog__actions" :inert="asking || undefined"><slot name="actions" :close="() => emit('close')" /></div>
         <div v-if="asking" ref="question" class="ui-dialog__question" role="group" :aria-labelledby="`${id}-discard`" @keydown.esc="onEscape">
@@ -97,14 +102,19 @@ function onEscape(event: KeyboardEvent): void {
 .ui-dialog__header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: var(--ui-card-p) var(--ui-card-p) var(--ui-space-3); }
 /* A heading of the page's own may hold Buttons: the cross stands in one row with them. */
 .ui-dialog__header[data-own] { align-items: center; }
-.ui-dialog__heading { grid-column: 2; overflow-wrap: anywhere; }
+.ui-dialog__heading { grid-column: 2; overflow-wrap: anywhere; text-wrap: balance; }
 .ui-dialog__title { font-size: var(--ui-text-lg); }
 .ui-dialog__icon { grid-column: 1; margin-block-start: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-icon-md)) / 2); margin-inline-end: var(--ui-space-3); color: var(--ui-danger); }
-.ui-dialog__description { grid-column: 2 / -1; margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.ui-dialog__description { grid-column: 2 / -1; margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
 /* On the line of the title and with its cross on the edge of the text; its box reaches beyond both. */
 .ui-dialog__close { grid-column: 3; margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); margin-inline: var(--ui-space-2) calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); }
 
-.ui-dialog__main { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; margin: 0; }
+/* No box: head, body and foot share the height of the panel. */
+.ui-dialog__main { display: contents; }
+/* As high as what is in it. When the panel is full it gives way, but to no less than 12rem: its height is
+   not used as one, it only limits the least height of a flex item. Below that (large text, a phone on
+   its side) the panel itself scrolls, head and foot with it. */
+.ui-dialog__middle { flex: 1 1 content; height: 12rem; display: flex; flex-direction: column; min-width: 0; }
 .ui-dialog__body {
   /* Its own scroll box: something sticky in it stands flush with its edges, not at the shell's bars
      and not at its padding. */
@@ -115,19 +125,26 @@ function onEscape(event: KeyboardEvent): void {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  overscroll-behavior: contain;
   padding: var(--_start) var(--ui-card-p) var(--_end);
   scroll-padding-block: var(--ui-space-3);
 }
-.ui-dialog__body:last-child { --_end: max(var(--ui-card-p), env(safe-area-inset-bottom, 0px)); }
+/* The question is what counts now. A press in here is an answer, too: it goes on. */
+.ui-dialog__body { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-dialog__body[data-waits] { opacity: 0.5; }
+/* Nothing below it. */
+.ui-dialog__middle:last-child > .ui-dialog__body { --_end: max(var(--ui-card-p), env(safe-area-inset-bottom, 0px)); }
 .ui-dialog__edge { display: block; height: 0; }
 
-.ui-dialog__foot { padding: var(--ui-space-3) var(--ui-card-p) max(var(--ui-card-p), env(safe-area-inset-bottom, 0px)); }
+/* At the bottom of a Sheet also when there is no body. */
+.ui-dialog__foot { margin-block-start: auto; padding: var(--ui-space-3) var(--ui-card-p) max(var(--ui-card-p), env(safe-area-inset-bottom, 0px)); }
 .ui-dialog__error {
   display: flex;
   gap: var(--ui-space-2);
   margin-block-end: var(--ui-space-3);
   padding: var(--ui-space-2) var(--ui-space-3);
+  /* Seen in forced colours, which take the ground away. */
+  outline: var(--ui-border-width) solid transparent;
+  outline-offset: calc(-1 * var(--ui-border-width));
   border-radius: var(--ui-radius-control);
   background: var(--ui-danger-soft);
   color: var(--ui-on-danger-soft);
@@ -155,11 +172,4 @@ function onEscape(event: KeyboardEvent): void {
 }
 /* A finger on the head pulls the panel, it does not scroll. */
 .ui-dialog__header[data-pull] { touch-action: none; }
-
-/* A phone on its side, a window zoomed in to 400%: head and foot would leave the body no room, so all
-   of it scrolls together (Dialog and Sheet scroll then). */
-@media (max-height: 28rem) {
-  .ui-dialog__main, .ui-dialog__body { flex: none; }
-  .ui-dialog__body { overflow: visible; }
-}
 </style>

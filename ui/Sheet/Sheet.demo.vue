@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import Sheet from './Sheet.vue'
 import Button from '../Button/Button.vue'
 import Checkbox from '../Checkbox/Checkbox.vue'
+import DateField from '../DateField/DateField.vue'
 import { useConfirm } from '../Dialog/confirm'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
@@ -11,14 +12,15 @@ import Input from '../Input/Input.vue'
 import MoneyInput from '../MoneyInput/MoneyInput.vue'
 import Select from '../Select/Select.vue'
 import Textarea from '../Textarea/Textarea.vue'
-import { formatCurrency, formatDate } from '../format'
+import { formatCurrency, formatDate, formatDateTime } from '../format'
 import { useSubmit } from '../submit'
 
 const { locale } = useI18n()
+const day = (date: string) => formatDate(date, locale.value)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // The repairs of a bicycle workshop.
-interface Repair { id: string; bike: string; owner: string; work: string; mechanic: string; ready: string; price: number; waits: boolean }
+interface Repair { id: string; bike: string; owner: string; work: string; mechanic: string; ready: string | null; price: number; waits: boolean }
 const repairs = ref<Repair[]>([
   { id: 'R-1182', bike: 'Cargo bike, long', owner: 'Leyla Sandkamp', work: 'Motor makes a noise under load. Rear brake pads are down.', mechanic: 'Tomasz', ready: '2027-01-08', price: 268.4, waits: true },
   { id: 'R-1185', bike: 'City bike, blue', owner: 'Bo Li', work: 'New rear light, wheel trued.', mechanic: 'Ines', ready: '2027-01-05', price: 41.9, waits: false },
@@ -62,22 +64,23 @@ const onlyWaiting = ref(false)
 const found = computed(() => repairs.value.filter(({ mechanic, waits }) => (who.value.length === 0 || who.value.includes(mechanic)) && (!onlyWaiting.value || waits)))
 
 const history = ref(false)
-const steps = [
-  ['14.12.2026, 16:20', 'Brought in by Leyla Sandkamp. Key 7 is with it.'],
-  ['15.12.2026, 09:05', 'Tomasz: noise comes from the bearing of the motor, not from the chain.'],
-  ['15.12.2026, 09:40', 'Estimate of €268.40 sent.'],
-  ['15.12.2026, 18:12', 'Leyla Sandkamp agreed by mail and asks for new brake pads, too.'],
-  ['16.12.2026, 08:15', 'Bearing 6903-2RS ordered with Radgroßhandel Hansen, 2 pieces.'],
-  ['18.12.2026, 11:30', 'Hansen: the bearing comes on 5 January, the holidays are in between.'],
-  ['18.12.2026, 11:45', 'Leyla Sandkamp told by phone. She takes a loan bike, no. 3.'],
-  ['21.12.2026, 10:10', 'Brake pads front and rear replaced, discs measured: 1.6 mm, good until spring.'],
-  ['21.12.2026, 10:55', 'Tires pumped to 3.5 bar, a cut in the rear one marked.'],
-  ['22.12.2026, 14:00', 'Moved to the cellar, place 12, until the bearing is there.'],
-  ['28.12.2026, 09:30', 'Hansen confirms 5 January. Ready on 8 January, as agreed.'],
-] as const
+const steps = computed(() => [
+  ['2026-12-14T16:20:00', 'Brought in by Leyla Sandkamp. Key 7 is with it.'],
+  ['2026-12-15T09:05:00', 'Tomasz: noise comes from the bearing of the motor, not from the chain.'],
+  ['2026-12-15T09:40:00', 'Estimate of €268.40 sent.'],
+  ['2026-12-15T18:12:00', 'Leyla Sandkamp agreed by mail and asks for new brake pads, too.'],
+  ['2026-12-16T08:15:00', 'Bearing 6903-2RS ordered with Radgroßhandel Hansen, 2 pieces.'],
+  ['2026-12-18T11:30:00', `Hansen: the bearing comes on ${day('2027-01-05')}, the holidays are in between.`],
+  ['2026-12-18T11:45:00', 'Leyla Sandkamp told by phone. She takes a loan bike, no. 3.'],
+  ['2026-12-21T10:10:00', 'Brake pads front and rear replaced, discs measured: 1.6 mm, good until spring.'],
+  ['2026-12-21T10:55:00', 'Tires pumped to 3.5 bar, a cut in the rear one marked.'],
+  ['2026-12-22T14:00:00', 'Moved to the cellar, place 12, until the bearing is there.'],
+  ['2026-12-28T09:30:00', `Hansen confirms ${day('2027-01-05')}. Ready on ${day('2027-01-08')}, as agreed.`],
+])
 
 const parts = ref(false)
-const stock = [['Bearing 6903-2RS', 0, 'comes on 05.01.2027'], ['Brake pads, resin', 14, 'shelf C 4'], ['Tube 20", car valve', 6, 'shelf A 1'], ['Chain, 11 speed', 3, 'shelf C 2'], ['Rear light, hub dynamo', 9, 'shelf B 3']] as const
+const choosing = ref(false)
+const stock = computed(() => [['Bearing 6903-2RS', 0, `comes on ${day('2027-01-05')}`], ['Brake pads, resin', 14, 'shelf C 4'], ['Tube 20", car valve', 6, 'shelf A 1'], ['Chain, 11 speed', 3, 'shelf C 2'], ['Rear light, hub dynamo', 9, 'shelf B 3']] as const)
 const sizes = { sm: 'filters', md: 'a form', lg: 'a record', xl: 'a document' } as const
 const size = ref<keyof typeof sizes>()
 </script>
@@ -85,12 +88,12 @@ const size = ref<keyof typeof sizes>()
 <template>
   <section>
     <h2>A repair order beside its list</h2>
-    <Sheet inline title="Repair R-1182" description="Cargo bike of Leyla Sandkamp, here since 14.12.2026">
+    <Sheet inline title="Repair R-1182" :description="`Cargo bike of Leyla Sandkamp, here since ${day('2026-12-14')}`">
       <div class="fields">
         <Field label="What is to be done"><Textarea model-value="Motor makes a noise under load. Rear brake pads are down." name="work" :rows="2" /></Field>
         <div class="two">
           <Field label="Mechanic"><Select model-value="Tomasz" name="mechanic" :options="mechanics" /></Field>
-          <Field label="Ready on"><Input model-value="2027-01-08" name="ready" type="date" /></Field>
+          <Field label="Ready on"><DateField model-value="2027-01-08" name="ready" /></Field>
         </div>
       </div>
       <template #actions>
@@ -105,7 +108,7 @@ const size = ref<keyof typeof sizes>()
     <ul class="list">
       <li v-for="repair in repairs" :key="repair.id" class="row">
         <button type="button" class="open" @click="edit(repair)"><strong>{{ repair.bike }}</strong><span class="muted">{{ repair.owner }}, {{ repair.id }}</span></button>
-        <span class="muted day">{{ repair.waits ? 'waits for a part' : `ready ${formatDate(repair.ready, locale)}` }}</span>
+        <span class="muted day">{{ repair.waits ? 'waits for a part' : `ready ${day(repair.ready!)}` }}</span>
         <span class="price">{{ formatCurrency(repair.price, locale, 'EUR') }}</span>
         <Icon name="chevron-right" size="sm" class="muted" />
       </li>
@@ -114,14 +117,18 @@ const size = ref<keyof typeof sizes>()
       <div class="fields">
         <Field label="What is to be done" :error="order.errors['work']" required><Textarea v-model="draft.work" name="work" :rows="3" /></Field>
         <Field label="Mechanic"><Select v-model="draft.mechanic" name="mechanic" :options="mechanics" /></Field>
-        <Field label="Ready on" :error="order.errors['ready']" required><Input v-model="draft.ready" name="ready" type="date" min="2026-12-28" /></Field>
+        <Field label="Ready on" :error="order.errors['ready']" required><DateField v-model="draft.ready" name="ready" min="2026-12-28" /></Field>
         <Field label="Agreed price" hint="The owner is asked again above this"><MoneyInput :model-value="Math.round(draft.price * 100)" name="price" :min="0" @change="draft.price = ($event ?? 0) / 100" /></Field>
+        <div class="bar"><Button @click="choosing = true"><template #icon><Icon name="package" /></template>Look for a part</Button></div>
         <div><Button variant="ghost" class="back" @click="giveBack"><template #icon><Icon name="undo-2" /></template>Give back unrepaired</Button></div>
       </div>
       <template #actions="{ close }">
         <Button @click="close">Cancel</Button>
         <Button type="submit" variant="primary" data-action="updateRepair" :loading="order.busy.value">Save repair</Button>
       </template>
+    </Sheet>
+    <Sheet v-model="choosing" title="Parts in stock" :description="`For ${draft.id}`">
+      <ul class="parts"><li v-for="[part, pieces, where] in stock" :key="part"><span>{{ part }}<span class="muted">{{ where }}</span></span><span>{{ pieces }}</span></li></ul>
     </Sheet>
   </section>
 
@@ -147,7 +154,7 @@ const size = ref<keyof typeof sizes>()
     <h2>Something long to read</h2>
     <Button @click="history = true"><template #icon><Icon name="rotate-ccw-clock" /></template>History of R-1182</Button>
     <Sheet v-model="history" title="History of R-1182" description="Cargo bike, Leyla Sandkamp">
-      <ol class="steps"><li v-for="[at, text] in steps" :key="at"><span class="muted">{{ at }}</span>{{ text }}</li></ol>
+      <ol class="steps"><li v-for="[at, text] in steps" :key="at"><time class="muted" :datetime="at">{{ formatDateTime(at!, locale) }}</time>{{ text }}</li></ol>
     </Sheet>
   </section>
 
@@ -166,11 +173,11 @@ const size = ref<keyof typeof sizes>()
     <h2>Refused, and on its way</h2>
     <div class="pair">
       <Sheet inline size="sm" title="Repair R-1185" error="Ines changed this order a minute ago. Reload it to see what is new.">
-        <Field label="Ready on"><Input model-value="2027-01-05" name="ready" type="date" /></Field>
+        <Field label="Ready on"><DateField model-value="2027-01-05" name="ready" /></Field>
         <template #actions><Button>Cancel</Button><Button variant="primary">Save repair</Button></template>
       </Sheet>
       <Sheet inline size="sm" busy title="Repair R-1191">
-        <Field label="Ready on"><Input model-value="2027-01-05" name="ready" type="date" disabled /></Field>
+        <Field label="Ready on"><DateField model-value="2027-01-05" name="ready" disabled /></Field>
         <template #actions><Button disabled>Cancel</Button><Button variant="primary" loading>Save repair</Button></template>
       </Sheet>
     </div>
@@ -205,6 +212,9 @@ const size = ref<keyof typeof sizes>()
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 .steps { display: grid; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
 .steps li { display: grid; }
+.parts { margin: 0; padding: 0; list-style: none; }
+.parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.parts li > :first-child { display: grid; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-2) 0; text-align: start; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 th { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }

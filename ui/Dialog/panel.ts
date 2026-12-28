@@ -68,16 +68,28 @@ export function usePanel(element: Readonly<Ref<HTMLDialogElement | null>>, open:
 /**
  * Whether the fields of a form hold something else than before the person touched them. What the page
  * puts in (a record that arrives late) is no change of theirs, and typing a word and taking it out
- * again is none either.
+ * again is none either. Where a further step brings fields of its own, only what was typed counts.
  */
 function useTyped() {
-  let before = ''
   let form: HTMLFormElement | undefined
+  let before = new Map<string, string>()
   let touched = false
-  const held = (): string => [...(form?.elements ?? [])].map((field) => {
-    const { name, type, value, checked } = field as HTMLInputElement
-    return name && type !== 'submit' && type !== 'button' ? `${name}=${type === 'checkbox' || type === 'radio' ? `${value}${checked}` : value}` : ''
-  }).join('\n')
+  /** In a step that is not on the screen any more. */
+  let earlier = false
+
+  function held(): Map<string, string> {
+    const now = new Map<string, string>()
+    for (const field of form?.elements ?? []) {
+      const { name, type, value, checked } = field as HTMLInputElement
+      if (!name || type === 'submit' || type === 'button') continue
+      // Two of the same name are two fields: the rows of a list, the choices of a group.
+      let key = name
+      while (now.has(key)) key += ' '
+      now.set(key, type === 'checkbox' || type === 'radio' ? `${value} ${checked}` : value)
+    }
+    return now
+  }
+  const differs = (now: Map<string, string>): boolean => now.size !== before.size || [...now].some(([key, value]) => before.get(key) !== value)
 
   /** An act begins: until the first change, this is how it was. */
   function begin(event: Event): void {
@@ -87,13 +99,18 @@ function useTyped() {
   /** It ends. A switch or a list of choices writes its field with the next render. */
   async function end(): Promise<void> {
     await nextTick()
-    touched ||= held() !== before
+    const now = held()
+    if (before.size > 0 && now.size > 0 && ![...before.keys()].some((key) => now.has(key))) {
+      earlier ||= touched
+      touched = false
+      before = now
+    } else touched ||= differs(now)
   }
   return {
     on: { onPointerdownCapture: begin, onKeydownCapture: begin, onBeforeinputCapture: begin, onInput: end, onChange: end, onClick: end },
-    lost: () => touched && held() !== before,
+    lost: () => earlier || (touched && differs(held())),
     forget: () => {
-      touched = false
+      touched = earlier = false
       form = undefined
     },
   }
