@@ -68,6 +68,27 @@ test('two keys of one name are told apart by their start', async () => {
   const [first, second] = acts().map((act) => act.getAttribute('aria-label'))
   expect([first, second]).toEqual([expect.stringMatching(/^Revoke Label printer, demo_\w+…$/), expect.stringMatching(/^Revoke Label printer, demo_\w+…$/)])
   expect(first).not.toBe(second)
+  // The question says which of them, and says it once.
+  acts()[0]!.click()
+  await settle(2)
+  expect([dialog().querySelector('.ui-dialog__title')?.textContent, dialog().querySelector('code')]).toEqual([`${first}?`, null as never])
+})
+
+test('a new key that somebody revokes while its secret stands there: the secret goes, and it is said', async () => {
+  await show()
+  ;[...view!.root.querySelectorAll('button')].find((each) => each.textContent?.trim() === 'New API key')!.click()
+  await settle(2)
+  const name = dialog().querySelector<HTMLInputElement>('input[name="name"]')!
+  name.value = 'CI'
+  name.dispatchEvent(new Event('input', { bubbles: true }))
+  dialog().querySelector<HTMLInputElement>('input[value="orders:read"]')!.click()
+  dialog().querySelector('form')!.requestSubmit()
+  await settle(6)
+  expect(dialog().querySelector('output')?.textContent).toStartWith('demo_')
+  view!.engine.store.remove('apiKeys', view!.engine.store.tables.apiKeys.find((key) => key.name === 'CI')!.id)
+  await settle(6)
+  expect([dialog().querySelector('output'), dialog().querySelector('[role="alert"]')?.textContent]).toEqual([null, 'This key is not there any more: somebody has revoked it already.'])
+  expect(document.activeElement?.textContent?.trim()).toBe('Close')
 })
 
 test('a key that is gone while one asks about it is not revoked a second time', async () => {

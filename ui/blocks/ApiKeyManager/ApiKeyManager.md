@@ -125,7 +125,11 @@ drive mode pauses on both (D52); an agent never creates its own credentials.
   the clipboard refused.
 - Until it was copied the way out is called "Close without copying"; afterwards it is "Done".
 - A refused clipboard selects the key and says under it how to copy it, with keys or with a finger, until the next press.
-- A key that somebody else revoked while the question was open: the question says so and can only be closed.
+- A key that somebody else revoked while the question was open: the question says so and can only be closed. So does the
+  dialog of a new key whose secret still stands there: the secret goes.
+- Of two keys of one name the question names the start of the key, too.
+- A name has 100 characters at most; a longer one is refused and not cut. A right that `scopes` stops offering while the
+  dialog is open is taken off the request.
 - A key without anything it may do is refused before the call, together with a missing name.
 - Expiry is computed on the client from the chosen days (`expiresAtFor`); the server validates
   it like any other input and may cap it.

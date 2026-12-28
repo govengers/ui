@@ -3,7 +3,7 @@
 // filled in when it takes the place of another key; then the secret the create call answered, shown once: selected with one press, copied with another,
 // and the way out says so while it was not copied. Closing, another identity or the end of the
 // connection forgets it, also when the create answers later (D60).
-import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { prepareCall, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
@@ -17,7 +17,7 @@ import Kbd from '../../Kbd/Kbd.vue'
 import Select from '../../Select/Select.vue'
 import { formatDate, formatDateTime } from '../../format'
 import { useNow } from '../../now'
-import { endRepeats } from '../../focus'
+import { endRepeats, rememberFocus } from '../../focus'
 import { useSubmit } from '../../submit'
 import { daysLike, expiresAtFor, forgetWhenGone, keyState, type ApiKeyRow, type ApiKeyScope, type CreatedApiKey, type NewApiKey } from './apiKeys'
 
@@ -30,6 +30,8 @@ const props = defineProps<{
   like?: ApiKeyRow | undefined
   /** That one as it is now; none when somebody has revoked it meanwhile. */
   old?: ApiKeyRow | undefined
+  /** The new one was in the list and is not any more: somebody has revoked it while its secret stands here. */
+  gone?: boolean | undefined
 }>()
 const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{
@@ -54,7 +56,7 @@ const replaces = computed(() => {
   return props.old.expiresAt ? t('ui.replaceKeyUntil', { date: formatDateTime(props.old.expiresAt, locale.value) }) : undefined
 })
 const until = (days: number): string => formatDate(expiresAtFor(days, now.value.getTime())!, locale.value)
-const expiryOptions = computed(() => props.expiryDays.map((days) => ({ value: days, label: days === 0 ? t('ui.never') : t('ui.inDays', { n: days }), hint: days === 0 ? undefined : until(days) })))
+const expiryOptions = computed(() => props.expiryDays.map((days) => ({ value: days, label: days === 0 ? t('ui.never') : t('ui.inDays', { n: days }) })))
 
 const secret = ref('')
 /** What was asked for, beside the secret: which key it is, and what may be done with it. */
@@ -63,7 +65,7 @@ const about = computed(() => {
   if (!made.value) return ''
   const { scopes, expiresAt } = made.value
   const may = new Intl.ListFormat(locale.value).format(scopes.map((scope) => props.scopes.find(({ value }) => value === scope)?.label ?? scope))
-  return `${may}. ${expiresAt ? t('ui.keyUntil', { date: formatDate(expiresAt, locale.value) }) : t('ui.keyForever')}`
+  return `${may || t('ui.keyMayNothing')}. ${expiresAt ? t('ui.keyUntil', { date: formatDate(expiresAt, locale.value) }) : t('ui.keyForever')}`
 })
 /**
  * The secret's layout, apart from the secret: closing forgets the secret at once, while the dialog
@@ -102,6 +104,9 @@ watch([boxes, () => key.scopes.length], ([group, chosen]) => {
   group?.querySelector<HTMLInputElement>('input[name="scopes"]')?.setCustomValidity(chosen > 0 ? '' : t('ui.keyMayMissing'))
 }, { flush: 'sync' })
 
+// What is not offered any more has no box to untick it with: it is not asked for either.
+watch(() => props.scopes, () => { key.scopes = key.scopes.filter(offered) })
+
 /** Closing forgets the secret and a create still running; what was typed stays until the next open, out of sight. */
 function forget(): void {
   height.value = box.value?.offsetHeight
@@ -121,6 +126,15 @@ forgetWhenGone(connection, () => {
   Object.assign(key, empty())
   open.value = false
 })
+
+// Of no use to anybody now: it goes, and the one way on is out.
+watch(() => props.gone, async (gone) => {
+  if (!gone || !secret.value) return
+  const back = rememberFocus()
+  secret.value = ''
+  await nextTick()
+  back()
+}, { flush: 'pre' })
 
 const copyBox = useTemplateRef<HTMLElement>('copyBox')
 const copyButton = useTemplateRef<InstanceType<typeof CopyButton>>('copyButton')
@@ -144,22 +158,25 @@ function tookByHand(): void {
 </script>
 
 <template>
-  <Dialog v-model="open" :title="showsSecret ? t('ui.newKeySecret') : like ? t('ui.replaceKey', { name: like.name }) : t('ui.newApiKey')" :description="[showsSecret && t('ui.secretOnce'), replaces].filter(Boolean).join(' ') || undefined" :form="form" :busy="busy" :error="error" :dirty="showsSecret ? false : undefined" :persistent="showsSecret && !copied" @close="forget(); emit('close')">
+  <Dialog v-model="open" :title="showsSecret ? t('ui.newKeySecret') : like ? t('ui.replaceKey', { name: like.name }) : t('ui.newApiKey')" :description="[showsSecret && !gone && t('ui.secretOnce'), replaces].filter(Boolean).join(' ') || undefined" :form="form" :busy="busy" :error="error" :dirty="showsSecret ? false : undefined" :persistent="showsSecret && !copied && !gone" @close="forget(); emit('close')">
     <div v-if="showsSecret" class="ui-api-key-create__secret">
-      <p class="ui-api-key-create__about"><strong>{{ made?.name }}</strong> {{ about }}</p>
-      <output ref="box" class="ui-api-key-create__key" dir="ltr" :style="{ minHeight: height && `${height}px` }" :aria-label="t('ui.newKeySecret')" @click="selectAll" @copy="tookByHand">{{ secret }}</output>
-      <div ref="copyBox">
-        <!-- Closing empties the value, which makes a copy still running stale. -->
-        <CopyButton ref="copyButton" :value="secret" :label="t('ui.copyKey')" :variant="copied || copyFailed ? 'secondary' : 'primary'" size="md" @click="copyFailed = false" @copied="took" @failed="refused" />
-      </div>
-      <p v-if="copyFailed" class="ui-api-key-create__refused" role="alert">
-        <template v-if="copyFailed === 'finger'">{{ t('ui.copyByFinger') }}</template>
-        <template v-else>{{ t('ui.copyByKeys') }} <Kbd keys="mod+c" /></template>
-      </p>
+      <p class="ui-api-key-create__about"><strong>{{ made?.name }}</strong> {{ gone ? '' : about }}</p>
+      <p v-if="gone" role="alert">{{ t('ui.keyGone') }}</p>
+      <template v-else>
+        <output ref="box" class="ui-api-key-create__key" dir="ltr" :style="{ minHeight: height && `${height}px` }" :aria-label="t('ui.newKeySecret')" @click="selectAll" @copy="tookByHand">{{ secret }}</output>
+        <div ref="copyBox">
+          <!-- Closing empties the value, which makes a copy still running stale. -->
+          <CopyButton ref="copyButton" :value="secret" :label="t('ui.copyKey')" :variant="copied || copyFailed ? 'secondary' : 'primary'" size="md" @click="copyFailed = false" @copied="took" @failed="refused" />
+        </div>
+        <p v-if="copyFailed" class="ui-api-key-create__refused" role="alert">
+          <template v-if="copyFailed === 'finger'">{{ t('ui.copyByFinger') }}</template>
+          <template v-else>{{ t('ui.copyByKeys') }} <Kbd keys="mod+c" /></template>
+        </p>
+      </template>
     </div>
     <div v-else class="ui-api-key-create__form">
       <Field :label="t('ui.keyName')" :hint="t('ui.keyNameHint')" :error="errors['name']">
-        <Input v-model="key.name" name="name" required autocomplete="off" maxlength="100" />
+        <Input v-model="key.name" name="name" required autocomplete="off" :limit="100" />
       </Field>
       <Field :label="t('ui.keyMay')" :hint="lost.length > 0 ? t('ui.replaceKeyLess', { scopes: lost.join(', ') }) : undefined" :error="errors['scopes']" group>
         <div ref="boxes"><CheckboxGroup v-model="key.scopes" name="scopes" :options="scopes" :all="scopes.length > 3 ? t('ui.keyMayAll') : undefined" /></div>
@@ -169,7 +186,7 @@ function tookByHand(): void {
       </Field>
     </div>
     <template #actions="{ close }">
-      <Button v-if="showsSecret" :variant="copied ? 'primary' : 'secondary'" @click="open = false">{{ copied ? t('ui.done') : t('ui.closeUncopied') }}</Button>
+      <Button v-if="showsSecret" :variant="copied ? 'primary' : 'secondary'" @click="open = false">{{ t(gone ? 'ui.close' : copied ? 'ui.done' : 'ui.closeUncopied') }}</Button>
       <template v-else>
         <Button @click="close">{{ t('ui.cancel') }}</Button>
         <Button type="submit" variant="primary" :data-action="create.name" :loading="busy">{{ t('ui.createKey') }}</Button>

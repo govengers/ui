@@ -5,7 +5,8 @@ import { nextTick, ref, type Component } from 'vue'
 import { calls } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import ApiKeyCreate from './ApiKeyCreate.vue'
-import type { ApiKeyRow } from './apiKeys'
+import { formatDate } from '../../format'
+import { expiresAtFor, type ApiKeyRow } from './apiKeys'
 
 // jsdom has no clipboard. Shimmed for this file only, so no other test file sees it (the harness
 // provides the modal dialog).
@@ -24,6 +25,8 @@ afterAll(() => {
 let view: Mounted | undefined
 const open = ref(true)
 const made: unknown[] = []
+const all = [{ value: 'customers:read', label: 'Read customers' }, { value: 'orders:read', label: 'Read orders' }]
+const offered = ref(all)
 /** The key that is replaced, where the dialog opens for one. */
 let like: ApiKeyRow | undefined
 let revoked = false
@@ -35,6 +38,7 @@ afterEach(() => {
   like = undefined
   revoked = false
   open.value = true
+  offered.value = all
 })
 
 const flush = async (): Promise<void> => { for (let round = 0; round < 5; round++) await nextTick() }
@@ -50,7 +54,7 @@ async function show(): Promise<void> {
     'onUpdate:modelValue': (value: boolean) => (open.value = value),
     onCreated: (id: unknown) => made.push(id),
     create: calls.createApiKey,
-    scopes: [{ value: 'customers:read', label: 'Read customers' }, { value: 'orders:read', label: 'Read orders' }],
+    scopes: offered.value,
     expiryDays: [90, 30, 0],
     like,
     old: revoked ? undefined : like,
@@ -101,6 +105,47 @@ test('the focus is on Copy, and the way out says that nothing was copied until s
   await flush()
   expect(button('Close without copying')).toBeUndefined()
   expect([button('Done')?.dataset['variant'], button('Copy key')?.dataset['variant']]).toEqual(['primary', 'secondary'])
+})
+
+test('the day it ends is said once, and that it never does is said in words', async () => {
+  await show()
+  const says = (): string => root().querySelector('.ui-api-key-create__form')!.textContent!
+  expect(says().split(formatDate(expiresAtFor(90, Date.now())!, 'en'))).toHaveLength(2)
+  const select = root().querySelector('select')!
+  select.selectedIndex = [...select.options].findIndex((option) => option.textContent!.includes('Never'))
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+  await flush()
+  expect(says()).toContain('It works until somebody revokes it.')
+})
+
+test('a right that is not offered any more is not asked for: nobody could untick it', async () => {
+  await show()
+  input('input[value="orders:read"]').click()
+  input('input[value="customers:read"]').click()
+  offered.value = offered.value.slice(0, 1)
+  await flush()
+  input('input[name="name"]').value = 'CI'
+  input('input[name="name"]').dispatchEvent(new Event('input', { bubbles: true }))
+  await send()
+  expect(view!.engine.store.tables.apiKeys.find((key) => key.name === 'CI')!.scopes).toEqual(['customers:read'])
+})
+
+test('a name that is too long is refused and not cut', async () => {
+  await show()
+  input('input[name="name"]').value = 'x'.repeat(101)
+  input('input[name="name"]').dispatchEvent(new Event('input', { bubbles: true }))
+  input('input[value="orders:read"]').click()
+  await send()
+  expect([input('input[name="name"]').value.length, alerts().length, secret()]).toEqual([101, 1, undefined])
+})
+
+test('a key that may do nothing says so beside its secret', async () => {
+  await show()
+  const connection = view!.pair.value.connection
+  const call = connection.call.bind(connection)
+  connection.call = (async (...args: Parameters<typeof call>) => ({ ...await call(...args) as object, scopes: [] })) as never
+  await createKey()
+  expect(root().querySelector('.ui-api-key-create__about')?.textContent).toContain('May do nothing. It works until')
 })
 
 test('the server may give it a shorter life than asked for: that is what stands beside the secret', async () => {

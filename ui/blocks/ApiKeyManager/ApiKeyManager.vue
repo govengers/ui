@@ -3,7 +3,7 @@
 // what the key is called and how it starts, what it may do, when it was used and until when it works.
 // "New API key" (ApiKeyCreate: the secret shown once), Replace on a key that ends, and revoke behind a question that names the key
 // and says when it was used last. The block holds no rows of its own: pushes re-render it.
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ListResponse, LiveTarget, MutationTarget, NoParameters } from '@/api/runtime'
 import { useLiveConnection, useLiveList } from '@/api/vue'
@@ -63,6 +63,9 @@ function make(like?: ApiKeyRow): void {
 /** The key that was just made: its row is tinted once the dialog is gone. */
 const made = ref<string>()
 const fresh = ref<string>()
+/** It was in the list and is not any more, while its secret may still stand there. */
+const madeGone = ref(false)
+watch([made, () => list.items.value.some(({ id }) => id === made.value)], ([id, there], [before, was]) => { madeGone.value = id === before && ((was && !there) || (madeGone.value && !there)) })
 
 /** The key a dialog is about, as it is now: another tab may have revoked it, a program may have used it since. */
 const nowOf = (key: ApiKeyRow | undefined): ApiKeyRow | undefined => key && list.items.value.find(({ id }) => id === key.id)
@@ -73,6 +76,8 @@ const revokeOpen = ref(false)
 const revoking = computed(() => nowOf(asked.value) ?? asked.value)
 const gone = computed(() => revokeOpen.value && !busy.value && nowOf(asked.value) === undefined)
 const expired = computed(() => revoking.value !== undefined && keyState(revoking.value, now.value.getTime()) === 'expired')
+/** With its start where another one has the same name. */
+const revokingName = computed(() => (revoking.value ? nameOf(revoking.value, rows.value) : ''))
 /** Read out with the title. */
 const consequence = computed(() => {
   const key = revoking.value
@@ -148,13 +153,13 @@ forgetWhenGone(connection, () => {
       </Skeleton>
     </div>
 
-    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" :like="replacing" :old="nowOf(replacing)" @created="made = $event" @close="fresh = made" />
+    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" :like="replacing" :old="nowOf(replacing)" :gone="madeGone" @created="made = $event" @close="fresh = made" />
 
-    <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t(expired ? 'ui.removeKey' : 'ui.revokeKey', { name: revoking?.name ?? '' })" :description="consequence" :busy="busy" :error="error">
+    <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t(expired ? 'ui.removeKey' : 'ui.revokeKey', { name: revokingName })" :description="consequence" :busy="busy" :error="error">
       <p v-if="gone" role="alert">{{ t('ui.keyGone') }}</p>
       <template v-else-if="revoking">
-        <!-- The start of the key is the one thing no two of them share. -->
-        <p class="ui-api-key-manager__which"><code class="ui-api-key-manager__prefix" dir="ltr">{{ revoking.prefix }}…</code><span v-if="!expired">{{ endText(revoking) }}</span></p>
+        <!-- The start of the key is the one thing no two of them share. Not a second time where the title has it. -->
+        <p v-if="!expired || revokingName === revoking.name" class="ui-api-key-manager__which"><code v-if="revokingName === revoking.name" class="ui-api-key-manager__prefix" dir="ltr">{{ revoking.prefix }}…</code><span v-if="!expired">{{ endText(revoking) }}</span></p>
       </template>
       <template #actions="{ close }">
         <Button @click="close">{{ t(gone ? 'ui.close' : 'ui.cancel') }}</Button>
@@ -191,11 +196,12 @@ forgetWhenGone(connection, () => {
 .ui-api-key-manager__who { display: flex; flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); min-width: 0; }
 .ui-api-key-manager__name { min-width: 0; font-family: inherit; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-api-key-manager__prefix { color: var(--ui-muted); white-space: nowrap; }
-.ui-api-key-manager__which { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+/* On the edge of the question, which stands beside the mark. */
+.ui-api-key-manager__which { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); margin-block-end: var(--ui-space-2); margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: 1 / -1; color: var(--ui-ink-2); overflow-wrap: anywhere; }
 .ui-api-key-manager__when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); }
 .ui-api-key-manager__ends { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }
-.ui-api-key-manager__replace { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-link); font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+.ui-api-key-manager__replace { min-height: 1.5rem; margin-block: calc((1lh - 1.5rem) / 2); padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-link); font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 @media (pointer: coarse) {
   .ui-api-key-manager__replace { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
 }
