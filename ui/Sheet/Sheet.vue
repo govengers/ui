@@ -1,67 +1,41 @@
 <script setup lang="ts">
-// Sheet: a side panel on desktop, a bottom sheet on phones. The native <dialog> with showModal()
-// (D9) like Dialog: focus trap, Escape, top layer and focus return come from the platform. It
-// slides in by CSS (ui/motion.css); `inline` shows it in the page flow.
-import { onMounted, ref, useId, watch } from 'vue'
+// Sheet: a side panel on desktop, a bottom sheet on phones, on the native <dialog> (D9). How it opens,
+// stays and leaves is ui/modal.ts, shared with Dialog; this file is its parts and its look. `inline`
+// shows it in the page flow.
+import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
+import { useModal } from '../modal'
 
 const props = withDefaults(defineProps<{
-  /** Open state. */
-  modelValue?: boolean | undefined
   /** The accessible name; shown as the heading unless the header slot replaces it. */
   title: string
   /** Desktop only; phones always get a bottom sheet. */
   side?: 'right' | 'left' | undefined
   /** A CSS length; desktop only. */
   width?: string | undefined
-  /** No X button; Escape and a backdrop click do nothing. The actions are the only way out. */
+  /** The call behind it runs: nothing closes it until the answer is there. */
+  busy?: boolean | undefined
+  /** No X button; Escape and a press beside it do nothing. The actions are the only way out. */
   persistent?: boolean | undefined
   /** Open in the page flow without showModal(): no backdrop, no focus trap. Docs and previews only. */
   inline?: boolean | undefined
 }>(), { side: 'right', width: '28rem' })
 
-const emit = defineEmits<{ 'update:modelValue': [open: boolean]; close: [] }>()
+/** Open state. */
+const open = defineModel<boolean>({ default: false })
+const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 const id = useId()
 const sheet = ref<HTMLDialogElement | null>(null)
-// A backdrop click only counts when the press started on the backdrop too (not a drag out of a field).
-let pressedBackdrop = false
-
-function sync(open: boolean) {
-  const element = sheet.value
-  if (!element || props.inline) return
-  if (open && !element.open) element.showModal()
-  else if (!open && element.open) element.close()
-}
-watch(() => props.modelValue, sync)
-onMounted(() => sync(props.modelValue))
-
-function close() {
-  sheet.value?.close()
-}
-
-function onClose() {
-  if (props.modelValue) emit('update:modelValue', false)
-  emit('close')
-}
-
-// Escape. closedby="none" stops it natively where supported; this covers the rest.
-function onCancel(event: Event) {
-  if (props.persistent) event.preventDefault()
-}
-
-function onPointerdown(event: PointerEvent) {
-  pressedBackdrop = event.target === sheet.value
-}
-
-// The sheet has no padding, so a click whose target is the <dialog> itself hit the backdrop.
-// closedby="any" does this natively where supported; this covers the rest.
-function onClick(event: MouseEvent) {
-  if (!props.persistent && pressedBackdrop && event.target === sheet.value) close()
-}
+const { bind, close } = useModal(sheet, open, {
+  busy: () => props.busy,
+  persistent: () => props.persistent,
+  inline: () => props.inline,
+  closed: () => emit('close'),
+})
 </script>
 
 <template>
@@ -70,21 +44,16 @@ function onClick(event: MouseEvent) {
     class="ui-sheet"
     :data-side="side"
     :data-inline="inline || undefined"
-    :open="inline || undefined"
     :style="{ '--ui-sheet-w': width }"
-    :closedby="persistent ? 'none' : 'any'"
     :aria-labelledby="$slots.header ? undefined : `${id}-title`"
     :aria-label="$slots.header ? title : undefined"
-    @close="onClose"
-    @cancel="onCancel"
-    @pointerdown="onPointerdown"
-    @click="onClick"
+    v-bind="bind"
   >
     <header class="ui-sheet__header">
       <div class="ui-sheet__heading">
         <slot name="header"><h2 :id="`${id}-title`" class="ui-sheet__title">{{ title }}</h2></slot>
       </div>
-      <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" @click="close">
+      <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" data-modal-close :disabled="busy" @click="close">
         <template #icon><Icon name="x" /></template>
       </Button>
     </header>

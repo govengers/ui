@@ -65,5 +65,5 @@ test('a confirm that succeeded leaves as it was: the call still running, no X, C
   await settle()
   const confirm = panel.querySelector<HTMLButtonElement>('.ui-dialog__actions [data-transition="cancelled"]')!
   const cancelButton = panel.querySelector<HTMLButtonElement>('.ui-dialog__actions button:not([data-transition])')!
-  expect([panel.hasAttribute('open'), panel.querySelector('.ui-dialog__close') === null, confirm.dataset['state'], cancelButton.disabled]).toEqual([false, true, 'loading', true])
+  expect([panel.hasAttribute('open'), panel.querySelector('.ui-dialog__close') === null, confirm.dataset['state'], cancelButton.matches(':disabled, [aria-disabled="true"]')]).toEqual([false, true, 'loading', true])
 })

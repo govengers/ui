@@ -1,0 +1,387 @@
+// modal: what a modal does beside the platform, on the stand-in <dialog> of scripts/test/setup.ts
+// (showModal and close work by the attribute, close fires at once, nothing is laid out). What only a
+// browser can show (the way out, the top layer, the scrollbar) was looked at with shots/modules/modal.ts.
+import { afterEach, describe, expect, test } from 'bun:test'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
+import { key, mount, settle, type Mounted } from '../scripts/test/mount'
+import { topModal, useModal, type ModalOptions } from './modal'
+
+const page = document.documentElement
+let views: Mounted[] = []
+let closed = 0
+afterEach(() => {
+  for (const view of views) view.unmount()
+  views = []
+  closed = 0
+})
+
+/** A page with an opener and one modal, whose content is `inside`. */
+function show(open: Ref<boolean>, options: ModalOptions = {}, inside: () => unknown = () => [h('button', { 'data-modal-close': '' }, 'X'), h('input', { name: 'title' }), h('button', 'Save')]) {
+  const component = defineComponent(() => {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const modal = useModal(dialog, open, { closed: () => closed++, ...options })
+    return () => h('div', [h('button', { class: 'opener', onClick: () => (open.value = true) }, 'Open'), h('dialog', { ref: dialog, ...modal.bind.value }, inside() as never)])
+  })
+  const view = mount(component)
+  views.push(view)
+  const find = <Found extends HTMLElement>(selector: string): Found => view.root.querySelector<Found>(selector)!
+  return { view, find, dialog: find<HTMLDialogElement>('dialog'), opener: find<HTMLButtonElement>('.opener') }
+}
+const press = (target: Element, detail = 1): MouseEvent => {
+  for (const type of ['pointerdown', 'mousedown'] as const) target.dispatchEvent(type === 'pointerdown' ? new PointerEvent(type, { bubbles: true }) : new MouseEvent(type, { bubbles: true, cancelable: true, detail }))
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail })
+  target.dispatchEvent(click)
+  return click
+}
+/** Escape: the browser sends `cancel` and closes unless it is prevented. */
+const escape = (dialog: HTMLDialogElement): void => {
+  if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close()
+}
+
+describe('opening', () => {
+  test('gives the focus to the first control that is not the X', async () => {
+    const open = ref(false)
+    const { opener, find } = show(open)
+    opener.focus()
+    press(opener)
+    await settle(1)
+    expect(document.activeElement).toBe(find('input'))
+  })
+  test('autofocus on an element is left to the browser', async () => {
+    const open = ref(true)
+    const { find } = show(open, {}, () => [h('input', { name: 'a' }), h('input', { name: 'b', autofocus: true })])
+    await settle(1)
+    expect(document.activeElement).not.toBe(find('input[name="a"]'))
+  })
+  test('open from the start works', async () => {
+    const { dialog } = show(ref(true))
+    await settle(1)
+    expect([dialog.open, topModal.value === dialog]).toEqual([true, true])
+  })
+  test('inline it is no modal: open in the page, nothing locked, nothing closes it', async () => {
+    const open = ref(false)
+    const { dialog } = show(open, { inline: true })
+    expect([dialog.open, topModal.value, page.style.overflow, dialog.getAttribute('closedby')]).toEqual([true, null, '', 'none'])
+    press(dialog)
+    await settle(1)
+    expect(dialog.open).toBe(true)
+  })
+})
+
+describe('one press acts once', () => {
+  test('a double click on the opener opens it and leaves it open', async () => {
+    const open = ref(false)
+    const { opener, dialog } = show(open)
+    press(opener)
+    await settle(1)
+    // The second half lands on what is under the pointer now: the ground.
+    expect(press(dialog, 2).defaultPrevented).toBe(true)
+    await settle(1)
+    expect([dialog.open, closed]).toEqual([true, 0])
+    press(dialog, 1)
+    await settle(1)
+    expect([dialog.open, closed]).toEqual([false, 1])
+  })
+  test('the second half of a double click presses no button of the panel', async () => {
+    const open = ref(false)
+    let saved = 0
+    const { opener, find } = show(open, {}, () => h('button', { class: 'save', onClick: () => saved++ }, 'Save'))
+    press(opener)
+    await settle(1)
+    press(find('.save'), 2)
+    expect(saved).toBe(0)
+    press(find('.save'), 1)
+    press(find('.save'), 2)
+    expect(saved).toBe(2)
+  })
+  test('the repeats of a held Enter do nothing in it, and nothing on the opener after it closed', async () => {
+    const open = ref(false)
+    const { opener, find } = show(open)
+    press(opener)
+    await settle(1)
+    expect(key(find('input'), 'Enter', { repeat: true }).defaultPrevented).toBe(true)
+    expect(key(find('input'), 'a').defaultPrevented).toBe(false)
+    expect(key(find('input'), 'a', { repeat: true }).defaultPrevented).toBe(false)
+    open.value = false
+    await settle(1)
+    expect(key(opener, 'Enter', { repeat: true }).defaultPrevented).toBe(true)
+  })
+})
+
+describe('closing by the person', () => {
+  test('Escape and a press on the ground close it; one that began in a field does not', async () => {
+    const open = ref(true)
+    const { dialog, find } = show(open)
+    await settle(1)
+    find('input').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    await settle(1)
+    expect(open.value).toBe(true)
+    press(dialog)
+    await settle(1)
+    expect([open.value, dialog.open, closed]).toEqual([false, false, 1])
+    open.value = true
+    await settle(1)
+    escape(dialog)
+    await settle(1)
+    expect([open.value, dialog.open, closed]).toEqual([false, false, 2])
+  })
+  test('busy: neither Escape nor the ground nor close() closes it; the page does', async () => {
+    const open = ref(true)
+    const busy = ref(true)
+    let close = (): void => undefined
+    const component = defineComponent(() => {
+      const dialog = ref<HTMLDialogElement | null>(null)
+      const modal = useModal(dialog, open, { busy })
+      close = modal.close
+      return () => h('dialog', { ref: dialog, ...modal.bind.value })
+    })
+    const view = mount(component)
+    views.push(view)
+    await settle(1)
+    const dialog = view.root.querySelector('dialog')!
+    expect([dialog.getAttribute('closedby'), dialog.getAttribute('aria-busy')]).toEqual(['none', 'true'])
+    escape(dialog)
+    press(dialog)
+    close()
+    await settle(1)
+    expect([open.value, dialog.open]).toEqual([true, true])
+    busy.value = false
+    await nextTick()
+    expect([dialog.getAttribute('closedby'), dialog.getAttribute('aria-busy')]).toEqual(['closerequest', null])
+    busy.value = true
+    open.value = false
+    await settle(1)
+    expect(dialog.open).toBe(false)
+  })
+  test('persistent: only the buttons', async () => {
+    const open = ref(true)
+    const { dialog } = show(open, { persistent: true })
+    await settle(1)
+    escape(dialog)
+    press(dialog)
+    await settle(1)
+    expect(open.value).toBe(true)
+  })
+  test('mayClose is asked once, and its no keeps it open', async () => {
+    const open = ref(true)
+    let asked = 0
+    let answer: (value: boolean) => void = () => undefined
+    const { dialog } = show(open, { mayClose: () => new Promise<boolean>((resolve) => { asked++; answer = resolve }) })
+    await settle(1)
+    escape(dialog)
+    escape(dialog)
+    expect([asked, open.value]).toEqual([1, true])
+    answer(false)
+    await settle(1)
+    expect(open.value).toBe(true)
+    escape(dialog)
+    answer(true)
+    await settle(1)
+    expect([asked, open.value]).toEqual([2, false])
+  })
+  test('the cancel of a file field inside it closes nothing', async () => {
+    const open = ref(true)
+    const { find } = show(open, {}, () => h('input', { type: 'file' }))
+    await settle(1)
+    const cancel = new Event('cancel', { bubbles: true, cancelable: true })
+    find('input').dispatchEvent(cancel)
+    await settle(1)
+    expect([open.value, cancel.defaultPrevented]).toEqual([true, false])
+  })
+  test('a page that keeps the model keeps it open', async () => {
+    const component = defineComponent(() => {
+      const dialog = ref<HTMLDialogElement | null>(null)
+      const kept = ref(true)
+      const model = { get value() { return kept.value }, set value(_: boolean) {} } as Ref<boolean>
+      Object.defineProperty(model, '__v_isRef', { value: true })
+      const modal = useModal(dialog, model)
+      return () => h('dialog', { ref: dialog, ...modal.bind.value })
+    })
+    const view = mount(component)
+    views.push(view)
+    await settle(1)
+    escape(view.root.querySelector('dialog')!)
+    await settle(1)
+    expect(view.root.querySelector('dialog')!.open).toBe(true)
+  })
+  test('the browser closed it by itself: the model follows, once', async () => {
+    const open = ref(true)
+    const { dialog } = show(open)
+    await settle(1)
+    dialog.close()
+    await settle(1)
+    expect([open.value, closed, topModal.value]).toEqual([false, 1, null])
+  })
+})
+
+describe('the way out without `overlay`', () => {
+  const globals = globalThis as Record<string, unknown>
+  afterEach(() => {
+    delete globals['CSSTransition']
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>)['getAnimations']
+  })
+  /** One running transition on the dialog, ended by the answer. */
+  function motion(): () => void {
+    let end = (): void => undefined
+    const finished = new Promise<void>((resolve) => { end = resolve })
+    globals['CSSTransition'] = class { finished = finished; constructor(readonly effect: { target: Element }) {} }
+    ;(HTMLElement.prototype as unknown as Record<string, unknown>)['getAnimations'] = function (this: HTMLElement) {
+      return [new (globals['CSSTransition'] as new (effect: { target: Element }) => object)({ target: this })]
+    }
+    return end
+  }
+  test('it stays open and marked until its transition ended', async () => {
+    const end = motion()
+    const open = ref(true)
+    const { dialog } = show(open)
+    await settle(1)
+    open.value = false
+    await settle(1)
+    expect([dialog.open, dialog.dataset['closing'], closed]).toEqual([true, '', 0])
+    end()
+    await settle(1)
+    expect([dialog.open, dialog.dataset['closing'], closed]).toEqual([false, undefined, 1])
+  })
+  test('opened again half way it turns round and stays', async () => {
+    const end = motion()
+    const open = ref(true)
+    const { dialog } = show(open)
+    await settle(1)
+    open.value = false
+    await settle(1)
+    open.value = true
+    await settle(1)
+    end()
+    await settle(1)
+    expect([dialog.open, dialog.dataset['closing'], closed, topModal.value === dialog]).toEqual([true, undefined, 0, true])
+  })
+})
+
+describe('focus on the way back', () => {
+  test('to the opener', async () => {
+    const open = ref(false)
+    const { opener } = show(open)
+    opener.focus()
+    open.value = true
+    await settle(1)
+    open.value = false
+    await settle(1)
+    expect(document.activeElement).toBe(opener)
+  })
+  test('to the pressed opener where a press gives no focus (Safari)', async () => {
+    const open = ref(false)
+    const { opener } = show(open)
+    press(opener)
+    expect(document.activeElement).toBe(document.body)
+    await settle(1)
+    open.value = false
+    await settle(1)
+    expect(document.activeElement).toBe(opener)
+  })
+  test('to the next row when the opener was deleted, before it closed or just after', async () => {
+    const rows = document.createElement('div')
+    rows.innerHTML = ['a', 'b', 'c', 'd'].map((id) => `<p id="${id}"><button>Delete ${id}</button></p>`).join('')
+    document.body.append(rows)
+    const button = (id: string): HTMLElement => rows.querySelector<HTMLElement>(`#${id} button`)!
+    const open = ref(false)
+    show(open)
+    button('b').focus()
+    open.value = true
+    await settle(1)
+    rows.querySelector('#b')!.remove()
+    open.value = false
+    await settle(1)
+    expect(document.activeElement).toBe(button('c'))
+    open.value = true
+    await settle(1)
+    open.value = false
+    await settle(1)
+    rows.querySelector('#c')!.remove()
+    await settle(1)
+    expect(document.activeElement).toBe(button('d'))
+  })
+})
+
+describe('the page behind it', () => {
+  test('does not scroll while any modal is open, and gets its own style back', async () => {
+    page.style.overflow = 'auto'
+    const [first, second] = [ref(true), ref(false)]
+    show(first)
+    show(second)
+    await settle(1)
+    expect(page.style.overflow).toBe('hidden')
+    second.value = true
+    await settle(1)
+    first.value = false
+    await settle(1)
+    expect(page.style.overflow).toBe('hidden')
+    second.value = false
+    await settle(1)
+    expect(page.style.overflow).toBe('auto')
+    page.style.overflow = ''
+  })
+})
+
+describe('a second modal over a first', () => {
+  test('Escape closes the upper one, the focus returns into the lower one, then to the page', async () => {
+    const [lower, upper] = [ref(false), ref(false)]
+    const under = show(lower, {}, () => h('button', { class: 'delete', onClick: () => (upper.value = true) }, 'Delete'))
+    const over = show(upper, {}, () => h('button', { class: 'really' }, 'Delete customer'))
+    under.opener.focus()
+    press(under.opener)
+    await settle(1)
+    under.find('.delete').focus()
+    press(under.find('.delete'))
+    await settle(1)
+    expect([topModal.value === over.dialog, document.activeElement?.className]).toEqual([true, 'really'])
+    escape(topModal.value!)
+    await settle(1)
+    expect([over.dialog.open, under.dialog.open, topModal.value === under.dialog, document.activeElement?.className]).toEqual([false, true, true, 'delete'])
+    escape(topModal.value!)
+    await settle(1)
+    expect([topModal.value, document.activeElement === under.opener]).toEqual([null, true])
+  })
+  test('both closed at once: the focus goes to the opener of the lower one, whichever closes first', async () => {
+    for (const order of [[0, 1], [1, 0]] as const) {
+      const models = [ref(false), ref(false)]
+      const under = show(models[0]!, {}, () => h('button', { class: 'delete' }, 'Delete'))
+      show(models[1]!, {}, () => h('button', { class: 'really' }, 'Delete customer'))
+      under.opener.focus()
+      models[0]!.value = true
+      await settle(1)
+      under.find('.delete').focus()
+      // Behind an open modal the page takes no focus.
+      under.opener.focus = () => { if (!topModal.value) HTMLElement.prototype.focus.call(under.opener) }
+      models[1]!.value = true
+      await settle(1)
+      for (const at of order) models[at]!.value = false
+      await settle(1)
+      expect(document.activeElement).toBe(under.opener)
+    }
+  })
+  test('one that stands inside the lower one closes with it', async () => {
+    const [lower, upper] = [ref(true), ref(true)]
+    const Inner = defineComponent(() => {
+      const dialog = ref<HTMLDialogElement | null>(null)
+      const modal = useModal(dialog, upper)
+      return () => h('dialog', { ref: dialog, class: 'inner', ...modal.bind.value })
+    })
+    const { find } = show(lower, {}, () => h(Inner))
+    await settle(1)
+    lower.value = false
+    await settle(2)
+    expect([upper.value, find<HTMLDialogElement>('.inner').open, topModal.value, page.style.overflow]).toEqual([false, false, null, ''])
+  })
+})
+
+test('unmounted while open it leaves nothing behind', async () => {
+  const open = ref(false)
+  const outside = document.body.appendChild(document.createElement('button'))
+  outside.focus()
+  const { view } = show(open)
+  open.value = true
+  await settle(1)
+  view.unmount()
+  expect([topModal.value, page.style.overflow, document.activeElement === outside, closed]).toEqual([null, '', true, 0])
+})

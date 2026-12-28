@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: Panel from the side, on phones from the bottom
 intent: [drawer, side panel, slide-over, bottom sheet, sheet, detail panel, edit panel, filter panel]
-uses: [Button, Icon]
+uses: [Button, Icon, modal]
 livewire: false
 status: ready
 laws: []
@@ -33,7 +33,7 @@ from the platform. Use it for content too long for a dialog: an edit form, a det
 |------|------|-----|
 | this card | always | the contract |
 | `Sheet.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Button`, `Icon` | when their props show up here | what the composed pieces do |
+| the cards of `Button`, `Icon`, `modal` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -48,11 +48,12 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `boolean` | `false` | open state; Escape, the X and a backdrop click set it back to `false` |
+| `modelValue` | `boolean` | `false` | open state; Escape, the X and a press beside it set it back to `false` |
 | `title` | `string` | required | the heading and the accessible name; stays the name when the `header` slot replaces the heading |
 | `side` | `right \| left` | `right` | desktop only; phones (up to 48rem) always get a bottom sheet |
 | `width` | `string` | `28rem` | any CSS length, desktop only; never wider than the viewport |
-| `persistent` | `boolean` | `false` | removes the X and ignores Escape and backdrop clicks |
+| `busy` | `boolean` | `false` | the call behind it runs: Escape, a press beside it and the X do nothing until it is over; set it together with the Button's `loading` |
+| `persistent` | `boolean` | `false` | removes the X; Escape and a press beside it do nothing |
 | `inline` | `boolean` | `false` | open in the page flow without `showModal()`, no backdrop, no slide; docs and previews only |
 
 ## Slots
@@ -67,8 +68,13 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:modelValue` | `false` | the sheet closed itself (Escape, X, backdrop) |
+| `update:modelValue` | `false` | the person closed it (Escape, X, a press beside it) |
 | `close` | none | every close, including `v-model` set to `false` |
+
+## Motion
+
+`.ui-sheet` in `ui/motion.css`: it slides in from its edge over `--ui-duration-slow` and out over
+`--ui-duration`. Under reduced motion it fades in its place; an `inline` sheet stands still.
 
 ## Agent
 
@@ -79,10 +85,7 @@ The saving button in `actions` carries the `data-action` of its call (D23). The 
 
 - Sheet or Dialog: a decision or a short form is a `Dialog`; anything the user reads or scrolls
   through, or a form longer than about four fields, is a `Sheet`.
-- It slides in over `--ui-duration-slow` and out over `--ui-duration`; the rules are `.ui-sheet` in
-  `ui/motion.css`, so a copy of Sheet needs that file. The slide out needs `overlay` in a transition:
-  Chromium shows it, Firefox and WebKit close at once unless the script plays it (`data-closing`).
-  Under reduced motion the sheet fades in its place.
+- The first focus goes to the first control that is not the X, `autofocus` overrules it (`ui/modal.md`).
 - Keep what it shows until the next open, as in `Dialog`: where it slides out it stays visible for
   `--ui-duration` after it closed.
 - A toast fired while the sheet is open sits behind it and is inert. Close first, then toast.

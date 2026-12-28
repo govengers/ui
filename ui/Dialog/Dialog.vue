@@ -1,87 +1,56 @@
 <script setup lang="ts">
-// Dialog: the native <dialog> opened with showModal() (D9). The platform traps focus, closes on
-// Escape, puts it in the top layer and returns focus to the opener; v-model drives showModal() and
-// close(), the native close event drives v-model back. `inline` shows it in the page flow.
-import { onMounted, ref, useId, watch } from 'vue'
+// Dialog: the native <dialog> as a modal in the middle, a panel at the bottom on phones (D9). How it
+// opens, stays and leaves is ui/modal.ts, shared with Sheet; this file is its parts and its look.
+// `inline` shows it in the page flow.
+import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
+import { useModal } from '../modal'
 
 const props = withDefaults(defineProps<{
-  /** Open state. */
-  modelValue?: boolean | undefined
   title: string
   description?: string | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
   variant?: 'default' | 'danger' | undefined
-  /** No X button; Escape and a backdrop click do nothing. The actions are the only way out. */
+  /** The call behind it runs: nothing closes it until the answer is there. */
+  busy?: boolean | undefined
+  /** No X button; Escape and a press beside it do nothing. The actions are the only way out. */
   persistent?: boolean | undefined
   /** Open in the page flow without showModal(): no backdrop, no focus trap. Docs and previews only. */
   inline?: boolean | undefined
 }>(), { size: 'md', variant: 'default' })
 
-const emit = defineEmits<{ 'update:modelValue': [open: boolean]; close: [] }>()
+/** Open state. */
+const open = defineModel<boolean>({ default: false })
+const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 const id = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
-// A backdrop click only counts when the press started on the backdrop too (not a drag out of a field).
-let pressedBackdrop = false
-
-function sync(open: boolean) {
-  const element = dialog.value
-  if (!element || props.inline) return
-  if (open && !element.open) element.showModal()
-  else if (!open && element.open) element.close()
-}
-watch(() => props.modelValue, sync)
-onMounted(() => sync(props.modelValue))
-
-function close() {
-  dialog.value?.close()
-}
-
-function onClose() {
-  if (props.modelValue) emit('update:modelValue', false)
-  emit('close')
-}
-
-// Escape. closedby="none" stops it natively where supported; this covers the rest.
-function onCancel(event: Event) {
-  if (props.persistent) event.preventDefault()
-}
-
-function onPointerdown(event: PointerEvent) {
-  pressedBackdrop = event.target === dialog.value
-}
-
-// The dialog has no padding, so a click whose target is the <dialog> itself hit the backdrop.
-// closedby="any" does this natively where supported; this covers the rest.
-function onClick(event: MouseEvent) {
-  if (!props.persistent && pressedBackdrop && event.target === dialog.value) close()
-}
+const { bind, close } = useModal(dialog, open, {
+  busy: () => props.busy,
+  persistent: () => props.persistent,
+  inline: () => props.inline,
+  closed: () => emit('close'),
+})
 </script>
 
 <template>
   <dialog
     ref="dialog"
-    class="ui-dialog"
+    class="ui-dialog ui-modal"
     :data-size="size"
     :data-variant="variant"
     :data-inline="inline || undefined"
-    :open="inline || undefined"
-    :closedby="persistent ? 'none' : 'any'"
     :aria-labelledby="`${id}-title`"
     :aria-describedby="description ? `${id}-description` : undefined"
-    @close="onClose"
-    @cancel="onCancel"
-    @pointerdown="onPointerdown"
-    @click="onClick"
+    v-bind="bind"
   >
     <header class="ui-dialog__header">
       <Icon v-if="variant === 'danger'" name="triangle-exclamation-point" class="ui-dialog__icon" />
       <h2 :id="`${id}-title`" class="ui-dialog__title">{{ title }}</h2>
-      <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" class="ui-dialog__close" @click="close">
+      <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" class="ui-dialog__close" data-modal-close :disabled="busy" @click="close">
         <template #icon><Icon name="x" /></template>
       </Button>
     </header>
@@ -92,6 +61,7 @@ function onClick(event: MouseEvent) {
 </template>
 
 <style scoped>
+/* How it comes and goes, its ground and reduced motion: .ui-modal in ui/motion.css. */
 .ui-dialog {
   width: 100%;
   max-width: 32rem;
@@ -110,45 +80,8 @@ function onClick(event: MouseEvent) {
 .ui-dialog[data-size="sm"] { max-width: 24rem; }
 .ui-dialog[data-size="lg"] { max-width: 48rem; }
 .ui-dialog[data-inline] { position: static; margin: 0; }
-.ui-dialog::backdrop { background: var(--ui-scrim); }
 
-/* Entrance and exit like Sheet (D94), never for an inline preview: the panel fades and rises a
-   little, the backdrop fades. In --ui-duration, out --ui-duration-fast (D120): the backdrop inherits
-   the time from the dialog. */
-.ui-dialog:not([data-inline]) {
-  --ui-dialog-time: var(--ui-duration-fast);
-  opacity: 0;
-  translate: 0 var(--ui-travel);
-  transition: opacity var(--ui-dialog-time) var(--ui-ease), translate var(--ui-dialog-time) var(--ui-ease);
-}
-.ui-dialog:not([data-inline])[open] { --ui-dialog-time: var(--ui-duration); opacity: 1; translate: 0 0; }
-.ui-dialog:not([data-inline])::backdrop { opacity: 0; transition: opacity var(--ui-dialog-time) var(--ui-ease); }
-.ui-dialog:not([data-inline])[open]::backdrop { opacity: 1; }
-/* The exit: display and overlay keep the closed dialog shown and in the top layer while it fades.
-   Without overlay it would leave the top layer and fade at its place in the page (the UA positions
-   only a modal dialog), so such an engine closes at once. */
-@supports (overlay: auto) {
-  .ui-dialog:not([data-inline]) {
-    transition:
-      opacity var(--ui-dialog-time) var(--ui-ease),
-      translate var(--ui-dialog-time) var(--ui-ease),
-      display var(--ui-dialog-time) allow-discrete,
-      overlay var(--ui-dialog-time) allow-discrete;
-  }
-  .ui-dialog:not([data-inline])::backdrop {
-    transition:
-      opacity var(--ui-dialog-time) var(--ui-ease),
-      display var(--ui-dialog-time) allow-discrete,
-      overlay var(--ui-dialog-time) allow-discrete;
-  }
-}
-/* After the [open] rules: starting styles win by order, not by specificity. */
-@starting-style {
-  .ui-dialog:not([data-inline])[open] { opacity: 0; translate: 0 var(--ui-travel); }
-  .ui-dialog:not([data-inline])[open]::backdrop { opacity: 0; }
-}
-
-/* Every part pads itself; the last one closes the panel. No padding on the dialog (backdrop test). */
+/* Every part pads itself; the last one closes the panel. */
 .ui-dialog > :last-child { padding-block-end: var(--ui-card-p); }
 .ui-dialog__header {
   display: flex;

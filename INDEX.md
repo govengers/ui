@@ -96,8 +96,11 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Modules
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes, version history, parse changelog, whats new decision)
+- ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus after delete, focus return, focus lost, focus restore, next row)
 - ui/format.ts: Dates, relative times, numbers, money and file sizes in the app's language (currency, percent, duration, bytes, intl, format date, format number)
 - ui/listbox.ts: Arrow keys, text match and marked words for a list under a text field (active option, filter options, highlight match, listbox keys)
+- ui/modal.ts: How a modal dialog opens, stays and leaves, with focus, scrolling, busy and double clicks settled (modal behaviour, focus trap, scroll lock, escape, backdrop, busy dialog)
+- ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (anchored panel, positioning, flip, context menu position, keep on screen)
 - ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode, theme toggle, color scheme, light mode)
 
 ## Pages
