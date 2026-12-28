@@ -79,7 +79,8 @@ watch(() => props.loading, (loading) => {
 
 <style scoped>
 .ui-skeleton { display: block; --_beat: calc(5 * var(--ui-duration-slow)); }
-.ui-skeleton[data-shape="circle"] { flex: none; width: var(--ui-control-h); aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
+/* Not auto: beside several lines a flex row would stretch it to an egg. */
+.ui-skeleton[data-shape="circle"] { flex: none; width: var(--ui-control-h); height: fit-content; aspect-ratio: 1; border-radius: var(--ui-radius-pill); }
 .ui-skeleton[data-shape="rect"] { width: 100%; height: var(--ui-space-16); border-radius: var(--ui-radius-control); }
 
 .ui-skeleton__fill { display: block; height: 100%; border-radius: inherit; }
