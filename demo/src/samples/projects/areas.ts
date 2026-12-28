@@ -23,7 +23,7 @@ export const areas: readonly Area[] = [
   { name: 'issues', icon: 'columns-2', key: 'i', path: '/issues', component: () => import('./Issues.vue'), record: { name: 'issue', path: ':id', component: () => import('./Issue.vue') } },
   { name: 'cycle', icon: 'refresh-cw', key: 'c', path: '/cycles/:number(\\d+)?', component: () => import('./Cycle.vue') },
   { name: 'timeline', icon: 'chart-no-axes-gantt', key: 'l', path: '/timeline', component: () => import('./Timeline.vue') },
-  { name: 'workload', icon: 'users', key: 'w', path: '/workload' },
+  { name: 'workload', icon: 'users', key: 'w', path: '/workload', component: () => import('./Workload.vue') },
   { name: 'flow', icon: 'chart-column', key: 'f', path: '/reports/flow', component: () => import('./Flow.vue') },
 ]
 

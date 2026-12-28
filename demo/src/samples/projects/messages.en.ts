@@ -11,6 +11,7 @@ export const en = {
   cycleNumber: 'cycle {number}',
   noEstimate: 'no estimate',
   on: 'on {day}',
+  thisWeek: 'this week', nextWeek: 'next week', weekOf: 'in the week of {day}',
   support: 'Support',
   numbers: { 0: 'Nothing', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine' },
   teams: { FW: 'Firmware', HW: 'Hardware', APP: 'App' },
@@ -78,7 +79,7 @@ export const en = {
     datesMoved: '{phase} moves to {dates}', datesKept: '{phase} keeps its dates',
     phaseMoved: '{phase} is now {dates}', linked: '{phase} starts after {other}', unlinked: '{phase} no longer waits for {other}', signed: 'You signed "{gate}"', noted: 'Your note is on {project}',
     phaseCreated: '{phase} is in the plan of {project}', phaseRenamed: 'It is called {phase} now', phaseDone: '{phase} is done', phaseOpen: '{phase} is not done yet', phaseDeleted: '{phase} is out of the plan',
-    planned: '{id} goes to {name}', unplanned: '{id} is not planned any more', balanced: '{n} issues moved | {n} issue moved | {n} issues moved', closed: 'Cycle {number} is closed',
+    planned: '{id} goes to {name}', plannedWeek: '{id} is planned {week}', plannedBoth: '{id} goes to {name} {week}', unplanned: '{id} is in the backlog again', balanced: '{n} issues moved | {n} issue moved | {n} issues moved', closed: 'Cycle {number} is closed',
   },
   // Why the server says no (server/refuse.ts).
   refused: {
@@ -196,5 +197,14 @@ export const en = {
     lead: 'Lead', open: 'Still to do', openNone: 'Every planned issue is done.', days: '{done} of {days} in issues are done', noDays: 'No issues are planned yet.', noPlan: 'No phases yet.',
     notes: 'Status notes', notesNone: 'Nobody has written a note yet.', write: 'Write a note', health: 'How it stands', text: 'What changed, and what comes next', post: 'Post note', cancel: 'Cancel',
     offTrack: 'Mark {project} as off track', shortNote: '{last} ends {days} too late for {phase}.',
+  },
+  workload: {
+    title: 'Workload', grid: 'Work of everybody by week', person: 'Person', unit: 'd', thisWeek: 'This week', nextWeek: 'Next week', isAway: 'Away', waits: 'Waits for {others}',
+    over: '{names} has more {week} than fits | {names} have more {week} than fits', many: '{n} people have more {week} than fits',
+    away: '{names} is away {week} and has {days} planned | {names} are away {week} and have {days} planned',
+    nothing: 'Nothing is planned yet', fits: 'Everybody can do what is planned', fitsNow: 'This week everybody can do what is planned.', fitsLater: 'After that everybody can do what is planned.', free: 'Free: {now} this week, {next} next week.',
+    suggest: 'Suggest moves', suggested: 'Suggested moves', give: '{days} from {from} to {to}, {week}', wait: '{days} of {name}, {week} instead of {was}',
+    rule: 'Lowest priority first, nothing that has begun or waits. A colleague with room takes it, else it waits a week.',
+    apply: 'Apply {n} moves | Apply {n} move | Apply {n} moves', discard: 'Discard', none: 'There is nothing to move: everybody can do what is planned.',
   },
 }

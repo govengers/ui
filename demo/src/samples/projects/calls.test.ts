@@ -139,6 +139,17 @@ describe('cycles and phases', () => {
     expect(desk.read('plan').conflicts).toEqual([])
     expect((await desk.send('linkPhases', 'fw-core', { after: 'fw-rc' })).refused).toMatchObject({ reason: 'phaseCircle' })
   })
+  test('an issue with nobody, or in no week, is not planned yet; out of the plan it is in the backlog', async () => {
+    const desk = openDesk()
+    const waits = () => desk.read('workload').unplanned.map(({ id }) => id)
+    const { id } = await desk.send('createIssue', undefined, { title: 'Label for the box', team: 'HW', cycle: 29 })
+    expect(waits()).toContain(id as string)
+    await desk.send('planIssue', id as string, { person: 'bjoern', week: '2027-02-15' })
+    expect(waits()).not.toContain(id as string)
+    await desk.send('planIssue', 'FW-206', { person: null, week: null })
+    expect(desk.issue('FW-206')).toMatchObject({ status: 'backlog', cycle: null, week: null, started: null })
+    expect(waits()).toContain('FW-206')
+  })
   test('a slot that was booked is not offered again', async () => {
     const desk = openDesk()
     await desk.send('movePhase', 'ce-lab', { start: '2027-04-19', end: '2027-04-30', rebook: true })

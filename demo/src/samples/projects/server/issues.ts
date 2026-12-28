@@ -125,7 +125,8 @@ export const issueCalls = {
   /** Workload: who does it, and in which week; null for both puts it back. */
   planIssue: call({
     upserts: 'issues', body: { person: nullable(nonEmpty), week: nullable(day) },
-    run: (context, { id }: Id, { person, week }) => changeIssue(context, id, { assignee: person, week }),
+    // Out of the plan is back in the backlog, also for what was begun.
+    run: (context, { id }: Id, { person, week }) => changeIssue(context, id, { assignee: person, week, ...(week === null ? { status: 'backlog' as const } : {}) }),
   }),
   applyPlan: call({
     body: { moves: listOf({ issue: nonEmpty, person: nonEmpty, week: day }) },

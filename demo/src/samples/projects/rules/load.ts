@@ -1,7 +1,7 @@
 // Who has how much planned in which week, against the days they have, and what would even it out.
 import type { Day } from '../days'
 import { priorities, type Issue, type IssueRow, type Person, type Team } from '../model'
-import { daysOf } from './issues'
+import { daysOf, isOpen } from './issues'
 import { daysIn, makers } from './people'
 
 export interface LoadCell { week: Day; /** Planned, done issues included. */ days: number; free: number; issues: Issue[] }
@@ -9,26 +9,44 @@ export interface LoadRow { person: Person; cells: LoadCell[] }
 export interface Workload {
   weeks: { week: Day; cycle: number | null; days: number; free: number }[]
   rows: LoadRow[]
-  /** Nobody and no week yet. */
+  /** Open and with nobody, or in none of these weeks: the backlog, the most urgent first. */
   unplanned: Issue[]
 }
 
 const inWeek = <Row extends IssueRow>(issues: readonly Row[], person: string, week: Day): Row[] => issues.filter((issue) => issue.assignee === person && issue.week === week && issue.status !== 'cancelled')
 
 export function workload({ issues, people, weeks, team = null }: { issues: readonly Issue[]; people: readonly Person[]; weeks: readonly { week: Day; cycle: number | null }[]; team?: Team | null }): Workload {
+  const planned = (issue: Issue): boolean => issue.assignee !== null && weeks.some(({ week }) => week === issue.week)
   const rows = makers(people).filter((person) => team === null || person.team === team).map((person): LoadRow => ({
     person,
     cells: weeks.map(({ week }) => {
-      const planned = inWeek(issues, person.id, week)
-      return { week, days: daysOf(planned), free: daysIn(person, week), issues: planned }
+      const own = inWeek(issues, person.id, week)
+      return { week, days: daysOf(own), free: daysIn(person, week), issues: own }
     }),
   }))
   return {
     rows,
     weeks: weeks.map(({ week, cycle }, index) => ({ week, cycle, days: rows.reduce((sum, row) => sum + row.cells[index]!.days, 0), free: rows.reduce((sum, row) => sum + row.cells[index]!.free, 0) })),
-    unplanned: issues.filter((issue) => issue.status === 'backlog' && (team === null || issue.team === team)),
+    unplanned: issues.filter((issue) => isOpen(issue) && issue.status !== 'triage' && !planned(issue) && (team === null || issue.team === team)).sort((left, right) => priorities.indexOf(left.priority) - priorities.indexOf(right.priority)),
   }
 }
+
+/** Somebody else, another week, or null for both: out of the plan. */
+export interface Change { issue: string; person: string | null; week: Day | null }
+/** The same weeks once these changes were made, to say what follows before anybody saves them. */
+export function withChanges(load: Workload, changes: readonly Change[]): Workload {
+  if (changes.length === 0) return load
+  const issues = [...load.rows.flatMap(({ cells }) => cells.flatMap((cell) => cell.issues)), ...load.unplanned].map((issue): Issue => {
+    const change = changes.find(({ issue: id }) => id === issue.id)
+    return change ? { ...issue, assignee: change.person, week: change.week } : issue
+  })
+  return workload({ issues, people: load.rows.map(({ person }) => person), weeks: load.weeks })
+}
+
+/** Who has more than fits, week by week; somebody who is away has no day at all. */
+export interface Over { person: Person; days: number; free: number }
+export const oversIn = (load: Workload): Over[][] =>
+  load.weeks.map((_, index) => load.rows.map(({ person, cells }) => ({ person, days: cells[index]!.days, free: cells[index]!.free })).filter(({ days, free }) => days > free))
 
 /** Who of a team has the most room in that week. */
 export const mostRoom = (issues: readonly IssueRow[], people: readonly Person[], team: Team, week: Day): string =>

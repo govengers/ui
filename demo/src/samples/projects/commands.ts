@@ -106,7 +106,11 @@ export function useCommands() {
     linkPhases: ({ id, name }: Pick<Phase, 'id' | 'name'>, after: Pick<Phase, 'id' | 'name'>, remove = false) => run(say(remove ? 'unlinked' : 'linked', { phase: name, other: after.name }), calls.linkPhases, { id }, { after: after.id, remove }),
     signGate: ({ id, name }: Pick<Gate, 'id' | 'name'>) => run(say('signed', { gate: name }), calls.signGate, { id }, undefined),
     postUpdate: ({ id, name }: Pick<Project, 'id' | 'name'>, health: Health, text: string, options?: Options) => run(say('noted', { project: name }), calls.postUpdate, { id }, { health, text }, options),
-    planIssue: ({ id }: Named, person: string | null, week: Day | null) => run(person === null ? say('unplanned', { id }) : say('planned', { id, name: nameOf(person) }), calls.planIssue, { id }, { person, week }),
+    /** To somebody, to another week, or with null out of the plan; the toast names what changes. */
+    planIssue: ({ id, assignee, week: was }: Pick<Issue, 'id' | 'assignee' | 'week'>, person: string | null, week: Day | null, options?: Options) => {
+      const to = { id, name: nameOf(person), week: week === null ? '' : words.week(week) }
+      return run(say(person === null || week === null ? 'unplanned' : person === assignee ? 'plannedWeek' : week === was ? 'planned' : 'plannedBoth', to), calls.planIssue, { id }, { person, week }, options)
+    },
     applyPlan: (moves: readonly Move[], options?: Options) => run(t('projects.did.balanced', { n: moves.length }, moves.length), calls.applyPlan, {}, { moves: [...moves] }, options),
     closeCycle: ({ id, number }: Pick<Cycle, 'id' | 'number'>, backlog: readonly string[] = [], options?: Options) => run(say('closed', { number }), calls.closeCycle, { id }, { backlog: [...backlog] }, options),
   }

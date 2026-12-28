@@ -14,6 +14,7 @@ export const de: Same<typeof en> = {
   cycleNumber: 'Zyklus {number}',
   noEstimate: 'ohne Schätzung',
   on: 'am {day}',
+  thisWeek: 'diese Woche', nextWeek: 'nächste Woche', weekOf: 'in der Woche ab {day}',
   support: 'Support',
   numbers: { 0: 'Nichts', 1: 'Eine', 2: 'Zwei', 3: 'Drei', 4: 'Vier', 5: 'Fünf', 6: 'Sechs', 7: 'Sieben', 8: 'Acht', 9: 'Neun' },
   teams: { FW: 'Firmware', HW: 'Hardware', APP: 'App' },
@@ -77,7 +78,7 @@ export const de: Same<typeof en> = {
     datesMoved: '{phase} ist jetzt am {dates}', datesKept: '{phase} behält den Termin',
     phaseMoved: '{phase} ist jetzt {dates}', linked: '{phase} beginnt nach {other}', unlinked: '{phase} wartet nicht mehr auf {other}', signed: 'Du hast "{gate}" unterschrieben', noted: 'Deine Notiz steht bei {project}',
     phaseCreated: '{phase} steht im Plan von {project}', phaseRenamed: 'Sie heißt jetzt {phase}', phaseDone: '{phase} ist fertig', phaseOpen: '{phase} ist noch nicht fertig', phaseDeleted: '{phase} ist aus dem Plan',
-    planned: '{id} geht an {name}', unplanned: '{id} ist nicht mehr eingeplant', balanced: '{n} Aufgaben verschoben | {n} Aufgabe verschoben | {n} Aufgaben verschoben', closed: 'Zyklus {number} ist abgeschlossen',
+    planned: '{id} geht an {name}', plannedWeek: '{id} ist {week} geplant', plannedBoth: '{id} geht {week} an {name}', unplanned: '{id} ist wieder im Vorrat', balanced: '{n} Aufgaben verschoben | {n} Aufgabe verschoben | {n} Aufgaben verschoben', closed: 'Zyklus {number} ist abgeschlossen',
   },
   refused: {
     waits: 'Die Aufgabe {issue} wartet auf {others}. Erledige das zuerst oder entferne die Verknüpfung.',
@@ -192,5 +193,14 @@ export const de: Same<typeof en> = {
     lead: 'Leitung', open: 'Noch zu tun', openNone: 'Jede geplante Aufgabe ist erledigt.', days: '{done} von {days} in Aufgaben sind erledigt', noDays: 'Noch sind keine Aufgaben geplant.', noPlan: 'Noch keine Phasen.',
     notes: 'Statusnotizen', notesNone: 'Noch hat niemand eine Notiz geschrieben.', write: 'Notiz schreiben', health: 'Wie es steht', text: 'Was sich geändert hat und was als Nächstes kommt', post: 'Notiz eintragen', cancel: 'Abbrechen',
     offTrack: '{project} als nicht im Plan markieren', shortNote: '{last} endet {days} zu spät für {phase}.',
+  },
+  workload: {
+    title: 'Auslastung', grid: 'Arbeit aller nach Wochen', person: 'Person', unit: 'T', thisWeek: 'Diese Woche', nextWeek: 'Nächste Woche', isAway: 'Nicht da', waits: 'Wartet auf {others}',
+    over: '{names} hat {week} mehr, als passt | {names} haben {week} mehr, als passt', many: '{n} Personen haben {week} mehr, als passt',
+    away: '{names} ist {week} nicht da und hat {days} geplant | {names} sind {week} nicht da und haben {days} geplant',
+    nothing: 'Noch ist nichts geplant', fits: 'Alle schaffen, was geplant ist', fitsNow: 'Diese Woche schaffen alle, was geplant ist.', fitsLater: 'Danach schaffen alle, was geplant ist.', free: 'Frei: {now} diese Woche, {next} nächste Woche.',
+    suggest: 'Umverteilung vorschlagen', suggested: 'Vorschlag', give: '{days} von {from} an {to}, {week}', wait: '{days} von {name}, {week} statt {was}',
+    rule: 'Niedrigste Priorität zuerst, nichts Begonnenes und nichts, das wartet. Wer im Team Platz hat, übernimmt, sonst wartet es eine Woche.',
+    apply: '{n} Aufgaben verschieben | {n} Aufgabe verschieben | {n} Aufgaben verschieben', discard: 'Verwerfen', none: 'Es ist nichts zu verschieben: alle schaffen, was geplant ist.',
   },
 }

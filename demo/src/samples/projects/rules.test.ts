@@ -5,7 +5,7 @@ import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './day
 import { teams } from './model'
 import { headlineOf, without } from './rules/cycle'
 import { daysOf } from './rules/issues'
-import { crowdedBy, roomIn } from './rules/load'
+import { crowdedBy, oversIn, roomIn, withChanges } from './rules/load'
 import { makers } from './rules/people'
 import { chainOf, marginOf, planOf, push, slackOf, stateOf, withDates } from './rules/push'
 import { openDesk } from './testing'
@@ -199,6 +199,17 @@ describe('the workload', () => {
     const moved = (...ids: string[]) => crowdedBy(load, ids.map((id) => issues.find((each) => each.id === id)!), '2027-02-15').map(({ person, days, free }) => [person.id, days, free])
     expect(moved('FW-219')).toEqual([['tomasz', 6, 4]])
     expect(moved('APP-138')).toEqual([])
+  })
+  test('says before anybody saves it who would have more than fits', () => {
+    const who = (after = load) => oversIn(after).map((week) => week.map(({ person }) => person.id))
+    expect(who()).toEqual([['tomasz', 'priya'], ['leyla'], []])
+    const suggested = read('suggestion')
+    expect(who(withChanges(load, suggested))).toEqual([[], [], []])
+    expect(who(withChanges(load, suggested.slice(0, 1)))).toEqual([['priya'], ['leyla'], []])
+    // Out of the plan and into it, and the read itself is not touched.
+    expect(withChanges(load, [{ issue: 'FW-219', person: null, week: null }]).unplanned).toHaveLength(7)
+    expect(withChanges(load, [{ issue: 'FW-180', person: 'jonas', week: '2027-02-08' }]).weeks[0]!.days).toBe(41)
+    expect(load.unplanned).toHaveLength(6)
   })
   test('is even after three moves', () => {
     expect(read('suggestion')).toEqual([{ issue: 'FW-219', person: 'jonas', week: '2027-02-08' }, { issue: 'APP-139', person: 'priya', week: '2027-02-15' }, { issue: 'FW-223', person: 'jonas', week: '2027-02-15' }])
