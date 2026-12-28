@@ -124,6 +124,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 <style scoped>
 /* From edge to edge under the header, one line between them. */
 .panes { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); margin: 0 calc(-1 * var(--ui-page-p)) calc(-1 * var(--ui-page-p)); border-block-start: 1px solid var(--ui-border); }
+/* Where a look draws the header as a band of its own, no strip of the ground between the two. */
+.ui-page-header + .panes { margin-block-start: calc(-1 * var(--ui-header-lift)); }
 .panes[data-room="wide"] { grid-template-columns: 18rem minmax(0, 1fr) 21rem; }
 .panes[data-room="medium"] { grid-template-columns: minmax(0, 1fr) 21rem; }
 .panes[data-room="narrow"]:has(> .decision) { grid-template-rows: minmax(0, 1fr) auto; }

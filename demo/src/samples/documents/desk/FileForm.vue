@@ -72,7 +72,7 @@ const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ?
     <Banner v-if="error" variant="danger">{{ error }}</Banner>
     <p class="lead">{{ t(`documents.desk.arrived.${document.source}`, { when: words.since(document.arrivedAt) }) }} {{ t(`documents.desk.${said}`) }}</p>
     <div @focusin="show(place('title'))"><Field :label="t('documents.desk.name')" :error="errors['title']" required><Input v-model="answers.title" name="title" /></Field></div>
-    <div class="two">
+    <div class="beside">
       <div @focusin="show(place('title'))"><Field :label="t('documents.desk.type')" :error="errors['type']" required><Select v-model="answers.type" name="type" :options="types" :placeholder="t('documents.desk.chooseType')" /></Field></div>
       <div @focusin="show(place('date'))"><Field :label="t('documents.desk.date')" :error="errors['date']" required><DateField v-model="answers.date" name="date" /></Field></div>
     </div>
@@ -95,6 +95,9 @@ const hintOf = (key: FieldKey, unsure: boolean): string | undefined => (unsure ?
 <style scoped>
 .form { display: grid; gap: var(--ui-space-4); }
 .lead { margin: 0; color: var(--ui-ink-2); text-wrap: pretty; }
+/* Beside each other where the longest type fits, else below. */
+.beside { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-3); }
+.beside > div { flex: 1 1 11rem; min-inline-size: 0; }
 .two { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--ui-space-4) var(--ui-space-3); }
 .wide { grid-column: 1 / -1; }
 /* The one field to look at: its hint and its line take the colour of attention. */
