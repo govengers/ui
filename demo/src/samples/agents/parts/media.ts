@@ -1,11 +1,5 @@
 // Whether the screen is at least so wide, for a view that is another one on a phone, not a narrower one.
-import { onScopeDispose, readonly, ref, type Ref } from 'vue'
+import type { Ref } from 'vue'
+import { useMedia } from '../../../../../ui/media'
 
-export function useWide(from: string): Readonly<Ref<boolean>> {
-  const media = matchMedia(`(min-width: ${from})`)
-  const wide = ref(media.matches)
-  const follow = (): void => { wide.value = media.matches }
-  media.addEventListener('change', follow)
-  onScopeDispose(() => media.removeEventListener('change', follow))
-  return readonly(wide)
-}
+export const useWide = (from: string): Readonly<Ref<boolean>> => useMedia(`(min-width: ${from})`)

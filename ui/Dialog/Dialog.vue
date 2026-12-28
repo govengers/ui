@@ -6,7 +6,8 @@ import { computed, mergeProps, ref, useId } from 'vue'
 import DialogFrame from './DialogFrame.vue'
 import { usePanel, type PanelProps } from './panel'
 import { usePlace } from './place'
-import { usePhone, usePull } from './pull'
+import { usePhone } from '../media'
+import { usePull } from './pull'
 
 const props = withDefaults(defineProps<PanelProps & {
   size?: 'sm' | 'md' | 'lg' | 'xl' | undefined

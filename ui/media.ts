@@ -10,3 +10,6 @@ export function useMedia(query: string): Readonly<Ref<boolean>> {
   onScopeDispose(() => media.removeEventListener('change', follow))
   return readonly(matches)
 }
+
+/** The width at which Dialog and Sheet come from the bottom, and the pieces turn to their phone layout. */
+export const usePhone = (): Readonly<Ref<boolean>> => useMedia('(max-width: 48rem)')

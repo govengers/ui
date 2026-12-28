@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: The open list behind Combobox, TokenField and ValuePicker, to build another picker on
 intent: [custom picker, option list, listbox popup, multi select list, searchable list, create option, results panel]
-uses: [Avatar, Button, Field, focus, Icon, Kbd, listbox, place, Sheet, shortcuts, Skeleton, submit]
+uses: [Avatar, Button, Field, focus, Icon, Kbd, listbox, media, place, Sheet, shortcuts, Skeleton, submit]
 livewire: false
 status: ready
 laws: [hicks-law, doherty-threshold, postels-law]

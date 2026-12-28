@@ -14,7 +14,7 @@ import Icon from '../../Icon/Icon.vue'
 import { useNow } from '../../now'
 import Popover from '../../Popover/Popover.vue'
 import Sheet from '../../Sheet/Sheet.vue'
-import { useMedia } from './media'
+import { useMedia, usePhone } from '../../media'
 import { anyTime, calendarRange, clipRange, comparedRange, dayPresets, fromQuery, isAnyTime, labelOf, logPresets, shiftRange, toQuery, type Comparison, type RangePreset, type TimeRange } from './range'
 import RangePanel from './RangePanel.vue'
 
@@ -45,7 +45,7 @@ const { t, locale } = useI18n()
 const now = useNow()
 const today = computed(() => dayOf(now.value))
 const first = computed(() => props.firstDay ?? firstWeekday(locale.value))
-const phone = useMedia('(max-width: 48rem)')
+const phone = usePhone()
 const wide = useMedia('(min-width: 62rem)')
 const popover = ref<InstanceType<typeof Popover> | null>(null)
 const panel = ref<InstanceType<typeof RangePanel> | null>(null)

@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: Modal window for a decision or a short form
 intent: [confirm, popup, alert dialog, dialog, modal, confirmation, delete confirm, form dialog, unsaved changes, type to confirm]
-uses: [beyond, Button, Field, focus, Icon, Input, modal, submit, swipe]
+uses: [beyond, Button, Field, focus, Icon, Input, media, modal, submit, swipe]
 livewire: false
 status: ready
 laws: [fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect]

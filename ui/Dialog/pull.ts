@@ -1,18 +1,8 @@
 // The pull: a finger takes the panel and pushes it back to the edge it came from, by its head and by
 // its body. The body scrolls first: only from its start, and not while it still runs, the finger moves
 // the panel and no longer the text. Beside it always stands the X (WCAG 2.5.7).
-import { onBeforeUnmount, ref, type Ref } from 'vue'
+import { onBeforeUnmount, type Ref } from 'vue'
 import { swipe } from '../swipe'
-
-/** On a phone Dialog and Sheet both come from the bottom. */
-export function usePhone(): Readonly<Ref<boolean>> {
-  const phone = matchMedia('(max-width: 48rem)')
-  const narrow = ref(phone.matches)
-  const look = (): void => void (narrow.value = phone.matches)
-  phone.addEventListener('change', look)
-  onBeforeUnmount(() => phone.removeEventListener('change', look))
-  return narrow
-}
 
 /** So long after the body has scrolled the next push still belongs to it, in ms: who flicks back to its start flicks once too often. */
 const runsOut = 400

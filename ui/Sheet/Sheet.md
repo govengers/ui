@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: Panel from the side, on phones from the bottom
 intent: [drawer, side panel, slide-over, bottom sheet, sheet, detail panel, edit panel, filter panel, pull down to close]
-uses: [Dialog, modal, submit, swipe]
+uses: [Dialog, media, modal, submit, swipe]
 livewire: false
 status: ready
 laws: [jakobs-law, law-of-common-region, flow]

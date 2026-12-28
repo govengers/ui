@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: From one day to another: a quick choice, typed or in a calendar
 intent: [date range, period, time filter, last 7 days, this month, time range, range picker, quick ranges, from to, created between, compare with previous period]
-uses: [address, Button, Calendar, DateField, dates, Field, FilterBar, Icon, listbox, now, Popover, RadioGroup, SegmentedControl, Sheet, TimeField]
+uses: [address, Button, Calendar, DateField, dates, Field, FilterBar, Icon, listbox, media, now, Popover, RadioGroup, SegmentedControl, Sheet, TimeField]
 livewire: false
 status: ready
 laws: [choice-overload, hicks-law, jakobs-law, parkinsons-law]
@@ -35,7 +35,7 @@ quick choice applies at once, a range in the calendar with its second press, a t
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `RangePicker.vue`, `RangePanel.vue`, `range.ts`, `media.ts` | to use it: skim `range.ts`; to change it: read | the button, the panel, what a range is |
+| `RangePicker.vue`, `RangePanel.vue`, `range.ts` | to use it: skim `range.ts`; to change it: read | the button, the panel, what a range is |
 | the cards of `Calendar`, `DateField` | to change the panel | their props |
 | `@/api/runtime` | when wiring it | `RelativeTime` |
 
