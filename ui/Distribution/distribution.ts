@@ -9,7 +9,8 @@ export interface Bin {
   label: string
   /** What stands on the axis, "3"; the label when left out. */
   short?: string | undefined
-  count: number
+  /** null: not known. */
+  count: number | null
 }
 
 /** The index of the bin a value falls into; -1 beyond the last one that has an end. */

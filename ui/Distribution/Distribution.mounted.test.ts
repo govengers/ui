@@ -47,6 +47,11 @@ test('as a filter: one tab stop, arrows move it, a press chooses and lets go', a
   bars()[1]!.click()
   await settle()
   expect([props['modelValue'], bars()[1]!.getAttribute('aria-pressed')]).toEqual(['d2', 'true'])
+  // Lying bars stand below each other.
+  key(bars()[1]!, 'ArrowDown')
+  expect(document.activeElement).toBe(bars()[2]!)
+  key(bars()[2]!, 'ArrowUp')
+  expect(document.activeElement).toBe(bars()[1]!)
   key(bars()[1]!, 'End')
   await settle()
   expect(document.activeElement).toBe(bars()[3]!)
@@ -64,42 +69,32 @@ test('a bin that goes takes the tab stop with it to the first', async () => {
   expect(bars().map(bar => bar.tabIndex)).toEqual([0, -1])
 })
 
-/** Four bars, 30 px each: a finger is wider than one of them. */
-function finger(root: HTMLElement) {
-  const plot = root.querySelector<HTMLElement>('ol')!
-  plot.getBoundingClientRect = () => ({ left: 100, right: 220, width: 120 }) as DOMRect
-  return (type: string, x: number, pointerType = 'touch') => plot.querySelector('.ui-distribution__bin')!.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, pointerType }))
-}
-
-test('a finger that lands beside its bar slides there; letting go chooses, sliding chooses nothing yet', async () => {
-  const { root, props, bars } = show({ modelValue: null })
-  const touch = finger(root)
-  const lit = () => bars().findIndex(bar => 'chosen' in bar.dataset)
-  touch('pointerdown', 105)
+test('the names that had no room come with a press on their number', async () => {
+  const { root, columns } = show({ open: [1, 2, 3, 4, 5].map(each => item(`N-${each}`, 1)) })
   await settle()
-  expect([lit(), props['modelValue']]).toEqual([0, null])
-  touch('pointermove', 175)
+  const more = [...root.querySelectorAll('button')].find(button => button.textContent === '2 more')!
+  more.focus()
+  more.click()
   await settle()
-  expect([lit(), props['modelValue']]).toEqual([2, null])
-  touch('pointermove', 400) // Beyond the last one is the last one.
-  touch('pointerup', 400)
-  bars()[0]!.click() // Some browsers send one to where the finger came down.
-  await settle()
-  expect([lit(), props['modelValue'], bars().map(bar => bar.tabIndex).join()]).toEqual([3, 'd4', '-1,-1,-1,0'])
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(names(columns()[0]!).filter(name => name !== '2 more')).toEqual(['N-1', 'N-2', 'N-3', 'N-4', 'N-5'])
 })
 
-test('a finger that scrolls the page, and a mouse that is dragged, choose nothing', async () => {
-  const { root, props } = show({ modelValue: null })
-  const touch = finger(root)
-  touch('pointerdown', 105)
-  touch('pointermove', 175)
-  touch('pointercancel', 175)
-  touch('pointerup', 175)
-  touch('pointerdown', 105, 'mouse')
-  touch('pointermove', 175, 'mouse')
-  touch('pointerup', 175, 'mouse')
-  await settle()
-  expect(props['modelValue']).toBeNull()
+test('a count that is not known is said, and takes nothing from the others', () => {
+  const { root, sentences } = show({ bins: [bins[0], { ...bins[1], count: null }, { ...bins[2], count: Number.NaN }, bins[3]] })
+  expect(sentences()).toEqual(['1 days: Finished 5', '2 days: Finished Not known yet', '3 days: Finished Not known yet', '4 days: Finished 2'])
+  expect([...root.querySelectorAll<HTMLElement>('.ui-distribution__bar')].map(bar => bar.style.getPropertyValue('--up'))).toEqual(['100%', '0%', '0%', '40%'])
+  expect(root.querySelectorAll('.ui-distribution__room[data-unknown]')).toHaveLength(2)
+})
+
+test('a line beyond the axis is said: what is judged by it can be read', () => {
+  const { root, columns } = show({ marks: [{ value: 2, label: 'Half within 2 days' }, { value: 12, label: '85 of 100 within 12 days' }], open: [item('due', 3.5)] })
+  expect([root.querySelectorAll('.ui-distribution__mark').length, root.textContent!.includes('Beyond the axis: 85 of 100 within 12 days'), names(columns()[3]!)]).toEqual([1, true, ['due']])
+})
+
+test('between lying bars a line stands at the end that is nearer, two at one end below each other', () => {
+  const { root } = show({ marks: [{ value: 0.2, label: 'a' }, { value: 2, label: 'b' }, { value: 2.4, label: 'c' }, { value: 2.6, label: 'd' }] })
+  expect([...root.querySelectorAll<HTMLElement>('.ui-distribution__mark')].map(line => ['--after', '--below'].map(name => line.style.getPropertyValue(name)).join())).toEqual(['0,0', '2,0', '2,1', '3,0'])
 })
 
 test('a failed refresh takes no bar away; after Retry the focus stays in the piece', async () => {

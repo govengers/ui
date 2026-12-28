@@ -32,7 +32,6 @@ export const exempt: Exempt[] = [
   { selector: '.ui-token-field__input', why: 'as wide as what is typed; the whole field around it takes the finger and hands it the focus' },
   { selector: '.ui-form-state__go', why: 'a name in the sentence of the bar; its ::after is 44 px high and takes the finger' },
   { selector: '.ui-live-before', why: 'its ::after reaches 44 px up into the gap over the label; under it is the field somebody is typing in' },
-  { selector: '.ui-distribution__bin', why: 'a finger need not hit it: it lands anywhere on the plot, slides, and the bar it lets go over is chosen; each is as high as the plot' },
   { route: '/ui/blocks/LoadGrid', selector: '.ui-load__place > .ui-load__piece', why: 'essential: as wide as the work it stands for, that is what the strip says; 44 high' },
 ]
 

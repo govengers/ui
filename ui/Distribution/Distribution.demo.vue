@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
 import { own } from '../changed'
@@ -8,10 +9,13 @@ import { formatNumber } from '../format'
 import Distribution, { type Bin, type OpenItem } from './Distribution.vue'
 
 const { locale } = useI18n()
-const here = { query: {} }
+const route = useRoute()
+const router = useRouter()
+/** The address says which issue is looked at, and the list below shows it. */
+const lookAt = (issue?: string) => ({ query: { ...route.query, issue } })
 
 const finished = ref([5, 17, 12, 12, 5, 2, 1, 0, 2, 0])
-const days = computed<Bin[]>(() => finished.value.map((count, index) => ({ key: String(index + 1), to: index + 1, label: index === 0 ? '1 day' : `${index + 1} days`, short: String(index + 1), count })))
+const days = computed<Bin[]>(() => finished.value.map((count, index) => ({ key: String(index + 1), to: index + 1, label: length(index + 1), short: String(index + 1), count })))
 const open = ref([
   { key: 'APP-137', what: 'Export of the room plan as a drawing', days: 1, who: 'Bo Li' },
   { key: 'FW-211', what: 'Clock drifts after a week without a network', days: 2, who: 'Ingrid Kolstad' },
@@ -25,33 +29,40 @@ const open = ref([
   { key: 'HW-88', what: 'Rework the antenna match on board C', days: 6, who: 'Matteo Ferrante' },
   { key: 'FW-214', what: 'Radio drops off the mesh after a brown-out', days: 10, who: 'Tomasz Wieczorek' },
 ])
-const waiting = computed<OpenItem[]>(() => open.value.map(({ key, days: value }) => ({ key, label: key, value, to: here })))
+const waiting = computed<OpenItem[]>(() => open.value.map(({ key, days: value }) => ({ key, label: key, value, to: lookAt(key) })))
 const total = computed(() => finished.value.reduce((sum, count) => sum + count, 0))
 const chosen = ref<string | null>(null)
-const old = computed(() => open.value.filter(issue => (chosen.value === null ? issue.days > 5 : issue.days === Number(chosen.value))).sort((a, b) => b.days - a.days))
+function choose(bar: string | null): void {
+  chosen.value = bar
+  void router.replace(lookAt())
+}
+const issue = computed(() => open.value.find(({ key }) => key === route.query['issue']))
+const old = computed(() => (issue.value ? [issue.value] : open.value.filter(each => (chosen.value === null ? each.days > 5 : each.days === Number(chosen.value))).sort((a, b) => b.days - a.days)))
+const length = (value: number) => (value === 1 ? '1 day' : `${value} days`)
 /** What the list below holds, and against what. */
 const listed = computed(() => {
+  if (issue.value) return `${issue.value.key}, open for ${length(issue.value.days)}`
   if (chosen.value === null) return 'Open longer than 85 of 100 took'
   const { label, count } = days.value.find(({ key }) => key === chosen.value)!
-  return `Open for ${label}, ${count === 0 ? 'and no other took as long' : count === 1 ? 'as long as one other took' : `as long as ${count} others took`}`
+  return `Open for ${label}. ${count === 0 ? 'No issue' : count === 1 ? 'One issue' : `${count} issues`} took ${label}.`
 })
 const reads = ref<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
 function again(read: 'first' | 'later'): void {
   reads.value[read] = 'trying'
   setTimeout(() => { reads.value[read] = 'done' }, 900)
 }
-const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What' }, { key: 'who', label: 'Who', hideOnPhone: true }, { key: 'days', label: 'Open for', align: 'end' }]
+const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What', wrap: true }, { key: 'who', label: 'Who', hideOnPhone: true }, { key: 'days', label: 'Open for', align: 'end' }]
 const finish = (key: string) => own(() => {
-  const issue = open.value.find(each => each.key === key)!
-  open.value = open.value.filter(each => each !== issue)
-  finished.value = finished.value.map((count, index) => (index + 1 === issue.days ? count + 1 : count))
+  const ready = open.value.find(each => each.key === key)!
+  open.value = open.value.filter(each => each !== ready)
+  finished.value = finished.value.map((count, index) => (index + 1 === ready.days ? count + 1 : count))
 })
 
 /** How long a customer takes to pay, in ranges, the last one without an end. */
 const payment: Bin[] = [
-  { key: 'w1', to: 7, label: 'Up to 7 days', short: 'to 7', count: 38 }, { key: 'w2', to: 14, label: '8 to 14 days', short: '14', count: 121 },
-  { key: 'w3', to: 21, label: '15 to 21 days', short: '21', count: 64 }, { key: 'w4', to: 30, label: '22 to 30 days', short: '30', count: 29 },
-  { key: 'w6', to: 45, label: '31 to 45 days', short: '45', count: 11 }, { key: 'more', to: null, label: 'More than 45 days', short: 'more', count: 6 },
+  { key: 'w1', to: 7, label: 'Up to 7 days', short: 'up to 7', count: 38 }, { key: 'w2', to: 14, label: '8 to 14 days', short: '8 to 14', count: 121 },
+  { key: 'w3', to: 21, label: '15 to 21 days', short: '15 to 21', count: 64 }, { key: 'w4', to: 30, label: '22 to 30 days', short: '22 to 30', count: 29 },
+  { key: 'w6', to: 45, label: '31 to 45 days', short: '31 to 45', count: 11 }, { key: 'more', to: null, label: 'Over 45 days', short: 'over 45', count: 6 },
 ]
 const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 13], ['0189', 13], ['0188', 14], ['0185', 25], ['0174', 57]].map(([key, value]) => ({ key: String(key), label: String(key), value: Number(value) }))
 </script>
@@ -60,16 +71,16 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
   <section>
     <h2>How long does an issue take?</h2>
     <div class="stack">
-      <p>Half of {{ formatNumber(total, locale) }} issues were done within 3 working days, 85 of 100 within 5.</p>
+      <p>Since 18 January {{ formatNumber(total, locale) }} issues were done, half of them within 3 working days, 85 of 100 within 5.</p>
       <Distribution
-        v-model="chosen" label="Working days until an issue is done, since 18 January" :bins="days" axis="Working days" counted="Finished" :open="waiting" open-label="Open now"
-        :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '85 of 100 within 5 days' }]"
+        :model-value="chosen" label="Working days until an issue is done, since 18 January" :bins="days" axis="Working days" counted="Finished" :open="waiting" open-label="Open now"
+        :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '85 of 100 within 5 days' }]" @update:model-value="choose"
       />
       <h3>{{ listed }}</h3>
       <Table :columns="columns" :rows="old" row-key="key" :caption="listed">
-        <template #cell-days="{ row }">{{ row.days === 1 ? '1 day' : `${row.days} days` }}</template>
+        <template #cell-days="{ row }">{{ length(row.days) }}</template>
         <template #actions="{ row }"><Button size="sm" variant="ghost" @click="finish(row.key)">Done</Button></template>
-        <template #empty>Nothing is open for {{ chosen === '1' ? '1 day' : `${chosen} days` }}.</template>
+        <template #empty>{{ chosen === null ? 'No open issue is older than 5 working days.' : `Nothing is open for ${length(Number(chosen))}.` }}</template>
       </Table>
     </div>
   </section>
@@ -77,7 +88,7 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
     <h2>When customers pay, and who has not yet</h2>
     <Distribution
       label="Days until an invoice is paid, this year" :bins="payment" axis="Days after the invoice" counted="Paid" :open="invoices" open-label="Not paid yet"
-      :marks="[{ value: 14, label: 'Due after 14 days' }, { value: 27, label: '9 of 10 within 27 days' }]"
+      :marks="[{ value: 14, label: 'Due after 14 days' }, { value: 27, label: '9 of 10 within 27 days' }]" note="Two of them are past the 14 days they have: 0185 and 0174."
     />
   </section>
   <section>
