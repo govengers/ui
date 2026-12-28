@@ -117,6 +117,8 @@ const foot = computed(() => [
 .login-page { --_h: var(--ui-shell-h, 100dvh); container-type: inline-size; background: var(--ui-bg); color: var(--ui-ink); }
 .login-page__halves { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: var(--_h); }
 .login-page__panel { display: none; }
+/* In a look whose panels stand off the edges of the screen, the brand's does, too. */
+.login-page__halves > :is(.login-page__band, .login-page__panel) { padding: var(--ui-sheet-inset); & > :deep(.ui-brand-panel) { border-radius: min(var(--ui-radius-card), 9 * var(--ui-sheet-inset)); } }
 .login-page__main { display: flex; flex-direction: column; grid-row: 2; min-width: 0; padding-block-end: env(safe-area-inset-bottom, 0px); }
 /* Page has a width of its own, and says so twice. */
 .login-page .login-page__main > .login-page__page { max-width: calc(26rem + 2 * var(--ui-page-p)); padding-block-start: var(--_top, var(--ui-space-6)); gap: var(--ui-space-4); }
@@ -131,8 +133,7 @@ const foot = computed(() => [
 @container (min-width: 56rem) {
   .login-page[data-split] .login-page__halves { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
   .login-page__band { display: none; }
-  /* In a look whose panels stand off the edges of the screen, this one does, too. */
-  .login-page__panel { display: block; grid-row: 1; padding: var(--ui-sheet-inset); & > :deep(.ui-brand-panel) { border-radius: min(var(--ui-radius-card), 9 * var(--ui-sheet-inset)); } }
+  .login-page__panel { display: block; grid-row: 1; }
   .login-page[data-split] .login-page__main { grid-row: 1; grid-column: 2; }
   .login-page[data-split] .login-page__main { --_top: max(var(--ui-space-8), (var(--_h) - 29rem) * 0.4); }
 }
