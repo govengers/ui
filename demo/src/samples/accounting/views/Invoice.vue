@@ -44,7 +44,7 @@ offerInvoiceActs()
 
 const id = computed(() => String(route.params['id'] ?? ''))
 const loading = computed(() => reading.value === 'loading')
-const issued = computed(() => { const known = books.invoices[id.value]; return known && known.no !== '' ? known : undefined })
+const issued = computed(() => { const known = loading.value ? undefined : books.invoices[id.value]; return known && known.no !== '' ? known : undefined })
 const unknown = computed(() => id.value !== 'new' && books.invoices[id.value] === undefined && !loading.value)
 const draft = useDraft(() => id.value, (made) => void router.replace({ params: { id: made } }))
 const shown = computed(() => issued.value ?? draft.row.value)
@@ -69,6 +69,8 @@ async function toField(mark: string): Promise<void> {
   pane.value = 'main'
   await nextTick()
   if (!link.follow(mark)) form.value?.focus(mark)
+  // The pane comes back where it had been scrolled to, with the field behind its head.
+  if (alone.value) requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: 'center' }))
 }
 watch(id, () => { pane.value = 'main' })
 
@@ -101,14 +103,15 @@ const print = (): void => window.print()
 useShortcuts(() => t('accounting.invoice.title'), () => (issued.value || unknown.value || loading.value ? [] : [{ keys: 'mod+enter', label: t('accounting.invoice.issue.send'), run: () => void ask('send'), inFields: true }]))
 
 const { actions: doings } = useInvoiceDoings(() => issued.value)
-const title = computed(() => issued.value?.no ?? t('accounting.invoice.title'))
+/** An issued one has its number in the address: nothing to wait for. */
+const title = computed(() => (id.value === 'new' || id.value.startsWith('draft') ? t('accounting.invoice.title') : id.value))
 const actions = computed((): PageAction[] => (loading.value || unknown.value ? [] : issued.value ? doings.value : []))
 const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('accounting.invoice.saved', { time: time(draft.savedAt.value) }) : t('accounting.state.invoice.draft')))
 </script>
 
 <template>
   <Page width="fill" data-page="invoices.detail" class="invoice-page">
-    <PageHeader :title="title" :back="back" :back-label="t('accounting.title.invoices')" :actions="actions" :loading="loading && id !== 'new'" :sticky="false">
+    <PageHeader :title="title" :back="back" :back-label="t('accounting.title.invoices')" :actions="actions" :sticky="false">
       <template #status>
         <span v-if="!issued && !loading && !unknown" class="saved" :data-failed="draft.failed.value !== '' || undefined" role="status">{{ draft.failed.value ? t('accounting.invoice.notSaved', { why: draft.failed.value }) : status }}</span>
       </template>
@@ -131,7 +134,7 @@ const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('acco
           <template #lead><Button variant="ghost" class="back" :label="t('accounting.title.invoices')" :to="back"><template #icon><Icon name="arrow-left" /></template></Button></template>
           <template v-if="!issued && !loading && !isBlank" #actions><Button variant="ghost" :label="t('accounting.invoice.discard')" data-action="discardDraft" @click="discard"><template #icon><Icon name="trash" /></template></Button></template>
         </PaneHead>
-        <IssuedInvoice v-if="issued" :invoice="issued" :actions="alone ? doings : []" />
+        <IssuedInvoice v-if="issued" :invoice="issued" :actions="alone ? doings : []" :narrow="alone" />
         <DraftForm v-else ref="form" v-model:lines="draft.lines.value" :invoice="draft.row.value" :link="link" :loading="loading" @change="draft.change" />
         <PaneFoot v-if="alone && !issued && !loading" class="foot">
           <p class="sum"><span>{{ t('accounting.invoice.total') }}</span><strong>{{ money(total) }}</strong></p>

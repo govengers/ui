@@ -15,6 +15,7 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import type { PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import ShareBar from '../../../../../ui/ShareBar/ShareBar.vue'
 import Table, { type TableKey } from '../../../../../ui/Table/Table.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
@@ -45,9 +46,9 @@ const router = useRouter()
 const { discardDraft } = useInvoiceActs()
 offerInvoiceActs()
 const { doingsOf, remind } = useInvoiceDoings()
-const { at, tab, age, counts, sort, rows, columns } = useInvoiceList()
-
 const loading = computed(() => reading.value === 'loading')
+const { at, tab, age, counts, sort, rows: found, columns } = useInvoiceList()
+const rows = computed(() => (loading.value ? [] : found.value))
 const firstDay = computed(() => !loading.value && Object.keys(books.invoices).length === 0)
 const tabItems = computed(() => tabs.filter((value) => value !== 'draft' || counts.value.draft > 0 || tab.value === value)
   .map((value) => ({ value, label: t(`accounting.invoices.tabs.${value}`), ...(loading.value ? {} : { count: counts.value[value] }) })))
@@ -83,8 +84,8 @@ function menuOf({ id, state }: Row): MenuItem[] {
 // The page of an invoice leads back to these rows.
 watch(() => [route.fullPath, rows.value] as const, ([address, shown]) => { if (route.name === 'invoices') keepWay('strazze.invoices', { address, ids: shown.map(({ id }) => id), before: 0, total: shown.length, size: 0, query: {} }) }, { immediate: true })
 
-const actions = computed((): PageAction[] => [
-  { label: t('accounting.invoices.export'), icon: 'download', disabled: rows.value.length === 0 || loading.value, run: exportRows },
+const actions = computed((): PageAction[] => firstDay.value ? [] : [
+  { label: t('accounting.invoices.export'), icon: 'download', disabled: rows.value.length === 0, run: exportRows },
   { label: t('accounting.invoices.new'), icon: 'plus', primary: true, to: invoiceLink('new') },
 ])
 const reminded = (row: Row): string => {
@@ -115,7 +116,7 @@ const nextDue = computed(() => {
 
     <template v-else>
       <section v-if="loading || owed.open > 0" class="owed" :aria-label="t('accounting.invoices.age.label')"><div>
-        <Figure :label="t(`accounting.invoices.tabs.${owed.late > 0 || loading ? 'overdue' : 'open'}`)" :value="(owed.late || owed.open) / 100" :format="euros" :note="owed.late > 0 ? t('accounting.invoices.ofOpen', { amount: money(owed.open) }) : t('accounting.invoices.noneLate')" :loading="loading" />
+        <Figure :label="t(`accounting.invoices.tabs.${owed.late > 0 || loading ? 'overdue' : 'open'}`)" :value="(owed.late || owed.open) / 100" :format="euros" :note="loading ? undefined : owed.late > 0 ? t('accounting.invoices.ofOpen', { amount: money(owed.open) }) : t('accounting.invoices.noneLate')" :loading="loading" />
         <ShareBar v-if="!phone" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
       </div></section>
 
@@ -127,15 +128,16 @@ const nextDue = computed(() => {
           <div class="list">
             <div class="bar">
               <Tabs v-model="at.tab" :items="tabItems" :label="t('accounting.invoices.tabs.label')" />
-              <Input v-if="loading || at.q !== '' || counts[tab] > 5" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.invoices.search')" :placeholder="t('accounting.invoices.search')"><template #prefix><Icon name="search" /></template></Input>
+              <Input v-if="at.q !== '' || (loading ? tab !== 'overdue' : counts[tab] > 5)" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.invoices.search')" :placeholder="t('accounting.invoices.search')"><template #prefix><Icon name="search" /></template></Input>
             </div>
             <ShareBar v-if="phone && tab === 'open'" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
             <Table
               v-model:selected="chosen" v-model:sort="sort" v-model:current="current" :columns="columns" :rows="rows" row-key="id" :selectable="tab === 'overdue'" :loading="loading" :loading-rows="5" :caption="t('accounting.invoices.title')"
               @row-click="open"
             >
-              <template v-if="tab === 'overdue' && dueNow.length > 0 && !loading && at.q === ''" #toolbar>
-                <div class="due">
+              <template v-if="tab === 'overdue' && (loading || dueNow.length > 0) && at.q === ''" #toolbar>
+                <div v-if="loading" class="due"><Skeleton width="24rem" /></div>
+                <div v-else class="due">
                   <p>{{ t('accounting.invoices.remindWhy', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</p>
                   <Button data-action="sendReminder" @click="remind(dueNow)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remindDue', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</Button>
                 </div>
@@ -179,11 +181,11 @@ const nextDue = computed(() => {
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ui-space-3) var(--ui-space-4); }
 .search { flex: 0 1 16rem; }
-.due { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
+.due { min-height: var(--ui-control-h); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
 .due > p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .late { color: var(--ui-danger); }
 .quiet { color: var(--ui-muted); }
 /* Room for the note under the figure: the bar stands still when it says what changed instead. */
 @container (min-width: 48rem) { .owed > div { grid-template-columns: minmax(10rem, auto) minmax(0, 1fr); } }
-@media (max-width: 40rem) { .bar { display: grid; } .search { width: 100%; } }
+@media (max-width: 40rem) { .bar { display: grid; grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -16,7 +16,7 @@ import InvoiceHistory from '../invoices/InvoiceHistory.vue'
 import InvoiceStanding from '../invoices/InvoiceStanding.vue'
 import { toFields, useLineChoices } from './lines'
 
-const props = defineProps<{ invoice: Invoice; /** What can be done with it, where the head of the page is out of sight. */ actions: readonly PageAction[] }>()
+const props = defineProps<{ invoice: Invoice; /** What can be done with it, where the head of the page is out of sight. */ actions: readonly PageAction[]; /** One pane at a time: two short columns instead of one long. */ narrow: boolean }>()
 const { t } = useI18n()
 const { date, country } = useWords()
 const { units, taxes } = useLineChoices(() => props.invoice)
@@ -39,7 +39,7 @@ const facts = computed(() => {
   <div class="issued">
     <InvoiceStanding :invoice="invoice" />
     <InvoiceActions v-if="actions.length > 0" class="doings" :actions="actions" />
-    <DescriptionList :items="facts" />
+    <DescriptionList :items="facts" :stacked="narrow" />
     <LineItems readonly :model-value="toFields(invoice.lines, invoice.id)" :units="units" :taxes="taxes" :label="t('accounting.invoice.lines')" />
     <div class="after">
       <InvoiceHistory :invoice="invoice" />

@@ -119,19 +119,22 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
 <template>
   <form ref="root" class="draft" v-bind="{ ...form, onSubmit }" :aria-label="t('accounting.invoice.title')">
     <div class="top" @keydown.enter="onEnter">
-      <Field class="customer" :label="t('accounting.invoice.field.customer')" :hint="terms" :warning="owes" :error="errors['customer']" required v-bind="link.of('customer')">
-        <template v-if="customer" #aside><button type="button" class="edit" @click="edit(customer)">{{ t('accounting.customer.change') }}</button></template>
-        <Skeleton v-if="loading" height="var(--ui-control-h)" />
+      <Field class="customer" :label="t('accounting.invoice.field.customer')" :hint="loading ? undefined : terms" :warning="loading ? undefined : owes" :error="errors['customer']" required v-bind="link.of('customer')">
+        <template v-if="customer && !loading" #aside><button type="button" class="edit" @click="edit(customer)">{{ t('accounting.customer.change') }}</button></template>
+        <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
         <Combobox v-else name="customer" :create="create" :model-value="invoice.customer || null" :options="customers" :placeholder="t('accounting.invoice.chooseCustomer')" @update:model-value="emit('change', { customer: String($event ?? '') })" />
       </Field>
       <Field :label="t('accounting.invoice.field.date')" :error="errors['date']" required v-bind="link.of('date')">
-        <DateField name="date" region="de" :model-value="invoice.date" :blocked="blocked" @update:model-value="$event && emit('change', { date: $event })" />
+        <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
+        <DateField v-else name="date" region="de" :model-value="invoice.date" :blocked="blocked" @update:model-value="$event && emit('change', { date: $event })" />
       </Field>
       <Field :label="t('accounting.invoice.field.delivered')" v-bind="link.of('delivered')">
-        <DateField name="delivered" region="de" :model-value="invoice.delivered ?? invoice.date" @update:model-value="emit('change', { delivered: $event ?? undefined })" />
+        <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
+        <DateField v-else name="delivered" region="de" :model-value="invoice.delivered ?? invoice.date" @update:model-value="emit('change', { delivered: $event ?? undefined })" />
       </Field>
-      <Field :label="t('accounting.invoice.field.due')" :hint="dueHint" :error="errors['due']" required v-bind="link.of('due')">
-        <DateField name="due" region="de" :model-value="invoice.due" :min="invoice.date" :choices="choices" @update:model-value="$event && emit('change', { due: $event })" />
+      <Field :label="t('accounting.invoice.field.due')" :hint="loading ? undefined : dueHint" :error="errors['due']" required v-bind="link.of('due')">
+        <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
+        <DateField v-else name="due" region="de" :model-value="invoice.due" :min="invoice.date" :choices="choices" @update:model-value="$event && emit('change', { due: $event })" />
       </Field>
     </div>
 
