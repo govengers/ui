@@ -114,7 +114,9 @@ useShortcuts(() => t('erp.order.title'), () => [
 
 <template>
   <Page data-page="sales.list">
-    <PageHeader :title="t('erp.order.title')" :actions="[{ label: t('erp.draft.title'), icon: 'plus', primary: true, to: fresh }, { label: t('erp.order.export'), icon: 'download', folded: true, run: () => void exportRows() }]">
+    <PageHeader :title="t('erp.order.title')" :actions="[{ label: t('erp.order.export'), icon: 'download', folded: true, run: () => void exportRows() }]">
+      <!-- With an order open its own next step is the main one. -->
+      <template #actions><Button :variant="open === null ? 'primary' : 'secondary'" :to="fresh"><template #icon><Icon name="plus" /></template>{{ t('erp.draft.title') }}</Button></template>
       <template v-if="line || !overview.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.order.title')" /></template>
     </PageHeader>
@@ -131,12 +133,12 @@ useShortcuts(() => t('erp.order.title'), () => [
           <template #cell-earliest="{ row }"><template v-if="row.earliest">{{ words.day(row.earliest) }} <span v-if="row.daysAfter > 0" class="after">{{ words.say('erp.why.after', {}, row.daysAfter) }}</span></template></template>
           <template #cell-ships="{ row }"><ShipDate :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template>
           <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
-          <template #bulk="{ selected: ids }"><Button size="sm" variant="primary" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
+          <template #bulk="{ selected: ids }"><Button size="sm" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
           <template #empty>
             <EmptyState v-if="narrowed" :query="search" :filters="clauses.map((clause) => chipText(facets.find((facet) => facet.key === clause.key)!, clause, t, locale))">
               <template #action><Button :to="{ query: tab === 'open' ? {} : { tab } }" @click="search = ''">{{ t('ui.clearFilters') }}</Button></template>
             </EmptyState>
-            <EmptyState v-else kind="first-use" :icon="tab === 'late' ? 'circle-check' : undefined" :title="t(`erp.order.empty.${tab}`)"><template v-if="tab === 'drafts'" #action><Button variant="primary" :to="fresh">{{ t('erp.draft.title') }}</Button></template></EmptyState>
+            <EmptyState v-else kind="first-use" :icon="tab === 'late' ? 'circle-check' : undefined" :title="t(`erp.order.empty.${tab}`)"><template v-if="tab === 'drafts'" #action><Button :to="fresh">{{ t('erp.draft.title') }}</Button></template></EmptyState>
           </template>
         </SearchTable>
       </template>
