@@ -60,9 +60,10 @@ export const issueCalls = {
   }),
 
   approveReview: call({
-    upserts: 'issues',
-    run(context, { id }: Id) {
+    upserts: 'issues', body: { text: optional(text) },
+    run(context, { id }: Id, { text: word }) {
       if (context.get('issues', id).status !== 'review') refuse('notInReview', { issue: id })
+      if (word?.trim()) note(context, id, { text: word.trim() }, context.user)
       return changeIssue(context, id, { status: 'done' })
     },
   }),
@@ -77,9 +78,10 @@ export const issueCalls = {
   }),
   /** A report becomes work: who, how long, when. */
   acceptIssue: call({
-    upserts: 'issues', body: { assignee: nonEmpty, estimate: amount, cycle: count, priority: oneOf(priorities) },
-    run(context, { id }: Id, body) {
+    upserts: 'issues', body: { assignee: nonEmpty, estimate: amount, cycle: count, priority: oneOf(priorities), text: optional(text) },
+    run(context, { id }: Id, { text: word, ...body }) {
       if (context.get('issues', id).status !== 'triage') refuse('notInTriage', { issue: id })
+      if (word?.trim()) note(context, id, { text: word.trim() }, context.user)
       note(context, id, { change: { what: 'accepted', to: body.assignee, estimate: body.estimate, cycle: body.cycle } }, context.user)
       return changeIssue(context, id, { ...body, status: 'todo' }, { silent: true })
     },

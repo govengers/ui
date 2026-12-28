@@ -3,16 +3,17 @@
 import { parseFilter, Refusal } from '../../../fake/query'
 import { fieldsOf, worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
-import { teams, type Cycle, type Gate, type Issue, type Phase, type Proposal, type Shown, type ShownProject, type Tables, type Team } from '../model'
+import { teams, type Cycle, type Gate, type Issue, type Phase, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
 import { reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
 import { daysOf, isOpen } from '../rules/issues'
-import { suggest, workload, type Move, type Workload } from '../rules/load'
+import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/load'
 import { reportFlow, type FlowReport } from '../rules/pace'
 import { teamLed } from '../rules/people'
-import { conflictsIn, push, slackOf, type Conflict, type Dates } from '../rules/push'
+import { conflictsIn, type Conflict } from '../rules/push'
 import { requestsFor, type Request } from '../rules/today'
 import { issueFields } from './tables'
 import { today, type Context } from './change'
+import { consequences, type ProposalRead } from './dates'
 import { isMet } from './plan'
 
 const { read } = worldOf<Tables, Shown>()
@@ -22,6 +23,8 @@ const teamOf = (given: string | undefined): Team | null => teams.find((team) => 
 const cycleOf = (context: Context, given: string | undefined): Cycle => (given === undefined ? context.tables.cycles.find((cycle) => cycle.state === 'current') : context.tables.cycles.find((cycle) => cycle.id === given)) ?? context.get('cycles', given)
 const report = (context: Context, cycle: Cycle, team: Team | null = null): CycleReport => reportCycle({ cycle, issues: context.tables.issues, people: context.tables.people, today: today(context), team })
 
+/** One issue with its text, its history from the oldest entry on, what it waits for and what it holds up. */
+export interface IssueRecord { issue: Issue; entries: ShownEntry[]; waits: Issue[]; holds: Issue[] }
 export interface TodayRead {
   requests: Request[]
   /** The person's own open issues of the running cycle, the next one first. */
@@ -31,15 +34,11 @@ export interface TodayRead {
   team: Team | null
   /** The last day of the running cycle; null when none runs. */
   until: Day | null
-}
-/** What a change of dates would do, for whoever decides it. */
-export interface ProposalRead extends Proposal {
-  phaseName: string; projectName: string; byName: string
-  before: Dates; after: Dates
-  /** Working days until the phase that waits for it, now and then. */
-  slack: { before: number; after: number; phase: string; fixed: boolean; start: Day } | null
-  moved: (Dates & { name: string })[]
-  conflicts: (Conflict & { name: string })[]
+  /** Everything the pane shows of the entries above, so that walking through them never waits. */
+  records: Record<string, IssueRecord>
+  dates: Record<string, ProposalRead>
+  /** Who of the team has room for a report, and in which cycle: what its form begins with. */
+  plan: { cycle: number; assignee: string } | null
 }
 export type IssueTab = 'current' | 'next' | 'backlog' | 'triage' | 'open'
 export interface IssueCounts { current: number; next: number; backlog: number; triage: number; open: number; /** The numbers of the running cycle and the one after. */ cycles: { current: number | null; next: number | null } }
@@ -58,31 +57,22 @@ export const reads = {
     const issues = context.rows('issues')
     const cycle = context.tables.cycles.find((each) => each.state === 'current')
     const team = teamLed(person.id) ?? null
-    const { entries, proposals, phases, projects } = context.tables
+    const { entries, people, proposals, cycles } = context.tables
+    const requests = requestsFor({ person, issues, entries, proposals })
+    // What is in review is with somebody else.
+    const work = issues.filter((issue) => issue.assignee === person.id && isOpen(issue) && issue.status !== 'review' && cycle !== undefined && issue.cycle === cycle.number).sort((left, right) => urgency(left) - urgency(right) || left.position - right.position)
+    const blocked = issues.filter((issue) => issue.blocked && isOpen(issue) && issue.cycle === cycle?.number && (team === null ? issue.assignee === person.id : issue.team === team)).sort((left, right) => urgency(left) - urgency(right))
+    const shown = new Set([...requests.flatMap((request) => (request.kind === 'dates' ? [] : [request.issue])), ...work.map(({ id }) => id), ...blocked.map(({ id }) => id)])
+    const next = cycles.find((each) => each.state === 'next')
     return {
-      requests: requestsFor({ person, issues, entries, proposals, titleOf: ({ phase }) => projects.find((project) => project.id === phases.find((each) => each.id === phase)?.project)?.name ?? '' }),
-      work: issues.filter((issue) => issue.assignee === person.id && isOpen(issue) && cycle !== undefined && issue.cycle === cycle.number).sort((left, right) => urgency(left) - urgency(right) || left.position - right.position),
-      blocked: issues.filter((issue) => issue.blocked && isOpen(issue) && issue.cycle === cycle?.number && (team === null ? issue.assignee === person.id : issue.team === team)).sort((left, right) => urgency(left) - urgency(right)),
-      team, until: cycle?.end ?? null,
+      requests, work, blocked, team, until: cycle?.end ?? null,
+      records: Object.fromEntries([...shown].map((id) => [id, recordOf(context, id)])),
+      dates: Object.fromEntries(requests.flatMap((request) => (request.kind === 'dates' ? [[request.proposal, consequences(context, request.proposal)]] : []))),
+      plan: next === undefined || team === null ? null : { cycle: next.number, assignee: mostRoom(issues, people, team, weeksOf(next)[0]!) },
     }
   }),
-  proposal: read((context, { id }: { id: string }): ProposalRead => {
-    const proposal = context.get('proposals', id)
-    const { phases } = context.tables
-    const phase = context.get('phases', proposal.phase)
-    const change = { id: phase.id, start: proposal.start, end: proposal.end }
-    const { moved, conflicts } = push(phases, change)
-    const later = phases.map((each) => ({ ...each, ...[change, ...moved].find((dates) => dates.id === each.id) }))
-    const slack = slackOf(phases, phase.id)
-    const next = slack && context.get('phases', slack.before)
-    const name = (of: string): string => context.get('phases', of).name
-    return {
-      ...proposal, phaseName: phase.name, projectName: context.get('projects', phase.project).name, byName: context.get('people', proposal.by).name,
-      before: { id: phase.id, start: phase.start, end: phase.end }, after: change,
-      slack: slack && next && { before: slack.days, after: slackOf(later, phase.id)?.days ?? 0, phase: next.name, fixed: next.fixed !== undefined, start: next.start },
-      moved: moved.map((dates) => ({ ...dates, name: name(dates.id) })), conflicts: conflicts.map((conflict) => ({ ...conflict, name: name(conflict.phase) })),
-    }
-  }),
+  issue: read((context, { id }: { id: string }): IssueRecord => recordOf(context, id)),
+  proposal: read((context, { id }: { id: string }): ProposalRead => consequences(context, id)),
 
   /** The numbers in the tabs of Issues. */
   issueCounts: read((context): IssueCounts => {
@@ -140,4 +130,10 @@ function weeksAhead(context: Context): { week: Day; cycle: number | null }[] {
   const weeks: { week: Day; cycle: number | null }[] = []
   for (let week = mondayOf(today(context)); last !== undefined && week <= last; week = addDays(week, 7)) weeks.push({ week, cycle: cycles.find((cycle) => weeksOf(cycle).includes(week))?.number ?? null })
   return weeks
+}
+
+function recordOf(context: Context, id: string): IssueRecord {
+  const issue = context.shown('issues', id)
+  const shown = (ids: readonly string[]): Issue[] => ids.map((each) => context.shown('issues', each))
+  return { issue, entries: context.rows('entries').filter((entry) => entry.issue === id), waits: shown(issue.waitsFor), holds: shown(issue.holdsUp) }
 }

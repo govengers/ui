@@ -1,0 +1,101 @@
+// What a person can do in Lathwork. Each command sends the call of the same name, says in one toast
+// what happened and offers the way back; a refusal comes back as its reason in words. A form passes
+// `{ onFailure: 'throw' }` and shows the reason itself (useSubmit).
+import { useI18n } from 'vue-i18n'
+import { ApiError, type LiveCallOptions, type MutationTarget } from '@/api/runtime'
+import { useLiveConnection } from '@/api/vue'
+import type { Undo } from '@/fake/world'
+import { errorText } from '../../../../ui/submit'
+import { useUndo } from '../../../../ui/undo'
+import type { Day } from './days'
+import { useDirectory } from './directory'
+import type { Cycle, Gate, Health, Issue, IssueRow, Phase, Priority, Project, Status } from './model'
+import type { Move } from './rules/load'
+import type { ProposalRead } from './server/dates'
+import { useWords } from './words'
+import { calls } from './world'
+
+type Named = Pick<Issue, 'id' | 'title'>
+export type IssuePatch = Partial<Pick<IssueRow, 'title' | 'text' | 'project' | 'status' | 'assignee' | 'estimate' | 'priority' | 'cycle' | 'week' | 'labels' | 'blockedBy' | 'due' | 'reviewer'>>
+export type NewIssue = Pick<IssueRow, 'title' | 'team'> & IssuePatch
+export interface Options { onFailure?: 'toast' | 'throw' | undefined }
+
+/** The refusal of a rule (server/refuse.ts) as a sentence; `fields` are left out, for they are no fields of a form. */
+class Refused extends Error {
+  constructor(sentence: string, readonly status: number, readonly code: string) {
+    super(sentence)
+    this.name = 'Refused'
+  }
+}
+
+export function useCommands() {
+  const { t, te } = useI18n()
+  const connection = useLiveConnection()
+  const { change } = useUndo()
+  const { nameOf, firstNameOf, projectOf } = useDirectory()
+  const words = useWords()
+  const say = (key: string, named: Record<string, unknown> = {}): string => t(`projects.did.${key}`, named)
+
+  async function send<Parameters extends object, Given, Answer>(target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, options: LiveCallOptions<Answer> = {}): Promise<Answer> {
+    try {
+      return await connection.value.call(target, parameters as never, body as never, options as never) as Answer
+    } catch (failure) {
+      throw reasoned(failure)
+    }
+  }
+  function reasoned(failure: unknown): unknown {
+    const reason = failure instanceof ApiError ? failure.fields['reason'] : undefined
+    return reason !== undefined && te(`projects.refused.${reason}`, 'en') ? new Refused(t(`projects.refused.${reason}`, { ...(failure as ApiError).fields }), (failure as ApiError).status, (failure as ApiError).code) : failure
+  }
+  /** Sends it with its way back; the answer, or undefined when it was refused and the toast has said why. */
+  async function run<Parameters extends object, Given, Answer extends Undo>(text: string, target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, { onFailure }: Options = {}): Promise<Answer | undefined> {
+    let answer: Answer | undefined
+    await change({
+      text, onFailure,
+      do: async () => (answer = await send(target, parameters, body)),
+      undo: async ({ undo }: Undo) => (undo === undefined ? undefined : send(calls.undo, {}, { undo })),
+    })
+    return answer
+  }
+
+  /** What a changed field says in the toast, by the field that weighs most. */
+  function changed(id: string, patch: IssuePatch): string {
+    if (patch.status !== undefined) return say(patch.status === 'done' ? 'done' : patch.status === 'review' ? 'inReview' : 'status', { id, to: t(`projects.marks.${patch.status}`) })
+    if (patch.assignee !== undefined) return patch.assignee === null ? say('unassigned', { id }) : say('assigned', { id, name: nameOf(patch.assignee) })
+    if (patch.cycle !== undefined) return patch.cycle === null ? say('toBacklog', { id }) : say('toCycle', { id, number: patch.cycle })
+    if (patch.estimate !== undefined) return say('estimated', { id, days: patch.estimate === null ? t('projects.noEstimate') : words.days(patch.estimate) })
+    if (patch.priority !== undefined) return say('priority', { id, to: t(`projects.marks.${patch.priority}`) })
+    if (patch.due !== undefined) return patch.due === null ? say('noDue', { id }) : say('due', { id, day: words.day(patch.due) })
+    if (patch.project !== undefined) return patch.project === null ? say('noProject', { id }) : say('project', { id, name: projectOf(patch.project) })
+    return say('changed', { id })
+  }
+  const manyChanged = (count: number, patch: IssuePatch): string => changed(t('projects.issues', { n: count }, count), patch)
+
+  return {
+    /** A failure of a call that is not a command (a read, an upload), in words. */
+    explain: (failure: unknown): string => errorText(reasoned(failure), t),
+
+    createIssue: (issue: NewIssue, options?: Options) => run(say('created', { title: issue.title }), calls.createIssue, {}, issue, options),
+    updateIssue: ({ id }: Named, patch: IssuePatch, options?: Options) => run(changed(id, patch), calls.updateIssue, { id }, patch, options),
+    bulkUpdateIssues: (ids: readonly string[], patch: IssuePatch, options?: Options) => run(ids.length === 1 ? changed(ids[0]!, patch) : manyChanged(ids.length, patch), calls.bulkUpdateIssues, {}, { ids: [...ids], ...patch }, options),
+    moveIssue: ({ id }: Named, status: Status, position: number) => run(changed(id, { status }), calls.moveIssue, { id }, { status, position }),
+    deleteIssue: ({ id }: Named, options?: Options) => run(say('deleted', { id }), calls.deleteIssue, { id }, undefined, options),
+    toggleTask: ({ id }: Named, index: number, task: { text: string; done: boolean }) => run(say(task.done ? 'taskOpen' : 'taskDone', { text: task.text }), calls.toggleTask, { id }, { index }),
+    addComment: ({ id }: Named, text: string, options?: Options) => run(say('commented', { id }), calls.addComment, { id }, { text }, options),
+
+    approveReview: ({ id }: Named, text = '', options?: Options) => run(say('approved', { id }), calls.approveReview, { id }, { text }, options),
+    requestChanges: ({ id, assignee }: Named & Pick<Issue, 'assignee'>, text: string, options?: Options) => run(say('sentBack', { id, name: firstNameOf(assignee) }), calls.requestChanges, { id }, { text }, options),
+    acceptIssue: ({ id }: Named, given: { assignee: string; estimate: number; cycle: number; priority: Priority; text?: string }, options?: Options) => run(say('accepted', { id, name: firstNameOf(given.assignee), number: given.cycle }), calls.acceptIssue, { id }, given, options),
+    declineIssue: ({ id }: Named, reason: string, options?: Options) => run(say('declined', { id }), calls.declineIssue, { id }, { reason }, options),
+    decideProposal: ({ id, phaseName, start, end }: Pick<ProposalRead, 'id' | 'phaseName' | 'start' | 'end'>, accept: boolean, word?: string, options?: Options) => run(say(accept ? 'datesMoved' : 'datesKept', { phase: phaseName, dates: words.span(start, end) }), calls.decideProposal, { id }, { accept, ...(word === undefined ? {} : { word }) }, options),
+
+    movePhase: ({ id, name }: Pick<Phase, 'id' | 'name'>, dates: { start: Day; end: Day; alone?: boolean; rebook?: boolean }, options?: Options) => run(say('phaseMoved', { phase: name, dates: words.span(dates.start, dates.end) }), calls.movePhase, { id }, dates, options),
+    linkPhases: ({ id, name }: Pick<Phase, 'id' | 'name'>, after: Pick<Phase, 'id' | 'name'>, remove = false) => run(say(remove ? 'unlinked' : 'linked', { phase: name, other: after.name }), calls.linkPhases, { id }, { after: after.id, remove }),
+    signGate: ({ id, name }: Pick<Gate, 'id' | 'name'>) => run(say('signed', { gate: name }), calls.signGate, { id }, undefined),
+    postUpdate: ({ id, name }: Pick<Project, 'id' | 'name'>, health: Health, text: string, options?: Options) => run(say('noted', { project: name }), calls.postUpdate, { id }, { health, text }, options),
+    planIssue: ({ id }: Named, person: string | null, week: Day | null) => run(person === null ? say('unplanned', { id }) : say('planned', { id, name: nameOf(person) }), calls.planIssue, { id }, { person, week }),
+    applyPlan: (moves: readonly Move[], options?: Options) => run(t('projects.did.balanced', { n: moves.length }, moves.length), calls.applyPlan, {}, { moves: [...moves] }, options),
+    closeCycle: ({ id, number }: Pick<Cycle, 'id' | 'number'>, backlog: readonly string[] = [], options?: Options) => run(say('closed', { number }), calls.closeCycle, { id }, { backlog: [...backlog] }, options),
+  }
+}
+export type Commands = ReturnType<typeof useCommands>

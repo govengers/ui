@@ -30,6 +30,10 @@ export function workload({ issues, people, weeks, team = null }: { issues: reado
   }
 }
 
+/** Who of a team has the most room in that week. */
+export const mostRoom = (issues: readonly IssueRow[], people: readonly Person[], team: Team, week: Day): string =>
+  makers(people).filter((person) => person.team === team).map((person) => ({ id: person.id, room: daysIn(person, week) - daysOf(inWeek(issues, person.id, week)) })).sort((left, right) => right.room - left.room)[0]!.id
+
 export interface Move { issue: string; person: string; week: Day }
 
 /**

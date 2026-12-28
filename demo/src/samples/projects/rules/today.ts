@@ -14,7 +14,7 @@ interface Asked {
 }
 export type Request =
   | Asked & { kind: 'review' | 'report' | 'question'; issue: string; title: string }
-  | Asked & { kind: 'dates'; proposal: string; title: string }
+  | Asked & { kind: 'dates'; proposal: string; phase: string }
 
 /** A comment that names somebody: "@Ines". First names are unique in the company. */
 export const mentions = (text: string | undefined, person: Pick<Person, 'name'>): boolean => new RegExp(`@${person.name.split(' ')[0]}(?![\\p{L}\\d])`, 'u').test(text ?? '')
@@ -26,10 +26,10 @@ export function openQuestion(entries: readonly Entry[], person: Person): Entry |
   return said.slice(answered + 1).find((entry) => mentions(entry.text, person))
 }
 
-export function requestsFor({ person, issues, entries, proposals, titleOf }: { person: Person; issues: readonly (Issue | IssueRow)[]; entries: readonly Entry[]; proposals: readonly Proposal[]; titleOf: (proposal: Proposal) => string }): Request[] {
+export function requestsFor({ person, issues, entries, proposals }: { person: Person; issues: readonly (Issue | IssueRow)[]; entries: readonly Entry[]; proposals: readonly Proposal[] }): Request[] {
   const byIssue = new Map<string, Entry[]>()
   for (const entry of entries) byIssue.set(entry.issue, [...(byIssue.get(entry.issue) ?? []), entry])
-  const requests: Request[] = proposals.filter((proposal) => proposal.to === person.id && proposal.answer === undefined).map((proposal) => ({ id: `dates:${proposal.id}`, kind: 'dates', by: proposal.by, at: proposal.at, proposal: proposal.id, title: titleOf(proposal) }))
+  const requests: Request[] = proposals.filter((proposal) => proposal.to === person.id && proposal.answer === undefined).map((proposal) => ({ id: `dates:${proposal.id}`, kind: 'dates', by: proposal.by, at: proposal.at, proposal: proposal.id, phase: proposal.phase }))
   for (const issue of issues.filter(isOpen)) {
     const told = byIssue.get(issue.id) ?? []
     const { id, title } = issue

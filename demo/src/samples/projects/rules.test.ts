@@ -81,10 +81,10 @@ test('the tabs of Issues count 41, 17, 6, 3 and 45', () => {
 describe('today', () => {
   const today = read('today')
   test('four things wait for Ines, the oldest first', () => {
-    expect(today.requests.map(({ kind, by, title }) => [kind, by, title])).toEqual([
-      ['review', 'leyla', 'Keep the schedule when the clock is lost'], ['dates', 'ruth', 'Radio certification'],
-      ['report', 'support', 'Display flickers at 10 % brightness'], ['question', 'tomasz', 'Radio drops off the mesh after a brown-out'],
-    ])
+    expect(today.requests.map((request) => [request.kind, request.by, request.kind === 'dates' ? request.phase : request.issue])).toEqual([['review', 'leyla', 'FW-209'], ['dates', 'ruth', 'ce-scan'], ['report', 'support', 'FW-228'], ['question', 'tomasz', 'FW-214']])
+    // Everything their panes show comes along; Jonas has the most room next.
+    expect(Object.keys(today.records).sort()).toEqual(['FW-209', 'FW-212', 'FW-214', 'FW-217', 'FW-218', 'FW-221', 'FW-228'])
+    expect(today.plan).toEqual({ cycle: 30, assignee: 'jonas' })
   })
   test('her own work is 3 days until Friday, and two issues of her team are blocked', () => {
     expect(today.work.map(({ id }) => id)).toEqual(['FW-212', 'FW-217', 'FW-218'])

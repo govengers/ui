@@ -9,11 +9,11 @@ const waiting = (desk: Desk) => desk.read('today').requests.map(({ kind }) => ki
 describe('the answers to what waits in Today', () => {
   test('approving a review finishes the issue: 40 of 70 days, forecast 57', async () => {
     const desk = openDesk()
-    expect((await desk.send('approveReview', 'FW-209')).refused).toBeUndefined()
+    expect((await desk.send('approveReview', 'FW-209', {})).refused).toBeUndefined()
     expect(desk.issue('FW-209')).toMatchObject({ status: 'done', finished: '2027-02-10' })
     expect(waiting(desk)).toEqual(['dates', 'report', 'question'])
     expect(planned(desk, '29')).toEqual({ scope: 70, done: 40, forecast: 57 })
-    expect(await desk.send('approveReview', 'FW-209')).toMatchObject({ refused: { reason: 'notInReview' } })
+    expect(await desk.send('approveReview', 'FW-209', {})).toMatchObject({ refused: { reason: 'notInReview' } })
   })
   test('asking for changes needs a word and sends the issue back to work', async () => {
     const desk = openDesk()
@@ -109,7 +109,7 @@ describe('the rules an issue follows', () => {
 describe('cycles and phases', () => {
   test('what moves to the next cycle takes the scope down from today on, the days before keep it', async () => {
     const desk = openDesk()
-    await desk.send('approveReview', 'FW-209')
+    await desk.send('approveReview', 'FW-209', {})
     await desk.send('updateIssue', 'HW-88', { status: 'done' })
     await desk.send('bulkUpdateIssues', undefined, { ids: ['APP-138'], cycle: 30 })
     expect(planned(desk, '29')).toEqual({ scope: 67, done: 42, forecast: 60 })
@@ -150,7 +150,7 @@ test('every call can be taken back, and all of them together lead to the first m
   const desk = openDesk()
   const start = rows(desk)
   const steps: [string, string | undefined, object?][] = [
-    ['approveReview', 'FW-209'], ['decideProposal', 'p1', { accept: true }], ['acceptIssue', 'FW-228', { assignee: 'jonas', estimate: 1, cycle: 30, priority: 'high' }], ['addComment', 'FW-214', { text: 'Yes.' }],
+    ['approveReview', 'FW-209', {}], ['decideProposal', 'p1', { accept: true }], ['acceptIssue', 'FW-228', { assignee: 'jonas', estimate: 1, cycle: 30, priority: 'high' }], ['addComment', 'FW-214', { text: 'Yes.' }],
     ['requestChanges', 'FW-206', { text: 'Not yet.' }], ['declineIssue', 'HW-97', { reason: 'Known.' }], ['createIssue', undefined, { title: 'New', team: 'FW', cycle: 29 }], ['updateIssue', 'FW-229', { title: 'Newer', labels: ['bug'], due: '2027-02-12' }],
     ['moveIssue', 'FW-214', { status: 'review', position: 12.5 }], ['toggleTask', 'FW-214', { index: 0 }], ['bulkUpdateIssues', undefined, { ids: ['FW-219', 'APP-138'], cycle: 30 }], ['planIssue', 'FW-223', { person: 'jonas', week: '2027-02-15' }],
     ['applyPlan', undefined, { moves: [{ issue: 'APP-139', person: 'priya', week: '2027-02-15' }] }], ['deleteIssue', 'HW-88'], ['movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' }], ['linkPhases', 'ap-store', { after: 'pi-build' }],
