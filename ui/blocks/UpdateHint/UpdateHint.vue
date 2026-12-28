@@ -13,7 +13,7 @@ import Icon from '../../Icon/Icon.vue'
 import Popover from '../../Popover/Popover.vue'
 import { compareVersions, plainVersion } from '../../changelog'
 import { handFocusOn } from '../../focus'
-import { createVersionCheck, outdated } from './updateHint'
+import { createVersionCheck, outdated, versioned } from './updateHint'
 import { load, sameLoss, useUnsaved, type Loss } from './unsaved'
 
 const props = withDefaults(defineProps<{
@@ -40,7 +40,7 @@ const server = ref<string>()
 const shown = computed(() => outdated(props.version, server.value))
 watch(() => props.latest, (value) => { if (value) server.value = value }, { immediate: true })
 
-const versions = props.check ? createVersionCheck(props.check, Math.min(60_000, props.interval / 2)) : undefined
+const versions = props.check && versioned(props.version) ? createVersionCheck(props.check, Math.min(60_000, props.interval / 2)) : undefined
 async function run(): Promise<void> {
   const before = server.value
   const version = await versions?.run()
@@ -83,16 +83,16 @@ const { loss: lossOf, allow } = useUnsaved(() => props.unsaved?.() ?? false)
 const loss = shallowRef<Loss>()
 const warning = computed(() => {
   if (!loss.value) return undefined
-  const { typed: field, others = 0 } = loss.value
-  if (field === undefined) return t('ui.updateUnsaved')
-  if (field === true) return t('ui.updateTyped')
-  return others > 0 ? t('ui.updateTypedMore', { field, n: others }, others) : t('ui.updateTypedIn', { field })
+  const { page, typed: field, others = 0 } = loss.value
+  const typed = field === undefined ? '' : field === true ? t('ui.updateTyped') : others > 0 ? t('ui.updateTypedMore', { field, n: others }, others) : t('ui.updateTypedIn', { field })
+  return [page && t('ui.updateUnsaved'), typed].filter(Boolean).join(' ')
 })
 
 const popover = useTemplateRef<InstanceType<typeof Popover>>('popover')
 /** The page is asked first: the panel opens with the focus on its first Button, and that has to be the way back by then. */
 async function open(toggle: () => void): Promise<void> {
   loss.value = lossOf()
+  failed.value = false
   await nextTick()
   toggle()
 }
@@ -107,6 +107,9 @@ async function goThere(): Promise<void> {
 }
 
 const loading = ref(false)
+/** The last try came back with a no. */
+const failed = ref(false)
+const safe = useTemplateRef<InstanceType<typeof Button>>('safe')
 let given: ReturnType<typeof setTimeout> | undefined
 /** The page is still here: the browser did not go, or the version is taken over without it. */
 function stay(): void {
@@ -126,7 +129,13 @@ onBeforeUnmount(stay)
 async function reload(): Promise<void> {
   const now = lossOf()
   // Something else came to be unsaved while this stood open: it is said before it is done.
-  if (now && !sameLoss(now, loss.value)) return void (loss.value = now)
+  if (now && !sameLoss(now, loss.value)) {
+    loss.value = now
+    await nextTick()
+    // A second Enter would be the yes to a question nobody has read.
+    return void (safe.value?.$el as HTMLElement | undefined)?.focus()
+  }
+  failed.value = false
   loading.value = true
   allow(true)
   given = setTimeout(stay, 10_000)
@@ -134,6 +143,7 @@ async function reload(): Promise<void> {
     await (props.reload ?? load)()
   } catch {
     stay()
+    failed.value = true
   }
 }
 
@@ -141,16 +151,17 @@ async function reload(): Promise<void> {
 // that still hands out the old page would be asked with every page otherwise.
 const tried = 'ui.update.tried'
 const router = inject(routerKey, undefined)
-const stop = router?.beforeResolve((to, from) => {
+const stop = router?.beforeResolve(async (to, from) => {
   if (!props.withNextPage || !shown.value || to.path === from.path || !['open', 'idle'].includes(status.value) || lossOf()) return true
   try {
     if (sessionStorage.getItem(tried) === server.value) return true
     sessionStorage.setItem(tried, server.value!)
+    await (props.reload ?? load)(router.resolve(to).href)
+    return false
   } catch {
+    // Nothing to remember the try with, or it failed: the page opens as ever.
     return true
   }
-  ;(props.reload ?? load)(router.resolve(to).href)
-  return false
 })
 onBeforeUnmount(() => stop?.())
 </script>
@@ -163,11 +174,12 @@ onBeforeUnmount(() => stop?.())
       </template>
       <div class="ui-update-hint__words">
         <p>{{ numbers ? t('ui.updateFrom', { version: numbers.mine }) : t('ui.updateHow') }}</p>
-        <p v-if="warning" class="ui-update-hint__loss"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ warning }}</span></p>
+        <p v-if="warning" class="ui-update-hint__loss" role="alert"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ warning }}</span></p>
+        <p v-if="failed" class="ui-update-hint__loss" role="alert"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ t('ui.updateFailed') }}</span></p>
       </div>
       <template #actions>
         <!-- The first one gets the focus: what a second Enter does must lose nothing. -->
-        <Button v-if="loss" variant="ghost" @click="goThere">{{ t(way ? 'ui.updateGoTo' : 'ui.updateStay') }}</Button>
+        <Button v-if="loss" ref="safe" variant="primary" @click="goThere">{{ t(way ? 'ui.updateGoTo' : 'ui.updateStay') }}</Button>
         <Button :variant="loss ? 'danger-quiet' : 'primary'" data-action="reload" :loading="loading" @click="reload">{{ t(loss ? 'ui.updateAnyway' : 'ui.reload') }}</Button>
       </template>
     </Popover>

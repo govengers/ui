@@ -46,13 +46,13 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `version` | `string` | required | the version of this build, `import.meta.env.VITE_APP_VERSION`; `''`, `dev`, `development`, `local` and `unknown` never ask |
+| `version` | `string` | required | the version of this build, `import.meta.env.VITE_APP_VERSION`; `''`, `dev`, `development`, `local` and `unknown` never ask, nor does `check` run |
 | `latest` | `string \| null` | none | the version of the server as a live read pushes it |
 | `check` | `() => Promise<string \| null \| undefined>` | none | asks the server; a failure waits for the next occasion |
-| `interval` | `number` | `900000` | how often `check` runs while the tab is visible, in ms. It also runs when the tab is seen again and when the socket reconnects, at most once a minute |
+| `interval` | `number` | `900000` | how often `check` runs while the tab is visible, in ms. It also runs when the tab is seen again and when the socket reconnects, at most once a minute, with a short interval at most twice in one |
 | `unsaved` | `() => boolean` | none | what only this application knows to be unsaved, a drawing for one |
 | `withNextPage` | `boolean` | `false` | loads the new version by itself with the next page the person opens, if nothing would be lost |
-| `reload` | `(href?: string) => unknown` | loads the page, or that address, anew | when it throws or rejects, the page is still there and the Button works again |
+| `reload` | `(href?: string) => unknown` | loads the page, or that address, anew | when it throws or rejects, the page is still there, the panel says so and the Button works again; opened by `withNextPage`, the page the person wanted opens as ever |
 | `connection` | `MaybeRefOrGetter<LiveConnection>` | the provided pair's | whose reconnects trigger `check` |
 
 ## What a reload would lose
@@ -62,8 +62,8 @@ and a running upload ([FileUpload](../FileUpload/FileUpload.md)) answer that by 
 half-written comment, is known from the typing and named by its label: "What you typed in “Delivery note” is lost if it is
 not saved yet." A field outside a form counts as well, and one whose text was deleted; a search does not. The one typed in last is named,
 the others are counted. Beside it stands "Go to the field", which closes the panel and puts the focus back there, or "Keep working"
-where no field is known. The Button reads "Reload anyway" then, and the browser does not ask a second time. When something else came
-to be unsaved while the panel stood open, that is said first.
+where no field is known. The Button reads "Reload anyway" then, and the browser does not ask a second time, unless somebody goes on working
+before the page is gone. When something else came to be unsaved while the panel stood open, that is said first, with the focus back on what loses nothing.
 
 ## With livewire
 
@@ -100,7 +100,7 @@ leaves it alone.
 
 - Serve `index.html` with `Cache-Control: no-cache` and only the hashed files as immutable, or the reload brings the old
   build back and the Button returns. `with-next-page` tries each version once per tab for that reason.
-- Empty a field once its text is saved, as a comment that was sent: what still stands there as it was typed counts as not saved.
+- Empty a field once its text is saved, as a comment that was sent: what still stands there as it was typed counts as not saved. What is typed after that is new.
 - `with-next-page` drops what the page holds in memory only: a selection, the steps that "Undo" knows, a message on the screen.
 - A part of the old build may be gone after a deploy: reload on Vite's `vite:preloadError` in `main.ts`, too.
 - A `beforeunload` listener of your own is called when the panel opens. Let it only answer, not act.

@@ -8,11 +8,12 @@ function normal(version: string | null | undefined): string {
   return (version ?? '').trim().replace(/^v(?=\d)/, '')
 }
 
+/** Whether a build has a version at all. */
+export const versioned = (version: string | null | undefined): boolean => !unversioned.test(normal(version))
+
 /** Whether `server` is a known version other than the bundle's (a rollback counts too). */
 export function outdated(bundle: string, server: string | null | undefined): boolean {
-  const mine = normal(bundle)
-  const theirs = normal(server)
-  return !unversioned.test(mine) && !unversioned.test(theirs) && mine !== theirs
+  return versioned(bundle) && versioned(server) && normal(bundle) !== normal(server)
 }
 
 export interface VersionCheck {

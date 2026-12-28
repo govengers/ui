@@ -121,6 +121,22 @@ describe('UpdateHint', () => {
     expect(panel(root)!.textContent).toContain('What you typed in “Customer” and in one more field is lost')
   })
 
+  test('emptied by the page it was saved, and the same words typed again are new', async () => {
+    const { root } = hint({ latest: '2.5.0' })
+    await settle()
+    const field = write('<label for="note">Delivery note</label><textarea id="note"></textarea>', 'Ring twice, please', 'Ring twice')
+    // Sent with Enter: the focus stays in it, so nobody comes to it anew.
+    field.value = ''
+    await press(opener(root))
+    expect(reload(root).textContent).not.toContain('anyway')
+    await press(opener(root))
+    field.dispatchEvent(new InputEvent('beforeinput', { bubbles: true }))
+    field.value = 'Ring twice'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await press(opener(root))
+    expect(panel(root)!.textContent).toContain('What you typed in “Delivery note” is lost')
+  })
+
   test('two builds of one number are told apart without it', async () => {
     const { root } = hint({ version: '2.5.0+a1', latest: '2.5.0+b2' })
     await settle()
@@ -150,6 +166,29 @@ describe('UpdateHint', () => {
     expect(reload(root).getAttribute('aria-busy')).toBeNull()
     window.addEventListener('beforeunload', guard)
     page.push(() => window.removeEventListener('beforeunload', guard))
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+  })
+
+  test('a failure is said in the panel, and gone when it is opened again', async () => {
+    const { root } = hint({ latest: '2.5.0', reload: () => Promise.reject(new Error('offline')) })
+    await settle()
+    await press(opener(root))
+    await press(reload(root))
+    expect(panel(root)!.querySelector('[role="alert"]')?.textContent).toContain('The new version could not be loaded.')
+    await press(opener(root))
+    await press(opener(root))
+    expect(panel(root)!.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  test('whoever goes on working while it is on its way is asked again before the page goes', async () => {
+    const guard = (event: Event): void => event.preventDefault()
+    window.addEventListener('beforeunload', guard)
+    page.push(() => window.removeEventListener('beforeunload', guard))
+    const { root } = hint({ latest: '2.5.0', reload: () => new Promise(() => undefined) })
+    await settle()
+    await press(opener(root))
+    await press(reload(root))
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
     expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
   })
 
@@ -200,9 +239,11 @@ describe('UpdateHint', () => {
     await settle()
     await press(opener(root))
     dirty.value = true
+    reload(root).focus()
     await press(reload(root))
     expect(loads).toEqual([])
     expect(reload(root).textContent).toContain('Reload anyway')
+    expect(document.activeElement?.textContent?.trim()).toBe('Keep working')
     await press(reload(root))
     expect(loads).toHaveLength(1)
   })
@@ -223,6 +264,13 @@ describe('UpdateHint', () => {
     expect(loads).toHaveLength(1)
     expect(router.currentRoute.value.path).toBe('/customers')
     expect(opener(root)).not.toBeNull()
+
+    // It could not be loaded: the page that was asked for opens all the same.
+    sessionStorage.clear()
+    const failing = hint({ latest: '2.5.0', withNextPage: true, reload: () => Promise.reject(new Error('offline')) })
+    await settle(6)
+    await failing.router.push('/orders')
+    expect(failing.router.currentRoute.value.path).toBe('/orders')
 
     const plain = hint({ latest: '2.6.0' })
     await settle(6)

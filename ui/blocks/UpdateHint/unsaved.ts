@@ -4,7 +4,9 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 
 export interface Loss {
-  /** The field somebody typed in, by its label; without it the page itself said that something is not saved. */
+  /** The page itself said that something is not saved. */
+  page: boolean
+  /** The field somebody typed in, by its label. */
   typed?: string | true
   /** The field itself, for the way back to it. */
   field?: HTMLElement
@@ -13,7 +15,7 @@ export interface Loss {
 }
 
 /** The same as was said before: nothing came to it. */
-export const sameLoss = (now: Loss, said: Loss | undefined): boolean => said !== undefined && now.typed === said.typed && now.field === said.field && now.others === said.others
+export const sameLoss = (now: Loss, said: Loss | undefined): boolean => said !== undefined && now.page === said.page && now.typed === said.typed && now.field === said.field && now.others === said.others
 
 /** Text a person writes. A search is quickly typed again. */
 const fields = 'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="search"], [type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [role="combobox"], [role="searchbox"])'
@@ -33,52 +35,58 @@ function labelOf(field: HTMLElement): string | undefined {
 export interface Unsaved {
   /** What a reload would lose now. */
   loss: () => Loss | undefined
-  /** The person said yes: the next time, and only then, the browser does not ask once more. */
+  /** The person said yes: the next time, and only then, the browser does not ask once more. Whoever goes on working before it is asked again. */
   allow: (yes: boolean) => void
 }
 
 /** Follows the page while the component lives. `more` is what only the application knows. */
 export function useUnsaved(more: () => boolean): Unsaved {
-  /** What stood in a field before somebody typed in it, the last one typed in at the end. */
-  const typed = new Map<HTMLElement, string>()
-  /** What stood in the one that has the focus when it came there. */
+  /** What stood in a field before somebody typed in it, and what they typed; the last one typed in at the end. */
+  const typed = new Map<HTMLElement, { before: string; now: string }>()
+  /** What stood in the one that is typed in before that. */
   let entered: { field: HTMLElement; text: string } | undefined
   let allowed = false
   const fieldOf = (event: Event): HTMLElement | null | undefined => (event.target as Element).closest?.<HTMLElement>(fields)
-  function onFocus(event: Event): void {
+  /** Empty, and not by hand: the page has saved what was in it, and what comes next is new. */
+  const saved = (field: HTMLElement): boolean => textOf(field) === '' && (typed.get(field)?.now ?? '') !== ''
+  /** Before each stroke, too: a field that was sent with Enter keeps the focus. */
+  function onEnter(event: Event): void {
     const field = fieldOf(event)
-    entered = field ? { field, text: textOf(field) } : undefined
+    if (field && saved(field)) typed.delete(field)
+    entered = field ? { field, text: typed.get(field)?.before ?? textOf(field) } : undefined
+  }
+  const goesOn = (event: Event): void => {
+    if (!(event as KeyboardEvent).repeat) allowed = false
   }
   function onInput(event: Event): void {
     const field = fieldOf(event)
     if (!field || field.closest('[role="search"]')) return
-    const before = typed.get(field) ?? (entered?.field === field ? entered.text : '')
+    const before = entered?.field === field ? entered.text : typed.get(field)?.before ?? ''
     typed.delete(field)
-    typed.set(field, before)
+    typed.set(field, { before, now: textOf(field) })
   }
   function onUnload(event: Event): void {
     if (!allowed) return
     allowed = false
     event.stopImmediatePropagation()
   }
+  const listeners = [['focusin', onEnter], ['beforeinput', onEnter], ['input', onInput], ['input', goesOn], ['keydown', goesOn], ['pointerdown', goesOn]] as const
   onMounted(() => {
-    document.addEventListener('focusin', onFocus, true)
-    document.addEventListener('input', onInput, true)
+    for (const [type, listener] of listeners) document.addEventListener(type, listener, true)
     // Now, not when it is needed: for this event a browser calls the listeners in the order they came,
     // so the guard of a form that is opened later has to stand behind this one.
     window.addEventListener('beforeunload', onUnload, true)
   })
   onBeforeUnmount(() => {
-    document.removeEventListener('focusin', onFocus, true)
-    document.removeEventListener('input', onInput, true)
+    for (const [type, listener] of listeners) document.removeEventListener(type, listener, true)
     window.removeEventListener('beforeunload', onUnload, true)
   })
   function loss(): Loss | undefined {
-    if (more() || guarded()) return {}
-    for (const field of typed.keys()) if (!field.isConnected) typed.delete(field)
+    const page = more() || guarded()
+    for (const field of typed.keys()) if (!field.isConnected || saved(field)) typed.delete(field)
     // Emptied is changed, too. The one typed in last is the one a person remembers.
-    const [field, ...others] = [...typed].filter(([each, before]) => textOf(each) !== before).map(([each]) => each).reverse()
-    return field && { typed: labelOf(field) ?? true, field, others: others.length }
+    const [field, ...others] = [...typed].filter(([each, { before }]) => textOf(each) !== before).map(([each]) => each).reverse()
+    return field ? { page, typed: labelOf(field) ?? true, field, others: others.length } : page ? { page } : undefined
   }
   return { loss, allow: (yes) => { allowed = yes } }
 }

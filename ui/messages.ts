@@ -1000,6 +1000,7 @@ export const messages = {
       updateGoTo: 'Go to the field',
       updateStay: 'Keep working',
       updateAnyway: 'Reload anyway',
+      updateFailed: 'The new version could not be loaded. You can go on working and try again later.',
       // ItemList
       itemsNew: '{n} new | {n} new | {n} new',
       itemNext: 'Next row',
@@ -2252,6 +2253,7 @@ export const messages = {
       updateGoTo: 'Zum Feld',
       updateStay: 'Weiterarbeiten',
       updateAnyway: 'Trotzdem neu laden',
+      updateFailed: 'Die neue Version konnte nicht geladen werden. Du kannst weiterarbeiten und es später noch einmal versuchen.',
       // ItemList
       itemsNew: '{n} neue | {n} neuer | {n} neue',
       itemNext: 'Nächste Zeile',
