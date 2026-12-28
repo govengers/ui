@@ -27,7 +27,8 @@ defineExpose({ focus: () => (box.value?.querySelector<HTMLElement>('a, button') 
 
 <template>
   <div ref="box" class="clear" tabindex="-1">
-    <EmptyState kind="all-clear" :title="t('accounting.bills.clear.title')" :description="text">
+    <!-- It has the page to itself, and is the end of the work: the weight of a first page, as on the bank page. -->
+    <EmptyState kind="first-use" :title="t('accounting.bills.clear.title')" :description="text">
       <template v-if="toVat || pays" #action>
         <Button v-if="toVat" variant="primary" :to="toVat">{{ t('accounting.bills.clear.toVat') }}</Button>
         <Button v-if="pays" :variant="toVat ? 'secondary' : 'primary'" :to="pays">{{ t('accounting.bills.clear.toPay') }}</Button>

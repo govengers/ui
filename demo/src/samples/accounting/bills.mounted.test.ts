@@ -55,7 +55,7 @@ describe('to check', () => {
     const { root } = await open('/bills?id=b15')
     expect([field(root, 'net'), words(root.querySelector('main .copy table'))]).toEqual([null as never, 'This oneThe otherCame inscanned, 07.12.by mail, 03.12.Bill numberL-20417L-20417Date03.12.202603.12.2026Total609.76609.76'])
     await press(button(root, 'It is another bill'))
-    expect([field(root, 'net').value, button(root, 'Ask Jonas')]).toEqual(['512.40', expect.anything()])
+    expect([field(root, 'net').value, button(root, 'Return to Jonas')]).toEqual(['512.40', expect.anything()])
     await key('z', { ctrlKey: true })
     await send()
     expect([books.bills['b15'], tabs(root)]).toEqual([undefined, ['To check 4', 'To pay 4', 'All 15']])
@@ -63,7 +63,7 @@ describe('to check', () => {
 
   test('Jonas gets it with a question that is written already, and can be relieved of it', async () => {
     const { root } = await open('/bills?id=b16')
-    await press(button(root, 'Ask Jonas'))
+    await press(button(root, 'Return to Jonas'))
     expect(root.querySelector<HTMLTextAreaElement>('main textarea')!.value).toBe('There is no due date on it. When do they want the money?')
     await send()
     expect([books.bills['b16']!.stage, title(root), tabs(root)[0]]).toEqual(['returned', 'Farbwerk Lorenz GmbH', 'To check 4'])

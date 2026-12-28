@@ -132,7 +132,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
 .desk { display: grid; gap: var(--ui-space-6); }
 .bills { display: grid; align-content: start; gap: var(--ui-space-8); min-width: 0; }
 .ahead { min-width: 0; }
-.low[data-short] { color: var(--ui-danger); }
+.low[data-short] :deep(.ui-figure__value) { color: var(--ui-danger); }
 .hint { display: flex; align-items: center; min-height: var(--ui-control-h); }
 .hint, .note { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .note { margin: 0; }
