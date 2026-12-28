@@ -40,8 +40,9 @@ const account = useAccount()
 const phone = usePhone()
 
 const areas = computed<NavEntry[]>(() => [
-  ...props.nav.map(({ name, label, icon, to }) => ({ label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value } : {}) })),
-  ...(phone.value ? [{ label: t('chat.nav.chats'), icon: 'message-square' as const, to: '/chats', match: ['/c', '/d'] }] : []),
+  // A phone has four tabs: all channels are behind the list of one's own.
+  ...props.nav.filter(({ name }) => !phone.value || name !== 'channels').map(({ name, label, icon, to }) => ({ label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value } : {}) })),
+  ...(phone.value ? [{ label: t('chat.nav.chats'), icon: 'message-square' as const, to: '/chats', match: ['/c', '/d', '/channels'] }] : []),
 ])
 
 const searching = ref(false)

@@ -1,0 +1,95 @@
+<script setup lang="ts">
+// A new channel: the name as it will stand, what belongs in it, who finds it, who is in it from the start.
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink, useRouter } from 'vue-router'
+import Button from '../../../../../../ui/Button/Button.vue'
+import Dialog from '../../../../../../ui/Dialog/Dialog.vue'
+import Field from '../../../../../../ui/Field/Field.vue'
+import Icon from '../../../../../../ui/Icon/Icon.vue'
+import Input from '../../../../../../ui/Input/Input.vue'
+import RadioGroup from '../../../../../../ui/RadioGroup/RadioGroup.vue'
+import TokenField from '../../../../../../ui/TokenField/TokenField.vue'
+import { useSubmit } from '../../../../../../ui/submit'
+import { useUndo } from '../../../../../../ui/undo'
+import { Said, useAct } from '../../act'
+import { channelName, createChannel } from '../../commands/channels'
+import { isChannel, isMine, memberCount } from '../../derive/places'
+import { peopleOf } from '../../derive/search'
+import { addressOf } from '../../places'
+import { state } from '../../state'
+import type { Id } from '../../types'
+
+const props = defineProps<{ /** What a search did not find: the name to begin with. */ named?: string }>()
+const open = defineModel<boolean>({ required: true })
+const { t } = useI18n()
+const router = useRouter()
+const { change } = useUndo()
+const { ask } = useAct()
+
+const name = ref('')
+const purpose = ref('')
+const who = ref<'open' | 'private'>('open')
+const members = ref<Id[]>([])
+
+const people = computed(() => peopleOf(state).filter(({ id }) => id !== state.me).map((person) => ({ value: person.id, label: person.name, hint: person.role, avatar: true })))
+const workspace = computed(() => state.workspaces[state.workspace]!.name)
+
+/** The channel that has this name already. Of a private one nobody else hears more than that. */
+const there = computed(() => { const found = state.conversations[name.value.replace(/-$/, '')]; return isChannel(found) ? found : undefined })
+const readable = computed(() => there.value !== undefined && (!there.value.private || isMine(state, there.value.id)))
+const taken = computed(() => (there.value === undefined ? undefined : t(readable.value ? 'chat.channels.form.taken' : 'chat.channels.form.takenClosed', { name: there.value.name, people: memberCount(there.value) })))
+
+const { form, busy, error, errors, clear } = useSubmit(async () => {
+  if (taken.value !== undefined) throw Object.assign(new Said(taken.value, 422), { fields: { channelName: taken.value } })
+  let id = ''
+  const done = await change({
+    text: t('chat.channels.wasCreated', { name: name.value.replace(/-$/, '') }),
+    onFailure: 'throw',
+    do: () => ask(async () => {
+      const back = await createChannel({ name: name.value, purpose: purpose.value, private: who.value === 'private', members: members.value })
+      id = back.id
+      return back
+    }),
+    undo: (back) => back(),
+  })
+  if (done) await router.push(addressOf({ conversation: id }))
+})
+
+/** An empty form each time it opens. */
+watch(open, (now) => {
+  if (!now) return
+  clear()
+  name.value = channelName(props.named ?? '')
+  purpose.value = ''
+  who.value = 'open'
+  members.value = []
+}, { immediate: true, flush: 'sync' })
+</script>
+
+<template>
+  <Dialog v-model="open" :title="t('chat.channels.create')" :form="form" :busy="busy" :error="error">
+    <div class="fields">
+      <Field :label="t('chat.channels.form.name')" :error="taken ?? errors['channelName']" required>
+        <template v-if="there && readable" #aside><RouterLink :to="addressOf({ conversation: there.id })">{{ t('chat.channels.form.open', { name: there.name }) }}</RouterLink></template>
+        <Input :model-value="name" name="channelName" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" @update:model-value="name = channelName($event)"><template #prefix><Icon :name="who === 'private' ? 'lock' : 'hash'" size="sm" /></template></Input>
+      </Field>
+      <Field :label="t('chat.channels.form.purpose')" :hint="t('chat.channels.form.purposeHint')" optional><Input v-model="purpose" name="channelPurpose" :limit="90" /></Field>
+      <Field :label="t('chat.channels.form.who')" group>
+        <RadioGroup
+          v-model="who" name="who"
+          :options="[{ value: 'open', label: t('chat.channels.form.everybody', { workspace }), description: t('chat.channels.form.everybodyText') }, { value: 'private', label: t('chat.channels.form.invited'), description: t('chat.channels.form.invitedText') }]"
+        />
+      </Field>
+      <Field :label="t('chat.channels.form.people')" :hint="t('chat.channels.form.peopleHint')" optional><TokenField v-model="members" name="members" :options="people" /></Field>
+    </div>
+    <template #actions="{ close }">
+      <Button @click="close">{{ t('ui.cancel') }}</Button>
+      <Button type="submit" variant="primary" data-action="createChannel" :loading="busy">{{ t('chat.channels.form.submit') }}</Button>
+    </template>
+  </Dialog>
+</template>
+
+<style scoped>
+.fields { display: grid; gap: var(--ui-space-5); }
+</style>

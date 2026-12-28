@@ -1,0 +1,126 @@
+<script setup lang="ts">
+// Every channel one may read: who is in it and what was said there last, before one comes in. The search
+// finds a channel by name, by what it is about, and by a word that somebody wrote in it.
+import { computed, nextTick, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import AvatarGroup from '../../../../../ui/AvatarGroup/AvatarGroup.vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Input from '../../../../../ui/Input/Input.vue'
+import Menu from '../../../../../ui/Menu/Menu.vue'
+import Page from '../../../../../ui/Page/Page.vue'
+import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
+import Table from '../../../../../ui/Table/Table.vue'
+import Tabs, { type TabItem } from '../../../../../ui/Tabs/Tabs.vue'
+import { channelName } from '../commands/channels'
+import { personOf } from '../derive/places'
+import { isIn } from '../derive/channels'
+import { placeIcon } from '../marks'
+import Marked from '../parts/Marked.vue'
+import NewSection from '../parts/NewSection.vue'
+import { useRoomActs } from '../parts/roomActs'
+import { addressOf } from '../places'
+import { placeOf } from '../derive/places'
+import { useLoading } from '../server'
+import { state } from '../state'
+import { useWords } from '../words'
+import NewChannel from './channels/NewChannel.vue'
+import { useRooms, views, type Row } from './channels/rows'
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const words = useWords()
+const { state: read, retry } = useLoading()
+const { tab, query, looked, all, counts, sort, rows, groups, columns, messageOf, saidBy } = useRooms()
+const { join, moveUnder, menuOf, heading, headed } = useRoomActs()
+
+const loading = computed(() => read.value === 'loading')
+const failed = computed(() => (read.value === 'failed' ? t('chat.channels.failed') : undefined))
+const tabs = computed<TabItem[]>(() => views.map((value) => ({ value, label: t(`chat.channels.tabs.${value}`), ...(read.value === 'ready' ? { count: counts.value[value] } : {}) })))
+/** Where else the words are, when this tab has nothing. */
+const elsewhere = computed(() => views.filter((view) => view !== tab.value && view !== 'joined' && counts.value[view] > 0))
+
+/** A word that was found leads to the message that says it. */
+const toOf = (row: Row): RouteLocationRaw => (row.by === 'said' && row.said ? addressOf(placeOf(row.said), row.said.id) : addressOf({ conversation: row.id }))
+const facesOf = ({ channel }: Row) => channel.members.slice(0, 3).map((id) => ({ id, name: personOf(state, id).name }))
+
+// ---- a new one, which the address may ask for ----
+const creating = computed({
+  get: () => route.query['new'] !== undefined,
+  set: (open) => { if (!open) { const { new: _, ...rest } = route.query; void router.replace({ query: rest }) } },
+})
+const create = (name = ''): void => void router.replace({ query: { ...route.query, new: name } })
+
+// ---- keys ----
+const list = useTemplateRef<HTMLElement>('list')
+/** From the search into what it found. */
+async function enter(event: KeyboardEvent): Promise<void> {
+  if (event.isComposing) return
+  event.preventDefault()
+  await nextTick()
+  list.value?.querySelector<HTMLElement>('tbody tr[data-key] a')?.focus()
+}
+</script>
+
+<template>
+  <Page data-page="chat.channels">
+    <PageHeader :title="t('chat.channels.title')" :actions="[{ label: t('chat.channels.create'), icon: 'plus', primary: true, run: () => create() }]">
+      <template #tabs><Tabs v-model="tab" :items="tabs" :label="t('chat.channels.tabs.label')" /></template>
+    </PageHeader>
+
+    <Input v-model="query" class="find" type="search" name="query" :aria-label="t('chat.channels.find')" :placeholder="t('chat.channels.find')" @keydown.down="enter" @keydown.enter="enter" />
+
+    <div ref="list">
+      <Table
+        v-model:sort="sort" class="rooms" :columns="columns" :rows="read === 'ready' ? rows : []" row-key="id" :caption="t('chat.channels.label', { workspace: state.workspaces[state.workspace]!.name })" :row-to="toOf"
+        :group-by="looked === '' ? undefined : (row: Row) => row.by ?? 'name'" :groups="looked === '' ? undefined : groups" :loading="loading" :loading-rows="8" :phone-bar="false" :error="failed" @retry="retry"
+      >
+        <template #cell-name="{ row }">
+          <span class="room">
+            <Icon :name="placeIcon(row.channel)" class="sign" />
+            <span class="lines"><span class="name"><Marked :text="row.name" :query="looked" /></span><span v-if="row.channel.purpose" class="about"><Marked :text="row.channel.purpose" :query="looked" /></span></span>
+          </span>
+        </template>
+        <template #cell-text="{ row }">
+          <span v-if="messageOf(row)" class="said" :data-found="looked !== '' || undefined"><Marked :text="saidBy(row)" :query="looked" /></span>
+          <span v-else class="said">{{ t('chat.channels.silent') }}</span>
+          <span v-if="(row.times ?? 0) > 1" class="more">{{ t('chat.channels.more', row.times! - 1) }}</span>
+        </template>
+        <template #cell-people="{ row }"><span class="people"><AvatarGroup :people="facesOf(row)" :label="t('chat.channels.column.people')" size="xs" static /><span :aria-label="t('chat.channels.people', row.people)">{{ row.people }}</span></span></template>
+        <template #cell-when="{ row }"><time v-if="row.when" :datetime="row.when" :title="words.at(row.when)">{{ words.when(row.when) }}</time></template>
+        <template #actions="{ row }">
+          <Button v-if="!row.joined && row.channel.archivedAt === undefined" size="sm" data-action="joinChannel" :aria-label="t('chat.channels.joinIt', { name: words.where(row.id) })" aria-keyshortcuts="J" @keydown.j.exact.prevent="join(row.id)" @click="join(row.id)">{{ t('chat.channels.join') }}</Button>
+          <Menu v-else-if="menuOf(row.id).length > 0" :items="menuOf(row.id)" :label="t('ui.actionsFor', { row: words.where(row.id) })" />
+        </template>
+        <template #empty>
+          <EmptyState v-if="looked !== '' && all.length === 0" :title="t('chat.channels.none', { query: looked })" :description="t('chat.channels.noneText')">
+            <template v-if="channelName(looked)" #action><Button @click="create(looked)"><template #icon><Icon name="plus" /></template>{{ t('chat.channels.noneCreate', { name: channelName(looked) }) }}</Button></template>
+          </EmptyState>
+          <EmptyState v-else-if="looked !== ''" :title="t('chat.channels.noneIn', { query: looked })" :description="t('chat.channels.noneInText', { tabs: elsewhere.map((view) => t(`chat.channels.tabs.${view}`)).join(', ') })">
+            <template #action><Button @click="tab = elsewhere[0]!">{{ t(`chat.channels.tabs.${elsewhere[0]}`) }}</Button></template>
+          </EmptyState>
+          <EmptyState v-else-if="tab === 'archived'" kind="all-clear" :title="t('chat.channels.noneArchived')" :description="t('chat.channels.noneArchivedText')" />
+          <EmptyState v-else kind="first-use" :title="t('chat.channels.noneJoined')" :description="t('chat.channels.noneJoinedText')"><template #action><Button @click="tab = 'all'">{{ t('chat.channels.showAll') }}</Button></template></EmptyState>
+        </template>
+      </Table>
+    </div>
+
+    <NewChannel v-model="creating" :named="String(route.query['new'] ?? '')" />
+    <NewSection v-model="headed" :channel="heading" :move="moveUnder" />
+  </Page>
+</template>
+
+<style scoped>
+.find { max-width: 28rem; }
+.room { display: flex; gap: var(--ui-space-3); min-width: 0; white-space: normal; }
+.sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
+.lines { display: grid; min-width: 0; }
+.about { overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-overflow: ellipsis; white-space: nowrap; }
+.said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+.said[data-found] { -webkit-line-clamp: 2; line-clamp: 2; }
+.more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.people { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-variant-numeric: tabular-nums; }
+</style>
