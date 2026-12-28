@@ -13,6 +13,9 @@ const sum = (orders: readonly Order[]): number => orders.reduce((total, order) =
 /** The money has come in. */
 const earned = ({ status }: Pick<OrderRow, 'status'>): boolean => status === 'paid' || status === 'shipped'
 
+/** Days of the calendar since a day that has passed: at least one. */
+export const daysPast = (due: string, now: number): number => Math.max(1, differenceInCalendarDays(now, Date.parse(due)))
+
 export function figuresOf(context: Context, id: string): CustomerFigures {
   const { revenue, waiting } = context.shown('customers', id)
   const orders = context.rows('orders').filter((order) => order.customerId === id)
@@ -29,7 +32,7 @@ export function figuresOf(context: Context, id: string): CustomerFigures {
   })
   return {
     revenue, waiting, recent: sum(between(90, 0)), before: sum(between(180, 90)),
-    waitingOrders: open.length, lateDays: longest?.late ? Math.max(1, differenceInCalendarDays(now, Date.parse(longest.dueAt!))) : 0, longestWaiting: longest?.id ?? null, months,
+    waitingOrders: open.length, lateDays: longest?.late ? daysPast(longest.dueAt!, now) : 0, longestWaiting: longest?.id ?? null, months,
   }
 }
 

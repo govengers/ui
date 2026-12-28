@@ -55,6 +55,8 @@ export interface Customer extends CustomerRow {
   waiting: number
   /** One of them is past its due date. */
   late: boolean
+  /** By how many days of the calendar, of the one that waits longest; 0 while none is late. */
+  lateDays: number
   /** The name of who changed the record last. */
   changedBy: string | null
 }

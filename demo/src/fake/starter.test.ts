@@ -156,7 +156,7 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
       expect(customer.activeAt).toBe(customer.lastOrderAt ?? customer.createdAt)
       const figures = await client.read(live.customerFigures, { id: customer.id })
       expect(figures).toMatchObject({ revenue: customer.revenue, waiting: customer.waiting, waitingOrders: open.length })
-      expect(figures.lateDays > 0).toBe(customer.late)
+      expect([figures.lateDays > 0, customer.lateDays]).toEqual([customer.late, figures.lateDays])
       // In days of the calendar, as every list of orders counts them.
       const longest = open.filter((order) => order.late).map((order) => order.dueAt!).sort()[0]
       if (longest !== undefined) expect([customer.name, figures.lateDays]).toEqual([customer.name, Math.max(1, differenceInCalendarDays(engine.context.clock.now(), parseISO(longest)))])
