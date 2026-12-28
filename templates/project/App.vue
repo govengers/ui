@@ -92,6 +92,9 @@ const paletteOpen = ref(false)
     <template #actions>
       <!-- UpdateHint stands first: it takes free room when it comes, and moves nothing. -->
       <UpdateHint :version="version" :check="checkVersion" />
+      <!-- JobTray, once something long runs in the background (patterns/file-uploads-and-jobs.md): it shows what runs, and says so on
+           every page when it ends. `jobs` are the last ones of this person, a live read here in the frame:
+           <JobTray :jobs="jobs" :title="nameOfJob" :target="live['jobs.item']" :cancel="calls.cancelJob" :retry="calls.retryJob" /> -->
       <!-- CommandPalette's opener: the shortcut is named for assistive technology and shown where there is a keyboard. -->
       <Button variant="ghost" :label="t('ui.paletteOpen')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="paletteOpen = true">
         <template #icon><Icon name="search" /></template>
