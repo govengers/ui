@@ -649,6 +649,20 @@ describe('without a card', () => {
     await open({ filter: { search: 'nothing is called this' }, create: undefined }, { none })
     expect([given[0], given.at(-1)]).toEqual(['function', 'undefined'])
   })
+  test('a read that fails later leaves the cards where they are and says so under them', async () => {
+    await open()
+    const before = ids('in')
+    shop.show('error')
+    shop.store.update('repairs', 'r-1187', { stage: 'ready', rank: 5 })
+    await settle()
+    expect(ids('in')).toEqual(before)
+    const late = view.root.querySelector('.ui-board__late')!
+    expect([late.closest('.ui-board') !== null, late.textContent!.includes('Retry')]).toEqual([true, true])
+    shop.show('normal')
+    button(late, 'Retry').click()
+    await settle()
+    expect([view.root.querySelector('.ui-board__late'), ids('in')]).toEqual([null, before])
+  })
   test('the page has the word when no card is there at all', async () => {
     await open({ filter: { search: 'nothing is called this' } }, { none: () => h('p', { id: 'none' }, 'No bicycle') })
     expect(document.querySelector('#none')).not.toBeNull()
