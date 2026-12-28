@@ -85,11 +85,13 @@ that follows one stands before the same rows as a person.
 
 ## When copying
 
-1. `node copy.mjs FigureDashboard` writes it to `src/pages/FigureDashboard/`; it takes the place of `src/pages/Home/` at the route `/`.
+1. `node copy.mjs FigureDashboard` writes it to `src/pages/FigureDashboard/`; it takes the place of `src/pages/Home/`, which can go.
 2. Serve `revenueYear`, `revenueByCustomer` and `ordersWaiting` as reads of your own (types in `demo/src/fake/data.ts`): the
    first two over the same twelve months.
 3. In `behind()` name the list and the filters that hold exactly the rows a figure counts. Then compare: the sum at the foot of
    that list has to be the figure.
+4. Route: `/` in `src/router.ts` leads here and keeps `name: 'home'`, by which the frame finds it: `{ path: '/', name: 'home', component: () =>
+   import('./pages/FigureDashboard/FigureDashboard.vue'), meta: { page: 'home.dashboard', title, intent } }`.
 
 ## Layout
 

@@ -370,6 +370,13 @@ describe('card and code', () => {
     expect([...new Set(problems)]).toEqual([])
   })
 
+  test('a page of its own says its route, and what takes the place of the first page keeps the name the frame leads to', () => {
+    const routes = cards.filter(({ tier }) => tier === 'page').map(({ name, path }) => ({ name, route: /\{ path: '([^']+)', name: '([^']+)'/.exec(read(path)) }))
+    // The routes of the sign-in stand in the project's own router.ts.
+    expect(routes.filter(({ route }) => !route).map(({ name }) => name)).toEqual(['LoginPage'])
+    for (const { name, route } of routes) if (route?.[1] === '/') expect(`${name}: ${route[2]}`).toBe(`${name}: home`)
+  })
+
   test('a word beside a quote is no package: what the code imports from npm is what this repository installs', () => {
     const { dependencies } = JSON.parse(read('package.json')) as { dependencies: Record<string, string> }
     expect(contracts.flatMap(({ name, packages }) => packages.filter(each => !(each in dependencies)).map(each => `${name}: "${each}"`))).toEqual([])

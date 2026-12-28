@@ -117,6 +117,9 @@ A new card shines once in the colour of a selection; the page goes to it without
 3. Serve `picture` as an address of a picture cut to 16 by 10 (`place`) or to a square (`face`), 440 pixels wide. An original of
    4 MB on each of ninety cards is what makes such a page slow.
 4. In `NewMember.vue` the fields; keep `created`.
+5. `messages.ts`: only the English word is renamed. The sentences and the German texts are a customer's still.
+6. Route: `{ path: '/members', name: 'members.directory', component: () => import('./pages/Members/Directory.vue'), meta: { page:
+   'members.directory', title, intent } }`, and the area in `nav` of `src/App.vue`.
 
 ## Gotchas
 

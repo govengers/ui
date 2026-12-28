@@ -97,7 +97,8 @@ agent follows by name.
    page of one row.
 3. Say for every line of `waiting` what somebody does with it. What nobody can work off is a figure and stands in the list.
 4. The list a figure leads to needs a filter that asks for the same rows; test the two numbers against each other.
-5. Route: `{ path: '/', name: 'home.dashboard', component: () => import('./pages/Dashboard/Dashboard.vue'), meta: { page: 'home.dashboard', title: 'Overview', intent: 'See what waits for somebody and what was ordered' } }`.
+5. Route: `/` in `src/router.ts` leads here and keeps `name: 'home'`, by which the frame finds it: `{ path: '/', name: 'home', component: () =>
+   import('./pages/Dashboard/Dashboard.vue'), meta: { page: 'home.dashboard', title, intent } }`.
 
 ## Gotchas
 

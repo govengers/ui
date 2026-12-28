@@ -106,12 +106,14 @@ button of each row carries the same name as `data-action`, the row its need as `
 
 ## When copying
 
-1. `node copy.mjs WatchDashboard` writes it to `src/pages/WatchDashboard/`; it takes the place of `src/pages/Home/` at the route `/`.
+1. `node copy.mjs WatchDashboard` writes it to `src/pages/WatchDashboard/`; it takes the place of `src/pages/Home/`, which can go.
 2. Serve `needs` and `lastDay` as reads of your own: decide what counts as late, stopped and waiting, and name for each the one step
    that settles it. Types: `Need`, `Needs`, `DayEvent` in `demo/src/fake/data.ts`.
 3. In `needs.ts` the calls behind the steps, in `messages.ts` the words of the groups, the reasons, the steps and the lanes.
 4. In `WatchDashboard.vue` what `whyOf` says for the normal case, and how many rows a group begins with (`each`).
 5. The hours in which people work: `:hours="[7, 16]"` on `DayStrip`.
+6. Route: `/` in `src/router.ts` leads here and keeps `name: 'home'`, by which the frame finds it: `{ path: '/', name: 'home', component: () =>
+   import('./pages/WatchDashboard/WatchDashboard.vue'), meta: { page: 'home.dashboard', title, intent } }`.
 
 ## Gotchas
 

@@ -63,7 +63,8 @@ keys, `data-page`, routes, calls, the storage key, the export's file name. `NewC
 
 1. `invoices.list.ts`: the columns, the filters (fields of the filter type, `array` with `values` for list fields), the views, the
    menu of a row, and what the preview leads with (`figures`, at most two) and says (`facts`, with `edit` where it may be changed).
-2. `messages.ts`: every key in every language, the words your people use. Only the English word is renamed: the German texts still say "Kunden".
+2. `messages.ts`: every key in every language, the words your people use. Only the English word is renamed. The sentences still tell of a
+   customer ("Who orders, whom to call", "The orders and the history go with it"), and the German texts say "Kunden".
 3. `ListPage.vue`: the cells (`#cell-<key>`), the sums (`#total-<key>` and their read; a list of what does not add up has none), `users` where a record has no owner: then `handOver` and its Menu go, too. Its way back is `calls.undo`, which takes back what the change did and leaves
    what a colleague has done since; a server without one gives the owner back only where it is still the new one.
 4. `NewInvoice.vue`: the fields, only what is needed to begin, and the status it begins with (`status: 'active'` in the call); the rest is
