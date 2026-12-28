@@ -140,7 +140,8 @@ useLift(computed(() => outcome.value?.parentElement))
 
 <style scoped>
 .open { --ui-list-p: var(--ui-card-p); }
-.wish { padding: 0 var(--ui-card-p) var(--ui-space-3); color: var(--ui-ink-2); text-wrap: pretty; }
+/* Under the title and on its edge, also where a card has no box. */
+.wish { padding: 0 calc(var(--ui-card-p) * var(--ui-card-box)) var(--ui-space-3); color: var(--ui-ink-2); text-wrap: pretty; }
 .sum { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .rows :deep(.ui-item__text .mark) { margin-inline-end: var(--ui-space-1); vertical-align: -0.15em; }
 /* Over the words and the Button of the bar, as wide as it is. */

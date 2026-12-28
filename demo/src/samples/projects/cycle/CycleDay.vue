@@ -61,5 +61,5 @@ const columns = computed((): TableColumn[] => [
 </template>
 
 <style scoped>
-.none { padding: 0 var(--ui-card-p) var(--ui-card-p); color: var(--ui-muted); }
+.none { padding: 0 calc(var(--ui-card-p) * var(--ui-card-box)) var(--ui-card-p); color: var(--ui-muted); }
 </style>
