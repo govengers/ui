@@ -16,10 +16,11 @@ export function documentGroup(label: string, words: Words): PaletteGroup {
   return {
     key: 'documents', label,
     async search(connection, text, signal) {
-      const { hits } = await connection.query(live.search, { q: text, limit: String(shown) }, { signal })
+      const { hits, documents } = await connection.query(live.search, { q: text, limit: String(shown) }, { signal })
       for (const hit of hits) found.set(hit.document.id, hit)
-      return hits.map(({ document }) => ({ id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', ') }))
+      return { total: documents, results: hits.map(({ document }) => ({ id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', ') })) }
     },
+    all: (text) => ({ name: 'search', query: { q: text } }),
   }
 }
 /** The words as they stand in the first passage, to look for them in the document. */

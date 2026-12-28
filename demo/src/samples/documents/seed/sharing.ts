@@ -19,6 +19,8 @@ export const searches: SavedSearch[] = [
   { id: 'inspections-due', name: 'Inspections due this year', query: '', where: [{ key: 'type', values: ['inspection'] }, { key: 'nextInspection', values: [], days: { from: '2027-01-01', to: '2027-12-31' } }], notify: false },
   { id: 'letters-tessmer', name: 'Letters from Tessmer', query: '', where: [{ key: 'type', values: ['letter'] }, { key: 'from', values: ['Tessmer'] }], notify: false },
 ]
+/** What the person looked for last, the newest first. */
+export const lastSearches = ['"notice period"', 'evaporator', 'RE-26-1498', 'temperature probe', 'pallet balance']
 export const notes: Note[] = [
   { id: 'note-1', document: 'DOC-0412', version: 4, page: 1, block: '4.1', x: 0.9, y: 0.8, by: 'henrik', at: at('2027-01-11 08:33'), text: 'Six months is short. Moving 2,000 pallets takes us four.', resolvedAt: null },
   { id: 'note-2', document: 'DOC-0412', version: 3, page: 2, block: '7.1', x: 0.9, y: 0.365, by: 'marta', at: at('2026-12-09 17:10'), text: 'Ask whether they plan solar modules.', resolvedAt: at('2027-01-07 16:25') },

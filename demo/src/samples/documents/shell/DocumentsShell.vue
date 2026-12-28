@@ -3,7 +3,7 @@
 // them.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
 import type { Account } from '../../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -11,7 +11,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import CommandPalette from '../../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import ConnectionBanner from '../../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
-import { ariaKeys } from '../../../../../ui/shortcuts'
+import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
 import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
@@ -28,6 +28,7 @@ import { documentGroup, firstFound, hitOf, onDesk } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const words = useWords()
 const { theme, shortcutsOpen } = useSample()
@@ -45,6 +46,9 @@ function go({ id, label }: { id: Id; label: string }): void {
   if (hit !== undefined && onDesk(hit)) return void router.push({ name: 'desk', query: { doc: id } })
   read({ id, title: label }, { find: hit && firstFound(hit), marked: hit?.passages.map(({ block }) => block) })
 }
+
+/** From anywhere; the search itself puts the focus into its field. */
+useShortcuts(() => t('documents.search.keys.group'), () => [{ keys: '/', label: t('documents.search.keys.field'), when: route.name !== 'search', run: () => void router.push({ name: 'search' }) }])
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))

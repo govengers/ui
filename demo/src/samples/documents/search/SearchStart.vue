@@ -1,0 +1,61 @@
+<script setup lang="ts">
+// Before something is typed: the searches that were saved, with how much each finds now, and the last
+// ones the person made.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLive } from '@/api/vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import ItemList, { type ListItem } from '../../../../../ui/ItemList/ItemList.vue'
+import Menu, { type MenuEntry } from '../../../../../ui/Menu/Menu.vue'
+import { errorText } from '../../../../../ui/submit'
+import type { SavedSearch } from '../model/types'
+import { useCommand } from '../useCommand'
+import { calls, live } from '../world'
+import { searchPlace } from './address'
+import { last } from './last'
+import SearchDialog from './SearchDialog.vue'
+
+const props = defineProps<{ /** What a search asks besides its words, as a sentence. */ inWords: (search: SavedSearch) => string }>()
+const { t, locale } = useI18n()
+const { run } = useCommand()
+const read = useLive(live.savedSearches)
+
+interface Row extends ListItem { search: SavedSearch }
+const saved = computed((): Row[] => (read.data.value ?? []).map(({ count, ...search }) => ({ id: search.id, title: search.name, end: new Intl.NumberFormat(locale.value).format(count), text: props.inWords(search), to: searchPlace(search), search } as Row)))
+const recent = computed((): ListItem[] => last.value.map((words) => ({ id: words, title: words, icon: 'history', to: searchPlace({ query: words, where: [] }) })))
+
+const changing = ref(false)
+const chosen = ref<SavedSearch>()
+const tell = (search: SavedSearch): void => void run({ text: t(search.notify ? 'documents.search.silent' : 'documents.search.telling', { name: search.name }), call: calls.updateSearch, params: { id: search.id }, body: { notify: !search.notify } })
+const actions = (search: SavedSearch): MenuEntry[] => [
+  { label: t('documents.search.rename'), icon: 'pencil', action: 'updateSearch', run: () => { chosen.value = search; changing.value = true } },
+  { label: t('documents.search.remove'), icon: 'trash', danger: true, action: 'deleteSearch', run: () => void run({ text: t('documents.search.deleted', { name: search.name }), call: calls.deleteSearch, params: { id: search.id }, body: undefined }) },
+]
+</script>
+
+<template>
+  <div class="start">
+    <section>
+      <h2>{{ t('documents.search.saved') }}</h2>
+      <ItemList :label="t('documents.search.saved')" :items="saved" :follow="false" :loading="read.loading.value" :loading-rows="4" :error="read.error.value && errorText(read.error.value, t)" @retry="read.retry()">
+        <template #action="{ item }"><Button variant="ghost" size="sm" data-action="updateSearch" :label="t('documents.search.tell')" :aria-pressed="(item as Row).search.notify" @click="tell((item as Row).search)"><template #icon><Icon name="bell" /></template></Button><Menu :items="actions((item as Row).search)" :label="t('documents.search.actions', { name: item.title })" /></template>
+        <template #empty><p class="none">{{ t('documents.search.savedNone') }}</p></template>
+      </ItemList>
+    </section>
+    <section v-if="recent.length > 0">
+      <h2>{{ t('documents.search.last') }}</h2>
+      <ItemList :label="t('documents.search.last')" :items="recent" :follow="false" />
+    </section>
+    <SearchDialog v-if="chosen" v-model="changing" :search="chosen" />
+  </div>
+</template>
+
+<style scoped>
+.start { --ui-list-ground: var(--ui-bg); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-content: start; gap: var(--ui-space-8) calc(2 * var(--ui-space-8)); inline-size: 100%; max-inline-size: 80rem; }
+h2 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); }
+section { min-inline-size: 0; }
+/* The rows reach a little over the margin, their text stands on it. */
+section > :deep(.ui-item-list) { --ui-list-p: var(--ui-space-3); margin-inline: calc(-1 * var(--ui-space-3)); }
+.none { margin: 0; color: var(--ui-ink-2); }
+</style>

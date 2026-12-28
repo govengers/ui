@@ -13,6 +13,7 @@ const sample: Sample = {
   navigation: (t) => [
     { name: 'desk', label: t('documents.shell.nav.desk'), icon: 'inbox' },
     { name: 'library', label: t('documents.shell.nav.library'), icon: 'folder' },
+    { name: 'search', label: t('documents.shell.nav.search'), icon: 'search' },
     { name: 'approvals', label: t('documents.shell.nav.approvals'), icon: 'list-checks' },
     { name: 'retention', label: t('documents.shell.nav.retention'), icon: 'archive' },
     { name: 'sharing', label: t('documents.shell.nav.sharing'), icon: 'link' },
@@ -21,6 +22,7 @@ const sample: Sample = {
     { path: '/', redirect: { name: 'desk' } },
     { path: '/desk', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'documents.shell.nav.desk' } },
     { path: '/library/:folder?', name: 'library', component: () => import('./library/LibraryView.vue'), meta: { title: 'documents.shell.nav.library' } },
+    { path: '/search', name: 'search', component: () => import('./search/SearchView.vue'), meta: { title: 'documents.shell.nav.search' } },
     { path: '/approvals', name: 'approvals', component: () => import('./approvals/ApprovalsView.vue'), meta: { title: 'documents.shell.nav.approvals' } },
     { path: '/documents/:id', name: 'document', component: () => import('./document/DocumentView.vue'), props: true },
     { path: '/documents/:id/compare', name: 'compare', component: () => import('./compare/CompareView.vue'), props: true },

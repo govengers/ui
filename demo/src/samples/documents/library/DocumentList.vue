@@ -131,8 +131,9 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
       </template>
 
       <template #empty="{ search: text, filters, clear }">
-        <EmptyState v-if="text || filters.length > 0" :title="t('documents.library.noMatch', { folder: name })" :query="text" :filters="filters">
+        <EmptyState v-if="text || filters.length > 0" :title="id === null ? t('documents.library.noMatchAll') : t('documents.library.noMatch', { folder: name })" :description="text ? t('documents.library.lookedIn') : undefined">
           <template #action>
+            <Button v-if="text && !trash" :to="{ name: 'search', query: { q: text } }">{{ t('documents.library.everywhere') }}</Button>
             <Button @click="clear()">{{ t('documents.library.clear') }}</Button>
           </template>
         </EmptyState>

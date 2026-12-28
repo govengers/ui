@@ -66,6 +66,10 @@ export interface SearchHit {
   document: ShownDocument
   passages: Passage[]
 }
+/** What would find something where a search finds nothing: the words without quotation marks, the same without filters, one word alone. */
+export interface Instead { how: 'unquoted' | 'unfiltered' | 'alone'; q: string; documents: number }
+/** Of all documents and passages that fit, the first ones. */
+export interface SearchResult { q: string; searched: number; documents: number; passages: number; hits: SearchHit[]; instead: Instead[] }
 export interface RetentionGroup {
   id: string
   years: number | null
@@ -186,10 +190,11 @@ export const reads = {
   }),
   changes: read(({ tables }, { id, from, to }: { id: string; from: string; to: string }) => ({ changes: changesOf(tables, id, Number(from), Number(to)) })),
   /** `filter` is a filter document of the documents, as JSON; its `search` are the words. `limit`: so many documents, the counts are those of all. */
-  search: read((context, { q = '', filter = '{}', order = 'best', limit = '20' }: { q?: string; filter?: string; order?: string; limit?: string }) => {
-    const found = searchIn(context, q, filter)
+  search: read((context, { q = '', filter = '{}', order = 'best', limit = '20' }: { q?: string; filter?: string; order?: string; limit?: string }): SearchResult => {
+    // Without a question there is no answer.
+    const found = wordsOf(q).length === 0 && filter === '{}' ? [] : searchIn(context, q, filter)
     if (order === 'newest') found.sort((one, other) => (other.document.date ?? '').localeCompare(one.document.date ?? ''))
-    return { searched: visible(context).length, documents: found.length, passages: found.reduce((sum, { passages }) => sum + passages.length, 0), hits: found.slice(0, Number(limit)) }
+    return { q, searched: visible(context).length, documents: found.length, passages: found.reduce((sum, { passages }) => sum + passages.length, 0), hits: found.slice(0, Number(limit)), instead: found.length > 0 ? [] : insteadOf(context, q, filter) }
   }),
   /** How many the search would find with each value, whatever of the same field is chosen already. */
   searchFacets: read((context, { filter = '{}' }: { filter?: string }): Record<SearchFacet, DistinctValue[]> => {
@@ -253,9 +258,22 @@ export function searchIn(context: Context, query: string, filter: string): Searc
   const words = wordsOf(query)
   const allowed = new Set(context.matching('documents', { filter }).map(({ id }) => id))
   const named = ({ document }: SearchHit): number => Number(words.length > 0 && words.every((word) => plain(`${document.title} ${document.from}`).includes(word)))
+  const best = ({ passages: [first] }: SearchHit): number => first?.fit ?? 0
   return visible(context).filter(({ id, title, paper }) => allowed.has(id) && hasWords(title, paper, words))
     .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words) }))
-    .sort((one, other) => named(other) - named(one) || other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
+    .sort((one, other) => named(other) - named(one) || best(other) - best(one) || other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
+}
+function insteadOf(context: Context, q: string, filter: string): Instead[] {
+  const count = (how: Instead['how'], words: string, where: string): Instead => ({ how, q: words, documents: searchIn(context, words, where).length })
+  const bare = q.replaceAll('"', '')
+  const words = wordsOf(bare)
+  const tries = [
+    ...(bare !== q ? [count('unquoted', bare, filter)] : []),
+    ...(filter !== '{}' && words.length > 0 ? [count('unfiltered', q, '{}')] : []),
+  ].filter(({ documents }) => documents > 0)
+  // The rarest word says most.
+  const alone = tries.length > 0 || words.length < 2 ? [] : words.map((word) => count('alone', word, filter)).filter(({ documents }) => documents > 0).sort((one, other) => one.documents - other.documents)
+  return [...tries, ...alone.slice(0, 3)]
 }
 export const findsOf = (context: Context, { query, where }: Pick<SavedSearch, 'query' | 'where'>): SearchHit[] => searchIn(context, query, JSON.stringify(filterOf(where)))
 

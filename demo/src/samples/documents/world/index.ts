@@ -59,6 +59,6 @@ export const archive = worldOf<Tables, Shown>().define({
   },
 })
 export const { live, calls, uploads } = archive
-export type { ApprovalsData, Changes, DeskData, DeskItem, DestructionData, DocumentData, DoorData, FolderRow, RetentionData, RetentionGroup, SearchHit, ShownNote, ShownVersion } from './reads'
+export type { ApprovalsData, Changes, DeskData, DeskItem, DestructionData, DocumentData, DoorData, FolderRow, RetentionData, RetentionGroup, SearchHit, SearchResult, Instead, ShownNote, ShownVersion } from './reads'
 export type { HistoryEntry } from './history'
 export type { SharedContent, SharedItem, Shown, ShownDocument, ShownRoute, ShownShare, ShownStep } from './shown'

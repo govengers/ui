@@ -1,0 +1,185 @@
+<script setup lang="ts">
+// The search: every word on every page. The field is the head of the page; under it what was found, and
+// beside that the page a passage stands on. On a phone the page lies over what was found.
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { useLive } from '@/api/vue'
+import { textIn, useAddress } from '../../../../../ui/address'
+import Button from '../../../../../ui/Button/Button.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import FilterBar from '../../../../../ui/FilterBar/FilterBar.vue'
+import Page from '../../../../../ui/Page/Page.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import Panes, { type PaneName } from '../../../../../ui/Panes/Panes.vue'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import PageViewer from '../../../../../ui/blocks/PageViewer/PageViewer.vue'
+import FacetFilter from '../../../../../ui/blocks/FacetFilter/FacetFilter.vue'
+import { chipText, type FacetClause } from '../../../../../ui/blocks/FacetFilter/facets'
+import RangePicker from '../../../../../ui/blocks/RangePicker/RangePicker.vue'
+import { anyTime, labelOf } from '../../../../../ui/blocks/RangePicker/range'
+import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
+import type { SavedSearch } from '../model/types'
+import { useRoom } from '../parts/panes'
+import { useReader } from '../shell/reading'
+import { live, type Instead } from '../world'
+import { searchPlace } from './address'
+import { excerptOf } from './excerpt'
+import FoundPane from './FoundPane.vue'
+import { remember } from './last'
+import ResultList from './ResultList.vue'
+import SearchDialog from './SearchDialog.vue'
+import SearchStart from './SearchStart.vue'
+import { firstPassages, moreRow, useSearch, type Order } from './useSearch'
+
+const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const { query, write } = useAddress()
+const read = useReader()
+const search = useSearch()
+const { typed, words, facets, clauses, range, asked, result, hits, order } = search
+
+// ---- The passage one is at ----
+const least = { list: 20, main: 26 }
+const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
+const narrow = computed(() => room.value === 'narrow')
+const room = useRoom(computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null), { three: least.list + least.main, two: least.list + least.main })
+const pane = ref<PaneName>('list')
+const firstOf = computed(() => { const [hit] = hits.value; return hit === undefined ? null : hit.passages[0] ? `${hit.document.id}/${hit.passages[0].block}` : hit.document.id })
+const item = computed(() => {
+  const named = textIn(query.value, 'item') ?? null
+  return named !== null && hits.value.some(({ document }) => document.id === named.split('/')[0]) ? named : null
+})
+const current = computed({ get: () => item.value ?? (narrow.value ? null : firstOf.value), set: (to) => write({ item: to ?? undefined }) })
+const at = computed(() => {
+  const [id, block] = current.value?.split('/') ?? []
+  const hit = hits.value.find(({ document }) => document.id === id)
+  // On the row with the others the next of them stands beside it already.
+  return hit && { hit, block: (block === moreRow ? hit.passages[firstPassages] : hit.passages.find((passage) => passage.block === block))?.block }
+})
+function open(): void {
+  if (at.value === undefined) return
+  const { hit, block } = at.value
+  remember(typed.value)
+  const passage = hit.passages.find((each) => each.block === block) ?? hit.passages[0]
+  read(hit.document, { find: passage && excerptOf(passage).find(({ match }) => match)?.text, marked: hit.passages.map((each) => each.block) })
+}
+function show(): void {
+  remember(typed.value)
+  pane.value = 'main'
+}
+watch([words, asked], () => { pane.value = 'list' })
+
+// ---- Nothing found ----
+const nothing = computed(() => result.value?.documents === 0)
+function clear(): void {
+  clauses.value = []
+  range.value = { ...anyTime }
+}
+function ask({ how, q }: Instead): void {
+  if (how === 'unfiltered') clear()
+  typed.value = q
+  search.now()
+  focusField()
+}
+
+// ---- Saved ones ----
+/** "Type is Lease, runs until to Dec 31, 2027". */
+function inWords({ query: asks, where }: Pick<SavedSearch, 'query' | 'where'>): string {
+  const filters = where.flatMap((clause): string[] => {
+    if (clause.key === 'date') return clause.days ? [`${t('documents.search.facet.date')} ${labelOf(clause.days, t, locale.value)}`] : []
+    const facet = facets.value.find(({ key }) => key === clause.key)
+    return facet ? [chipText(facet, clause as FacetClause, t, locale.value)] : []
+  })
+  return [asks, ...filters].filter(Boolean).join(', ')
+}
+const saving = ref(false)
+const draft = computed(() => { const now = { query: words.value, where: search.where() }; return { ...now, name: (words.value === '' ? inWords(now) : words.value.replaceAll('"', '')).replace(/^./, (letter) => letter.toLocaleUpperCase(locale.value)) } })
+/** A notification names a saved one by its id: it opens with its words and filters. */
+const saved = useLive(live.savedSearches)
+watch([() => textIn(query.value, 'saved'), saved.data], ([id, all]) => {
+  if (route.name !== 'search' || !id || !all) return
+  void router.replace(searchPlace(all.find((each) => each.id === id)))
+}, { immediate: true })
+
+// ---- The field ----
+const box = useTemplateRef<HTMLElement>('box')
+const results = useTemplateRef<InstanceType<typeof ResultList>>('results')
+const field = (): HTMLInputElement | null => box.value?.querySelector('input[type="search"]') ?? null
+function focusField(): void {
+  field()?.focus()
+  field()?.select()
+}
+function onKey(event: KeyboardEvent): void {
+  if (event.target !== field() || event.isComposing) return
+  if (event.key === 'Enter') {
+    search.now()
+    remember(typed.value)
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'Enter') return
+  event.preventDefault()
+  results.value?.focus()
+}
+/** In what was found: Enter opens the document, Escape goes back to the words. */
+function onResultKey(event: KeyboardEvent): void {
+  if (event.defaultPrevented || !(event.target as Element).matches('.ui-item__press')) return
+  if (event.key === 'Escape') focusField()
+  else if (event.key === 'Enter' && !event.repeat && !current.value?.endsWith(moreRow)) open()
+  else return
+  event.preventDefault()
+  event.stopPropagation()
+}
+// With a mouse and a keyboard one types at once; on a phone the keyboard would hide what is there.
+onMounted(() => { if (!asked.value && matchMedia('(pointer: fine)').matches) focusField() })
+onBeforeUnmount(() => { if (hits.value.length > 0) remember(words.value) })
+useShortcuts(() => t('documents.search.keys.group'), () => [{ keys: '/', label: t('documents.search.keys.field'), run: focusField }])
+
+const documents = (n: number): string => t('documents.search.documents', { n: new Intl.NumberFormat(locale.value).format(n) }, n)
+const found = computed(() => (result.value === undefined ? '' : words.value === '' ? documents(result.value.documents) : t('documents.search.found', { documents: documents(result.value.documents), passages: t('documents.search.passages', { n: result.value.passages }, result.value.passages) })))
+const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ value, label: t(`documents.search.${value}`) })))
+</script>
+
+<template>
+  <Page width="fill" data-page="search">
+    <div ref="box" class="ask" @keydown="onKey">
+      <h1 class="ui-visually-hidden">{{ t('documents.search.title') }}</h1>
+      <FilterBar v-model:search="typed" searchable :search-label="t('documents.search.field')" :total="result?.documents" @clear="clear">
+        <FacetFilter v-model="clauses" :facets="facets" :facets-read="live.searchFacets" :search="words" sync-query />
+        <RangePicker v-model="range" :label="t('documents.search.facet.date')" sync-query />
+        <template v-if="asked" #end><Button data-action="saveSearch" @click="saving = true">{{ t('documents.search.save') }}</Button></template>
+      </FilterBar>
+      <SearchDialog v-model="saving" :search="draft" />
+    </div>
+    <p class="ui-visually-hidden" role="status">{{ asked && !search.busy.value ? found : '' }}</p>
+    <Panes v-if="asked && !nothing" ref="panes" v-model="pane" :list="{ label: t('documents.search.results'), size: 30, min: least.list, max: 44 }" :main="{ label: t('documents.search.page'), min: least.main, bare: true }" covers="opened" remember="documents.search">
+      <template #list>
+        <PaneHead :title="found || t('documents.search.results')"><template v-if="(result?.documents ?? 0) > 1" #actions><ValuePicker :model-value="order" :label="t('documents.search.order')" :options="orders" outline @update:model-value="(to) => { order = to as Order }" /></template></PaneHead>
+        <ResultList ref="results" v-model="current" :search="search" @show="show" @keydown.capture="onResultKey" />
+      </template>
+      <template #main>
+        <FoundPane v-if="at" :hit="at.hit" :block="at.block" :query="words" @open="open" />
+        <PageViewer v-else-if="search.busy.value" class="pages" :title="t('documents.search.page')" loading :pages="1" />
+        <p v-else-if="hits.length > 0" class="none">{{ t('documents.search.nothingOpen') }}</p>
+      </template>
+    </Panes>
+    <div v-else class="calm">
+      <EmptyState v-if="nothing" :title="words === '' ? t('documents.search.noneFilters') : t('documents.search.none', { words })" :description="t('documents.search.where', { documents: documents(result!.searched) })">
+        <template #action>
+          <Button v-if="words === ''" @click="clear">{{ t('ui.clearFilters') }}</Button>
+          <Button v-for="each in result!.instead" :key="`${each.how}${each.q}`" @click="ask(each)">{{ t(`documents.search.${each.how}`, { word: each.q, n: each.documents }) }}</Button>
+        </template>
+      </EmptyState>
+      <SearchStart v-else :in-words="inWords" />
+    </div>
+  </Page>
+</template>
+
+<style scoped>
+/* The field is the head of this page, and as long as a sentence. */
+.ask { margin-block-end: calc(var(--ui-space-4) - var(--ui-page-p)); }
+.ask :deep(.ui-filter-bar__search) { flex: 1 1 16rem; max-inline-size: 38rem; }
+.calm { overflow: auto; margin: 0 calc(-1 * var(--ui-page-p)) calc(-1 * var(--ui-page-p)); padding: var(--ui-space-6) var(--ui-page-p) var(--ui-page-p); }
+.pages { block-size: 100%; }
+.none { display: grid; place-items: center; block-size: 100%; margin: 0; color: var(--ui-muted); }
+</style>
