@@ -50,6 +50,7 @@ const reason = computed(() => {
         <h3>{{ t('erp.draft.decided') }}</h3>
         <p>{{ reason }}</p>
         <ul v-if="offers.waitsFor.length > 1">
+          <li class="also">{{ t('erp.draft.also') }}</li>
           <li v-for="part in offers.waitsFor.slice(1, 4)" :key="part.part"><span>{{ part.name }}</span><span class="day">{{ words.day(part.day) }}</span></li>
         </ul>
       </div>
@@ -66,8 +67,9 @@ const reason = computed(() => {
 .when > span, .why p { color: var(--ui-ink-2); }
 .why h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); }
 .why p { margin: 0; }
-.why ul { display: grid; margin: var(--ui-space-3) 0 0; padding: 0; list-style: none; }
+.why ul { display: grid; margin: var(--ui-space-2) 0 0; padding: 0; list-style: none; }
 .why li { display: flex; justify-content: space-between; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+li.also { border: 0; padding-block-end: 0; color: var(--ui-muted); }
 .day { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .first { margin: 0; color: var(--ui-muted); }
 </style>
