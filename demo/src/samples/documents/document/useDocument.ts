@@ -6,6 +6,7 @@ import { useLive, type LiveRead } from '@/api/vue'
 import type { PageMark } from '../../../../../ui/blocks/PageViewer/pages'
 import type { Id, Note } from '../model/types'
 import { marksOf } from '../parts/found'
+import { noteOpened } from '../search/last'
 import { live, type Changes, type DocumentData, type ShownVersion } from '../world'
 import { useDocumentAddress, type DocumentAddress, type DocumentTab } from './address'
 
@@ -38,6 +39,7 @@ export function useDocument(id: () => Id): OpenDocument {
   const data = computed(() => (read.data.value?.document.id === id() ? read.data.value : undefined))
   const version = computed(() => data.value?.versions.find(({ number }) => number === asked.value) ?? data.value?.versions[0])
   watch(() => data.value?.document.id, () => { first.value = data.value?.task || data.value?.document.state === 'sentBack' ? 'approval' : 'details' }, { immediate: true, flush: 'sync' })
+  watch(() => data.value?.document.id, (open) => { if (open !== undefined) noteOpened(open) }, { immediate: true })
   const current = computed(() => data.value?.document.version ?? 0)
   const between = useLive(live.changes, () => ({ id: id(), from: String(version.value?.number ?? 0), to: String(current.value) }))
   const since = computed(() => (version.value === undefined || version.value.number === current.value ? null : between.data.value?.changes ?? null))

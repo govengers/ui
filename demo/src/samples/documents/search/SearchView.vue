@@ -13,6 +13,7 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes, { type PaneName } from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
+import { errorText } from '../../../../../ui/submit'
 import PageViewer from '../../../../../ui/blocks/PageViewer/PageViewer.vue'
 import FacetFilter from '../../../../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { chipText, type FacetClause } from '../../../../../ui/blocks/FacetFilter/facets'
@@ -69,6 +70,7 @@ watch([words, asked], () => { pane.value = 'list' })
 
 // ---- Nothing found ----
 const nothing = computed(() => result.value?.documents === 0)
+const failed = computed(() => (asked.value && hits.value.length === 0 ? search.read.error.value : undefined))
 function clear(): void {
   clauses.value = []
   range.value = { ...anyTime }
@@ -148,7 +150,7 @@ const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ va
       <SearchDialog v-model="saving" :search="draft" />
     </div>
     <p class="ui-visually-hidden" role="status">{{ asked && !search.busy.value ? found : '' }}</p>
-    <Panes v-if="asked && !nothing" ref="panes" v-model="pane" :list="{ label: t('documents.search.results'), size: 30, min: 20, max: 44 }" :main="{ label: t('documents.search.page'), min: 26, bare: true }" covers="opened" remember="documents.search">
+    <Panes v-if="asked && !nothing && !failed" ref="panes" v-model="pane" :list="{ label: t('documents.search.results'), size: 30, min: 20, max: 44 }" :main="{ label: t('documents.search.page'), min: 38, bare: true }" covers="opened" remember="documents.search">
       <template #list>
         <PaneHead :title="found || t('documents.search.results')"><template v-if="(result?.documents ?? 0) > 1" #actions><ValuePicker :model-value="order" :label="t('documents.search.order')" :options="orders" outline @update:model-value="(to) => { order = to as Order }" /></template></PaneHead>
         <ResultList ref="results" v-model="current" :search="search" @show="show" @keydown.capture="onResultKey" />
@@ -160,7 +162,10 @@ const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ va
       </template>
     </Panes>
     <div v-else class="calm">
-      <EmptyState v-if="nothing" :title="words === '' ? t('documents.search.noneFilters') : t('documents.search.none', { words })" :description="t('documents.search.where', { documents: documents(result!.searched) })">
+      <EmptyState v-if="failed" kind="failed" :title="t('documents.search.silence')" :description="errorText(failed, t)">
+        <template #action><Button @click="search.read.retry()">{{ t('ui.retry') }}</Button></template>
+      </EmptyState>
+      <EmptyState v-else-if="nothing" :title="words === '' ? t('documents.search.noneFilters') : t('documents.search.none', { words })" :description="result!.searched === 0 ? t('documents.search.whereNone') : t('documents.search.where', { documents: documents(result!.searched) })">
         <template #action>
           <Button v-if="words === ''" @click="clear">{{ t('ui.clearFilters') }}</Button>
           <Button v-for="each in result!.instead" :key="`${each.how}${each.q}`" @click="ask(each)">{{ t(`documents.search.${each.how}`, { word: each.q, n: each.documents }) }}</Button>

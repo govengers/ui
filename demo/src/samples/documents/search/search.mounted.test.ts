@@ -4,10 +4,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
 import { all, button, key, openView, press, said as toast, text, type Open } from '../acting'
-import { lastSearches } from '../seed/sharing'
+import { lastOpened, lastSearches } from '../seed/sharing'
 import { openArchive } from '../testing'
 import { excerptOf } from './excerpt'
-import { last } from './last'
+import { last, opened } from './last'
 
 const open = (path = '/search', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const field = (): HTMLInputElement => document.querySelector<HTMLInputElement>('[data-page="search"] input[type="search"]')!
@@ -25,7 +25,7 @@ async function type(value: string, into = field()): Promise<void> {
 }
 /** Longer than the pause after the last letter. */
 const pause = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 230)); await settle(8) }
-beforeEach(() => { last.value = [...lastSearches] })
+beforeEach(() => { last.value = [...lastSearches]; opened.value = [...lastOpened] })
 
 describe('words', () => {
   test('what is typed is looked for after a pause, stands in the address, and the first passage has its page beside it', async () => {
@@ -99,8 +99,8 @@ describe('words', () => {
   })
   test('an answer that fails says so and can be asked again', async () => {
     await open('/search?q=notice', { show: 'error' })
-    expect(text(document.querySelector('[data-pane="list"]'))).toContain('The search did not answer.')
-    expect(button('Retry')).toBeTruthy()
+    expect(text(document.querySelector('.calm'))).toContain('The search did not answer')
+    expect(button('Retry', document.querySelector('.calm')!)).toBeTruthy()
   })
   test('in German', async () => {
     await open('/search?q=landlord', { locale: 'de' })
@@ -167,6 +167,17 @@ test('the last searches all find something, and the newest one stands first', as
   await key('Enter')
   expect(last.value[0]).toBe('evaporator')
   expect(last.value).toHaveLength(5)
+})
+test('what was opened last stands as pages under the searches, the newest first', async () => {
+  const names = (): string[] => all('.opened a > .name').map(text)
+  const { router } = await open()
+  expect(names()).toHaveLength(lastOpened.length)
+  await press(all('.opened a')[3])
+  expect(router.currentRoute.value.path).toBe(`/documents/${lastOpened[3]}`)
+  await router.push('/search')
+  await settle(8)
+  expect(names()).toHaveLength(lastOpened.length)
+  expect(names()[0]).toBe('Annual accounts 2025')
 })
 test('the slash leads to the field from anywhere', async () => {
   const { router } = await open('/library')

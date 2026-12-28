@@ -14,6 +14,7 @@ import { useCommand } from '../useCommand'
 import { calls, live } from '../world'
 import { searchPlace } from './address'
 import { last } from './last'
+import LastOpened from './LastOpened.vue'
 import SearchDialog from './SearchDialog.vue'
 
 const props = defineProps<{ /** What a search asks besides its words, as a sentence. */ inWords: (search: SavedSearch) => string }>()
@@ -47,15 +48,17 @@ const actions = (search: SavedSearch): MenuEntry[] => [
       <h2>{{ t('documents.search.last') }}</h2>
       <ItemList :label="t('documents.search.last')" :items="recent" :follow="false" />
     </section>
+    <LastOpened class="opened" />
     <SearchDialog v-if="chosen" v-model="changing" :search="chosen" />
   </div>
 </template>
 
 <style scoped>
-.start { --ui-list-ground: var(--ui-bg); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-content: start; gap: var(--ui-space-8) calc(2 * var(--ui-space-8)); inline-size: 100%; max-inline-size: 80rem; }
+.start { --ui-list-ground: var(--ui-bg); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, 40%)), 1fr)); align-content: start; gap: var(--ui-space-8) calc(2 * var(--ui-space-8)); inline-size: 100%; max-inline-size: 80rem; }
 h2 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); }
 section { min-inline-size: 0; }
+.opened { grid-column: 1 / -1; }
 /* The rows reach a little over the margin, their text stands on it. */
-section > :deep(.ui-item-list) { --ui-list-p: var(--ui-space-3); margin-inline: calc(-1 * var(--ui-space-3)); }
+section > .ui-item-list { --ui-list-p: var(--ui-space-3); margin-inline: calc(-1 * var(--ui-space-3)); }
 .none { margin: 0; color: var(--ui-ink-2); }
 </style>

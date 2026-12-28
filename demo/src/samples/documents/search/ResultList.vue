@@ -98,7 +98,10 @@ defineExpose({ focus: () => list.value?.focus() })
 /* The line stands between two documents, not between a document and what it says; the head has one while it sticks. */
 .results :deep(.ui-item-list__name) { --ui-table-rule: var(--ui-divider); }
 .results :deep(.ui-item-list__rows) { --_first: 0px; }
-.results :deep(.ui-item-list__group) { padding-block-end: var(--ui-space-2); }
+/* Closer than rows elsewhere: what is said belongs to the name over it, and the line is between two documents. */
+.results :deep(.ui-item-list__group) { --ui-row-py: var(--ui-space-2); padding-block-end: var(--ui-space-2); }
+/* A sentence is read to its end also in a narrow list. */
+.results :deep(.ui-item-list__group .ui-item__title) { -webkit-line-clamp: 3; line-clamp: 3; }
 .results :deep(.ui-item-list__group + .ui-item-list__group) { border-block-start: var(--ui-border-width) solid var(--ui-table-rule); }
 .results :deep(.ui-item-list__name) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .day, .state, .about { color: var(--ui-muted); font-size: var(--ui-text-sm); }
