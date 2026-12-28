@@ -208,6 +208,10 @@
   /* A name and two icons have one line in 16rem: it is as large as the text, and the icons stand close. */
   .ui-app-shell__brand { flex: 1 1 auto; font-size: var(--ui-text-md); }
   .ui-app-shell__actions { gap: 0; margin-inline: var(--_pull); }
+  /* A new version comes by itself (UpdateHint) and may not push the areas down: it is a sign here, and the name gives way to it. */
+  .ui-app-shell__line:has(.ui-update-hint__button) > .ui-app-shell__brand { flex-basis: 5rem; }
+  .ui-app-shell__actions :deep(.ui-update-hint__button) { padding: 0; }
+  .ui-app-shell__actions :deep(.ui-update-hint__button .ui-button__label) { display: none; }
   .ui-app-shell__side { position: relative; top: auto; flex: 1; min-height: 0; width: auto; height: auto; border: 0; }
   .ui-app-shell__scroll { padding-block-start: var(--ui-space-2); }
   .ui-app-shell__fold { inset-block-start: calc(var(--ui-space-2) + (var(--ui-control-h) - 1.5rem) / 2); }

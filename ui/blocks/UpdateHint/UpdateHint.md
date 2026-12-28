@@ -19,7 +19,7 @@ name of the field. The page never reloads under somebody's hands.
 ## When to use it
 
 - Once per application, in `AppShell`'s `actions`, as the first of them: there it takes room that is free, and its
-  neighbours stay where they are.
+  neighbours stay where they are. On a phone and at the head of a sidebar, where room is short, it is the sign alone.
 
 ## Use something else when
 
