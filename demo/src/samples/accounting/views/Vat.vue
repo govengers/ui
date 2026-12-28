@@ -16,6 +16,7 @@ import { isPeriod, kindOf } from '../../../../../ui/blocks/PeriodPicker/period'
 import { useMedia } from '../../../../../ui/blocks/RangePicker/media'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Switch from '../../../../../ui/Switch/Switch.vue'
+import { stopOf } from '../../../../../ui/Table/useRowFocus'
 import { useAddress } from '../parts/address'
 import EntryDrawer from '../parts/EntryDrawer.vue'
 import { firstMonth, runningMonth, usePeriodMarks, workingMonth } from '../parts/period'
@@ -69,6 +70,17 @@ const ids = computed(() => {
   return open.includes(at.entry) || at.entry === '' ? [...new Set(open)] : [at.entry]
 })
 
+/** After J and K the focus goes to the entry that was open last, not to the one it began with. */
+const room = useTemplateRef<HTMLElement>('room')
+let last = ''
+watch(() => at.entry, (id) => { if (id !== '') last = id })
+function closed(): void {
+  const from = document.activeElement?.closest<HTMLElement>('[data-kind="entry"]')
+  if (!from || from.dataset['key']?.endsWith(`:${last}`)) return
+  const line = room.value?.querySelector<HTMLElement>(`[data-kind="entry"][data-key$=":${CSS.escape(last)}"]`)
+  if (line) stopOf(line)?.focus()
+}
+
 const narrow = useMedia('(max-width: 39.99rem)')
 const picker = useTemplateRef('picker')
 const panel = useTemplateRef('panel')
@@ -92,7 +104,7 @@ onBeforeUnmount(() => { looksAt.value = undefined })
     <EmptyState v-if="!known" :title="t('accounting.vat.outside.title', { month: monthYear(month) })" :description="month < firstMonth() ? t('accounting.vat.outside.before', { month: monthYear(firstMonth()) }) : t('accounting.vat.outside.after', { month: monthYear(month) })">
       <template #action><Button @click="go(workingMonth())">{{ t('accounting.vat.outside.to', { month: monthYear(workingMonth()) }) }}</Button></template>
     </EmptyState>
-    <div v-else class="room"><div class="return">
+    <div v-else ref="room" class="room"><div class="return">
       <Figure :key="month" class="lead" size="lg" :label="lead" :value="Math.abs(due)" :format="money" :compare="compare" :loading="loading" />
       <FilingPanel ref="panel" class="panel" :month="month" :checks="shown.checks" :loading="loading" :bare="narrow" @entry="at.entry = $event" />
       <EmptyState v-if="nothing" class="form" kind="first-use" :title="t(running ? 'accounting.vat.none.title' : 'accounting.vat.none.still', { month: nameOf(month) })" :description="t(running ? 'accounting.vat.none.text' : 'accounting.vat.none.due')" />
@@ -102,7 +114,7 @@ onBeforeUnmount(() => { looksAt.value = undefined })
       </div>
     </div></div>
     <ActionBar v-if="narrow && panel?.offer"><Button class="whole" variant="primary" @click="panel?.send()">{{ panel?.offer }}</Button></ActionBar>
-    <EntryDrawer v-model="at.entry" :ids="ids" />
+    <EntryDrawer v-model="at.entry" :ids="ids" @close="closed()" />
   </Page>
 </template>
 

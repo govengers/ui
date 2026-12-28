@@ -44,6 +44,19 @@ describe('before it goes out', () => {
     expect(amounts.reduce((sum, each) => sum + each, 0)).toBeCloseTo(3308.47, 2)
   })
 
+  test('from entry to entry with J, and back to the one that was open last', async () => {
+    const { root, router } = await open('/vat?open=13')
+    const entries = all(root, '[data-kind="entry"]')
+    entries[0]!.focus()
+    await key('Enter')
+    expect(router.currentRoute.value.query['entry']).toBe('e-RE-2026-0178')
+    await key('j')
+    await press(button(dialog(), 'Close'))
+    await settle(8)
+    expect(router.currentRoute.value.query['entry']).toBeUndefined()
+    expect(document.activeElement).toBe(entries[1]!)
+  })
+
   test('the question is answered by splitting the entry, and the form follows', async () => {
     const { root } = await open('/vat')
     await press(button(panel(root), 'Answer'))
