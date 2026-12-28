@@ -54,7 +54,7 @@ edge, under the thumb, and a narrow place shows one text. `DiffFields` does the 
 | `list` | `boolean` | by room | the list of changes: a text with more than one change, from 960 px of its own box |
 | `pageKeys` | `boolean` | `false` | the keys work on the whole page |
 | `commentable` | `boolean` | `false` | every row offers a comment, on hover or by Tab; under a finger, which has no hover, only the rows that changed, or a button would stand beside every line |
-| `paper` | `boolean` | `false` | printed pages: each version on a white sheet, in both themes, as [PageViewer](../PageViewer/PageViewer.md) shows them. `--ui-diff-face` on the Diff is the typeface they are printed in |
+| `paper` | `boolean` | `false` | printed pages: each version on a white sheet, in both themes, as [PageViewer](../PageViewer/PageViewer.md) shows them. `--ui-font-diff` on the Diff is the typeface they are printed in |
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |

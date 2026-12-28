@@ -8,7 +8,7 @@
 .ui-diff__removed { color: var(--ui-danger); }
 .ui-diff__tools { display: flex; align-items: center; gap: var(--ui-space-4); margin-inline-start: auto; }
 
-.ui-diff__waiting { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--_between, var(--ui-space-8)); padding-block-start: var(--ui-space-4); }
+.ui-diff__waiting { display: grid; align-items: start; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--_between, var(--ui-space-8)); padding-block-start: var(--ui-space-4); }
 
 .ui-diff__body[data-listed] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); gap: var(--ui-space-8); align-items: start; }
 .ui-diff__text { min-width: 0; }
@@ -50,6 +50,7 @@
 .ui-diff__fold:focus-visible { outline-offset: -2px; }
 .ui-diff[data-kind="text"] .ui-diff__fold { border-radius: var(--ui-radius-control); border: 0; }
 
+.ui-diff__body[data-listed] > .ui-diff__list:has(> .ui-skeleton) { padding-block-start: var(--ui-space-4); }
 .ui-diff__list { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-3)); display: grid; gap: var(--ui-space-3); }
 .ui-diff__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding-inline: var(--ui-space-3); }
 .ui-diff__seen { color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
@@ -81,9 +82,11 @@
   color-scheme: light;
   padding: var(--ui-space-5) var(--_edge) var(--ui-space-8);
   color: var(--ui-on-paper);
-  font-family: var(--ui-diff-face, inherit);
+  /* Not set: that of the page. */
+  font-family: var(--ui-font-diff);
 }
 .ui-diff[data-paper] .ui-diff__text:not([data-split]) > .ui-diff__rows { max-width: calc(var(--ui-measure) + 2 * var(--_edge)); }
+.ui-diff[data-paper] .ui-diff__waiting { min-height: 60dvh; padding-block-start: var(--ui-space-10); }
 .ui-diff[data-paper] .ui-diff__rows::before, .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ui-paper); border: 1px solid var(--ui-paper-line); }
 .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::before { inset-inline-end: calc(50% + var(--_gutter) / 2); }
 .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { inset-inline-start: calc(50% + var(--_gutter) / 2); }

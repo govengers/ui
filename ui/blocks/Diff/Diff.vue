@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean | undefined
   /** Why it did not load. */
   error?: string | undefined
-  /** Two printed pages: each version lies on a sheet of its own, white in both themes, in the typeface of `--ui-diff-face`. */
+  /** Two printed pages: each version lies on a sheet of its own, white in both themes, in the typeface of `--ui-font-diff`. */
   paper?: boolean | undefined
 }>(), { kind: 'text', list: undefined })
 

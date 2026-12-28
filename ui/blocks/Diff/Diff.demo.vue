@@ -221,7 +221,7 @@ const both = ref(false)
 </template>
 
 <style scoped>
-.terms { --ui-diff-face: Georgia, "Times New Roman", serif; }
+.terms { --ui-font-diff: Georgia, "Times New Roman", serif; }
 .thread { display: grid; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-space-4); border-block: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 .thread form { display: grid; gap: var(--ui-space-2); max-width: var(--ui-measure); }
 .return { display: grid; gap: var(--ui-space-4); }

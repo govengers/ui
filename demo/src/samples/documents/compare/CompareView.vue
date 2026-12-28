@@ -15,6 +15,7 @@ import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText, useSubmit } from '../../../../../ui/submit'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import SendBackDialog from '../desk/SendBackDialog.vue'
 import { useDecisions } from '../desk/useDecisions'
 import { documentAt } from '../document/address'
@@ -83,11 +84,12 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
       </WithoutText>
       <!-- They are read as they are printed: on paper, in the typeface of whoever wrote them. -->
       <Diff
-        v-else ref="diff" v-model:seen="seen" page-keys paper :style="{ '--ui-diff-face': face }" :before="before ?? ''" :after="after ?? ''"
+        v-else ref="diff" v-model:seen="seen" page-keys paper :style="{ '--ui-font-diff': face }" :before="before ?? ''" :after="after ?? ''"
         :loading="!data && !read.error.value" :error="read.error.value ? errorText(read.error.value, t) : undefined" @retry="read.retry()"
       >
         <template v-for="(slot, side) in ({ from: 'beforeLabel', to: 'afterLabel' } as const)" :key="side" #[slot]="{ narrow }">
           <VersionChoice v-if="data && from && to" :side="side" :short="narrow" :versions="data.versions" :model-value="side === 'from' ? from : to" :other="side === 'from' ? to : from" @update:model-value="({ number }) => choose(side, number)" />
+          <Skeleton v-else width="12rem" />
         </template>
         <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }} <template v-if="to.note">{{ t('documents.compare.why', { person: to.byName, text: to.note }) }}</template></template>
       </Diff>
