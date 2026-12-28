@@ -24,6 +24,7 @@
   .ui-table__cell.ui-table__cell, .ui-table__name.ui-table__name { height: auto; min-width: 0; padding: 0; border: 0; }
   /* With large text the figure goes to a line of its own, at the same edge. */
   .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 6rem; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+  [data-grouped] .ui-table__row > .ui-table__cell:is([data-phone="title"], [data-phone="figure"]) { font-weight: var(--ui-weight-normal); }
   .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 100%; margin-inline-start: auto; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
   .ui-table__foot .ui-table__cell[data-phone="figure"] { font-weight: var(--ui-weight-semibold); }
   /* Each grows up to its own width, so short ones stand whole and the long text is cut; what a slot drew
@@ -60,13 +61,15 @@
   .ui-table__row > .ui-table__actions { inset-inline-end: 0; justify-content: center; padding-inline: var(--ui-space-2) var(--ui-space-1); width: auto; min-width: calc(var(--ui-touch-min) + var(--ui-space-2)); }
   .ui-table__open { min-height: var(--ui-touch-min); }
 
-  .ui-table__group { top: var(--_top); flex-wrap: wrap; align-items: center; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); column-gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-inline-end: var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+  .ui-table__group { top: var(--_top); flex-wrap: wrap; align-items: center; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); column-gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-inline-end: var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
   .ui-table__group > * { border: 0; }
   .ui-table__group > .ui-table__name { flex: 1 1 8rem; }
-  /* Its name stands where theirs do, so the chevron goes behind it. */
-  .ui-table__fold { padding-inline-start: var(--_name); }
-  .ui-table__fold > .ui-table__chevron { order: 1; }
-  .ui-table__label { white-space: normal; overflow-wrap: anywhere; }
+  /* Its name stands where theirs do. The count and the chevron go on behind its last word, also in a second line. */
+  .ui-table__fold { display: block; padding-block: var(--ui-space-2); padding-inline-start: var(--_name); white-space: nowrap; }
+  .ui-table__label { display: inline; white-space: normal; overflow-wrap: anywhere; }
+  .ui-table__count { margin-inline: var(--ui-space-1) var(--ui-space-2); }
+  .ui-table__label, .ui-table__count { unicode-bidi: isolate; }
+  .ui-table__fold > .ui-table__chevron { display: inline-block; vertical-align: -0.125em; }
   .ui-table[data-selecting] .ui-table__group { top: calc(var(--_top) + var(--ui-touch-min)); }
   /* What can be done stands there now. */
   .ui-table[data-selecting] .ui-table__foot { position: static; }

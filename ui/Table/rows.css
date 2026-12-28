@@ -12,7 +12,9 @@
 .ui-table__cell:last-child { padding-inline-end: var(--ui-table-inset); }
 .ui-table__cell[data-align="end"] { font-family: var(--ui-font-figures); text-align: end; }
 .ui-table__cell[data-first] { padding-inline-start: calc(var(--_name) + var(--_level, 0) * var(--ui-space-5)); }
+/* One name leads: that of the row, and under a group that of the group. */
 .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-medium); }
+[data-grouped] .ui-table__row > .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-normal); }
 
 .ui-table__select { width: var(--_select); padding: 0; user-select: none; }
 /* The whole cell is the target, and the box stands where the text of a first column would begin. */
@@ -72,6 +74,7 @@
 /* Its width is the columns': a long name is cut and makes none of them wider. */
 .ui-table__fold { contain: inline-size; gap: var(--ui-space-3); width: 100%; min-height: var(--ui-table-row-min); padding-inline-start: var(--_fold); font-weight: inherit; text-align: start; }
 .ui-table__fold:focus-visible { outline-offset: -2px; }
+.ui-table__fold > .ui-table__chevron { order: -1; }
 .ui-table__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-table__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 
@@ -98,8 +101,7 @@ tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-1
 .ui-table__waiting > * { animation: ui-table-lines 0s var(--ui-loading-delay) backwards; }
 @keyframes ui-table-lines { from { border-color: transparent; } }
 .ui-table__none > td { padding: var(--ui-space-5) var(--ui-table-inset); color: var(--ui-muted); text-align: start; }
-.ui-table__none > td:has(> :not(p)) { padding-block: var(--ui-space-2); }
-.ui-table__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); padding-block: var(--ui-space-3); color: var(--ui-ink); }
+.ui-table__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); color: var(--ui-ink); }
 .ui-table__failed > p { display: flex; gap: var(--ui-space-2); }
 .ui-table__failed > p > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-danger); }
 

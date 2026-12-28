@@ -249,6 +249,18 @@ test('a column with a width of its own to be there leaves a narrower table, with
   expect(await wide(640)).toEqual(['Name', 'City', 'Owed'])
 })
 
+test('it knows its room before the first frame, so a column that has none is never drawn', async () => {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 320 })
+  try {
+    const { all } = show({ columns: [columns[0], { ...columns[1], from: 40 }, columns[2]] })
+    await nextTick()
+    expect(all('thead th').map((head) => head.textContent!.trim())).toEqual(['Name', 'Owed'])
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientWidth', own)
+  }
+})
+
 test('when the last row goes, the columns stay where they stood', async () => {
   const { state, all } = show()
   for (const [index, head] of all('th[data-column]').entries()) head.getBoundingClientRect = () => ({ width: 100 + index * 50 }) as DOMRect
@@ -264,7 +276,7 @@ test('groups: a head with count and sum, a fold, a box for its rows; the total s
   const sum = ({ rows }: { rows: Customer[] }) => String(rows.reduce((total, each) => total + each.owed, 0))
   const { state, all, view } = show({ groupBy: 'city', selectable: true }, { 'total-owed': sum as never })
   const heads = () => all('.ui-table__group').map((head) => [...head.children].map((cell) => cell.textContent?.replace(/^Select /, '')).join('|'))
-  expect(heads()).toEqual(['Kiel|Kiel2|165', 'Bremen|Bremen2|85'])
+  expect(heads()).toEqual(['Kiel|Kiel 2|165', 'Bremen|Bremen 2|85'])
   expect(view.root.querySelector('tfoot')!.textContent).toBe('Total250')
   const fold = all<HTMLButtonElement>('.ui-table__fold')[0]!
   fold.click()

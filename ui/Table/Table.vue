@@ -7,7 +7,7 @@ export type { TableColumn, TableGroup, TableKey, TableSort } from './table'
 // narrower than 34rem. It draws what it is given: the page owns the data, the order and the sums. This
 // file is the frame: toolbar or selection bar, the box that scrolls, the head. The rows are TableRows.
 // The roles are explicit, because display: flex on the parts of a table drops them in Safari.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
@@ -21,6 +21,7 @@ import TablePhoneBar from './TablePhoneBar.vue'
 import TableRows from './TableRows.vue'
 import TableTip from './TableTip.vue'
 import { useSelection } from '../selection'
+import { useRoom } from './useRoom'
 import { useWidths, type Widths } from './useWidths'
 
 const props = withDefaults(defineProps<{
@@ -134,11 +135,10 @@ function onEscape(event: KeyboardEvent): void {
   clear()
 }
 
-// ---- The box: one that scrolls would hold the head in itself, so it scrolls only when the columns need it ----
+// ---- The box and its columns ----
 const root = useTemplateRef<HTMLElement>('root')
 const box = useTemplateRef<HTMLElement>('box')
-/** In rem: how wide the table is itself. */
-const width = ref(Infinity)
+const { width, wide, acts: room } = useRoom(root, box)
 const shown = computed(() => props.columns.filter((column) => column.from === undefined || width.value >= column.from))
 const { held, total, measured, drag, press, reset } = useWidths(root, widths, () => shown.value.map((column) => column.key))
 /** Where the columns stood when the last row went: they stay there until new ones come. */
@@ -149,23 +149,7 @@ const widthOf = (column: TableColumn, index: number): string | undefined => {
   if (!px) return column.width
   return index < shown.value.length - 1 ? `${px}px` : undefined
 }
-const wide = ref(false)
-/** What the button at the end of a narrow row takes of it: a menu or a word. */
-const room = ref<string>()
 const scrolled = ref(false)
-let observer: ResizeObserver | undefined
-onMounted(() => {
-  const table = box.value!.querySelector('table')!
-  observer = new ResizeObserver(() => {
-    width.value = root.value!.clientWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
-    wide.value = table.offsetWidth > box.value!.clientWidth + 1
-    const cell = table.querySelector<HTMLElement>('.ui-table__row > .ui-table__actions')
-    room.value = cell ? `${cell.offsetWidth}px` : undefined
-  })
-  observer.observe(box.value!)
-  observer.observe(table)
-})
-onBeforeUnmount(() => observer?.disconnect())
 // Retry goes when the read goes on; the focus stays with the table.
 watch(() => props.error, (now) => {
   if (!now && root.value?.querySelector('.ui-table__failed, .ui-table__stale')?.contains(document.activeElement)) void nextTick(rememberFocus())

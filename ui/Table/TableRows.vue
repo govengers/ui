@@ -133,9 +133,9 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
         </td>
         <th :colspan="before + (opens ? 1 : 0)" class="ui-table__name" role="rowheader" scope="colgroup">
           <button type="button" class="ui-table__fold" data-stop :aria-expanded="line.open" @click="unfold(line)">
-            <Icon name="chevron-right" size="sm" class="ui-table__chevron" />
             <span class="ui-table__label"><slot name="group" :group="line.group" :rows="line.rows">{{ line.group.label || t('ui.tableNoGroup') }}</slot></span>
-            <span class="ui-table__count">{{ new Intl.NumberFormat(locale).format(line.count) }}</span>
+            <span class="ui-table__count">{{ ` ${new Intl.NumberFormat(locale).format(line.count)}` }}</span>
+            <Icon name="chevron-right" size="sm" class="ui-table__chevron" />
           </button>
         </th>
         <td v-for="column in columns.slice(before)" :key="column.key" class="ui-table__cell" role="cell" :data-align="column.align" :data-phone="roles[column.key]" :data-label="column.label">

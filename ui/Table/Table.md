@@ -47,7 +47,7 @@ two lines: name left, figure right, the rest muted under them.
 | this card | always | the contract |
 | `table.ts` | to describe columns and groups | the types |
 | `Table.vue`, `TableHead.vue`, `TableRows.vue`, `SelectionBar.vue`, `TablePhoneBar.vue`, `TableTip.vue` | to change what is drawn | the frame, the head, the rows, the bars, the tooltip |
-| `lines.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
+| `lines.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useRoom.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
 | `Table.css`, `rows.css`, `rows.phone.css` | to change the layout | frame, rows, rows in two lines |
 | the cards of `Checkbox`, `Menu`, `Tooltip`, `focus`, `selection` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -192,6 +192,7 @@ name; each row is named by its first column (`th scope="row"`), its box is "Sele
   table's own text cells; what a `cell-` slot cuts, it explains itself. On a phone, where nothing hovers,
   a name takes up to three lines instead, and what a slot drew goes on in the next line.
 - Columns stand elsewhere under placeholders than under the first rows, unless they have a `width`.
+- Under groups the names of the rows step back to normal weight, so the name of the group leads.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu. On a phone every row keeps the room that the first one needs.
 - Ticks outlive a filter and a page, because people collect across them. The bar says so ("3 selected, 2
