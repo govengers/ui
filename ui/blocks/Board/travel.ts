@@ -128,6 +128,45 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
   }
 }
 
+/**
+ * Brings a column to rest where it can be read: at the start of a board that shows one at a time, else just
+ * wholly into sight. Call it in the moment the card is let go: before the snapping, which would jump back to the
+ * column it came from. The board stands there at once and only looks as if it went, so that the copy at the
+ * pointer finds its place.
+ */
+export function restOn(strip: HTMLElement, column: HTMLElement): () => void {
+  const from = strip.scrollLeft
+  return () => {
+    const box = strip.getBoundingClientRect()
+    const way = getComputedStyle(strip).direction === 'rtl' ? -1 : 1
+    const [head, foot] = way > 0 ? ['left', 'right'] as const : ['right', 'left'] as const
+    /** So far this side of a column lies behind the same side of the board, the way one reads. */
+    const past = (part: Element, side: 'left' | 'right'): number => way * (part.getBoundingClientRect()[side] - box[side])
+    const [start, end] = [past(column, head), past(column, foot)]
+    let on = column.offsetWidth > box.width / 2 || start < 0 ? start : 0
+    // It snaps to the start of a column: the first one that brings the whole of this one into sight.
+    if (on === 0 && end > 1) on = [...strip.children].map((part) => past(part, head)).find((other) => other >= end) ?? end
+    strip.scrollTo({ left: strip.scrollLeft + way * on, behavior: 'instant' })
+    const by = strip.scrollLeft - from
+    if (Math.abs(by) < 1) return
+    // After the copy has measured its place.
+    void Promise.resolve().then(() => {
+      const columns = [...strip.children] as HTMLElement[]
+      // The snapping would follow the columns on their way.
+      strip.style.scrollSnapType = 'none'
+      for (const { style } of columns) Object.assign(style, { transition: 'none', transform: `translateX(${by}px)` })
+      void strip.offsetHeight
+      for (const { style } of columns) Object.assign(style, { transition: 'transform var(--ui-duration-move) var(--ui-ease)', transform: '' })
+      void Promise.allSettled(columns.flatMap((one) => (one.getAnimations?.() ?? []).map((animation) => animation.finished))).then(() => {
+        for (const { style } of columns) style.transition = ''
+        strip.style.scrollSnapType = ''
+        // The names above the columns read off which one is in sight.
+        strip.dispatchEvent(new Event('scroll'))
+      })
+    })
+  }
+}
+
 /** Not twice in the page: neither ids and names nor what others look a card up by. */
 function bare(card: HTMLElement): HTMLElement {
   const copy = card.cloneNode(true) as HTMLElement

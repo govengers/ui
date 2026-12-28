@@ -23,7 +23,7 @@ import BoardJump from './BoardJump.vue'
 import { aim, entries, group, neighbour, place, resolve, sameSpot, standing, step, without, type BoardColumn, type CardFacts, type Keyed, type Lift, type Placement, type Spot, type Target } from './board'
 import type { BoardContext } from './context'
 import { useMoves } from './moves'
-import { useTravel } from './travel'
+import { restOn, useTravel } from './travel'
 
 const props = withDefaults(defineProps<{
   /** The board-wide list read, e.g. `live.tasks`; its items carry the column and rank fields. */
@@ -141,6 +141,7 @@ const lifted = computed(() => (drag.lift.value === null ? undefined : lookUp(dra
 /** "Backlog, position 2 of 4": the column's other cards plus this one. */
 const where = (spot: Spot, id: string): string => t('ui.cardPosition', { column: columnName(spot.column), n: spot.index + 1, total: without(cardsOf(spot.column), id).length + 1 })
 
+const columnBox = (key: string): HTMLElement | null => strip.value?.querySelector<HTMLElement>(`[data-board-column="${CSS.escape(key)}"]`) ?? null
 /** So far above or below the board still counts, in px. */
 const reach = 48
 /** The column by its place across alone: a card dropped under a short column belongs to it. */
@@ -175,6 +176,8 @@ const drag: Drag<Target> = useDrag<Target>({
   },
   drop: ({ ids: [id], spot }) => {
     dropped = id
+    const column = still ? null : columnBox(spot.column)
+    if (column) void nextTick(restOn(strip.value!, column))
     return commit(id, spot)
   },
   name: ([id]) => (lookUp(id!) ? props.itemLabel(lookUp(id!)!) : ''),
@@ -318,7 +321,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 function goTo(key: string): void {
   unfold(key)
-  void nextTick(() => strip.value?.querySelector(`[data-board-column="${CSS.escape(key)}"]`)?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' }))
+  void nextTick(() => columnBox(key)?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' }))
 }
 
 const board: BoardContext<Item> = {

@@ -78,7 +78,7 @@
 .ui-board__room { display: none; }
 @media (pointer: coarse) {
   .ui-board__tools { opacity: 1; }
-  .ui-board__tools { inset: 0 0 auto auto; background: none; }
+  .ui-board__tools { inset-block-start: 0; inset-inline-end: 0; background: none; }
   .ui-board__room { display: block; float: inline-end; width: calc(var(--ui-touch-min) - var(--ui-space-2)); height: 1lh; }
 }
 @media (forced-colors: active) {

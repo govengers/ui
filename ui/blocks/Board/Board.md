@@ -126,6 +126,7 @@ the card itself.
 | the others make room and close up | `ui-list-move` |
 | a new card | `ui-list-enter` |
 | a card that changes its column without a hand: menu, undo, somebody else | flies over in `--ui-duration-slow`, above everything; to a place scrolled out of sight it fades on the way |
+| a card dropped on a column that is cut at the edge | the board goes on until that column is in sight; on a phone it stands at the start then |
 | refused | turns round where it is and flies back |
 | carried by keys | stands at each place at once |
 | reduced motion | everything stands at once; a card in a new column is tinted for a moment |
