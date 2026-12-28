@@ -108,6 +108,8 @@
   .ui-item__end, .ui-item__note { margin-inline-start: 0; }
   :global([data-acts] .ui-item > .ui-item__action) { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; margin-inline-start: 0; margin-block-start: calc(-1 * var(--ui-row-py)); }
   .ui-item__action > :deep(.ui-button[data-variant="ghost"]:first-child) { margin-inline-start: var(--_edge); }
+  /* A quiet button brings its own air, one with a ground would stand on the rule of the next row. */
+  .ui-item__action > :deep(.ui-button:not([data-variant="ghost"])) { margin-block-end: var(--ui-row-py); }
   :global([data-selectable] .ui-item > .ui-item__press > .ui-item__lead) { display: none; }
 }
 
