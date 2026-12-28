@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { TestResizeObserver } from '../scripts/test/resize'
-import { howManyFit, useCut, useFit } from './fit'
+import { howManyFit, useCut, useFit, widthOf } from './fit'
 
 test('all of them when they fit exactly, and then without room for a "More"', () => {
   expect(howManyFit({ widths: [100, 100, 100], room: 320, gap: 10, more: 50 })).toBe(3)
@@ -17,6 +17,13 @@ test('the "More" and its gap take their part, down to none', () => {
 
 test('half a pixel is rounding: names of 100.2 px fit where the browser gave them their room', () => {
   expect(howManyFit({ widths: [100.2, 100.2], room: 200, gap: 0, more: 40 })).toBe(2)
+})
+
+test('a row in a picture drawn at two thirds counts in the same pixels as its room', () => {
+  const box = (drawn: number, laidOut: number, height = 36, tall = 24): Element => Object.defineProperties(document.createElement('span'), { getBoundingClientRect: { value: () => ({ width: drawn, height: tall }) }, offsetWidth: { value: laidOut }, offsetHeight: { value: height } })
+  expect(widthOf(box(66, 100))).toBe(100)
+  expect(widthOf(box(100.4, 100, 36, 36))).toBe(100.4)
+  expect(widthOf(box(66, 0, 0))).toBe(66)
 })
 
 let view: Mounted | undefined

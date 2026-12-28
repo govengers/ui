@@ -34,8 +34,17 @@ export function howManyFit({ widths, room, gap = 0, more = 0 }: Room): number {
  */
 export const roomTaken: InjectionKey<() => number> = Symbol('roomTaken')
 
-/** The width an element takes, also when it is hidden with `visibility` or lies outside the flow. */
-export const widthOf = (element: Element): number => element.getBoundingClientRect().width
+/**
+ * The width an element takes, also when it is hidden with `visibility` or lies outside the flow. To the fraction
+ * of a pixel, but in the pixels of the layout, as the room it is compared with: in a picture drawn at two thirds
+ * of its size the box on the screen is smaller than the one that is laid out.
+ */
+export function widthOf(element: Element): number {
+  const { width, height } = element.getBoundingClientRect()
+  const { offsetWidth, offsetHeight } = element as HTMLElement
+  // Drawn smaller it is smaller in both directions; half a pixel is rounding. What has no layout has no offset.
+  return offsetHeight && Math.abs(offsetWidth - width) >= 1 && Math.abs(offsetHeight - height) >= 1 ? offsetWidth : width
+}
 
 /**
  * The number that fits, measured again when the box, or a thing in it marked `data-fit`, changes its
