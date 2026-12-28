@@ -86,7 +86,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
       <Icon v-else :name="kindIcon[kind]" />
     </span>
     <span class="ui-file__words">
-      <component :is="tag" class="ui-file__name" v-bind="press" :title="parts[1] ? name : undefined" @click="(event: MouseEvent) => onOpen?.(event)">
+      <component :is="tag" class="ui-file__name" dir="auto" v-bind="press" :title="parts[1] ? name : undefined" @click="(event: MouseEvent) => onOpen?.(event)">
         <template v-if="parts[1]"><span class="ui-visually-hidden">{{ name }}</span><span class="ui-file__start" aria-hidden="true">{{ parts[0] }}</span><span class="ui-file__end" aria-hidden="true">{{ parts[1] }}</span></template>
         <template v-else>{{ name }}</template>
       </component>
@@ -111,7 +111,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 /* Takes no room, so nothing moves when the bar comes. Not the words themselves are its frame: the press goes past them, over the whole box. */
 .ui-file__lane { position: relative; display: block; height: 0; margin-block-start: calc(-1 * var(--_gap)); }
 
-/* The name carries the press for the whole box; the actions lie over it. */
+/* The name carries the press for the whole box; the actions lie over it. It reads in its own direction: in a page from right to left its two parts changed places. */
 .ui-file__name {
   display: flex;
   align-self: start;
