@@ -182,8 +182,8 @@ test('ticked over two pages and deleted: none of them is ticked any more', async
   buttonNamed(view.root.querySelector('.ui-selection-bar')!, 'Delete').click()
   await settle()
   buttonNamed(question(), 'Delete 2 customers').click()
-  await until(() => toasts.length > 0)
-  await settle(8)
+  // The bar fades out.
+  await until(() => toasts.length > 0 && view.root.querySelector('.ui-selection-bar') === null)
   expect([view.engine.store.tables.customers.length, view.root.querySelectorAll('.ui-selection-bar').length]).toEqual([28, 0])
 })
 
