@@ -215,6 +215,18 @@ test('who uses the target by key goes on by key: the card takes the focus back f
   }
 })
 
+test('a place to read from is none to go on at: the card takes the focus from a new page and from a receipt, not from a control', async () => {
+  for (const [held, taken] of [['main', true], ['receipt', true], ['other', false]] as const) {
+    const { more, by, end } = stage('<main id="main" tabindex="-1"><button id="save" type="button">Save</button><button id="other" type="button">Other</button><div id="receipt" tabindex="-1">Filed</div></main>', { target: target('save'), step: 1 })
+    await wait(30)
+    by(held).focus()
+    more.value = { target: target('receipt'), step: 2, canNext: true }
+    await wait(30)
+    expect([held, document.activeElement]).toEqual([held, taken ? bubble()!.querySelector('[data-variant="primary"]') : by(held)])
+    end()
+  }
+})
+
 test('a press on a label counts once, and one that ended the hint counts for nothing', async () => {
   const { heard, more, by, end } = stage('<div id="row"><label id="text" for="box">Paid</label><input id="box" type="checkbox"><button id="save" type="button">Save</button></div>', { target: target('row') })
   await wait(30)

@@ -125,7 +125,8 @@ sentence, which is read out when it changes.
 - Closed, the focus goes to the target's control, or to the target itself where it holds none, such as a
   row; on a touch screen not into a text field, because that opens the keyboard. It only takes the focus
   when nothing on the page has it. What held it goes on the way to the next target: the card takes it. So it does
-  after a target that was used by key, where the page has put the focus on something else than the next one.
+  after a target that was used by key, where the page has put the focus on something else than the next one, and
+  from what is there to be read, not used (`tabindex="-1"`): the main part of a new page, a receipt.
 - The card keeps the field's label and its hint readable, not the fields around it.
 - Its layer is a manual popover that moves into the open dialog: it stands above menus and toasts that
   open later. Do not add a z-index.

@@ -133,13 +133,14 @@ let last: HTMLElement | null = null
 let byKey = false
 /**
  * What held the focus has gone, or was left on the way here: the card takes it, or Tab would begin at the top. From the card it goes on to a button that came later.
+ * A place to read from, the main part of a new page or a receipt, is none to go on at: the card, which is read out as well, takes it from there.
  * Who used the last target by key goes on by key: what the page handed the focus to meanwhile, the next row of a list, is not what is shown now.
  */
 function takeUp(): void {
   const held = document.activeElement as HTMLElement
   const elsewhere = byKey && !stage.element()?.contains(held)
   byKey = false
-  if (wanted.value && !props.acting && (elsewhere || [document.body, bubble.value].includes(held))) focus()
+  if (wanted.value && !props.acting && (elsewhere || controlsIn(held)[0] !== held)) focus()
 }
 watch(wanted, async (open) => {
   if (open) {
