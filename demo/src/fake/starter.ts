@@ -12,6 +12,7 @@ import { changesOf, figuresOf, historyOf } from './customers'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
 import { anything, count, email, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, time } from './rules'
+import { salesOf } from './sales'
 import { orderLine, paymentDays, seedTables } from './seed'
 import { lastDayOf, needsOf } from './watch'
 import { worldOf, type Context as ContextOf } from './world'
@@ -434,6 +435,7 @@ export const starter = define({
     articles: read((): PriceListItem[] => Object.values(articles).map(([article, name, price, vat]) => ({ article, name, price, vat }))),
     needs: read(needsOf),
     lastDay: read(lastDayOf),
+    sales: read((context) => salesOf(context.rows('orders'), context.clock.now())),
     ordersWaiting: read((context): OrdersWaiting => {
       const open = context.rows('orders').filter((order) => order.status === 'open')
       const sum = (orders: readonly Order[]): number => orders.reduce((total, order) => total + cents(order.total), 0) / 100

@@ -294,6 +294,25 @@ export interface OrdersMonth {
   revenue: number
 }
 
+/** Seven days in a row (`sales`), "yyyy-MM-dd" in the server's time zone, both of them in it. */
+export interface SalesWeek {
+  from: string
+  to: string
+  orders: number
+  /** Net, in EUR. */
+  total: number
+}
+
+/** What was ordered in the last twelve weeks, the running day included, and in the twelve before them. */
+export interface Sales {
+  /** Oldest first, the empty ones with 0. */
+  weeks: SalesWeek[]
+  orders: number
+  total: number
+  /** The total of the twelve weeks before these. */
+  before: number
+}
+
 /** The orders that wait for their payment (`ordersWaiting`), and those of them whose due date has passed. */
 export interface OrdersWaiting {
   orders: number

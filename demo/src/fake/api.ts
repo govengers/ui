@@ -5,9 +5,9 @@
 // these descriptors as props (D5).
 
 import * as runtime from '../api/runtime'
-import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersDay, OrdersMonth, OrdersWaiting, PriceListItem, Settings, Task, TaskStatus, User, UserRole } from './data'
+import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersDay, OrdersMonth, OrdersWaiting, PriceListItem, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
 
-export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersDay, OrdersMonth, OrdersWaiting, PriceListItem, Settings, Task, TaskStatus, User, UserRole } from './data'
+export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersDay, OrdersMonth, OrdersWaiting, PriceListItem, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
 export type { FilterDocument, FilterNode, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
@@ -189,6 +189,7 @@ export const reads = {
   ordersWaiting: runtime.liveRead<runtime.NoParameters, OrdersWaiting>({ target: 'ordersWaiting', path: '/orders/waiting', pathParameters: [], list: false }),
   needs: runtime.liveRead<NeedsQuery, Needs>({ target: 'needs', path: '/needs', pathParameters: [], list: false }),
   lastDay: runtime.liveRead<runtime.NoParameters, DayEvent[]>({ target: 'lastDay', path: '/last-day', pathParameters: [], list: false }),
+  sales: runtime.liveRead<runtime.NoParameters, Sales>({ target: 'sales', path: '/orders/sales', pathParameters: [], list: false }),
   me: runtime.liveRead<runtime.NoParameters, User>({ target: 'me', path: '/me', pathParameters: [], list: false }),
   users: runtime.liveRead<UsersListQuery, runtime.ListResponse<User>>({ target: 'users', path: '/users', pathParameters: [], list: true }),
   'users.item': runtime.liveRead<ItemParameters, User>({ target: 'users.item', path: '/users/{id}', pathParameters: ['id'], list: false }),
@@ -403,6 +404,11 @@ export function getOrdersPerMonth(client: runtime.Client, options?: runtime.Requ
 /** GET /api/v1/orders/waiting (socket target 'ordersWaiting'). */
 export function getOrdersWaiting(client: runtime.Client, options?: runtime.RequestOptions): Promise<OrdersWaiting> {
   return client.read(reads.ordersWaiting, {}, options)
+}
+
+/** GET /api/v1/orders/sales (socket target 'sales'). */
+export function getSales(client: runtime.Client, options?: runtime.RequestOptions): Promise<Sales> {
+  return client.read(reads.sales, {}, options)
 }
 
 /** GET /api/v1/me (socket target 'me'): the signed-in user. */

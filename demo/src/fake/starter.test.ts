@@ -2,8 +2,9 @@
 // side, over the very reads the pages use, on a working morning, on a Sunday and on the first of a month.
 
 import { describe, expect, test } from 'bun:test'
+import { addDays, format, parseISO } from 'date-fns'
 import { createLivePair, type ListResponse } from '../api/runtime'
-import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSettings, live, updateCustomer, type Customer, type Order } from './api'
+import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersWaiting, getSales, getSettings, live, updateCustomer, type Customer, type Order } from './api'
 import { createClock } from './clock'
 import { createFakeEngine } from './engine'
 import { company, left, newcomers, onHold, regulars } from './people'
@@ -17,6 +18,7 @@ function world(at: string) {
   return { engine, pair, client: pair.client, now: clock.now() }
 }
 
+const dayOf = (moment: Date | string): string => format(moment, 'yyyy-MM-dd')
 const cents = (value: number): number => Math.round(value * 100)
 const sum = <Item>(items: readonly Item[], value: (item: Item) => number): number => items.reduce((total, item) => total + cents(value(item)), 0) / 100
 
@@ -45,6 +47,21 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     expect(months).toHaveLength(13)
     expect(months.every((month, index) => index === 12 || month.revenue > 5000)).toBe(true)
     expect(months.reduce((count, month) => count + month.orders, 0)).toBe(everyOrder.length)
+  })
+
+  test('what was ordered in twelve weeks is the sum of its weeks, and each week the sum of the orders its link shows', async () => {
+    const [sales, everyOrder] = [await getSales(client), await orders()]
+    const of = (from: string, to: string) => everyOrder.filter(({ status, createdAt }) => status !== 'draft' && status !== 'cancelled' && dayOf(createdAt) >= from && dayOf(createdAt) <= to)
+    expect(sales.weeks).toHaveLength(12)
+    expect(sales.weeks.at(-1)!.to).toBe(dayOf(new Date(now)))
+    for (const { from, to, orders: count, total } of sales.weeks) {
+      expect(dayOf(addDays(parseISO(from), 6))).toBe(to)
+      expect([from, count, total]).toEqual([from, of(from, to).length, sum(of(from, to), (order) => order.total)])
+    }
+    const first = parseISO(sales.weeks[0]!.from)
+    const inTwelve = of(dayOf(first), sales.weeks.at(-1)!.to)
+    expect([sales.orders, sales.total]).toEqual([inTwelve.length, sum(inTwelve, (order) => order.total)])
+    expect(sales.before).toBe(sum(of(dayOf(addDays(first, -84)), dayOf(addDays(first, -1))), (order) => order.total))
   })
 
   test('an order is the sum of its lines, with VAT per rate, and none outside Germany', async () => {
