@@ -6,10 +6,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlo
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
-import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
-import { kindIcon, kindOf } from '../../FileTile/file'
-import { formatBytes } from '../../format'
+import FileFace from '../../FileTile/FileFace.vue'
 import { useShortcuts, type Shortcut } from '../../shortcuts'
 import { useZoom, type Scale } from '../../zoom'
 import { find, type Hit } from './find'
@@ -66,7 +64,7 @@ defineSlots<{
   tools?: () => unknown
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const slots = useSlots()
 const root = ref<HTMLElement | null>(null)
 const box = ref<HTMLElement | null>(null)
@@ -265,13 +263,7 @@ defineExpose({ go, zoomTo: zoom.to })
           <EmptyState v-if="state === 'failed'" kind="failed" :title="t('ui.pagesNotLoaded')" :description="error">
             <template v-if="onRetry" #action><Button @click="onRetry">{{ t('ui.retry') }}</Button></template>
           </EmptyState>
-          <div v-else class="ui-pages__file">
-            <Icon :name="kindIcon[kindOf(file?.name ?? '', file?.type)]" class="ui-pages__sign" />
-            <p class="ui-pages__name">{{ file?.name ?? title }}</p>
-            <p v-if="file?.size !== undefined">{{ formatBytes(file.size, locale) }}</p>
-            <p class="ui-pages__why">{{ t('ui.noPreview') }}</p>
-            <Button v-if="file?.href" :href="file.href" :download="file.name"><template #icon><Icon name="download" /></template>{{ t('ui.download') }}</Button>
-          </div>
+          <FileFace v-else v-bind="file ?? { name: title }" />
         </div>
       </div>
     </div>
@@ -314,10 +306,6 @@ defineExpose({ go, zoomTo: zoom.to })
 
 .ui-pages__skeleton { position: absolute; inset: 0; display: grid; align-content: start; gap: calc(10 * var(--mm)); padding: calc(24 * var(--mm)) calc(20 * var(--mm)); }
 .ui-pages__notice { flex: 1; display: grid; place-content: center; padding: var(--ui-space-6) var(--ui-space-4); }
-.ui-pages__file { display: grid; justify-items: center; gap: var(--ui-space-1); max-inline-size: 24rem; text-align: center; font-size: var(--ui-text-sm); }
-.ui-pages__sign { inline-size: 2.5rem; block-size: 2.5rem; margin-block-end: var(--ui-space-2); color: var(--ui-muted); }
-.ui-pages__name { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
-.ui-pages__why { margin-block-end: var(--ui-space-3); color: var(--ui-ink-2); }
 
 @media print {
   .ui-pages, .ui-pages__body, .ui-pages__box { display: block; block-size: auto; max-block-size: none; overflow: visible; padding: 0; background: none; }

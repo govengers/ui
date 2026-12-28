@@ -25,6 +25,7 @@ the other, from both sides. Paper stays light in the dark theme.
 ## Use something else when
 
 - Two versions of a text: [Diff](../Diff/Diff.md).
+- Pictures over the page, one after the other: [Lightbox](../Lightbox/Lightbox.md). It takes a PageViewer, too.
 - The file only has a name and a size: [FileTile](../../FileTile/FileTile.md).
 - A plan or one picture inside a page: [zoom](../../zoom.md).
 

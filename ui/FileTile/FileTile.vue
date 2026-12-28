@@ -97,7 +97,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
         <template v-else><Icon name="check" size="sm" class="ui-file__tick" /><span>{{ t('ui.fileThere') }}</span></template>
         <span v-if="state === 'sending' && share !== undefined && !arrived" class="ui-file__percent">{{ formatPercent(Math.floor(share * 100) / 100, locale) }}</span>
       </span>
-      <Transition name="ui-swap"><ProgressBar v-if="running" class="ui-file__bar" :label="name" :value="state === 'checking' || arrived ? undefined : share" /></Transition>
+      <Transition name="ui-swap"><span v-if="running" class="ui-file__lane"><ProgressBar class="ui-file__bar" :label="name" :value="state === 'checking' || arrived ? undefined : share" /></span></Transition>
     </span>
     <span v-if="$slots.actions" class="ui-file__actions"><slot name="actions" /></span>
   </div>
@@ -107,12 +107,14 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file { position: relative; color: var(--ui-ink); font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); }
 .ui-file__picture { display: grid; place-items: center; overflow: clip; color: var(--ui-muted); }
 .ui-file__picture > :deep(img) { width: 100%; height: 100%; object-fit: cover; }
-.ui-file__words { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: calc(var(--ui-space-1) * 0.75); min-width: 0; }
+.ui-file__words { --_gap: calc(var(--ui-space-1) * 0.75); display: flex; flex-direction: column; justify-content: center; gap: var(--_gap); min-width: 0; }
+/* Takes no room, so nothing moves when the bar comes. Not the words themselves are its frame: the press goes past them, over the whole box. */
+.ui-file__lane { position: relative; display: block; height: 0; margin-block-start: calc(-1 * var(--_gap)); }
 
 /* The name carries the press for the whole box; the actions lie over it. */
 .ui-file__name {
   display: flex;
-  justify-self: start;
+  align-self: start;
   max-width: 100%;
   margin: 0;
   padding: 0;
@@ -157,11 +159,12 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 
 /* ---- a tile: the picture, and its words under it without a box around both ---- */
 .ui-file[data-shape="tile"] { --_round: var(--ui-radius-control); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--ui-space-2); }
-.ui-file[data-shape="tile"] > .ui-file__picture { position: relative; border-radius: var(--ui-radius-control); background: var(--ui-sunk); }
+.ui-file[data-shape="tile"] > .ui-file__picture { position: relative; min-height: 0; border-radius: var(--ui-radius-control); background: var(--ui-sunk); }
 .ui-file[data-shape="tile"] > .ui-file__picture[style] > :deep(img) { position: absolute; inset: 0; }
 /* The edge lies over the picture: a white one would have none. */
 .ui-file[data-shape="tile"] > .ui-file__picture::after { content: ''; position: absolute; inset: 0; border: var(--ui-border-width) solid color-mix(in srgb, var(--ui-ink) 14%, transparent); border-radius: inherit; }
-.ui-file[data-shape="tile"] .ui-file__bar { position: absolute; inset-inline: var(--ui-space-2); inset-block-end: calc(100% + 2 * var(--ui-space-2)); box-shadow: 0 0 0 0.1875rem var(--ui-surface); background: linear-gradient(var(--ui-track), var(--ui-track)), var(--ui-surface); }
+.ui-file[data-shape="tile"] .ui-file__lane { order: -1; margin-block: 0 calc(-1 * var(--_gap)); }
+.ui-file[data-shape="tile"] .ui-file__bar { position: absolute; inset-inline: var(--ui-space-2); inset-block-end: calc(2 * var(--ui-space-2)); box-shadow: 0 0 0 0.1875rem var(--ui-surface); background: linear-gradient(var(--ui-track), var(--ui-track)), var(--ui-surface); }
 .ui-file[data-shape="tile"] > .ui-file__actions { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); }
 /* The type of a file that has no picture, on a small sheet of paper. */
 .ui-file__sheet {

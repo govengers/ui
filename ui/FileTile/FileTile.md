@@ -4,7 +4,7 @@ tier: primitive
 group: Files
 line: One file as a row or a tile: picture or type, name, size, and what happens to it on its way
 intent: [file, attachment, file card, file chip, thumbnail, file preview, document tile, attached file, download link, photo grid]
-uses: [Icon, ProgressBar, format]
+uses: [Button, Icon, ProgressBar, format]
 livewire: false
 status: ready
 laws: [law-of-proximity, law-of-similarity]
@@ -24,6 +24,9 @@ up, being checked or refused, in the same height, so nothing moves when it is th
 ## Use something else when
 
 - People add files here: [FileUpload](../blocks/FileUpload/FileUpload.md), which shows its list with this.
+- A grid of pictures and papers that opens one large: [Lightbox](../blocks/Lightbox/Lightbox.md), with these as its
+  tiles.
+- The document itself, large, with its pages: [PageViewer](../blocks/PageViewer/PageViewer.md).
 - Many files to sort, filter and tick: a [Table](../Table/Table.md) with the name, who and when.
 
 ## Load
@@ -32,6 +35,7 @@ up, being checked or refused, in the same height, so nothing moves when it is th
 |------|------|-----|
 | this card | always | the contract |
 | `file.ts` | when you check, name or cut files yourself | `kindOf`, `accepts`, `typeNames`, `splitName`, `usePictures` |
+| `FileFace.vue` | where a file would be shown and there is nothing to show | what it is, why, and Download |
 | `FileTile.vue` | only to change it | the row and the tile |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -72,6 +76,16 @@ Do not load:
 | Event | Payload | When |
 |-------|---------|------|
 | `open` | `MouseEvent` | it was pressed. Without a listener, `to` and `href` it is no control and only shown |
+
+### FileFace
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `name`, `size`, `type` | as above | | what it is |
+| `href` | `string` | none | a Button to save it |
+| `why` | `string` | "No preview for this kind of file." | why nothing is shown |
+
+Its slot takes another Button beside Download.
 
 ## Slots
 
