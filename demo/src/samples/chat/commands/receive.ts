@@ -19,6 +19,6 @@ export function receive(given: Omit<Message, 'id' | 'at'> & Partial<Pick<Message
     if (!addresses(state, message)) return
     const place = placeOf(message)
     const id = placeId(place)
-    if (state.items[id]?.state !== 'waiting') rows.put('items', { id, ...place, state: 'waiting', fresh: true })
+    if (state.items[id]?.state !== 'waiting') rows.put('items', { id, ...place, state: 'waiting' })
   })
 }

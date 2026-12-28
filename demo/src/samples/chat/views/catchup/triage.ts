@@ -1,11 +1,11 @@
 // Working through what waits: which list is on the screen, which conversation is open, and what Done,
 // Later and Mark unread do to both. CatchUp.vue draws it; the address holds the tab and what is open.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useNow } from '../../../../../../ui/now'
 import { useAct } from '../../act'
-import { finishItem, markRead, markUnread, reopenItem, showFresh, snoozeItem } from '../../commands/triage'
+import { finishItem, markRead, markUnread, reopenItem, snoozeItem } from '../../commands/triage'
 import { finished, following, keepOrder, others, placeOfItem, putAside, waiting, type Entry, type Following } from '../../derive/catchup'
 import { placeId } from '../../derive/places'
 import { useReading } from '../../reading'
@@ -28,18 +28,16 @@ export function useTriage(alone: () => boolean) {
   const now = (): Moment => momentOf(minute.value)
 
   const tab = computed<Tab>(() => (route.query['tab'] === 'later' || route.query['tab'] === 'done' ? route.query['tab'] : 'waiting'))
-  const go = (query: { tab?: Tab; open?: Id | undefined }, back = false): void => {
+  const go = async (query: { tab?: Tab; open?: Id | undefined }, back = false): Promise<void> => {
     const next = { tab: tab.value, open: undefined, ...query }
-    void router[back ? 'push' : 'replace']({ query: { ...(next.tab === 'waiting' ? {} : { tab: next.tab }), ...(next.open === undefined ? {} : { open: next.open }) } })
+    await router[back ? 'push' : 'replace']({ query: { ...(next.tab === 'waiting' ? {} : { tab: next.tab }), ...(next.open === undefined ? {} : { open: next.open }) } })
   }
 
   // ---- the lists ----
-  showFresh()
   const all = computed(() => waiting(state, now(), state.workspace, places.value))
-  const fresh = computed(() => all.value.filter(({ item }) => item.fresh))
   const order = ref<Id[]>([])
-  watch(() => all.value.filter(({ item }) => !item.fresh).map(({ id }) => id), (ids) => { order.value = keepOrder(order.value, ids) }, { immediate: true, flush: 'sync' })
-  const forYou = computed(() => order.value.flatMap((id) => all.value.find((entry) => entry.id === id && !entry.item.fresh) ?? []))
+  watch(() => all.value.map(({ id }) => id), (ids) => { order.value = keepOrder(order.value, ids) }, { immediate: true, flush: 'sync' })
+  const forYou = computed(() => order.value.flatMap((id) => all.value.find((entry) => entry.id === id) ?? []))
   const later = computed(() => putAside(state, now(), places.value))
   const done = computed(() => finished(state, places.value))
   const entries = computed<Entry[]>(() => ({ waiting: forYou.value, later: later.value, done: done.value })[tab.value])
@@ -74,7 +72,9 @@ export function useTriage(alone: () => boolean) {
     reading.value = tab.value === 'waiting' && entry.value === undefined ? [...following(state, now(), places.value), ...others(state, now(), places.value)].find((each) => each.id === id) : undefined
   }, { immediate: true })
 
-  const choose = (id: Id | undefined): void => go({ open: id }, alone() && id !== undefined)
+  /** While a row leaves, this file says which one is next, not the list: after the last one that waits, none. */
+  let leaving = false
+  const choose = (id: Id | undefined): void => { if (!leaving) void go({ open: id }, alone() && id !== undefined) }
   /** The row under it, or above when it was the last. */
   function neighbour(id: Id): Id | undefined {
     const at = entries.value.findIndex((each) => each.id === id)
@@ -82,7 +82,10 @@ export function useTriage(alone: () => boolean) {
   }
   async function leave(id: Id, text: string, command: Parameters<typeof act>[1]): Promise<void> {
     const next = open.value === id ? neighbour(id) : open.value
-    if (await act(text, command)) go({ open: next })
+    leaving = true
+    if (await act(text, command)) await go({ open: next })
+    await nextTick()
+    leaving = false
   }
 
   /** On a phone what is said about it stays one line: there is little room, and one has just seen it. */
@@ -94,10 +97,9 @@ export function useTriage(alone: () => boolean) {
   }
 
   return {
-    tab, fresh, forYou, later, done, entries, followed, rest, some, open, entry, place, newFrom,
+    tab, forYou, later, done, entries, followed, rest, some, open, entry, place, newFrom,
     choose,
-    chooseTab: (next: Tab): void => go({ tab: next }),
-    showFresh,
+    chooseTab: (next: Tab): void => void go({ tab: next }),
     finish: (id: Id): Promise<void> => leave(id, brief() ? t('chat.item.done') : t('chat.item.finished', { title: titleOf(id) }), () => finishItem({ id })),
     snooze: (id: Id, until: Moment | undefined): Promise<void> => leave(id, asideText(id, until), () => snoozeItem({ id, until })),
     reopen: (id: Id): Promise<void> => leave(id, t('chat.item.reopened', { title: titleOf(id) }), () => reopenItem({ id })),

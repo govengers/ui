@@ -22,7 +22,7 @@ one file your change is about.
 | Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue`, `find.ts` |
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
 | Whether list and conversation fit beside each other | `room.ts`: `alone`, `tight` |
-| Views | `views/`: `CatchUp.vue` with `catchup/` (what is open: `triage.ts`), `Conversation.vue` (channel, direct, thread beside it), `Chats.vue` (phone) |
+| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it), `Chats.vue` (phone) |
 
 ## The shared parts
 

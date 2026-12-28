@@ -13,8 +13,8 @@ afterAll(() => void Object.assign(latency, usual))
 const open = (path = '/catch-up', options: Parameters<typeof openSample>[2] = {}) => openSample('chat', path, options)
 type Root = ParentNode
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const rows = (root: Root): string[] => [...root.querySelectorAll<HTMLElement>('.group:first-of-type li:not(.ui-list-leave-active) [data-row] .name')].map(said)
-const current = (root: Root): string => said(root.querySelector('li:not(.ui-list-leave-active) > [data-row][aria-current] .name'))
+const rows = (root: Root): string[] => [...(root.querySelector('.ui-item-list__group')?.querySelectorAll('.ui-item .ui-item__title') ?? [])].map(said)
+const current = (root: Root): string => said(root.querySelector('.ui-item[data-current] .ui-item__title'))
 const heading = (root: Root): string => said(root.querySelector('main h1'))
 const waits = (root: Root): string => said(root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))
 const button = (root: Root, action: string): HTMLButtonElement => [...root.querySelectorAll<HTMLButtonElement>(`button[data-action="${action}"]`)].at(-1)!
@@ -53,7 +53,7 @@ describe('what waits', () => {
     expect(waits(root)).toBe('4')
     expect(rows(root)).toEqual(['Petra Halloran', 'Seun Adeyi', 'Matteo Brisk', 'Wiebke Ohm'])
     expect(current(root)).toBe('Petra Halloran')
-    expect(said(root.querySelector('[data-row][aria-current] .wants'))).toMatch(/^Asks you to approve 1,840\.00 EUR by 10:00/)
+    expect(said(root.querySelector('.ui-item[data-current] .wants'))).toMatch(/^Asks you to approve 1,840\.00 EUR by 10:00/)
     expect(said(root.querySelector('.talk h2'))).toBe('Showcase 7: side panel cracked in transit')
     expect(said(card(root))).toContain('Approve 1,840.00 EUR')
     expect(document.title).toStartWith('Catch up')
@@ -134,7 +134,7 @@ describe('an answer', () => {
     expect(Object.values(state.messages).at(-1)).toMatchObject({ from: state.me, text: 'Thursday is fine.' })
     expect(field.value).toBe('')
     expect(button(root, 'finishItem').dataset['variant']).toBe('primary')
-    expect(said(root.querySelector('[data-row][aria-current]'))).toContain('You: Thursday is fine.')
+    expect(said(root.querySelector('.ui-item[data-current]'))).toContain('You: Thursday is fine.')
   })
 
   test('that leaves the question open does not make Done the next step', async () => {
@@ -166,15 +166,14 @@ describe('an answer', () => {
 describe('what is only news', () => {
   test('is read at once for the channels nobody needs, and that can be taken back', async () => {
     const { root } = await open()
-    const others = root.querySelector('details')!
-    expect(said(others.querySelector('summary'))).toBe('2 more channels have news')
-    others.open = true
-    expect(others.querySelectorAll('[aria-current]')).toHaveLength(0)
-    expect(said(button(others, 'markRead'))).toBe('Mark both read')
-    await press(button(others, 'markRead'))
-    expect(root.querySelector('details')).toBeNull()
+    const more = (): HTMLElement | undefined => [...root.querySelectorAll<HTMLElement>('.ui-item-list__fold')].find((each) => said(each) === '2 more channels have news')
+    expect(more()!.getAttribute('aria-expanded')).toBe('false')
+    await press(more())
+    expect([...root.querySelectorAll('.ui-item-list__group:last-of-type .ui-item__title')].map(said)).toEqual(['workshop', 'lunch-friday'])
+    await press(button(root, 'markRead'))
+    expect(more()).toBeUndefined()
     await press(labelled(document, 'Undo'))
-    expect(said(root.querySelector('details summary'))).toBe('2 more channels have news')
+    expect(more()).toBeDefined()
   })
 })
 
@@ -182,8 +181,8 @@ describe('the states', () => {
   test('waiting shows the shape of what comes, without a number that is not known', async () => {
     const { root } = await open('/catch-up', { show: 'loading' })
     expect(heading(root)).toBe('Catch up')
-    expect(root.querySelector('.rows')!.getAttribute('aria-busy')).toBe('true')
-    expect(root.querySelectorAll('[data-row]')).toHaveLength(0)
+    expect(root.querySelector('.ui-item-list')!.getAttribute('aria-busy')).toBe('true')
+    expect(root.querySelectorAll('.ui-item')).toHaveLength(0)
   })
   test('a list that could not be read says so, and what is open stays readable', async () => {
     const { root } = await open('/catch-up', { show: 'error' })
@@ -194,11 +193,11 @@ describe('the states', () => {
   test('an empty workspace says what will stand here', async () => {
     const { root } = await open('/catch-up', { show: 'empty' })
     expect(heading(root)).toBe('Nothing waits for you')
-    expect(said(root.querySelector('.nothing'))).toContain('Nobody has written here yet')
+    expect(said(root.querySelector('.ui-item-list'))).toContain('Nobody has written here yet')
   })
   test('in German nothing is left in English', async () => {
     const { root } = await open('/catch-up', { locale: 'de' })
     expect(heading(root)).toBe('4 Unterhaltungen brauchen dich')
-    expect(said(root.querySelector('[data-row][aria-current] .wants'))).toMatch(/1\.840,00/)
+    expect(said(root.querySelector('.ui-item[data-current] .wants'))).toMatch(/1\.840,00/)
   })
 })

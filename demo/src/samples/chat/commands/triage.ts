@@ -41,7 +41,7 @@ export function finishItem({ id }: { id: Id }): Inverse {
   mayChange()
   const item = itemOf(id)
   return change((rows) => {
-    const { until: _, fresh: __, ...rest } = item
+    const { until: _, ...rest } = item
     rows.put('items', { ...rest, state: 'done', since: now() })
     if (item.message === undefined) readTo(rows, placeOfItem(item))
   })
@@ -56,19 +56,14 @@ export function snoozeItem({ id, message, until }: { id?: Id; message?: Id; unti
   const thread = about && state.items[about.id]?.thread
   const item: Item = about === undefined || thread !== undefined ? itemOf(about?.id ?? id!) : { id: about.id, conversation: about.in, message: about.id, state: 'later' }
   return change((rows) => {
-    const { until: _, fresh: __, ...rest } = item
+    const { until: _, ...rest } = item
     rows.put('items', { ...rest, state: 'later', since: now(), ...(until === undefined ? {} : { until }) })
     if (item.message === undefined) readTo(rows, placeOfItem(item))
   })
 }
 
-/** Takes what came in a moment ago into the list. Nothing to undo: it was there already. */
-export function showFresh(): void {
-  for (const { fresh, ...item } of Object.values(state.items)) if (fresh) state.items[item.id] = item
-}
-
 export function reopenItem({ id }: { id: Id }): Inverse {
   mayChange()
-  const { until: _, since: __, fresh: ___, ...rest } = itemOf(id)
+  const { until: _, since: __, ...rest } = itemOf(id)
   return change((rows) => rows.put('items', { ...rest, state: 'waiting' }))
 }

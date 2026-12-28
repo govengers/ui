@@ -8,6 +8,7 @@ const en = {
   person: { you: 'You', youBy: 'you', localTime: '{time} for {name}', says: '{name}: {text}', theirTime: 'It is {time} there', write: 'Message' },
   list: { draft: 'Draft', muted: 'Muted', talking: 'Huddle' },
   catchUp: {
+    list: 'Conversations that wait',
     waiting: 'Nothing waits for you | One conversation needs you | {n} conversations need you',
     tabs: { label: 'What to show', waiting: 'Waiting', later: 'Later', done: 'Done' },
     forYou: 'For you',
@@ -15,8 +16,7 @@ const en = {
     news: '{n} new message | {n} new messages',
     read: 'Read',
     others: 'One more channel has news | {n} more channels have news',
-    othersRead: 'Mark it read | Mark both read | Mark all {all} read',
-    oneNew: '1 new | {n} new',
+    othersRead: 'Mark read',
     nextBackIn: '{name} in {place} comes back {when}.',
     emptyWorkspace: 'Nobody has written here yet. Whatever names you or asks you will stand here.',
     laterEmptyText: 'Later on a conversation brings it here until its time.',
@@ -43,7 +43,7 @@ const en = {
     done: 'Done', later: 'Later', unread: 'Mark unread', unreadFrom: 'Mark unread from here',
     hour: 'In 1 hour', in1h: 'In 1 hour, {time}', today: 'Today, {time}', tomorrow: 'Tomorrow, {time}', monday: 'Monday, {time}', open: 'Without a time', pick: 'Pick a time',
     pickTitle: 'Bring it back', pickLabel: 'When', pickAction: 'Bring it back then',
-    finished: 'Done: {title}', putAside: 'Later: {title}, back {when}', putAsideOpen: 'Later: {title}', reopened: 'Waiting again: {title}', markedUnread: 'Unread: {title}', markedRead: '{n} channel read | {n} channels read',
+    finished: 'Done with {title}', putAside: '{title} comes back {when}', putAsideOpen: '{title} put aside', reopened: '{title} waits again', markedUnread: '{title} marked unread', markedRead: '{n} channel read | {n} channels read',
   },
   talk: {
     log: 'Messages in {name}', thread: 'Thread in {place}, {n} people', channel: '{n} people', reply: 'Reply in this thread', write: 'Message {name}', replyTo: 'Reply to {name}', notIn: 'not in this channel',
@@ -88,6 +88,7 @@ const de: typeof en = {
   person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht' },
   list: { draft: 'Entwurf', muted: 'Stumm', talking: 'Gespräch' },
   catchUp: {
+    list: 'Unterhaltungen, die warten',
     waiting: 'Nichts wartet auf dich | Eine Unterhaltung braucht dich | {n} Unterhaltungen brauchen dich',
     tabs: { label: 'Was zu sehen ist', waiting: 'Wartet', later: 'Später', done: 'Erledigt' },
     forYou: 'Für dich',
@@ -95,8 +96,7 @@ const de: typeof en = {
     news: '{n} neue Nachricht | {n} neue Nachrichten',
     read: 'Gelesen',
     others: 'Ein weiterer Kanal hat Neues | {n} weitere Kanäle haben Neues',
-    othersRead: 'Als gelesen markieren | Beide als gelesen markieren | Alle {all} als gelesen markieren',
-    oneNew: '1 neu | {n} neu',
+    othersRead: 'Gelesen',
     nextBackIn: '{name} in {place} kommt {when} zurück.',
     emptyWorkspace: 'Hier hat noch niemand geschrieben. Was dich nennt oder etwas von dir will, steht dann hier.',
     laterEmptyText: 'Später an einer Unterhaltung bringt sie hierher, bis es so weit ist.',
@@ -123,7 +123,7 @@ const de: typeof en = {
     done: 'Erledigt', later: 'Später', unread: 'Als ungelesen markieren', unreadFrom: 'Ab hier als ungelesen markieren',
     hour: 'In 1 Std.', in1h: 'In 1 Stunde, {time}', today: 'Heute, {time}', tomorrow: 'Morgen, {time}', monday: 'Montag, {time}', open: 'Ohne Zeit', pick: 'Zeit wählen',
     pickTitle: 'Wieder vorlegen', pickLabel: 'Wann', pickAction: 'Dann wieder vorlegen',
-    finished: 'Erledigt: {title}', putAside: 'Später: {title}, zurück {when}', putAsideOpen: 'Später: {title}', reopened: 'Wartet wieder: {title}', markedUnread: 'Ungelesen: {title}', markedRead: '{n} Kanal gelesen | {n} Kanäle gelesen',
+    finished: 'Fertig mit {title}', putAside: '{title} kommt {when} zurück', putAsideOpen: '{title} zur Seite gelegt', reopened: '{title} wartet wieder', markedUnread: '{title} als ungelesen markiert', markedRead: '{n} Kanal gelesen | {n} Kanäle gelesen',
   },
   talk: {
     log: 'Nachrichten in {name}', thread: 'Thread in {place}, {n} Personen', channel: '{n} Personen', reply: 'In diesem Thread antworten', write: 'Nachricht an {name}', replyTo: '{name} antworten', notIn: 'nicht in diesem Kanal',

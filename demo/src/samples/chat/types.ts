@@ -144,8 +144,6 @@ export interface Item {
   until?: Moment | undefined
   /** When you decided so. */
   since?: Moment | undefined
-  /** It came in a moment ago: the list says "1 new" and takes it in when you press that, so nothing moves under your hand. */
-  fresh?: true | undefined
 }
 
 export interface Draft { id: Id; text: string; files: readonly Id[] }
