@@ -85,8 +85,12 @@ export const world = define({
   },
   reads: {
     me: read(({ get, user }) => get('users', user)),
-    // A sum belongs to the server: a page never adds up a list, it sees one page of it.
-    billed: read(({ tables }) => ({ net: tables.invoices.reduce((sum, { net }) => sum + net, 0) })),
+    // A sum belongs to the server: a page never adds up a list, it sees one page of it. This is the list's foot.
+    clientsSum: read((context, parameters: { filter?: ClientsFilter; filterId?: string }) => {
+      const found = context.matching('clients', parameters)
+      const all = (of: (client: Client) => number) => found.reduce((sum, client) => sum + Math.round(of(client) * 100), 0) / 100
+      return { clients: found.length, waiting: all(({ waiting }) => waiting), revenue: all(({ revenue }) => revenue) }
+    }),
   },
   // 4. What changes it. The body is checked by its rules; a broken one comes back at its field.
   calls: {

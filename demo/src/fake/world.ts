@@ -18,6 +18,8 @@ export type ShownOf<Tables, Shown, Name extends keyof Tables> = Name extends key
 type Name<Tables> = keyof Tables & string
 /** Parameters travel as text, so a handler's are strings; an absent one is undefined. */
 type Texts<Parameters> = { [Key in keyof Parameters]: string | undefined }
+/** A read may also take a list's filter: it is for `matching` alone, which reads the text it came as. */
+type Asked<Parameters> = { [Key in keyof Parameters]: Key extends 'filter' ? Parameters[Key] : string | undefined }
 
 /** A field in short: its type, or the type with what differs from the default (filter and sort on, search off). */
 export type FieldGiven = FieldType | { type: FieldType; enum?: readonly string[]; filter?: boolean; sort?: boolean; search?: boolean }
@@ -37,7 +39,7 @@ export interface Context<Tables, Shown = unknown> extends Store<Tables> {
   /** Every row of a table as the reads show it, joins and sums included. */
   rows<Table extends Name<Tables>>(table: Table): ShownOf<Tables, Shown, Table>[]
   /** The rows under the filter a read was given (`filter` or `filterId`), of every page. */
-  matching<Table extends Name<Tables>>(table: Table, parameters: { filter?: string | undefined; filterId?: string | undefined }): ShownOf<Tables, Shown, Table>[]
+  matching<Table extends Name<Tables>>(table: Table, parameters: { filter?: Filter<ShownOf<Tables, Shown, Table>> | string | undefined; filterId?: string | undefined }): ShownOf<Tables, Shown, Table>[]
   /** One row as the reads show it; 404 when there is none. */
   shown<Table extends Name<Tables>>(table: Table, id: string | undefined): ShownOf<Tables, Shown, Table>
   /** The id of the signed-in person. */
@@ -185,7 +187,7 @@ export function fieldsOf(given: Record<string, FieldGiven | undefined>): FieldMe
 export function worldOf<Tables extends TablesOf<Tables>, Shown extends { [Table in keyof Shown]: Row } = Record<never, never>>() {
   return {
     /** A read that computes: `live.<name>` is an object read, run again after every change. */
-    read: <Data, Parameters extends Texts<Parameters> = runtime.NoParameters>(handler: (context: Context<Tables, Shown>, parameters: Parameters) => Data): ((context: Context<Tables, Shown>, parameters: NoInfer<Parameters>) => NoInfer<Data>) => handler,
+    read: <Data, Parameters extends Asked<Parameters> = runtime.NoParameters>(handler: (context: Context<Tables, Shown>, parameters: Parameters) => Data): ((context: Context<Tables, Shown>, parameters: NoInfer<Parameters>) => NoInfer<Data>) => handler,
     /** A call with its body's rules; the handler's body is typed by them. */
     call: <Given extends Rules, Parameters extends Texts<Parameters>, Result extends object | void>(definition: CallDefinition<Tables, Shown, Given, Parameters, Result>) => definition,
     upload: <Parameters extends Texts<Parameters>, Result extends object>(definition: UploadDefinition<Tables, Shown, Parameters, Result>) => definition,
