@@ -20,8 +20,9 @@ import FacetFilter from '../../../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { toFilterDocument, type FacetClause, type FilterDocument } from '../../../../ui/blocks/FacetFilter/facets'
 import SearchTable from '../../../../ui/blocks/SearchTable/SearchTable.vue'
 import type { Walk } from '../../../../ui/blocks/SearchTable/useWalk'
-import { formatCountry, formatCurrency, formatDate } from '../../../../ui/format'
+import { formatCountry, formatCurrency } from '../../../../ui/format'
 import { useShortcuts } from '../../../../ui/shortcuts'
+import OrderDay from './OrderDay.vue'
 import OrderNext from './OrderNext.vue'
 import OrderPreview from './OrderPreview.vue'
 import { daysLate, statuses, useOrderActions } from './orders'
@@ -69,7 +70,6 @@ watch([counts.data, counts.stale], () => {
 const sum = useLive(live.ordersSum, () => ({ filter: searched(only(tab.value)) }))
 const late = useLive(live.ordersSum, () => ({ filter: searched({ where: { and: [{ field: 'late', op: 'eq', value: true }] } }) }))
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR')
-const day = (at: string | null): string => (at === null ? '' : formatDate(at, locale.value))
 const lateText = (order: Order): string => t('starter.orders.daysLate', { n: daysLate(order) }, daysLate(order))
 
 // ---- the rows on screen, the one shown beside them, and the ticked ones ----
@@ -126,11 +126,11 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <!-- On a phone the customer is what one looks for: the name stands in the first line and the number in the second. -->
           <template #cell-number="{ row }"><span v-if="!oneCustomer" class="narrow name">{{ row.customerName }}</span> <span :class="{ wide: !oneCustomer }">{{ row.number }}</span></template>
           <template #cell-customerName="{ row }"><span class="wide long" :title="row.customerName">{{ row.customerName }}</span><span class="narrow number">{{ row.number }}</span></template>
-          <template #cell-createdAt="{ row }">{{ day(row.createdAt) }}</template>
+          <template #cell-createdAt="{ row }"><OrderDay :at="row.createdAt" /></template>
           <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ lateText(row) }}</Badge><span v-else :class="{ usual: row.status === 'shipped' }">{{ statusName(row.status) }}</span></template>
-          <template #cell-dueAt="{ row }"><span :class="{ wide: row.late }"><span class="narrow">{{ t('starter.orders.dueAt') }}&nbsp;</span>{{ day(row.dueAt) }}</span><span v-if="row.late" class="late">{{ lateText(row) }}</span></template>
-          <template #cell-paidAt="{ row }"><span class="narrow">{{ t('starter.orders.paidAt') }}&nbsp;</span>{{ day(row.paidAt) }}</template>
-          <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span>{{ day(row.shippedAt) }}</template>
+          <template #cell-dueAt="{ row }"><span :class="{ wide: row.late }"><span class="narrow">{{ t('starter.orders.dueAt') }}&nbsp;</span><OrderDay :at="row.dueAt" /></span><span v-if="row.late" class="late">{{ lateText(row) }}</span></template>
+          <template #cell-paidAt="{ row }"><span class="narrow">{{ t('starter.orders.paidAt') }}&nbsp;</span><OrderDay :at="row.paidAt" /></template>
+          <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
           <template v-if="tab === 'open' && late.data.value?.orders" #total-dueAt><span class="overdue">{{ t('starter.orders.ofItLate', { total: money(late.data.value.total) }) }}</span></template>
           <template #total-total>{{ sum.data.value && money(sum.data.value.total) }}</template>

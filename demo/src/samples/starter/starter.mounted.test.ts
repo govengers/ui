@@ -91,6 +91,13 @@ describe('the orders list', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 
+  test('where the room is narrow a day goes without its year, but not one of last year\'s summer', async () => {
+    const { root, go } = await open('/orders')
+    expect(texts(root, 'tbody .short')[0]).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/)
+    await go('/orders?tab=shipped&sort=shippedAt')
+    expect(texts(root, 'tbody .short')[0]).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/)
+  })
+
   test('marks the chosen orders as paid, and takes it back', async () => {
     const { root, engine } = await open('/orders?tab=open')
     const waiting = (): number => engine.store.tables.orders.filter((order) => order.status === 'open').length
