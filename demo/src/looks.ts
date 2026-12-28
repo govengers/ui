@@ -20,7 +20,7 @@ export const looks: readonly Look[] = [
   { preset: 'neutral', suits: 'Internal tools people read and fill in all day, where nothing else should draw attention.', shell: 'sidebar', pattern: 'none', dashboard: 'Dashboard', list: 'ListPage' },
   { preset: 'soft', suits: 'Modern products with a black-and-white base and little colour.', shell: 'sidebar', pattern: 'none', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'paper', suits: 'Hospitality, services and documents: warm, calm, one sheet to read at a time.', shell: 'top', pattern: 'herringbone', dashboard: 'FigureDashboard', list: 'ListPage' },
-  { preset: 'slate', suits: 'Technical products used mostly in dark mode.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },
+  { preset: 'slate', suits: 'Technical products and consoles, where many rows and several panes are in view at once.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },
   { preset: 'ledger', suits: 'Finance, law and administration: figures first, everything ruled.', shell: 'top', pattern: 'account book', dashboard: 'FigureDashboard', list: 'ListPage' },
   { preset: 'signal', suits: 'Workshops, warehouses and events: read from a step away, pressed with gloves on.', shell: 'tiles', pattern: 'loading bays', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'harbour', suits: 'Operations, dispatch and monitoring: open all day, what waits for somebody comes first.', shell: 'sidebar', pattern: 'depth lines', dashboard: 'WatchDashboard', list: 'ListPage' },

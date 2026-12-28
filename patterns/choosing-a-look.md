@@ -22,7 +22,7 @@ measures it, and copies the instruction for a coding agent.
 | `neutral` | Internal tools people read and fill in all day, where nothing else should draw attention. | sidebar | none | Dashboard | ListPage |
 | `soft` | Modern products with a black-and-white base and little colour. | sidebar | none | MosaicDashboard | ListPage |
 | `paper` | Hospitality, services and documents: warm, calm, one sheet to read at a time. | top | herringbone | FigureDashboard | ListPage |
-| `slate` | Technical products used mostly in dark mode. | bar | signals | WatchDashboard | ListPage |
+| `slate` | Technical products and consoles, where many rows and several panes are in view at once. | bar | signals | WatchDashboard | ListPage |
 | `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
 | `signal` | Workshops, warehouses and events: read from a step away, pressed with gloves on. | tiles | loading bays | MosaicDashboard | ListPage |
 | `harbour` | Operations, dispatch and monitoring: open all day, what waits for somebody comes first. | sidebar | depth lines | WatchDashboard | ListPage |
@@ -44,7 +44,7 @@ Give it to no chart, no Button and no decoration; a brand that is orange itself 
 | `neutral` | The product has to be remembered by people who see it once. | `soft` |
 | `soft` | Long tables with many columns are open all day: the round cards cost rows. | `slate` |
 | `paper` | Tables need every column the screen has, or many states have to be told apart at a glance. | `harbour` |
-| `slate` | People use it now and then, or on paper: it is dense, and drawn for the dark. | `neutral` |
+| `slate` | People come now and then, or read long texts: it is dense, and nothing in it welcomes them. | `neutral` |
 | `ledger` | The page lives from pictures and faces, or has to feel quick and playful. | `orchard` |
 | `signal` | People sit in front of it for hours and read text. | `neutral` |
 | `harbour` | Nothing on it is ever late or waiting: then the watch has nothing to say. | `ledger` |
@@ -75,9 +75,10 @@ colours, the sidebar (`--ui-nav*`), the primary Button (`--ui-primary*`), the fa
 (`--ui-font-*`, `--ui-weight-display`), radii (`--ui-radius-button` on its own), line width,
 shadows, chart marks (`--ui-chart`), work in progress (`--ui-info*`), how a Table is drawn
 (`--ui-table-*`: box or rules, header ground, stripes, row height), whether a Card is a box or a section of the
-page (`--ui-card-box`), whether a Badge is a tint or a stamp (`--ui-badge-*`), and the page header (`--ui-header-*`:
+page (`--ui-card-box`), whether the blocks of a page stand apart or touch (`--ui-page-blocks`), whether a Badge is a tint or a stamp (`--ui-badge-*`), and the page header (`--ui-header-*`:
 a band, a rule, or a place in the margin). Where the navigation stands is AppShell's `layout`, set once in
-`App.vue`. Control heights only upwards, as `signal` does; what a finger needs stays (D84).
+`App.vue`. Control heights go up, as in `signal`, or down for a mouse alone, as in `slate`
+(`max(2rem, var(--ui-touch-floor))`): what a finger needs stays (D84).
 
 ## Fonts
 
@@ -91,7 +92,7 @@ import it before the preset; without it the system's letters show.
 | `neutral` | Hanken Grotesk | | Commit Mono |
 | `soft` | SUSE | | Red Hat Mono |
 | `paper` | Radio Canada | | Drafting Mono |
-| `slate` | TASA Explorer | | Geist Mono, also the figures in tables |
+| `slate` | TASA Explorer | | Geist Mono, also every figure |
 | `ledger` | Epunda Sans | Ancizar Serif | Sometype Mono |
 | `signal` | DINish | DINish Condensed | M PLUS 1 Code |
 | `harbour` | Asap | Ysabeau Office | Sometype Mono |
