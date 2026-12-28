@@ -5,7 +5,7 @@ import { shallowRef, type Component } from 'vue'
 import { ApiError, type LiveConnection } from '../../../demo/src/api/runtime'
 import { startFakeAgent } from '../../../demo/src/fake/agent'
 import { calls, live, type Message } from '../../../demo/src/fake/api'
-import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { type Mounted, mount, settle, wait } from '../../../scripts/test/mount'
 import { unread } from '../../steady'
 import AgentApproval from './AgentApproval.vue'
 import AgentDock from './AgentDock.vue'
@@ -142,7 +142,7 @@ test('in the dock: the request is said once, the stored write runs on approval a
   const customer = store.tables.customers[0]!
   const stop = startFakeAgent(store, { delay: 1, interval: 1 })
   store.insert('conversation', { id: 'ask', role: 'user', text: `delete customer ${customer.name}`, createdAt: new Date().toISOString() })
-  await new Promise(resolve => setTimeout(resolve, 20))
+  await wait(60)
   await settle()
   stop()
   const [answers, status] = ['.ui-messages > [aria-live="polite"]', '.ui-agent-dock > [aria-live="polite"]'].map(region => view.root.querySelector(region))
