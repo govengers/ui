@@ -27,6 +27,8 @@ const toggles = computed(() => props.item.checked !== undefined && !props.item.i
 const role = computed(() => toggles.value ? props.single ? 'menuitemradio' : 'menuitemcheckbox' : 'menuitem')
 // The router calls every link to this path the current page, also those that differ in their query only: where one of them is chosen, `aria-checked` says which.
 const attributes = computed(() => !link.value ? { type: 'button' } : toggles.value ? { 'to': props.item.to!, 'aria-current': null } : { to: props.item.to! })
+/** Two keys after each other cannot be said by `aria-keyshortcuts`: they are heard after the hint. */
+const described = computed(() => [props.item.hint && `${id}-hint`, props.item.keys && worksNow(props.item.keys) && !ariaKeys(props.item.keys) && `${id}-keys`].filter(Boolean).join(' ') || undefined)
 const detail = computed(() => typeof props.item.detail === 'number' ? formatNumber(props.item.detail, locale.value) : props.item.detail)
 </script>
 
@@ -40,7 +42,7 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
     :data-variant="item.danger ? 'danger' : undefined"
     :data-action="item.action"
     :aria-labelledby="detail === undefined ? `${id}-label` : `${id}-label ${id}-detail`"
-    :aria-describedby="item.hint ? `${id}-hint` : undefined"
+    :aria-describedby="described"
     :aria-disabled="item.disabled || undefined"
     :aria-checked="toggles ? item.checked === true : undefined"
     :aria-haspopup="item.items ? 'menu' : undefined"
@@ -56,7 +58,7 @@ const detail = computed(() => typeof props.item.detail === 'number' ? formatNumb
       <span v-if="item.hint" :id="`${id}-hint`" class="ui-menu__hint">{{ item.hint }}</span>
     </span>
     <span v-if="detail !== undefined" :id="`${id}-detail`" class="ui-menu__detail">{{ detail }}</span>
-    <Kbd v-if="item.keys" :keys="item.keys" hint class="ui-menu__keys" />
+    <Kbd v-if="item.keys" :id="`${id}-keys`" :keys="item.keys" hint class="ui-menu__keys" />
     <Icon v-if="toggles && item.icon" name="check" size="sm" class="ui-menu__tick" :data-on="item.checked || undefined" />
     <Icon v-if="item.items" name="chevron-right" size="sm" class="ui-menu__more" />
   </component>

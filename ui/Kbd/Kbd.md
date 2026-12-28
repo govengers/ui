@@ -13,7 +13,8 @@ laws: [jakobs-law, paradox-of-the-active-user]
 # Kbd
 
 Draws the keys of a shortcut: "Ctrl Enter" here, "Cmd Enter" on a Mac, "Strg Enter" in German. It takes the
-notation of [shortcuts](../shortcuts.md), so that a hint and its key cannot differ. The caps have the colour of
+notation of [shortcuts](../shortcuts.md), so that a hint and its key are written the same. Whether the key does something now, `when` and `scope`
+there, it does not know. The caps have the colour of
 the text around them and hold on every ground.
 
 ## When to use it
@@ -47,17 +48,24 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `keys` | `Keys` | required | `'mod+enter'`, `'?'`, `'g i'` |
-| `hint` | `boolean` | `false` | beside a control that does the same: not read out, not shown on touch screens, gone while the person has turned such keys off. A pair (`'g i'`) is read with the label: `aria-keyshortcuts` cannot say it |
+| `hint` | `boolean` | `false` | beside a control that does the same: not read out, gone while the person has turned such keys off, and not shown where the first pointer is a finger, also on a tablet with a keyboard. A pair (`'g i'`) is read with the label: `aria-keyshortcuts` cannot say it |
 
 It draws a key and does not bind it: that is `useShortcuts`. The key, a control and its hint together:
 
 ```vue
 <script setup lang="ts">
-useShortcuts('Invoices', [{ keys: 'mod+k', label: 'Find an invoice', run: find }])
+import { ref } from 'vue'
+import Kbd from '@/ui/Kbd/Kbd.vue'
+import { ariaKeys, useShortcuts } from '@/ui/shortcuts'
+
+const searching = ref(false) // opens your own search
+const find = () => { searching.value = true }
+const keys = 'mod+k'
+useShortcuts('Invoices', [{ keys, label: 'Find an invoice', run: find }])
 </script>
 <template>
-  <button type="button" class="find" :aria-keyshortcuts="ariaKeys('mod+k')" @click="find">
-    Find an invoice <Kbd keys="mod+k" hint />
+  <button type="button" class="find" :aria-keyshortcuts="ariaKeys(keys)" @click="find">
+    Find an invoice <Kbd :keys="keys" hint />
   </button>
 </template>
 ```
@@ -65,7 +73,7 @@ useShortcuts('Invoices', [{ keys: 'mod+k', label: 'Find an invoice', run: find }
 ## Gotchas
 
 - With `hint` the control needs `aria-keyshortcuts` (`ariaKeys(keys)`): the caps are silent there, or they
-  would become part of its name.
+  would become part of its name. A pair is read, for `ariaKeys` answers nothing: do not name such a control with `aria-label`.
 - One hint per view on the action that is meant, not on every button.
 - Words, not signs: the signs for Cmd, Option and Shift are known to few people on Windows and not to all on a
   Mac. Only the arrows are drawn, and named for a screen reader.
