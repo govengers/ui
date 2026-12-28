@@ -188,7 +188,8 @@ const listed = computed(() => ({
   inset-inline-start: calc(50% + var(--ui-icon-md) / 2 - var(--_r));
   min-width: calc(2 * var(--_r));
   padding-inline: 0.3125rem;
-  border-radius: var(--ui-radius-pill);
+  /* As a Badge with a number: round, unless the look has no round parts. */
+  border-radius: min(var(--ui-radius-pill), calc(var(--ui-radius-badge) * 999));
   background: var(--ui-inbox-count, var(--ui-accent));
   color: var(--ui-inbox-on-count, var(--ui-on-accent));
   font-size: var(--ui-text-xs);
@@ -200,7 +201,12 @@ const listed = computed(() => ({
 .ui-inbox__count[data-dot] { --_r: 0.25rem; height: calc(2 * var(--_r)); padding: 0; translate: -0.125rem 0.125rem; }
 .ui-inbox__sign { --_x: 100%; }
 [dir="rtl"] .ui-inbox__sign { --_x: 0%; }
-.ui-inbox__sign[data-cut="count"] { mask-image: radial-gradient(circle at var(--_x) 0, transparent 0.65rem, black 0.6875rem); }
+.ui-inbox__sign[data-cut="count"] {
+  /* The corner that goes with a square number: nothing where the number is round. */
+  --_corner: clamp(0px, calc((1px - var(--ui-radius-badge)) * 999), 0.65rem);
+  mask: radial-gradient(circle at var(--_x) 0, transparent 0.65rem, black 0.6875rem), linear-gradient(black, black) var(--_x) 0 / var(--_corner) var(--_corner) no-repeat;
+  mask-composite: subtract;
+}
 .ui-inbox__sign[data-cut="dot"] { mask-image: radial-gradient(circle at calc(var(--_x) - 0.125rem) 0.125rem, transparent 0.34rem, black 0.375rem); }
 @media (forced-colors: active) {
   .ui-inbox__count { forced-color-adjust: none; background: Highlight; color: HighlightText; }
