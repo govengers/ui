@@ -27,5 +27,6 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: { fs: { allow: [root] } },
-  build: { outDir: 'dist', emptyOutDir: true },
+  // Without it the build takes light-dark() apart for older browsers, at the root: see templates/project/vite.config.ts.
+  build: { outDir: 'dist', emptyOutDir: true, cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'] },
 })
