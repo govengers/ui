@@ -139,4 +139,8 @@ onBeforeUpdate(() => {
   .ui-action-bar__actions { flex: 1; }
   .ui-action-bar__actions > :deep(:last-child) { flex: 1; }
 }
+/* In a panel on a wide screen it is the foot of the panel, whose Buttons are as wide as their words. */
+@media (min-width: 48.0625rem) {
+  :global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar .ui-action-bar__actions > :last-child) { flex: none; }
+}
 </style>
