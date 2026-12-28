@@ -1,9 +1,9 @@
 // ConnectionBanner mounted: a short drop is not worth a word; then the true cause and what still
 // works, once in full, then as a sign, and a word when it is over.
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
-import { nextTick, reactive, type Component } from 'vue'
+import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
 import type { LiveConnection, LiveStatus } from '@/api/runtime'
-import { mount, type Mounted } from '../../../scripts/test/mount'
+import { key, mount, type Mounted } from '../../../scripts/test/mount'
 import { setClock } from '../../now'
 import ConnectionBanner from './ConnectionBanner.vue'
 
@@ -27,6 +27,8 @@ afterEach(() => {
 async function drawn(): Promise<void> {
   for (let round = 0; round < 4; round++) { jest.advanceTimersByTime(16); await nextTick() }
 }
+/** One thing has gone and the next has come. */
+async function swapped(): Promise<void> { for (let round = 0; round < 4; round++) await drawn() }
 async function show(props: Record<string, unknown> = {}) {
   const given = reactive<Record<string, unknown>>({ ...props })
   view = mount(ConnectionBanner as Component, () => ({ connection: connection as unknown as LiveConnection, ...given }))
@@ -63,11 +65,11 @@ test('a short drop says nothing, neither while it lasts nor when it is over', as
   expect([said(), notice()]).toEqual(['', null])
 })
 
-test('no answer from the server: what one sees, what still works, and that it is tried again', async () => {
+test('no answer from the server: since when, and what has to wait', async () => {
   await show()
   await become('connecting')
   await after(1600)
-  expect(said()).toBe('The server does not answer. You see what was there at 2:32 PM. You can read on, saving works again once it is back. We keep trying.')
+  expect(said()).toBe('No answer since 2:32 PM. Saving has to wait.')
   expect(button()).toBeNull()
 })
 
@@ -77,10 +79,10 @@ test('no network is another cause than no answer, and it follows without a new w
   await after(1600)
   window.dispatchEvent(new Event('offline'))
   await drawn()
-  expect(said()).toStartWith('You are offline. You see what was there at 2:32 PM.')
+  expect(said()).toStartWith('Offline since 2:32 PM.')
   window.dispatchEvent(new Event('online'))
   await drawn()
-  expect(said()).toStartWith('The server does not answer.')
+  expect(said()).toStartWith('No answer since 2:32 PM.')
 })
 
 test('after a while a sign is left, and a press brings the sentence back', async () => {
@@ -92,7 +94,7 @@ test('after a while a sign is left, and a press brings the sentence back', async
   expect([sign.textContent?.trim(), sign.getAttribute('aria-expanded')]).toEqual(['Reconnecting', 'false'])
   sign.click()
   await drawn()
-  expect(view!.root.querySelector('.ui-connection__text strong')?.textContent).toBe('The server does not answer')
+  expect(view!.root.querySelector('.ui-connection__text strong')?.textContent).toBe('No answer since 2:32 PM')
 })
 
 test('when it is over it says so for a moment', async () => {
@@ -110,18 +112,60 @@ test('an ended session and an old page ask for the person and stay', async () =>
   await become('ended')
   await after(1600)
   await after(20_000)
-  expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['Your session has ended. Sign in again to go on.', 'Sign in'])
+  expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['You are signed out. Sign in to go on.', 'Sign in'])
   await become('open')
   given['outdated'] = true
   await drawn()
   await after(1600)
-  expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['This page is out of date. The server has moved on. Reload to go on with it.', 'Reload'])
+  expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['This page is out of date. Reload to go on.', 'Reload'])
 })
 
 test('a try that fails is said, in the words of the application before it', async () => {
   await show({ force: 'offline', still: 'Counting goes on.', reconnect: async () => { throw new Error('no answer') } })
-  expect(notice()?.querySelector('p')?.textContent).toBe('Counting goes on.')
+  expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('Counting goes on.')
   button()!.click()
   await drawn()
-  expect(notice()?.querySelector('p')?.textContent).toBe('That did not work yet.')
+  expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('That did not work yet.')
+})
+
+test('a loss of yesterday says the day: the time alone would be one of today', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  expect(said()).toStartWith('No answer since 2:32 PM.')
+  setClock(() => new Date(2026, 11, 29, 8, 5).getTime())
+  await after(60_000)
+  expect(said()).toStartWith('No answer since Mon 2:32 PM.')
+})
+
+test('it can be closed whatever the cause: a sign is left, with the keyboard on it, and leads back', async () => {
+  await show()
+  await become('ended')
+  await after(1600)
+  const close = () => view!.root.querySelector<HTMLButtonElement>('.ui-connection__close')!
+  expect(close().getAttribute('aria-label')).toBe('Close')
+  close().focus()
+  close().click()
+  await swapped()
+  const sign = view!.root.querySelector<HTMLButtonElement>('button.ui-connection__notice')!
+  expect([sign.textContent?.trim(), document.activeElement === sign]).toEqual(['Signed out', true])
+  sign.click()
+  await swapped()
+  expect(document.activeElement).toBe(notice())
+  key(notice()!, 'Escape')
+  await drawn()
+  expect(view!.root.querySelector('button.ui-connection__notice')?.textContent?.trim()).toBe('Signed out')
+  // Said once: closing it does not take the words from a screen reader.
+  expect(said()).toBe('You are signed out. Sign in to go on.')
+})
+
+test('when it is over the keyboard that was in it goes on in the page', async () => {
+  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection, reconnect: () => undefined }), h('main', { tabindex: -1 }, 'Orders')])))
+  await drawn()
+  await become('ended')
+  await after(1600)
+  button()!.focus()
+  await become('open')
+  await swapped()
+  expect([said(), document.activeElement?.tagName]).toEqual(['Connected again', 'MAIN'])
 })

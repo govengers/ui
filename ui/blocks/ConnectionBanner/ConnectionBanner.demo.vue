@@ -1,74 +1,60 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import type { LiveConnection, LiveStatus } from '@/api/runtime'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
-import Button from '../../Button/Button.vue'
-import Card from '../../Card/Card.vue'
 import Page from '../../Page/Page.vue'
 import PageHeader from '../../PageHeader/PageHeader.vue'
+import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
+import Table, { type TableColumn } from '../../Table/Table.vue'
+import { formatNumber } from '../../format'
 import ConnectionBanner from './ConnectionBanner.vue'
 
-// A connection that breaks at the press of a Button; the application's own is in no trouble.
-const listeners = new Set<(status: LiveStatus) => void>()
-const connection = { status: 'open' as LiveStatus, onStatus(listener: (status: LiveStatus) => void) { listeners.add(listener); return () => { listeners.delete(listener) } } }
-const old = ref(false)
-const now = ref('Nothing')
-const trouble: Record<string, () => void> = {
-  Nothing: () => set('open'),
-  'No network': () => { set('reconnecting'); window.dispatchEvent(new Event('offline')) },
-  'No answer from the server': () => set('reconnecting'),
-  'The session ends': () => set('ended'),
-  'A newer version': () => { old.value = true },
-}
-function set(status: LiveStatus): void {
-  connection.status = status
-  for (const listener of listeners) listener(status)
-}
-function choose(name: string): void {
-  window.dispatchEvent(new Event('online'))
-  old.value = false
-  now.value = name
-  trouble[name]!()
+const { locale } = useI18n()
+
+const cause = ref<'offline' | 'server' | 'session' | 'version' | 'back'>('offline')
+const causes = [{ value: 'offline', label: 'No network' }, { value: 'server', label: 'No answer' }, { value: 'session', label: 'Signed out' }, { value: 'version', label: 'Old page' }, { value: 'back', label: 'Back again' }] as const
+/** Without a network trying again does not help; signing in and reloading do. */
+async function reconnect(): Promise<void> {
+  await new Promise(resolve => setTimeout(resolve, 700))
+  if (cause.value === 'offline') throw new Error('no network')
+  cause.value = 'back'
 }
 
-const nav: NavItem[] = [{ label: 'Counts', icon: 'clipboard-list', to: { query: {} } }, { label: 'Places', icon: 'map-pin', to: { query: { area: 'places' } } }]
-const causes = ['offline', 'server', 'session', 'version', 'back'] as const
-const refuse = (): Promise<void> => new Promise((_, reject) => setTimeout(() => reject(new Error('no answer')), 700))
+const nav: NavItem[] = [{ label: 'Counts', icon: 'clipboard-list', to: { query: {} } }, { label: 'Places', icon: 'map-pin', to: { query: { area: 'places' } } }, { label: 'Items', icon: 'package', to: { query: { area: 'items' } } }]
+const columns: TableColumn[] = [{ key: 'place', label: 'Place' }, { key: 'item', label: 'Item' }, { key: 'booked', label: 'Booked', align: 'end' }, { key: 'counted', label: 'Counted', align: 'end' }]
+const counts = [['3-14-B', 'Mooring line, 14 mm, 50 m', 64, 52], ['3-20-A', 'Fender, 80 cm, navy', 110, 118], ['3-21-C', 'Shackle, stainless, 10 mm', 1480, 1480], ['3-22-A', 'Boat hook, 2.1 m', 12, 12], ['3-22-B', 'Anchor, 10 kg', 9, 9]] as const
+const rows = computed(() => counts.map(([place, item, booked, counted]) => ({ place, item, booked: formatNumber(booked, locale.value), counted: formatNumber(counted, locale.value) })))
 </script>
 
 <template>
   <section>
-    <h2>A stock count goes on while the connection does not: choose what breaks</h2>
+    <h2>A stock count while the network is away</h2>
     <div class="frame">
       <div class="screen">
         <AppShell title="Harlow Supplies" :nav="nav">
-          <template #banners><ConnectionBanner :connection="connection as unknown as LiveConnection" :outdated="old" :reconnect="() => choose('Nothing')" /></template>
+          <template #banners><ConnectionBanner :force="cause" :reconnect="reconnect" /></template>
           <Page>
-            <PageHeader title="Count of hall 3" subtitle="42 of 160 places counted" />
-            <Card title="What breaks">
-              <div class="choice"><Button v-for="(_, name) in trouble" :key="name" size="sm" :variant="name === now ? 'primary' : 'secondary'" :aria-pressed="name === now" @click="choose(name)">{{ name }}</Button></div>
-            </Card>
+            <PageHeader title="Count of hall 3" subtitle="42 of 160 places counted" :actions="[{ label: 'Next place', primary: true }]" />
+            <Table :columns="columns" :rows="rows" row-key="place" />
           </Page>
         </AppShell>
       </div>
     </div>
+    <SegmentedControl v-model="cause" :options="causes" label="What keeps it from the server" class="choice" />
   </section>
   <section>
-    <h2>What it says</h2>
-    <div class="states">
-      <div v-for="cause in causes" :key="cause" class="state"><ConnectionBanner :force="cause" /></div>
-    </div>
+    <h2>In the words of an application whose work goes on</h2>
+    <div class="state"><ConnectionBanner force="offline" still="Counting goes on, the counts are sent when you are back." /></div>
   </section>
   <section>
-    <h2>In the words of the application, with a way to try again that fails: press it</h2>
-    <div class="state"><ConnectionBanner force="offline" still="Counting goes on; the counts are sent when you are back in reach." :reconnect="refuse" /></div>
+    <h2>Nothing to press: it keeps trying by itself</h2>
+    <div class="state"><ConnectionBanner force="server" /></div>
   </section>
 </template>
 
 <style scoped>
-.frame { --ui-shell-h: 26rem; height: 26rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
+.frame { --ui-shell-h: 28rem; height: 28rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
 .screen { height: 100%; overflow: auto; }
-.choice { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--ui-space-2); }
-.state { --ui-sticky-top: 0rem; min-height: 9.5rem; }
+.choice { margin-block-start: var(--ui-space-3); }
+.state { --ui-sticky-top: 0px; min-height: 4.5rem; }
 </style>
