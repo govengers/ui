@@ -1,8 +1,9 @@
 // CellGrid mounted: every cell says its state, one tab stop that the arrow keys move, opening, filtering,
 // a search, and the strip for a table.
 import { expect, test } from 'bun:test'
-import { reactive, type Component } from 'vue'
+import { nextTick, reactive, type Component } from 'vue'
 import { key, mount, settle } from '../../scripts/test/mount'
+import { TestResizeObserver } from '../../scripts/test/resize'
 import CellGrid, { type Cell, type CellGroup, type CellState } from './CellGrid.vue'
 
 const states: CellState[] = [{ key: 'broken', label: 'Newly wrong', icon: 'arrow-down', tone: 'danger' }, { key: 'right', label: 'Right as before' }]
@@ -213,4 +214,18 @@ test('a failed refresh takes no cell away; after Retry the focus stays in the pi
   props['error'] = undefined
   await settle()
   expect([root.querySelector('button'), document.activeElement]).toEqual([null, root.querySelector('.ui-cell-grid')])
+})
+
+test('cells that go to another row because the page got narrower do not come in like new results', async () => {
+  const { root, at } = show()
+  const grid = root.querySelector<HTMLElement>('.ui-cell-grid')!
+  /** Two frames later, on a loaded machine whenever that is. */
+  const still = async () => { while (grid.dataset['ready'] !== 'true') await Bun.sleep(5) }
+  await still()
+  Object.defineProperty(at('1'), 'offsetWidth', { value: 40 })
+  Object.defineProperty(grid, 'clientWidth', { value: 80 })
+  TestResizeObserver.last!.report()
+  await nextTick()
+  expect([root.querySelectorAll('[role=rowgroup]')[0]!.querySelectorAll('[role=row]').length, grid.dataset['ready']]).toEqual([2, undefined])
+  await still()
 })

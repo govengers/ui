@@ -12,8 +12,8 @@
 .ui-cell-grid__entry { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-size: inherit; }
 .ui-cell-grid__entry b { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 .ui-cell-grid__key { display: inline-grid; place-items: center; width: var(--ui-space-5); height: var(--ui-space-5); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); }
-/* A filter: its edge says that it can be pressed. */
-button.ui-cell-grid__entry { min-height: var(--ui-control-h-sm); margin: 0; padding: 0 var(--ui-space-3) 0 var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: none; color: inherit; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+/* A filter: its edge and ground say that it can be pressed. */
+button.ui-cell-grid__entry { min-height: var(--ui-control-h-sm); margin: 0; padding: 0 var(--ui-space-3) 0 var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: inherit; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-cell-grid__legend:has(button) { gap: var(--ui-space-2); }
 button.ui-cell-grid__entry[aria-pressed="true"] { border-color: var(--ui-accent); background: var(--ui-selected); color: var(--ui-on-selected); }
 button.ui-cell-grid__entry:active { background: var(--ui-surface-3); }

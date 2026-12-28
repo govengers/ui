@@ -46,18 +46,28 @@ const root = useTemplateRef<HTMLElement>('root')
 useKeptFocus(root)
 /** How many cells fit side by side, where the group does not say. */
 const fitting = ref(10)
-/** From now on what changes may show it: the first paint does not. */
+/** From now on what changes may show it. Not the first paint, and not cells that only move to another row because the page got narrower. */
 const ready = ref(false)
+let frame = 0
+function settle(): void {
+  ready.value = false
+  cancelAnimationFrame(frame)
+  // The first frame paints what stands there, from the second one on a change is one.
+  frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { ready.value = true }) })
+}
 function measure(): void {
   const cell = root.value?.querySelector<HTMLElement>('.ui-cell-grid__group:not([data-fixed]) .ui-cell-grid__cell')
   if (!cell || cell.offsetWidth === 0) return
   const gap = Number.parseFloat(getComputedStyle(cell.parentElement!).columnGap) || 0
-  fitting.value = Math.max(1, Math.floor((root.value!.clientWidth + gap) / (cell.offsetWidth + gap)))
+  const now = Math.max(1, Math.floor((root.value!.clientWidth + gap) / (cell.offsetWidth + gap)))
+  if (now === fitting.value) return
+  fitting.value = now
+  settle()
 }
 watch(root, (element, _, onCleanup) => {
   if (!element) return
   measure()
-  const frame = requestAnimationFrame(() => { ready.value = true })
+  settle()
   // No observer where the platform has none.
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
   observer?.observe(element)
