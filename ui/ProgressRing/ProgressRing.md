@@ -18,7 +18,9 @@ high as a line of text.
 ## When to use it
 
 - How much of something is done or true, where the whole is everything there is: 73 of 90 people, 7 of 12 tasks.
-- One leading share on a dashboard (`lg`), a handful side by side (`md`), one per row of a table (`sm`).
+- One leading share on a dashboard (`lg`), one beside its steps (`md`), one per row of a table or a list (`sm`).
+- What a leading share is made of stands beside it as a list with `sm`, where most is missing first: five rings of one
+  size are five questions.
 
 ## Use something else when
 

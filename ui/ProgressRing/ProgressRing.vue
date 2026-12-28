@@ -77,7 +77,8 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 .ui-ring[data-size="sm"] { display: inline-flex; flex-wrap: nowrap; gap: var(--ui-space-2); font-size: inherit; line-height: inherit; vertical-align: bottom; }
 .ui-ring[data-size="lg"] { column-gap: var(--ui-space-5); }
 
-.ui-ring__drawing { position: relative; display: grid; flex: none; place-items: center; width: 3.25rem; aspect-ratio: 1; }
+/* The waiting ring too, which would have the size of a waiting face otherwise. */
+.ui-ring .ui-ring__drawing { position: relative; display: grid; flex: none; place-items: center; width: 3.25rem; aspect-ratio: 1; }
 .ui-ring[data-size="sm"] .ui-ring__drawing { width: 1rem; }
 .ui-ring[data-size="lg"] .ui-ring__drawing { width: 7rem; }
 .ui-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; transform: rotate(-90deg); }
@@ -92,7 +93,8 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 /* Not known: the place of the ring, and nothing in it that could be a zero. */
 .ui-ring__unknown { stroke: var(--ui-border-strong); stroke-width: var(--thin); }
 
-.ui-ring__percent { font-size: var(--ui-text-xs); white-space: nowrap; }
+/* ">99%" is no "<99%" on a right-to-left page. */
+.ui-ring__percent { font-size: var(--ui-text-xs); white-space: nowrap; unicode-bidi: plaintext; }
 .ui-ring[data-size="lg"] .ui-ring__percent { font-size: var(--ui-text-2xl); line-height: 1; }
 .ui-ring__words { flex: 1 1 0; min-width: 6rem; overflow-wrap: anywhere; }
 .ui-ring__label { font-weight: var(--ui-weight-medium); }
