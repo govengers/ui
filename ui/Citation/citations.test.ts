@@ -35,3 +35,18 @@ test('the text around stays in order', () => {
   const { root } = marked('<p><strong>14 minutes</strong> [2], and then [3] nothing</p>')
   expect(root.querySelector('p')!.textContent).toBe('14 minutes 2, and then [3] nothing'.replace('minutes 2', 'minutes2'))
 })
+
+test('what is selected stays selected when the sources come later', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<p><b>8 orders</b> are late [1]. The oldest is due since October [2].</p>'
+  const paragraph = root.firstElementChild!
+  const all = document.createRange()
+  all.selectNodeContents(paragraph)
+  const words = document.createRange()
+  words.setStart(paragraph.lastChild!, 15)
+  words.setEnd(paragraph.lastChild!, 28)
+  expect(words.toString()).toBe('The oldest is')
+  markCitations(root, sources, (n) => `Source ${n}`)
+  expect(all.toString()).toBe(paragraph.textContent!)
+  expect(words.toString()).toBe('The oldest is')
+})

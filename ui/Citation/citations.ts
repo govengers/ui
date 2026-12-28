@@ -36,9 +36,8 @@ export function markCitations(root: Element, sources: readonly CitationSource[],
   }
   let made = 0
   for (const node of texts) {
-    const parts: (string | HTMLElement)[] = []
-    let from = 0
-    for (const match of node.data.matchAll(pattern)) {
+    // From the end on, and cut instead of replaced: what somebody has selected in the text around them stays selected.
+    for (const match of [...node.data.matchAll(pattern)].reverse()) {
       const [whole, word, written, stop] = match as unknown as [string, string, string, string]
       const numbers = [...written.matchAll(/\d+/g)].map(Number)
       if (!numbers.some((n) => sources[n - 1])) continue
@@ -46,10 +45,10 @@ export function markCitations(root: Element, sources: readonly CitationSource[],
       together.className = 'ui-citation-keep'
       together.append(word, ...numbers.map((n) => (sources[n - 1] ? button(n, name(n, sources[n - 1]!)) : ` [${n}]`)), stop)
       made += numbers.filter((n) => sources[n - 1]).length
-      parts.push(node.data.slice(from, match.index), together)
-      from = match.index + whole.length
+      const cut = node.splitText(match.index)
+      cut.splitText(whole.length)
+      cut.replaceWith(together)
     }
-    if (parts.length > 0) node.replaceWith(...parts, node.data.slice(from))
   }
   return made
 }

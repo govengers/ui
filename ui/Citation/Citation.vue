@@ -21,3 +21,7 @@ const { t } = useI18n()
 </template>
 
 <style src="./mark.css"></style>
+<style scoped>
+/* A template writes a space in front of it. */
+.ui-citation-mark { margin-inline-start: 0; }
+</style>
