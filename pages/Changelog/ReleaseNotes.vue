@@ -4,7 +4,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import Badge from '../../ui/Badge/Badge.vue'
 import CopyButton from '../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../ui/Icon/Icon.vue'
 import type { ChangeGroup } from '../../ui/changelog'
@@ -14,7 +13,6 @@ import type { NotedRelease } from './entries'
 
 const props = defineProps<{
   release: NotedRelease
-  current: boolean
   /** What was searched for: marked in the words. */
   query: string
   /** The address on the page somebody came for. */
@@ -34,7 +32,6 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
     <header class="release__head">
       <h3 :id="`${release.id}-title`" class="release__version">{{ release.version }}</h3>
       <time class="release__day" :datetime="release.date">{{ day }}</time>
-      <Badge v-if="current" variant="accent" size="sm">{{ t('help.changelog.current') }}</Badge>
       <CopyButton class="copy" icon="link" icon-only :value="address(release.id)" :label="t('help.changelog.copyRelease', { version: release.version })" />
     </header>
     <div class="release__groups">
@@ -75,10 +72,12 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
 .release, .change { scroll-margin-top: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
 .change[data-target], .release[data-target] .release__version { border-radius: var(--ui-radius-sm); background: var(--ui-selected); }
 .release[data-target] .release__version { box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
+/* The ground says where one is; a ring is for what can be pressed. */
+.release__version:focus, .change:focus { outline: none; }
 @media (forced-colors: active) { .change[data-target], .release[data-target] .release__version { outline: 2px solid Highlight; } }
 
 /* The button takes no height from the line it stands in. */
-.copy { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); }
+.copy { align-self: start; margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); }
 .release__head .copy { margin-inline-start: auto; }
 @media (hover: hover) {
   .copy { opacity: 0; }
@@ -87,14 +86,13 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
 @media (pointer: coarse) {
   /* A finger needs more than the height of a line; the lines stay as they are. */
   .change__lead::after { content: ""; position: absolute; inset: calc((1lh - var(--ui-touch-min)) / 2) calc(-1 * var(--ui-space-2)); }
-  .copy { margin-block: 0; }
+  /* A sign at every line would be a second column of them: it stands at the release, and at the change somebody was sent to. */
+  .change:not([data-target]) .copy { display: none; }
   .copy > :deep(.ui-button:not(:active)) { color: var(--ui-muted); }
-  .change { align-items: start; padding-block: 0; }
-  .change > :first-child { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
 }
 
 /* Room for a column: the number stays in sight while its changes go by. */
-@container (min-width: 40rem) {
+@container (min-width: 36rem) {
   .release { grid-template-columns: 9rem minmax(0, 1fr); }
   .release__head { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-space-4)); display: grid; grid-template-columns: auto 1fr; justify-items: start; }
   .release__day { grid-column: 1 / -1; grid-row: 2; }

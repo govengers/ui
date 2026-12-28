@@ -35,10 +35,11 @@ const go = async (hash: string): Promise<void> => {
   await settle(2)
 }
 
-test('says what runs, and marks it', async () => {
+const addressNow = (): string => view!.router.currentRoute.value.fullPath
+
+test('says what runs', async () => {
   const root = await open()
   expect(texts(root, '.ui-page-header')[0]).toContain('You are on 2.4.1, released Nov 10, 2026.')
-  expect(texts(root, '.release:has(.ui-badge) .release__version')).toEqual(['2.4.1'])
 })
 
 test('the three newest lines stand open; a press, a search and an address reach the others', async () => {
@@ -52,6 +53,8 @@ test('the three newest lines stand open; a press, a search and an address reach 
   // Folded away and filtered out at once: the address clears both.
   await search(root, 'dark')
   await go('#v2-0-0-1')
+  await settle(2)
+  expect(addressNow()).toBe('/#v2-0-0-1')
   expect(root.querySelector<HTMLInputElement>('input[name="changes"]')!.value).toBe('')
   expect(versions(root)).toContain('2.0.0')
   expect(seen).toEqual(['v2-0-0-1'])
@@ -73,8 +76,76 @@ test('a search for nothing that is there names it and leads back', async () => {
   // Vue drops an event of the millisecond its listener was attached in.
   await new Promise((resolve) => setTimeout(resolve, 2))
   root.querySelector<HTMLButtonElement>('.changelog__nothing button')!.click()
-  await settle(1)
+  await settle(2)
   expect(versions(root)).toHaveLength(5)
+  // The button went with the empty state: the next search is typed at once.
+  expect(document.activeElement).toBe(root.querySelector('input[name="changes"]'))
+})
+
+test('search and audience stand in the address, and come back with it', async () => {
+  const root = await open()
+  await search(root, 'number')
+  await settle(2)
+  expect(addressNow()).toBe('/?search=number')
+  const some = versions(root)
+  expect(some.length).toBeLessThan(5)
+
+  // Following a link and coming back; an audience the notes do not name is none.
+  await view!.router.push('/')
+  await settle(2)
+  expect(versions(root)).toHaveLength(5)
+  await view!.router.push('/?search=number&audience=Nobody')
+  await settle(2)
+  expect(root.querySelector<HTMLInputElement>('input[name="changes"]')!.value).toBe('number')
+  expect(versions(root)).toEqual(some)
+})
+
+test('the older ones stay open for the way back, and the keyboard goes on where they begin', async () => {
+  const root = await open()
+  root.querySelector<HTMLButtonElement>('.changelog__older')!.click()
+  await settle(2)
+  expect(addressNow()).toBe('/?older=open')
+  expect(versions(root)).toContain('2.0.0')
+  expect(document.activeElement?.id).toBe('v2-1-title')
+})
+
+test('the list leads to a version and says which one the address names, no other', async () => {
+  const root = await open()
+  const links = (): HTMLAnchorElement[] => [...root.querySelectorAll<HTMLAnchorElement>('.changelog__versions a')]
+  expect(links().filter((link) => link.hasAttribute('aria-current'))).toEqual([])
+  links().at(-1)!.click()
+  await settle(2)
+  expect(seen).toEqual([links().at(-1)!.hash.slice(1)])
+  expect(links().filter((link) => link.getAttribute('aria-current') === 'location')).toEqual([links().at(-1)!])
+  // Tab goes on there, not behind the list.
+  expect(document.activeElement?.id).toBe(`${seen[0]}-title`)
+  await go('#v2-4-0-2')
+  expect(links().filter((link) => link.hasAttribute('aria-current'))).toEqual([links()[0]!])
+  expect(document.activeElement?.id).toBe('v2-4-0-2')
+
+  // With a search it holds what was found, and keeps the search.
+  await search(root, 'invoice')
+  expect(links().map((link) => new URL(link.href).search)).toEqual(['?search=invoice', '?search=invoice'])
+})
+
+test('the list marks what is on the screen', async () => {
+  const observed: Element[] = []
+  let see: (entries: Partial<IntersectionObserverEntry>[]) => void = () => undefined
+  ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+    constructor(private readonly callback: typeof see) {}
+    observe(line: Element): void { if (line.matches('.changelog__line')) { observed.push(line); see = this.callback } }
+    disconnect(): void { if (see === this.callback) observed.splice(0) }
+  }
+  const root = await open()
+  expect(observed.map(({ id }) => id)).toEqual(['v2-4', 'v2-3', 'v2-2'])
+  const marked = (): string[] => texts(root, '.changelog__versions a[data-in-sight] span')
+  see([{ target: observed[0]!, isIntersecting: true }, { target: observed[1]!, isIntersecting: true }, { target: observed[2]!, isIntersecting: false }])
+  await settle(1)
+  expect(marked()).toEqual(['2.4', '2.3'])
+  see([{ target: observed[0]!, isIntersecting: false }])
+  await settle(1)
+  expect(marked()).toEqual(['2.3'])
+  delete (globalThis as Record<string, unknown>)['IntersectionObserver']
 })
 
 test('the button of a change copies its address on this page', async () => {

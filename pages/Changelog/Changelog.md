@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Release notes: every version, what changed in it and for whom
 intent: [version history, whats new page, changelog page, release notes page, what changed, all changes, permalink]
-uses: [Page, PageHeader, Badge, Button, CopyButton, EmptyState, Icon, Input, Select, changelog, listbox, format, agent]
+uses: [Page, PageHeader, Button, CopyButton, EmptyState, Icon, Input, Select, address, changelog, focus, format, listbox, agent]
 livewire: false
 status: ready
 laws: [jakobs-law, law-of-common-region]
@@ -14,8 +14,8 @@ laws: [jakobs-law, law-of-common-region]
 
 What changed, newest first: every line of versions under its name, each release with its number and day
 at the side, its changes beside them, whom a change is for, and a link to where it can be tried. A search
-and a choice of audience go through all of it, and every change has an address. Static: the notes ship with
-the bundle, no read (D62).
+and a choice of audience go through all of it and stand in the address, and every change has an address of its
+own. Static: the notes ship with the bundle, no read (D62).
 
 ## When to use it
 
@@ -48,7 +48,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `releases` | `readonly ReleaseLine[]` | required | `parseChangelogs(files).lines` |
-| `version` | `string` | none | the running build (`v2.4.1` and `2.4.1-rc.1` count as `2.4.1`): named under the title, its release is "Current", and what was written ahead of it is not shown. A development build shows everything |
+| `version` | `string` | none | the running build (`v2.4.1` and `2.4.1-rc.1` count as `2.4.1`): named under the title, and what was written ahead of it is not shown. A development build shows everything |
 | `seen` | `string` | none | the version the person saw last (`2.3`, `2.3.2`): a line stands under what is new to them. None when all of it is new, or nothing |
 
 ## Addresses
@@ -58,18 +58,22 @@ Do not load:
 | `#v2-4` | a line of versions |
 | `#v2-4-1` | a release |
 | `#v2-4-1-3` | its third change, counted through New, Fixed, Changed and Security, and so the same in every language |
+| `?search=` `&audience=` | what was searched for, and for whom. Written without a step of its own, so that Back leaves the page, and coming back finds the search |
+| `?older=open` | the older lines are open |
 
-The address opens what is folded, clears a search that hides it, scrolls there and leaves the change on a
-ground of its own. The button at the end of a change and beside a version copies it: with a mouse it comes with
-the pointer or the focus, on a touch screen it is always there. Do not take bullets out of a release that is out:
-the numbers behind it would move.
+The address opens what is folded, clears a search that hides it, scrolls there and leaves the title, the version or
+the change on a ground of its own; the keyboard goes on from there. The button at the end of a change and beside a
+version copies it, without a search: with a mouse it comes with the pointer or the focus. On a touch screen it stands
+beside every version, and at a change only when the address names it. Do not take bullets out of a release that is
+out: the numbers behind it would move.
 
 ## What stands where
 
 - Security comes first in a release, with the warning sign; then New, Fixed, Changed.
 - Three lines stand open, the older ones come with a press. The search goes through all of them, word by
   word, over the change, its audience, its link, its version and the name of its line.
-- From 64rem of the page on, all lines stand in a list beside the notes.
+- From 56rem of the page on, all lines stand in a list beside the notes, those that are found while somebody
+  searches. What is on the screen stands out in it. For a keyboard it comes before the notes.
 
 ## Agent
 

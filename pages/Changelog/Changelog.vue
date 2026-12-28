@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Changelog recipe (D62): what changed in every version, newest first, for whom, and the way to try it.
-// A search and a choice of audience go through all of it; every release and every change has an address
-// (#v2-4-1, #v2-4-1-3) that a colleague or a support answer can point at.
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+// A search and a choice of audience go through all of it and stand in the address, so that Back and a reload
+// bring them back; every release and every change has an address of its own (#v2-4-1, #v2-4-1-3) that a
+// colleague or a support answer can point at.
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import Button from '../../ui/Button/Button.vue'
@@ -11,7 +12,9 @@ import Input from '../../ui/Input/Input.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Select from '../../ui/Select/Select.vue'
+import { textIn, useAddress } from '../../ui/address'
 import { compareVersions, plainVersion, versionLine, type ReleaseLine } from '../../ui/changelog'
+import { goOnAt, hold } from '../../ui/focus'
 import { formatDate } from '../../ui/format'
 import ReleaseNotes from './ReleaseNotes.vue'
 import { audiencesOf, changesOf, found, noted } from './entries'
@@ -20,7 +23,7 @@ import { messages } from './messages'
 const props = defineProps<{
   /** parseChangelogs(files).lines, in a project from src/changelog.ts. */
   releases: readonly ReleaseLine[]
-  /** The running build, import.meta.env.VITE_APP_VERSION: its release is the current one, and later ones are not there yet. */
+  /** The running build, import.meta.env.VITE_APP_VERSION: what was written ahead of it is not there yet. */
   version?: string | undefined
   /** The version the person saw last (`2.3` or `2.3.2`): what came after it is marked off as new. */
   seen?: string | undefined
@@ -30,26 +33,45 @@ const props = defineProps<{
 const open = 3
 const { t, locale } = useI18n({ useScope: 'global', messages })
 const route = useRoute()
+const { query: address, write } = useAddress()
 
 const lines = computed(() => noted(props.releases, props.version))
-const query = ref('')
-const audience = ref<string | null>(null)
 const audiences = computed(() => audiencesOf(lines.value).map((name) => ({ value: name, label: name })))
+const query = computed({ get: () => textIn(address.value, 'search') ?? '', set: (text) => write({ search: text || undefined }) })
+/** A name the notes do not know is none: another language has other names. */
+const audience = computed({
+  get: () => audiences.value.find(({ value }) => value === textIn(address.value, 'audience'))?.value ?? null,
+  set: (name) => write({ audience: name ?? undefined }),
+})
 const searching = computed(() => query.value.trim() !== '' || audience.value !== null)
 const hits = computed(() => found(lines.value, query.value, audience.value ?? undefined))
-const everything = ref(false)
+/** What the address names: a line, a release or a change. */
+const target = computed(() => route.hash.slice(1))
+const within = (id: string, line: string): boolean => id === line || id.startsWith(`${line}-`)
+const everything = computed(() => textIn(address.value, 'older') !== undefined || lines.value.slice(open).some(({ id }) => within(target.value, id)))
 const shown = computed(() => (searching.value || everything.value ? hits.value : hits.value.slice(0, open)))
 const older = computed(() => lines.value.length - open)
-function clear(): void {
-  query.value = ''
-  audience.value = null
+const root = ref<HTMLElement>()
+const titleOf = (id: string | undefined): HTMLElement | null => document.getElementById(`${id}-title`)
+async function unfold(): Promise<void> {
+  const next = lines.value[open]?.id
+  write({ older: 'open' })
+  await nextTick()
+  // The button is gone: a keyboard goes on where the older ones begin.
+  const title = titleOf(next)
+  if (title) hold(title, true)
+}
+async function clear(): Promise<void> {
+  write({ search: undefined, audience: undefined })
+  await nextTick()
+  goOnAt(root.value)
 }
 
-const current = computed(() => plainVersion(props.version))
 const running = computed(() => {
-  if (!current.value) return undefined
-  const date = lines.value.flatMap(({ releases }) => releases).find(({ version }) => version === current.value)?.date
-  return date ? t('help.changelog.running', { version: current.value, date: formatDate(`${date}T12:00:00`, locale.value) }) : t('help.changelog.runningOnly', { version: current.value })
+  const current = plainVersion(props.version)
+  if (!current) return undefined
+  const date = lines.value.flatMap(({ releases }) => releases).find(({ version }) => version === current)?.date
+  return date ? t('help.changelog.running', { version: current, date: formatDate(`${date}T12:00:00`, locale.value) }) : t('help.changelog.runningOnly', { version: current })
 })
 /** The last release that is new to the person; nothing while all of them are, or none. */
 const upTo = computed(() => {
@@ -61,64 +83,88 @@ const upTo = computed(() => {
   return news.length < all.length ? news.at(-1) : undefined
 })
 
-// ---- The address names a release or a change: it is brought on the page and into sight ----
-const target = computed(() => route.hash.slice(1))
+// ---- What the address names is brought on the page and into sight, and the keyboard goes on there ----
 async function arrive(id: string): Promise<void> {
-  if (!lines.value.some((line) => id === line.id || id.startsWith(`${line.id}-`))) return
+  if (!lines.value.some((line) => within(id, line.id))) return
   if (!document.getElementById(id)) {
-    clear()
-    everything.value = true
+    write({ search: undefined, audience: undefined })
     await nextTick()
   }
-  document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  const place = document.getElementById(id)
+  if (!place) return
+  place.scrollIntoView({ block: 'start' })
+  hold(titleOf(id) ?? place, true)
 }
 watch(target, arrive, { flush: 'post' })
-onMounted(() => arrive(target.value))
+
+// ---- The list of versions says which of them are on the screen ----
+const inSight = reactive(new Set<string>())
+let sight: IntersectionObserver | undefined
+function look(): void {
+  sight?.disconnect()
+  inSight.clear()
+  for (const line of root.value?.querySelectorAll('.changelog__line') ?? []) sight?.observe(line)
+}
+watch(shown, look, { flush: 'post' })
+onMounted(() => {
+  if (typeof IntersectionObserver !== 'undefined') {
+    sight = new IntersectionObserver((seen) => { for (const { target: line, isIntersecting } of seen) inSight[isIntersecting ? 'add' : 'delete'](line.id) }, { rootMargin: '-20% 0px' })
+  }
+  look()
+  void arrive(target.value)
+})
+onBeforeUnmount(() => sight?.disconnect())
 </script>
 
 <template>
   <Page data-page="help.changelog" class="changelog">
     <PageHeader :title="t('help.changelog.title')" :subtitle="running" />
     <EmptyState v-if="lines.length === 0" kind="first-use" :title="t('help.changelog.empty')" :description="t('help.changelog.emptyText')" />
-    <div v-else class="changelog__body">
+    <div v-else ref="root" class="changelog__body">
+      <div class="changelog__find">
+        <Input v-model="query" type="search" name="changes" class="changelog__search" :aria-label="t('help.changelog.search')" :placeholder="t('help.changelog.search')" />
+        <Select v-if="audiences.length > 0" v-model="audience" name="audience" class="changelog__audience" :aria-label="t('help.changelog.audience')" :options="audiences" :none="t('help.changelog.everybody')" :placeholder="t('help.changelog.everybody')" />
+        <p class="changelog__count" role="status">{{ searching && hits.length > 0 ? t('help.changelog.found', { n: changesOf(hits).length }, changesOf(hits).length) : '' }}</p>
+      </div>
+      <!-- Before the notes, so that a keyboard needs not go through all of them to get to another version. -->
+      <nav v-if="hits.length > 1" class="changelog__versions" :aria-label="t('help.changelog.versions')">
+        <RouterLink v-for="{ id, line, title } in hits" :key="id" :to="{ hash: `#${id}`, query: address }" :aria-current="within(target, id) ? 'location' : undefined" :data-in-sight="inSight.has(id) || undefined"><span>{{ line }}</span>{{ title }}</RouterLink>
+      </nav>
       <div class="changelog__notes">
-        <div class="changelog__find">
-          <Input v-model="query" type="search" name="changes" class="changelog__search" :aria-label="t('help.changelog.search')" :placeholder="t('help.changelog.search')" />
-          <Select v-if="audiences.length > 0" v-model="audience" name="audience" class="changelog__audience" :aria-label="t('help.changelog.audience')" :options="audiences" :none="t('help.changelog.everybody')" :placeholder="t('help.changelog.everybody')" />
-          <p class="changelog__count" role="status">{{ searching && hits.length > 0 ? t('help.changelog.found', { n: changesOf(hits).length }, changesOf(hits).length) : '' }}</p>
-        </div>
-        <section v-for="line in shown" :id="line.id" :key="line.id" class="changelog__line" :aria-labelledby="`${line.id}-title`">
+        <section v-for="line in shown" :id="line.id" :key="line.id" class="changelog__line" :data-target="target === line.id || undefined" :aria-labelledby="`${line.id}-title`">
           <h2 :id="`${line.id}-title`" class="changelog__title">{{ line.title }} <span class="changelog__number">{{ line.line }}</span></h2>
           <p v-if="line.intro" class="changelog__intro">{{ line.intro }}</p>
           <template v-for="release in line.releases" :key="release.id">
-            <ReleaseNotes :release="release" :current="release.version === current" :query="query" :target="target" />
+            <ReleaseNotes :release="release" :query="query" :target="target" />
             <p v-if="release.version === upTo" class="changelog__seen">{{ t('help.changelog.seen') }}</p>
           </template>
         </section>
         <EmptyState v-if="hits.length === 0" class="changelog__nothing" kind="filtered" :query="query.trim() || undefined" :filters="audience ? [audience] : undefined">
           <template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template>
         </EmptyState>
-        <Button v-if="!searching && !everything && older > 0" class="changelog__older" @click="everything = true">{{ t('help.changelog.older', { n: older }, older) }}</Button>
+        <Button v-if="!searching && !everything && older > 0" class="changelog__older" @click="unfold">{{ t('help.changelog.older', { n: older }, older) }}</Button>
       </div>
-      <nav v-if="lines.length > 1" class="changelog__versions" :aria-label="t('help.changelog.versions')">
-        <RouterLink v-for="{ id, line, title } in lines" :key="id" :to="{ hash: `#${id}` }"><span>{{ line }}</span>{{ title }}</RouterLink>
-      </nav>
     </div>
   </Page>
 </template>
 
 <style scoped>
 .changelog { container-type: inline-size; }
-.changelog__notes { container-type: inline-size; min-width: 0; max-width: var(--ui-content-max); }
+.changelog__body { display: grid; grid-template-columns: minmax(0, var(--ui-content-max)); }
+.changelog__notes { grid-column: 1; container-type: inline-size; min-width: 0; }
 .changelog__find { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
-.changelog__search { flex: 4 1 14rem; }
-.changelog__audience { flex: 1 1 11rem; }
+.changelog__search { flex: 4 1 min(14rem, 100%); min-width: 0; }
+.changelog__audience { flex: 1 1 min(11rem, 100%); min-width: 0; }
 .changelog__count { flex-basis: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .changelog__count:empty { position: absolute; }
 
 .changelog__line { padding-block-start: var(--ui-space-8); scroll-margin-top: var(--ui-sticky-top); }
 .changelog__title { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); text-wrap: balance; }
 .changelog__number { color: var(--ui-muted); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+/* The ground says where one was led to, also at the end of the page, where it cannot come to the top; a ring is for what can be pressed. */
+.changelog__title:focus { outline: none; }
+.changelog__line[data-target] > .changelog__title { width: fit-content; border-radius: var(--ui-radius-sm); background: var(--ui-selected); box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
+@media (forced-colors: active) { .changelog__line[data-target] > .changelog__title { outline: 2px solid Highlight; } }
 .changelog__intro { max-width: var(--ui-measure); margin-block-start: var(--ui-space-2); color: var(--ui-ink-2); line-height: var(--ui-leading); text-wrap: pretty; }
 .changelog__line > :deep(.release:not(:last-child, :has(+ .changelog__seen))) { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .changelog__line:not(:last-of-type, :has(> .changelog__seen:last-child)) { border-block-end: var(--ui-border-width) solid var(--ui-border); }
@@ -127,13 +173,18 @@ onMounted(() => arrive(target.value))
 .changelog__seen::before, .changelog__seen::after { content: ""; flex: 1; border-block-start: var(--ui-border-width) solid currentcolor; }
 .changelog__older, .changelog__nothing { margin-block-start: var(--ui-space-6); }
 
-/* On a wide page the versions stand beside the notes, all of them, also those that are folded. */
+/* Where there is room the versions stand beside the notes, also those that are folded; what is on the screen stands out. */
 .changelog__versions { display: none; }
-@container (min-width: 64rem) {
-  .changelog__body { display: grid; grid-template-columns: minmax(0, var(--ui-content-max)) minmax(0, 15rem); align-items: start; gap: var(--ui-space-10); }
-  .changelog__versions { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; font-size: var(--ui-text-sm); }
-  .changelog__versions a { display: grid; grid-template-columns: 2.5rem 1fr; padding-block: var(--ui-space-1); color: var(--ui-ink-2); text-decoration: none; }
-  .changelog__versions a > span { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+@container (min-width: 56rem) {
+  .changelog__body { grid-template: auto 1fr / minmax(0, var(--ui-content-max)) minmax(0, 15rem); column-gap: var(--ui-space-10); }
+  .changelog__versions {
+    position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; grid-area: 1 / 2 / span 2; align-self: start; font-size: var(--ui-text-sm);
+    /* Its first entry stands on the line of the search. */
+    padding-block-start: calc((var(--ui-control-h) - 1lh) / 2 - var(--ui-space-1));
+    max-height: calc(var(--ui-shell-h, 100dvh) - var(--ui-sticky-top) - 2 * var(--ui-page-p)); overflow-y: auto;
+  }
+  .changelog__versions a { display: grid; grid-template-columns: 2.5rem 1fr; padding-block: var(--ui-space-1); outline-offset: -2px; color: var(--ui-muted); font-variant-numeric: tabular-nums; text-decoration: none; transition: color var(--ui-duration-fast) var(--ui-ease); }
+  .changelog__versions a[data-in-sight] { color: var(--ui-ink); }
 }
 @media (hover: hover) { .changelog__versions a:hover { color: var(--ui-ink); text-decoration: underline; } }
 </style>
