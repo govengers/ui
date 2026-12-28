@@ -136,7 +136,7 @@ defineExpose({
         </Input>
       </template>
       <div v-if="made" class="ui-date-field__panel">
-        <Calendar ref="month" :model-value="modelValue || null" :min="min" :max="max" :blocked="blocked" :marks="marks" :week-numbers="weekNumbers" :first-day="firstDay" @update:model-value="choose" />
+        <Calendar ref="month" class="ui-date-field__calendar" :model-value="modelValue || null" :min="min" :max="max" :blocked="blocked" :marks="marks" :week-numbers="weekNumbers" :first-day="firstDay" @update:model-value="choose" />
         <div v-if="shortcuts.length > 0" class="ui-date-field__choices">
           <Button v-for="choice in shortcuts" :key="choice.label" size="sm" :data-day="choice.day" @click="choose(choice.day)">{{ choice.label }}</Button>
         </div>
@@ -174,5 +174,7 @@ defineExpose({
 }
 .ui-date-field__open:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 .ui-date-field__panel { padding: var(--ui-space-3); }
-.ui-date-field__choices { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }
+/* One right edge: the days take the room that the choices need. */
+.ui-date-field__calendar { min-width: 100%; }
+.ui-date-field__choices { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); max-width: 20rem; margin-block-start: var(--ui-space-3); }
 </style>

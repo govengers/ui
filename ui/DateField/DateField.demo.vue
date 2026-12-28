@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import DateField from './DateField.vue'
@@ -31,6 +31,10 @@ const words = ref<Day | null>(null)
 const born = ref<Day | null>('1987-05-04')
 const visit = ref<Day | null>(null)
 const free = (day: Day) => (weekdayOf(day) === 3 ? { label: 'Two technicians free', tone: 'success' as const } : undefined)
+
+// Opened on load, so that a picture shows what is in it.
+const due = ref<InstanceType<typeof DateField> | null>(null)
+onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && void due.value?.open(), 300))
 </script>
 
 <template>
@@ -38,7 +42,7 @@ const free = (day: Day) => (weekdayOf(day) === 3 ? { label: 'Two technicians fre
     <h2>The dates of an invoice</h2>
     <div class="pair">
       <Field label="Invoice date" required><DateField v-model="invoice.date" name="invoiceDate" /></Field>
-      <Field label="Due" :hint="time"><DateField v-model="invoice.due" name="dueDate" :min="invoice.date ?? undefined" :choices="terms" /></Field>
+      <Field label="Due" :hint="time"><DateField ref="due" v-model="invoice.due" name="dueDate" :min="invoice.date ?? undefined" :choices="terms" /></Field>
     </div>
   </section>
   <section>
@@ -79,7 +83,10 @@ const free = (day: Day) => (weekdayOf(day) === 3 ? { label: 'Two technicians fre
 </template>
 
 <style scoped>
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--ui-space-4); max-width: 36rem; min-height: 26rem; align-content: start; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--ui-space-4); max-width: 36rem; align-content: start; }
+@media (min-width: 48rem) {
+  .pair { min-height: 28rem; }
+}
 .one { display: grid; justify-items: start; gap: var(--ui-space-4); width: min(100%, 20rem); }
 .one > .ui-field { width: 100%; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
