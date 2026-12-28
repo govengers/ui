@@ -1,0 +1,111 @@
+/*
+ * govengers/ui motion: the few movements every piece shares, so that a look and reduced motion
+ * change them in one place. Import after base.css. Which one when: ui/tokens.md; when not to move at
+ * all: patterns/showing-a-change.md.
+ *
+ * In takes --ui-duration, out --ui-duration-fast: what is gone needs no farewell. Distances and
+ * scales are multiples of --ui-motion, so under reduced motion the same rules only fade. A piece may
+ * set the custom properties named here; it adds its own look, never a second transition.
+ */
+
+/* ---- .ui-panel: an anchored popover grows out of its trigger ----
+   On an element with the popover attribute. data-placement="top|bottom" and data-align="start|end"
+   (or --ui-origin-x and --ui-origin-y) say which corner touches the trigger. Measure it with
+   offsetWidth and offsetHeight, never with its rect: it is scaled while it opens. */
+.ui-panel {
+  --_time: var(--ui-duration-fast);
+  opacity: 0;
+  scale: var(--ui-scale-in);
+  transform-origin: var(--ui-origin-x, 0) var(--ui-origin-y, 0);
+  transition: opacity var(--_time) var(--ui-ease-out), scale var(--_time) var(--ui-ease-out), display var(--_time), overlay var(--_time);
+  /* Apart, so an engine without it keeps the line above. */
+  transition-behavior: allow-discrete;
+}
+.ui-panel[data-placement^="top"] { --ui-origin-y: 100%; }
+.ui-panel[data-align="center"] { --ui-origin-x: 50%; }
+.ui-panel[data-align="end"] { --ui-origin-x: 100%; }
+.ui-panel:popover-open { --_time: var(--ui-duration); opacity: 1; scale: 1; }
+/* A panel on its way out no longer takes a click meant for what is under it. */
+.ui-panel:not(:popover-open) { pointer-events: none; }
+@starting-style { .ui-panel:popover-open { opacity: 0; scale: var(--ui-scale-in); } }
+
+/* ---- .ui-modal: a <dialog> in the middle rises a little and fades, its ground fades ----
+   data-closing on the open dialog plays the way out; the script calls close() when it is over, for
+   engines without `overlay` drop a closed dialog from the top layer at once. data-inline is a
+   preview in the page and stands still. */
+.ui-modal:not([data-inline]) {
+  --_time: var(--ui-duration-fast);
+  opacity: 0;
+  translate: 0 var(--ui-travel);
+  transition: opacity var(--_time) var(--ui-ease-out), translate var(--_time) var(--ui-ease-out), display var(--_time), overlay var(--_time);
+  transition-behavior: allow-discrete;
+}
+.ui-modal:not([data-inline])[open]:not([data-closing]) { --_time: var(--ui-duration); opacity: 1; translate: none; }
+
+/* ---- .ui-sheet: a <dialog> slides in from its own edge, solid; where nothing travels it fades ----
+   data-side="left|right|bottom|top" (physical, like the edge), or --ui-sheet-x and --ui-sheet-y as
+   -1, 0 or 1. */
+.ui-sheet:not([data-inline]) {
+  --_time: var(--ui-duration);
+  opacity: var(--ui-moves);
+  translate: calc(var(--ui-moves) * var(--ui-sheet-x, 1) * 100%) calc(var(--ui-moves) * var(--ui-sheet-y, 0) * 100%);
+  transition: opacity var(--_time) var(--ui-ease-out), translate var(--_time) var(--ui-ease-out), display var(--_time), overlay var(--_time);
+  transition-behavior: allow-discrete;
+}
+.ui-sheet[data-side="left"] { --ui-sheet-x: -1; }
+.ui-sheet[data-side="bottom"] { --ui-sheet-x: 0; --ui-sheet-y: 1; }
+.ui-sheet[data-side="top"] { --ui-sheet-x: 0; --ui-sheet-y: -1; }
+.ui-sheet:not([data-inline])[open]:not([data-closing]) { --_time: var(--ui-duration-slow); opacity: 1; translate: none; }
+
+:is(.ui-modal, .ui-sheet)::backdrop {
+  background: var(--ui-scrim);
+  opacity: 0;
+  transition: opacity var(--_time) var(--ui-ease-out), display var(--_time), overlay var(--_time);
+  transition-behavior: allow-discrete;
+}
+:is(.ui-modal, .ui-sheet)[open]:not([data-closing])::backdrop { opacity: 1; }
+:is(.ui-modal, .ui-sheet)[data-closing] { pointer-events: none; }
+/* After the [open] rules: starting styles win by order, not by specificity. */
+@starting-style {
+  .ui-modal:not([data-inline])[open]:not([data-closing]) { opacity: 0; translate: 0 var(--ui-travel); }
+  .ui-sheet:not([data-inline])[open]:not([data-closing]) {
+    opacity: var(--ui-moves);
+    translate: calc(var(--ui-moves) * var(--ui-sheet-x, 1) * 100%) calc(var(--ui-moves) * var(--ui-sheet-y, 0) * 100%);
+  }
+  :is(.ui-modal, .ui-sheet)[open]:not([data-closing])::backdrop { opacity: 0; }
+}
+
+/* ---- ui-list: <TransitionGroup name="ui-list">, a list that keeps the eye on its rows ----
+   A row slides to its new place, a new one drops in, a removed one gives up its place at once and
+   fades there: the list is `position: relative` and a row that fills it has `width: 100%`. Set
+   `inert` on the leaving one. Not for a push the person did not cause (D118). */
+.ui-list-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
+.ui-list-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), transform var(--ui-duration-move) var(--ui-ease-out); }
+.ui-list-enter-from { opacity: 0; transform: translateY(calc(-1 * var(--ui-travel))); }
+.ui-list-leave-active { position: absolute; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-list-leave-to { opacity: 0; }
+
+/* ---- .ui-swap: two states in one box, <Transition name="ui-swap"> around a keyed child ----
+   Icon to tick, label to spinner. The box keeps the size of the larger one. */
+.ui-swap { display: inline-grid; place-items: center; }
+.ui-swap > * { grid-area: 1 / 1; }
+.ui-swap-enter-active, .ui-swap-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), scale var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-swap-enter-from, .ui-swap-leave-to { opacity: 0; scale: calc(1 - var(--ui-motion) * 0.2); }
+
+/* ---- .ui-turn: the next or previous step, record or month comes from its side ----
+   A keyed element with data-turn="next|back"; without the attribute (the first one) nothing moves.
+   The box around it clips the way: `overflow-x: clip`. */
+.ui-turn[data-turn] { animation: ui-turn var(--ui-duration) var(--ui-ease-out) backwards; }
+.ui-turn[data-turn="back"] { --_side: -1; }
+[dir="rtl"] .ui-turn { --_side: -1; }
+[dir="rtl"] .ui-turn[data-turn="back"] { --_side: 1; }
+@keyframes ui-turn { from { opacity: 0; translate: calc(var(--_side, 1) * var(--ui-travel-lg)) 0; } }
+
+/* ---- .ui-arrive: a small group comes in once, one after the other, six steps at most ----
+   Set it on the parent only when it replaces a Skeleton somebody saw; never on a list or a menu. */
+.ui-arrive > * { animation: ui-arrive var(--ui-duration) var(--ui-ease-out) backwards; animation-delay: calc(min(sibling-index() - 1, 5) * var(--ui-stagger)); }
+@keyframes ui-arrive { from { opacity: 0; translate: 0 var(--ui-travel); } }
+
+/* ---- .ui-changed: a value the person just changed is tinted for a moment, then plain again ---- */
+.ui-changed { border-radius: var(--ui-radius-sm); animation: ui-changed calc(2 * var(--ui-duration-slow)) var(--ui-ease); }
+@keyframes ui-changed { from, 40% { background-color: var(--ui-selected); box-shadow: 0 0 0 0.25em var(--ui-selected); } }

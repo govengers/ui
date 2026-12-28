@@ -5,7 +5,7 @@
 // Rules on every <style> block of a .vue file and every component .css file (comments and quoted strings are not read):
 //   UL-001 no hex colour: use a var(--ui-*) token
 //   UL-002 no px length except 0, 1px, 2px hairlines (also negative): use a token (rem, --ui-space-*, --ui-radius-*)
-//   UL-003 no font-family: the token --ui-font-sans or --ui-font-mono carries it
+//   UL-003 no font-family but a var(--ui-font-*) token
 //   UL-004 no colour function (rgb, hsl, hwb, lab, lch, oklab, oklch, color()): use a token; color-mix() of tokens passes
 //   UL-005 no font-size or font shorthand with a px, rem, pt or vw number: use var(--ui-text-*) (em, %, inherit pass)
 //   UL-006 no vh: use dvh, or svh for a fixed height (a phone's browser bar makes 100vh taller than the screen)
@@ -19,6 +19,15 @@
 //   UL-014 a transition or animation names what it changes and takes its time from a token: no `all`, no literal
 //          time over 1 ms (a reduced-motion cut passes); a delay property and an infinite animation are free,
 //          also an animation-duration set on its own in a <style> that holds an infinite animation
+//   UL-016 what travels, grows or turns on its way in or out (@starting-style, *-enter-from, *-leave-to, a keyframe of an
+//          animation that ends) reads --ui-travel*, --ui-scale-in, --ui-motion or --ui-moves: reduced motion turns those to 0
+//   UL-017 a pressed element keeps its place: :active sets no transform, translate, scale or rotate on it, or a click at its
+//          edge is lost; move a part inside it
+//   UL-018 no tracked capitals: no text-transform: uppercase, no letter-spacing above 0
+//   UL-019 no coloured stripe at the side of a box: border-left, -right, -inline-start or -inline-end of 2px and more, or an
+//          inset shadow in its place, in any colour but a line token (--ui-divider, --ui-border and their kind)
+//   UL-021 no glass and no gradient text: backdrop-filter, background-clip: text
+//   UL-022 no literal curve: cubic-bezier() and linear() with points stand in the tokens (--ui-ease, --ui-ease-out, --ui-ease-spring)
 // Rule on every .vue and .css file, tokens.css, base.css and the presets among them (comments are not read):
 //   UL-008 no var(--ui-x) without a fallback when no file under the linted directories declares or
 //          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
@@ -31,7 +40,7 @@
 //   UL-011 the page uses Page and PageHeader
 //   UL-012 a submit or danger Button carries data-action
 // With --strict: UL-020 no <style> block outside the ui directory (D47).
-// tokens.css, base.css and the presets declare the values and are exempt from all but UL-008.
+// tokens.css, base.css, the presets and fonts/ declare the values and are exempt from all but UL-008.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -52,7 +61,7 @@ export function lintSource(file: string, source: string, options: LintOptions): 
       if (/#[0-9a-f]{3,8}\b/i.test(text)) findings.push({ file, line, rule: 'UL-001', message: 'hex colour: use a var(--ui-*) token' })
       const px = [...text.matchAll(/(-?\d*\.?\d+)px\b/g)].map(match => match[1]).filter(value => !['0', '1', '2', '-1', '-2'].includes(value!))
       if (px.length > 0) findings.push({ file, line, rule: 'UL-002', message: `${px.join('px, ')}px: use a token or rem` })
-      if (/font-family\s*:/.test(text)) findings.push({ file, line, rule: 'UL-003', message: 'font-family: use --ui-font-sans or --ui-font-mono' })
+      if (/font-family\s*:(?!\s*(var\(\s*--ui-font-[\w-]+\s*\)|inherit)\s*(;|\}|$))/.test(text)) findings.push({ file, line, rule: 'UL-003', message: 'font-family: use a var(--ui-font-*) token' })
       if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(text)) findings.push({ file, line, rule: 'UL-004', message: 'colour literal: use a var(--ui-*) token' })
       if (/\dvh\b/.test(text)) findings.push({ file, line, rule: 'UL-006', message: 'vh: use dvh (svh for a fixed height)' })
       if (/:dir\(/.test(text)) findings.push({ file, line, rule: 'UL-015', message: ':dir(): the build rewrites it to :lang(); match [dir="rtl"] on an ancestor' })
@@ -66,6 +75,9 @@ export function lintSource(file: string, source: string, options: LintOptions): 
     for (const offset of unguardedHover(rules)) report(offset, 'UL-007', 'unguarded :hover: wrap the rule in @media (hover: hover)')
     for (const { offset, message } of geometryOfStates(rules)) report(offset, 'UL-009', message)
     for (const { offset, message } of motion(rules)) report(offset, 'UL-014', message)
+    for (const { offset, message } of travels(rules)) report(offset, 'UL-016', message)
+    for (const { offset, message } of pressed(rules)) report(offset, 'UL-017', message)
+    for (const { offset, rule, message } of looks(rules)) report(offset, rule, message)
   }
   const template = blocks(source, 'template')[0]
   // A commented-out Button is not a Button: blank HTML comments, keep the line numbers.
@@ -165,6 +177,51 @@ function motion(rules: Rule[]): { offset: number; message: string }[] {
       ]
     })
   })
+}
+
+const moving = /^(transform|translate|scale|rotate)$/
+/** Values that stand still: none, or the resting place written out. */
+const still = /^(none|0(px)?( 0(px)?)*|1|1 1)$/
+
+/** UL-016: a start or an end off the resting place that the amplitude does not reach. */
+function travels(rules: Rule[]): { offset: number; message: string }[] {
+  const endless = new Set(rules.flatMap(rule => rule.declarations).filter(({ property, value }) => /^animation(-name)?$/.test(property) && (/\binfinite\b/.test(value))).flatMap(({ value }) => value.match(/[\w-]+/g) ?? []))
+  return rules.flatMap(({ head, around, declarations }) => {
+    const keyframes = around.map(outer => /^@keyframes\s+([\w-]+)/.exec(outer)?.[1]).find(name => name !== undefined)
+    const way = around.some(outer => outer.startsWith('@starting-style')) || /-(enter-from|leave-to)\b/.test(head) || (keyframes !== undefined && !endless.has(keyframes))
+    if (!way) return []
+    return declarations.filter(({ property, value }) => moving.test(property) && !still.test(value) && !/--ui-(travel(-sm|-lg)?|scale-in|motion|moves)\b/.test(value))
+      .map(({ property, offset }) => ({ offset, message: `${property} on the way in or out: use var(--ui-travel*), var(--ui-scale-in) or a multiple of var(--ui-motion), so reduced motion stands still` }))
+  })
+}
+
+/** UL-017: the box that takes the pointer moves away under it. */
+function pressed(rules: Rule[]): { offset: number; message: string }[] {
+  return rules.filter(({ head }) => !head.trim().startsWith('@') && hasState(head, /:active\b(?!-)/)).flatMap(({ declarations }) => declarations
+    .filter(({ property, value }) => moving.test(property) && !still.test(value))
+    .map(({ property, offset }) => ({ offset, message: `${property} on :active moves the box under the pointer and loses clicks at its edge: move a part inside it` })))
+}
+
+/** UL-018, UL-019, UL-021, UL-022: marks of a page nobody designed, and curves that are not the look's. */
+function looks(rules: Rule[]): { offset: number; rule: string; message: string }[] {
+  const line = /var\(\s*--ui-(divider|border|border-strong|chart-grid|[a-z]+-(line|rule))\s*[,)]|\btransparent\b/
+  const thick = (value: string): boolean => [...value.matchAll(/(?<![\w.-])(\d*\.?\d+)(px|rem|em)\b/g)].some(match => Number(match[1]) * (match[2] === 'px' ? 1 : 16) >= 2)
+  return rules.flatMap(({ declarations }) => declarations.flatMap(({ property, value, offset }) => {
+    const found: { offset: number; rule: string; message: string }[] = []
+    const say = (rule: string, message: string) => found.push({ offset, rule, message })
+    if (property === 'text-transform' && /\buppercase\b/.test(value)) say('UL-018', 'capitals: write the words in sentence case and set them apart by weight or ink')
+    if (property === 'letter-spacing' && /^\+?(?=[\d.]*[1-9])\d*\.?\d+[a-z]+/.test(value)) say('UL-018', 'letter-spacing above 0: leave it normal; tighten only display sizes, through --ui-tracking-display')
+    const side = /^border-(left|right|inline|inline-start|inline-end)(-width)?$/.exec(property)
+    if (side && thick(value)) {
+      const colour = side[2] ? declarations.filter(other => /^border(-[a-z-]+)?-color$/.test(other.property)).map(other => other.value).join(' ') || 'transparent' : value
+      if (!line.test(colour)) say('UL-019', `${property}: a coloured stripe at the side of a box; mark it with a ground, weight or an icon`)
+    }
+    if (property === 'box-shadow' && split(value, /,/).some(part => /\binset\b/.test(part) && /(^|\binset)\s*-?\d*\.?\d+(px|rem|em)\s+0(px)?\b/.test(part) && thick(part.replace(/-(?=\d)/g, '')) && !line.test(part))) say('UL-019', 'an inset shadow as a coloured stripe: mark the box with a ground, weight or an icon')
+    if (/^(-webkit-)?backdrop-filter$/.test(property) && !/^none\b/.test(value)) say('UL-021', 'backdrop-filter: use a solid ground, --ui-raised or --ui-scrim')
+    if (/^(-webkit-)?background(-clip)?$/.test(property) && /(^|\s)text(\s|,|$)/.test(value)) say('UL-021', 'background-clip: text: colour the text with an ink token')
+    if (/\bcubic-bezier\(|\blinear\(/.test(value)) say('UL-022', 'a literal curve: use var(--ui-ease), var(--ui-ease-out) or var(--ui-ease-spring)')
+    return found
+  }))
 }
 
 /** True when the element a selector ends in (any comma branch) carries `state` itself; :not() and :has() do not count, :is() and :where() are looked into. */
@@ -291,7 +348,7 @@ export function lintDirectories(root: string, directories: string[], options: { 
     // A .css file next to a component (<style scoped src>) is one style block; tokens.css and presets declare the values and are exempt.
     // No newline after <style>: a finding's line is the line in the .css file.
     const wrapped = file.endsWith('.css') ? `<style>${source}</style>` : source
-    if (file.endsWith('.css') && (parts.includes('presets') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return known ? unknownTokens(path, source, known) : []
+    if (file.endsWith('.css') && (parts.includes('presets') || parts.includes('fonts') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return known ? unknownTokens(path, source, known) : []
     return lintSource(path, wrapped, { page, strict: options.strict, insideUi, known })
   })
 }

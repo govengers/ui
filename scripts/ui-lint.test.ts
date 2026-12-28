@@ -127,7 +127,7 @@ describe('ui-lint', () => {
     ['a hidden link that appears on focus', '.a:focus { clip-path: none; margin: 0; padding: 0; }', []],
     ['a skip link that is placed on focus', '.a:focus { position: fixed; margin: 0; padding: 1rem; }\n.b:focus-visible { position: static; padding: 0; }', []],
     ['a lift by position: relative', '.a:hover { position: relative; top: -1px; padding: 1px; }', ['UL-009@4', 'UL-009@4']],
-    ['a moving press', '.a:active { translate: 0 1px; }', []],
+    ['a moving press is the business of UL-017', '.a:active { translate: 0 1px; }', ['UL-017@4']],
     ['a custom property', '.a:hover { --x-padding: 0; --top: 1px; }', []],
   ])('UL-009 %s', (_name, css, expected) => {
     expect(rules(`@media (hover: hover) {\n${css}\n}`)).toEqual(expected)
@@ -148,9 +148,29 @@ describe('ui-lint', () => {
     ['a slower loop in another rule', '.a { animation: spin 0.8s linear infinite; }\n.a[data-size="lg"] { animation-duration: 2s; }', []],
     ['an entrance beside a loop elsewhere', '.a { animation: spin 0.8s linear infinite; }\n.b { animation: rise; animation-duration: 2s; }', ['UL-014@4']],
     ['a loop beside a literal entrance', '.a { animation: wait 200ms, spin 0.8s linear infinite; }', ['UL-014@3']],
-    ['a curve and a width', '.a { transition: width var(--ui-duration) cubic-bezier(0.2, 0, 0, 1); }', []],
+    ['a curve and a width', '.a { transition: width var(--ui-duration) var(--ui-ease); }', []],
     ['names that contain all or a digit', '.a { animation: fall-2s var(--ui-duration); }\n.b { transition: --x-all var(--ui-duration); --x-transition: all 1s; }', []],
   ])('UL-014 %s', (_name, css, expected) => {
+    expect(rules(css)).toEqual(expected)
+  })
+
+  test.each([
+    ['UL-003 a font token', '.a { font-family: var(--ui-font-figures); }\n.b { font-family: inherit }', []],
+    ['UL-003 a face by name', '.a { font-family: Inter, var(--ui-font-sans); }\n.b { font-family: var(--x); }', ['UL-003@3', 'UL-003@4']],
+    ['UL-016 a literal way in', '@starting-style { .a { opacity: 0; translate: 0 var(--ui-space-2); } }\n.x-enter-from { transform: translateY(-1rem); }\n.x-leave-to { scale: 0.9; }', ['UL-016@3', 'UL-016@4', 'UL-016@5']],
+    ['UL-016 a literal keyframe', '.a { animation: rise var(--ui-duration); }\n@keyframes rise {\n  from { transform: translateY(1rem); }\n}', ['UL-016@5']],
+    ['UL-016 the amplitude', '@starting-style { .a { translate: 0 var(--ui-travel); scale: var(--ui-scale-in); } }\n.x-enter-from { transform: translateX(calc(-1 * var(--ui-travel-lg))); }\n@keyframes in { from { translate: calc(var(--ui-moves) * 100%) 0; } }', []],
+    ['UL-016 a loop, a resting place, a place in the page', '.a { animation: spin 0.8s linear infinite; }\n@keyframes spin { to { transform: rotate(360deg); } }\n.x-enter-from { translate: 0 0; scale: 1; transform: none; }\n.b { translate: 0 1rem; }', []],
+    ['UL-017 a press that shrinks', '.a:active { scale: 0.97; }\n.b:is(.c, :active) { transform: translateY(1px); }', ['UL-017@3', 'UL-017@4']],
+    ['UL-017 a part inside, or nothing', '.a:active > .label { translate: 0 1px; }\n.a:active { transform: none; background: var(--ui-surface-3); }', []],
+    ['UL-018 tracked capitals', '.a { text-transform: uppercase; letter-spacing: 0.04em; }\n.b { letter-spacing: 1px; }', ['UL-018@3', 'UL-018@3', 'UL-018@4']],
+    ['UL-018 what stays', '.a { text-transform: none; letter-spacing: normal; }\n.b { letter-spacing: 0; text-transform: capitalize; }\n.c { letter-spacing: -0.01em; }\n.d { letter-spacing: var(--ui-tracking-display); }', []],
+    ['UL-019 a stripe', '.a { border-inline-start: 2px solid var(--ui-accent); }\n.b { border-left: 0.25rem solid currentColor; }\n.c {\n  border-inline-start-width: 2px;\n  border-inline-start-color: var(--ui-danger);\n}\n.d { box-shadow: inset 2px 0 0 var(--ui-info); }', ['UL-019@3', 'UL-019@4', 'UL-019@6', 'UL-019@9']],
+    ['UL-019 a line', '.a { border-inline-start: 2px solid var(--ui-divider); }\n.b { border-left: var(--ui-border-width) solid var(--ui-accent); }\n.c { border-right: 1px solid var(--ui-danger); }\n.d { border: 2px solid var(--ui-accent); border-inline-end-width: 2px; }\n.e { box-shadow: inset 0 -2px 0 var(--ui-accent), inset 0 0 0 2px var(--ui-focus); }\n.f { border-inline-start: 2px solid var(--ui-border-strong); }', []],
+    ['UL-021 glass and gradient text', '.a { backdrop-filter: blur(2px); }\n.b { background-clip: text; }\n.c { -webkit-background-clip: text; }', ['UL-021@3', 'UL-021@4', 'UL-021@5']],
+    ['UL-021 what stays', '.a { backdrop-filter: none; background-clip: padding-box; }\n.b { background: var(--ui-text-selection); }', []],
+    ['UL-022 a literal curve', '.a { transition: width var(--ui-duration) cubic-bezier(0.2, 0, 0, 1); }\n.b { animation-timing-function: linear(0, 0.5 20%, 1); }\n.c { animation: spin 0.8s linear infinite; background: linear-gradient(var(--ui-x), var(--ui-y)); }', ['UL-022@3', 'UL-022@4']],
+  ])('%s', (_name, css, expected) => {
     expect(rules(css)).toEqual(expected)
   })
 
