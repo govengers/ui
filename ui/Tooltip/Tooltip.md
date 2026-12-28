@@ -127,8 +127,9 @@ keeps its `label` (D23, UL-013). The panel exists only while it shows.
   sits in the piece's inner element and keyboard focus never reaches it. The panel there is hidden
   from assistive technology, so its text never joins the trigger's name; `description` still
   reaches the trigger through `aria-describedby`.
-- A disabled control takes no focus: its tooltip reaches mouse users only. Say why an action is
-  unavailable next to it, not in a tooltip.
+- A disabled control takes no focus, so a tooltip around it reaches a mouse only. A [Button](../Button/Button.md) that is off says
+  why with its own `reason`: it keeps its place for the Tab key, and a press shows the sentence, a finger's too. Beside any other
+  control the reason stands as text.
 - It is `popover="manual"`: showing it closes no open Menu or Popover. Escape hides it and cancels
   the key's default, so a modal dialog or a popover under it stays for the next Escape; a piece
   that handles Escape in script still gets the key and can read `defaultPrevented`.
