@@ -22,7 +22,7 @@ const text = ref('')
 const agent = ref('handbook')
 const error = ref<Refused | null>(null)
 const form = useTemplateRef<HTMLFormElement>('form')
-const agents = computed(() => state.value.agents.filter((each) => each.paused === null).map((each) => ({ value: each.id, label: each.name })))
+const agents = computed(() => state.value.agents.filter((each) => each.paused === null && each.live > 0).map((each) => ({ value: each.id, label: each.name })))
 watch(open, (now) => { if (now) { text.value = props.text ?? ''; agent.value = props.agent ?? agent.value; error.value = null } })
 watch(text, () => { error.value = null })
 

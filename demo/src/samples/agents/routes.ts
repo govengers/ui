@@ -21,6 +21,22 @@ export const routes: RouteRecordRaw[] = [
       // One view for both, so that it stays while one goes from conversation to conversation.
       { path: 'chat', name: 'chat', component: () => import('./chat/ChatView.vue'), meta: { title: 'agents.nav.chat', frame: 'chat' } },
       { path: 'chat/:id', name: 'chat.thread', component: () => import('./chat/ChatView.vue'), meta: { frame: 'chat' } },
+      // The list and the agent that is open are one view; which one is open stands in the address.
+      {
+        path: 'agents',
+        children: [
+          { path: '', name: 'agents', component: () => import('./agent/AgentsView.vue'), meta: { title: 'agents.nav.agents', frame: 'agents' } },
+          { path: ':id', name: 'agents.detail', component: () => import('./agent/AgentsView.vue'), meta: { frame: 'agents' } },
+        ],
+      },
+      {
+        path: 'tests',
+        children: [
+          { path: '', name: 'tests', component: () => import('./tests/TestsView.vue'), meta: { title: 'agents.nav.tests' } },
+          { path: ':id', name: 'tests.detail', component: () => import('./tests/TestView.vue') },
+        ],
+      },
+      { path: 'costs', name: 'costs', component: () => import('./costs/CostsView.vue'), meta: { title: 'agents.nav.costs' } },
     ],
   },
 ]

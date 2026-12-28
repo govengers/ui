@@ -50,6 +50,8 @@ export function useWords() {
     now, took, lasted, time, date, when, due, span,
     /** Less than an hour is left, or it is over. */
     isUrgent: (at: Moment): boolean => at - now.value.getTime() < hour,
+    /** "19 November", "Thursday" left out: for a sentence. */
+    longDay: (at: Moment): string => formatDateTime(new Date(at), locale.value, { day: 'numeric', month: 'long' }),
     longDate: (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     /** "16 – 22 November": both days are part of it. */
     dates: (from: Moment, to: Moment): string => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).formatRange(from, to),

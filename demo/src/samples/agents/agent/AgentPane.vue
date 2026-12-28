@@ -1,0 +1,104 @@
+<script setup lang="ts">
+// One agent: what it may do, what it is told, its limits, when it runs, what has happened to it. What is
+// changed here goes into a draft, and the bar at the end says how far that is from going live.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink, useRoute } from 'vue-router'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import TabPanel from '../../../../../ui/Tabs/TabPanel.vue'
+import Tabs from '../../../../../ui/Tabs/Tabs.vue'
+import { useTab } from '../../../../../ui/Tabs/tabs'
+import { toast } from '../../../../../ui/Toast/toast'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import { useAct } from '../act'
+import type { Id } from '../model'
+import AgentMark from '../parts/AgentMark.vue'
+import { useWords } from '../parts/words'
+import { linkTo } from '../routes'
+import { costsOf } from '../rules/costs'
+import { useStore } from '../store'
+import AgentHistory from './AgentHistory.vue'
+import AgentLimits from './AgentLimits.vue'
+import AgentRules from './AgentRules.vue'
+import AgentText from './AgentText.vue'
+import AgentTools from './AgentTools.vue'
+import DraftBar from './DraftBar.vue'
+import { useAgent } from './useAgent'
+
+const props = defineProps<{ id: Id; loading: boolean }>()
+const { t } = useI18n()
+const route = useRoute()
+const { state, now } = useStore()
+const { act, busy } = useAct()
+const { date, euro, number, name } = useWords()
+const open = useAgent(() => props.id)
+const { agent, changes, remarks } = open
+
+const sides = ['tools', 'text', 'limits', 'runs', 'history'] as const
+const side = useTab('tab', sides)
+const tabs = computed(() => sides.map((value) => ({
+  value, label: t(`agents.agent.tab.${value}`),
+  ...(value === 'text' && remarks.value.length > 0 ? { mark: t('agents.agent.remark.mark') } : {}),
+  ...(value === 'tools' && changes.value.some(({ kind }) => kind === 'tool') ? { mark: t('agents.agent.changed') } : {}),
+})))
+const version = computed(() => state.value.versions.find((each) => each.agent === props.id && each.number === agent.value?.live))
+const subtitle = computed(() => {
+  if (agent.value === undefined) return ''
+  if (agent.value.live === 0) return t('agents.agent.notLive')
+  return version.value ? t('agents.agent.liveSince', { n: agent.value.live, date: date(version.value.at), name: name(version.value.by) }) : t('agents.agent.version', { n: agent.value.live })
+})
+const costs = computed(() => costsOf(state.value, now()).agents.find((each) => each.agent.id === props.id))
+const made = computed(() => {
+  const { value } = costs
+  if (value === undefined || agent.value === undefined || value.spent === 0) return ''
+  return t('agents.agent.madeFor', { n: number(value.results), what: agent.value.makes[value.results === 1 ? 0 : 1], cost: euro(value.spent) })
+})
+const paused = computed(() => agent.value?.paused ?? null)
+const more = computed<MenuItem[]>(() => [
+  ...(linkTo('chat') ? [{ label: t('agents.agent.ask'), icon: 'message-square' as const, to: linkTo('chat')! }] : []),
+  { label: t('agents.agent.inFleet'), icon: 'chart-no-axes-gantt', to: linkTo('fleet')! },
+  ...(linkTo('costs') ? [{ label: t('agents.agent.itsCosts'), icon: 'wallet' as const, to: linkTo('costs', {}, { agent: props.id })! }] : []),
+])
+useShortcuts(() => agent.value?.name ?? '', () => [{ keys: 'mod+s', label: t('agents.agent.save'), run: () => { toast({ message: t('agents.agent.saved'), key: 'draft' }) }, inFields: true }])
+/** What the Desk or the costs have asked to look at. */
+const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun: Number(route.query['perRun'] ?? NaN), sameStep: Number(route.query['sameStep'] ?? NaN) }))
+</script>
+
+<template>
+  <PaneHead :title="agent!.name" :subtitle="subtitle" :level="1">
+    <template #lead><AgentMark :agent="agent!" framed /></template>
+    <template #actions>
+      <Button :variant="paused ? 'secondary' : 'ghost'" size="sm" data-action="pauseAgent" :loading="busy" @click="act('pauseAgent', { agent: id, paused: paused === null })">
+        <template #icon><Icon :name="paused ? 'play' : 'pause'" /></template>{{ t(paused ? 'agents.agent.resume' : 'agents.agent.pause') }}
+      </Button>
+      <Menu :label="t('agents.agent.more', { agent: agent!.name })" :items="more" />
+    </template>
+  </PaneHead>
+  <div class="agent" :data-agent="id">
+    <p class="job">{{ t('agents.agent.job', { job: agent!.job.replace(/^You /, '') }) }} <RouterLink v-if="linkTo('costs')" :to="linkTo('costs', {}, { agent: id })!">{{ made }}</RouterLink><template v-else>{{ made }}</template></p>
+    <p v-if="paused" class="paused"><Icon name="pause" size="sm" />{{ t('agents.agent.pausedBy', { name: name(paused.by), date: date(paused.at) }) }}</p>
+    <Tabs id="agent" v-model="side" :label="agent!.name" :items="tabs" />
+    <Skeleton v-if="loading" :lines="8" />
+    <TabPanel v-else tabs="agent" :value="side" class="side">
+      <AgentTools v-if="side === 'tools'" :open="open" :asked="asked.tool" />
+      <AgentText v-else-if="side === 'text'" :open="open" />
+      <AgentLimits v-else-if="side === 'limits'" :open="open" :suggested="asked" />
+      <AgentRules v-else-if="side === 'runs'" :agent="agent!" />
+      <AgentHistory v-else :agent="agent!" />
+    </TabPanel>
+  </div>
+  <DraftBar v-if="!loading" :open="open" />
+</template>
+
+<style scoped>
+.agent { display: grid; gap: var(--ui-space-4); align-content: start; }
+p { margin: 0; }
+.job { color: var(--ui-ink-2); max-inline-size: var(--ui-measure); }
+.job a { color: var(--ui-accent); text-underline-offset: 3px; }
+.paused { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-warning-ink); }
+.side { min-inline-size: 0; }
+</style>

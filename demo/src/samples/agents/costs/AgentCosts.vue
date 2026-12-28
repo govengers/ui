@@ -1,0 +1,58 @@
+<script setup lang="ts">
+// One agent of the month: its days, its dearest runs, its budget.
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import Chart from '../../../../../ui/Chart/Chart.vue'
+import Meter from '../../../../../ui/Meter/Meter.vue'
+import Sheet from '../../../../../ui/Sheet/Sheet.vue'
+import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
+import { dayOf } from '../../../../../ui/dates'
+import type { Id } from '../model'
+import { useWords } from '../parts/words'
+import { linkTo } from '../routes'
+import { get } from '../rules/tables'
+import { addDays, startOfMonth } from '../rules/time'
+import { useStore } from '../store'
+import type { OpenCosts } from './useCosts'
+
+const props = defineProps<{ id: Id | undefined; shown: OpenCosts }>()
+const { t } = useI18n()
+const { state } = useStore()
+const { euro, now, when, longDay } = useWords()
+const { costs, open } = props.shown
+
+/** Kept while it closes. */
+const last = ref(props.id)
+watch(() => props.id, (next) => { if (next !== undefined) last.value = next })
+const own = computed(() => costs.value.agents.find((each) => each.agent.id === last.value))
+const from = computed(() => startOfMonth(now.value.getTime()))
+const categories = computed(() => costs.value.days.map((_, at) => { const moment = addDays(from.value, at); return { key: dayOf(new Date(moment)), label: longDay(moment), short: String(at + 1) } }))
+const dearest = computed(() => state.value.runs.filter((run) => run.agent === last.value && run.startedAt >= from.value).sort((left, right) => right.cost - left.cost).slice(0, 5))
+const columns = computed<TableColumn[]>(() => [{ key: 'title', label: t('agents.agent.runs.run'), wrap: true }, { key: 'at', label: t('agents.agent.runs.started'), phone: 'detail' }, { key: 'cost', label: t('agents.agent.runs.cost'), align: 'end' }])
+const rows = computed(() => dearest.value.map((run) => ({ id: run.id, title: run.title, at: when(run.startedAt), cost: euro(run.cost) })))
+const outlook = computed(() => (own.value === undefined ? '' : own.value.reached === null ? t('agents.agent.limit.pace', { cost: euro(own.value.pace), day: longDay(addDays(from.value, costs.value.of - 1)) }) : t('agents.agent.limit.reached', { cost: euro(own.value.pace), day: longDay(own.value.reached) })))
+</script>
+
+<template>
+  <Sheet :model-value="id !== undefined" :title="last ? get(state, 'agents', last).name : ''" @update:model-value="open = undefined">
+    <div v-if="own" class="own">
+      <Meter :label="t('agents.agent.limit.spent')" :value="own.spent" :limit="own.budget" :format="euro" :warn-at="1" :mark="{ value: own.pace, label: outlook }" />
+      <Chart type="bar" size="sm" :label="t('agents.costs.perDayOf', { agent: own.agent.name })" :categories="categories" :series="[{ key: 'spent', label: t('agents.costs.spentShort'), values: own.days }]" :format="(value) => euro(Math.round(value))" :tick-format="(value) => euro(value).replace(/[.,]00/, '')" />
+      <section v-if="rows.length > 0">
+        <h3>{{ t('agents.costs.dearestRuns', { n: rows.length }, rows.length) }}</h3>
+        <Table :columns="columns" :rows="rows" row-key="id" :caption="t('agents.costs.dearestRuns', { n: rows.length }, rows.length)" frameless density="compact" :row-to="(row) => linkTo('runs.trace', { id: row.id }) ?? linkTo('runs.detail', { id: row.id })" />
+      </section>
+    </div>
+    <template #actions="{ close }">
+      <!-- The chart is the first control: focus there would begin a reading, and Escape would end that instead of the sheet. -->
+      <Button autofocus @click="close">{{ t('agents.costs.close') }}</Button>
+      <Button v-if="last" :to="linkTo('agents.detail', { id: last }, { tab: 'limits' })!">{{ t('agents.costs.toLimits') }}</Button>
+    </template>
+  </Sheet>
+</template>
+
+<style scoped>
+.own { display: grid; gap: var(--ui-space-6); }
+h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+</style>

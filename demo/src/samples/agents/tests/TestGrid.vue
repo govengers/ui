@@ -1,0 +1,38 @@
+<script setup lang="ts">
+// Every case as a cell, in the order of its number, ten or twenty in a row where there is room, so that a case is
+// found by its number and stands in the same place in every test.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CellGrid from '../../../../../ui/CellGrid/CellGrid.vue'
+import type { Cell, CellState } from '../../../../../ui/CellGrid/cells'
+import { changeMarks } from '../marks'
+import type { Change } from '../rules/tests'
+import type { OpenTest } from './useTest'
+
+const props = defineProps<{ shown: OpenTest; loading: boolean; columns: number | undefined }>()
+const { t } = useI18n()
+const { compared, outcome, open, says, set } = props.shown
+
+/** Against nothing there is no better and no worse, only right and wrong. */
+const alone = computed(() => says.value === 'live')
+const states = computed<CellState[]>(() => (alone.value ? (['wrong', 'same'] as const) : (['worse', 'wrong', 'better', 'same'] as const)).map((key) => ({
+  key, label: t(alone.value ? `agents.test.only.${key}` : changeMarks[key].word), ...(key === 'same' ? {} : { icon: changeMarks[key].icon, tone: changeMarks[key].tone as CellState['tone'] }),
+})))
+// A cell that has not changed keeps its object, or the grid would draw all of them for each result that comes in.
+const kept = new Map<string, Cell>()
+const cells = computed(() => compared.value.map((each): Cell => {
+  const state = each.change === 'open' ? undefined : each.change
+  const before = kept.get(each.case.id)
+  if (before?.state === state && before?.label === each.case.title) return before
+  const cell: Cell = { key: each.case.id, label: each.case.title, text: String(each.case.n), state }
+  kept.set(each.case.id, cell)
+  return cell
+}))
+</script>
+
+<template>
+  <CellGrid
+    :model-value="open" :state="outcome" :label="set?.name ?? ''" :groups="[{ key: 'all', cells, columns }]" :states="states" :loading="loading" :loading-cells="compared.length || 40"
+    @update:model-value="open = $event" @update:state="outcome = $event as Change | null"
+  />
+</template>

@@ -1,0 +1,110 @@
+<script setup lang="ts">
+// One case: what happened, what is right, and what both versions do with it, step by step, with the step that
+// came too late. Whoever knows better corrects the right answer here.
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import Field from '../../../../../ui/Field/Field.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Input from '../../../../../ui/Input/Input.vue'
+import MoneyInput from '../../../../../ui/MoneyInput/MoneyInput.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import Select from '../../../../../ui/Select/Select.vue'
+import { useAct, type Refused } from '../act'
+import { changeMarks } from '../marks'
+import StateMark from '../parts/StateMark.vue'
+import { lateAt, stepsOn } from '../rules/caseSteps'
+import { liveSetup, workingOf, type Compared } from '../rules/tests'
+import { useResultWords } from './resultWords'
+import type { OpenTest } from './useTest'
+
+const props = defineProps<{ shown: OpenTest; each: Compared }>()
+const { t } = useI18n()
+const { act, busy } = useAct()
+const { set, test, says, agent: owner, published } = props.shown
+const measure = computed(() => set.value!.measure)
+const { amount, how, sections } = useResultWords(() => measure.value)
+
+const versions = computed(() => {
+  const { live, draft } = props.each
+  const against = test.value?.against ?? { ...workingOf(liveSetup(owner.agent.value!)), version: owner.agent.value!.live }
+  const before = { name: t('agents.agent.version', { n: against.version }), result: live, steps: stepsOn(measure.value, against, live) }
+  if (draft === null || says.value === 'live') return [before]
+  return [before, { name: t(published.value ? 'agents.agent.version' : 'agents.agent.draft', { n: test.value!.version }), result: draft, steps: stepsOn(measure.value, test.value!, draft) }]
+})
+const mark = computed(() => (says.value === 'live' ? { ...changeMarks[props.each.change], word: `agents.test.only.${props.each.change}` } : changeMarks[props.each.change]))
+
+const asks = ref<'right' | 'out' | null>(null)
+const right = ref<number | null>(null)
+const reason = ref('')
+const refused = ref<Refused | null>(null)
+const form = useTemplateRef<HTMLFormElement>('form')
+async function begin(what: 'right' | 'out'): Promise<void> {
+  asks.value = what
+  right.value = props.each.case.right
+  reason.value = ''
+  refused.value = null
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('input, select, button[role="combobox"]')?.focus()
+}
+async function send(): Promise<void> {
+  const { id } = props.each.case
+  refused.value = asks.value === 'right' ? await act('correctCase', { case: id, right: right.value ?? -1 }) : await act('leaveOutCase', { case: id, reason: reason.value })
+  if (refused.value === null) asks.value = null
+}
+</script>
+
+<template>
+  <PaneHead :title="`${each.case.n} ${each.case.title}`">
+    <template #actions>
+      <Button variant="ghost" size="sm" :label="t('agents.test.keys.previous')" keys="k" @click="shown.step(-1)"><template #icon><Icon name="chevron-up" /></template></Button>
+      <Button variant="ghost" size="sm" :label="t('agents.test.keys.next')" keys="j" @click="shown.step(1)"><template #icon><Icon name="chevron-down" /></template></Button>
+    </template>
+  </PaneHead>
+  <article class="case" :data-case="each.case.n">
+    <p class="mark"><StateMark :mark="mark" word /></p>
+    <p>{{ each.case.story }}</p>
+    <p class="right"><span>{{ t('agents.test.cases.right') }}</span><strong>{{ amount(each.case.right) }}</strong></p>
+    <div class="both" :data-one="versions.length === 1 || undefined">
+      <section v-for="version in versions" :key="version.name">
+        <h3>{{ version.name }}</h3>
+        <p class="answer" :data-wrong="!version.result.right || undefined">{{ amount(version.result.amount) }} <span>{{ how(version.result) }}</span></p>
+        <ol>
+          <li v-for="(step, at) in version.steps" :key="step" >{{ t(`agents.test.step.${step}`, { amount: amount(version.result.amount) }) }}<template v-if="at === lateAt(version.steps)">, <strong class="late">{{ t('agents.test.late') }}</strong></template></li>
+        </ol>
+      </section>
+    </div>
+    <form v-if="asks" ref="form" class="edit" novalidate @submit.prevent="send">
+      <Field v-if="asks === 'right'" :label="t('agents.test.correct.label')" :error="refused?.text">
+        <Select v-if="measure === 'section'" v-model="right" name="right" :options="sections()" />
+        <MoneyInput v-else v-model="right" name="right" :min="0" align="start" />
+      </Field>
+      <Field v-else :label="t('agents.test.out.label')" :error="refused?.text"><Input v-model="reason" name="reason" /></Field>
+      <div class="acts">
+        <Button type="submit" size="sm" variant="primary" :data-action="asks === 'right' ? 'correctCase' : 'leaveOutCase'" :loading="busy">{{ t(`agents.test.${asks === 'right' ? 'correct' : 'out'}.save`) }}</Button>
+        <Button size="sm" variant="ghost" @click="asks = null">{{ t('agents.desk.act.cancel') }}</Button>
+      </div>
+    </form>
+    <div v-else class="acts">
+      <Button size="sm" @click="begin('right')">{{ t('agents.test.correct.open') }}</Button>
+      <Button size="sm" @click="begin('out')">{{ t('agents.test.out.open') }}</Button>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.case { display: grid; gap: var(--ui-space-5); align-content: start; }
+p { margin: 0; }
+.mark { margin-block-end: calc(-1 * var(--ui-space-3)); font-size: var(--ui-text-sm); }
+.right { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-3); border-block: var(--ui-border-width) solid var(--ui-divider); }
+.right strong, .answer { font-family: var(--ui-font-figures); font-variant-numeric: tabular-nums; }
+.both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-5); font-size: var(--ui-text-sm); }
+.both[data-one] { grid-template-columns: minmax(0, 1fr); }
+h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
+.answer span { font-family: var(--ui-font-sans); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.answer[data-wrong] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
+ol { margin: var(--ui-space-3) 0 0; padding: 0 0 0 1.2em; display: grid; gap: var(--ui-space-1); color: var(--ui-ink-2); }
+.late { color: var(--ui-danger); }
+.edit { display: grid; gap: var(--ui-space-3); }
+.acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+</style>

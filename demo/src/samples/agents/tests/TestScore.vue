@@ -1,0 +1,59 @@
+<script setup lang="ts">
+// The draft beside the version that is live, in the four numbers one weighs: right, asked, time, money.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import { useWords } from '../parts/words'
+import { costOfTest, liveSetup, workingOf } from '../rules/tests'
+import type { OpenTest } from './useTest'
+
+const props = defineProps<{ shown: OpenTest }>()
+const { t } = useI18n()
+const { euro, number } = useWords()
+const { test, verdict, says, agent: open, published, set } = props.shown
+
+const one = computed(() => says.value === 'live')
+const live = computed(() => test.value?.against ?? { ...workingOf(open.live.value ?? liveSetup(open.agent.value!)), version: open.agent.value!.live })
+interface Row { key: string; before: string; after: string; better?: boolean | undefined }
+const rows = computed<Row[]>(() => {
+  const { value } = verdict
+  const [then, now] = [costOfTest(live.value, value.of), test.value ?? costOfTest(live.value, value.of)]
+  const done = says.value !== 'running' && says.value !== 'stopped'
+  const row = (key: string, before: number, after: number, words: (value: number) => string, more: boolean): Row => ({ key, before: words(before), after: done ? words(after) : '', better: !done || before === after ? undefined : after > before === more })
+  return [
+    row('right', value.liveRight, value.right, (n) => t('agents.desk.of', { done: number(n), of: number(value.of) }), true),
+    ...(set.value?.measure === 'paid' ? [row('asks', value.liveAsked, value.asked, number, false)] : []),
+    row('seconds', then.seconds, now.seconds, (n) => t('agents.test.score.unit', { n: number(n) }), false),
+    row('cost', then.cost, now.cost, euro, false),
+  ]
+})
+</script>
+
+<template>
+  <table class="score">
+    <caption>{{ t('agents.test.score.caption') }}</caption>
+    <thead><tr><td /><th scope="col">{{ t('agents.agent.version', { n: live.version }) }}</th><th v-if="!one" scope="col">{{ t(published ? 'agents.agent.version' : 'agents.agent.draft', { n: test!.version }) }}</th></tr></thead>
+    <tbody>
+      <tr v-for="row in rows" :key="row.key">
+        <th scope="row">{{ t(`agents.test.score.${row.key}`) }}</th>
+        <td>{{ row.before }}</td>
+        <td v-if="!one" class="after" :data-better="row.better">{{ row.after }}<Icon v-if="row.better !== undefined" :name="row.better ? 'check' : 'triangle-exclamation-point'" size="sm" :label="t(row.better ? 'agents.test.score.better' : 'agents.test.score.worse')" /></td>
+      </tr>
+    </tbody>
+  </table>
+</template>
+
+<style scoped>
+.score { inline-size: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+caption { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+th, td { padding-block: var(--ui-space-2); text-align: end; white-space: nowrap; }
+td { font-family: var(--ui-font-figures); }
+thead th { padding-block-start: 0; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+tbody th { text-align: start; font-weight: var(--ui-weight-normal); color: var(--ui-ink-2); white-space: normal; padding-inline-end: var(--ui-space-3); }
+tbody tr { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+td + td, th + th:not(:only-child) { padding-inline-start: var(--ui-space-5); }
+.after { font-weight: var(--ui-weight-semibold); }
+.after > .ui-icon { margin-inline-start: var(--ui-space-1); vertical-align: -0.15em; }
+.after[data-better="true"] > .ui-icon { color: var(--ui-success-ink); }
+.after[data-better="false"] > .ui-icon { color: var(--ui-warning-ink); }
+</style>

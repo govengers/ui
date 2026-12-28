@@ -13,7 +13,7 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.state { display: inline-flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-muted); }
+.state { display: inline-flex; align-items: center; gap: var(--ui-space-1); vertical-align: top; color: var(--ui-muted); }
 .state[data-tone="info"] { color: var(--ui-info-ink); }
 .state[data-tone="success"] { color: var(--ui-success-ink); }
 .state[data-tone="warning"] { color: var(--ui-warning-ink); }
