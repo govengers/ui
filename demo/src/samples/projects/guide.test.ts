@@ -12,7 +12,7 @@ test('every file and every piece the guide names is there, and the views use the
   expect(files.length).toBeGreaterThan(30)
   expect(files.filter((name) => !existsSync(join(import.meta.dir, name)))).toEqual([])
   const pieces = ['ui', 'ui/blocks'].flatMap((folder) => readdirSync(join(root, folder)))
-  const composed = [...new Set(named.filter((name) => /^[A-Z][a-zA-Z]+$/.test(name) && name !== 'Date'))]
+  const composed = [...new Set(named.filter((name) => /^[A-Z][a-zA-Z]+$/.test(name)))]
   expect(composed.filter((name) => !pieces.includes(name))).toEqual([])
   const sources = await Promise.all((readdirSync(import.meta.dir, { recursive: true }) as string[]).filter((name) => name.endsWith('.vue')).map((name) => Bun.file(join(import.meta.dir, name)).text()))
   expect(composed.filter((name) => name !== 'Tour' && !sources.some((source) => source.includes(`/${name}/`)))).toEqual([])

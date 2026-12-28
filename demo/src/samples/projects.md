@@ -41,7 +41,7 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 ## Rules it keeps
 
 - A title is a sentence with the answer: "Test lab on March 8: 5 working days to spare". Its figures come from `rules/`.
-- The one unit is the working day; days are text (`2027-02-10`, `days.ts`), never a `Date` with an hour.
+- The one unit is the working day; days are text (`2027-02-10`, `days.ts`), never a moment with an hour.
 - What is open, filtered or chosen stands in the address, so Back, a reload and a link bring it back.
 - A thing is moved the same way on the board, the timeline and the workload: pull it, or Space, arrows, Space.
 - All texts in `messages.en.ts` and `messages.de.ts`; what issues and people are called is data and stays.
