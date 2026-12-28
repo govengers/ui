@@ -175,8 +175,9 @@ function needed(statements: readonly Statement[], names: ReadonlySet<string>, re
       if (kept.has(statement) || statement.imported) continue
       // A statement that declares nothing (a watcher, a timer) comes along once all it works on is there.
       const worksOn = statement.uses.filter(name => own.has(name))
-      // One that works on nothing of the demo is for all of it: without `provideUndo()` no example of a page starts.
-      const effect = statement.declares.length === 0 && (worksOn.length > 0 || statement.once) && worksOn.every(name => wanted.has(name) || refs.has(name))
+      // One that works on nothing of the demo is for all of it: without `provideUndo()` no example of a page starts. One on an element is for where that is.
+      const elements = [...statement.text.matchAll(/useTemplateRef(?:<[^(]*>)?\('([^']+)'\)/g)].map(([, name]) => name!)
+      const effect = statement.declares.length === 0 && (worksOn.length > 0 || elements.length > 0 || statement.once) && [...worksOn, ...elements].every(name => wanted.has(name) || refs.has(name))
       if (!effect && !statement.declares.some(name => wanted.has(name))) continue
       kept.add(statement)
       for (const name of statement.uses) wanted.add(name)

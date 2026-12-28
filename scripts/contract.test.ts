@@ -146,6 +146,11 @@ onMounted(() => menu.value?.toggle())`)
     expect(example!.script).toContain('class Silent {}')
   })
 
+  test('what every example stands on comes along, a call on an element only where that is', () => {
+    const [form, list] = readExamples(`<script setup lang="ts">\nimport { useTemplateRef } from 'vue'\nimport { provideUndo } from '../undo'\nimport { useKept } from './kept'\nprovideUndo()\nuseKept(useTemplateRef<HTMLElement>('form'))\n</script>\n<template><section><h2>A</h2><form ref="form" /></section><section><h2>B</h2><ul /></section></template>`, 'ui/A/A.demo.vue')
+    expect(list!.script).toBe("import { provideUndo } from '@/ui/undo'\n\nprovideUndo()")
+    expect(form!.script).toContain("useKept(useTemplateRef<HTMLElement>('form'))")
+  })
   test('one that drives the fake server says so', () => {
     const [example] = readExamples(`<script setup lang="ts">\nimport { engine } from '@/fake/live'\n</script>\n<template><section><h2>A</h2><button @click="engine.store.tick()">Change</button></section></template>`, 'ui/A/A.demo.vue')
     expect(example!.demoOnly).toBe(true)
