@@ -36,6 +36,13 @@ describe('the published files', () => {
     for (const address of ['index.html', 'components.html', 'looks.html', 'patterns.html', 'foundations.html', 'apps.html', 'agents.html', '404.html']) expect(files.has(address), address).toBe(true)
   })
 
+  test('the page of every look measures the same pairs, also where one ground is another one by name', () => {
+    const measured = (name: string): string[] => String(files.get(`looks/${name}.md`)).match(/^\| `--ui-[\w-]+` on `--ui-[\w-]+`/gm) ?? []
+    const all = measured(collection.looks[0]!.preset)
+    expect(all).toContain('| `--ui-focus` on `--ui-bg`')
+    for (const look of collection.looks) expect(measured(look.preset), look.preset).toEqual(all)
+  })
+
   test('a page says what it is without a script', () => {
     const page = text('ui/Button.html')
     expect(page).toContain('<title>Button - govengers/ui</title>')
