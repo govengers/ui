@@ -173,6 +173,8 @@ name; each row is named by its first column (`th scope="row"`), its box is "Sele
   first line on a phone and the name of its box. Another column takes that over with `phone: 'title'`.
 - On a phone there are no column names. A second figure keeps its name, because "12" says nothing; text
   has to speak for itself ("Due 14.03." instead of "14.03.") or gets `hideOnPhone`.
+- The second line has room for two or three values. One more goes to a line of its own; better to leave
+  it out with `hideOnPhone`.
 - The two lines are a container query on the table's own width: in a drawer or a pane it does the same.
   In a flex row the table needs a width (`flex: 1`).
 - Wider than its box it scrolls sideways in itself, with the first column held. A box that scrolls

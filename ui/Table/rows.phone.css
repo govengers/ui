@@ -25,8 +25,9 @@
   .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
   .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 60%; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
   .ui-table__foot .ui-table__cell[data-phone="figure"] { font-weight: var(--ui-weight-semibold); }
-  /* Each grows up to its own width, so short ones stand whole and the long one is cut. */
-  .ui-table__cell[data-phone="detail"] { order: 4; flex: 1 1 0; max-width: max-content; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+  /* Each grows up to its own width, so short ones stand whole and the long one is cut. One for which not
+     even a word or two is left goes to a line of its own. */
+  .ui-table__cell[data-phone="detail"] { order: 4; flex: 1 1 5.5rem; max-width: max-content; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; text-overflow: ellipsis; white-space: nowrap; }
   .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
   .ui-table__cell .ui-table__text.ui-table__text { display: block; min-width: 0; white-space: nowrap; word-break: normal; }
   .ui-table__row[data-state="selected"] .ui-table__cell[data-phone="detail"] { color: inherit; }
@@ -36,7 +37,7 @@
   .ui-table__cell[data-phone="detail"]:is([data-align="end"], [data-edit])::before { position: static; width: auto; height: auto; clip-path: none; font-family: var(--ui-font-sans); }
   .ui-table__cell[data-phone="detail"][data-align="end"] .ui-table__text { display: inline; }
   /* A value that can be pressed is as high as a finger needs, and the line stays as high as its text. */
-  .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; margin-block: calc((1lh - var(--ui-touch-min)) / 2); overflow: clip; overflow-clip-margin: var(--ui-space-2); }
+  .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; align-self: center; margin-block: calc((1lh - var(--ui-touch-min)) / 2); overflow: clip; overflow-clip-margin: var(--ui-space-2); }
 
   /* Fields stand under the two lines: a text with its name over it, a figure across from its name when it
      is the only one. */
