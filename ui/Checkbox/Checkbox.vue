@@ -168,7 +168,7 @@ async function onChange(event: Event): Promise<void> {
 .ui-checkbox__control:checked:not(:indeterminate) + .ui-checkbox__mark[data-drawn] > .ui-checkbox__tick { transition: stroke-dashoffset var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
 .ui-checkbox__control:indeterminate + .ui-checkbox__mark > .ui-checkbox__dash { transition: scale var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
 
-.ui-checkbox__text { display: flex; flex-direction: column; min-width: 0; }
+.ui-checkbox__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .ui-checkbox__description { color: var(--ui-muted); }
 .ui-checkbox__required { color: var(--ui-danger); }
 .ui-checkbox__error { display: flex; gap: var(--ui-space-1); align-items: flex-start; margin-top: var(--ui-space-1); color: var(--ui-danger); font-size: var(--ui-text-xs); }

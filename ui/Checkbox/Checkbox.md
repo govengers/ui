@@ -20,22 +20,22 @@ every look, because a circle means "one of these". The whole row is the click ta
 ## When to use it
 
 - A yes or no that is saved together with the form.
-- Any number of a few options: Checkboxes over one array in a `Field` with `group`.
+- Any number of a few options: `CheckboxGroup` in a `Field` with `group`, with `all` for a box that ticks
+  or clears them together.
 - Something that has to be accepted before going on: one box with `required` and `error`.
 
 ```vue
 <Field label="Print with it" group>
-  <div>
-    <Checkbox label="All papers" :model-value="all" :indeterminate="some && !all" @update:model-value="chosen = all ? [] : papers.map(paper => paper.id)" />
-    <Checkbox v-for="paper in papers" :key="paper.id" v-model="chosen" name="papers" :value="paper.id" :label="paper.name" />
-  </div>
+  <CheckboxGroup v-model="papers" name="papers" all="All papers" :options="[{ value: 'note', label: 'Delivery note' }, { value: 'labels', label: 'Pallet labels' }]" />
 </Field>
+<Checkbox v-model="terms" name="terms" required :error="errors['terms']" label="I accept the delivery terms" />
 ```
 
 ## Use something else when
 
 - A setting that applies at once: [Switch](../Switch/Switch.md).
 - Several out of more than have room, or new ones: [TokenField](../TokenField/TokenField.md).
+- A state nobody changes here: a line in a [DescriptionList](../DescriptionList/DescriptionList.md).
 - Exactly one of several options: [RadioGroup](../RadioGroup/RadioGroup.md) or
   [Select](../Select/Select.md).
 - Narrowing a list by values: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
@@ -46,7 +46,7 @@ every look, because a circle means "one of these". The whole row is the click ta
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Checkbox.vue` | to use it: skim; to change it: read | the behaviour |
+| `Checkbox.vue`, `CheckboxGroup.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Icon`, `Field` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -73,6 +73,12 @@ Do not load:
 | `hideLabel` | `boolean` | `false` | the label is for assistive technology only (a box in a table row) |
 | `name` | `string` | none | the agent's handle for the field (D23) |
 
+`CheckboxGroup.vue`: `modelValue`, the ticked values, with `update:modelValue` in the order of the options;
+`options`, `{ value, label, description?, disabled? }[]`; `all`, the words of a box above the others, which stand under
+its words then and which it says of: all, some, none. Pressed while some or none are ticked it ticks the rest, else it clears them;
+what is disabled keeps its state and does not count. `name`, `size` and `disabled` go to every box. Boxes with content of their own stay
+Checkboxes over one array.
+
 ## Slots
 
 | Slot | Content |
@@ -98,13 +104,14 @@ The driver checks it by that name. `data-action` lands on the row's `<label>`.
 
 ## Gotchas
 
-- Several boxes belong in a `Field` with `group`: without it the Field's label names nothing.
+- Several boxes, also a `CheckboxGroup`, belong in a `Field` with `group`: without it the Field's label names nothing.
 - Inside a `Field` the checkbox takes the Field's hint and error (`aria-describedby`,
   `aria-invalid`), never its id: it has its own label.
 - `required` of the Field is not applied: on a group it would require every box. "At least one" is the
   Field's `error`; for one box use its own `required`.
 - The box follows `modelValue`, not the click: a parent that does not take the value gets the old
   state back, tick or dash, after its turn. Say why in `error`.
-- A click on a mixed box asks for "on"; the caller sets `indeterminate` from the model
-  (select all is `some && !all`).
+- A click on a mixed box asks for "on"; the caller sets `indeterminate` from the model, as `CheckboxGroup` does.
+- No cards: several framed boxes that may all be on are a wall of colour. A choice of one that is compared is a
+  [RadioGroup](../RadioGroup/RadioGroup.md) in cards.
 - Without `label` or slot there is no accessible name.

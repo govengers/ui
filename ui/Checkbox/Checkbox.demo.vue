@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Checkbox from './Checkbox.vue'
+import CheckboxGroup from './CheckboxGroup.vue'
 import Field from '../Field/Field.vue'
 import { useSubmit } from '../submit'
 
@@ -10,10 +11,9 @@ const papers = [
   { value: 'note', label: 'Delivery note', description: '3 positions, 412 kg' },
   { value: 'labels', label: 'Pallet labels', description: '2 pallets, printed at dock 4' },
   { value: 'customs', label: 'Customs declaration', description: 'For the ferry to Harwich' },
+  { value: 'invoice', label: 'Invoice', description: 'Goes by email on 4 January.', disabled: true },
 ]
-const chosen = ref(['note', 'customs'])
-const all = computed(() => chosen.value.length === papers.length)
-const some = computed(() => chosen.value.length > 0 && !all.value)
+const chosen = ref<(string | number)[]>(['note', 'customs'])
 
 const terms = ref(false)
 const placed = ref(false)
@@ -22,12 +22,13 @@ const { form, errors, busy } = useSubmit(async () => {
   placed.value = true
 })
 
-const rights = ref(['orders', 'stock', 'admin'])
+const areas = [{ value: 'orders', label: 'Orders' }, { value: 'stock', label: 'Stock' }, { value: 'admin', label: 'Administration' }]
+const rights = ref<(string | number)[]>(['orders', 'stock', 'admin'])
 const refused = ref('')
 /** The server keeps the last administrator. */
-function change(next: boolean | (string | number)[]): void {
-  refused.value = Array.isArray(next) && !next.includes('admin') ? 'Ines Halvorsen is the only administrator left.' : ''
-  if (!refused.value) rights.value = next as string[]
+function change(next: (string | number)[]): void {
+  refused.value = next.includes('admin') ? '' : 'Ines Halvorsen is the only administrator left.'
+  if (!refused.value) rights.value = next
 }
 
 const late = [
@@ -43,11 +44,7 @@ const picked = ref(['P-4488'])
     <h2>Papers for a shipment</h2>
     <Card title="Shipment 7731 to Harwich" class="card">
       <Field label="Print with it" group :error="chosen.length === 0 ? 'The driver needs at least one paper.' : undefined">
-        <div>
-          <Checkbox label="All papers" :model-value="all" :indeterminate="some" @update:model-value="chosen = all ? [] : papers.map(paper => paper.value)" />
-          <Checkbox v-for="paper in papers" :key="paper.value" v-model="chosen" name="papers" :value="paper.value" :label="paper.label" :description="paper.description" />
-          <Checkbox label="Invoice" description="Goes by email on 4 January." disabled />
-        </div>
+        <CheckboxGroup v-model="chosen" name="papers" all="All papers" :options="papers" />
       </Field>
       <template #footer><Button variant="primary" data-action="printPapers" :disabled="chosen.length === 0">{{ chosen.length === 1 ? 'Print 1 paper' : `Print ${chosen.length} papers` }}</Button></template>
     </Card>
@@ -60,17 +57,13 @@ const picked = ref(['P-4488'])
     </form>
   </section>
   <section>
-    <h2>A change the server refuses</h2>
+    <h2>A right that cannot be taken away</h2>
     <Field label="Rights of Ines Halvorsen" group :error="refused || undefined">
-      <div>
-        <Checkbox :model-value="rights" value="orders" label="Orders" @update:model-value="change" />
-        <Checkbox :model-value="rights" value="stock" label="Stock" @update:model-value="change" />
-        <Checkbox :model-value="rights" value="admin" label="Administration" @update:model-value="change" />
-      </div>
+      <CheckboxGroup :model-value="rights" name="rights" :options="areas" @update:model-value="change" />
     </Field>
   </section>
   <section>
-    <h2>Small, in rows</h2>
+    <h2>Late orders, picked in their rows</h2>
     <ul class="rows">
       <li v-for="order in late" :key="order.id">
         <Checkbox v-model="picked" size="sm" :value="order.id" :label="`Order ${order.id}`" hide-label />
@@ -84,9 +77,9 @@ const picked = ref(['P-4488'])
       <Checkbox label="Off" />
       <Checkbox label="On" :model-value="true" />
       <Checkbox label="Some of them" indeterminate />
-      <Checkbox label="Off, not to be changed" disabled />
-      <Checkbox label="On, not to be changed" :model-value="true" disabled />
-      <Checkbox label="Some, not to be changed" indeterminate disabled />
+      <Checkbox label="Off, locked" disabled />
+      <Checkbox label="On, locked" :model-value="true" disabled />
+      <Checkbox label="Some, locked" indeterminate disabled />
       <Checkbox label="Small" size="sm" :model-value="true" />
       <Checkbox label="Wrong" error="Choose the ferry first." />
     </div>
