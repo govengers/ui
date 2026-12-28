@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
   columns: TableColumn[]
   rowKey: keyof Item | ((row: Item) => TableKey)
   defaultSort?: TableSort | undefined
+  /** All columns it can be put in order by, where `columns` are only those somebody has chosen: `choice.all.value`. */
+  orderBy?: TableColumn[] | undefined
   pageSize?: number | undefined
   /** offset: numbered pages with a total; cursor: previous and next for reads without a total. */
   mode?: 'offset' | 'cursor' | undefined
@@ -83,7 +85,8 @@ const open = defineModel<TableKey | null | undefined>('open')
 
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Item; value: unknown }) => unknown
-  [total: `total-${string}`]: (props: { rows: Item[]; group: TableGroup | undefined }) => unknown
+  /** `old`: another filter or search is on its way, and the rows are still those of the one before. A sum of the page's own belongs to one of the two. */
+  [total: `total-${string}`]: (props: { rows: Item[]; group: TableGroup | undefined; old: boolean }) => unknown
   /** What narrows the list, beside the search. */
   toolbar?: () => unknown
   /** The tools of the view, at the end of the row. */
@@ -127,7 +130,7 @@ function clearSearch() {
   search.value = ''
 }
 const bar = ref<InstanceType<typeof FilterBar> | null>(null)
-const orders = computed(() => props.columns.filter(({ sortable }) => sortable).map((column) => ({ ...column, words: orderWords(column, t) })))
+const orders = computed(() => (props.orderBy ?? props.columns).filter(({ sortable }) => sortable).map((column) => ({ ...column, words: orderWords(column, t) })))
 /** Everything that narrows the list goes: the search, a text still in the debounce included, the filters, and on `clear` what the page has beside them. */
 function clearFilters() {
   clearSearch()
@@ -320,10 +323,12 @@ if (props.way) {
 }
 
 /** What the rows on screen, or their absence, belong to: while another query loads the words of the empty list stay those of the last one. */
-const asked = shallowRef<{ search: string; filters: readonly string[] }>({ search: search.value.trim(), filters: [] })
+const question = (): string => JSON.stringify(list.filter.value)
+const asked = shallowRef<{ search: string; filters: readonly string[]; question: string }>({ search: search.value.trim(), filters: [], question: question() })
 watch([search, () => bar.value?.words, () => list.stale.value], () => {
-  if (!list.stale.value) asked.value = { search: search.value.trim(), filters: bar.value?.words ?? [] }
+  if (!list.stale.value) asked.value = { search: search.value.trim(), filters: bar.value?.words ?? [], question: question() }
 }, { flush: 'post' })
+const old = computed(() => list.stale.value && asked.value.question !== question())
 const narrowed = computed(() => asked.value.search !== '' || asked.value.filters.length > 0)
 
 const root = ref<HTMLElement | null>(null)
@@ -342,6 +347,7 @@ const walk = useWalk<Item>({
     else index.value = to
   },
   failed: () => error.value !== undefined,
+  retry: () => retry(),
   line: (key) => root.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(key))}"]`) ?? null,
 })
 defineExpose({ clearSearch, clearFilters, walk, loading })
@@ -366,7 +372,7 @@ const pressed = computed(() => (open.value === undefined || props.rowTo ? props.
   props.onRowClick?.(row)
 }))
 
-const cellSlots = () => Object.keys(slots).filter((name): name is `cell-${string}` => /^(cell|total)-/.test(name))
+const slotsOf = <Kind extends 'cell' | 'total'>(kind: Kind) => Object.keys(slots).filter((name): name is `${Kind}-${string}` => name.startsWith(`${kind}-`))
 const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.columns[0]?.key ?? ''] ?? '')
 </script>
 
@@ -376,14 +382,15 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
       :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="failure" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
-      :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
+      :matching="selectMatching && !list.stale.value ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
-        <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="counted.capped ? null : shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">
+        <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="error || counted.capped ? null : shownTotal" :noun="noun?.(shownTotal ?? 0)" :old="reading" @clear="emit('clear')">
           <template v-if="$slots.toolbar" #default><slot name="toolbar" /></template>
           <template v-if="$slots.tools" #end><slot name="tools" /></template>
         </FilterBar>
       </template>
-      <template v-for="name in cellSlots()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+      <template v-for="name in slotsOf('cell')" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+      <template v-for="name in slotsOf('total')" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" :old="old" /></template>
       <template v-if="$slots.tile" #tile="scope"><slot name="tile" v-bind="scope" /></template>
       <template v-if="rowActions" #actions="{ row }"><Menu :items="rowActions(row)" :label="t('ui.actionsFor', { row: nameOf(row) })" /></template>
       <template v-if="$slots.bulk" #bulk="scope"><slot name="bulk" v-bind="scope" :filter="list.filter.value" /></template>
@@ -395,7 +402,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
         <EmptyState v-if="refused" :kind="refused === 'ui.forbidden' ? 'no-access' : 'not-found'" />
         <slot v-else name="empty" :search="asked.search" :filters="asked.filters" :stale="list.stale.value" :clear="clearFilters">
           <EmptyState v-if="narrowed" :query="asked.search" :filters="asked.filters">
-            <template #action><Button @click="clearFilters">{{ t(asked.filters.length > 0 ? 'ui.clearFilters' : 'ui.clearSearch') }}</Button></template>
+            <template #action><Button @click="clearFilters">{{ t(asked.filters.length === 0 ? 'ui.clearSearch' : asked.search ? 'ui.clearBoth' : 'ui.clearFilters') }}</Button></template>
           </EmptyState>
           <EmptyState v-else :title="emptyTitle ?? t('ui.noResults')" />
         </slot>

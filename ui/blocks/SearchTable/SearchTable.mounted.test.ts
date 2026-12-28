@@ -43,6 +43,22 @@ test('a changed search keeps the rows on screen, busy but no placeholders, until
   expect(table.root.querySelectorAll('.ui-table__row').length).toBe(0)
 })
 
+test('under the rows of the filter before no sum of the new one: `total-` slots hear that they are old, another page is no other question', async () => {
+  const filter = ref<{ search?: string }>({})
+  const heard: boolean[] = []
+  table = mount(SearchTable as Component, () => ({ target: live.customers, filter: filter.value, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: 3 }), { 'total-name': ({ old }: { old: boolean }) => { heard.push(old); return 'Total' } } as never)
+  await settle()
+  table.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]')!.click()
+  await settle()
+  expect(heard).not.toContain(true)
+  filter.value = { search: 'e' }
+  await nextTick()
+  await nextTick()
+  expect(heard.at(-1)).toBe(true)
+  await settle()
+  expect(heard.at(-1)).toBe(false)
+})
+
 const sortable = [{ key: 'name', label: 'Name', sortable: true }, { key: 'revenue', label: 'Revenue', sortable: true }]
 const revenues = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => Number(row.querySelectorAll('td')[0]!.textContent))
 const names = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => row.querySelector('th')!.textContent!.trim())
@@ -482,6 +498,36 @@ test('an empty list names what was searched for and which filters are set, and o
   await pressed('.ui-empty-state button')
   expect([empty(), clauses.value, router.currentRoute.value.query]).toEqual([null, [], {}])
   expect(document.activeElement).toBe(table!.root.querySelector('[data-action="filter"]'))
+})
+
+test('with a cursor the rows stay, too, until the next page is there, and Retry goes on to it', async () => {
+  table = mount(SearchTable as Component, () => ({ target: live.orders, columns: [{ key: 'number', label: 'Order' }], rowKey: 'id', mode: 'cursor', pageSize: 4 }))
+  await settle()
+  const press = async (label: string) => { [...table!.root.querySelectorAll('button')].find((button) => button.textContent!.trim() === label)!.click(); await settle() }
+  const before = names(table.root)
+  table.engine.show('error')
+  await press('Next')
+  expect([names(table.root), table.root.querySelector('[role="alert"]') !== null]).toEqual([before, true])
+  table.engine.show('normal')
+  await press('Retry')
+  expect([names(table.root).length, names(table.root)[0] === before[0]]).toEqual([4, false])
+  await press('Previous')
+  expect(names(table.root)).toEqual(before)
+})
+
+test('all that match are offered only when it is known how many that are', async () => {
+  const filter = ref<object>({ where: { field: 'country', op: 'eq', value: 'DE' } })
+  const selected = ref<string[]>([])
+  table = mount(SearchTable as Component, () => ({ target: live.customers, filter: filter.value, columns: sortable, rowKey: 'id', pageSize: 5, selectable: true, selectMatching: true, 'selected': selected.value, 'onUpdate:selected': (keys: string[]) => (selected.value = keys) }), { toolbar: () => 'x' })
+  await settle()
+  selected.value = [...table.root.querySelectorAll<HTMLElement>('.ui-table__row')].map((row) => row.dataset['key']!)
+  await nextTick()
+  const offer = () => table!.root.querySelector('.ui-selection-bar__more')?.textContent
+  expect(offer()).toMatch(/^Select all \d+$/)
+  table.engine.show('slow')
+  filter.value = {}
+  await settle(1)
+  expect(offer()).toBeUndefined()
 })
 
 test('a ticked row somebody deletes is no longer ticked; one that a filter hides stays so', async () => {

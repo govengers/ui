@@ -24,7 +24,7 @@ const choice = useColumns<TableColumn & ColumnOption>([
   { key: 'name', label: 'Customer', sortable: true, kind: 'text', required: true },
   { key: 'contact', label: 'Contact', optional: true },
   { key: 'email', label: 'E-mail', from: 58 },
-  { key: 'country', label: 'Country', sortable: true, from: 46 },
+  { key: 'country', label: 'Country', sortable: true, phone: 'detail' },
   { key: 'status', label: 'Status', sortable: true, width: '8rem' },
   { key: 'createdAt', label: 'Customer since', sortable: 'desc', kind: 'date', optional: true },
   { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end' },
@@ -128,13 +128,13 @@ const misspelt = ref('roestwerk')
 <template>
   <section>
     <h2>The customers of a coffee roastery</h2>
-    <SearchTable v-model:selected="picked" v-model:search="words" :target="live.customers" :filter="narrowed" :columns="choice.shown.value" row-key="id" :page-size="6" :default-sort="{ key: 'revenue', direction: 'desc' }"
+    <SearchTable v-model:selected="picked" v-model:search="words" :target="live.customers" :filter="narrowed" :columns="choice.shown.value" :order-by="choice.all.value" row-key="id" :page-size="6" :default-sort="{ key: 'revenue', direction: 'desc' }"
       :row-actions="rowActions" searchable search-label="Search customers" selectable select-matching caption="Customers" :noun="(n) => (n === 1 ? 'customer' : 'customers')">
       <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['customers.distinct']" :search="words" /></template>
       <template #tools><ColumnsPicker :choice="choice" /></template>
       <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, 'en') }}</template>
       <template #cell-country="{ row }">{{ formatCountry(row.country, 'en') }}</template>
-      <template #cell-status="{ row }"><Badge v-if="row.status === 'onHold'" variant="warning">{{ statusNames[row.status] }}</Badge><template v-else>{{ statusNames[row.status] }}</template></template>
+      <template #cell-status="{ row }"><Badge v-if="row.status === 'onHold'" variant="warning">{{ statusNames[row.status] }}</Badge><span v-else class="usual">{{ statusNames[row.status] }}</span></template>
       <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>
       <template #bulk="{ selected: ticked, allMatching, filter }"><Button size="sm" data-action="exportCustomers" @click="download(allMatching ? filter : { where: { field: 'id', op: 'in', value: ticked.map(String) } })"><template #icon><Icon name="download" /></template>Export</Button></template>
     </SearchTable>
@@ -176,3 +176,8 @@ const misspelt = ref('roestwerk')
     <SearchTable :target="forbidden" :columns="plainColumns" row-key="id" caption="Customers" />
   </section>
 </template>
+
+<style scoped>
+/* In two lines there is room for the status that is not as usual only. */
+@container (max-width: 34rem) { .usual { display: none; } }
+</style>

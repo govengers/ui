@@ -69,11 +69,12 @@ Do not load:
 | `columns` | `TableColumn[]` | required | as on `Table`; `kind` gives the order its words in the sheet of a phone, "Newest first" |
 | `rowKey` | `keyof Item \| (row) => string \| number` | required | livewire items: `"id"` |
 | `defaultSort` | `TableSort \| undefined` | none | `{ key, direction }`; none is the resource's default sort |
+| `orderBy` | `TableColumn[]` | `columns` | what a phone can put it in order by, where `columns` are only those somebody has chosen: `choice.all.value` of [useColumns](../ColumnsPicker/ColumnsPicker.md) |
 | `pageSize` | `number` | `25` | the read's `limit`, and the number of placeholder rows on a load; the rows-per-page select changes it in offset mode. Where the resource's `MaximumLimit` is lower the pages are counted in the rows that come |
 | `mode` | `offset \| cursor` | `offset` | must match the resource: cursor resources have no total; read once. By cursor the pager says which rows these are, "26–50" |
 | `countCap` | `number` | none | offset: the resource's `CountCap`, if it has one. A total above it is shown as "1,000+" and the pager leads on past it; without it a capped total looks like the whole. The end is known once a page is not full, or the one after a full one is empty |
 | `selectable` | `boolean` | `false` | checkbox column and selection bar |
-| `selectMatching` | `boolean` | `false` | with all rows of the page ticked the bar offers "Select all 1,248". Only where the actions in `bulk` heed `allMatching` |
+| `selectMatching` | `boolean` | `false` | with all rows of the page ticked the bar offers "Select all 1,248", once it is known how many match. Only where the actions in `bulk` heed `allMatching` |
 | `rowActions` | `(row) => MenuItem[]` | none | one `Menu` per row in the actions column, named "Actions for <first column>" |
 | `searchable` | `boolean` | `false` | the search box; its text goes into the filter document's `search` 200 ms after the last key |
 | `searchLabel` | `string \| undefined` | `ui.search` | name and placeholder of the search box; name the noun ("Search customers") |
@@ -97,15 +98,16 @@ Models: `v-model:selected` (row keys, optional: unbound it is internal) and `v-m
 |------|-------|---------|
 | `toolbar` | | what narrows the list, beside the search: `FacetFilter`, whose chips follow its button. On a phone its facets are rows of the sheet |
 | `tools` | | the tools of the view, at the end of the row: `ColumnsPicker`, list or board. On a phone rows of the sheet, too |
-| `cell-<key>`, `total-<key>`, `tile`, `detail`, `group`, `group-actions`, `selection` | as on `Table` | passed through |
+| `cell-<key>`, `total-<key>`, `tile`, `detail`, `group`, `group-actions`, `selection` | as on `Table` | passed through. `total-<key>` also gets `old`: the rows are still those of the filter before, so a sum the page has read for the new one does not belong under them yet |
 | `bulk` | `{ selected, allMatching, filter }` | what can be done with the ticked rows, in the bar that takes the place of the toolbar. With `allMatching` send `filter`, not the keys |
 | `empty` | `{ search, filters, clear, stale }` | replaces the empty state, which names the search and the filters and takes them away. `search` and `filters` (one sentence each) are those of the last query that was answered, so a first run is `!search && filters.length === 0`; `clear()` is `clearFilters()`. `stale` is true while the rows and total on screen are not known to be the current query's (a changed filter, search, sort or page whose first page has not arrived, or a socket that is not open; livewire D76), so an empty state that tells cases apart by the current query (a first run against a filtered list) keeps what it showed until `stale` is false |
 
 Exposed through a template ref: `clearSearch()`, which empties the box and the search at once, a
 text still in the 200 ms debounce included; `clearFilters()`, which takes the filters in the bar as well and emits `clear`;
 `walk`, the way through the list for the record that is `open`, over its pages: `:walk="list?.walk"` on a DetailDrawer, and
-`walk.row` is that record as the list has it; `loading`, true until there are rows or the word that there are none, for
-what stands beside the list and waits with it.
+`walk.row` is that record as the list has it. The step over the edge of a page knows that it waits (`coming`) and that the page did
+not come (`again`). `loading` is true until there are rows or the word that there are none, for what stands beside the list and
+waits with it.
 
 ## Events
 
