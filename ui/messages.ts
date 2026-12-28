@@ -293,7 +293,7 @@ export const messages = {
       fieldShortBy: '{n} character too few. | {n} characters too few.',
       fieldLong: 'At most {n} characters.',
       fieldPattern: 'This does not have the expected form.',
-      fieldTaken: 'This is taken already.',
+      fieldTaken: 'This is taken already. Use another one.',
       // AppShell, Breadcrumb, PageHeader, ActionBar
       account: 'Account',
       // shortcuts, Kbd, ShortcutSheet (keyCtrl stands above)
@@ -1465,7 +1465,7 @@ export const messages = {
       fieldShortBy: '{n} Zeichen zu wenig.',
       fieldLong: 'Höchstens {n} Zeichen.',
       fieldPattern: 'Das hat nicht die erwartete Form.',
-      fieldTaken: 'Das ist schon vergeben.',
+      fieldTaken: 'Das ist schon vergeben. Nimm etwas anderes.',
       // AppShell, Breadcrumb, PageHeader, ActionBar
       account: 'Konto',
       // shortcuts, Kbd, ShortcutSheet (keyCtrl steht weiter oben)

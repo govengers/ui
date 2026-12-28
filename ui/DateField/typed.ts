@@ -1,8 +1,8 @@
 // A field somebody types into in their own way, and whose value is written one way: the text while
 // they type, what was read from it, and the reason when it cannot be taken. DateField and TimeField
 // are this with a parser each around an Input.
-import { computed, nextTick, onMounted, onScopeDispose, provide, ref, useAttrs, watch, type ShallowRef } from 'vue'
-import { fieldId, fieldKey, useField } from '../Field/field'
+import { computed, nextTick, onScopeDispose, provide, ref, useAttrs, watch, type ShallowRef } from 'vue'
+import { fieldId, fieldKey, useField, useRefusal } from '../Field/field'
 import type Input from '../Input/Input.vue'
 
 export interface Typed {
@@ -45,9 +45,7 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
   const element = (): HTMLInputElement | null | undefined => control.value?.input
 
   // The browser's own check knows it too: the form is not sent, and useSubmit says the sentence at the field.
-  const tell = (): void => element()?.setCustomValidity(wrong.value ?? '')
-  onMounted(tell)
-  watch(wrong, tell, { flush: 'sync' })
+  useRefusal(element, () => wrong.value)
   // The same value, and wrong since another field moved its limit: nobody is going to leave this one, so it is
   // said now. What became right, by that or by a day pressed in the calendar, is taken back.
   watch([value, wrong] as const, ([now, reason], [then]) => {

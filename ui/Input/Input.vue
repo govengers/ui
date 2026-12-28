@@ -5,7 +5,7 @@
 import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
-import { fieldId, useControl, useLimit } from '../Field/field'
+import { fieldId, useControl, useTextRules } from '../Field/field'
 import { afterPress } from '../Field/validity'
 
 defineOptions({ inheritAttrs: false })
@@ -46,7 +46,7 @@ onMounted(() => {
   beside.value = affixes.filter((affix) => !affix.querySelector('button, a, select') && affix.textContent?.trim()).map((affix) => affix.id)
 })
 const { field, native, box, name: called } = useControl(() => beside.value)
-const checkLimit = useLimit(input, () => props.limit)
+const checkText = useTextRules(input, () => props.limit, () => props.type === 'password')
 
 const revealed = ref(false)
 const actualType = computed(() => (props.type === 'password' && revealed.value ? 'text' : props.type))
@@ -54,7 +54,7 @@ const picker = computed(() => (props.type === 'time' ? 'clock' : props.type.star
 const clears = computed(() => (props.clearable || props.type === 'search') && Boolean(props.modelValue) && !props.disabled && !props.readonly)
 
 function onInput(): void {
-  checkLimit()
+  checkText()
   emit('update:modelValue', input.value!.value)
 }
 /** Deleted the way a person does it, so that undo brings the text back; the browser says it with an input event. */

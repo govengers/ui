@@ -6,6 +6,7 @@ import { mount, settle } from '../../scripts/test/mount'
 import Input from '../Input/Input.vue'
 import RadioGroup from '../RadioGroup/RadioGroup.vue'
 import Textarea from '../Textarea/Textarea.vue'
+import { useRefusal } from './field'
 import Field from './Field.vue'
 import { validityText } from './validity'
 
@@ -160,7 +161,7 @@ describe('what the page or the server says', () => {
     errors.value = { name: 'already exists' }
     await settle(1)
     const texts = control('name').getAttribute('aria-describedby')!.split(' ').map((id) => view.root.ownerDocument.getElementById(id)?.textContent)
-    expect(texts).toEqual(['This is taken already.', 'As on the contract.'])
+    expect(texts).toEqual(['This is taken already. Use another one.', 'As on the contract.'])
   })
   test('the same sentence again is the same line: nothing moves or is read out twice', async () => {
     const { errors, view } = form()
@@ -188,7 +189,7 @@ describe('a value that is not refused', () => {
     expect(line()).toEqual(['Confirmed.', 'success', 'status', null])
     said.value = { success: 'Confirmed.', error: 'already exists' }
     await settle(1)
-    expect(line()).toEqual(['This is taken already.', undefined, 'alert', 'true'])
+    expect(line()).toEqual(['This is taken already. Use another one.', undefined, 'alert', 'true'])
     expect(root.querySelectorAll('.ui-field p').length).toBe(1)
   })
 })
@@ -230,12 +231,12 @@ describe('a limit', () => {
     area.value = 'Gate 3 is shut'
     area.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(1)
-    expect([count(), text.value, area.validity.valid]).toEqual(['14 of 10', 'Gate 3 is shut', false])
+    expect([count(), text.value, area.validity.valid]).toEqual(['4 characters too many.14 of 10', 'Gate 3 is shut', false])
     expect(document.getElementById(area.getAttribute('aria-describedby')!)!.textContent).toBe('At most 10 characters. 4 characters too many.')
     root.querySelector('form')!.requestSubmit()
     await settle(1)
     const line = root.querySelector('.ui-field__error')!
-    expect(line.textContent).toBe('4 characters too many.')
+    expect([line.textContent, count()]).toEqual(['4 characters too many.', '14 of 10'])
     area.value = 'Gate 3 is sh'
     area.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(1)
@@ -244,4 +245,61 @@ describe('a limit', () => {
     await settle(1)
     expect([count(), area.validity.valid, root.querySelector('.ui-field__error') === null]).toEqual(['8 of 10', true, true])
   })
+  test('that is kept again takes nothing back that the page has against the same text', async () => {
+    const text = ref('DE1')
+    const Vat = defineComponent(() => {
+      const input = ref<{ input: HTMLInputElement | null } | null>(null)
+      useRefusal(() => input.value?.input, () => (/^DE\d{9}$/.test(text.value) ? undefined : 'Nine digits after DE.'))
+      return () => h('form', [field({ label: 'VAT number' }, () => h(Input as Component, { ref: input, name: 'vat', limit: 11, modelValue: text.value, 'onUpdate:modelValue': (value: string) => (text.value = value) }))])
+    })
+    const { root } = mount(Vat)
+    await settle(1)
+    const input = root.querySelector('input')!
+    const put = async (value: string): Promise<string> => {
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle(1)
+      return input.validationMessage
+    }
+    expect(input.validationMessage).toBe('Nine digits after DE.')
+    expect(await put('DE1234567890')).toBe('Nine digits after DE.')
+    expect(await put('DE12345678')).toBe('Nine digits after DE.')
+    expect(await put('DE123456789')).toBe('')
+  })
+})
+
+test('a rule of the page reaches a control that comes later, in a form that opens', async () => {
+  const open = ref(false)
+  const { root } = mount(defineComponent(() => {
+    const input = ref<{ input: HTMLInputElement | null } | null>(null)
+    useRefusal(() => input.value?.input, () => 'Nine digits after DE.')
+    return () => h('form', open.value ? [field({ label: 'VAT number' }, () => h(Input as Component, { ref: input, name: 'vat', modelValue: 'DE1' }))] : [])
+  }))
+  for (const _ of [1, 2]) {
+    open.value = true
+    await settle(1)
+    expect(root.querySelector('input')!.validationMessage).toBe('Nine digits after DE.')
+    open.value = false
+    await settle(1)
+  }
+})
+
+test('only the field with the focus is read out after sending, the others when somebody leaves them', async () => {
+  const { send, control, leave, view, type } = form()
+  await type('email', 'ines@')
+  await send()
+  const roles = (): (string | null)[] => [...view.root.querySelectorAll('.ui-field__error')].map((line) => line.getAttribute('role'))
+  expect(roles()).toEqual(['alert', null])
+  control('email').focus()
+  await leave('email')
+  expect(roles()).toEqual(['alert', 'alert'])
+})
+
+test('three spaces are nothing where something is needed, and three characters in a password', async () => {
+  const { control, type, send, said, sent } = form(() => [field({ label: 'Reason', required: true }, () => h(Textarea as Component, { name: 'reason', modelValue: '   ' })), field({ label: 'Password', required: true }, () => h(Input as Component, { name: 'password', type: 'password', modelValue: '   ' }))])
+  await type('name', '  ')
+  await send()
+  expect([said('name'), said('email'), said('reason'), said('password'), sent.value]).toEqual(['Fill this in.', '', 'Fill this in.', '', 0])
+  await type('name', 'Ines')
+  expect([said('name'), control('name').validity.valid]).toEqual(['', true])
 })

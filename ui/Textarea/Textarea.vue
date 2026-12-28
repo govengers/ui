@@ -3,7 +3,7 @@
 // `rows` lines up to `maxRows`, then scrolls; whoever wants to see more pulls it larger. Takes id,
 // describedby, invalid and required from a surrounding Field. The root is the native element.
 import { ref } from 'vue'
-import { useControl, useLimit } from '../Field/field'
+import { useControl, useTextRules } from '../Field/field'
 
 defineOptions({ inheritAttrs: false })
 
@@ -26,10 +26,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const textarea = ref<HTMLTextAreaElement | null>(null)
 const { native, box } = useControl()
-const checkLimit = useLimit(textarea, () => props.limit)
+const checkText = useTextRules(textarea, () => props.limit)
 
 function onInput(): void {
-  checkLimit()
+  checkText()
   emit('update:modelValue', textarea.value!.value)
 }
 

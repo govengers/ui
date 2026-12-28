@@ -68,6 +68,14 @@ describe('a password', () => {
     await settle(1)
     expect(plain.root.querySelector('.ui-field__note')).toBeNull()
   })
+  test('three spaces are three characters, hidden and shown', async () => {
+    const { input, button } = show({ type: 'password', required: true, modelValue: '   ' }, {}, 'Password')
+    await settle(1)
+    expect(input.validity.valid).toBe(true)
+    button()!.click()
+    await settle(1)
+    expect([input.type, input.validity.valid]).toEqual(['text', true])
+  })
   test('of a disabled field stays hidden', () => {
     expect(show({ type: 'password', disabled: true }).button()!.disabled).toBe(true)
   })

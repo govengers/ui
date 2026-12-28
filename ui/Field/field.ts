@@ -83,37 +83,59 @@ export function useControl(describedBy: () => (string | undefined)[] = () => [])
   }
 }
 
-/** Keeps the browser's own check up to date with a rule only the control knows: the Field says `reason` like any other. */
-export function useRefusal(element: () => HTMLInputElement | HTMLTextAreaElement | null | undefined, reason: () => string | undefined): void {
-  const tell = (): void => element()?.setCustomValidity(reason() ?? '')
-  onMounted(tell)
-  // At once, not with the next drawing: whoever hears of the keystroke asks the control right away.
-  watch(reason, tell, { flush: 'sync' })
+type TextControl = HTMLInputElement | HTMLTextAreaElement
+
+/** Why a control is refused, by who says so. The browser keeps one sentence only: without this a length that is right again would take back what the page has against the same value. */
+const reasons = new WeakMap<TextControl, Map<symbol, string>>()
+function refuse(control: TextControl | null | undefined, who: symbol, reason: string | undefined): void {
+  if (!control) return
+  const all = reasons.get(control) ?? new Map<symbol, string>()
+  // Nothing new: a sentence that somebody set without us stays.
+  if (all.get(who) === (reason || undefined)) return
+  if (reason) all.set(who, reason)
+  else all.delete(who)
+  reasons.set(control, all)
+  control.setCustomValidity(all.values().next().value ?? '')
 }
 
-/** Characters as a person counts them: an emoji is one. */
+/** Keeps the browser's own check up to date with a rule only the control or its page knows: the Field says `reason` like any other. */
+export function useRefusal(element: () => TextControl | null | undefined, reason: () => string | undefined): void {
+  const who = Symbol('rule')
+  const tell = (): void => refuse(element(), who, reason())
+  onMounted(tell)
+  // At once, not with the next drawing: whoever hears of the keystroke asks the control right away. And for a
+  // control that comes later, in a form that opens.
+  watch([element, reason], tell, { flush: 'sync' })
+}
+
+/** Characters as the database and the server count them (`varchar(n)`, runes): an emoji is one, not two as in JavaScript. */
 export function lengthOf(text: string): number {
   return [...text].length
 }
 
 /**
- * A length somebody can see and go over: nothing is cut off, the Field counts, and a text that is too
- * long is refused with how much has to go. Call what it returns in the input handler, so that the
- * control is right before anybody hears of the event.
+ * What the browser does not check about a text. A length somebody can see and go over: nothing is cut
+ * off, the Field counts, and a text that is too long is refused with how much has to go. And three spaces
+ * are nothing where something is needed (in a password they are three characters). Call what it returns in
+ * the input handler, so that the control is right before anybody hears of the event. `spaces`: they count, as
+ * in a password, also while it is shown and its control is one for text.
  */
-export function useLimit(element: Readonly<Ref<HTMLInputElement | HTMLTextAreaElement | null>>, limit: () => number | undefined): () => void {
+export function useTextRules(element: Readonly<Ref<TextControl | null>>, limit: () => number | undefined, spaces = (): boolean => false): () => void {
   const { t } = useI18n()
   const field = useField()
+  const who = Symbol('text')
   let limited = false
   function check(): void {
     const max = limit()
     const control = element.value
-    if (!control || (max === undefined && !limited)) return
-    limited = max !== undefined
-    const used = lengthOf(control.value)
+    if (!control) return
+    const { value, required } = control
+    const blank = required && value !== '' && value.trim() === '' && !spaces()
+    const used = blank ? 0 : lengthOf(value)
     const over = max === undefined ? 0 : used - max
-    control.setCustomValidity(over > 0 ? t('ui.fieldOver', { n: over }, over) : '')
-    if (!field) return
+    refuse(control, who, over > 0 ? t('ui.fieldOver', { n: over }, over) : blank ? t('ui.fieldMissing') : undefined)
+    if (!field || (max === undefined && !limited)) return
+    limited = max !== undefined
     const { room } = field
     if (max === undefined) room.value = undefined
     // Only what is new: the Field draws again for it, and with it this control.

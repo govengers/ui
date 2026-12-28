@@ -11,9 +11,11 @@ import Field from './Field.vue'
 
 const customer = reactive({ company: 'Seidel & Thoma Architekten', vat: 'DE27614', email: 'rechnung@seidel-thoma.example', order: '' })
 const vatError = computed(() => {
-  const vat = customer.vat.replace(/\s/g, '').toUpperCase()
-  if (!vat.startsWith('DE') || /^DE\d{9}$/.test(vat)) return undefined
-  return /^DE\d*$/.test(vat) ? `A German VAT number has nine digits after DE. This one has ${vat.length - 2}.` : 'After DE come nine digits and nothing else.'
+  const vat = customer.vat.replace(/[\s.-]/g, '').toUpperCase()
+  if (customer.vat.trim() === '' || /^DE\d{9}$/.test(vat)) return undefined
+  if (/^DE\d*$/.test(vat)) return `A German VAT number has nine digits after DE. This one has ${vat.length - 2}.`
+  if (vat.startsWith('DE')) return 'After DE come nine digits and nothing else.'
+  return /^[A-Z]{2}[A-Z\d]{2,12}$/.test(vat) ? undefined : 'It begins with the two letters of the country, as in DE 276 145 903.'
 })
 // A rule of the page that holds the form back: the control has to know it, too.
 const vat = useTemplateRef('vat')
@@ -48,7 +50,7 @@ const delivery = ref('Gate 3 is closed until Friday, please use the yard entranc
   </section>
 
   <section>
-    <h2>A note that has to fit on the paper</h2>
+    <h2>Sending a truck</h2>
     <div class="stack">
       <Field label="Note for the driver" hint="Printed on the delivery note.">
         <Textarea v-model="delivery" name="driverNote" :limit="140" :rows="3" />
@@ -65,7 +67,7 @@ const delivery = ref('Gate 3 is closed until Friday, please use the yard entranc
   </section>
 
   <section>
-    <h2>Settings, one to a row</h2>
+    <h2>Settings of a company</h2>
     <div class="rows">
       <Field label="Company" hint="As it stands on your invoices." row required><Input v-model="settings.company" name="companyName" /></Field>
       <Field label="Replies go to" hint="Customers who answer an invoice reach this address." row required><Input v-model="settings.reply" type="email" name="replyTo" /></Field>
@@ -74,8 +76,8 @@ const delivery = ref('Gate 3 is closed until Friday, please use the yard entranc
   </section>
 
   <section>
-    <h2>One question with several answers</h2>
-    <Field label="Tell me about late deliveries by" group required hint="You can change this later in your profile." :error="channels.length === 0 ? 'Choose at least one.' : undefined">
+    <h2>Being told about late deliveries</h2>
+    <Field label="Tell me by" group required hint="You can change this later in your profile." :error="channels.length === 0 ? 'Choose at least one.' : undefined">
       <Checkbox v-model="channels" value="email" label="Email, once a day" name="channels" />
       <Checkbox v-model="channels" value="sms" label="Text message, at once" name="channels" />
     </Field>
@@ -84,17 +86,18 @@ const delivery = ref('Gate 3 is closed until Friday, please use the yard entranc
   <section>
     <h2>Signing in</h2>
     <div class="stack">
-      <Field label="Password" required :success="link ? 'We sent a link to buchhaltung@kranich.example. It works for 30 minutes.' : undefined">
+      <Field label="Password" required>
         <Input v-model="password" type="password" name="password" autocomplete="current-password" />
         <template #aside><button type="button" class="link" @click="link = true">Forgot password?</button></template>
       </Field>
+      <p class="said" role="status">{{ link ? 'We sent a link to buchhaltung@kranich.example. It works for 30 minutes.' : '' }}</p>
     </div>
   </section>
 
   <section>
-    <h2>What was refused, and what cannot be changed here</h2>
+    <h2>Opening a customer account</h2>
     <div class="grid">
-      <Field label="Customer number" :error="number === taken ? 'already exists' : undefined" hint="Six digits."><Input v-model="number" name="customerNumber" inputmode="numeric" /></Field>
+      <Field label="Customer number" :error="number === taken ? 'already exists' : undefined" hint="Six digits."><Input v-model="number" name="customerNumber" inputmode="numeric" pattern="\d{6}" title="A customer number has six digits." /></Field>
       <Field label="Created by" hint="On 4 November, with the first order."><Input model-value="Ines Halvorsen" name="createdBy" readonly /></Field>
       <Field label="Credit limit" hint="Set by accounting."><MoneyInput :model-value="1250000" name="creditLimit" disabled /></Field>
     </div>
@@ -106,5 +109,6 @@ const delivery = ref('Gate 3 is closed until Friday, please use the yard entranc
 .rows { display: grid; gap: var(--ui-space-5); max-width: 48rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: var(--ui-space-5); align-items: start; max-width: 48rem; }
+.said { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .link { padding: 0; background: none; border: 0; color: var(--ui-link); font: inherit; text-decoration: underline 1px; text-underline-offset: 0.15em; }
 </style>

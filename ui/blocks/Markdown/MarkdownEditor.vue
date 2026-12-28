@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import type { UploadTarget } from '@/api/runtime'
 import { useLivePair } from '@/api/vue'
 import Button from '../../Button/Button.vue'
-import { useControl, useLimit } from '../../Field/field'
+import { useControl, useTextRules } from '../../Field/field'
 import Icon from '../../Icon/Icon.vue'
 import Tabs from '../../Tabs/Tabs.vue'
 import { formatBytes } from '../../format'
@@ -77,7 +77,7 @@ const settle = (problem: { text: string }): void => {
   problems.value = problems.value.filter((each) => each !== problem)
   area.value?.focus()
 }
-const checkLimit = useLimit(area, () => props.limit)
+const checkText = useTextRules(area, () => props.limit)
 const lines = computed(() => props.rows ?? (props.size === 'sm' ? 2 : 6))
 
 /** What was written here: everything else comes from the page. */
@@ -128,7 +128,7 @@ const mentionPlace = computed(() => (model.value, caretPlace(area.value!, mentio
 const allNames = computed(() => ({ ...known, ...props.names }))
 
 function onInput(event: Event): void {
-  checkLimit()
+  checkText()
   write((event.target as HTMLTextAreaElement).value)
   void updateMentions()
 }

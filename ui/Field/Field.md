@@ -86,7 +86,7 @@ One way for all of them. The Field says what the browser finds; `error` says wha
 
 | Moment | What the Field does |
 |--------|---------------------|
-| the form is sent | every wrong field says so, the first one gets the focus |
+| the form is sent | every wrong field says so, the first one gets the focus and is read out. The others are read out when somebody comes to them |
 | a field is left | it says so when its value was changed and is wrong. One that was only passed through stays quiet |
 | while typing | none ever comes. One that stands there keeps up: "12 characters too many" counts down, and it goes as soon as the value is right |
 | another field makes it wrong | a control that knows its own rule says so at once with `useField()?.judge(control)`, as a due date before the invoice date |
@@ -100,7 +100,8 @@ const vat = useTemplateRef('vat') // <Field :error="vatError"><Input ref="vat" .
 useRefusal(() => vat.value?.input, () => vatError.value) // ui/Field/field.ts; undefined: nothing is wrong
 ```
 
-Then sending stops, the Field says why and the control has the focus. In a `group` only the control that is
+Then sending stops, the Field says why and the control has the focus. Not with `setCustomValidity`: the
+browser keeps one sentence, and the `limit` of an Input or a Textarea would take it back. In a `group` only the control that is
 wrong is marked; an `error` from the page is about all of them.
 
 ## Motion
@@ -119,6 +120,9 @@ look like everywhere else (`field.css`).
 
 - One control per Field, unless `group`: then the Field is a fieldset and each Checkbox inside
   carries its own label.
+- Three spaces in an Input or a Textarea are nothing: `required` refuses them. In a password they count.
+- The count is the one of the database and the server (`varchar(n)`, runes): an emoji is one, one with a skin
+  colour is two.
 - Write the control yourself without a Field when it has a visible label elsewhere (a table
   filter row); then pass `aria-label` on the control. Nobody then says what is wrong with it.
 - Ask a control silently with `control.validity.valid`. `checkValidity()` counts as sending the form:

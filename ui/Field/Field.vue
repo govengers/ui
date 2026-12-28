@@ -50,7 +50,8 @@ const advice = computed(() => {
 })
 const room = ref<Room>()
 const note = ref('')
-const over = computed(() => room.value !== undefined && room.value.used > room.value.limit)
+const over = computed(() => (room.value ? Math.max(0, room.value.used - room.value.limit) : 0))
+const tooLong = computed(() => (over.value > 0 && !invalid.value ? t('ui.fieldOver', { n: over.value }, over.value) : ''))
 const number = (value: number): string => new Intl.NumberFormat(locale.value).format(value)
 
 const describedBy = computed(() => [
@@ -66,6 +67,8 @@ provide(fieldKey, { id, label: toRef(props, 'label'), group: toRef(props, 'group
 const line = ref(0)
 const quiet = ref(false)
 let typing = false
+/** The form was sent and another field, before this one, has the focus: three voices at once say nothing. */
+let behind = false
 
 /** Mine, and not of a Field inside this one. */
 function mine(target: EventTarget | null): target is Control {
@@ -82,7 +85,7 @@ function recheck(): void {
 }
 
 watch(message, (now, before) => {
-  quiet.value = typing && before !== ''
+  quiet.value = behind || (typing && before !== '')
   if (now && !quiet.value) line.value += 1
 })
 function onInput(): void {
@@ -102,11 +105,14 @@ function refuse(event: Event): void {
   const control = event.target
   if (!mine(control)) return
   event.preventDefault()
-  quiet.value = false
+  const controls = control.form ? [...control.form.elements] : [control]
+  const first = controls.find((each) => isControl(each) && !each.validity.valid)
+  // Only the one with the focus is read out; the others are, when somebody comes to them.
+  quiet.value = behind = !root.value!.contains(first ?? null)
+  void nextTick(() => (behind = false))
   // Of a group of radios every single one is refused.
   if (!wrong.value || !found.value || control === wrong.value) say(control)
-  const controls = control.form ? [...control.form.elements] : [control]
-  if (controls.find((each) => isControl(each) && !each.validity.valid) === control) control.focus()
+  if (first === control) control.focus()
 }
 function leave(event: Event): void {
   const control = event.target
@@ -180,8 +186,8 @@ onBeforeUnmount(() => clearTimeout(pause))
       <p v-else-if="advice" :id="`${id}-error`" :key="advice.text" class="ui-field__advice" :data-tone="advice.tone" role="status"><Icon :name="advice.icon" size="sm" class="ui-field__sign" />{{ advice.text }}</p>
       <p v-if="note" :id="`${id}-note`" :key="note" class="ui-field__note" role="status">{{ note }}</p>
       <template v-if="room">
-        <span class="ui-field__room" :data-over="over || undefined" aria-hidden="true">{{ t('ui.positionOf', { n: number(room.used), total: number(room.limit) }) }}</span>
-        <span :id="`${id}-limit`" class="ui-visually-hidden">{{ t('ui.fieldLong', { n: number(room.limit) }) }}{{ over && !invalid ? ` ${t('ui.fieldOver', { n: room.used - room.limit }, room.used - room.limit)}` : '' }}</span>
+        <span class="ui-field__room" :data-over="over > 0 || undefined" aria-hidden="true"><span v-if="tooLong">{{ tooLong }}</span><span>{{ t('ui.positionOf', { n: number(room.used), total: number(room.limit) }) }}</span></span>
+        <span :id="`${id}-limit`" class="ui-visually-hidden">{{ t('ui.fieldLong', { n: number(room.limit) }) }}{{ tooLong && ` ${tooLong}` }}</span>
         <span class="ui-visually-hidden" role="status">{{ counted }}</span>
       </template>
     </div>
@@ -199,15 +205,16 @@ onBeforeUnmount(() => clearTimeout(pause))
 /* Muted, not red: a form with six fields to fill in is nothing bad yet. The star stays with the last word of a long label. */
 .ui-field__mark { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .ui-field__optional { display: inline-block; margin-inline-start: var(--ui-space-2); }
-.ui-field__aside { grid-row: 1; grid-column: 2; align-self: end; margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); text-align: end; }
-.ui-field__aside > :slotted(button) { text-align: inherit; }
+/* What can be pressed is 1.5rem high; what is more than the line comes out of the gap above. */
+.ui-field__aside { grid-row: 1; grid-column: 2; align-self: end; margin-block: calc(1lh - 1.5rem) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); text-align: end; }
+.ui-field__aside > :slotted(:is(a, button)) { display: inline-flex; align-items: flex-end; min-height: 1.5rem; text-align: inherit; }
 /* The label keeps two fifths of the line: with large letters the link takes a second line and does not lie over it. */
-.ui-field:where(:has(> .ui-field__body > .ui-field__aside)) { grid-template-columns: minmax(0, 1fr) fit-content(60%); }
+.ui-field:where(:has(> .ui-field__body > :is(.ui-field__aside, .ui-field__room))) { grid-template-columns: minmax(0, 1fr) fit-content(60%); }
 .ui-field:has(> .ui-field__body > .ui-field__aside) > .ui-field__label { grid-column: 1; }
 @media (pointer: coarse) {
   /* A finger's height for the link; as much of it as fits comes out of the gap above. */
   .ui-field__aside { margin-block-start: calc(-1 * var(--ui-space-4)); }
-  .ui-field__aside > :slotted(:is(a, button)) { display: inline-flex; align-items: flex-end; min-height: var(--ui-touch-min); }
+  .ui-field__aside > :slotted(:is(a, button)) { min-height: var(--ui-touch-min); }
   .ui-field:has(> .ui-field__body > .ui-field__aside) > .ui-field__label { align-self: end; }
 }
 .ui-field__control { grid-row: 2; display: flex; flex-direction: column; min-width: 0; }
@@ -233,12 +240,13 @@ fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space
 .ui-field__error, .ui-field__advice, .ui-field__note { animation: ui-field-say var(--ui-duration-fast) var(--ui-ease-out) backwards; }
 @keyframes ui-field-say { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
 .ui-field__room { grid-column: 2; grid-row: 3 / span 3; align-self: start; margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
-.ui-field__room[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+/* How much is too much, then the count at its usual place; under each other where there is no room for both. */
+.ui-field__room[data-over] { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: var(--ui-space-2); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 
 @media (min-width: 40rem) {
   /* The page may give the labels a width of their own: 5rem for "Every", "On", "At". */
   .ui-field[data-row] { grid-template: auto 1fr / var(--ui-field-label, minmax(0, 2fr)) minmax(0, 3fr); column-gap: var(--ui-space-5); }
-  .ui-field[data-row] > .ui-field__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-column: 2; grid-row: 1 / -1; align-content: start; column-gap: var(--ui-space-3); }
+  .ui-field[data-row] > .ui-field__body { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(60%); grid-column: 2; grid-row: 1 / -1; align-content: start; column-gap: var(--ui-space-3); }
   /* On one line with what stands in the control. */
   .ui-field[data-row] > .ui-field__label { grid-column: 1; align-self: start; margin-block-end: 0; padding-block-start: calc((var(--ui-control-h) - 1lh) / 2); }
   .ui-field[data-row] > .ui-field__hint { grid-column: 1; grid-row: 2; margin-block: 0; }

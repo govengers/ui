@@ -162,10 +162,10 @@ describe('what the server refuses', () => {
     await form.send()
     calls[0]!.fail(refusal({ email: 'already exists' }))
     await settle(1)
-    expect([form.job.errors['email'], form.job.error.value, document.activeElement]).toEqual(['This is taken already.', '', form.field('email')])
+    expect([form.job.errors['email'], form.job.error.value, document.activeElement]).toEqual(['This is taken already. Use another one.', '', form.field('email')])
     // Left as it was: the same answer would come again.
     await form.type('email', 'ines@kontor.example')
-    expect(form.job.errors['email']).toBe('This is taken already.')
+    expect(form.job.errors['email']).toBe('This is taken already. Use another one.')
     await form.type('email', 'i.halvorsen@kontor.example')
     expect(form.job.errors).toEqual({})
   })
@@ -327,7 +327,7 @@ describe('a failure as a sentence', () => {
   test('a field: the server\'s phrase in our words, an unknown one as a sentence', () => {
     const said = (raw: string) => fieldText(raw, t)
     expect(['must not be empty', 'required', 'must be an email address', 'must be one of application/pdf, image/png', 'must be a finite number', 'must be a number of at least 0', 'already exists'].map(said)).toEqual([
-      'Fill this in.', 'Fill this in.', 'Write an email address like name@example.com.', 'Choose one of these.', 'Write a number.', 'At least 0.', 'This is taken already.',
+      'Fill this in.', 'Fill this in.', 'Write an email address like name@example.com.', 'Choose one of these.', 'Write a number.', 'At least 0.', 'This is taken already. Use another one.',
     ])
     expect([said('must be a time or null'), said('Ends before it starts.')]).toEqual(['Must be a time or null.', 'Ends before it starts.'])
   })
