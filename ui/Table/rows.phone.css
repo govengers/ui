@@ -92,6 +92,9 @@
   .ui-table__count { margin-inline: var(--ui-space-1) var(--ui-space-2); }
   .ui-table__label, .ui-table__count { unicode-bidi: isolate; }
   .ui-table__fold > .ui-table__chevron { display: inline-block; vertical-align: -0.125em; }
+  /* All of the bar at the lower edge has two lines. */
+  .ui-table[data-selecting]:has(> .ui-table__top > [data-alone]) .ui-table__row,
+  .ui-table[data-selecting]:has(> .ui-table__top > [data-alone]) .ui-table__row :deep(*) { scroll-margin-block-end: calc(var(--_bottom) + 2 * var(--ui-touch-min) + var(--ui-space-8)); }
   /* What can be done stands there now. */
   .ui-table[data-selecting] .ui-table__foot { position: static; }
   .ui-table__group > .ui-table__select { flex: none; margin-inline-end: calc(-1 * var(--ui-space-3)); }
