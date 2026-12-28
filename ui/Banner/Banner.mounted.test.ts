@@ -23,6 +23,7 @@ test('the X closes it without help from the page and tells it', async () => {
   const dismissed: string[] = []
   const { root } = mount(Banner, () => ({ dismissible: true, title: 'Maintenance tonight', onDismiss: () => dismissed.push('dismiss') }))
   expect(shown(root)).toBe(true)
+  await settle() // Vue drops a click of the millisecond in which its listener was attached
   button(root, 'Close').click()
   await settle()
   expect(shown(root)).toBe(false)
