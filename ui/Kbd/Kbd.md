@@ -73,7 +73,8 @@ useShortcuts('Invoices', [{ keys, label: 'Find an invoice', run: find }])
 ## Gotchas
 
 - With `hint` the control needs `aria-keyshortcuts` (`ariaKeys(keys)`): the caps are silent there, or they
-  would become part of its name. A pair is read, for `ariaKeys` answers nothing: do not name such a control with `aria-label`.
+  would become part of its name. A pair is read, for `ariaKeys` answers nothing: a control
+  of your own that is named with `aria-label` needs `aria-describedby` on it. [Button](../Button/Button.md) and [Menu](../Menu/Menu.md) do both by themselves.
 - One hint per view on the action that is meant, not on every button.
 - Words, not signs: the signs for Cmd, Option and Shift are known to few people on Windows and not to all on a
   Mac. Only the arrows are drawn, and named for a screen reader.
