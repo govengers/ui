@@ -2,7 +2,7 @@
 name: Icon
 tier: primitive
 group: Surfaces
-line: One of 150 Lucide icons by its name, in three sizes with one weight of line
+line: A Lucide icon by its name, in three sizes with one weight of line
 intent: [symbol, lucide, glyph, icon, pictogram, spinner]
 uses: []
 livewire: false
@@ -12,7 +12,7 @@ laws: [law-of-pragnanz]
 
 # Icon
 
-One inline SVG from a curated set of 150 Lucide icons in `icons.ts`. Decorative unless it gets a
+One inline SVG from a curated set of Lucide icons in `icons.ts`. Decorative unless it gets a
 `label`, then it is announced as an image. Every name is listed below: take one from there, never
 guess one.
 
@@ -44,7 +44,7 @@ Do not load:
 
 | Skip | Why |
 |------|-----|
-| `names.ts`, `Icon.demo.vue`, `*.test.ts` | the search of the demo and the tests are not copied; what they know stands under Names |
+| `names.ts`, `IconFinder.vue`, `Icon.demo.vue`, `*.test.ts` | the search of the demo and the tests are not copied; what they know stands under Names |
 | other pieces | one piece per need |
 
 `LICENSE` (Lucide, ISC and MIT) is copied along with `icons.ts`.
@@ -72,7 +72,7 @@ meaning has one icon, everywhere.
 - **State**: `info` note; `circle-question-mark` help, question; `circle-exclamation-point` error, failed; `triangle-exclamation-point` warning, at risk; `circle-check` finished, all in order; `ban` blocked, not allowed; `loader-circle` working (with busy); `circle` to do, open; `circle-dashed` not planned yet, backlog; `circle-dot` in progress, current; `signal-low` low priority; `signal-medium` medium priority; `signal-high` high priority; `flag` deadline, reported; `diamond` milestone; `zap` action, automatic.
 - **Time**: `calendar` date; `clock` time, waiting; `rotate-ccw-clock` history, earlier; `bell` notifications; `bell-off` muted; `play` start, run; `pause` pause; `circle-stop` stop what runs.
 - **People and access**: `user` person, account; `users` people, customers; `building-complex` company, supplier; `key` API key, access; `lock` locked, private, closed.
-- **Money and figures**: `receipt` receipt, expense; `credit-card` card payment; `landmark` bank account; `wallet` cash, budget; `percent` tax rate, discount; `chart-column` report, evaluation; `chart-no-axes-gantt` timeline, plan; `trending-up` rising; `trending-down` falling.
+- **Money and figures**: `receipt-text` receipt, expense; `credit-card` card payment; `landmark` bank account; `wallet` cash, budget; `percent` tax rate, discount; `chart-column` report, evaluation; `chart-no-axes-gantt` timeline, plan; `trending-up` rising; `trending-down` falling.
 - **Goods and work**: `package` article, parcel; `truck` delivery, freight; `warehouse` warehouse, stock; `factory` production; `shopping-cart` purchase, order; `clipboard-list` work order, count; `scan-barcode` scan; `wrench` repair, tool; `route` route, plan of steps; `map-pin` place, address; `arrow-left-right` transfer, match; `split` split; `layers` project, group; `tag` label, price.
 - **Documents**: `file` file; `file-text` document, text, PDF; `file-check` approved, matched document; `file-diff` changes in a document; `file-spreadsheet` spreadsheet; `file-archive` ZIP archive; `folder` folder; `folder-open` open folder; `inbox` inbox, new and waiting; `archive` archive, put away; `book` handbook, manual; `image` picture; `paperclip` attachment, attach.
 - **Talking**: `message-square` message, comment; `mail` e-mail; `send` send; `reply` answer; `at-sign` mention; `hash` channel, number; `pin` pin, keep on top; `phone` call; `phone-off` end the call; `mic` microphone on; `mic-off` microphone off; `video` camera, video call; `headphones` listen in, audio room; `monitor-up` share the screen; `hand` on it, needs you, take over; `star` favourite; `heart` thanks, like; `thumbs-up` agree, good answer; `thumbs-down` disagree, bad answer; `face-slightly-smiling-plus` add a reaction; `party-popper` well done.
@@ -80,7 +80,7 @@ meaning has one icon, everywhere.
 - **Agents and systems**: `bot` agent, assistant; `terminal` command, console; `cpu` model, computing; `globe` web, language, public; `git-branch` branch, variant; `git-merge` merge; `mouse-pointer` show me on the screen; `corner-down-right` belongs to the line above.
 
 Former names still draw and pass the type check, so a copied piece keeps working; write the current one in new code.
-`building-complex` was `building-2`; `chart-column` was `bar-chart-3`; `chart-no-axes-gantt` was `gantt-chart`; `circle-check` was `check-circle`, `check-circle-2`; `circle-exclamation-point` was `alert-circle`, `circle-alert`; `circle-question-mark` was `circle-help`, `help-circle`; `circle-stop` was `square`, `stop-circle`; `columns-2` was `columns`; `ellipsis` was `more-horizontal`; `ellipsis-vertical` was `more-vertical`; `face-slightly-smiling-plus` was `smile-plus`; `funnel` was `filter`; `house` was `home`; `layers` was `layers-3`; `layout-grid` was `grid`; `letter-b` was `bold`; `letter-h` was `heading`; `loader-circle` was `loader`, `loader-2`; `refresh-cw` was `refresh`; `rotate-ccw-clock` was `history`; `sliders-horizontal` was `sliders`; `trash` was `trash-2`; `triangle-exclamation-point` was `alert-triangle`, `triangle-alert`.
+`building-complex` was `building-2`; `chart-column` was `bar-chart-3`; `chart-no-axes-gantt` was `gantt-chart`; `circle-check` was `check-circle`, `check-circle-2`; `circle-exclamation-point` was `alert-circle`, `circle-alert`; `circle-question-mark` was `circle-help`, `help-circle`; `circle-stop` was `square`, `stop-circle`; `columns-2` was `columns`; `ellipsis` was `more-horizontal`; `ellipsis-vertical` was `more-vertical`; `face-slightly-smiling-plus` was `smile-plus`; `funnel` was `filter`; `house` was `home`; `layers` was `layers-3`; `layout-grid` was `grid`; `letter-b` was `bold`; `letter-h` was `heading`; `loader-circle` was `loader`, `loader-2`; `receipt-text` was `receipt`; `refresh-cw` was `refresh`; `rotate-ccw-clock` was `history`; `sliders-horizontal` was `sliders`; `trash` was `trash-2`; `triangle-exclamation-point` was `alert-triangle`, `triangle-alert`.
 
 ## Motion
 
@@ -100,6 +100,7 @@ Never the target of `data-action`; the control around it is.
   dark. Do not set `stroke-width` or a size by hand. A parent with small text gives its icons the small size with
   `--ui-icon-md: var(--ui-icon-sm, 1rem)`, as `Button` does.
 - For a chosen star or heart set `fill: currentColor` on the Icon in the page's or piece's own style.
+- `receipt-text` is the receipt without a currency: Lucide's own `receipt` shows a dollar sign, so that name draws this one.
 - Arrows are drawn as named: a "back" in a right-to-left page is `arrow-right`.
 - `signal-low` and `signal-medium` hold only the lower bars, at the left: they read as a scale in a column, not alone.
 
@@ -110,4 +111,4 @@ Never the target of `data-action`; the control around it is.
    `icons.ts`, in alphabetical order.
 3. In this repository, add the name with its meaning to a group in `names.ts` and run `bun test ui/Icon`: it prints the line for
    the list above.
-4. Look at it at 16, 20 and 24 px in the demo.
+4. Look at it at 16, 20 and 24 px: point at it in the demo.
