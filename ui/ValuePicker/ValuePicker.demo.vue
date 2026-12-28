@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Card from '../Card/Card.vue'
 import DateField from '../DateField/DateField.vue'
-import { formatDate } from '../format'
+import { formatDate, formatDateTime } from '../format'
 import type { ListOption } from '../listbox'
 import Meter from '../Meter/Meter.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
@@ -53,8 +54,9 @@ const room = 67
 const hoursOf = (value: string | number) => weeks.find((each) => each.value === value)!.hours
 
 const due = ref<string | null>('2027-01-08')
-const days: ListOption[] = [{ value: '2027-01-05', label: 'Tomorrow', hint: 'Tue 5 Jan' }, { value: '2027-01-08', label: 'Friday', hint: 'Fri 8 Jan' }, { value: '2027-01-15', label: 'End of next week', hint: 'Fri 15 Jan' }]
-const dueText = computed(() => due.value && formatDate(due.value, 'en-GB'))
+const { locale } = useI18n()
+const days = computed<ListOption[]>(() => [['2027-01-05', 'Tomorrow'], ['2027-01-08', 'Friday'], ['2027-01-15', 'End of next week']].map(([value, label]) => ({ value: value!, label: label!, hint: formatDateTime(value!, locale.value, { weekday: 'short', day: 'numeric', month: 'short' }) })))
+const dueText = computed(() => due.value && formatDate(due.value, locale.value))
 
 const narrow = ref('dor')
 const crew = ref(['ada', 'bo', 'cem', 'fio'])

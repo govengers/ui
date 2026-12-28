@@ -70,7 +70,7 @@ onMounted(() => {
     <Field label="Tags" hint="Dashed: on some of the 3 documents. A press gives it to all."><TokenField v-model="onAll" v-model:partly="onSome" name="bulkTags" :options="tags" /></Field>
   </section>
   <section>
-    <h2>Minutes that have nobody, and some that are sent</h2>
+    <h2>Minutes without a reader, and some that are sent</h2>
     <div class="row">
       <Field label="Send to" error="Choose at least one person." required><TokenField v-model="nobody" name="missing" :options="members" placeholder="Name or house" /></Field>
       <Field label="Sent to"><TokenField :model-value="['bo', 'hen']" name="sent" :options="members" readonly /></Field>

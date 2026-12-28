@@ -98,7 +98,7 @@ onMounted(() => {
     <Field label="Delivery tour" hint="Imported from the old system."><Combobox v-model="tour" name="oldTour" :options="stops" /></Field>
   </section>
   <section>
-    <h2>An order nobody is charged for, and one that is packed</h2>
+    <h2>An order without a payer, and two that are fixed</h2>
     <div class="row">
       <Field label="Invoice to" error="Choose who pays the order." required><Combobox v-model="nobody" name="billTo" :options="customers" placeholder="Name or town" /></Field>
       <Field label="Customer"><Combobox :model-value="10233" name="posted" :options="customers" readonly /></Field>
@@ -106,7 +106,7 @@ onMounted(() => {
     </div>
   </section>
   <section>
-    <h2>In three heights, as the Buttons beside them</h2>
+    <h2>In three heights</h2>
     <div class="row">
       <Combobox v-model="owner" size="sm" name="small" aria-label="Owner, small" :options="people" />
       <Combobox v-model="owner" name="middle" aria-label="Owner" :options="people" />
