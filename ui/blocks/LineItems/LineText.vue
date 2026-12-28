@@ -23,6 +23,12 @@ const { native, box, name: called } = useControl()
 const root = ref<HTMLElement | null>(null)
 
 const chosen = computed<ListOption | null>(() => (props.line.item == null ? null : { value: props.line.item, label: props.line.text }))
+/** The field shows the hint of the chosen one; what it costs stands on the line already, and may be another price there. */
+const options = computed(() => {
+  if (offer.search || offer.options === undefined) return undefined
+  const at = offer.options.findIndex(({ value }) => value === props.line.item)
+  return at < 0 ? offer.options : offer.options.map((option, index) => (index === at ? settings.items![at]! : option))
+})
 const strict = computed(() => settings.itemsOnly && !props.line.kind)
 const looks = computed(() => !props.line.kind && (settings.items !== undefined || settings.search !== undefined))
 
@@ -74,7 +80,7 @@ function onKeydown(event: KeyboardEvent): void {
     size="sm"
     :name="name"
     :model-value="line.item ?? null"
-    :options="offer.search ? undefined : offer.options"
+    :options="options"
     :search="offer.search"
     :selected="chosen"
     :placeholder="placeholder"

@@ -273,6 +273,11 @@ test('a column of numbers goes over the lines that are there and on into new one
   expect(await paste('and more')).toBe(false)
 })
 
+test('the field of an article says its number, and the price stands on the line alone', () => {
+  const { root } = show({ items, itemsOnly: true, modelValue: [{ id: '1', item: 'DU-4', text: 'Drawer unit, 4 drawers', quantity: 2, price: 17500 }] })
+  expect(root.querySelector('[data-line] .ui-combobox__hint')!.textContent).toBe('DU-4')
+})
+
 test('an article brings its price, and the quantity is next', async () => {
   const { blank, type, press, lines, at, root } = show({ items })
   await type(blank(), 'draw')
