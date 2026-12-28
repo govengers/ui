@@ -88,7 +88,8 @@ person comes back to the same names.
 `cardDelay` (400 ms of rest before it comes, by pointer or focus), `cardNext` (80 ms beside a card that was
 just read), `cardGrace` (200 ms it survives after the pointer left name and card, for the way over). The gap
 between them belongs to the card. A name that scrolls under a pointer at rest asks for nothing. Only one card
-is shown, and one kept by a press gives way to no other.
+is shown, one kept by a press gives way to no other, and one that is read by key only to a pointer that rests
+on another name for all of `cardDelay`.
 
 ## Keys
 
@@ -118,7 +119,7 @@ the name first.
   says is on the page the link goes to.
 - The button only opens the card. If a press on the name should do something of its own, the name is a link.
 - A screen reader hears a button that opens a dialog, and for a link nothing: that a card is seen by focus
-  alone is not told, and its content is out of reach until somebody goes in.
+  alone is not told.
 - The name is your element, so its height for a finger is yours, too: 44 px at `(pointer: coarse)`, and
   `margin-block: calc((1lh - var(--ui-touch-min)) / 2)` so that the line does not grow. The demo has it.
 - Not every name on the page: where each row of a table is that person, the card says what the row says.

@@ -45,7 +45,11 @@ function visit(name: string): void {
   load(name)
   visited.value = name
 }
-// In a tab of its own the link leads to the same facts.
+/** With Ctrl or Cmd the browser opens another tab, and nothing changes here. */
+function follow(event: MouseEvent, name: string): void {
+  if (!event.ctrlKey && !event.metaKey && !event.shiftKey) visit(name)
+}
+// In a tab of its own, or later, the address leads to the same facts.
 onMounted(() => {
   const here = Object.keys(facts).find((name) => `#${addressOf(name)}` === location.hash)
   if (here) visit(here)
@@ -91,7 +95,7 @@ onMounted(() => {
       <template v-for="[before, name] in shelf" :key="name">
         {{ before }}
         <HoverCard :label="name" @open="load(name)">
-          <a :href="`#${addressOf(name)}`" @click.prevent="visit(name)">{{ name }}</a>
+          <a :href="`#${addressOf(name)}`" @click="follow($event, name)">{{ name }}</a>
           <template #card>
             <strong>{{ name }}</strong>
             <Skeleton :loading="!customers[name]">
@@ -144,4 +148,6 @@ onMounted(() => {
 @media (hover: hover) {
   .name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 }
+/* Whose card it is, as long as it stands there. */
+.line:has([role="dialog"]) .name { text-decoration: underline 2px; text-underline-offset: 0.2em; }
 </style>

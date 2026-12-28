@@ -121,33 +121,46 @@ test('a press beside it closes it', async () => {
   expect(shown()).toEqual([])
 })
 
-test('the focus on a name brings the card without new stops for Tab, and ArrowDown goes in', async () => {
+test('the focus on a name brings the card, and ArrowDown goes in', async () => {
   view = people()
   named('Nele Voss').focus()
   await pass(cardDelay)
-  expect([shown(), body().hasAttribute('inert'), named('Nele Voss').getAttribute('aria-expanded')]).toEqual([['Nele Voss'], true, 'false'])
+  expect([shown(), named('Nele Voss').getAttribute('aria-expanded')]).toEqual([['Nele Voss'], 'false'])
   const down = key(named('Nele Voss'), 'ArrowDown')
   await flush()
-  expect([down.defaultPrevented, body().hasAttribute('inert'), document.activeElement?.textContent]).toEqual([true, false, 'Message'])
+  expect([down.defaultPrevented, document.activeElement?.textContent]).toEqual([true, 'Message'])
   named('After').focus()
   await flush()
   expect(shown()).toEqual([])
 })
 
-test('a card that came by the focus wakes for a pointer that goes straight to it', async () => {
+test('Tab goes on to the next name, whoever had brought the card: nothing in it takes the focus any more', async () => {
   view = people()
   named('Nele Voss').focus()
   await pass(cardDelay)
-  // The box takes the pointer, what is in it does not yet.
-  expect([cards()[0]!.hasAttribute('inert'), body().hasAttribute('inert')]).toEqual([false, true])
-  // On the name it changes nothing: the next Tab still goes to the next name.
-  pointer(named('Nele Voss'), 'pointermove')
-  pointer(cards()[0]!, 'pointerover')
+  const box = cards()[0]!
+  // Until then a finger or a pointer finds its buttons at the first press.
+  expect(box.closest('[inert]') ?? box.querySelector('[inert]')).toBeNull()
+  const tab = key(named('Nele Voss'), 'Tab')
+  expect([tab.defaultPrevented, box.inert]).toEqual([false, true])
   await flush()
-  expect(body().hasAttribute('inert')).toBe(true)
-  pointer(cards()[0]!, 'pointermove')
+  expect(shown()).toEqual([])
+  await hover('Nele Voss')
+  expect([shown(), cards()[0]!.inert]).toEqual([['Nele Voss'], false])
+  key(named('Nele Voss'), 'Tab')
   await flush()
-  expect(body().hasAttribute('inert')).toBe(false)
+  expect(shown()).toEqual([])
+})
+
+test('a pointer that passes over another name does not take the card away from whoever reads it by key; one that rests there does', async () => {
+  view = people()
+  named('Nele Voss').focus()
+  await pass(cardDelay)
+  pointer(named('Kofi Mensah'), 'pointermove')
+  await pass(cardNext * 2)
+  expect(shown()).toEqual(['Nele Voss'])
+  await pass(cardDelay)
+  expect(shown()).toEqual(['Kofi Mensah'])
 })
 
 test('Escape before it comes sends it away, and leaves the key to what lies under it', async () => {

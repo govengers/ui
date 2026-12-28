@@ -7,9 +7,11 @@ export const cardDelay = 400
 export const cardNext = 80
 /** Milliseconds a card survives after the pointer left, for the way over to it on the diagonal. */
 export const cardGrace = 200
-const { waits, claim, release, isWarm, forget } = oneAtATime()
+const { waits, waitsNoMore, claim, release, isWarm, forget } = oneAtATime()
 /** Somebody opened a card by a press: until it closes, no other one comes by hover or focus. */
 let pinned: object | undefined
+/** The card that is shown came by the focus: a pointer that passes over other names does not take it away at once. */
+let read = false
 export { forget }
 </script>
 
@@ -55,7 +57,7 @@ const isLink = (): boolean => trigger?.matches('a[href]') ?? false
 
 function wait(how: 'hover' | 'focus'): void {
   if (delay !== undefined) return
-  delay = setTimeout(() => void show(how), isWarm() ? cardNext : cardDelay)
+  delay = setTimeout(() => void show(how), isWarm() && !(read && how === 'hover') ? cardNext : cardDelay)
   waits(stop)
   document.addEventListener('keydown', onEscapeBefore, true)
 }
@@ -63,6 +65,7 @@ function wait(how: 'hover' | 'focus'): void {
 function stop(): void {
   clearTimeout(delay)
   delay = undefined
+  waitsNoMore(stop)
   clearTimeout(grace)
   document.removeEventListener('keydown', onEscapeBefore, true)
 }
@@ -80,13 +83,6 @@ function onOver(event: PointerEvent): void {
   if (event.pointerType === 'touch' || settled) return
   clearTimeout(grace)
   if (!by.value) wait('hover')
-  tell()
-}
-
-/** A pointer that moves in a card that the focus had brought wants something in it. One on the name does not: Tab still goes on to the next name. */
-function onWake(event: PointerEvent): void {
-  if (event.pointerType === 'touch' || by.value !== 'focus') return
-  by.value = 'hover'
   tell()
 }
 
@@ -124,6 +120,11 @@ function onClick(event: MouseEvent): void {
 }
 
 function onTriggerKey(event: KeyboardEvent): void {
+  // Thirty names in a list are thirty stops: Tab goes on to the next one, whoever had brought the card.
+  if (event.key === 'Tab' && by.value && by.value !== 'press') {
+    if (panel.value) panel.value.inert = true
+    return hide(true)
+  }
   if (event.key !== 'ArrowDown' || !by.value || by.value === 'press') return
   event.preventDefault()
   void enter(true)
@@ -185,6 +186,7 @@ async function show(how: 'hover' | 'focus' | 'press'): Promise<void> {
   // Also for a press in a card that only the pointer had brought.
   if (how === 'press' && by.value !== 'press') giveBack = rememberFocus(trigger)
   by.value = how
+  read = how === 'focus'
   pinned = how === 'press' ? self : undefined
   tell()
   if (!fresh) return
@@ -198,6 +200,7 @@ async function show(how: 'hover' | 'focus' | 'press'): Promise<void> {
   await nextTick()
   const element = panel.value
   if (!by.value || !element) return
+  element.inert = false
   element.showPopover()
   leave()
   // It may still grow, when what it loads arrives: the side is chosen for a card of that size, so it does not jump.
@@ -208,6 +211,7 @@ function hide(now: unknown = false): void {
   stop()
   if (!by.value) return
   by.value = undefined
+  read = false
   if (pinned === self) pinned = undefined
   release(hide)
   document.removeEventListener('keydown', onKey)
@@ -262,8 +266,6 @@ defineExpose({ show: () => show('hover'), close: dismiss })
 <template>
   <span ref="root" class="ui-hover-card">
     <slot />
-    <!-- What is in it is inert while only the focus on the name holds it: a list of thirty names has no sixty more
-         stops for Tab. The box is not, so that a pointer that comes finds it and wakes it. -->
     <div
       v-if="present"
       :id="id"
@@ -276,12 +278,11 @@ defineExpose({ show: () => show('hover'), close: dismiss })
       :data-still="still || undefined"
       :style="{ '--ui-hover-card-gap': `${gap}px` }"
       @pointerover="onOver"
-      @pointermove="onWake"
       @pointerout="onOut"
       @focusin="show('press')"
       @focusout="onFocusOut"
     >
-      <div class="ui-hover-card__body ui-fade-y" :inert="by === 'focus' || undefined"><slot name="card" :close="dismiss" /></div>
+      <div class="ui-hover-card__body ui-fade-y"><slot name="card" :close="dismiss" /></div>
     </div>
   </span>
 </template>
