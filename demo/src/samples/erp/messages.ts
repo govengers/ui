@@ -1,8 +1,11 @@
 // Every text of the application itself. Names and notes of records are data and stay as they are.
 // A sentence with a date, a quantity or an operation in it gets them ready to read from words.ts.
+import { sales } from './sales/messages'
+
 export const messages = {
   en: {
     erp: {
+      ...sales.en,
       nav: { shortages: 'Shortages', sales: 'Sales', production: 'Production', receiving: 'Receiving', purchasing: 'Purchasing', stock: 'Stock' },
       search: { open: 'Search', placeholder: 'Order, customer, part or place', parts: 'Parts', sales: 'Sales orders', production: 'Production orders', purchases: 'Purchase orders', bins: 'Places' },
       account: { light: 'Light theme', dark: 'Dark theme', keys: 'Keyboard shortcuts', reset: 'Reset the data', sample: 'Sample data. A reload resets it.' },
@@ -134,6 +137,7 @@ export const messages = {
   },
   de: {
     erp: {
+      ...sales.de,
       nav: { shortages: 'Fehlteile', sales: 'Verkauf', production: 'Fertigung', receiving: 'Eingang', purchasing: 'Einkauf', stock: 'Lager' },
       search: { open: 'Suchen', placeholder: 'Auftrag, Kunde, Teil oder Platz', parts: 'Teile', sales: 'Kundenaufträge', production: 'Fertigungsaufträge', purchases: 'Bestellungen', bins: 'Plätze' },
       account: { light: 'Helles Design', dark: 'Dunkles Design', keys: 'Tastenkürzel', reset: 'Daten zurücksetzen', sample: 'Beispieldaten. Neu laden setzt sie zurück.' },

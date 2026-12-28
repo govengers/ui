@@ -6,7 +6,7 @@ import type { SalesState } from './rules/plan'
 import type { Group } from './rules/shortages'
 import type { MakingState } from './world/rows'
 
-export type Tone = 'danger' | 'warning' | 'accent' | 'success' | 'neutral'
+export type Tone = 'danger' | 'warning' | 'info' | 'success' | 'neutral'
 export interface Mark { tone: Tone; icon: IconName; /** The key of its word. */ word: string }
 
 export const groupMarks: Readonly<Record<Group, Mark>> = {
@@ -17,7 +17,7 @@ export const groupMarks: Readonly<Record<Group, Mark>> = {
 export const salesMarks: Readonly<Record<SalesState, Mark>> = {
   draft: { tone: 'neutral', icon: 'pencil', word: 'erp.sales.draft' },
   planned: { tone: 'neutral', icon: 'calendar', word: 'erp.sales.planned' },
-  inProduction: { tone: 'accent', icon: 'factory', word: 'erp.sales.inProduction' },
+  inProduction: { tone: 'info', icon: 'factory', word: 'erp.sales.inProduction' },
   ready: { tone: 'success', icon: 'package', word: 'erp.sales.ready' },
   late: { tone: 'danger', icon: 'triangle-exclamation-point', word: 'erp.sales.late' },
   shipped: { tone: 'neutral', icon: 'truck', word: 'erp.sales.shipped' },
@@ -26,7 +26,7 @@ export const salesMarks: Readonly<Record<SalesState, Mark>> = {
 export const makingMarks: Readonly<Record<MakingState, Mark>> = {
   planned: { tone: 'neutral', icon: 'calendar', word: 'erp.making.planned' },
   released: { tone: 'neutral', icon: 'play', word: 'erp.making.released' },
-  running: { tone: 'accent', icon: 'factory', word: 'erp.making.running' },
+  running: { tone: 'info', icon: 'factory', word: 'erp.making.running' },
   paused: { tone: 'warning', icon: 'pause', word: 'erp.making.paused' },
   waits: { tone: 'warning', icon: 'clock', word: 'erp.making.waits' },
   finished: { tone: 'neutral', icon: 'check', word: 'erp.making.finished' },
@@ -34,7 +34,7 @@ export const makingMarks: Readonly<Record<MakingState, Mark>> = {
 export const purchaseMarks: Readonly<Record<PurchaseStatus, Mark>> = {
   approval: { tone: 'warning', icon: 'clock', word: 'erp.purchase.approval' },
   ordered: { tone: 'neutral', icon: 'shopping-cart', word: 'erp.purchase.ordered' },
-  arrived: { tone: 'accent', icon: 'truck', word: 'erp.purchase.arrived' },
+  arrived: { tone: 'info', icon: 'truck', word: 'erp.purchase.arrived' },
   received: { tone: 'neutral', icon: 'check', word: 'erp.purchase.received' },
   returned: { tone: 'neutral', icon: 'reply', word: 'erp.purchase.returned' },
 }

@@ -11,7 +11,13 @@ import { erp } from './world'
 /** A record is the child of its list, so its area stays marked. The names are the ones records.ts links to. */
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'shortages', component: () => import('./shortages/ShortagesPage.vue'), meta: { title: 'erp.nav.shortages' } },
-  { path: '/sales', name: 'sales.list', component: () => import('./sales/OrdersPage.vue'), meta: { title: 'erp.order.title' } },
+  {
+    path: '/sales',
+    children: [
+      { path: '', name: 'sales.list', component: () => import('./sales/OrdersPage.vue'), meta: { title: 'erp.order.title' } },
+      { path: ':id', name: 'sales.detail', component: () => import('./sales/OrderPage.vue'), props: true },
+    ],
+  },
 ]
 const names = new Set(routes.flatMap((route) => [route, ...(route.children ?? [])]).map((route) => route.name))
 

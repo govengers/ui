@@ -14,7 +14,7 @@ import { Refused } from '../rules/refused'
 import { effectOf, type Effect } from '../rules/shortages'
 import type { FixKind } from '../rules/fixes'
 import { Refusal } from '../../../fake/query'
-import { amount, count, flag, listOf, nonEmpty, nullable, oneOf, optional, text, time } from '../../../fake/rules'
+import { amount, count, flag, listOf, nonEmpty, nullable, objectOf, oneOf, optional, text, time } from '../../../fake/rules'
 import { worldOf, type Context as ContextOf } from '../../../fake/world'
 import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type NoticeRow, type ProductionRow, type PurchaseRow, type SalesRow } from './rows'
 
@@ -24,6 +24,9 @@ const { call } = worldOf<Tables, Shown>()
 
 /** `runsOut`: the names of the parts that are short because of it. */
 export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: Effect & { runsOut: string[] } }
+
+const wished = { customer: oneOf(customers.map((customer) => customer.id)), wanted: nullable(time), lines: listOf({ item: oneOf(items.map((item) => item.id)), quantity: count, price: optional(amount) }) }
+const wish = (wanted: string | null): number | null => (wanted === null ? null : day(wanted))
 
 /** Runs a command against the tables and writes what it answers; a refusal says its reason and the facts of it. */
 function carryOut(context: Context, command: () => Draft): Done {
@@ -91,10 +94,14 @@ export const calls = {
 
   /** A new draft without an `id`; its number is in `done`. */
   saveSalesOrder: call({
-    body: { id: optional(nonEmpty), customer: oneOf(customers.map((customer) => customer.id)), wanted: nullable(time), lines: listOf({ item: itemRule, quantity: count }) },
-    run: (context, _, { id, customer, wanted, lines }) => carryOut(context, () => selling.saveSalesOrder(context.tables, { id, customer, wanted: wanted === null ? null : day(wanted), lines, by: context.user })),
+    body: { id: optional(nonEmpty), ...wished },
+    run: (context, _, { wanted, ...order }) => carryOut(context, () => selling.saveSalesOrder(context.tables, { ...order, wanted: wish(wanted), by: context.user })),
   }),
-  confirmSalesOrder: call({ body: { choice: oneOf(['all', 'split', 'wish']) }, run: (context, { id }: Id, { choice }) => carryOut(context, () => selling.confirmSalesOrder(context.tables, { id, choice })) }),
+  /** With `order` what stands in the form is saved first, all in one step; a new order has no `id`. */
+  confirmSalesOrder: call({
+    body: { choice: oneOf(['all', 'split', 'wish']), order: optional(objectOf(wished)) },
+    run: (context, { id }: Partial<Id>, { choice, order }) => carryOut(context, () => selling.confirmSalesOrder(context.tables, { id, choice, content: order && { ...order, wanted: wish(order.wanted), by: context.user } })),
+  }),
   shipSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.shipSalesOrder(context.tables, { id })) }),
   cancelSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.cancelSalesOrder(context.tables, { id })) }),
 

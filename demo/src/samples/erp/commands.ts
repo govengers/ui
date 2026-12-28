@@ -16,6 +16,8 @@ export interface Send {
   /** Facts for the message that the answer does not have, and how many, for its plural. */
   facts?: Facts
   count?: number
+  /** What it did, before the message about it: the number of a new order is in its data. */
+  onDone?: (done: Done['done']) => void
   /** `throw` for a dialog that says it at its button. */
   onFailure?: 'toast' | 'throw'
 }
@@ -37,7 +39,9 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
     const { say, list } = words.value
     /** Two orders by name, more of them as a number: it is read in passing. */
     const orders = (ids: readonly string[]): string => (ids.length > 2 ? t('erp.done.orders', { n: ids.length }) : list(ids))
-    const sentences = [say(`erp.done.${name}`, { order: id ?? '', ...done[0]?.data, ...facts }, count)]
+    // A command of several steps has the facts of all of them; the first one is what it is about.
+    const others = Object.assign({}, ...done.slice(1).reverse().map((each) => each.data)) as Facts
+    const sentences = [say(`erp.done.${name}`, { ...others, ...(id === undefined ? {} : { order: id }), ...done[0]?.data, ...facts }, count)]
     if (effect.onTime.length > 0) {
       const { late } = await connection.value.query(live.overview, {})
       sentences.push(late.orders === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: orders(effect.onTime) }, effect.onTime.length))
@@ -58,6 +62,7 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
       async do() {
         try {
           const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body)
+          given.onDone?.(answer.done)
           text = await message(name, given, answer)
           return answer
         } catch (failure) {

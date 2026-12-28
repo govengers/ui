@@ -1,0 +1,5 @@
+/* The page of an order, running or still being written: the work on the left, what belongs to it beside. */
+.order-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem); gap: var(--ui-grid-gap); align-items: start; }
+.order-column { display: grid; gap: var(--ui-grid-gap); min-width: 0; }
+.order-column > * { min-width: 0; }
+@media (max-width: 68rem) { .order-columns { grid-template-columns: minmax(0, 1fr); } }

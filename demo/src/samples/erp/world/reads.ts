@@ -9,6 +9,7 @@ import { offersFor } from '../rules/promise'
 import { causeOf, shortageOf, shortages, whereabouts, type Cause, type Shortage } from '../rules/shortages'
 import { placeFor } from '../rules/stock'
 import { notFound } from '../../../fake/query'
+import { linesFrom } from './orderReads'
 import { spoken, visitCalendar } from './rows'
 
 interface Context { tables: Tables }
@@ -117,10 +118,7 @@ export interface ShownOffers { ship: string; waitsFor: { part: string; name: str
 /** The dates a new order could have. `lines` is `WB-2000:6,PS-6:6`, `wanted` a date. */
 export function offers({ tables }: Context, { lines = '', wanted = '' }: { lines?: string; wanted?: string }): ShownOffers | null {
   const { dateOf, dayOf } = visitCalendar()
-  const wished = lines.split(',').filter(Boolean).map((line) => {
-    const [item = '', quantity = '0'] = line.split(':')
-    return { item, quantity: Number(quantity), price: itemOf(item).price ?? 0 }
-  }).filter((line) => line.quantity > 0)
+  const wished = linesFrom(lines)
   if (wished.length === 0) return null
   const answer = offersFor(tables, wished, wanted === '' ? null : dayOf(wanted))
   return {

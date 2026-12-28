@@ -5,6 +5,8 @@ import { seedTables } from '../data/seed'
 import type { LiveTarget } from '@/api/runtime'
 import { worldOf } from '../../../fake/world'
 import { calls as commands, type Context, type Shown } from './calls'
+import { chain, wouldShip } from './orderReads'
+import { stock, stockCard } from './stockReads'
 import { board, offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
 import { showBin, showHistory, showItem, showNotice, showProduction, showPurchase, showSales } from './rows'
 
@@ -30,7 +32,7 @@ export const erp = define({
     sales: {
       fields: {
         customer: 'string', customerName: { type: 'string', search: true }, contents: { type: 'string', search: true }, items: 'stringArray', state: { type: 'enum', enum: ['late', 'inProduction', 'planned', 'ready', 'draft', 'shipped', 'cancelled'] },
-        status: { type: 'enum', enum: ['draft', 'confirmed', 'shipped', 'cancelled'] }, promised: 'time', wanted: 'time', ships: 'time', daysLate: 'int', total: 'float', id: { type: 'string', search: true },
+        status: { type: 'enum', enum: ['draft', 'confirmed', 'shipped', 'cancelled'] }, promised: 'time', wanted: 'time', earliest: 'time', ships: 'time', daysLate: 'int', total: 'float', id: { type: 'string', search: true },
       },
       sort: ['promised'], facets: ['customerName', 'items', 'state'], show: showSales,
     },
@@ -65,6 +67,11 @@ export const erp = define({
     shortage: read((context, parameters: { item: string; fixes?: string }) => shortageDetail(context, parameters)),
     toOrder: read((context) => toOrder(context)),
     offers: read((context, parameters: { lines?: string; wanted?: string }) => offers(context, parameters)),
+    /** Why an order ships on its day, line by line; and when it would with other quantities. */
+    chain: read((context, parameters: { id: string }) => chain(context, parameters)),
+    wouldShip: read((context, parameters: { id: string; lines: string }) => wouldShip(context, parameters)),
+    stock: read((context) => stock(context)),
+    stockCard: read((context, parameters: { item: string }) => stockCard(context, parameters)),
     board: read((context) => board(context)),
     noticeCount: read((context) => {
       const notices = context.rows('notices')

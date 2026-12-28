@@ -1,0 +1,41 @@
+<script setup lang="ts">
+// Why an order ships on its day, as a picture somebody can read to the customer on the phone: the steps
+// in the hall, the parts they wait for and the truck, on one axis of working days.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Lanes from '../../../../../ui/blocks/Lanes/Lanes.vue'
+import type { LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
+import { dayOf, plus } from '../../../../../ui/dates'
+import RecordLink from '../RecordLink.vue'
+import { useMedia } from '../../../../../ui/blocks/RangePicker/media'
+import { useWords } from '../words'
+import type { ShownChainLine } from '../world/orderReads'
+import type { SalesRow } from '../world/rows'
+import { chainRows } from './chain'
+import ChainList from './ChainList.vue'
+
+const props = defineProps<{ order: SalesRow; lines: readonly ShownChainLine[] | undefined; error: boolean }>()
+defineEmits<{ retry: [] }>()
+const { t } = useI18n()
+const words = useWords()
+const rows = computed(() => chainRows(props.lines ?? [], props.order, { t, words: words.value }))
+/** A time axis needs room; without it the same is a list. */
+const narrow = useMedia('(max-width: 48rem)')
+/** Room behind the truck for how late it is. */
+const end = computed(() => (props.order.ships === null ? undefined : plus(dayOf(new Date(props.order.ships)), { days: 5 })))
+/** All of it is in sight at once; who wants it wider can have it. */
+const zoom = ref(0.5)
+/** What a row is about, if it has a page: the production order of a bench, a part. */
+const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.test(id) ? /^MO-\d+$/.exec(note ?? '')?.[0] : /^line-\d+ (\S+)$/.exec(id)?.[1])
+</script>
+
+<template>
+  <ChainList v-if="narrow" :order="order" :lines="lines" :error="error" @retry="$emit('retry')" />
+  <Lanes v-else v-model:zoom="zoom" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :to="end" :loading="lines === undefined && !error"
+    :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')">
+    <template #label="{ row }">
+      <RecordLink v-if="recordOf(row)" :id="recordOf(row)!">{{ row.label }}</RecordLink>
+      <template v-else>{{ row.label }}</template>
+    </template>
+  </Lanes>
+</template>

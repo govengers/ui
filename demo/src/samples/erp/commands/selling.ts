@@ -13,15 +13,19 @@ const orderOf = (state: State, id: string): SalesOrder => {
   return order
 }
 
-export interface SalesInput { id?: string | undefined; customer: string; wanted: number | null; lines: readonly { item: string; quantity: number }[]; by: string }
+export interface SalesInput {
+  id?: string | undefined; customer: string; wanted: number | null; by: string
+  /** Without a price it is the one of the list. */
+  lines: readonly { item: string; quantity: number; price?: number | undefined }[]
+}
 /** A new draft, a changed one, or other quantities on an order nobody has begun. */
 export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }: SalesInput): Draft {
   if (!customers.some((each) => each.id === customer)) throw new Refused('noCustomer')
-  const wished = lines.filter((line) => line.quantity > 0).map(({ item, quantity }): SalesLine => ({ item, quantity, price: itemOf(item).price ?? 0 }))
+  const wished = lines.filter((line) => line.quantity > 0).map(({ item, quantity, price }): SalesLine => ({ item, quantity, price: price ?? itemOf(item).price ?? 0 }))
   const draft = new Draft(state)
   if (id === undefined) {
     const next = nextId('SO', state.sales)
-    return draft.add({ table: 'sales', insert: { id: next, customer, status: 'draft', promised: null, wanted, by, lines: wished } }).note('drafted', [next])
+    return draft.add({ table: 'sales', insert: { id: next, customer, status: 'draft', promised: null, wanted, by, lines: wished } }).note('drafted', [next], { order: next })
   }
   const order = orderOf(state, id)
   if (order.status === 'draft') return draft.add({ table: 'sales', id, set: { customer, wanted, lines: wished } }).note('changed', [id])
@@ -37,8 +41,22 @@ export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }
   return draft.add({ table: 'sales', id, set: { lines: kept } }).note('changed', [id])
 }
 
-/** The draft becomes an order: its production is planned, its parts are claimed, its date is given. */
-export function confirmSalesOrder(state: State, { id, choice }: { id: string; choice: Choice }): Draft {
+const contentOf = ({ customer, wanted, lines }: Pick<SalesInput, 'customer' | 'wanted' | 'lines'>): string => JSON.stringify([customer, wanted, lines.map(({ item, quantity, price }) => [item, quantity, price ?? itemOf(item).price])])
+
+/**
+ * The draft becomes an order: its production is planned, its parts are claimed, its date is given. What stands in
+ * the form and is not saved yet (`content`, for a new order without an id) goes along, and one step takes all of it back.
+ */
+export function confirmSalesOrder(state: State, { id, choice, content }: { id?: string | undefined; choice: Choice; content?: Omit<SalesInput, 'id'> | undefined }): Draft {
+  if (content !== undefined && (id === undefined || contentOf(orderOf(state, id)) !== contentOf(content))) {
+    const saved = saveSalesOrder(state, { ...content, id })
+    return new Draft(state).add(...saved.changes, ...confirm(saved.state, id ?? saved.state.sales.at(-1)!.id, choice).changes)
+  }
+  if (id === undefined) throw new Refused('noLines')
+  return confirm(state, id, choice)
+}
+
+function confirm(state: State, id: string, choice: Choice): Draft {
   const order = orderOf(state, id)
   if (order.status !== 'draft') throw new Refused('notDraft', { order: id })
   if (order.lines.length === 0) throw new Refused('noLines')

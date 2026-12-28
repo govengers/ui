@@ -5,6 +5,8 @@ import { ops, type Bin, type Entry, type Item, type Notice, type Op, type Produc
 import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
+import { claimsOn } from '../rules/allot'
+import { offersFor } from '../rules/promise'
 import { coverage, currentOp, isDone, isFinished, plan, round, sum, type SalesState } from '../rules/plan'
 import { momentOf, useSample } from '../../sample'
 
@@ -31,6 +33,8 @@ export interface ShownLine { item: string; name: string; quantity: number; price
 export interface SalesRow {
   id: string; customer: string; customerName: string; contents: string; items: string[]; state: SalesState; status: SalesOrder['status']
   promised: string | null; wanted: string | null; ships: string | null
+  /** A draft's: the day all of it could ship if it were confirmed now, and how many working days after the wish that is. */
+  earliest: string | null; daysAfter: number
   /** Working days after the promised date; 0 when it holds. */
   daysLate: number
   /** The parts that make it late. */
@@ -43,9 +47,11 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
   const date = (day: number | null | undefined): string | null => (day === null || day === undefined ? null : dateOf(day))
   return (order) => {
     const { state, ship, late, because, total } = forecasts.get(order.id)!
+    const earliest = order.status === 'draft' && order.lines.length > 0 ? offersFor(tables, order.lines, null).ship : null
     return {
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', contents: contentsOf(order.lines), items: order.lines.map((line) => line.item), state, status: order.status,
-      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), daysLate: late, because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
+      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), daysLate: late, earliest: date(earliest), daysAfter: Math.max(0, (earliest ?? 0) - (order.wanted ?? earliest ?? 0)),
+      because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), made: line.made ?? null, promised: date(line.promised) })),
     }
   }
@@ -106,7 +112,12 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
   }
 }
 
-export interface ItemRow { id: string; name: string; unit: Item['unit']; inStock: number; hall: number; dockside: number; inspection: number; reserved: number; free: number; onOrder: number; lastsUntil: string | null; safety: number; value: number; made: boolean }
+export interface ItemRow { id: string; name: string; unit: Item['unit']; inStock: number; hall: number; dockside: number; inspection: number; reserved: number; free: number; onOrder: number; lastsUntil: string | null; safety: number; value: number; made: boolean
+  /** The places it lies in. */
+  places: string[]
+  /** The next working days, today first: enough, less than the safety stock, or not enough. */
+  outlook: ('enough' | 'low' | 'short')[]
+}
 export function showItem({ tables }: Context): (item: Item) => ItemRow {
   const { dateOf } = visitCalendar()
   const state: State = tables
@@ -119,17 +130,28 @@ export function showItem({ tables }: Context): (item: Item) => ItemRow {
     return {
       id: item.id, name: item.name, unit: item.unit, inStock, hall, dockside: round(inStock - hall), inspection: sum(own, (bin) => bin.quantity) - inStock, reserved, free: Math.max(0, round(inStock - reserved)),
       onOrder: sum(cover.supplies, (supply) => supply.quantity), lastsUntil: cover.firstShort === null ? null : dateOf(cover.firstShort - 1), safety: item.safety, value: sum(own, (bin) => bin.quantity * item.cost), made: item.supplier === undefined,
+      places: own.map((bin) => bin.id).sort(), outlook: cover.balance.map((left) => (left < 0 ? 'short' : left < item.safety ? 'low' : 'enough')),
     }
   }
 }
 
-export interface BinRow extends Omit<Bin, 'since'> { name: string; unit: Item['unit']; since: string; aisle: string; bay: number; level: number; value: number }
-export function showBin(): (bin: Bin) => BinRow {
+export interface BinRow extends Omit<Bin, 'since'> {
+  name: string; unit: Item['unit']; since: string; aisle: string; bay: number; level: number; value: number
+  /** Who gets it: a production or a sales order. */
+  claims: { order: string; quantity: number; day: string }[]
+  /** What was measured, while it waits for its release. */
+  measured: { value: number; lower: number; upper: number; at: string } | null
+}
+export function showBin({ tables }: Context): (bin: Bin) => BinRow {
   const { dateOf } = visitCalendar()
   return (bin) => {
     const place = places.find((each) => each.id === bin.id)!
     const item = itemOf(bin.item)
-    return { ...bin, since: dateOf(bin.since), name: item.name, unit: item.unit, aisle: place.aisle, bay: place.bay, level: place.level, value: round(bin.quantity * item.cost) }
+    const lot = bin.state === 'inspection' ? tables.inspections.find((each) => each.bin === bin.id) : undefined
+    return {
+      ...bin, since: dateOf(bin.since), name: item.name, unit: item.unit, aisle: place.aisle, bay: place.bay, level: place.level, value: round(bin.quantity * item.cost),
+      claims: claimsOn(tables, bin).map((claim) => ({ ...claim, day: dateOf(claim.day) })), measured: lot === undefined ? null : { value: lot.measured, lower: lot.lower, upper: lot.upper, at: lot.measuredAt },
+    }
   }
 }
 

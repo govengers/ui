@@ -39,6 +39,11 @@ export const oneOf = <const Value extends string>(values: readonly Value[]): Rul
   rule<Value>((value) => (typeof value === 'string' && (values as readonly string[]).includes(value) ? undefined : `must be one of ${values.join(', ')}`))
 export const nullable = <Value>(inner: Rule<Value>): Rule<NoInfer<Value> | null> =>
   rule<Value | null>((value) => (value === null ? undefined : inner.problem(value)?.replace(/$/, ' or null')))
+/** One object that follows the rules. */
+export const objectOf = <Given extends Rules>(rules: Given): Rule<NoInfer<Body<Given>>> => rule<Body<Given>>((value) => {
+  const [first] = Object.entries(problemsOf(value, rules))
+  return first && `${first[0]}: ${first[1]}`
+})
 /** Every item follows the rules, and there is at least one. */
 export const listOf = <Given extends Rules>(rules: Given): Rule<NoInfer<Body<Given>>[]> => rule<Body<Given>[]>((value) => {
   if (!Array.isArray(value) || value.length === 0) return 'must be a list with at least one entry'
