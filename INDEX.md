@@ -155,6 +155,7 @@ pieces, too). No match here:
 - ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into its place (drag and drop)
 - ui/due.ts: Until when something has to be done, in words, and whether it is late (due date, deadline)
 - ui/failure.ts*: Why the rows on the screen are not up to date: it stays while "Try again" is on its way, until new rows came (failed read, retry)
+- ui/fileDrop.ts: Files dropped from the computer or pasted reach the place that takes them, and never open in the tab (drop files)
 - ui/fit.ts: How many things of a row have room, measured, so the rest can stand behind a More (overflow, what fits)
 - ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus after delete)
 - ui/format.ts: Dates, relative times, numbers, money and file sizes in the app's language (currency, percent)

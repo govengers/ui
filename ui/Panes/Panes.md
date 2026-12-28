@@ -168,4 +168,6 @@ Each pane is a region with its `label` and `data-pane`; those out of sight are `
 - What is written in a pane belongs to what is open in it: give a [Composer](../blocks/Composer/Composer.md) a `draft-key` with the
   id, or half an answer goes to the next one.
 - A button that goes on to the next one ("Ready") needs a way back: `change` of [undo](../undo.md).
+- A button in a pane that leads to another page only navigates. Do not close the pane in the same press: the step
+  back for it, 100 ms later, can call off a page that is slow to load.
 - Panes in Panes: no.
