@@ -61,6 +61,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     look: computed(() => all.find((look) => look.preset === preset.value) ?? looks[0]!),
     wear: (name: string) => { preset.value = name },
     shortcutsOpen: ref(false),
+    showAround: () => restart('/', { story: '1' }, true),
     startOver: () => restart('/', {}, true),
   } as unknown as SampleContext
   // Before the sample is loaded: its modules may ask for the clock as they are read.
@@ -102,8 +103,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     if (asked.theme) theme.value = asked.theme
     if (asked.density) density.value = asked.density
     if (asked.show) setShow(asked.show)
-    // The story counts on the first moment: it begins in a fresh document.
-    if (asked.story === 'start') restart('/', { story: '1' }, true)
+    if (asked.story === 'start') context.showAround()
     if (asked.story === 'stop') story?.stop()
     if (asked.startOver) context.startOver()
     if (asked.path !== undefined) void router.replace(asked.path)

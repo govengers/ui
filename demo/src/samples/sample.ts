@@ -108,6 +108,8 @@ export interface SampleContext<Tables = any, Shown = any> {
   signIn(user: string): void
   /** The list of the keys that work here; `?` opens it too. For an entry in a menu. */
   shortcutsOpen: Ref<boolean>
+  /** The story from its first step, in a fresh document: it counts on the first moment. For a "Show me around" in a menu. */
+  showAround(): void
   /** Everything back to the first moment. */
   startOver(): void
 }

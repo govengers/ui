@@ -31,7 +31,7 @@ export async function openSample<Tables = any, Shown = any>(id: string, path = '
   const worn = ref(look ?? entry.look)
   const context = {
     entry, clock, theme: ref('light'), density: ref(entry.density ?? 'comfortable'), show: ref(show),
-    looks, look: computed(() => looks.find(({ preset }) => preset === worn.value)!), wear: (name: string) => { worn.value = name }, shortcutsOpen: ref(false), startOver: () => undefined,
+    looks, look: computed(() => looks.find(({ preset }) => preset === worn.value)!), wear: (name: string) => { worn.value = name }, shortcutsOpen: ref(false), showAround: () => undefined, startOver: () => undefined,
   } as unknown as SampleContext<Tables, Shown>
   provideSample(context)
   const { default: sample } = await entry.load()

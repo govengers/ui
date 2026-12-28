@@ -29,7 +29,7 @@ phone and tablet layouts answer to the width chosen in the bar. `starter/` is th
 
 ## What is running: `useSample()`
 
-`clock`, `show`, `look`, `theme`, `density`, `engine`, `signIn(user)`, `shortcutsOpen`, `startOver()`. One application
+`clock`, `show`, `look`, `theme`, `density`, `engine`, `signIn(user)`, `shortcutsOpen`, `showAround()` (the story from its first step), `startOver()`. One application
 per document, so a store may call it at its top level.
 
 - **Time.** `Date` is the clock of the sample: `new Date()` and `Date.now()` answer it in every piece.
