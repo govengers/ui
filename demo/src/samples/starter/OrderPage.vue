@@ -105,9 +105,9 @@ function askCancel(): void {
 </template>
 
 <style scoped>
-.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: var(--ui-space-8); align-items: start; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: var(--ui-grid-gap); align-items: start; }
 .form { display: grid; gap: var(--ui-space-4); }
-.side { display: grid; gap: var(--ui-space-4); }
+.side { display: grid; gap: var(--ui-grid-gap); }
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
 @media (max-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>
