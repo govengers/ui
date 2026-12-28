@@ -1,6 +1,6 @@
 // The keyboard at the toasts. F6 goes to the newest one that offers something, and back, Escape goes back; what is closed hands
 // the focus on, so that it never falls to the page.
-import { type Ref } from 'vue'
+import { nextTick, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { controlsIn, rememberFocus } from '../focus'
 import { swallowRest } from '../modal'
@@ -20,24 +20,32 @@ export interface Reach {
   handOn: (event: MouseEvent, acted: boolean) => void
 }
 
-export function useReach(host: Readonly<Ref<HTMLElement | null>>, shown: Readonly<Ref<readonly ToastItem[]>>, speaks: Readonly<Ref<boolean>>): Reach {
+/** `queue` are all of them, `shown` those on the screen, and `all` puts every one of them there. */
+export function useReach(host: Readonly<Ref<HTMLElement | null>>, queue: Readonly<Ref<readonly ToastItem[]>>, shown: Readonly<Ref<readonly ToastItem[]>>, all: Ref<boolean>, speaks: Readonly<Ref<boolean>>): Reach {
   const { t } = useI18n()
   let back = (): void => undefined
+  /** F6 showed those that waited; going back hides them again. */
+  let unfolded = false
 
   function goBack(inView: boolean): void {
     ;(document.activeElement as HTMLElement | null)?.blur()
     back()
+    if (unfolded) all.value = unfolded = false
     if (inView && document.activeElement !== document.body) document.activeElement?.scrollIntoView({ block: 'nearest' })
   }
-  function onF6(): void {
+  async function onF6(): Promise<void> {
     if (host.value?.contains(document.activeElement)) return goBack(true)
-    // "Undo: F6" was said, and stays true when "Link copied" comes after it.
-    const offers = shown.value.filter(({ action }) => action)
+    // "Undo: F6" was said, and stays true when "Link copied" comes after it, also when there is no room for both.
+    const offers = queue.value.filter(({ action }) => action)
     const newest = (offers.length > 0 ? offers : shown.value).reduce((one, other) => (one.turn > other.turn ? one : other))
+    if (!shown.value.includes(newest)) {
+      all.value = unfolded = true
+      await nextTick()
+    }
     const element = host.value?.querySelector(`[data-toast="${newest.id}"]`)
     if (element) controlsIn(element)[0]?.focus()
   }
-  useShortcuts(() => t('ui.shortcutsEverywhere'), () => (speaks.value ? [{ keys: 'f6', label: t('ui.toastsGo'), run: onF6, inFields: true, when: shown.value.length > 0 }] : []), { overModals: true })
+  useShortcuts(() => t('ui.shortcutsEverywhere'), () => (speaks.value ? [{ keys: 'f6', label: t('ui.toastsGo'), run: () => void onF6(), inFields: true, when: shown.value.length > 0 }] : []), { overModals: true })
 
   function takeFocus(next: HTMLElement): void {
     // Focusable only for as long: a click on the words of a toast must not focus it and hold its time.
@@ -51,6 +59,15 @@ export function useReach(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
     next.addEventListener('blur', unset)
     next.focus()
   }
+
+  // What the focused button does has changed under the hand: "Undo" is about the next receipt now. The toast
+  // itself takes the focus, where Enter does nothing, and its new words are read; Tab goes on to the button.
+  watch(shown, (now, before) => {
+    const strip = document.activeElement?.closest<HTMLElement>('[data-toast]')
+    if (!strip || !host.value?.contains(strip)) return
+    const [is, was] = [now, before].map((list) => list.find(({ id }) => String(id) === strip.dataset['toast']))
+    if (is && was && (is.message !== was.message || is.action !== was.action)) void nextTick(() => takeFocus(strip))
+  })
 
   return {
     goBack,

@@ -101,12 +101,15 @@ edge that the panel leaves free.
 
 ## Keys
 
-- F6 goes to the newest one that has an action, else to the newest, and back; also out of a field. It stands in the list of [shortcuts](../shortcuts.md).
+- F6 goes to the newest one that has an action, also when it waits for room, else to the newest on the screen, and back;
+  also out of a field. It stands in the list of [shortcuts](../shortcuts.md).
 - Escape goes back and closes nothing, neither the toast nor the dialog around it.
 - Closed by keyboard, the next toast takes the focus as a whole, so a second Enter closes nothing; after the last one, and
   after an action, it returns to where it was.
 - A finger pushes a toast to either side. A double click is one press: it does not reach the toast that slides after,
   nor an action that came into the place of the pressed one less than half a second ago.
+- Other words or another action in a toast that holds the focus: the toast itself takes it, so that Enter does nothing nobody
+  has read. Tab goes on to its button.
 
 ## Slots
 

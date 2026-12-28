@@ -8,11 +8,10 @@ import Switch from '../Switch/Switch.vue'
 import { formatBytes, formatCurrency, formatDate } from '../format'
 import { provideUndo } from '../undo'
 import Toast from './Toast.vue'
-import { dismiss, toast } from './toast'
+import { dismiss, toast, type ToastOptions } from './toast'
 
 const { locale } = useI18n()
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const nothing = () => undefined
 
 const invoices = ref([
   { id: '2026-0118', customer: 'Holm Optik', due: '2026-12-18', amount: 1284.5, sent: false, archived: false },
@@ -41,6 +40,17 @@ function save(file: File) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href))
 }
+/** What lies behind the examples at the top: their buttons work, too. */
+const away = ref(true)
+const examples = computed((): ToastOptions[] => [
+  { message: 'Reading Rent January.pdf', busy: true },
+  away.value
+    ? { message: '3 invoices archived', action: { label: 'Undo', run: () => { away.value = false } } }
+    : { message: '3 invoices are back in the list', action: { label: 'Redo', run: () => { away.value = true } } },
+  { message: 'The export is ready', detail: '4 invoices', variant: 'success', action: { label: 'Download', run: () => save(table(invoices.value)) } },
+  { message: 'Invoice 2026-0118 was not sent', detail: 'The mail address of Holm Optik does not exist.', variant: 'danger' },
+])
+const table = (these: readonly Invoice[]) => new File([['number;customer;due;amount', ...these.map(({ id, customer, due, amount }) => [id, customer, due, amount.toFixed(2)].join(';'))].join('\n')], 'invoices.csv', { type: 'text/csv' })
 const exporting = ref(false)
 async function exportAll() {
   exporting.value = true
@@ -50,7 +60,7 @@ async function exportAll() {
   await wait(2500)
   exporting.value = false
   if (down.value) return void toast({ key, message: 'The invoices were not exported', detail: 'The server does not answer.', variant: 'danger', action: { label: 'Try again', run: () => void exportAll() } })
-  const file = new File([['number;customer;due;amount', ...open.value.map(({ id, customer, due, amount }) => [id, customer, due, amount.toFixed(2)].join(';'))].join('\n')], 'invoices.csv', { type: 'text/csv' })
+  const file = table(open.value)
   toast({ key, message: 'The export is ready', detail: `${length} invoices, ${formatBytes(file.size, locale.value)}`, variant: 'success', action: { label: 'Download', run: () => save(file) } })
 }
 
@@ -82,14 +92,7 @@ function closing() {
 <template>
   <section>
     <h2>How it went</h2>
-    <Toast
-      :preview="[
-        { message: 'Exporting 128 invoices', busy: true },
-        { message: '3 invoices archived', action: { label: 'Undo', run: nothing } },
-        { message: 'Reminder sent to Kern & Voss', variant: 'success' },
-        { message: 'Invoice 2026-0118 was not sent', detail: 'The mail address of Holm Optik does not exist.', variant: 'danger', action: { label: 'Correct it', run: nothing } },
-      ]"
-    />
+    <Toast :preview="examples" />
   </section>
   <section>
     <h2>Send, archive, export</h2>

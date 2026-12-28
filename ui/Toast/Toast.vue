@@ -35,10 +35,11 @@ const queue = computed(() => (speaks.value ? [...toasts] : []))
 /** The person asked for those that wait, too. */
 const all = ref(false)
 const { room, tall } = props.preview ? { room: ref(Infinity), tall: ref(false) } : useRoom(host, () => queue.value.length, all)
-/** The ones of a preview that were closed. */
-const away = shallowReactive(new Set<number>())
+/** The ones of a preview that were closed. Another text in the same place is another one. */
+const away = shallowReactive(new Set<string>())
+const nameOf = ({ id: one, message }: ToastItem): string => `${one} ${message}`
 const examples = computed(() => props.preview?.map((options, index) => toastItem(options, -1 - index)))
-const shown = computed<readonly ToastItem[]>(() => examples.value?.filter(({ id: one }) => !away.has(one)) ?? (all.value ? queue.value : onScreen(queue.value, room.value)))
+const shown = computed<readonly ToastItem[]>(() => examples.value?.filter((item) => !away.has(nameOf(item))) ?? (all.value ? queue.value : onScreen(queue.value, room.value)))
 /** How many wait, or would. */
 const more = computed(() => Math.max(0, queue.value.length - room.value))
 watch(more, (now) => { if (now === 0) all.value = false })
@@ -61,23 +62,24 @@ function onPointerdown(item: ToastItem, event: PointerEvent): void {
 
 // ---- Pressed: the action, the X, all of them ----
 
-const { onFocusin, onEscape, goBack, handOn } = useReach(host, shown, speaks)
+const { onFocusin, onEscape, goBack, handOn } = useReach(host, queue, shown, all, speaks)
 function close(item: ToastItem, event: MouseEvent, acted = false): void {
   handOn(event, acted)
   if (!props.preview) return dismiss(item.id)
-  away.add(item.id)
+  away.add(nameOf(item))
   if (shown.value.length === 0) away.clear()
 }
 /**
  * A double click acts once: its second half is over the toast that slid or came into the place of the
- * first. What came after the last press, Redo where Undo stood, nobody has read half a second later,
- * however a phone counts its taps.
+ * first. What came after the last press, Redo where Undo stood, nobody has read half a second later.
+ * Some phones report a double tap as two single ones: then its place tells.
  */
-let pressedAt = -Infinity
-function presses(item: ToastItem, event: MouseEvent): boolean {
-  const since = event.timeStamp - pressedAt
-  const second = event.detail > 0 && ((event.detail > 1 && since < 250) || (item.since > pressedAt && since < 500))
-  pressedAt = event.timeStamp
+let last = { at: -Infinity, id: 0, x: 0, y: 0 }
+function presses(item: ToastItem, { timeStamp: at, detail, clientX: x, clientY: y }: MouseEvent): boolean {
+  const since = at - last.at
+  const slid = item.id !== last.id && since < 350 && Math.hypot(x - last.x, y - last.y) < 24
+  const second = detail > 0 && ((detail > 1 ? since < 250 : slid) || (item.since > last.at && since < 500))
+  last = { at, id: item.id, x, y }
   return !second
 }
 function run(item: ToastItem, event: MouseEvent): void {
@@ -162,6 +164,8 @@ function pin(element: Element): void {
   flex-direction: column;
   width: min(24rem, calc(100% - 2 * var(--_gap) - var(--ui-toast-dock, 0px)));
   height: auto;
+  /* As high as the screen lets them, less what stands at the bottom. What is higher scrolls: room.ts. */
+  max-height: calc(100dvh - 2 * var(--_gap) - var(--_below));
   margin: 0;
   padding: 0;
   border: 0;
@@ -176,7 +180,7 @@ function pin(element: Element): void {
   transition: translate var(--ui-duration) var(--ui-ease-out);
 }
 .ui-toast[popover]:not(:popover-open) { display: none; }
-.ui-toast[data-preview] { position: static; width: min(24rem, 100%); translate: none; pointer-events: auto; }
+.ui-toast[data-preview] { position: static; width: min(24rem, 100%); max-height: none; translate: none; pointer-events: auto; }
 
 /* In a dialog: where its panel leaves room, else on the panel above its buttons. */
 .ui-toast[data-modal] { --_below: var(--ui-keyboard, 0px); --ui-toast-dock: 0px; }
@@ -187,7 +191,7 @@ function pin(element: Element): void {
 .ui-toast[data-moved] { animation: ui-toast-moved var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-toast-moved { from { opacity: 0; } }
 
-.ui-toast__list { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-2); }
+.ui-toast__list { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--ui-space-2); }
 .ui-toast__item, .ui-toast__more {
   /* The board of a Banner in a look that has one, for it is the application that speaks here, too. */
   color-scheme: var(--ui-banner-scheme);
@@ -227,13 +231,10 @@ function pin(element: Element): void {
 .ui-toast__item[data-gone="right"] { translate: calc(var(--ui-moves) * (100% + 2 * var(--_gap))) 0; }
 .ui-toast__item[data-gone="left"] { translate: calc(var(--ui-moves) * (-100% - 2 * var(--_gap))) 0; }
 
-/* All of them, or a single one that is too long: as high as the screen lets them, then they scroll. The edge of the box is further out, so
+/* All of them, or a single one that is too long: they scroll. The edge of the box is further out, so
    that it does not cut the shadows. */
-.ui-toast[data-all] { max-height: calc(100dvh - 2 * var(--_gap) - var(--_below)); }
 .ui-toast[data-all] .ui-toast__list {
   --_pad: var(--ui-space-4);
-  flex: 0 1 auto;
-  min-height: 0;
   margin: calc(-1 * var(--_pad));
   margin-block-start: calc(-1 * var(--ui-space-2));
   padding: var(--ui-space-2) var(--_pad) var(--_pad);

@@ -24,6 +24,8 @@ export function useVoice(queue: Readonly<Ref<readonly ToastItem[]>>): readonly L
     const line: Line = { turn: item.turn, urgent: item.variant === 'danger', text }
     // A moment later: nobody listens yet to a region that came, or moved into a dialog, just now.
     after(100, () => {
+      // Closed, or something else in its place by now: the refusal before "sent" is no news any more.
+      if (!queue.value.includes(item)) return
       lines.push(line)
       after(4000, () => void lines.splice(lines.indexOf(line), 1))
     })

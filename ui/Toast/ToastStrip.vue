@@ -64,6 +64,6 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
 @keyframes ui-toast-said { from { opacity: 0; } }
 .ui-toast__message { font-weight: var(--ui-weight-medium); }
 .ui-toast__detail { color: var(--ui-muted); }
-/* What can be pressed is no smaller than the words beside it. */
-.ui-toast__body > .ui-button { font-size: inherit; }
+/* What can be pressed is no smaller than the words beside it. Longer than its line it takes a second one, before it runs under the X. */
+.ui-toast__body > .ui-button { max-width: 100%; padding-block: calc(var(--ui-control-h-sm) * 0.14); white-space: normal; text-align: start; font-size: inherit; }
 </style>

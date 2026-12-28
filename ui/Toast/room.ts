@@ -1,7 +1,7 @@
 // How many toasts are on the screen at once. Three, on a phone two, and fewer where they are high (large
 // text, a long reason, a phone on its side): together they never take more than most of the height, or
 // the upper ones would stand outside, where nobody reads or closes them. One that is higher than what
-// the keyboard of a phone leaves scrolls.
+// is left over the keyboard of a phone and whatever stands at the bottom scrolls (max-height in Toast.vue).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { onKeyboard } from '../modal'
 import { visibleToasts } from './toast'
@@ -25,11 +25,9 @@ export function useRoom(host: Readonly<Ref<HTMLElement | null>>, waiting: () => 
     const box = host.value
     if (!box) return
     const list = box.querySelector('.ui-toast__list')
-    const height = box.offsetHeight + (list ? list.scrollHeight - list.clientHeight : 0)
-    const seen = window.innerHeight - covered
-    if (!all.value && height > seen * most) fits.value = Math.max(1, Math.min(fits.value, usual.value, waiting()) - 1)
-    // With its distance to both edges.
-    tall.value = height > seen - 32
+    const more = list ? list.scrollHeight - list.clientHeight : 0
+    if (!all.value && box.offsetHeight + more > (window.innerHeight - covered) * most) fits.value = Math.max(1, Math.min(fits.value, usual.value, waiting()) - 1)
+    tall.value = more > 1
   }
   function again(): void {
     start()
