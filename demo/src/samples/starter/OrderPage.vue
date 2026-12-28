@@ -60,7 +60,7 @@ function askCancel(): void {
     <PageHeader :title="order.data.value ? t('starter.order.title', { number: order.data.value.number }) : t('starter.orders.number')" :loading="!order.data.value && !order.error.value"
       :back="listAddress" :back-label="t('starter.order.back')">
       <template v-if="order.data.value" #subtitle>
-        <RouterLink :to="{ name: 'customers.detail', params: { id: order.data.value.customerId } }">{{ order.data.value.customerName }}</RouterLink>, {{ t('starter.order.placed', { date: formatDate(order.data.value.createdAt, locale) }) }}
+        <span class="who"><RouterLink :to="{ name: 'customers.detail', params: { id: order.data.value.customerId } }">{{ order.data.value.customerName }}</RouterLink>,</span> {{ t('starter.order.placed', { date: formatDate(order.data.value.createdAt, locale) }) }}
       </template>
       <template v-if="order.data.value" #actions>
         <Button v-if="order.data.value.status !== 'shipped' && order.data.value.status !== 'cancelled'" variant="ghost" @click="askCancel">{{ t('starter.order.cancel') }}</Button>
@@ -108,5 +108,7 @@ function askCancel(): void {
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: var(--ui-grid-gap); align-items: start; }
 .form { display: grid; gap: var(--ui-space-4); }
 .side { display: grid; gap: var(--ui-grid-gap); }
+/* The name stays in one line as long as it fits into one. */
+.who { display: inline-block; }
 @media (max-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>
