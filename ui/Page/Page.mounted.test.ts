@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { Glob } from 'bun'
 import { h, type Component } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
-import Page from './Page.vue'
 
 const wait = () => new Promise(resolve => setTimeout(resolve, 5))
 
