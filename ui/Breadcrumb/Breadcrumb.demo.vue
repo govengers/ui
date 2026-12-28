@@ -1,28 +1,30 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Breadcrumb, { type Crumb } from './Breadcrumb.vue'
+import Table, { type TableColumn } from '../Table/Table.vue'
+import { formatDate } from '../format'
 
+const { locale } = useI18n()
 const here = { query: {} }
-/** Folders of a drawing, seven levels deep. */
-const path: Crumb[] = [
+/** The drawings of a building, by folder: this one lies seven levels deep. */
+const folder: Crumb[] = [
   { label: 'Documents', to: here }, { label: 'Buildings', to: here }, { label: 'Hall 3', to: here },
-  { label: 'Structural work', to: here }, { label: 'Approvals', to: here }, { label: '2026', to: here },
-  { label: 'Fire protection, second floor' },
+  { label: 'Structural work', to: here }, { label: 'Approvals 2026', to: here }, { label: 'Fire protection', to: here },
+  { label: 'Second floor and roof' },
 ]
-const sheets = [['Escape routes', '09.12.2026'], ['Smoke vents and shutters', '11.12.2026'], ['Extinguishers and hydrants', '11.12.2026']]
-const width = ref(100)
+const columns: TableColumn[] = [{ key: 'name', label: 'Drawing' }, { key: 'by', label: 'By' }, { key: 'day', label: 'Changed', align: 'end' }]
+const drawings = [['Escape routes', 'Tomasz Wrona', '2026-12-09'], ['Smoke vents and shutters', 'Aylin Demir', '2026-12-11'], ['Extinguishers and hydrants', 'Aylin Demir', '2026-12-11'], ['Doors that close by themselves', 'Tomasz Wrona', '2026-12-14']] as const
+const rows = computed(() => drawings.map(([name, by, day]) => ({ name, by, day: formatDate(day, locale.value) })))
 </script>
 
 <template>
   <section>
-    <h2>A file seven folders deep: drag the slider</h2>
-    <div class="stage">
-      <input v-model="width" type="range" min="20" max="100" aria-label="Width of the page" />
-      <div class="page" :style="{ width: `${width}%` }">
-        <Breadcrumb :items="path" />
-        <strong>Fire protection, second floor</strong>
-        <p>Approved by Tomasz Wrona on 14.12.2026</p>
-        <ul class="sheets"><li v-for="[sheet, day] in sheets" :key="sheet"><span>{{ sheet }}</span><span>{{ day }}</span></li></ul>
+    <h2>A folder seven levels deep, on a page and in a panel</h2>
+    <div class="places">
+      <div v-for="place in ['page', 'panel']" :key="place">
+        <Breadcrumb :items="folder" />
+        <Table :columns="columns" :rows="rows" row-key="name" />
       </div>
     </div>
   </section>
@@ -33,20 +35,18 @@ const width = ref(100)
   <section>
     <h2>The levels above alone, where the title of the page follows</h2>
     <Breadcrumb :items="[{ label: 'Customers', to: here }, { label: 'Lindqvist Boats', to: here }]" />
+    <h3>Contract for ropes and fenders</h3>
   </section>
   <section>
     <h2>A name that is longer than its place</h2>
-    <Breadcrumb :items="[{ label: 'Suppliers', to: here }, { label: 'Vereinigte Werkstätten für Schiffsausrüstung Bremerhaven', to: here }, { label: 'Contract' }]" />
+    <div class="narrow"><Breadcrumb :items="[{ label: 'Suppliers', to: here }, { label: 'Vereinigte Werkstätten für Schiffsausrüstung Bremerhaven', to: here }, { label: 'Contract' }]" /></div>
   </section>
 </template>
 
 <style scoped>
-.stage { min-height: 22rem; padding: var(--ui-space-5); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
-.stage input { display: block; width: min(100%, 20rem); height: 2.75rem; margin-block-end: var(--ui-space-2); accent-color: var(--ui-accent); }
-.page { padding: var(--ui-space-5); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
-.page strong { display: block; margin-block-start: var(--ui-space-2); font-size: var(--ui-text-xl); }
-.page p { margin: var(--ui-space-1) 0 0; color: var(--ui-muted); }
-.sheets { margin: var(--ui-space-4) 0 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
-.sheets li { display: flex; justify-content: space-between; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-border); }
-.sheets span + span { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.places { display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 20rem); gap: var(--ui-space-10); }
+.places > div { display: grid; align-content: start; gap: var(--ui-space-3); }
+.narrow { max-width: 30rem; }
+h3 { margin-block-start: var(--ui-space-1); font-size: var(--ui-text-xl); }
+@media (max-width: 64rem) { .places { grid-template-columns: minmax(0, 1fr); } .places > div + div { display: none; } }
 </style>
