@@ -18,40 +18,54 @@ const lines = [
   { item: 'Fender, 80 cm, navy', amount: 8, price: 39.5 },
   { item: 'Shackle, stainless, 10 mm', amount: 40, price: 4.5 },
 ]
+type Step = 'waiting' | 'approved' | 'cancelled'
+const step = ref<Step>('waiting')
+const badges = { waiting: ['warning', 'Waiting for approval'], approved: ['success', 'Approved'], cancelled: ['neutral', 'Cancelled'] } as const
 const facts = computed<Fact[]>(() => [
   { label: 'Customer', value: 'Lindqvist Boats', to: here },
+  { label: 'Total', value: euros(lines.reduce((sum, { amount, price }) => sum + amount * price, 0)) },
   { label: 'Ordered', value: formatDate('2026-12-27', locale.value) },
   { label: 'Delivery', value: formatDate('2027-01-04', locale.value) },
-  { label: 'Total', value: euros(lines.reduce((sum, { amount, price }) => sum + amount * price, 0)) },
 ])
-const approved = ref(false)
+/** What was done stands in the history of the order. */
+const past = ref<string[]>([])
+const did = (what: string, next?: Step) => (): void => { past.value = [...past.value, what]; if (next) step.value = next }
 const actions = computed<PageAction[]>(() => [
-  { label: approved.value ? 'Print label' : 'Approve', icon: approved.value ? 'printer' : 'check', primary: true, action: 'approveOrder', run: () => { approved.value = true } },
-  { label: 'Edit', icon: 'pencil', action: 'updateOrder' },
-  { label: 'Copy', icon: 'copy', action: 'copyOrder' },
-  { label: 'Download as PDF', icon: 'download', folded: true },
-  { label: 'Cancel order', icon: 'ban', danger: true, action: 'cancelOrder' },
+  step.value === 'waiting' ? { label: 'Approve', icon: 'check', primary: true, action: 'approveOrder', run: did('approved it', 'approved') }
+  : step.value === 'approved' ? { label: 'Print label', icon: 'printer', primary: true, action: 'printLabel', run: did('printed the label') }
+  : { label: 'Open again', icon: 'undo-2', primary: true, action: 'reopenOrder', run: did('opened it again', 'waiting') },
+  { label: 'Put on hold', icon: 'pause', action: 'holdOrder', run: did('put it on hold', 'waiting') },
+  { label: 'Copy', icon: 'copy', action: 'copyOrder', run: did('copied it to 2612-0149') },
+  { label: 'Send again', icon: 'mail', folded: true, action: 'sendOrder', run: did('sent the confirmation again') },
+  ...step.value === 'cancelled' ? [] : [{ label: 'Cancel order', icon: 'ban', danger: true, action: 'cancelOrder', run: did('cancelled it', 'cancelled') } as const],
 ])
 
-const customer: PageAction[] = [
-  { label: 'New order', icon: 'plus', primary: true, action: 'createOrder' },
-  { label: 'Edit', icon: 'pencil', action: 'updateCustomer' },
-  { label: 'Print', icon: 'printer' },
-  { label: 'Delete', icon: 'trash-2', danger: true, action: 'deleteCustomer' },
+const contract = ref('')
+const amend: PageAction[] = [
+  { label: 'New amendment', icon: 'plus', primary: true, action: 'createAmendment', run: () => { contract.value = 'Third amendment begun, runs until' } },
+  { label: 'Give notice', icon: 'calendar', action: 'endContract', run: () => { contract.value = 'Notice given, ends on' } },
+]
+
+const news = ref<Record<string, string>>({})
+const customer = (width: string): PageAction[] => [
+  { label: 'New order', icon: 'plus', primary: true, action: 'createOrder', run: () => { news.value[width] = 'Order 2612-0149 is begun' } },
+  { label: 'Put on hold', icon: 'pause', action: 'holdCustomer', run: () => { news.value[width] = 'On hold since today' } },
+  { label: 'Take off hold', icon: 'play', disabled: news.value[width] !== 'On hold since today', action: 'releaseCustomer', run: () => { news.value[width] = 'Customer since 2019' } },
+  { label: 'Archive', icon: 'archive', danger: true, action: 'archiveCustomer', run: () => { news.value[width] = 'Archived' } },
 ]
 
 const route = useRoute()
-const tabs: TabItem[] = [
-  { value: 'all', label: 'All', count: 148, to: { query: {} } },
-  { value: 'waiting', label: 'Waiting', count: 3, to: { query: { tab: 'waiting' } } },
+const begun = ref(0)
+const tabs = computed<TabItem[]>(() => [
+  { value: 'all', label: 'All', count: 148 + begun.value, to: { query: {} } },
+  { value: 'waiting', label: 'Waiting', count: 3 + begun.value, to: { query: { tab: 'waiting' } } },
   { value: 'packed', label: 'Packed', count: 14, to: { query: { tab: 'packed' } } },
   { value: 'sent', label: 'Sent', count: 131, to: { query: { tab: 'sent' } } },
-]
+])
 const exporting = ref(false)
 const listActions = computed<PageAction[]>(() => [
-  { label: 'New order', icon: 'plus', primary: true, action: 'createOrder' },
+  { label: 'New order', icon: 'plus', primary: true, action: 'createOrder', run: () => { begun.value++ } },
   { label: 'Export', icon: 'download', loading: exporting.value, run: () => { exporting.value = true; setTimeout(() => { exporting.value = false }, 1500) } },
-  { label: 'Import', icon: 'upload' },
 ])
 const year = ref('2026')
 const years = [{ value: '2025', label: '2025' }, { value: '2026', label: '2026' }]
@@ -64,11 +78,14 @@ const trail: Crumb[] = [{ label: 'Customers', to: here }, { label: 'Lindqvist Bo
     <div class="frame">
       <Page>
         <PageHeader title="Order 2612-0148" :back="here" back-label="Orders" :facts="facts" :actions="actions">
-          <template #status><Badge :variant="approved ? 'success' : 'warning'">{{ approved ? 'Approved' : 'Waiting for approval' }}</Badge></template>
+          <template #status><Badge :variant="badges[step][0]">{{ badges[step][1] }}</Badge></template>
         </PageHeader>
         <Card title="Items"><ul class="lines"><li v-for="line in lines" :key="line.item"><span>{{ line.item }}</span><span>{{ line.amount }} × {{ euros(line.price) }}</span></li></ul></Card>
         <Card title="Delivery"><p>Am Kai 4, 28217 Bremen. Ring at the gate, the crane is free from 7:00.</p></Card>
-        <Card title="History"><p>Jana Behrens entered the order on {{ formatDateTime('2026-12-27T16:20', locale) }}.</p></Card>
+        <Card title="History">
+          <p>Jana Behrens entered the order on {{ formatDateTime('2026-12-27T16:20', locale) }}.</p>
+          <p v-for="(what, at) in past" :key="at">You {{ what }}.</p>
+        </Card>
         <Card title="Notes"><p>Leave the pallet in the dry.</p></Card>
       </Page>
     </div>
@@ -87,7 +104,7 @@ const trail: Crumb[] = [{ label: 'Customers', to: here }, { label: 'Lindqvist Bo
     <h2>Three levels down, with a long name</h2>
     <div class="paper">
       <Page>
-        <PageHeader title="Frame contract for ropes, fenders and deck equipment, second amendment" :subtitle="`Runs until ${formatDate('2028-12-31', locale)}`" :trail="trail" :actions="actions" />
+        <PageHeader title="Frame contract for ropes, fenders and deck equipment, second amendment" :subtitle="`${contract || 'Runs until'} ${formatDate('2028-12-31', locale)}`" :trail="trail" :actions="amend" />
       </Page>
     </div>
   </section>
@@ -95,7 +112,7 @@ const trail: Crumb[] = [{ label: 'Customers', to: here }, { label: 'Lindqvist Bo
     <h2>As narrow as it gets: what has no room is in the menu</h2>
     <div class="sizes">
       <div v-for="width in ['40rem', '28rem', '20rem']" :key="width" class="paper" :style="{ maxWidth: width }">
-        <Page><PageHeader title="Lindqvist Boats" subtitle="Customer since 2019" :back="here" back-label="Customers" :actions="customer" /></Page>
+        <Page><PageHeader title="Lindqvist Boats" :subtitle="news[width] ?? 'Customer since 2019'" :back="here" back-label="Customers" :actions="customer(width)" /></Page>
       </div>
     </div>
   </section>

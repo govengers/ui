@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays
 intent: [heading, back link, page actions, page title, page header, counted tabs row, loading title, record header, sticky header, overflow actions, key facts]
-uses: [beyond, Breadcrumb, Button, fit, Icon, Menu, Skeleton]
+uses: [beyond, Breadcrumb, Button, fit, focus, Icon, Menu, Skeleton]
 livewire: false
 status: ready
 laws: [fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-restorff-effect]
@@ -55,14 +55,17 @@ Do not load:
 | `backLabel` | `string` | `ui.back` | the name of that page: "Customers" says more than "Back" |
 | `trail` | `readonly Crumb[]` | none | two and more levels up, from the top down, without this page: `{ label, to }` |
 | `actions` | `readonly PageAction[]` | `[]` | see below |
-| `facts` | `readonly Fact[]` | `[]` | `{ label, value?, to? }`, three to six; without a value a bar while `loading`, else a dash |
+| `facts` | `readonly Fact[]` | `[]` | `{ label, value?, to?, tone? }`, three to six, the ones somebody asks for first in front: on a phone two stand beside each other. Without a value a bar while `loading`, else a dash. `tone` (`'warning' \| 'danger'`) for one somebody has to see to, whose words say why: "Jan 4, two days late" |
 | `sticky` | `boolean` | on with `back` or `trail` | the bar with title and actions that stays; needs a `Page` around it |
 | `loading` | `boolean \| 'title' \| 'subtitle' \| 'facts'` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107). `'title'`: the title alone, on a page that never has a subtitle. `'subtitle'`: the page has a name of its own, the line under it is on its way, and the actions stand where they will stand then. `'facts'`: the same for the values in `facts` |
 
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
 (one at most: at the end of the row, the last to fold), `loading` and `folded` (always in the menu). The
-order is the priority: the last one folds first. One with `danger` is always in the menu, under a line.
-When not even the primary one has room beside the title, the actions take a row under it.
+order is the priority: the last one folds first. One with `danger` is always in the menu, under a line, and never
+the primary one. When not even the primary one has room beside the title, the actions take a row under it.
+
+The bar that stays has the primary action and the menu. It keeps 12rem for the title: where the primary action would
+take them, it is the first one in the menu there.
 
 ## Slots
 
@@ -79,6 +82,8 @@ When not even the primary one has room beside the title, the actions take a row 
 | Keys | What |
 |------|------|
 | `Tab` | the bar that stays, while it shows, then the way up, the actions, the tabs |
+
+Who is on a Button of the bar while the page goes back to its top is on the same one of the header then.
 
 ## Motion
 

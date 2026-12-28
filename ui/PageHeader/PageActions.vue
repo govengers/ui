@@ -1,8 +1,11 @@
 <script lang="ts">
 import type { MenuItem } from '../Menu/Menu.vue'
 
+/** The one a page is for. What is dangerous is always in the menu, whatever else it says of itself. */
+export const primaryOf = (actions: readonly PageAction[]): PageAction | undefined => actions.find(action => action.primary && !action.danger)
+
 export interface PageAction extends MenuItem {
-  /** The one the page is for: it stands at the end and folds last. One at most. */
+  /** The one the page is for: it stands at the end and folds last. One at most, and none with `danger`. */
   primary?: boolean | undefined
   loading?: boolean | undefined
   /** Always in the menu: seldom used. One with `danger` is there without it. */
@@ -23,16 +26,19 @@ const props = defineProps<{
   actions: readonly PageAction[]
   /** How many of those beside the primary one have room. */
   count: number
+  /** Not even the primary one has room: it is the first one in the menu. */
+  tight?: boolean | undefined
   size?: 'sm' | 'md' | undefined
 }>()
 const { t } = useI18n()
 
-const primary = computed(() => props.actions.find(action => action.primary))
-const beside = computed(() => props.actions.filter(action => !action.primary && !action.folded && !action.danger))
-const always = computed(() => props.actions.filter(action => !action.primary && action.folded && !action.danger))
-const danger = computed(() => props.actions.filter(action => !action.primary && action.danger))
+const primary = computed(() => primaryOf(props.actions))
+const others = computed(() => props.actions.filter(action => action !== primary.value))
+const beside = computed(() => others.value.filter(action => !action.folded && !action.danger))
+const always = computed(() => others.value.filter(action => action.folded && !action.danger))
+const danger = computed(() => others.value.filter(action => action.danger))
 const menu = computed<MenuItem[]>(() => {
-  const calm = [...beside.value.slice(props.count), ...always.value]
+  const calm = [...props.tight && primary.value ? [primary.value] : [], ...beside.value.slice(props.count), ...always.value]
   return [...calm, ...(calm.length > 0 && danger.value.length > 0 ? [{ label: '-' }] : []), ...danger.value]
     .map(({ primary: _, folded: __, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
 })
@@ -50,8 +56,8 @@ const menu = computed<MenuItem[]>(() => {
         <template #trigger="{ toggle, expanded }"><Button :size="size" :label="t('ui.actions')" v-bind="expanded" @click="toggle"><template #icon><Icon name="ellipsis" /></template></Button></template>
       </Menu>
     </span>
-    <span v-if="primary" class="ui-page-actions__primary" data-fit="primary">
-      <Button variant="primary" :size="size" :to="primary.to" :disabled="primary.disabled" :loading="primary.loading" :data-action="primary.action" @click="primary.run?.()">
+    <span v-if="primary" class="ui-page-actions__primary" data-fit="primary" :data-away="tight || undefined">
+      <Button variant="primary" :size="size" :to="primary.to" :disabled="primary.disabled" :loading="primary.loading" :data-action="tight ? undefined : primary.action" @click="primary.run?.()">
         <template v-if="primary.icon" #icon><Icon :name="primary.icon" /></template>{{ primary.label }}
       </Button>
     </span>

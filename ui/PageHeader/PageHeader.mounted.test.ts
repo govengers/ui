@@ -186,6 +186,32 @@ test('in the menu an action keeps what it says about itself: why it cannot be do
   expect(await menu(root)).toEqual(['RenameF2', '-', 'DeleteKept until 2032'])
 })
 
+test('what is dangerous is in the menu, whatever else it says of itself', async () => {
+  const root = await wide(700, { actions: [action('Edit'), action('Delete', { primary: true, danger: true })] })
+  expect(row(root)).toEqual(['Edit', '...'])
+  expect(await menu(root)).toEqual(['Delete'])
+})
+
+test('in the bar the title keeps 12rem: the primary action gives way into the menu, and is there once', async () => {
+  const scrollWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')!
+  Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get(this: Element) { return this.matches('.ui-page-bar__title') ? 300 : 0 } })
+  try {
+    for (const [room, tight] of [[600, false], [360, true]] as const) {
+      Element.prototype.getBoundingClientRect = function () { return { width: 100, height: 40 } as DOMRect }
+      Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get() { return room } })
+      view = mount(defineComponent({ render: () => h(Page, null, { default: () => h(PageHeader as Component, { title: 'Order 2612-0148', back: '/orders', actions }) }) }))
+      await settle()
+      const bar = view.root.querySelector('.ui-page-bar')!
+      expect([room, bar.querySelector('[data-fit="primary"]')!.hasAttribute('data-away')]).toEqual([room, tight])
+      bar.querySelector<HTMLButtonElement>('[data-fit="more"] .ui-button')!.click()
+      await settle()
+      expect([...bar.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toEqual([...tight ? ['Approve'] : [], 'Edit', 'Copy', 'Print', 'Delete'])
+      expect(bar.querySelectorAll('[data-action="approve"]')).toHaveLength(1)
+      view.unmount()
+    }
+  } finally { Object.defineProperty(Element.prototype, 'scrollWidth', scrollWidth) }
+})
+
 test('the bar with the title: on a page below another one, out of reach until the title has scrolled away', async () => {
   let see: ((entries: Partial<IntersectionObserverEntry>[]) => void) | undefined
   ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
@@ -217,6 +243,15 @@ test('the bar with the title: on a page below another one, out of reach until th
   see!([{ isIntersecting: true, boundingClientRect: { top: 60 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
   await settle(1)
   expect(document.activeElement).toBe(view!.root.querySelector('.ui-page-header a'))
+  // On one of its Buttons they go on at the same one of the header.
+  view!.unmount()
+  const other = (await show({ back: '/orders', actions }))!
+  see!([{ isIntersecting: false, boundingClientRect: { top: 10 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  await settle(1)
+  other.querySelector<HTMLElement>('[data-fit="primary"] .ui-button')!.focus()
+  see!([{ isIntersecting: true, boundingClientRect: { top: 60 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  await settle(1)
+  expect(document.activeElement).toBe(view!.root.querySelector('.ui-page-header [data-fit="primary"] .ui-button'))
 })
 
 test('outside a Page there is no bar', async () => {

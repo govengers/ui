@@ -8,6 +8,8 @@ export interface Fact {
   label: string
   value?: string | undefined
   to?: RouteLocationRaw | undefined
+  /** Somebody has to see to it: the value says so in words ("Jan 4, two days late"), this makes it stand out. */
+  tone?: 'warning' | 'danger' | undefined
 }
 </script>
 
@@ -25,7 +27,8 @@ import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { useBeyond } from '../beyond'
 import { howManyFit, useFit, widthOf } from '../fit'
-import PageActions, { type PageAction } from './PageActions.vue'
+import { controlsIn } from '../focus'
+import PageActions, { primaryOf, type PageAction } from './PageActions.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
@@ -61,8 +64,11 @@ const kept = ref<number>()
 /** Not even the primary one has room beside the title: the actions take a row of their own. */
 const below = ref(false)
 let natural = 0
-const hasPrimary = computed(() => props.actions.some(action => action.primary))
-const always = computed(() => props.actions.some(action => !action.primary && (action.folded || action.danger)))
+const primary = computed(() => primaryOf(props.actions))
+const hasPrimary = computed(() => !!primary.value)
+const always = computed(() => props.actions.some(action => action !== primary.value && (action.folded || action.danger)))
+// With another word it is measured anew, beside the title.
+watch(() => primary.value?.label, () => { natural = 0; below.value = false })
 const fits = useFit(row, box => {
   const width = (part: string): number => { const found = box.querySelector(`[data-fit="${part}"]`); return found ? widthOf(found) : 0 }
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
@@ -91,10 +97,26 @@ const inPage = ref(false)
 onMounted(() => { inPage.value = !!head.value?.parentElement?.classList.contains('ui-page') })
 const stays = computed(() => inPage.value && (props.sticky ?? levels.value.length > 0))
 const past = useBeyond(heading, 'top', () => bar.value ? parseFloat(getComputedStyle(bar.value).top) || 0 : 0)
-// Back at the top: whoever stood in the bar stands on the way up now, not nowhere.
+// Back at the top: whoever stood in the bar stands on the same Button of the header now, or on the way up.
 watch(past, (gone) => {
-  if (!gone && bar.value?.contains(document.activeElement)) head.value?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
+  const held = document.activeElement
+  if (gone || !head.value || !bar.value?.contains(held)) return
+  const fit = held?.closest<HTMLElement>('[data-fit]')?.dataset['fit']
+  const [same] = fit ? [...head.value.querySelectorAll(`[data-fit="${fit}"]`)].flatMap(controlsIn) : [];
+  (same ?? controlsIn(head.value)[0])?.focus({ preventScroll: true })
 }, { flush: 'pre' })
+
+/** The bar has one line: of a title at least 12rem stay, and when the primary action takes them it goes into the menu. */
+const line = ref<HTMLElement | null>(null)
+const inLine = useFit(line, box => {
+  const action = box.querySelector('[data-fit="primary"]')
+  const name = box.querySelector('.ui-page-bar__title')
+  if (!action || !name || !box.clientWidth) return undefined
+  const gap = parseFloat(getComputedStyle(box).columnGap) || 0
+  const beside = [box.querySelector('.ui-page-bar__up'), box.querySelector('.ui-page-header__status'), props.actions.length > 1 ? box.querySelector('[data-fit="more"]') : null]
+  const taken = beside.map(each => each ? widthOf(each) : 0).filter(Boolean).reduce((sum, width) => sum + width + gap, 0)
+  return { widths: [Math.min(name.scrollWidth, 12 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)), widthOf(action)], gap, room: box.clientWidth - taken }
+})
 
 // ---- in the margin: how high all of it is, for one that is higher than the screen ----
 const tall = ref(0)
@@ -108,11 +130,11 @@ onBeforeUnmount(() => parts?.disconnect())
 <template>
   <!-- Before the header, so that it stands at the top from the moment the title is gone. -->
   <div v-if="stays" ref="bar" class="ui-page-bar" data-sticks :data-shown="past || undefined" :inert="!past || undefined">
-    <div class="ui-page-bar__line">
+    <div ref="line" class="ui-page-bar__line">
       <Button v-if="up?.to" :to="up.to" variant="ghost" size="sm" :label="up.label" class="ui-page-bar__up"><template #icon><Icon name="chevron-left" /></template></Button>
       <span class="ui-page-bar__title" aria-hidden="true">{{ title }}</span>
       <span v-if="$slots.status && !untitled" class="ui-page-header__status"><slot name="status" /></span>
-      <PageActions v-if="actions.length > 0" :actions="actions" :count="0" size="sm" class="ui-page-bar__actions" />
+      <PageActions v-if="actions.length > 0" :actions="actions" :count="0" :tight="inLine < 2" size="sm" class="ui-page-bar__actions" />
     </div>
   </div>
   <header ref="head" class="ui-page-header" :aria-busy="!!loading || undefined" :style="{ '--_tall': `${tall}px` }" v-bind="$attrs">
@@ -145,7 +167,7 @@ onBeforeUnmount(() => parts?.disconnect())
       <div v-for="fact in facts" :key="fact.label" class="ui-page-header__fact">
         <dt>{{ fact.label }}</dt>
         <dd v-if="fact.value === undefined && loading"><span class="ui-page-header__pending" data-width="fact">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /></span></dd>
-        <dd v-else><RouterLink v-if="fact.to && fact.value !== undefined" :to="fact.to">{{ fact.value }}</RouterLink><template v-else>{{ fact.value ?? '–' }}</template></dd>
+        <dd v-else :data-tone="fact.tone"><RouterLink v-if="fact.to && fact.value !== undefined" :to="fact.to">{{ fact.value }}</RouterLink><template v-else>{{ fact.value ?? '–' }}</template></dd>
       </div>
     </dl>
     <div v-if="$slots.tabs" class="ui-page-header__tabs"><slot name="tabs" /></div>
@@ -222,6 +244,8 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__fact { min-width: 0; }
 .ui-page-header__fact > dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-page-header__fact > dd { margin: 0; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ui-page-header__fact > dd[data-tone] { color: var(--ui-warning-ink); font-weight: var(--ui-weight-semibold); }
+.ui-page-header__fact > dd[data-tone="danger"] { color: var(--ui-danger); }
 /* A finger's reach, without moving the words. */
 @media (pointer: coarse) { .ui-page-header__fact > dd > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 
@@ -232,7 +256,7 @@ onBeforeUnmount(() => parts?.disconnect())
 @container (max-width: 30rem) { .ui-page-header__subtitle { width: 100cqi; } }
 @container (max-width: 25rem) {
   .ui-page-header__title { font-size: var(--ui-title-narrow); }
-  .ui-page-header__subtitle { font-size: min(var(--ui-text-xl), var(--ui-subtitle-text)); }
+  .ui-page-header__subtitle { font-size: min(var(--ui-text-lg), var(--ui-subtitle-text)); }
   .ui-page-header__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
 }
 
