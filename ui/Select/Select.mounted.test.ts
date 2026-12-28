@@ -144,13 +144,21 @@ describe('Select that cannot be changed', () => {
     expect(press.defaultPrevented).toBe(true)
   })
 
+  test('to read only: what it says can be copied, and without a value it does not hold up a form', () => {
+    const { select } = setup({ modelValue: null, readonly: true, required: true })
+    expect(select.checkValidity()).toBe(true)
+    expect(key(select, 'c', { metaKey: true }).defaultPrevented).toBe(false)
+    expect(key(select, 'e').defaultPrevented).toBe(true)
+  })
+
   test('options that did not come: says so, described by it, and asks again', () => {
     const { root, select, shown, retries } = setup({ modelValue: null, options: [], failed: true })
     expect(shown()).toBe('The list did not load.')
     const described = select.getAttribute('aria-describedby')!.split(' ').map((id) => root.querySelector(`#${CSS.escape(id)}`)?.textContent)
     expect(described).toContain('The list did not load.')
     ;[...root.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Retry')!.click()
-    expect(retries()).toBe(1)
+    // The button goes with what failed.
+    expect([retries(), document.activeElement === select]).toEqual([1, true])
   })
 
   test('a list that is empty says so when it opens', () => {

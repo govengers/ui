@@ -68,8 +68,9 @@ Do not load:
 | `failed` | `boolean` | `false` | the options did not come: the field says so and has a Retry |
 
 `ListOption` is `{ value, label, hint?, note?, icon?, tone?, group?, disabled? }` of
-[listbox](../listbox.md). `hint` stands at the end of the row, `note` under the label, options with the
-same `group` stand together under that name.
+[listbox](../listbox.md). `hint` stands at the end of the row, and of the closed field where the label leaves room for it, `note` under the label
+in the open list only: what still matters once it is chosen belongs into the hint of the Field. Options with
+the same `group` stand together under that name.
 
 ## Slots
 
@@ -114,7 +115,9 @@ and other attributes land on the `<select>`, only `class` and `style` on the wra
   `@reset`.
 - A value that is cut stands in a tooltip, by pointer and by focus.
 - An option's `avatar` is not drawn: people are a Combobox.
-- With `required` from the Field, nothing chosen counts as missing, and so does the `none` row.
+- With `required` from the Field, nothing chosen counts as missing, and so does the `none` row. Not while it is
+  `readonly`: nobody could put it right.
+- No depot, no carrier yet: say so in `placeholder`, and in the hint of the Field where one is added.
 - The type of the event is the type of `modelValue`. With `none`, bind something that can be `null`.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the `size`
   or density: phone browsers zoom the page when a focused field's text is smaller.

@@ -86,11 +86,17 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Tab') opened.value = true
   hold(event)
 }
-/** To read only: nothing opens and no key changes it; Tab goes on. */
+/** To read only: nothing opens and no key changes it. The others are the page's and the browser's. */
 function hold(event: MouseEvent | KeyboardEvent): void {
-  if (!props.readonly || (event instanceof KeyboardEvent && event.key === 'Tab')) return
+  const changes = !(event instanceof KeyboardEvent) || /^(Arrow|Page|Home$|End$|Enter$|F4$)/.test(event.key) || (event.key.length === 1 && !event.ctrlKey && !event.metaKey)
+  if (!props.readonly || !changes) return
   event.preventDefault()
   select.value?.focus()
+}
+/** The button goes with what failed. */
+function retry(): void {
+  select.value?.focus()
+  emit('retry')
 }
 
 defineExpose({ focus: () => select.value?.focus() })
@@ -107,6 +113,7 @@ defineExpose({ focus: () => select.value?.focus() })
       :disabled="disabled"
       :data-size="size"
       :data-empty="chosen ? undefined : ''"
+      :required="(!readonly && Boolean(native['required'])) || undefined"
       :data-readonly="readonly || undefined"
       :aria-readonly="readonly || undefined"
       :aria-busy="loading || undefined"
@@ -116,7 +123,7 @@ defineExpose({ focus: () => select.value?.focus() })
       @blur="opened = false"
     >
       <!-- What the closed field shows where the list is drawn. `component` here and for the heading: Vue does not know yet that they may stand here. -->
-      <component :is="'button'" type="button" class="ui-select__shown"><span ref="shownWords" class="ui-select__words">{{ chosen?.label ?? words }}</span></component>
+      <component :is="'button'" type="button" class="ui-select__shown"><span ref="shownWords" class="ui-select__words">{{ chosen?.label ?? words }}</span><span v-if="chosen?.hint" class="ui-select__hint">{{ chosen.hint }}</span></component>
       <option v-if="!chosen" value="" disabled hidden>{{ words }}</option>
       <template v-for="section in sections" :key="section.name ?? ''">
         <optgroup v-if="section.name" :label="section.name" class="ui-select__group">
@@ -129,7 +136,7 @@ defineExpose({ focus: () => select.value?.focus() })
       </template>
       <option v-if="options.length === 0 && !readonly" class="ui-select__nothing" disabled>{{ failed || loading ? words : t('ui.noOptions') }}</option>
     </select>
-    <Button v-if="failed && !readonly && !disabled" size="sm" class="ui-select__retry" @click="emit('retry')">{{ t('ui.retry') }}</Button>
+    <Button v-if="failed && !readonly && !disabled" size="sm" class="ui-select__retry" @click="retry">{{ t('ui.retry') }}</Button>
     <span v-else-if="!readonly" class="ui-select__chevron" :data-busy="loading || undefined">
       <Icon name="chevron-down" />
       <span v-if="loading" class="ui-select__wait"><Icon name="loader-circle" busy /></span>
@@ -175,11 +182,8 @@ defineExpose({ focus: () => select.value?.focus() })
 .ui-select__chevron[data-busy] > svg { opacity: 0; transition-delay: var(--ui-loading-delay); }
 .ui-select__wait { display: inline-flex; animation: ui-select-wait 0s var(--ui-loading-delay) backwards; }
 @keyframes ui-select-wait { from { visibility: hidden; } }
-.ui-select__retry { position: absolute; inset-inline-end: var(--ui-space-1); }
-/* For a finger it is as high as the field: a part of it, not a box in the box. */
-@media (pointer: coarse) {
-  .ui-select__retry { inset-inline-end: 0; background: none; border-color: transparent; border-inline-start-color: var(--ui-divider); border-radius: 0; }
-}
+/* A part of the field, as high as it is, not a box in the box. */
+.ui-select > .ui-button.ui-select__retry { position: absolute; inset-block: var(--ui-border-width); inset-inline-end: var(--ui-border-width); height: auto; min-height: 0; background: none; border-color: transparent; border-inline-start-color: var(--ui-divider); border-start-start-radius: 0; border-end-start-radius: 0; }
 .ui-select__control:has(~ .ui-select__retry) { padding-inline-end: 5rem; }
 
 /* ---- The drawn list: a mouse, and a browser that lets it be drawn. ---- */
@@ -187,8 +191,11 @@ defineExpose({ focus: () => select.value?.focus() })
   @supports (appearance: base-select) {
     .ui-select__control, .ui-select__control::picker(select) { appearance: base-select; }
     .ui-select__control { display: flex; align-items: center; }
-    .ui-select__shown { display: block; flex: 1; min-width: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; }
-    .ui-select__words { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ui-select__shown { display: flex; flex: 1; align-items: baseline; gap: var(--ui-space-2); min-width: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; }
+    .ui-select__words { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Whole or not at all: where it does not fit it wraps onto a second line, and the box is one line high. */
+    .ui-select__hint { display: flex; flex: 1 1 0; flex-wrap: wrap; justify-content: flex-end; min-width: 0; height: 1lh; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); white-space: nowrap; }
+    .ui-select__hint::before { content: "\200b"; width: 1px; }
     .ui-select__control::picker-icon { display: none; }
     .ui-select__control::picker(select) {
       --_time: var(--ui-duration-fast);
