@@ -56,7 +56,7 @@ const write = (): void => void router.push(addressOf({ conversation: openDirect(
     </ul>
     <section v-if="together.length > 0">
       <h3>{{ t('chat.person.together') }}</h3>
-      <ul><li v-for="channel in together" :key="channel.id"><RouterLink :to="addressOf({ conversation: channel.id })"><Icon :name="placeIcon(channel)" size="sm" /><span class="name">{{ words.where(channel.id) }}</span></RouterLink></li></ul>
+      <ul><li v-for="channel in together" :key="channel.id"><RouterLink :to="addressOf({ conversation: channel.id })"><Icon :name="placeIcon(channel)" size="sm" /><span class="name">{{ words.named(channel.id) }}</span></RouterLink></li></ul>
     </section>
   </div>
 </template>

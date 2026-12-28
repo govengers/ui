@@ -50,6 +50,8 @@ export function useWords() {
   const fromWhen = (file: FileItem): string => [who(file.from), at(file.at)].join(', ')
 
   const where = (conversation: Id): string => labelOf(state, conversation)
+  /** The same behind its icon, which is the sign already. */
+  const named = (id: Id): string => { const at = state.conversations[id]; return at?.kind === 'channel' ? at.name : where(id) }
   const who = (id: Id): string => (id === state.me ? t('chat.person.you') : personOf(state, id).name)
   const short = (id: Id): string => (id === state.me ? t('chat.person.you') : firstName(personOf(state, id)))
   /** What a place is called: the thread's title, the person, "#drawings". */
@@ -78,7 +80,7 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, date, when, at, begin, by, money, size, fromWhen, where, who, short, titleOf, readers, why, aboutOf }
+  return { now, clock, day, date, when, at, begin, by, money, size, fromWhen, where, named, who, short, titleOf, readers, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
 

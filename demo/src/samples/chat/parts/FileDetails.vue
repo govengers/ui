@@ -63,7 +63,7 @@ const facts = computed((): Description[] => {
       <h3>{{ t('chat.file.posted') }}</h3>
       <ul>
         <li v-for="message in posted" :key="message.id">
-          <RouterLink :to="addressOf(placeOf(message), message.id)"><Icon :name="message.thread === undefined ? placeIcon(state.conversations[message.in]!) : 'message-square'" size="sm" /><span class="name">{{ message.thread === undefined ? words.where(message.in) : words.titleOf(placeOf(message)) }}</span><time :datetime="message.at">{{ words.when(message.at) }}</time></RouterLink>
+          <RouterLink :to="addressOf(placeOf(message), message.id)"><Icon :name="message.thread === undefined ? placeIcon(state.conversations[message.in]!) : 'message-square'" size="sm" /><span class="name">{{ message.thread === undefined ? words.named(message.in) : words.titleOf(placeOf(message)) }}</span><time :datetime="message.at">{{ words.when(message.at) }}</time></RouterLink>
         </li>
       </ul>
     </section>
