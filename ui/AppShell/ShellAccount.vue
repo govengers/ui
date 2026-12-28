@@ -16,12 +16,17 @@ export interface Account {
   menu: MenuItem[]
 }
 
-defineProps<{ account: Account; compact?: boolean | undefined }>()
+defineProps<{
+  account: Account
+  compact?: boolean | undefined
+  /** It stands at the end of a bar: the menu ends with it. At the foot of a column it begins with it. */
+  atEnd?: boolean | undefined
+}>()
 const { t } = useI18n()
 </script>
 
 <template>
-  <Menu :items="account.menu" :align="compact ? 'end' : 'start'" :label="t('ui.account')">
+  <Menu :items="account.menu" :align="atEnd ? 'end' : 'start'" :label="t('ui.account')">
     <template #trigger="{ toggle, expanded }">
       <button type="button" class="ui-shell-account" :data-compact="compact || undefined" :aria-label="`${t('ui.account')}, ${account.name}`" v-bind="expanded" @click="toggle">
         <Avatar :name="account.name" :src="account.src" size="sm" aria-hidden="true" />

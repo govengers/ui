@@ -11,6 +11,8 @@ const sizeAt = (width: number): ShellSize => {
   const rem = inRem(width)
   return rem <= 48 ? 'phone' : rem <= 64 ? 'rail' : 'wide'
 }
+/** How many tabs the phone's bar has room for: 4rem each, so with enlarged letters there are fewer of them and none is cut or shrunk. */
+const tabsAt = (width: number): number => Math.min(5, Math.max(3, Math.floor(inRem(width) / 4)))
 /** From here on a page can spare a margin for its head and a table beside it still has its columns. */
 const hasMargin = (width: number): boolean => inRem(width) >= 78
 
@@ -24,6 +26,7 @@ const hasMargin = (width: number): boolean => inRem(width) >= 78
 export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable: () => boolean, key: string) {
   const room = ref<ShellSize>(sizeAt(window.innerWidth))
   const margin = ref(hasMargin(window.innerWidth))
+  const most = ref(tabsAt(window.innerWidth))
   const folded = ref(stored(key))
   const canFold = computed(() => room.value === 'wide' && foldable())
   const size = computed<ShellSize>(() => canFold.value && folded.value ? 'rail' : room.value)
@@ -42,6 +45,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
     const width = element.offsetWidth || window.innerWidth
     room.value = sizeAt(width)
     margin.value = hasMargin(width)
+    most.value = tabsAt(width)
     banner.value = element.querySelector<HTMLElement>(stays)?.offsetHeight ?? 0
   }
   /** Banners come and go inside the slot: the one that stays is observed when it is there. */
@@ -106,7 +110,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
   function onFocusin(event: FocusEvent): void {
     if (box && box.scrollTop !== place && (event.target as Element).closest('[data-sticks], [data-stays]')) box.scrollTo({ top: place, behavior: 'instant' })
   }
-  return { onFocusin, size, room, margin, page, banner, canFold, folded, fold }
+  return { onFocusin, size, room, margin, most, page, banner, canFold, folded, fold }
 }
 
 function stored(key: string): boolean {

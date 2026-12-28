@@ -167,6 +167,42 @@ test('More holds the rest, the group, the list and the footer, says what waits t
   expect(current(root.querySelector('.ui-shell-tabs')!)).toEqual(['More true'])
 })
 
+test('with enlarged letters there are fewer tabs, none of them cut', async () => {
+  document.documentElement.style.fontSize = '32px'
+  expect(labels((await shell(areas(5), { at: phone })).querySelector('.ui-shell-tabs')!)).toEqual(['Area 1', 'Area 2', 'More'])
+})
+
+test('a page that is no area belongs to the list in More; without a list no tab is current', async () => {
+  for (const [slots, expected] of [[['navList'], ['More true']], [[], []]] as const) {
+    const root = await shell(areas(3), { at: phone, path: '/talks/7', slots: [...slots] })
+    expect(current(root.querySelector('.ui-shell-tabs')!)).toEqual([...expected])
+    view!.unmount()
+  }
+})
+
+test('on a phone an open dock is all there is beside the top bar, for the keyboard too; closed, it gives it back', async () => {
+  const root = await shell(areas(3), { at: phone })
+  const out = () => ['.ui-app-shell__body', '.ui-app-shell__tabs', '.ui-app-shell__top'].map(part => root.querySelector(part)!.hasAttribute('inert'))
+  const opener = root.querySelector<HTMLElement>('.ui-shell-tabs a')!
+  opener.focus()
+  state.slots = ['dock']
+  await settle()
+  expect(out()).toEqual([true, true, false])
+  expect(root.querySelector('.ui-app-shell__dock')!.contains(document.activeElement)).toBe(true)
+  state.props['dockCollapsed'] = true
+  await settle()
+  expect(out()).toEqual([false, false, false])
+  state.props['dockCollapsed'] = false
+  state.slots = []
+  await settle()
+  expect([out(), document.activeElement === opener]).toEqual([[false, false, false], true])
+})
+
+test('beside the page a dock leaves the page alone', async () => {
+  const root = await shell(areas(3), { slots: ['dock'] })
+  expect(root.querySelector('[inert]')).toBeNull()
+})
+
 test('a tap on the page one is on closes More too', async () => {
   const root = await shell(areas(6), { at: phone, path: '/area-6' })
   more(root)!.click()

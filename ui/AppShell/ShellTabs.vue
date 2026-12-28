@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // ShellTabs: the phone's bar. Up to five areas are tabs; with more, or with something else in the
 // column (a list, a footer, a group), the first four and "More", a Sheet that holds all the rest (D92).
+// With enlarged letters there are fewer of them, as `most` says.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,7 +12,7 @@ import NavList from '../NavList/NavList.vue'
 import { useTravel } from '../NavList/travel'
 import Sheet from '../Sheet/Sheet.vue'
 
-const props = defineProps<{ nav: readonly Entry[] }>()
+const props = defineProps<{ nav: readonly Entry[]; most: number; remember?: string | undefined }>()
 const slots = defineSlots<{ list?: () => unknown; footer?: () => unknown }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -20,14 +21,15 @@ const row = ref<HTMLElement | null>(null)
 const open = ref(false)
 
 const areas = computed(() => props.nav.filter((entry): entry is NavItem => !isGroup(entry)))
-const more = computed(() => areas.value.length > 5 || areas.value.length < props.nav.length || !!slots.list || !!slots.footer)
-const tabs = computed(() => areas.value.slice(0, more.value ? 4 : 5))
+const more = computed(() => areas.value.length > props.most || areas.value.length < props.nav.length || !!slots.list || !!slots.footer)
+const tabs = computed(() => areas.value.slice(0, more.value ? props.most - 1 : props.most))
 const rest = computed(() => props.nav.filter(entry => isGroup(entry) || !tabs.value.includes(entry)))
 const current = computed(() => currentOf(itemsOf(props.nav), route, router))
-const behind = computed(() => !!current.value && !tabs.value.includes(current.value.item))
+/** A page that is no area belongs to the application's own list, which is in More. */
+const behind = computed(() => current.value ? !tabs.value.includes(current.value.item) : !!slots.list && route.matched.length > 0)
 /** What waits behind More is said on More. */
 const waiting = computed(() => itemsOf(rest.value).reduce((sum, item) => sum + (item.count ?? 0), 0))
-useTravel(row, () => current.value && (behind.value ? 'more' : keyOf(current.value.item)))
+useTravel(row, () => behind.value ? 'more' : current.value && keyOf(current.value.item))
 
 // Any navigation closes it; so does a tap on the page one is on, which is none.
 watch(() => route.fullPath, () => { open.value = false })
@@ -55,7 +57,7 @@ function toTop(event: MouseEvent): void {
   </nav>
   <Sheet v-if="more" v-model="open" :title="t('ui.more')">
     <div class="ui-shell-tabs__sheet" @click="onClick">
-      <NavList v-if="rest.length > 0" :entries="rest" />
+      <NavList v-if="rest.length > 0" :entries="rest" :remember="remember" />
       <slot name="list" />
       <div v-if="$slots.footer" class="ui-shell-tabs__footer"><slot name="footer" /></div>
     </div>
@@ -67,11 +69,8 @@ function toTop(event: MouseEvent): void {
 .ui-shell-tabs__row { isolation: isolate; flex: 1; min-width: 0; display: flex; margin: 0; padding: var(--_inset); list-style: none; }
 /* Equal shares whatever the names: a long or enlarged one ends in an ellipsis and More stays on the screen. */
 .ui-shell-tabs__tab { container-type: inline-size; flex: 1 1 0; min-width: 0; }
-/* Enlarged text grows the names as far as a tab has room: a whole name before a large one, but never
-   smaller than it can be read. Under 3rem a tab is only when the text is enlarged. */
-.ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: min(var(--ui-text-control-sm), 19.5cqi); }
-@container (max-width: 3.5rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: calc(var(--ui-text-control-sm) * 0.84); } }
-@container (max-width: 3rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: max(16.5cqi, var(--ui-text-control-sm) / 2); } }
+/* A tab has 4rem or more (size.ts). In a look with larger letters a whole name goes before a large one. */
+.ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: min(var(--ui-text-control-sm), max(19.5cqi, var(--ui-text-xs))); }
 /* With two areas a tab is half a screen wide; the mark on it stays as wide as one of five. In a look whose entries
    go from edge to edge (--ui-nav-inset: 0px) it fills the tab. */
 .ui-shell-tabs__row { --_inset: min(var(--ui-space-1), var(--ui-nav-inset)); --ui-nav-list-lines: 1; --ui-nav-list-mark-w: clamp(100% - var(--ui-nav-inset) * 999, 5rem, 100%); }

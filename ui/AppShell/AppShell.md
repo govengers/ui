@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: The frame of an application: brand, areas, its own list, the person, banners, the page and a dock
 intent: [sidebar, collapsible sidebar, navbar, app layout, bottom tabs, navigation rail, app shell, layout, navigation, top bar, main menu, dock, more tab, account menu, user menu]
-uses: [Avatar, beyond, fit, Icon, Menu, NavList, Sheet, shortcuts, Tooltip]
+uses: [Avatar, beyond, fit, focus, Icon, Menu, NavList, Sheet, shortcuts, Tooltip]
 livewire: false
 status: ready
 laws: [millers-law, serial-position-effect, jakobs-law]
@@ -51,7 +51,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `title` | `string` | required | the application's name, unless the `brand` slot is given; what has no room ends in dots, and where a phone has room for two letters only it is left out |
-| `nav` | `readonly NavEntry[]` | `[]` | areas and groups that fold ([NavList](../NavList/NavList.md)). The first four areas are the phone's tabs: put the most used ones first. Up to five without anything else all are tabs; one alone has none, its records need a way back |
+| `nav` | `readonly NavEntry[]` | `[]` | areas and groups that fold ([NavList](../NavList/NavList.md)). The first four areas are the phone's tabs: put the most used ones first. Up to five without anything else all are tabs; one alone has none, its records need a way back. Enlarged letters leave room for fewer, down to two and More |
 | `account` | `Account` | - | `{ name, detail?, src?, menu }`: who is signed in. `menu` holds what belongs to the person: profile, theme, language, sign out |
 | `bare` | `boolean` | `false` | no navigation, at no width |
 | `layout` | `'bar' \| 'sidebar' \| 'top' \| 'tiles'` | `'bar'` | see below; once per application |
@@ -97,6 +97,9 @@ None.
 
 A tap on the tab of the page one is on goes back to its top.
 
+On a phone an open dock covers the page and the tabs, and the keyboard and a screen reader pass over both. A dock that
+closes gives the focus back to what opened it.
+
 A screen that gets narrower or wider keeps the keyboard on the same entry. The focus in a bar, the column or
 the tabs leaves the page where it was scrolled to.
 
@@ -141,5 +144,6 @@ layout `top` from 78rem on, while there is neither a `navList` nor a `dock` (`da
   PageHeader's page bar and [ActionBar](../ActionBar/ActionBar.md) do. Without it a browser scrolls the page to
   where the thing would stand if it did not stick, each time the focus goes in.
 - An `actions` slot with words in it leaves the title little room on phones: icon-only Buttons there.
+- A page that is no area counts as one of the `navList`: on a phone More is current for it.
 - An area that shows when it should not: give the route a path under the area, or the entry a `match`.
 - On paper only the page is left: sidebar, bars, tabs and dock are not printed.

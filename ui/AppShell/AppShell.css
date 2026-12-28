@@ -25,7 +25,7 @@
 /* On phones the bar with the page's title takes the place of the top bar instead of more height; it
    gives way while the keyboard is up there. */
 .ui-app-shell[data-size="phone"]:not([data-bare]) { --ui-pagebar-top: 0px; --ui-pagebar-h: var(--_bar); --ui-pagebar-safe: env(safe-area-inset-top, 0px); --ui-pagebar-z: calc(var(--ui-z-sticky) + 3); }
-.ui-app-shell[data-size="phone"]:has(.ui-app-shell__top :focus-visible) :deep(.ui-page-bar) { visibility: hidden; }
+.ui-app-shell[data-size="phone"]:has(.ui-app-shell__top :focus-visible) :deep(.ui-page-bar[data-shown] > .ui-page-bar__line) { visibility: hidden; transition: none; }
 
 .ui-app-shell__skip { position: absolute; inset-inline-start: var(--ui-space-2); top: -100%; z-index: var(--ui-z-overlay); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink); }
 .ui-app-shell__skip:focus { top: var(--ui-space-2); }
@@ -280,7 +280,8 @@
 .ui-app-shell:has(.ui-page[data-width="fill"]) .ui-app-shell__main { display: flex; flex-direction: column; min-height: 0; }
 
 /* ---- the dock: the page makes room at once, the dock slides in over that room ---- */
-.ui-app-shell__dock { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; grid-area: dock; position: sticky; top: var(--_bar); width: var(--ui-dock-w); height: calc(var(--_h) - var(--_bar)); border-inline-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
+.ui-app-shell__dock > :deep(*) { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; }
+.ui-app-shell__dock { grid-area: dock; position: sticky; top: var(--_bar); width: var(--ui-dock-w); height: calc(var(--_h) - var(--_bar)); border-inline-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
 /* In a look whose panels stand off the edges of the screen it is a card beside the page. */
 .ui-app-shell:not([data-dock-over]) .ui-app-shell__dock { top: calc(var(--_bar) + var(--ui-sheet-inset)); height: calc(var(--_h) - var(--_bar) - 2 * var(--ui-sheet-inset)); margin-block: var(--ui-sheet-inset); margin-inline-end: var(--ui-sheet-inset); border-radius: min(var(--ui-radius-card), 9 * var(--ui-sheet-inset)); & > :deep(*) { border-radius: inherit; } }
 .ui-app-shell[data-dock-over] .ui-app-shell__dock { position: fixed; inset: var(--_bar) 0 0 auto; width: min(var(--ui-dock-w), 100%); height: auto; z-index: var(--ui-z-drawer); box-shadow: var(--ui-shadow-lg); }

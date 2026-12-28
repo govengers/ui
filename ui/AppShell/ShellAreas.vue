@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ShellAreas: the areas in one row of the top bar (layout `top`). As many as fit; the rest stands
 // behind "More", a group behind its own name.
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useFit, widthOf } from '../fit'
@@ -10,7 +10,7 @@ import NavEntry from '../NavList/NavEntry.vue'
 import NavFlyout from '../NavList/NavFlyout.vue'
 import { useTravel } from '../NavList/travel'
 
-const props = defineProps<{ nav: readonly Entry[] }>()
+const props = defineProps<{ nav: readonly Entry[]; remember?: string | undefined }>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -26,16 +26,27 @@ const count = useFit(row, box => ({
 }))
 const rest = computed(() => props.nav.slice(count.value))
 useTravel(row, () => current.value && keyOf(current.value.item))
+
+// A window that gets narrower, letters that get larger: the area with the keyboard goes behind More, and the
+// keyboard with it; when More goes, it is on the last area.
+watch(count, async () => {
+  const held = document.activeElement
+  if (!held || !row.value?.contains(held)) return
+  await nextTick()
+  if (!held.closest('[data-away]')) return
+  const seen = [...row.value.querySelectorAll<HTMLElement>('.ui-shell-areas__area:not([data-away]) .ui-nav-entry')]
+  seen.at(-1)?.focus()
+})
 </script>
 
 <template>
   <ul ref="row" class="ui-shell-areas">
     <li v-for="(entry, index) in nav" :key="keyOf(entry)" class="ui-shell-areas__area" data-fit="area" :data-away="index >= count || undefined">
-      <NavFlyout v-if="isGroup(entry)" :label="entry.label" :entries="entry.items" :current="holds(entry) && index < count" />
-      <NavEntry v-else :label="entry.label" :to="entry.to" :count="entry.count" :mark="entry.mark" :current="holds(entry) && index < count ? (current!.exact ? 'page' : 'true') : undefined" />
+      <NavFlyout v-if="isGroup(entry)" :label="entry.label" :entries="entry.items" :current="holds(entry) && index < count" :remember="remember" />
+      <NavEntry v-else :label="entry.label" :to="entry.to" :count="entry.count" :mark="entry.mark" :current="holds(entry) && index < count ? (current!.exact ? 'page' : 'true') : undefined" tip="auto" />
     </li>
     <li class="ui-shell-areas__area" data-fit="more" :data-away="rest.length === 0 || undefined">
-      <NavFlyout :label="t('ui.more')" :entries="rest" :current="rest.some(holds)" align="end" />
+      <NavFlyout :label="t('ui.more')" :entries="rest" :current="rest.some(holds)" align="end" :remember="remember" />
     </li>
   </ul>
 </template>
