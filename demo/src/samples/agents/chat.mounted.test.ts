@@ -172,6 +172,12 @@ describe('the chat', () => {
     expect(named(root, 'Keep as a test case')).toBeUndefined()
     await press(kept)
     expect(router.currentRoute.value.fullPath).toContain('/tests/handbook-questions?case=86')
+    // The version that gave the answer gets it wrong in the next test.
+    await press(named(root, 'Test version 5, €0.22'))
+    await pass(here, 1)
+    expect(text(root)).not.toContain('agents.test')
+    await pass(here, 60)
+    expect(text(root)).toContain('Version 5 gets 81 of 86 right.')
   })
 
   test('deleting takes it off the list, and can be taken back', async () => {
