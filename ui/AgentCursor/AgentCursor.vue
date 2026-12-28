@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Spotlight from '../Spotlight/Spotlight.vue'
+import { goOnAt } from '../focus'
 import { blocked, controlOf, fill, isSubmit, nameOf, press, spell, spelled } from '../agent/act'
 import { refusalText } from '../agent/refusal'
 import { findAction } from '../agent/registry'
@@ -127,6 +128,7 @@ async function start(next: DrivePlan, from: number): Promise<void> {
   if (driver !== own) return // a newer plan took over
   release()
   listener.off()
+  if (outcome.kind !== 'done') handOver()
   // What went wrong is said where it went wrong.
   if (outcome.kind !== 'error' || outcome.failure.why === 'missing') shown.value = undefined
   if (outcome.kind === 'done') {
@@ -142,6 +144,12 @@ async function start(next: DrivePlan, from: number): Promise<void> {
     phase.value = 'failed'
     emit('error', failure.value)
   }
+}
+
+/** Whoever takes over goes on at the field it was at: with the keyboard, too. */
+function handOver(): void {
+  const held = document.activeElement
+  if (shown.value && document.hasFocus() && (held?.matches('body, dialog') || held?.closest('.ui-spotlight'))) goOnAt(resolveTarget(shown.value.target))
 }
 
 function clear(): void {

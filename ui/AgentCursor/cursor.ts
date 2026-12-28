@@ -28,7 +28,7 @@ export interface DriveEffects<Element> {
   point(element: Element, step: PlacedStep): Promise<void>
   /** The step's target is not there or not ready; the search goes on. */
   searching(step: PlacedStep): void
-  /** Presses it. Answers what kept the press from doing something. */
+  /** Presses it and waits for what the page makes of it. Answers what kept it from being done. */
   click(element: Element): Promise<Answer>
   /** The value is written letter by letter; false: at once, like a date or a tick. */
   spelled(element: Element): boolean
@@ -181,7 +181,11 @@ export function createDriver<Element>(effects: DriveEffects<Element>, options: D
       for (let index = entry(plan.steps, from); index < plan.steps.length; index += 1) {
         if (current !== run) return { kind: 'stopped', step: index }
         options.onStep?.(index)
-        const result = await perform(plan.steps[index]!)
+        const result = await perform(plan.steps[index]!).catch((reason: unknown): Failure => {
+          // Whatever a page throws at it: the person is told, and nothing stays hanging over the page.
+          console.error(reason)
+          return { why: 'broke', name: '' }
+        })
         if (result === halted || current !== run) return { kind: 'stopped', step: index }
         if (result !== undefined) return { kind: 'error', step: index, failure: result }
       }

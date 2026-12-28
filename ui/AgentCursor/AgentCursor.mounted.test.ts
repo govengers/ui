@@ -127,3 +127,46 @@ test('a value the field does not have ends the plan with a sentence at the field
   expect(bubble()?.textContent).toContain('Country has no option Switzerland.')
   expect(page.querySelector('select')!.value).toBe('Germany')
 })
+
+test('a server that refuses: the plan is not done, and its own words stand there', async () => {
+  const { page, told, bubble, press, wait } = stage(buttons, pay)
+  const button = page.querySelector('button')!
+  button.addEventListener('click', () => {
+    button.setAttribute('aria-busy', 'true')
+    setTimeout(() => {
+      button.removeAttribute('aria-busy')
+      page.insertAdjacentHTML('beforeend', '<p role="alert">The bank did not take it.</p>')
+    }, 150)
+  })
+  await wait()
+  press('Pay now')
+  await wait()
+  expect(told).toEqual([]) // not yet
+  await wait(300)
+  expect(told).toEqual(['Pay now: The bank did not take it.'])
+  expect(bubble()?.textContent).toContain('The bank did not take it.')
+})
+
+test('once it has stopped Escape is the page\'s again, and takes the line away', async () => {
+  const { page, bubble, wait } = stage(buttons, pay)
+  await wait()
+  const button = page.querySelector('button')!
+  key(button, 'Escape')
+  await wait()
+  expect(bubble()?.textContent).toContain('Stopped')
+  let heard = 0
+  page.addEventListener('keydown', () => { heard += 1 })
+  expect(key(button, 'Escape').defaultPrevented).toBe(false)
+  await wait()
+  expect([heard, bubble()]).toEqual([1, null])
+})
+
+test('whatever throws ends the plan with a sentence', async () => {
+  const error = console.error
+  console.error = () => undefined
+  const { told, bubble, wait } = stage(buttons, { goal: 'x', steps: [{ kind: 'click', target: { selector: ':nonsense(' } }] })
+  await wait()
+  console.error = error
+  expect(told).toEqual(['This step did not work here.'])
+  expect(bubble()?.querySelectorAll('button')).toHaveLength(2) // Retry and the X
+})
