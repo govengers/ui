@@ -31,7 +31,11 @@ export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }
   if (order.status === 'draft') return draft.add({ table: 'sales', id, set: { customer, wanted, lines: wished } }).note('changed', [id])
   if (order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
   if (wished.length === 0) throw new Refused('noLines')
-  const kept = order.lines.map((line) => ({ ...line, quantity: wished.find((each) => each.item === line.item)?.quantity ?? line.quantity }))
+  // Line by line: two deliveries have the same item twice.
+  const kept = order.lines.map((line, index) => {
+    const wish = lines[index]
+    return wish?.item === line.item && wish.quantity > 0 ? { ...line, quantity: wish.quantity } : line
+  })
   for (const line of kept) {
     const made = state.production.find((each) => each.id === line.made)
     if (made === undefined || made.quantity === line.quantity) continue
@@ -71,8 +75,7 @@ function confirm(state: State, id: string, choice: Choice): Draft {
   } else {
     lines = book(draft, id, order.lines).lines
   }
-  const promised = choice === 'all' ? Math.max(last.day, order.wanted ?? 0) : last.day
-  draft.add({ table: 'sales', id, set: { status: 'confirmed', promised, lines } }).note('confirmed', [id], { day: promised })
+  draft.add({ table: 'sales', id, set: { status: 'confirmed', promised: last.day, lines } }).note('confirmed', [id], { day: last.day })
   for (const line of lines) if (line.made !== undefined) draft.note('planned', [line.made, id], { order: line.made, quantity: line.quantity, item: line.item })
   return draft
 }

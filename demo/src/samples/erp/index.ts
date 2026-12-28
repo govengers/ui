@@ -15,6 +15,7 @@ const routes: RouteRecordRaw[] = [
     path: '/sales',
     children: [
       { path: '', name: 'sales.list', component: () => import('./sales/OrdersPage.vue'), meta: { title: 'erp.order.title' } },
+      // `new` is one that has no number yet: the same page, so that it stays when it gets one.
       { path: ':id', name: 'sales.detail', component: () => import('./sales/OrderPage.vue'), props: true },
     ],
   },

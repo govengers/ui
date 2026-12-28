@@ -16,11 +16,16 @@ export interface Send {
   /** Facts for the message that the answer does not have, and how many, for its plural. */
   facts?: Facts
   count?: number
+  /** The key of its sentence where the name of the command says too little: `discardDraft`. */
+  says?: string
   /** What it did, before the message about it: the number of a new order is in its data. */
   onDone?: (done: Done['done']) => void
   /** `throw` for a dialog that says it at its button. */
   onFailure?: 'toast' | 'throw' | undefined
 }
+
+/** What this page refuses itself, said where a refusal of the server is said. */
+export const refusal = (sentence: string): Error => Object.assign(new Error(sentence), { status: 409 })
 
 /** `const send = useCommands(); await send('approvePurchase', { id })`: true when it went through. */
 export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
@@ -32,16 +37,16 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
   /** The server refuses with a reason and its facts; everything else stays what it is. */
   function readable(failure: unknown): unknown {
     const { reason, ...facts } = (failure as { fields?: Record<string, string> } | null)?.fields ?? {}
-    return reason === undefined ? failure : Object.assign(new Error(words.value.say(`erp.refused.${reason}`, facts)), { status: 409 })
+    return reason === undefined ? failure : refusal(words.value.say(`erp.refused.${reason}`, facts))
   }
 
-  async function message(name: Name, { id, facts, count }: Send, { done, effect }: Done): Promise<string> {
+  async function message(name: Name, { id, facts, count, says = name }: Send, { done, effect }: Done): Promise<string> {
     const { say, list } = words.value
     /** Two orders by name, more of them as a number: it is read in passing. */
     const orders = (ids: readonly string[]): string => (ids.length > 2 ? t('erp.done.orders', { n: ids.length }) : list(ids))
     // A command of several steps has the facts of all of them; the first one is what it is about.
     const others = Object.assign({}, ...done.slice(1).reverse().map((each) => each.data)) as Facts
-    const sentences = [say(`erp.done.${name}`, { ...others, ...(id === undefined ? {} : { order: id }), ...done[0]?.data, ...facts }, count)]
+    const sentences = [say(`erp.done.${says}`, { ...others, ...(id === undefined ? {} : { order: id }), ...done[0]?.data, ...facts }, count)]
     if (effect.onTime.length > 0) {
       const { late } = await connection.value.query(live.overview, {})
       sentences.push(late.orders === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: orders(effect.onTime) }, effect.onTime.length))

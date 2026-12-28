@@ -21,7 +21,7 @@ export interface ShownMissing {
   comes: Coming[]
 }
 export interface ShownChainLine {
-  item: string; name: string; quantity: number; price: number; sum: number; made: string | null
+  item: string; name: string; quantity: number; price: number; sum: number; made: string | null; /** Work on it has started: its quantity stays. */ begun: boolean
   ships: string; late: number
   /** The way through the hall; empty for goods from stock. */
   steps: Step[]
@@ -42,7 +42,7 @@ export function chain(context: Context, { id }: { id: string }): ShownChainLine[
   if (order.status !== 'confirmed') return []
   const show = showProduction(context)
   return chainOf(tables, order).map(({ line, made, ship, late, missing, complete, places }: ChainLine) => ({
-    item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: Math.round(line.quantity * line.price * 100) / 100, made: line.made ?? null,
+    item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: Math.round(line.quantity * line.price * 100) / 100, made: line.made ?? null, begun: (made?.order.made.saw ?? 0) > 0,
     ships: dateOf(ship), late, steps: made === undefined ? [] : show(made.order).steps, complete, places,
     missing: missing.map((each) => ({
       item: each.item, name: itemOf(each.item).name, unit: itemOf(each.item).unit, op: each.op, needed: each.needed, here: each.here, missing: Math.round((each.needed - each.here) * 100) / 100,

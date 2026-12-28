@@ -114,15 +114,24 @@ export function toOrder({ tables }: Context): ToOrder[] {
   }).sort((left, right) => right.goods - left.goods)
 }
 
-export interface ShownOffers { ship: string; waitsFor: { part: string; name: string; day: string }[]; offers: { choice: 'all' | 'split' | 'wish'; deliveries: { day: string; pieces: number }[] }[] }
+export interface ShownOffers {
+  ship: string
+  /** Working days after the wish, and those it takes once the last part is there. */
+  after: number; build: number
+  /** What is not free today, the last to come first. */
+  waitsFor: { part: string; name: string; day: string }[]
+  offers: { choice: 'all' | 'split' | 'wish'; deliveries: { day: string; pieces: number }[] }[]
+}
 /** The dates a new order could have. `lines` is `WB-2000:6,PS-6:6`, `wanted` a date. */
 export function offers({ tables }: Context, { lines = '', wanted = '' }: { lines?: string; wanted?: string }): ShownOffers | null {
   const { dateOf, dayOf } = visitCalendar()
   const wished = linesFrom(lines)
   if (wished.length === 0) return null
-  const answer = offersFor(tables, wished, wanted === '' ? null : dayOf(wanted))
+  const wish = wanted === '' ? null : dayOf(wanted)
+  const answer = offersFor(tables, wished, wish)
+  const waitsFor = answer.waitsFor.filter((each) => each.day > 0)
   return {
-    ship: dateOf(answer.ship), waitsFor: answer.waitsFor.map(({ part, day }) => ({ part, name: itemOf(part).name, day: dateOf(day) })),
+    ship: dateOf(answer.ship), after: wish === null ? 0 : Math.max(0, answer.ship - wish), build: answer.ship - (waitsFor[0]?.day ?? 0), waitsFor: waitsFor.map(({ part, day }) => ({ part, name: itemOf(part).name, day: dateOf(day) })),
     offers: answer.offers.map(({ choice, deliveries }) => ({ choice, deliveries: deliveries.map(({ day, pieces }) => ({ day: dateOf(day), pieces })) })),
   }
 }

@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Lanes from '../../../../../ui/blocks/Lanes/Lanes.vue'
 import type { LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
-import { dayOf, plus } from '../../../../../ui/dates'
+import { dayOf, plus, today } from '../../../../../ui/dates'
 import RecordLink from '../RecordLink.vue'
 import { useMedia } from '../../../../../ui/blocks/RangePicker/media'
 import { useWords } from '../words'
@@ -20,7 +20,9 @@ const { t } = useI18n()
 const words = useWords()
 const rows = computed(() => chainRows(props.lines ?? [], props.order, { t, words: words.value }))
 /** A time axis needs room; without it the same is a list. */
-const narrow = useMedia('(max-width: 48rem)')
+const narrow = useMedia('(max-width: 44rem)')
+/** From today, or from the first step if that was before. */
+const start = computed(() => rows.value.flatMap((row) => row.bars).map((bar) => String('start' in bar ? bar.start : bar.at)).reduce((first, day) => (day < first ? day : first), today()))
 /** Room behind the truck for how late it is. */
 const end = computed(() => (props.order.ships === null ? undefined : plus(dayOf(new Date(props.order.ships)), { days: 5 })))
 /** All of it is in sight at once; who wants it wider can have it. */
@@ -31,11 +33,14 @@ const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.te
 
 <template>
   <ChainList v-if="narrow" :order="order" :lines="lines" :error="error" @retry="$emit('retry')" />
-  <Lanes v-else v-model:zoom="zoom" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :to="end" :loading="lines === undefined && !error"
+  <Lanes v-else v-model:zoom="zoom" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
     :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')">
     <template #label="{ row }">
-      <RecordLink v-if="recordOf(row)" :id="recordOf(row)!">{{ row.label }}</RecordLink>
-      <template v-else>{{ row.label }}</template>
+      <span class="name" :title="row.label"><RecordLink v-if="recordOf(row)" :id="recordOf(row)!">{{ row.label }}</RecordLink><template v-else>{{ row.label }}</template></span>
     </template>
   </Lanes>
 </template>
+
+<style scoped>
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>

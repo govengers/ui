@@ -4,6 +4,7 @@ import type { LaneItem, LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
 import { dayOf } from '../../../../../ui/dates'
 import type { ShownChainLine, ShownMissing } from '../world/orderReads'
 import type { Words } from '../words'
+import type { SalesRow } from '../world/rows'
 
 type Translate = (key: string, named?: Record<string, unknown>, plural?: number) => string
 const dayIn = (date: string): string => dayOf(new Date(date))
@@ -17,7 +18,7 @@ function partRow(part: ShownMissing, parent: string, late: boolean, { t, words }
     id: `${parent} ${part.item} ${each.id} ${each.day}`, at: dayIn(each.day), early: true, label: `${each.id}, ${words.quantity(each.quantity, part.unit)}`, text: late ? each.id : `${words.quantity(each.quantity, part.unit)}, ${each.id}`,
     note: each.supplier ?? undefined, ...(late ? { problem: each.was === null ? t('erp.why.tooLate') : words.say('erp.why.was', { was: each.was }) } : {}),
   }))
-  if (part.open > 0) marks.push({ id: `${parent} ${part.item} open`, at: dayIn(part.day), early: true, label: `${part.name}, ${words.quantity(part.open, part.unit)}`, text: t('erp.why.notOrdered'), problem: t('erp.why.notOrdered') })
+  if (part.open > 0) marks.push({ id: `${parent} ${part.item} open`, at: dayIn(part.day), early: true, label: `${part.name}, ${words.quantity(part.open, part.unit)}`, text: late || part.comes.some((each) => each.day === part.day) ? '' : t('erp.why.notOrdered'), ...(late ? { problem: t('erp.why.notOrdered') } : {}) })
   return { id: `${parent} ${part.item}`, parent, label: part.name, note: words.say('erp.why.short', { missing: String(part.missing), needed: String(part.needed) }), bars: marks }
 }
 
@@ -28,11 +29,25 @@ export function decisive(lines: readonly ShownChainLine[]): { line: ShownChainLi
   return late && part && { line: late, part }
 }
 
-export function chainRows(lines: readonly ShownChainLine[], order: { promised: string | null; ships: string | null; daysLate: number }, text: ChainText): LaneRow[] {
+type Order = Pick<SalesRow, 'promised' | 'ships' | 'daysLate' | 'lines'>
+export interface Truck { ships: string; promised: string; late: number; /** Places in `lines` of what is on it. */ lines: number[] }
+/** One truck takes all of an order; of one that was split each part has its own day. */
+export function trucksOf(lines: readonly ShownChainLine[], order: Order): Truck[] {
+  if (order.ships === null || order.promised === null) return []
+  const parts = [...new Set(order.lines.flatMap(({ promised }) => promised ?? []))].sort()
+  if (parts.length < 2) return [{ ships: order.ships, promised: order.promised, late: order.daysLate, lines: lines.map((_, index) => index) }]
+  return parts.map((promised): Truck => {
+    const own = lines.map((_, index) => index).filter((index) => order.lines[index]?.promised === promised)
+    return { promised, lines: own, late: Math.max(0, ...own.map((index) => lines[index]!.late)), ships: own.reduce((last, index) => (lines[index]!.ships > last ? lines[index]!.ships : last), promised) }
+  })
+}
+
+export function chainRows(lines: readonly ShownChainLine[], order: Order, text: ChainText): LaneRow[] {
   const { t, words } = text
   const cause = decisive(lines)
   const rows: LaneRow[] = []
-  const last: string[] = []
+  /** What has to be done before a line can be loaded. */
+  const last = lines.map((): string[] => [])
   for (const [index, line] of lines.entries()) {
     const id = `line-${index}`
     const name = `${line.quantity} ${line.name}`
@@ -41,7 +56,7 @@ export function chainRows(lines: readonly ShownChainLine[], order: { promised: s
       if (line.missing.length === 0) continue
       const own = line.missing.map((part) => partRow(part, id, part === cause?.part, text))
       rows.push({ id, label: name, bars: own.flatMap((row) => row.bars) })
-      last.push(...own.flatMap((row) => row.bars.map((bar) => bar.id)))
+      last[index] = own.flatMap((row) => row.bars.map((bar) => bar.id))
       continue
     }
     rows.push({ id, label: name, note: line.made ?? undefined, bars: [] })
@@ -59,14 +74,14 @@ export function chainRows(lines: readonly ShownChainLine[], order: { promised: s
       })
       before = `${own} bar`
     }
-    if (before !== undefined) last.push(before)
+    if (before !== undefined) last[index] = [before]
   }
-  if (order.ships !== null && order.promised !== null) {
-    const late = order.daysLate > 0
+  for (const [index, { ships, promised, late, lines: loaded }] of trucksOf(lines, order).entries()) {
+    const days = late > 0 ? t('erp.daysLate', { n: late }, late) : ''
     rows.push({
-      id: 'truck', label: t('erp.why.truck'), icon: 'truck', bars: [
-        ...(late ? [{ id: 'promised', label: t('erp.why.promised'), text: t('erp.why.promised'), at: dayIn(order.promised), state: 'skipped' as const }] : []),
-        { id: 'ships', label: t('erp.why.ships'), text: late ? '' : t('erp.asPromised'), at: dayIn(order.ships), after: last, ...(late ? { problem: t('erp.daysLate', { n: order.daysLate }, order.daysLate) } : {}) },
+      id: `truck-${index}`, label: t('erp.why.truck'), icon: 'truck', bars: [
+        ...(late > 0 ? [{ id: `promised-${index}`, label: t('erp.why.promised'), text: t('erp.why.promised'), at: dayIn(promised), state: 'skipped' as const }] : []),
+        { id: `ships-${index}`, label: t('erp.why.ships'), text: late > 0 ? '' : t('erp.asPromised'), at: dayIn(ships), after: loaded.flatMap((line) => last[line] ?? []), ...(late > 0 ? { problem: days } : {}) },
       ],
     })
   }

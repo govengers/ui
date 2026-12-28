@@ -8,7 +8,7 @@ import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Card from '../../../../../ui/Card/Card.vue'
 import Page from '../../../../../ui/Page/Page.vue'
-import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
+import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import RecordNav from '../../../../../ui/blocks/RecordNav/RecordNav.vue'
 import { backTo } from '../../../../../ui/way'
 import { salesMarks } from '../marks'
@@ -16,6 +16,7 @@ import RecordHistory from '../RecordHistory.vue'
 import { live } from '../world'
 import type { SalesRow } from '../world/rows'
 import { decisive } from './chain'
+import ChangeQuantities from './ChangeQuantities.vue'
 import CustomerFacts from './CustomerFacts.vue'
 import OrderLines from './OrderLines.vue'
 import PromiseDates from './PromiseDates.vue'
@@ -32,22 +33,26 @@ const running = computed(() => props.order.status === 'confirmed')
 const made = computed(() => running.value && props.order.lines.some((line) => line.made !== null) || (chain.data.value ?? []).some((line) => line.missing.length > 0))
 const part = computed(() => decisive(chain.data.value ?? [])?.part)
 
-/** Late is what the date says; beside the title stands how far it is. */
+/** Late is what the date says; beside the title stands how far it is. What is ready or gone says it itself. */
 const stage = computed(() => {
   if (props.order.state !== 'late') return props.order.state
   return (chain.data.value ?? []).some((line) => line.steps.some((step) => step.made > 0)) ? 'inProduction' : 'planned'
 })
 
+const changing = ref(false)
+/** What the saw has begun keeps its quantity. */
+const changeable = computed(() => running.value && props.order.state !== 'ready' && (chain.data.value ?? []).some((line) => !line.begun))
+
 const promising = ref(false)
 const { menu } = useOrders(() => { promising.value = true })
-const actions = computed((): PageAction[] => menu.value(props.order).map((step, index) => (index === 0 && !step.danger ? { ...step, primary: true } : step)))
+const actions = computed(() => menu.value(props.order))
 </script>
 
 <template>
   <Page data-page="sales.detail">
     <PageHeader :title="`${order.id}, ${order.customerName}`" :back="backTo('sales', '/sales', order.id)" :back-label="t('erp.order.title')" :actions="actions">
       <template #nav><RecordNav of="sales" :id="order.id" :target="live.sales" :to="(id) => ({ name: 'sales.detail', params: { id } })" /></template>
-      <template #status><Badge :variant="salesMarks[stage].tone" :plain="salesMarks[stage].tone === 'neutral' || undefined">{{ t(salesMarks[stage].word) }}</Badge></template>
+      <template v-if="made" #status><Badge :variant="salesMarks[stage].tone" :plain="salesMarks[stage].tone === 'neutral' || undefined">{{ t(salesMarks[stage].word) }}</Badge></template>
     </PageHeader>
 
     <div class="order-columns" data-panes>
@@ -63,6 +68,7 @@ const actions = computed((): PageAction[] => menu.value(props.order).map((step, 
           <WhyThisDate v-if="made" :order="order" :lines="chain.data.value" :error="chain.error.value !== undefined && chain.data.value === undefined" @retry="chain.retry" />
         </Card>
         <Card as="section" :title="t('erp.why.lines')" flush>
+          <template v-if="changeable" #actions><Button size="sm" @click="changing = true">{{ t('erp.why.change') }}</Button></template>
           <OrderLines :order="order" :chain="chain.data.value" />
         </Card>
       </div>
@@ -71,6 +77,7 @@ const actions = computed((): PageAction[] => menu.value(props.order).map((step, 
         <Card as="section" :title="t('erp.history.title')"><RecordHistory :id="order.id" /></Card>
       </div>
     </div>
+    <ChangeQuantities v-if="chain.data.value" v-model="changing" :order="order" :lines="chain.data.value" />
     <PromiseDates v-model="promising" :orders="order.promised && order.ships ? [{ id: order.id, customer: order.customerName, promised: order.promised, ships: order.ships }] : []" />
   </Page>
 </template>
@@ -80,7 +87,7 @@ const actions = computed((): PageAction[] => menu.value(props.order).map((step, 
 .answer { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-4); align-items: start; }
 .answer > :is(h2, p) { grid-column: 1; }
 .answer > .ui-button { grid-area: 1 / 2 / span 2; }
-@media (max-width: 48rem) { .answer > .ui-button { grid-area: 3 / 1; justify-self: start; margin-block-start: var(--ui-space-3); } }
+@media (max-width: 44rem) { .answer > .ui-button { grid-area: 3 / 1; justify-self: start; margin-block-start: var(--ui-space-3); } }
 .answer h2 { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); }
 .answer p { margin: var(--ui-space-1) 0 0; max-width: var(--ui-content-max); color: var(--ui-ink-2); font-weight: var(--ui-weight-normal); font-size: var(--ui-text-md); }
 .answer[data-tone="danger"] h2 { color: var(--ui-danger); }

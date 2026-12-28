@@ -1,0 +1,73 @@
+<script setup lang="ts">
+// The date a new order can have, worked out while it is written: the earliest day, what can be agreed
+// when that is after the wish, and what decides it.
+import { computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import Card from '../../../../../ui/Card/Card.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Field from '../../../../../ui/Field/Field.vue'
+import RadioGroup from '../../../../../ui/RadioGroup/RadioGroup.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import { useWords } from '../words'
+import type { ShownOffers } from '../world/reads'
+import MovingDate from './MovingDate.vue'
+
+export type Choice = ShownOffers['offers'][number]['choice']
+const props = defineProps<{ offers: ShownOffers | null | undefined; wanted: boolean; loading: boolean; error: boolean }>()
+defineEmits<{ retry: [] }>()
+const choice = defineModel<Choice>({ required: true })
+const { t } = useI18n()
+const words = useWords()
+
+/** What was chosen is not offered any more: the first one holds in any case. */
+watch(() => props.offers, (now) => { if (now && !now.offers.some((offer) => offer.choice === choice.value)) choice.value = 'all' })
+const against = computed(() => {
+  const { after } = props.offers!
+  return !props.wanted ? t('erp.draft.noWish') : after > 0 ? words.value.say('erp.draft.after', {}, after) : t('erp.draft.inTime')
+})
+const options = computed(() => props.offers!.offers.map(({ choice: value, deliveries }) => ({
+  value, label: t(`erp.draft.${value}`),
+  detail: value === 'split' ? undefined : words.value.day(deliveries.at(-1)!.day),
+  description: value === 'split' ? words.value.list(deliveries.map(({ day, pieces }) => words.value.say('erp.draft.part', { pieces, day }))) : value === 'wish' ? t('erp.draft.wishNote') : undefined,
+})))
+const reason = computed(() => {
+  const { waitsFor: [first], build } = props.offers!
+  const work = build > 0 ? words.value.say('erp.draft.build', {}, build) : ''
+  return [first === undefined ? t('erp.draft.fromStock') : words.value.say('erp.draft.ordered', { name: first.name, day: first.day }), work].filter(Boolean).join(' ')
+})
+</script>
+
+<template>
+  <Card as="section" :title="t('erp.draft.earliest')" :aria-busy="loading || undefined">
+    <EmptyState v-if="error" kind="failed" :title="t('erp.draft.failed')" :description="t('erp.draft.failedHint')">
+      <template #action><Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></template>
+    </EmptyState>
+    <div v-else-if="offers" class="panel">
+      <p class="when" aria-live="polite"><strong class="ui-display"><MovingDate :date="offers.ship" /></strong><span>{{ against }}</span></p>
+      <Field v-if="offers.offers.length > 1" group :label="t('erp.draft.offer')"><RadioGroup v-model="choice" name="choice" :options="options" /></Field>
+      <div class="why">
+        <h3>{{ t('erp.draft.decided') }}</h3>
+        <p>{{ reason }}</p>
+        <ul v-if="offers.waitsFor.length > 1">
+          <li v-for="part in offers.waitsFor.slice(1, 4)" :key="part.part"><span>{{ part.name }}</span><span class="day">{{ words.day(part.day) }}</span></li>
+        </ul>
+      </div>
+    </div>
+    <Skeleton v-else-if="loading" :lines="4" />
+    <p v-else class="first">{{ t('erp.draft.first') }}</p>
+  </Card>
+</template>
+
+<style scoped>
+.panel { display: grid; gap: var(--ui-space-5); }
+.when { display: grid; margin: 0; }
+.when strong { font-size: var(--ui-text-2xl); line-height: var(--ui-leading-tight); }
+.when > span, .why p { color: var(--ui-ink-2); }
+.why h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); }
+.why p { margin: 0; }
+.why ul { display: grid; margin: var(--ui-space-3) 0 0; padding: 0; list-style: none; }
+.why li { display: flex; justify-content: space-between; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.day { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.first { margin: 0; color: var(--ui-muted); }
+</style>

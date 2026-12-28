@@ -80,7 +80,8 @@ function largestBy(state: State, lines: readonly Wish[], wanted: number): number
 export function offersFor(state: State, lines: readonly Wish[], wanted: number | null): Offers {
   const { ship, waitsFor } = book(new Draft(state), '', lines)
   const all = pieces(lines)
-  const offers: Offer[] = [{ choice: 'all', deliveries: [{ day: ship, pieces: all }] }]
+  // Sooner than it is wanted is no use to anybody.
+  const offers: Offer[] = [{ choice: 'all', deliveries: [{ day: Math.max(ship, wanted ?? 0), pieces: all }] }]
   if (wanted === null || ship <= wanted) return { ship, waitsFor, offers }
   const first = largestBy(state, lines, wanted)
   if (first !== undefined) {

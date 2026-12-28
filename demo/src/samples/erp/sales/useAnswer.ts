@@ -2,10 +2,11 @@
 // is in the way. The same words in the quick look and on the page of the order.
 import { computed, type ComputedRef, type MaybeRefOrGetter, toValue } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { dayOf } from '../../../../../ui/dates'
 import { useWords } from '../words'
 import type { ShownChainLine } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
-import { decisive } from './chain'
+import { decisive, trucksOf } from './chain'
 
 export interface Answer {
   /** "Ships on 28 Jan, 7 days late." */
@@ -34,15 +35,19 @@ export function useAnswer(order: MaybeRefOrGetter<SalesRow>, lines: MaybeRefOrGe
     ]
   }
   return computed((): Answer => {
-    const { state, ships, promised, wanted, earliest, daysAfter, daysLate } = toValue(order)
+    const { state, ships, promised, wanted, earliest, daysAfter, daysLate, closedAt } = toValue(order)
     const wasPromised = say('wasPromised', { day: promised ?? '' })
     if (state === 'draft') {
       const could = earliest === null ? [] : [`${words.value.say('erp.why.earliest', { day: earliest })}${daysAfter > 0 ? ` ${words.value.say('erp.why.after', {}, daysAfter)}.` : ''}`]
       return { lead: say('isDraft'), agreed: wanted === null ? '' : say('wasWanted', { day: wanted }), cause: could, tone: 'plain' }
     }
-    if (state === 'shipped' || state === 'cancelled') return { lead: say(state === 'shipped' ? 'isShipped' : 'isCancelled'), agreed: wasPromised, cause: [], tone: 'plain' }
+    if (state === 'shipped' || state === 'cancelled') {
+      const onTime = state === 'shipped' && closedAt !== null && promised !== null && dayOf(new Date(closedAt)) <= dayOf(new Date(promised))
+      return { lead: closedAt === null ? say(state === 'shipped' ? 'isShipped' : 'isCancelled') : say(onTime ? 'shippedOnTime' : state === 'shipped' ? 'shippedOn' : 'cancelledOn', { day: closedAt }), agreed: onTime ? '' : wasPromised, cause: [], tone: 'plain' }
+    }
     if (state === 'ready') return { lead: say('isReady'), agreed: wasPromised, cause: [], tone: 'success' }
     if (daysLate > 0) return { lead: say('shipsLate', { day: ships ?? '' }, daysLate), agreed: wasPromised, cause: cause(), tone: 'danger' }
-    return { lead: say('shipsOnTime', { day: ships ?? '' }), agreed: '', cause: [], tone: 'plain' }
+    const parts = trucksOf(toValue(lines) ?? [], toValue(order)).map((truck) => words.value.day(truck.ships))
+    return { lead: parts.length > 1 ? say('shipInParts', { days: words.value.list(parts) }) : say('shipsOnTime', { day: ships ?? '' }), agreed: '', cause: [], tone: 'plain' }
   })
 }

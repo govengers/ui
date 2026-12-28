@@ -16,6 +16,7 @@ export const story: Story = {
     { target: { selector: '[data-page="receiving"] [data-action="bookReceipt"]' }, say: told('bookIn') },
     { target: { selector: '[data-page="receiving"] .goes' }, say: told('booked'), look: true },
     { path: '/production', target: { selector: '[data-page="production.board"] .ui-action-bar [data-action="moveOperation"]' }, say: told('hall') },
-    { target: { selector: '[data-page="production.board"] .ui-page-header' }, say: told('end'), look: true },
+    { path: '/sales/SO-4140', target: { selector: '[data-page="sales.detail"] [data-action="confirmSalesOrder"]' }, say: told('order') },
+    { target: { selector: '[data-page="sales.detail"] .answer' }, say: told('end'), look: true },
   ],
 }

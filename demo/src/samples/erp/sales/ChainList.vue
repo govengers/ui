@@ -10,7 +10,7 @@ import { recordRoute } from '../records'
 import { useWords } from '../words'
 import type { ShownChainLine, ShownMissing } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
-import { decisive } from './chain'
+import { decisive, trucksOf } from './chain'
 
 const props = defineProps<{ order: SalesRow; lines: readonly ShownChainLine[] | undefined; error: boolean }>()
 defineEmits<{ retry: [] }>()
@@ -24,7 +24,7 @@ function partItem(id: string, part: ShownMissing, late: boolean): ListItem {
   const note = part.open > 0 ? t('erp.why.notOrdered') : last?.was ? words.value.say('erp.why.was', { was: last.was }) : undefined
   return {
     id: `${id} ${part.item}`, title: part.name, end: words.value.day(part.day), text: words.value.say('erp.why.short', { missing: String(part.missing), needed: String(part.needed) }),
-    note, tone: late || part.open > 0 ? 'danger' : undefined, icon: late ? 'triangle-exclamation-point' : 'package', to: linkTo(part.item),
+    note, tone: late ? 'danger' : undefined, icon: late ? 'triangle-exclamation-point' : 'package', to: linkTo(part.item),
   }
 }
 const groups = computed((): ItemGroup[] => {
@@ -39,8 +39,8 @@ const groups = computed((): ItemGroup[] => {
       ...(line.steps.length === 0 ? line.missing.map((part) => partItem(`line-${index}`, part, part === cause?.part)) : []),
     ],
   }))
-  const { ships, daysLate } = props.order
-  if (ships !== null && found.length > 0) found.push({ id: 'truck', label: t('erp.why.truck'), count: false, items: [{ id: 'ships', title: t('erp.why.ships'), end: words.value.day(ships), text: daysLate > 0 ? words.value.say('erp.order.wasPromised', { day: props.order.promised ?? '' }) : t('erp.asPromised'), icon: 'truck' }] })
+  const trucks = found.length > 0 ? trucksOf(props.lines ?? [], props.order) : []
+  found.push({ id: 'truck', label: t('erp.why.truck'), count: false, items: trucks.map(({ ships, promised, late }, index) => ({ id: `ships-${index}`, title: t('erp.why.ships'), end: words.value.day(ships), text: late > 0 ? words.value.say('erp.order.wasPromised', { day: promised }) : t('erp.asPromised'), icon: 'truck' })) })
   return found
 })
 </script>

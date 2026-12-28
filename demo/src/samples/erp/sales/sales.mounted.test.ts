@@ -39,16 +39,16 @@ describe('an open order', () => {
     await press(rowOf(root, 'SO-4121'))
     expect(router.currentRoute.value.query['item']).toBe('SO-4121')
     const look = document.querySelector('.look')!
-    expect(read(look.querySelector('section'))).toBe('Ships on 28 Jan, 7 days late. Promised for 19 Jan.It waits for Lifting column, 650 mm')
+    expect(read(look.querySelector('.answer'))).toBe('Ships on 28 Jan, 7 days late. Promised for 19 Jan. Lifting column, 650 mm: 10 of 16 missing until 26 Jan. Vestrup Motion moved PO-3307 from 14 Jan.')
     expect(texts(look, '.sum')).toEqual(['€10,272.00', '€1,512.00', '€11,784.00'])
     expect(read(look)).toContain('Silke Aretz')
-    await press(look.querySelector<HTMLElement>('section a'))
+    await press(look.querySelector<HTMLElement>('.help'))
     expect(router.currentRoute.value.fullPath).toBe('/?part=AC-650')
   })
 
   test('from a link it opens over its list, and a number nobody has says so', async () => {
     const { go } = await open('/sales?item=SO-4124')
-    expect(read(document.querySelector('.look'))).toContain('It waits for Castor 125 mm, with brake')
+    expect(read(document.querySelector('.look'))).toContain('Castor 125 mm, with brake: 10 of 40 missing until 20 Jan. PO-3318 stands at dock 2')
     await go('/sales?item=SO-9999')
     expect(read(document.querySelector('.ui-detail-drawer__panel'))).toContain('There is no order SO-9999')
   })

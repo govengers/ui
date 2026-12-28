@@ -35,6 +35,8 @@ export interface SalesRow {
   promised: string | null; wanted: string | null; ships: string | null
   /** A draft's: the day all of it could ship if it were confirmed now, and how many working days after the wish that is. */
   earliest: string | null; daysAfter: number
+  /** When it was shipped or called off. */
+  closedAt: string | null
   /** Working days after the promised date; 0 when it holds. */
   daysLate: number
   /** The parts that make it late. */
@@ -45,12 +47,13 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
   const { dateOf } = visitCalendar()
   const forecasts = new Map(plan(tables).sales.map((each) => [each.order.id, each]))
   const date = (day: number | null | undefined): string | null => (day === null || day === undefined ? null : dateOf(day))
+  const closed = new Map(tables.history.filter(({ kind }) => kind === 'shipped' || kind === 'cancelled').flatMap(({ at, records }) => records.map((id) => [id, at])))
   return (order) => {
     const { state, ship, late, because, total } = forecasts.get(order.id)!
     const earliest = order.status === 'draft' && order.lines.length > 0 ? offersFor(tables, order.lines, null).ship : null
     return {
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', contents: contentsOf(order.lines), items: order.lines.map((line) => line.item), state, status: order.status,
-      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), daysLate: late, earliest: date(earliest), daysAfter: Math.max(0, (earliest ?? 0) - (order.wanted ?? earliest ?? 0)),
+      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), closedAt: (order.status === 'shipped' || order.status === 'cancelled') && closed.get(order.id) || null, daysLate: late, earliest: date(earliest), daysAfter: Math.max(0, (earliest ?? 0) - (order.wanted ?? earliest ?? 0)),
       because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), made: line.made ?? null, promised: date(line.promised) })),
     }
@@ -152,6 +155,8 @@ export function showSupplier({ tables }: Context): (supplier: Supplier) => Suppl
 }
 
 export interface ItemRow { id: string; name: string; unit: Item['unit']; inStock: number; hall: number; dockside: number; inspection: number; reserved: number; free: number; onOrder: number; lastsUntil: string | null; safety: number; value: number; made: boolean
+  /** What a customer pays; null for what is not sold. */
+  price: number | null
   /** The places it lies in. */
   places: string[]
   /** The next working days, today first: enough, less than the safety stock, or not enough. */
@@ -168,7 +173,7 @@ export function showItem({ tables }: Context): (item: Item) => ItemRow {
     const reserved = sum(cover.demands, (demand) => demand.quantity)
     return {
       id: item.id, name: item.name, unit: item.unit, inStock, hall, dockside: round(inStock - hall), inspection: sum(own, (bin) => bin.quantity) - inStock, reserved, free: Math.max(0, round(inStock - reserved)),
-      onOrder: sum(cover.supplies, (supply) => supply.quantity), lastsUntil: cover.firstShort === null ? null : dateOf(cover.firstShort - 1), safety: item.safety, value: sum(own, (bin) => bin.quantity * item.cost), made: item.supplier === undefined,
+      onOrder: sum(cover.supplies, (supply) => supply.quantity), lastsUntil: cover.firstShort === null ? null : dateOf(cover.firstShort - 1), safety: item.safety, value: sum(own, (bin) => bin.quantity * item.cost), made: item.supplier === undefined, price: item.price ?? null,
       places: own.map((bin) => bin.id).sort(), outlook: cover.balance.map((left) => (left < 0 ? 'short' : left < item.safety ? 'low' : 'enough')),
     }
   }

@@ -184,10 +184,14 @@ describe('what a change does to the others', () => {
   })
 
   test('the earliest date of a new order', async () => {
-    expect(await read<ShownOffers>('offers', { lines: 'WB-2000:6,PS-6:6', wanted: day('02-01') })).toMatchObject({
-      ship: day('02-04'), waitsFor: [{ part: 'AC-650', day: day('02-02') }, { part: 'CB-2', day: day('01-28') }, {}, {}, {}, {}, {}, {}],
-      offers: [{ choice: 'all' }, { choice: 'split', deliveries: [{ day: day('02-01'), pieces: 3 }, { day: day('02-04'), pieces: 3 }] }, { choice: 'wish' }],
+    const { waitsFor, ...answer } = await read<ShownOffers>('offers', { lines: 'WB-2000:6,PS-6:6', wanted: day('02-01') })
+    expect(answer).toEqual({
+      ship: day('02-04'), after: 3, build: 2,
+      offers: [{ choice: 'all', deliveries: [{ day: day('02-04'), pieces: 6 }] }, { choice: 'split', deliveries: [{ day: day('02-01'), pieces: 3 }, { day: day('02-04'), pieces: 3 }] }, { choice: 'wish', deliveries: [{ day: day('02-01'), pieces: 6 }] }],
     })
+    expect(waitsFor.slice(0, 2)).toEqual([{ part: 'AC-650', name: 'Lifting column, 650 mm', day: day('02-02') }, { part: 'CB-2', name: 'Control box, 2 channels', day: day('01-28') }])
+    // What is here already keeps nobody waiting.
+    expect(waitsFor.every((part) => part.day > day('01-12'))).toBe(true)
     expect(await read<ShownOffers | null>('offers')).toBeNull()
   })
 })
