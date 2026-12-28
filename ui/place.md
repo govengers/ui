@@ -60,7 +60,7 @@ Do not load:
 | `matchWidth` | `false` | the panel is at least as wide as the anchor, as far as the screen goes |
 | `height` | the panel's | chooses the side by this height, for a panel that will grow when its content arrives |
 | `cover` | `false` | `auto`: where it does not fit and both sides have less than 16rem (a phone on its side, its keyboard up, large text) it lies over its anchor and may be as high as the screen, until the screen changes. Not for a list under a field somebody types in |
-| `whole` | `false` | `auto`: it is read as a whole, as a calendar is. Where it fits on neither side it lies over its anchor instead of being scrolled |
+| `whole` | `false` | `auto`: it is read as a whole, as a calendar is. Where it fits on neither side it lies over its anchor instead of being scrolled; [Popover](Popover/Popover.md) first scrolls the page until it fits |
 
 ```ts
 panel.showPopover()

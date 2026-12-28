@@ -13,8 +13,9 @@ laws: [aesthetic-usability-effect, law-of-proximity, occams-razor]
 # Page
 
 The content column of every page: margin, width and the room between its blocks, all from one measure
-(`--ui-page-p`). Every width begins on the same left edge, so nothing jumps between a list and the form
-behind it. Every page component's root is a `Page` carrying `data-page` (D23); `ui-lint` checks both.
+(`--ui-page-p`). `page` and `content` begin on the same left edge, so nothing jumps between a list and the form
+behind it; `full` and `fill` go to the edges of the screen, which on a wide one lie further out. Every page
+component's root is a `Page` carrying `data-page` (D23); `ui-lint` checks both.
 
 ## When to use it
 

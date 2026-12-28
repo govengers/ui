@@ -5,8 +5,8 @@ let seen = false
 
 <script setup lang="ts">
 // Page: the content column of every page (D32). The root carries the page's data-page (D23), passed
-// through from the page component. Its width follows what stands on it; the left edge is the same for
-// all of them. A page that takes the place of another one fades in, the first one stands at once.
+// through from the page component. Its width follows what stands on it; `page` and `content` have the same
+// left edge. A page that takes the place of another one fades in, the first one stands at once.
 import { onMounted } from 'vue'
 
 withDefaults(defineProps<{

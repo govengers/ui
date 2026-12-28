@@ -108,7 +108,7 @@ with the focus goes (Discard, once there is nothing left to discard), the last B
 - The first change brings the bar in over the lower edge: a field it would cover scrolls clear of it.
 - While a sticky bar is on the page, the page's `scroll-padding-bottom` is the bar's height plus
   what it stands on, so a field focused by the browser (a refused `required`), by script
-  (`DetailForm` after a refused save, `Stepper` after `blocked`) or by Tab scrolls clear of it
+  (`DetailForm` after a refused save, `Stepper` after a step that is not right yet) or by Tab scrolls clear of it
   (WCAG 2.2 SC 2.4.11). The height is measured, also when its words take two lines. A bar in another box that
   scrolls (the body of a `Dialog`, a pane) pads that box instead.
 - In a narrow place the actions share a row, and one in `danger` stands apart from them at its start.
