@@ -20,7 +20,6 @@ import RangePicker from '../../../../../ui/blocks/RangePicker/RangePicker.vue'
 import { anyTime, labelOf } from '../../../../../ui/blocks/RangePicker/range'
 import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
 import type { SavedSearch } from '../model/types'
-import { useRoom } from '../parts/panes'
 import { live, type Instead } from '../world'
 import { searchPlace } from './address'
 import { documentAt } from '../document/address'
@@ -40,10 +39,8 @@ const search = useSearch()
 const { typed, words, facets, clauses, range, asked, result, hits, order } = search
 
 // ---- The passage one is at ----
-const least = { list: 20, main: 26 }
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
-const narrow = computed(() => room.value === 'narrow')
-const room = useRoom(computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null), { three: least.list + least.main, two: least.list + least.main })
+const narrow = computed(() => panes.value?.room === 'narrow')
 const pane = ref<PaneName>('list')
 const firstOf = computed(() => { const [hit] = hits.value; return hit === undefined ? null : hit.passages[0] ? `${hit.document.id}/${hit.passages[0].block}` : hit.document.id })
 const item = computed(() => {
@@ -151,7 +148,7 @@ const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ va
       <SearchDialog v-model="saving" :search="draft" />
     </div>
     <p class="ui-visually-hidden" role="status">{{ asked && !search.busy.value ? found : '' }}</p>
-    <Panes v-if="asked && !nothing" ref="panes" v-model="pane" :list="{ label: t('documents.search.results'), size: 30, min: least.list, max: 44 }" :main="{ label: t('documents.search.page'), min: least.main, bare: true }" covers="opened" remember="documents.search">
+    <Panes v-if="asked && !nothing" ref="panes" v-model="pane" :list="{ label: t('documents.search.results'), size: 30, min: 20, max: 44 }" :main="{ label: t('documents.search.page'), min: 26, bare: true }" covers="opened" remember="documents.search">
       <template #list>
         <PaneHead :title="found || t('documents.search.results')"><template v-if="(result?.documents ?? 0) > 1" #actions><ValuePicker :model-value="order" :label="t('documents.search.order')" :options="orders" outline @update:model-value="(to) => { order = to as Order }" /></template></PaneHead>
         <ResultList ref="results" v-model="current" :search="search" @show="show" @keydown.capture="onResultKey" />

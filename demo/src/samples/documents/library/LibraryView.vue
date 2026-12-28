@@ -21,7 +21,7 @@ import { useUploads } from '../../../../../ui/blocks/FileUpload/useUploads'
 import { useLive } from '@/api/vue'
 import { below, pathText } from '../model/folders'
 import type { Id } from '../model/types'
-import { useRoom } from '../parts/panes'
+import { useWidth } from '../parts/panes'
 import PickFor from '../parts/PickFor.vue'
 import { accepted } from '../parts/useUpload'
 import { documentAt } from '../document/address'
@@ -52,8 +52,11 @@ const { folders, folder, id, name, trash, gone, inside } = library
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 /** In rem; the list goes over into rows of two lines before it gets that narrow. */
 const least = { list: 16.25, main: 30, side: 17 }
-const room = useRoom(computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null), { three: least.list + least.main + least.side, two: least.list + least.main })
-const narrow = computed(() => room.value === 'narrow')
+/** All three stand beside each other. */
+const wide = computed(() => panes.value?.room === 'wide')
+/** No room for the folders beside the list: then they are rows of it, and the Panes have two left. */
+const width = useWidth(computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null))
+const narrow = computed(() => width.value > 0 && width.value < least.list + least.main)
 const pane = ref<PaneName>('main')
 
 // ---- The rows, and the one beside them ----
@@ -62,7 +65,7 @@ const selected = ref<Id[]>([])
 const item = computed(() => textIn(query.value, 'item') ?? null)
 /** Where it stands beside the list something always lies there: the first one, until a person takes another. */
 const current = computed({
-  get: () => item.value ?? (room.value === 'wide' ? rows.value[0]?.id ?? null : null),
+  get: () => item.value ?? (wide.value ? rows.value[0]?.id ?? null : null),
   set: (to) => write({ item: to ?? undefined }),
 })
 /** The pane goes with what it showed. */
@@ -79,15 +82,15 @@ function left(documents: readonly Id[]): void {
   if (current.value === null || !documents.includes(current.value)) return
   const at = rows.value.findIndex((row) => row.id === current.value)
   const next = [...rows.value.slice(at + 1), ...rows.value.slice(0, Math.max(0, at)).reverse()].find((row) => !documents.includes(row.id))
-  current.value = room.value === 'wide' && item.value !== null ? next?.id ?? null : null
-  if (room.value !== 'wide') pane.value = 'main'
+  current.value = wide.value && item.value !== null ? next?.id ?? null : null
+  if (!wide.value) pane.value = 'main'
 }
 const shelf = useShelf(() => rows.value, () => folders.value, left)
 /** A press on a row, where the preview does not stand beside it already. */
 function onPress(event: MouseEvent): void {
   const target = event.target as Element
   const key = target.closest<HTMLElement>('[data-key]')?.dataset['key']
-  if (room.value !== 'wide' && key !== undefined && key === current.value && !event.shiftKey && !target.closest('button, a, input, label, [popover], dialog')) pane.value = 'side'
+  if (!wide.value && key !== undefined && key === current.value && !event.shiftKey && !target.closest('button, a, input, label, [popover], dialog')) pane.value = 'side'
 }
 function step(by: 1 | -1): void {
   const next = rows.value[rows.value.findIndex((row) => row.id === current.value) + by]
