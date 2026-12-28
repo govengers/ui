@@ -47,6 +47,11 @@ describe('how long an issue takes', () => {
     expect(rows(app)).toEqual(['HW-88'])
     expect(said(app.root.querySelector('.cycles'))).toContain('All teams finish 59 days a cycle')
     expect(app.root.querySelector('.cycles a')!.getAttribute('href')).toContain('/cycles/29')
+    // A cycle that is chosen keeps its link until somebody has pressed it.
+    await app.go('/reports/flow?cycle=28')
+    expect(app.root.querySelector('.cycles a')!.getAttribute('href')).toContain('/cycles/28')
+    await app.go('/reports/flow?cycle=27')
+    expect(app.root.querySelector('.cycles a')).toBeNull()
   })
 
   test('what a colleague finishes goes up into its bar', async () => {

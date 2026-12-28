@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // How much is finished in a cycle, and what of the plan was not. The figures are those of all teams: of
-// the cycles before the first issue only the sums are known.
+// the cycles before the first issue only the sums are known. A press on a bar rests on it, and the link
+// beside its figures leads to that cycle.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Card from '../../../../../ui/Card/Card.vue'
 import Chart from '../../../../../ui/Chart/Chart.vue'
 import type { ChartSeries } from '../../../../../ui/Chart/chart'
+import { textIn, useAddress } from '../../../../../ui/address'
 import { formatNumber } from '../../../../../ui/format'
 import { to } from '../areas'
 import type { FlowReport } from '../rules/pace'
@@ -15,6 +17,11 @@ import { useWords } from '../words'
 const props = defineProps<{ flow: FlowReport | undefined }>()
 const { t, locale } = useI18n()
 const words = useWords()
+
+const { query, write } = useAddress()
+const picked = computed(() => textIn(query.value, 'cycle') ?? null)
+/** The same bar again lets go of it. */
+const pick = (key: string): void => write({ cycle: key === picked.value ? undefined : key })
 
 const cycles = computed(() => props.flow?.cycles ?? [])
 const categories = computed(() => cycles.value.map(({ number }) => ({ key: String(number), label: t('projects.cycle.other', { number }), short: String(number) })))
@@ -30,7 +37,7 @@ const known = (key: string): boolean => cycles.value.some(({ number, issues }) =
 
 <template>
   <Card :title="average === null ? t('projects.flow.chart') : t('projects.flow.cycles', { days: words.days(average) })" :description="average === null ? undefined : t('projects.flow.cyclesText')">
-    <Chart type="bar" whole :label="t('projects.flow.chart')" :by="t('projects.nav.cycle')" :categories="categories" :series="series" :marks="marks" :format="words.days" :tick-format="(value) => formatNumber(value, locale)" :loading="flow === undefined">
+    <Chart type="bar" whole :label="t('projects.flow.chart')" :by="t('projects.nav.cycle')" :categories="categories" :series="series" :marks="marks" :format="words.days" :tick-format="(value) => formatNumber(value, locale)" :picked="picked" :loading="flow === undefined" @update:picked="pick">
       <template #reading="{ category }"><RouterLink v-if="to('cycle') && known(category.key)" class="to" :to="to('cycle', { params: { number: category.key } })!">{{ t('projects.flow.toCycle', { number: category.short ?? '' }) }}</RouterLink></template>
     </Chart>
   </Card>
