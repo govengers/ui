@@ -1,0 +1,253 @@
+// The commands: the figures of the guided story, every refusal with its reason, and that taking
+// everything back leaves the books as they were found.
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { createClock, installClock } from '../../fake/clock'
+import * as bank from './commands/bank'
+import * as bills from './commands/bills'
+import * as entries from './commands/entries'
+import * as invoices from './commands/invoices'
+import * as vat from './commands/vat'
+import { lowest } from './rules/cash'
+import { sum } from './rules/money'
+import { startRows } from './rules/opening'
+import { resultOf } from './rules/result'
+import { splitOfR3 } from './seed'
+import { books, Refused, reset, type Back } from './state/books'
+import { cashWith } from './state/cash'
+import * as is from './state/derived'
+import { proposalOf, reasonOf } from './state/reason'
+
+let restore = (): void => {}
+const clock = createClock(() => new Date('2026-12-08T09:06').getTime())
+beforeEach(() => {
+  clock.reset()
+  clock.pause()
+  restore = installClock(clock)
+  reset(startRows())
+})
+afterEach(() => {
+  restore()
+  reset(startRows())
+})
+
+const snapshot = (): unknown => JSON.parse(JSON.stringify(books, (_, value: unknown) => (typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) : value)))
+const reason = (run: () => unknown): [string, Record<string, string | number>] => {
+  try {
+    run()
+  } catch (failure) {
+    if (failure instanceof Refused) return [failure.reason, failure.named]
+    throw failure
+  }
+  throw new Error('it was not refused')
+}
+const figures = (): number[] => [is.bank.value.ledger, is.bank.value.open, is.toPlace.value.length]
+
+/** The story, step by step; every step answers how to take it back. */
+function story(): Back[] {
+  const done: Back[] = []
+  done.push(bank.placeLine('t17'))
+  expect(figures()).toEqual([2180136, -408706, 9])
+  done.push(bank.placeClearLines())
+  expect(figures()).toEqual([1397227, 374203, 4])
+  done.push(bank.placeLine('t26'))
+  expect([...figures(), is.documentsToCheck.value]).toEqual([1388587, 382843, 3, 4])
+  done.push(bank.placeLine('t32'), bank.placeLine('t34'))
+  expect(figures()).toEqual([1721430, 50000, 1])
+  done.push(bank.askAboutLine('t29', 'jonas', 'Who is Marten Ahlers?'))
+  expect([is.toPlace.value.length, is.waiting.value.map((line) => line.id)]).toEqual([0, ['t29']])
+  bank.hearAboutLine('t29')
+  expect([is.toPlace.value.length, is.waiting.value.length, proposalOf(books.lines['t29']!).key]).toEqual([1, 0, 'invoicePart'])
+  done.push(bank.placeLine('t29'))
+  expect(figures()).toEqual([1771430, 0, 0])
+  expect(is.figuresOf('2026-11')['83']).toBe(262031)
+  done.push(bills.approveBill('b11'))
+  expect(is.figuresOf('2026-11')).toMatchObject({ 66: 167874, 83: 227033 })
+  done.push(vat.fileReturn('2026-11'))
+  return done
+}
+
+test('the guided story shows the figures it promises, and undoing it restores the start', () => {
+  const start = snapshot()
+  expect(figures()).toEqual([1946896, -175466, 10])
+  const done = story()
+  expect(is.bank.value).toMatchObject({ statement: 1771430, agrees: true })
+  expect([is.openInvoices.value.length, sum(is.openInvoices.value.map(({ open }) => open)), is.balance('1400')]).toEqual([10, 1439555, 1439555])
+  expect(resultOf(is.result.value, '2026-11')).toBe(149142)
+  const days = cashWith(is.toPay.value.map(({ row }) => ({ date: is.paymentOf(row).on, text: row.supplier, amount: -is.paymentOf(row).amount })))
+  expect([lowest(days, 'committed')?.date, lowest(days, 'committed')?.committed, lowest(days, 'withInvoices')?.withInvoices]).toEqual(['2027-01-04', -784058, 216787])
+  for (const back of done.reverse()) back()
+  expect(snapshot()).toEqual(start)
+})
+
+test('the counts of the navigation at the start', () => {
+  expect([is.toPlace.value.length, is.overdue.value.length, is.documentsToCheck.value]).toEqual([10, 5, 5])
+  expect(is.clear.value.map((line) => line.id)).toEqual(['t17', 't27', 't28', 't30', 't31', 't33'])
+  expect(is.aging.value).toEqual([{ key: 'notDue', count: 9, amount: 1918925 }, { key: 'days14', count: 2, amount: 202460 }, { key: 'days30', count: 1, amount: 49028 }, { key: 'more', count: 2, amount: 100372 }])
+  const numbers = (wanted: is.InvoiceState): string[] => is.invoiceRows.value.filter(({ state }) => state === wanted).map(({ row }) => row.no.slice(-3))
+  expect([numbers('draft').length, numbers('paid'), is.invoiceRows.value.length]).toEqual([1, ['176', '178', '180', '182', '177', '186', '179', '184'], 23])
+  expect([is.toPay.value.length, sum(is.toPay.value.map(({ open }) => open)), is.billRows.value.length]).toEqual([4, 489931, 16])
+  expect(is.missingIn('2026-11')).toEqual({ lines: 5, bills: 1 })
+})
+
+test('a proposal says why, with figures from the books', () => {
+  const why = (id: string) => reasonOf(books.lines[id]!)
+  expect(why('t17')).toEqual({ key: 'discount', named: { less: 4760, percent: 2, date: '2026-11-26' } })
+  expect(why('t26')).toEqual({ key: 'receiptAgain', named: { amount: 8640, date: '2026-11-10', account: '4530' } })
+  expect(why('t27')).toEqual({ key: 'severalNamed', named: { first: 132680, second: 53550 } })
+  expect(why('t28')).toEqual({ key: 'rule', named: { contains: 'ENTGELTABSCHLUSS', account: '4970', times: 10 } })
+  expect(why('t29')).toEqual({ key: 'unknownPayer', named: { amount: 50000 } })
+  expect(why('t30')).toEqual({ key: 'billNumber', named: { number: 'M-12/26' } })
+  expect(why('t32')).toEqual({ key: 'swapped', named: { number: 'RE-2026-0192', written: '0129' } })
+  expect(why('t34')).toEqual({ key: 'billAmount', named: { number: '7731-11' } })
+  expect(proposalOf(books.lines['t17']!)).toEqual({ key: 'invoiceDiscount', named: { number: 'RE-2026-0187', percent: 2 } })
+})
+
+test('a line is placed once, whole, and only on what is still open', () => {
+  bank.placeLine('t17')
+  expect(reason(() => bank.placeLine('t17'))).toEqual(['placedAlready', {}])
+  expect(reason(() => bank.placeLine('t29'))).toEqual(['noMatch', {}])
+  const part = (amount: number) => ({ kind: 'items' as const, items: [{ of: 'invoice' as const, id: 'RE-2026-0185', amount }] })
+  expect(reason(() => bank.placeLine('t29', part(40000)))).toEqual(['restOpen', { rest: 10000 }])
+  expect(reason(() => bank.placeLine('t29', part(119001)))).toEqual(['moreThanOpen', { number: 'RE-2026-0185', open: 119000 }])
+  invoices.recordPayment('RE-2026-0192', 357000)
+  expect([is.settles(books.lines['t32']!), reason(() => bank.placeLine('t32'))]).toEqual([false, ['paidMeanwhile', { number: 'RE-2026-0192' }]])
+})
+
+test('several lines are one step: refused together, taken back together', () => {
+  const start = snapshot()
+  invoices.recordPayment('RE-2026-0183', 132680)()
+  const cash = invoices.recordPayment('RE-2026-0183', 132680)
+  expect(is.clear.value.map((line) => line.id)).not.toContain('t27')
+  const before = snapshot()
+  expect(reason(() => bank.placeClearLines(['t28', 't27']))[0]).toBe('paidMeanwhile')
+  expect(snapshot()).toEqual(before)
+  cash()
+  expect(snapshot()).toEqual(start)
+})
+
+test('asking takes the line out of the list; taking the question back takes the answer along', () => {
+  const start = snapshot()
+  expect(reason(() => bank.askAboutLine('t29', 'jonas', '  '))[0]).toBe('noText')
+  const back = bank.askAboutLine('t29', 'jonas', 'Who is this?')
+  bank.hearAboutLine('t29')
+  back()
+  expect(snapshot()).toEqual(start)
+})
+
+test('a line on an account of its own: another account, a rule, back to the list', () => {
+  const start = snapshot()
+  const placed = bank.placeLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })
+  expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8400', amount: -42017 }, { no: '1776', amount: -7983 }])
+  const changed = bank.changeLineAccount('t29', '8300', 'U7')
+  expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8300', amount: -46729 }, { no: '1771', amount: -3271 }])
+  expect(books.entries['e-t29']!.before).toHaveLength(1)
+  expect(reason(() => bank.changeLineAccount('t05', '8300'))[0]).toBe('noOwnAccount')
+  changed()
+  const away = bank.unplaceLine('t29')
+  expect(is.toPlace.value).toHaveLength(10)
+  away()
+  placed()
+  const aside = bank.setProposalAside('t28')
+  expect(proposalOf(books.lines['t28']!).key).toBe('aside')
+  aside()
+  expect(snapshot()).toEqual(start)
+})
+
+test('a rule proposes at once for the lines that wait', () => {
+  const back = bank.addRule('Speisekarten', '8400', 'U19')
+  expect([books.lines['t29']!.how, books.lines['t29']!.match]).toEqual(['rule', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' }])
+  back()
+  expect(books.lines['t29']!.match).toBeUndefined()
+})
+
+test('a filed month refuses every write below the pages, and its return can be corrected', () => {
+  expect(reason(() => vat.fileReturn('2026-11'))).toEqual(['linesOpen', { count: 5, month: '2026-11' }])
+  expect(reason(() => vat.fileReturn('2026-12'))[0]).toBe('stillRunning')
+  story()
+  expect(books.periods['2026-11']).toMatchObject({ state: 'filed', ticket: 'demo-2026-11-0001', figures: { 83: 227033 } })
+  const filed = ['filed', { month: '2026-11' }] as [string, Record<string, string | number>]
+  expect(reason(() => bank.unplaceLine('t17'))).toEqual(filed)
+  expect(reason(() => bank.changeLineAccount('t28', '4930'))).toEqual(filed)
+  expect(reason(() => entries.changeEntry('e-r3', splitOfR3.concat({ no: '1730', amount: -8925 })))).toEqual(filed)
+  expect(reason(() => vat.correctReturn('2026-11'))[0]).toBe('nothingChanged')
+  // The stamps: reversed today, the right entry beside it, and November is worth a corrected return.
+  const reversed = entries.reverseEntry('e-r3', { text: 'Stamps and archive boxes', postings: [...splitOfR3, { no: '1730', amount: -8925 }] })
+  expect(is.figuresOf('2026-11')).toMatchObject({ 66: 167156, 83: 227751 })
+  expect(is.figuresOf('2026-12')['66']).toBe(28500)
+  expect(is.balance('1730')).toBe(0)
+  expect(reason(() => entries.reverseEntry('e-r3'))[0]).toBe('reversedAlready')
+  vat.correctReturn('2026-11')
+  expect(books.periods['2026-11']).toMatchObject({ corrections: 1, ticket: 'demo-2026-11-0002', figures: { 83: 227751 } })
+  expect(reason(() => entries.reverseEntry('e-t17'))[0]).toBe('bankStays')
+  reversed()
+})
+
+test('before that, an entry is changed in place and keeps what it was', () => {
+  const start = snapshot()
+  expect(reason(() => entries.changeEntry('e-r3', splitOfR3))).toEqual(['unbalanced', { rest: 8925 }])
+  expect(reason(() => entries.reverseEntry('e-r3'))[0]).toBe('changeInstead')
+  expect(reason(() => entries.changeEntry('m-2026-10', []))[0]).toBe('imported')
+  const back = [bank.placeLine('t26'), entries.changeEntry('e-r3', [...splitOfR3, { no: '1730', amount: -8925 }]), entries.say({ table: 'entries', id: 'e-r3' }, 'The boxes were 44.25.')]
+  expect(books.entries['e-r3']!.before).toHaveLength(1)
+  expect(is.openQuestions.value).toHaveLength(0)
+  for (const undo of back.reverse()) undo()
+  expect([is.openQuestions.value.length, snapshot()]).toEqual([1, start])
+})
+
+test('an invoice from the draft to the cancellation', () => {
+  const start = snapshot()
+  const done = [invoices.issueInvoice('draft-1')]
+  expect(books.entries['e-RE-2026-0196']!.postings).toEqual([{ no: '1400', amount: 457160, item: 'RE-2026-0196' }, { no: '8300', amount: -276000 }, { no: '1771', amount: -19320 }, { no: '8400', amount: -136000 }, { no: '1776', amount: -25840 }])
+  done.push(invoices.cancelInvoice('RE-2026-0196'))
+  expect([is.invoiceState(books.invoices['RE-2026-0196']!), is.invoiceState(books.invoices['RE-2026-0197']!), is.openOf({ id: 'RE-2026-0196' })]).toEqual(['cancelled', 'cancellation', 0])
+  expect(reason(() => invoices.editDraft('RE-2026-0195', {}))[0]).toBe('issued')
+  done.push(invoices.sendReminder(['RE-2026-0169', 'RE-2026-0185']))
+  expect(reason(() => invoices.sendReminder(['RE-2026-0181', 'RE-2026-0169']))).toEqual(['remindedToday', { number: 'RE-2026-0169' }])
+  expect(books.invoices['RE-2026-0181']!.reminders).toBeUndefined()
+  expect(reason(() => invoices.sendReminder(['RE-2026-0194']))[0]).toBe('notOverdue')
+  for (const back of done.reverse()) back()
+  expect(snapshot()).toEqual(start)
+})
+
+test('a draft follows its customer and its date, and says what it still needs', () => {
+  invoices.createDraft('draft-9')
+  expect(invoices.draftProblems(books.invoices['draft-9']!).map(({ field }) => field)).toEqual(['customer', 'lines.0.text', 'lines.0.price'])
+  expect(reason(() => invoices.issueInvoice('draft-9'))[0]).toBe('noCustomer')
+  invoices.editDraft('draft-9', { customer: 'sundpapir' })
+  expect([books.invoices['draft-9']!.due, books.invoices['draft-9']!.lines[0]!.tax]).toEqual(['2027-01-07', 'IGL'])
+  invoices.editDraft('draft-9', { due: '2026-12-24' })
+  invoices.editDraft('draft-9', { date: '2026-12-07', customer: 'grothe' })
+  expect([books.invoices['draft-9']!.due, books.invoices['draft-9']!.lines[0]!.tax]).toEqual(['2026-12-24', 'U19'])
+  story()
+  invoices.editDraft('draft-9', { date: '2026-11-30', lines: [{ text: 'Envelopes', qty: 200, unit: 'pcs', price: 42, tax: 'U19' }] })
+  expect(reason(() => invoices.issueInvoice('draft-9'))).toEqual(['filedDate', { month: '2026-11' }])
+})
+
+test('a bill: checked, corrected, sent back, copied, discarded', () => {
+  const start = snapshot()
+  expect(reason(() => bills.approveBill('b15'))).toEqual(['copy', { number: 'L-20417' }])
+  expect(reason(() => bills.approveBill('b14', { vat: 9000 }))).toEqual(['totalWrong', { should: 60976 }])
+  const done = [bills.discardBill('b15'), bills.approveBill('b14', { net: 46320, vat: 8801 }), bills.returnBill('b16', 'There is no due date. Please ask them.'), bills.placeReceipt('r5')]
+  expect(books.bills['b14']!.read).toEqual({ net: 51240, vat: 9736 })
+  expect([books.lines['t26']!.placed, is.documentsToCheck.value]).toEqual([true, 1])
+  bills.receiveBill('b99')()
+  for (const back of done.reverse()) back()
+  expect(snapshot()).toEqual(start)
+})
+
+test('payments: the discount as long as it holds, ordered, back from the bank as clear lines', () => {
+  const start = snapshot()
+  const done = [bills.discardBill('b15'), bills.approveBill('b14')]
+  expect(is.paymentOf(books.bills['b14']!)).toEqual({ on: '2026-12-11', amount: 59756, saved: 1220 })
+  done.push(bills.setPayDate('b14', '2026-12-08'), bills.orderPayments(['b08', 'b14', 'b12']))
+  expect(is.toPay.value.map(({ row }) => row.id)).toEqual(['b03', 'b10'])
+  expect(is.bank.value.statement).toBe(1771430)
+  done.push(bank.fetchLines())
+  // The payment to the bookbinder goes out on Friday: it is not on the statement today.
+  expect(is.clear.value.slice(6).map(({ party, amount, date }) => [party, amount, date])).toEqual([['Kurierdienst Möwe', -25561, '2026-12-08'], ['Farbwerk Lorenz GmbH', -59756, '2026-12-08']])
+  expect(reason(() => bills.cancelOrder('b14'))).toEqual(['leftAlready', { number: 'L-20417' }])
+  done.push(bills.cancelOrder('b12'), bank.placeClearLines())
+  expect([is.billState(books.bills['b14']!), is.balance('3736'), is.bank.value.statement]).toEqual(['paid', -1025, 1771430 - 59756 - 25561])
+  for (const back of done.reverse()) back()
+  expect(snapshot()).toEqual(start)
+})
