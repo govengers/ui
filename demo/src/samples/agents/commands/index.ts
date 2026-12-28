@@ -12,7 +12,7 @@ export const commands = {
   runNow: fleet.runNow, skipOnce: fleet.skipOnce, moveRun: fleet.moveRun, updateSchedule: fleet.updateSchedule, pauseFleet: fleet.pauseFleet, resumeFleet: fleet.resumeFleet,
   sendMessage: chat.sendMessage, startThread: chat.startThread, askRun: chat.askRun, cancelAnswer: chat.cancelAnswer, retryAnswer: chat.retryAnswer, editMessage: chat.editMessage, chooseTry: chat.chooseTry, rateAnswer: chat.rateAnswer,
   readThread: chat.readThread, renameThread: chat.renameThread, deleteThread: chat.deleteThread, reviseDocument: chat.reviseDocument, takeVersion: chat.takeVersion, keepAnswer: chat.keepAnswer, requestSend: chat.requestSend,
-  editDraft: agent.editDraft, setTool: agent.setTool, discardDraft: agent.discardDraft, restoreVersion: agent.restoreVersion, publishDraft: agent.publishDraft, setBudget: agent.setBudget, setLimit: agent.setLimit, pauseAgent: agent.pauseAgent,
+  createAgent: agent.createAgent, editDraft: agent.editDraft, setTool: agent.setTool, discardDraft: agent.discardDraft, restoreVersion: agent.restoreVersion, publishDraft: agent.publishDraft, setBudget: agent.setBudget, setLimit: agent.setLimit, pauseAgent: agent.pauseAgent,
   runTest: test.runTest, stopTest: test.stopTest, addSuggestion: test.addSuggestion, correctCase: test.correctCase, leaveOutCase: test.leaveOutCase, keepAsCase: test.keepAsCase,
 } as const
 export type CommandName = keyof typeof commands

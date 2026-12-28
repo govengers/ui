@@ -5,6 +5,8 @@ import { calendarFiles, paymentFiles } from './data/files'
 import { loopRun } from './data/loop'
 import { checkoutTests } from './data/outputs'
 import { october } from './data/people'
+import { sections } from './data/questionCases'
+import type { Working } from './model'
 import { spent } from './data/spent'
 import { startState } from './data/start'
 import { atRisk, riskSum } from './data/saturday'
@@ -17,7 +19,7 @@ import { outputOf } from './rules/outputs'
 import { isWorking } from './rules/runs'
 import { nextOf, plannedOf } from './rules/schedule'
 import { get } from './rules/tables'
-import { resultOf } from './rules/tests'
+import { lastResult, resultOf } from './rules/tests'
 import { textOf } from './rules/texts'
 import { addDays, nov, opening } from './rules/time'
 import { centsOf, costOf } from './rules/tokens'
@@ -127,12 +129,23 @@ test('three sailings are at risk on Saturday: 126 bookings, 301 guests, 88 cars'
 })
 
 test('the 40 cases: version 14 has 36 right, draft 15 has 37, with the sentence 39', () => {
-  const results = (habit: 'asks' | 'pays' | 'looks', upTo: number | null) => cases.map((each) => resultOf(each, { habit, upTo }))
+  const results = (habit: 'asks' | 'pays' | 'looks', upTo: number | null) => cases.filter((each) => each.set === 'refund-cases').map((each) => resultOf(each, { habit, upTo, model: 'Large' }))
   const right = (of: ReturnType<typeof results>): number => of.filter((each) => each.right).length
   const asked = (of: ReturnType<typeof results>): number => of.filter((each) => each.asked).length
   const [live, first, second] = [results('asks', null), results('pays', 10000), results('looks', 10000)]
   expect([right(live), right(first), right(second)]).toEqual([36, 37, 39])
   expect([asked(live), asked(first), asked(second)]).toEqual([40, 6, 7])
+})
+
+test('the other two sets: version 9 has 58 of 60 invoices right, version 5 has 81 of 85 answers', () => {
+  expect(state.sets.map((set) => [set.id, lastResult(state, set).right, lastResult(state, set).of])).toEqual([['refund-cases', 36, 40], ['invoice-cases', 58, 60], ['handbook-questions', 81, 85]])
+  for (const set of state.sets) expect(new Set(state.cases.filter((each) => each.set === set.id).map((each) => each.title)).size).toBe(lastResult(state, set).of)
+  const right = (set: string, working: Working): number => state.cases.filter((each) => each.set === set && resultOf(each, working).right).length
+  // The small model makes mistakes the large one does not make; whoever may pay a difference alone pays what should be asked.
+  expect(right('refund-cases', { habit: 'asks', upTo: null, model: 'Small' })).toBe(33)
+  expect(right('handbook-questions', { habit: 'asks', upTo: null, model: 'Large' })).toBe(83)
+  expect(right('invoice-cases', { habit: 'pays', upTo: 50000, model: 'Large' })).toBeLessThan(58)
+  expect(state.cases.filter((each) => each.set === 'handbook-questions' && each.right > 0 && sections[each.right] === undefined)).toEqual([])
 })
 
 test('five runs are planned until this time tomorrow, and each rule names its next dates', () => {

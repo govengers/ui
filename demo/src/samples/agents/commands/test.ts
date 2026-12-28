@@ -1,10 +1,10 @@
 // Testing a draft on the cases, repairing what it gets wrong, and keeping the cases right.
-import { testCost, testTakes } from '../data/cases'
+import { testTakes } from '../data/cases'
 import { lookFirst } from '../data/people'
 import type { Cents, Id, State } from '../model'
 import { plan as cue } from '../play/plan'
-import { add, find, get, nextId, set } from '../rules/tables'
-import { caseCount, habitOf, liveSetup, setupOf } from '../rules/tests'
+import { add, get, nextId, set } from '../rules/tables'
+import { caseCount, costOfTest, liveSetup, setupOf, workingOf } from '../rules/tests'
 import { second } from '../rules/time'
 import { done, log, refuse, type Command, type Outcome } from './command'
 import { editDraft } from './agent'
@@ -16,10 +16,9 @@ export const runTest: Command<{ set: Id }> = (state, { set: id }, at) => {
   if (of === 0) return refuse('noCases')
   if (state.tests.some((test) => test.set === id && test.state === 'running')) return refuse('testing')
   const agent = get(state, 'agents', agentId)
-  const setup = habitOf(setupOf(agent))
-  const { cost, seconds } = testCost[setup.habit]
+  const working = workingOf(setupOf(agent))
   const test = nextId(state, 'tests', 'TR-')
-  const started = add(state, 'tests', { id: test, set: id, agent: agentId, version: agent.draft?.version ?? agent.live, ...setup, against: { version: agent.live, ...habitOf(liveSetup(agent)) }, startedAt: at, done: 0, state: 'running', cost: Math.round((cost * of) / 40), seconds })
+  const started = add(state, 'tests', { id: test, set: id, agent: agentId, version: agent.draft?.version ?? agent.live, ...working, against: { version: agent.live, ...workingOf(liveSetup(agent)) }, startedAt: at, done: 0, state: 'running', ...costOfTest(working, of) })
   const marked = agent.draft === null ? started : set(started, 'agents', agentId, { draft: { ...agent.draft, tested: test } })
   return done(log(cue(marked, at + (testTakes * second) / of, 'caseBack', null, { test }), at, `Tested ${agent.draft === null ? 'version' : 'draft'} ${agent.draft?.version ?? agent.live} on ${of} cases`, { agent: agentId }))
 }
@@ -55,9 +54,8 @@ export const leaveOutCase: Command<{ case: Id; reason: string | null }> = (state
 export const keepAsCase: Command<{ run: Id; title: string; right: Cents }> = (state, { run: id, title, right }, at) => {
   const run = get(state, 'runs', id)
   const from = state.sets.find((each) => each.agent === run.agent)
-  if (from === undefined || !hasCases(state, from.id)) return refuse('noSet')
+  if (from === undefined || from.measure === 'section') return refuse('noSet')
   if (title.trim() === '') return refuse('empty', undefined, 'title')
   const n = Math.max(...state.cases.filter((each) => each.set === from.id).map((each) => each.n)) + 1
   return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `From ${id}: ${run.title}.`, right, answers: {}, leftOut: null }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
 }
-const hasCases = (state: State, id: Id): boolean => find(state, 'cases', `${id}/1`) !== undefined

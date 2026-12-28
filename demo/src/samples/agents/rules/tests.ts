@@ -1,24 +1,38 @@
 // The test of a changed agent: what it answers to each case, what became better or worse than the live
 // version, and the verdict. Everything follows from the setup and the cases.
-import { lookFirst, payAlone } from '../data/people'
-import type { Agent, Answer, Case, Cents, Habit, Id, Setup, State, Test } from '../model'
+import { sets, testCost, testedAt } from '../data/cases'
+import { lookFirst } from '../data/people'
+import type { Agent, Answer, Case, Cents, Id, Moment, Setup, State, Test, TestSet, Working } from '../model'
+import { prices } from './tokens'
+import { get } from './tables'
 
 /** The setup with a draft's changes in it. */
 export const setupOf = (agent: Agent): Setup => ({ instructions: agent.instructions, tools: agent.tools, model: agent.model, perRun: agent.perRun, sameStep: agent.sameStep, minutes: agent.minutes, ...agent.draft?.changes })
 export const liveSetup = ({ instructions, tools, model, perRun, sameStep, minutes }: Agent): Setup => ({ instructions, tools, model, perRun, sameStep, minutes })
 
-/** How it works on the refund cases. It pays alone only when both the tool may and the text says so or the tool names a limit. */
-export function habitOf(setup: Setup): { habit: Habit; upTo: Cents | null } {
+/** What of a setup shows in its answers. It pays alone only when the tool may; whether it looks for a later booking first is what its text says. */
+export function workingOf(setup: Setup): Working {
+  const { model } = setup
   const pay = setup.tools.find((tool) => tool.id === 'pay')
-  if (pay === undefined || pay.mode !== 'alone') return { habit: 'asks', upTo: null }
-  return { habit: setup.instructions.includes(lookFirst.slice(2)) ? 'looks' : 'pays', upTo: pay.upTo ?? Infinity }
+  if (pay === undefined || pay.mode !== 'alone') return { habit: 'asks', upTo: null, model }
+  return { habit: setup.instructions.includes(lookFirst.slice(2)) ? 'looks' : 'pays', upTo: pay.upTo ?? Infinity, model }
 }
-export const saysAlone = (setup: Setup): boolean => setup.instructions.includes(payAlone.slice(2))
 
+/** `asked`: a person decides about it, or is named. */
 export interface Result { amount: Cents; right: boolean; asked: boolean }
-export function resultOf(each: Case, { habit, upTo }: { habit: Habit; upTo: Cents | null }): Result {
-  const { amount, unsure = false }: Answer = each.answers[habit] ?? { amount: each.right }
-  return { amount, right: amount === each.right, asked: upTo === null || unsure || amount > upTo }
+export function resultOf(each: Case, { habit, upTo, model }: Working): Result {
+  const { amount, unsure = false }: Answer = each.answers[model] ?? each.answers[habit] ?? { amount: each.right }
+  const measure = sets.find((set) => set.id === each.set)?.measure
+  if (measure === 'paid') return { amount, right: amount === each.right, asked: upTo === null || unsure || amount > upTo }
+  // An invoice over what it may pay alone is asked about; an answer without a section names a person.
+  const said = measure === 'released' && amount !== each.right && amount > (upTo ?? Infinity) ? 0 : amount
+  return { amount: said, right: said === each.right, asked: said === 0 }
+}
+
+/** What so many cases cost, and how long one takes. The small model costs a seventh, by its prices, and is quicker. */
+export function costOfTest({ habit, model }: Working, cases: number): { cost: Cents; seconds: number } {
+  const { cost, seconds } = testCost[habit]
+  return { cost: Math.round((cost * cases * (prices[model].read / prices.Large.read)) / 40), seconds: Math.round(seconds * (model === 'Small' ? 0.4 : 1)) }
 }
 
 /** `worse`: right before, wrong now. `better`: the other way round. */
@@ -47,6 +61,22 @@ export function verdictOf(compared: readonly Compared[]): Verdict {
     better: count((each) => each.change === 'better'), worse: count((each) => each.change === 'worse'), wrong: count((each) => each.change === 'wrong'), same: count((each) => each.change === 'same'),
   }
 }
+/** How the version that is live does, case by case, before anything was tested here. */
+export const liveOn = (state: State, set: TestSet): Compared[] => {
+  const live = workingOf(liveSetup(get(state, 'agents', set.agent)))
+  return casesOf(state, set.id).map((each) => {
+    const result = resultOf(each, live)
+    return { case: each, live: result, draft: null, change: result.right ? 'same' : 'wrong' }
+  })
+}
+/** The last time a whole set was run: what is known of it, for the list of the sets. */
+export function lastResult(state: State, set: TestSet): { version: number; right: number; of: number; at: Moment } {
+  const test = state.tests.filter((each) => each.set === set.id && each.state === 'done').at(-1)
+  if (test !== undefined) { const verdict = verdictOf(compare(state, test)); return { version: test.version, right: verdict.right, of: verdict.tested, at: test.startedAt } }
+  const live = liveOn(state, set)
+  return { version: get(state, 'agents', set.agent).live, right: live.filter((each) => each.live.right).length, of: live.length, at: testedAt[set.id]! }
+}
+
 /** The sentence that repairs what is newly wrong, when there is one: it paid before it looked for later bookings. */
 export const suggestionFor = (test: Test, verdict: Verdict): string | null => (test.habit === 'pays' && verdict.worse > 0 && test.state === 'done' ? lookFirst.slice(2) : null)
 /** The last test of exactly this agent's draft, or of its live version when there is no draft. */

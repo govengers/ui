@@ -265,8 +265,9 @@ export interface Doc { id: Id; thread: Id; title: string; kind: DocKind; version
 export interface Writing { document: Id | null; title: string; kind: DocKind; markdown: string; what: string }
 export interface Source { id: Id; name: string; place: string; valid: string; text: string }
 
-export interface TestSet { id: Id; agent: Id; name: string; unit: string }
-/** What an agent does with a case: the amount, and whether it is unsure and asks although it may act alone. */
+/** `measure`: what an answer is. An amount that was paid or released, or the section of a manual it stands on (data/questionCases.ts). */
+export interface TestSet { id: Id; agent: Id; name: string; unit: string; measure: 'paid' | 'released' | 'section' }
+/** What an agent does with a case: the amount or the section, and whether it is unsure and asks although it may act alone. */
 export interface Answer { amount: Cents; unsure?: boolean }
 export interface Case {
   id: Id
@@ -275,22 +276,21 @@ export interface Case {
   title: string
   story: string
   right: Cents
-  /** Only where it differs from the right answer or is unsure, by the way of working (rules/tests.ts). */
-  answers: Partial<Record<Habit, Answer>>
+  /** Only where it differs from the right answer or is unsure: by the model, else by the way of working (rules/tests.ts). */
+  answers: Partial<Record<Habit | Model, Answer>>
   leftOut: string | null
 }
 /** How a setup works on the cases: `asks` before every payment, `pays` alone, or `looks` for later bookings first and then pays. */
 export type Habit = 'asks' | 'pays' | 'looks'
-export interface Test {
+/** What of a setup shows in a test. `upTo`: alone up to this amount; null: it asks every time. */
+export interface Working { habit: Habit; upTo: Cents | null; model: Model }
+export interface Test extends Working {
   id: Id
   set: Id
   agent: Id
   version: number
-  habit: Habit
-  /** Alone up to this amount; null: it asks every time. */
-  upTo: Cents | null
   /** The version that was live when it ran, which is what it is measured against. */
-  against: { version: number; habit: Habit; upTo: Cents | null }
+  against: Working & { version: number }
   startedAt: Moment
   /** How many cases have come back. */
   done: number

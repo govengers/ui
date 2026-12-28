@@ -1,5 +1,6 @@
 // Changing an agent: everything goes into a draft first; only a tested draft goes live.
 import type { Agent, Cents, Draft, Id, Moment, Setup, State } from '../model'
+import { kits } from '../data/kits'
 import { payAlone } from '../data/people'
 import { you } from '../rules/runs'
 import { add, find, get, set } from '../rules/tables'
@@ -38,6 +39,19 @@ export const discardDraft: Command<{ agent: Id }> = (state, { agent: id }, at) =
   const { draft } = get(state, 'agents', id)
   if (draft === null) return refuse('noDraft')
   return done(log(set(state, 'agents', id, { draft: null }), at, `Discarded draft ${draft.version}`, { agent: id }), 'draftGone', { n: draft.version })
+}
+/** A new agent: a name, a job, and tools it may not use yet. Nothing of it is live before somebody puts it live. */
+export const createAgent: Command<{ name: string; job: string; kit: Id }> = (state, { name: given, job: about, kit }, at) => {
+  const name = given.trim()
+  const job = about.trim()
+  if (name === '') return refuse('name', undefined, 'name')
+  if (state.agents.some((each) => each.name.toLowerCase() === name.toLowerCase())) return refuse('nameTaken', { name }, 'name')
+  if (job === '') return refuse('job', undefined, 'job')
+  const { tools, reads } = kits.find((each) => each.id === kit) ?? kits[0]!
+  const id = `${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agent'}${state.agents.some((each) => each.id === name.toLowerCase()) ? '-2' : ''}`
+  const agent: Agent = { id, name, job, icon: 'bot', owner: you(state), live: 0, draft: null, paused: null, budget: 1000, makes: ['result', 'results'], reads, questions: [], instructions: '', tools, model: 'Small', perRun: 100, sameStep: 10, minutes: 20 }
+  const begun = add(state, 'agents', { ...agent, draft: { version: 1, by: you(state), at, changes: { instructions: job }, tested: null } })
+  return done(log(begun, at, `Created ${name}`, { agent: id }), 'created', { name })
 }
 /** An old version as a new draft; it has to be tested like any other. */
 export const restoreVersion: Command<{ agent: Id; version: Id }> = (state, { agent: id, version }, at) => {

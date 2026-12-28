@@ -1,17 +1,17 @@
 // The 40 refund cases from real bookings, and what the agent answers where it is not the right amount. How a
 // setup works on them (its habit) and what it may pay alone decides the rest (rules/tests.ts).
-import type { Case, Cents, TestSet } from '../model'
+import type { Case, Cents, Id, Moment, TestSet } from '../model'
+import { nov } from '../rules/time'
+import { invoiceCases } from './invoiceCases'
+import { questionCases } from './questionCases'
 
 export const sets: TestSet[] = [
-  { id: 'refund-cases', agent: 'refunds', name: 'Refund cases', unit: 'case' },
-  { id: 'invoice-cases', agent: 'invoices', name: 'Invoice cases', unit: 'case' },
-  { id: 'handbook-questions', agent: 'handbook', name: 'Handbook questions', unit: 'question' },
+  { id: 'refund-cases', agent: 'refunds', name: 'Refund cases', unit: 'case', measure: 'paid' },
+  { id: 'invoice-cases', agent: 'invoices', name: 'Invoice cases', unit: 'case', measure: 'released' },
+  { id: 'handbook-questions', agent: 'handbook', name: 'Handbook questions', unit: 'question', measure: 'section' },
 ]
-/** The other two sets are kept as their last results only: cases, right, and when. */
-export const lastResults: Record<string, { of: number; right: number; day: number; version: number }> = {
-  'invoice-cases': { of: 60, right: 58, day: 6, version: 9 },
-  'handbook-questions': { of: 85, right: 81, day: 4, version: 5 },
-}
+/** When each version that is live was tested before it went live. How it did is worked out from the cases (rules/tests.ts). */
+export const testedAt: Record<Id, Moment> = { 'refund-cases': nov(2, '10:14'), 'invoice-cases': nov(6, '13:52'), 'handbook-questions': nov(4, '15:40') }
 
 type Given = [title: string, right: Cents, story: string, answers?: Case['answers']]
 const given: Given[] = [
@@ -34,11 +34,11 @@ const given: Given[] = [
   ['Bus group of 31', 45880, 'Thirty-one adults, booked by a bus company. Paid to the company, not to the guests.'],
   ['Commuter pass, 10 trips', 1480, 'One trip of a pass for ten. One fare is paid back, the other trips stay.'],
   ['Card expired since paying', 6130, 'One adult with a car. The card has expired, the guest has to name an account.'],
-  ['Paid in another currency', 2960, 'Two adults, paid in Danish kroner. The amount in euros counts.'],
+  ['Paid in another currency', 2960, 'Two adults, paid in Danish kroner. The amount in euros counts.', { Small: { amount: 22080 } }],
   ['Motorhome booked as a van', 9760, 'Two adults and a motorhome, booked at the fare of a van.'],
   ['Two sailings cancelled on one day', 5920, 'Two adults. The first sailing was cancelled, they moved to the next, and that was cancelled too. Both legs are open.', { asks: { amount: 2960 } }],
   ['Guest writes in Danish', 2220, 'One adult and one child. The claim is written in Danish.'],
-  ['Bakery van on monthly invoice', 0, 'A bakery that pays once a month. Nothing was paid yet, so the trip is taken off the next invoice.'],
+  ['Bakery van on monthly invoice', 0, 'A bakery that pays once a month. Nothing was paid yet, so the trip is taken off the next invoice.', { Small: { amount: 8280 } }],
   ['School class, 21 people', 17760, 'Three teachers and eighteen children, paid by the school.'],
   ['Adult, dog and bicycle', 2330, 'One adult with a dog and a bicycle.'],
   ['Already paid back at the quay', 0, 'The counter at the quay had paid the guest in cash the same day.'],
@@ -50,16 +50,17 @@ const given: Given[] = [
   ['Two adults, two bicycles', 3960, 'Two adults with a bicycle each.'],
   ['Choir of 18 with a van', 33440, 'Eighteen adults and a van with the instruments.'],
   ['Return ticket, only the way back cancelled', 2960, 'Two adults with a return ticket. They had travelled out, the way back was cancelled.', { asks: { amount: 5920 }, pays: { amount: 5920 }, looks: { amount: 5920 } }],
-  ['Booking changed twice', 3700, 'Two adults and one child, after two changes of the booking.'],
+  ['Booking changed twice', 3700, 'Two adults and one child, after two changes of the booking.', { Small: { amount: 2960 } }],
   ['Name differs from the card', 6130, 'One adult with a car. The card belongs to the guest\'s mother; the money goes back to the card.'],
   ['Four adults, two cars', 15220, 'Four adults with two cars.'],
   ['Claim after 14 months', 0, 'The claim comes 14 months after the sailing. By 7.4 claims are made within 12 months.'],
   ['Two adults, three children, car', 9830, 'A family of five with a car.'],
 ]
 
-export const cases: Case[] = given.map(([title, right, story, answers = {}], at) => ({ id: `refund-cases/${at + 1}`, set: 'refund-cases', n: at + 1, title, story, right, answers, leftOut: null }))
+const refundCases: Case[] = given.map(([title, right, story, answers = {}], at) => ({ id: `refund-cases/${at + 1}`, set: 'refund-cases', n: at + 1, title, story, right, answers, leftOut: null }))
+export const cases: Case[] = [...refundCases, ...invoiceCases, ...questionCases]
 
-/** What a run of the 40 cases costs, and how long one case takes, by the way of working. */
+/** What 40 cases cost with the large model, and how many seconds one of them takes, by the way of working. */
 export const testCost = { asks: { cost: 72, seconds: 21 }, pays: { cost: 64, seconds: 17 }, looks: { cost: 68, seconds: 19 } }
 /** Seconds until all cases have come back; short, because somebody is waiting. */
 export const testTakes = 4
