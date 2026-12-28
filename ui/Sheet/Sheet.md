@@ -91,7 +91,7 @@ The button that saves carries the `data-action` of its call. The sheet is a `dia
 - Keep what it shows until it opens again: it is visible for `--ui-duration` after it closed.
 - A finger pulls it by its head and, once the body is at its start, by the body. Not from a field, a slider, a toast or something with
   `touch-action: none`: a piece that takes a drag itself sets that.
-- A sheet over a sheet stands beside the first in the template or in its body; each sends its own form. From the same edge it
-  leaves a strip of the first in view. More than two are too many: go to a page.
+- A sheet over a sheet stands beside the first in the template, not in its body: a form in a form is none, and the two are
+  two components. From the same edge, and no wider, it leaves a strip of the first in view. More than two are too many: go to a page.
 - `--ui-sheet-inset` is the look's: with a distance to the edges the sheet is a card with corners of its own.
 - Something sticky in the body stops at its edges: it sets `--ui-sticky-top` and `--ui-sticky-bottom` there.

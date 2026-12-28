@@ -107,6 +107,6 @@ const pull = usePull(sheet, () => (!pulls.value || props.busy ? undefined : edge
   margin: 0;
   border-width: var(--ui-border-width);
   border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-md);
+  box-shadow: none;
 }
 </style>

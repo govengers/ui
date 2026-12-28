@@ -79,6 +79,19 @@ test('not by a field or a toast that lies in its head or over it', async () => {
   expect(open.value).toBe(true)
 })
 
+test('pulled is the panel under the finger, not the one it stands in', async () => {
+  phone()
+  const [outer, inner] = [ref(true), ref(true)]
+  const view = mount(defineComponent(() => () => h(Sheet, { modelValue: outer.value, 'onUpdate:modelValue': (now: boolean) => (outer.value = now), title: 'Repair' }, () => h(Sheet, { class: 'part', modelValue: inner.value, 'onUpdate:modelValue': (now: boolean) => (inner.value = now), title: 'Part' }, () => h('p', 'Chain')))))
+  await settle(3)
+  await Bun.sleep(2)
+  for (const dialog of view.root.querySelectorAll('dialog')) Object.defineProperties(dialog, { offsetHeight: { value: 400 }, offsetWidth: { value: 400 } })
+  const head = view.root.querySelector('.part .ui-dialog__title')!
+  for (const [kind, y] of [['pointerdown', 0], ['pointermove', 300], ['pointerup', 300]] as const) head.dispatchEvent(new PointerEvent(kind, { bubbles: true, isPrimary: true, pointerId: 1, clientX: 0, clientY: y, pointerType: 'touch' }))
+  await settle(3)
+  expect([outer.value, inner.value]).toEqual([true, false])
+})
+
 test('closed while the finger still holds it: letting go later closes nothing that was opened since', async () => {
   phone()
   const { open, sheet, send } = await show()

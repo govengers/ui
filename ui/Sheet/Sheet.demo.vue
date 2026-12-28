@@ -72,6 +72,18 @@ async function giveBack() {
   }
 }
 
+// Ines was faster: her version first, then one's own change once more.
+const { draft: mine, job: late, take: takeLate } = useOrder(repairs.value[1]!)
+const clash = ref(true)
+function takeHers() {
+  takeLate({ ...mine, ready: '2027-01-07' })
+  clash.value = false
+}
+function again() {
+  takeLate({ ...mine, ready: '2027-01-05' })
+  clash.value = true
+}
+
 const filtering = ref(false)
 const who = ref<string[]>([])
 const onlyWaiting = ref(false)
@@ -127,7 +139,7 @@ const size = ref<keyof typeof sizes>()
     <h2>Changing an order from the list</h2>
     <ul class="list">
       <li v-for="repair in repairs" :key="repair.id" class="row">
-        <button type="button" class="open" @click="edit(repair)"><strong>{{ repair.bike }}</strong><span class="muted">{{ repair.owner }}, {{ repair.id }}</span></button>
+        <button type="button" class="open" @click="edit(repair)"><strong>{{ repair.bike }}</strong><span class="muted">{{ repair.owner }}, <span class="id">{{ repair.id }}</span></span></button>
         <span class="muted day">{{ repair.waits ? 'waits for a part' : `ready ${day(repair.ready!)}` }}</span>
         <span class="price">{{ formatCurrency(repair.price ?? 0, locale, 'EUR') }}</span>
         <Icon name="chevron-right" size="sm" class="muted" />
@@ -143,7 +155,7 @@ const size = ref<keyof typeof sizes>()
         <div><Button variant="ghost" class="back" @click="giveBack"><template #icon><Icon name="undo-2" /></template>Give back unrepaired</Button></div>
       </div>
       <template #actions="{ close }">
-        <Button @click="close">Cancel</Button>
+        <Button :disabled="order.busy.value" @click="close">Cancel</Button>
         <Button type="submit" variant="primary" data-action="updateRepair" :loading="order.busy.value">Save repair</Button>
       </template>
     </Sheet>
@@ -195,13 +207,17 @@ const size = ref<keyof typeof sizes>()
 
   <section>
     <h2>Refused, and on its way</h2>
-    <!-- Pictures of two moments: nothing in them can be pressed. -->
-    <div class="pair" inert>
-      <Sheet inline size="sm" title="Repair R-1185" error="Ines changed this order a minute ago. Take her version, then add yours.">
-        <Field label="Ready on"><DateField model-value="2027-01-05" name="ready" /></Field>
-        <template #actions><Button>Cancel</Button><Button variant="primary">Take her version</Button></template>
+    <div class="pair">
+      <Sheet inline size="sm" title="Repair R-1185" :form="late.form" :busy="late.busy.value" :error="clash ? `Ines set it to ${day('2027-01-07')} a minute ago. Take her version, then add yours.` : late.error.value">
+        <Field label="Ready on"><DateField v-model="mine.ready" name="ready" /></Field>
+        <template #actions>
+          <Button :disabled="late.busy.value" @click="again">Cancel</Button>
+          <Button v-if="clash" variant="primary" @click="takeHers">Take her version</Button>
+          <Button v-else type="submit" variant="primary" :loading="late.busy.value" :done="late.done.value">Save repair</Button>
+        </template>
       </Sheet>
-      <Sheet inline size="sm" busy title="Repair R-1191">
+      <!-- The picture of a moment: nothing in it can be pressed. -->
+      <Sheet inline size="sm" busy title="Repair R-1191" inert>
         <Field label="Ready on"><DateField model-value="2027-01-05" name="ready" disabled /></Field>
         <template #actions><Button disabled>Cancel</Button><Button variant="primary" loading>Save repair</Button></template>
       </Sheet>
@@ -234,6 +250,7 @@ const size = ref<keyof typeof sizes>()
 @media (hover: hover) {
   .row:hover { background: var(--ui-surface-2); }
 }
+.id { white-space: nowrap; }
 .open strong { font-weight: var(--ui-weight-medium); }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .price { text-align: end; }
