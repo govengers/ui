@@ -193,13 +193,8 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     set('--ui-chart-1', scheme, get('--ui-chart', scheme))
     for (const slot of [2, 3, 4, 5, 6]) set(`--ui-chart-${slot}`, scheme, toHex(resolve(base, `--ui-chart-${slot}`, scheme)))
   }
-  // Colours the look gives its tables: a stripe takes the brand's hue, the sorted column's mark on a
-  // dark header the brand colour that shows there. What names another token follows by itself.
+  // A stripe the look gives its tables takes the brand's hue. What names another token follows by itself.
   if (written.get('--ui-table-stripe')?.includes('#')) for (const scheme of schemes) set('--ui-table-stripe', scheme, at(from('--ui-table-stripe', scheme), { h: hue, c: Math.min(from('--ui-table-stripe', scheme).c, 0.05) * tint }))
-  if (written.get('--ui-on-table-head-active')?.includes('#')) for (const scheme of schemes) {
-    const mine = [secondary, primary].find(colour => colour !== undefined && chromatic(colour) && ratio(colour, get('--ui-chrome', scheme)) >= 4.5)
-    set('--ui-on-table-head-active', scheme, mine ?? '#ffffff')
-  }
   // What a person writes has the look's pen, and a face without a picture its grey, in the brand's hue.
   if (written.get('--ui-field-ink') === 'var(--ui-accent)') for (const scheme of schemes) set('--ui-field-ink', scheme, get('--ui-accent', scheme))
   if (written.get('--ui-avatar-ground')?.includes('#')) for (const scheme of schemes) set('--ui-avatar-ground', scheme, at(from('--ui-avatar-ground', scheme), { h: hue, c: Math.min(from('--ui-avatar-ground', scheme).c, 0.05) * tint }))
