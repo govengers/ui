@@ -13,7 +13,7 @@ import { launchBrowser, withDemoServer } from './screenshots'
 
 export interface Box { kind: 'text' | 'box' | 'rule'; x: number; y: number; width: number; height: number }
 
-const screens = { start: '', list: 'customers', record: 'customers/cus-102', orders: 'orders', settings: 'settings', 'sign-in': 'login' } as const
+const screens = { start: '', list: 'customers', record: 'customers/cus-002', orders: 'orders', settings: 'settings', 'sign-in': 'login' } as const
 type Screen = keyof typeof screens
 
 /** Runs in the page: what is drawn on the screen, by kind. */
@@ -57,8 +57,8 @@ export function distance(a: readonly Box[], b: readonly Box[], tolerance = 4): n
   return 1 - (2 * matched) / (a.length + b.length)
 }
 
-/** Where the starter application lives: one address with the look as a parameter, before that one address per look. */
-const addresses = [(look: string, path: string) => `app/starter/${path}?look=${look}`, (look: string, path: string) => `app/${look}/${path}`]
+/** Where the starter application lives: one address with the look as a parameter (`bare`: without the site's bar and its frame), before that one address per look. */
+const addresses = [(look: string, path: string) => `app/starter/${path}?look=${look}&bare=1`, (look: string, path: string) => `app/${look}/${path}`]
 type Address = (typeof addresses)[number]
 
 async function starter(browser: Browser, base: string): Promise<Address> {
