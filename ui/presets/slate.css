@@ -22,7 +22,7 @@
   --ui-sunk: light-dark(#e6eaef, #191f26);
   --ui-field-ground: light-dark(#ffffff, #181d24);
   /* What has been opened lies above the pane: lighter, with a line that shows. */
-  --ui-raised: light-dark(#ffffff, #323e4b);
+  --ui-raised: light-dark(#ffffff, #303c48);
   --ui-raised-line: light-dark(#a3afbd, #66778d);
   --ui-scrim: light-dark(rgb(22 29 38 / 0.42), rgb(8 10 13 / 0.66));
 
@@ -48,8 +48,8 @@
 
   --ui-ink: light-dark(#161d26, #e9eef4);
   --ui-ink-2: light-dark(#37424f, #c3ccd8);
-  --ui-muted: light-dark(#4f5c6b, #9ba8b8);
-  --ui-placeholder: light-dark(#5f6c7b, #9ba8b8);
+  --ui-muted: light-dark(#4f5c6b, #a9b5c4);
+  --ui-placeholder: light-dark(#5f6c7b, #9eabbb);
   --ui-disabled-ink: light-dark(#8f9baa, #66727f);
 
   --ui-border: light-dark(#aab5c2, #3e4957);
@@ -78,13 +78,13 @@
   --ui-info: light-dark(#0e7fa8, #62c4e6);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
-  --ui-chart: light-dark(#5443c4, #aba0ff);
+  --ui-chart: light-dark(#5443c4, #9b8cff);
   --ui-chart-quiet: light-dark(#788697, #75849a);
-  --ui-chart-1: light-dark(#5443c4, #aba0ff);
+  --ui-chart-1: light-dark(#5443c4, #9b8cff);
   --ui-chart-2: light-dark(#00798e, #32c3ce);
   --ui-chart-3: light-dark(#965200, #e29937);
-  --ui-chart-4: light-dark(#2f8a57, #7fe2a2);
-  --ui-chart-5: light-dark(#ae4fad, #d070ab);
+  --ui-chart-4: light-dark(#3d9b66, #7fe2a2);
+  --ui-chart-5: light-dark(#ae4fad, #c45d9c);
   --ui-chart-6: light-dark(#5c5e63, #a4adc0);
 
   --ui-text-sm: 0.8125rem;

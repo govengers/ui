@@ -13,8 +13,8 @@ laws: [law-of-similarity, aesthetic-usability-effect]
 # tokens
 
 Every colour, length, letter and time is a custom property `--ui-*`. `ui/tokens.css` gives each a value, a preset
-gives some another, a piece only reads them. Read this card instead of the CSS. Pick by purpose, never by the colour
-that happens to match: the next look changes it.
+gives some another, a piece only reads them. Pick by purpose, never by the colour that
+happens to match: the next look changes it.
 
 Import order: `tokens.css`, `base.css`, `motion.css`, `fonts/<look>.css`, `presets/<look>.css`.
 
@@ -63,7 +63,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-bare`, `--ui-on-bare` | the top bar of a page without navigation: the sign-in |
 | `--ui-brand-pattern`, `--ui-brand-mark` | the look's drawing on a `BrandPanel` (a `mask`) and its colour, 3:1 on the chrome |
 | `--ui-brand-edge` | over how much of its start the drawing comes out of the ground beside words; `0px` for solid marks |
-| `--ui-scrim` | over the page, behind a Dialog or Sheet |
+| `--ui-scrim` | behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
 | `--ui-skeleton` | a placeholder, mixed from `currentColor`: it shows on every ground |
 | `--ui-paper`, `--ui-on-paper`, `--ui-paper-line`, `--ui-paper-mark` | a printed page on the screen, light in both themes; the mark: a highlighted passage |
@@ -131,8 +131,8 @@ A good or bad value takes a state, not a chart colour.
 |-------|-----|
 | `--ui-font-sans` | everything, unless another is named |
 | `--ui-font-display`, `--ui-weight-display`, `--ui-tracking-display` | headings, and what stands as large (`.ui-display`) |
-| `--ui-font-headline` | the figure one reads first: of a tile, a chart, a ring |
-| `--ui-font-figures` | right-aligned figures in a table, and its columns of dates and numbers with `figures` |
+| `--ui-font-headline` | the figure of a tile, a chart, a ring |
+| `--ui-font-figures` | figures in a table (right-aligned, or a column with `figures`) and a BarList |
 | `--ui-font-mono` | code, keys, identifiers |
 | `--ui-font-control`, `--ui-weight-control`, `--ui-text-control`, `--ui-text-control-sm` | a Button, a tab, a segment, an area of the navigation |
 | `--ui-text-xs` (12 px) | dates, counts, a hint under a field |
@@ -155,7 +155,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 |-------|-----|
 | `--ui-space-1`, `--ui-space-2`, `--ui-space-3`, `--ui-space-4`, `--ui-space-5`, `--ui-space-6`, `--ui-space-8`, `--ui-space-10`, `--ui-space-12`, `--ui-space-16` | times 4 px. Up to 2 inside a control, 3 and 4 inside a group, 6 and more between groups |
 | `--ui-page-p`, `--ui-page-max`, `--ui-content-max` | the page's margin, its widest, the widest of a form or a text page |
-| `--ui-page-blocks` | the cards and tables of a page stand `apart`, or `touch`: panes from edge to edge with one line between two |
+| `--ui-page-blocks` | the cards and tables of a page: `apart`, or `touch` as panes with one line between two |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
 | `--ui-badge-tint`, `--ui-badge-line` | the share of its state's colour in the ground of a Badge, and in the line of a stamp |
 | `--ui-border-width` | every line around something |
