@@ -91,7 +91,7 @@ function onEdge(event: KeyboardEvent, key: string): void {
 .ui-table-head th[data-align="end"]:not([data-day]) { border-inline-start: var(--ui-table-figure-rule); }
 .ui-table-head th[data-align="end"]:not([data-day]) + th[data-align="end"]:not([data-day]) { border-inline-start: var(--ui-table-figure-part); }
 .ui-table-head th[data-align="end"] + th[data-column]:not([data-align="end"]) { padding-inline-start: var(--ui-space-6); }
-.ui-table-head th[data-column]:not([data-first]) { position: relative; }
+.ui-table-head th[data-column] { position: relative; }
 /* Its line ends with the text where those of the rows do (rows.css). */
 @container style(--ui-table-rule-out: 0) {
   .ui-table-head th:is(:first-child, :last-child) { border-image: linear-gradient(var(--_way), transparent var(--_from), var(--ui-border) 0 calc(100% - var(--_to)), transparent 0) 1 0; }
@@ -102,6 +102,9 @@ function onEdge(event: KeyboardEvent, key: string): void {
 }
 .ui-table-head :focus-visible { outline-color: var(--ui-on-table-head-active); outline-offset: -2px; }
 .ui-table-head__name { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+/* It is in sight wherever it sticks: the room the page leaves over a field that gets the focus (base.css) would scroll for nothing. */
+.ui-table-head__sort, .ui-table-head__edge, .ui-table-head__check :deep(input) { scroll-margin-block-start: calc(-1 * var(--ui-space-3)); }
 
 /* The whole cell is the button; the arrow has its room before anything is sorted, on the side away from
    the edge the name stands on. */
@@ -138,10 +141,11 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 .ui-table-head .ui-table-head__opener { width: var(--_open); padding: 0; }
 .ui-table-head .ui-table-head__actions { width: 1%; }
 
-/* The names stay with their column while the others pass by. */
-.ui-table-head .ui-table-head__select { position: sticky; inset-inline-start: 0; z-index: 3; }
-.ui-table-head .ui-table-head__opener { position: sticky; inset-inline-start: var(--_select); z-index: 3; }
-.ui-table-head th[data-first] { position: sticky; inset-inline-start: calc(var(--_select) + var(--_open)); z-index: 3; }
+/* The names stay with their column while the others pass by. Only then: in a box around the table that scrolls and has a
+   padding they would leave it. */
+[data-wide] .ui-table-head .ui-table-head__select { position: sticky; inset-inline-start: 0; z-index: 3; }
+[data-wide] .ui-table-head .ui-table-head__opener { position: sticky; inset-inline-start: var(--_select); z-index: 3; }
+[data-wide] .ui-table-head th[data-first] { position: sticky; inset-inline-start: calc(var(--_select) + var(--_open)); z-index: 3; }
 
 [data-scrolled] .ui-table-head th[data-first]::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
 [dir="rtl"] .ui-table-head { --_way: -90deg; }
