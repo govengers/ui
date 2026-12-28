@@ -22,6 +22,7 @@ test('an address that names its look is taken once, in that look', () => {
 test('the address carries what differs from the usual and keeps what the path says', () => {
   const shot = { path: 'app/starter/orders?page=2&theme=light', width: 1280, theme: 'dark', look: 'ledger' }
   expect(address('http://x', shot, 'comfortable')).toBe('http://x/app/starter/orders?page=2&theme=light&look=ledger')
+  expect(address('http://x', { ...shot, path: 'app/projects/', look: 'neutral', theme: 'light' }, 'comfortable')).toBe('http://x/app/projects/?look=neutral')
   expect(address('http://x', { ...shot, path: 'ui/Button', look: 'neutral', theme: 'light' }, 'compact')).toBe('http://x/ui/Button?bare=1&density=compact')
   expect(address('http://x', { ...shot, path: 'ui/Button', look: 'neutral', theme: 'light' }, 'comfortable', true)).toBe('http://x/ui/Button')
 })

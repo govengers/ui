@@ -92,12 +92,13 @@ export function fileName({ path, width, theme, look }: Shot, { density = '', loc
   return `${[(path || 'home').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, ''), look, theme, ...more, width].join('.')}.png`
 }
 
-/** The address of a shot: look, theme and density stand in it too, for pages that read them there. A piece is its demo with nothing around it. */
+/** The address of a shot: look, theme and density stand in it too, for pages that read them there. A piece is its demo with nothing around it.
+ *  An application wears a look of its own when none is named, so there every look is, the usual one too. */
 export function address(base: string, { path, look, theme }: Shot, density: string, site = false): string {
   const url = new URL(path, `${base}/`)
   if (!site && /^(ui|pages)\/./.test(path) && !url.searchParams.has('bare')) url.searchParams.set('bare', '1')
   for (const [key, value, usual] of [['look', look, 'neutral'], ['theme', theme, 'light'], ['density', density, 'comfortable']] as const) {
-    if (value !== usual && !url.searchParams.has(key)) url.searchParams.set(key, value)
+    if ((value !== usual || (key === 'look' && /^app\/./.test(path))) && !url.searchParams.has(key)) url.searchParams.set(key, value)
   }
   return url.href
 }
