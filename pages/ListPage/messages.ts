@@ -4,7 +4,6 @@ export const messages = {
     customers: {
       list: {
         title: 'Customers',
-        subtitle: 'No customers | One customer | {n} customers',
         export: 'Export',
         exportFailed: 'The export failed: {message}',
         create: 'New customer',
@@ -51,7 +50,6 @@ export const messages = {
     customers: {
       list: {
         title: 'Kunden',
-        subtitle: 'Keine Kunden | Ein Kunde | {n} Kunden',
         export: 'Exportieren',
         exportFailed: 'Der Export ist fehlgeschlagen: {message}',
         create: 'Neuer Kunde',

@@ -82,8 +82,8 @@ The other pages of the area go into the same folder; the second recipe's texts a
 - `FacetFilter` counts under `base` and the search through `distinct =
   live['customers.distinct']`, one subscription per facet. With an app-level combined read pass
   `facetsRead` (the demo's `live.customerFacets`) instead; it counts list fields too.
-- The tab counts and the subtitle come from one more distinct read on `status` under everything
-  but the tab; "All" is their sum.
+- The tab counts come from one more distinct read on `status` under everything but the tab; "All" is their
+  sum. How many there are stands there and nowhere else on the page: the head has no subtitle for it.
 - Export downloads `downloads.customers` through `pair.client.download` under the current filter
   and search; "Export selected" sends `id in [...]`.
 - Create and delete call the connection and never insert or remove rows themselves: the push
@@ -136,7 +136,7 @@ shows the query before (the `empty` slot's `stale`, right after Clear filters or
 box) the empty state keeps what it showed, and a page emptied by deletes or live changes past the
 last page is no first run. The empty state's buttons leave with it once rows arrive, so
 the focus moves on: Clear filters puts it on the filter button at once, a customer created from
-the first run puts it on the header's New customer. Tab counts and the subtitle stay empty until their read answers. The
+the first run puts it on the header's New customer. Tab counts stay empty until their read answers. The
 drawer shows what the row says until its record is read, and says so when it is gone.
 
 ## Agent

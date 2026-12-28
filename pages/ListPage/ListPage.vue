@@ -115,7 +115,6 @@ const tabItems = computed(() => tabList.value.map((item) => {
   const count = countOf(item.status)
   return { value: item.value, label: item.label, to: { query: { ...route.query, tab: item.status } }, ...(count === undefined ? {} : { count }) }
 }))
-const total = computed(() => countOf(tab.value.status))
 
 const exporting = ref(false)
 async function exportCsv(scope: FilterDocument): Promise<void> {
@@ -231,7 +230,7 @@ useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCusto
 
 <template>
   <Page data-page="customers.list">
-    <PageHeader :title="t('customers.list.title')" :subtitle="total === undefined ? undefined : t('customers.list.subtitle', { n: total }, total)">
+    <PageHeader :title="t('customers.list.title')">
       <template #actions>
         <Button variant="ghost" :loading="exporting" @click="exportCsv(toFilterDocument(clauses, { base, search, facets: facetList }))">
           <template #icon><Icon name="download" /></template>{{ t('customers.list.export') }}
