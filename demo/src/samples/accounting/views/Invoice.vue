@@ -165,7 +165,8 @@ const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('acco
 @page strazze-invoice { size: A4; margin: 0; }
 @media print {
   .invoice-page { page: strazze-invoice; }
-  body:has(.invoice-page) :is(.ui-app-shell__top, .ui-app-shell__tabs, .ui-app-shell__nav, .ui-page-header, .ui-banner, .ui-toasts, .ui-pane-rule, .ui-pane[data-pane="main"], .ui-pane-head) { display: none !important; }
-  body:has(.invoice-page) :is(#app, .ui-app-shell, .ui-app-shell__main, main, .ui-page, .ui-panes, .ui-pane, .ui-pane__inner) { display: block !important; position: static !important; block-size: auto !important; min-block-size: 0 !important; inline-size: auto !important; max-inline-size: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; translate: none !important; visibility: visible !important; opacity: 1 !important; background: none !important; }
+  body:has(.invoice-page) :not(:has(.ui-paper), .ui-paper, .ui-paper *) { display: none !important; }
+  /* What stands around the paper has no size and no place of its own, in whatever pane it is. */
+  body:has(.invoice-page) :has(.ui-paper) { display: block !important; position: static !important; block-size: auto !important; min-block-size: 0 !important; inline-size: auto !important; max-inline-size: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; translate: none !important; visibility: visible !important; opacity: 1 !important; background: none !important; }
 }
 </style>
