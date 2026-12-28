@@ -1036,6 +1036,15 @@ export const messages = {
       shotCoverKeys: 'Picture of the page. Enter covers a line, the arrow keys move it, with Shift they change its size, Backspace takes it away.',
       shotFailed: 'The picture could not be changed. Leave it out, or send it as it is.',
       shotAgain: 'Add the picture of the page',
+      // FilterBar, FacetFilter
+      filterAndSort: 'Filter and sort',
+      clearAll: 'Clear all',
+      showWhat: 'Show {what}',
+      showResults: 'No results | Show 1 result | Show {n} results',
+      excludeThese: 'Exclude these',
+      atLeast: 'at least {n}',
+      atMost: 'at most {n}',
+      countsFailed: 'The numbers did not come.',
     },
   },
   de: {
@@ -2072,6 +2081,15 @@ export const messages = {
       shotCoverKeys: 'Bild der Seite. Enter deckt eine Zeile ab, die Pfeiltasten schieben sie, mit Umschalt ändern sie ihre Größe, die Rücktaste nimmt sie weg.',
       shotFailed: 'Das Bild konnte nicht geändert werden. Lass es weg oder sende es, wie es ist.',
       shotAgain: 'Bild der Seite dazulegen',
+      // FilterBar, FacetFilter
+      filterAndSort: 'Filtern und sortieren',
+      clearAll: 'Alle entfernen',
+      showWhat: '{what} anzeigen',
+      showResults: 'Keine Treffer | 1 Treffer anzeigen | {n} Treffer anzeigen',
+      excludeThese: 'Diese ausschließen',
+      atLeast: 'mindestens {n}',
+      atMost: 'höchstens {n}',
+      countsFailed: 'Die Zahlen sind nicht angekommen.',
     },
   },
 } as const
