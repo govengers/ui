@@ -183,3 +183,16 @@ test('an order is called what the column says', async () => {
   await press(view, '.ui-filter-row')
   expect([...view.root.querySelectorAll('.ui-filter-order input[type="radio"]')].map((radio) => radio.closest('label')!.textContent!.trim())).toEqual(['Oldest first', 'Newest first'])
 })
+
+test('narrow: the button keeps its words while those of the search stand whole beside them', async () => {
+  const button = async (searchLabel: string, at: number) => {
+    width = at
+    const { root } = mount(FilterBar, () => ({ searchable: true, searchLabel, orderBy: [{ key: 'name', label: 'Name' }] }))
+    await settle()
+    const more = root.querySelector<HTMLElement>('.ui-filter-bar__more')!
+    return [more.textContent!.trim(), more.getAttribute('aria-label')]
+  }
+  expect(await button('Search customers', 358)).toEqual(['Filter and sort', null])
+  expect(await button('Search customers and contacts', 358)).toEqual(['', 'Filter and sort'])
+  expect(await button('Search', 300)).toEqual(['', 'Filter and sort'])
+})

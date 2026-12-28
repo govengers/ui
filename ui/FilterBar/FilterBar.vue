@@ -107,6 +107,9 @@ const ordered = computed(() => {
 })
 const more = computed(() => narrow.value && (orders.value.length > 0 || slots['default'] !== undefined || slots['end'] !== undefined))
 const name = computed(() => props.only?.name ?? t(orders.value.length > 0 ? 'ui.filterAndSort' : 'ui.filters'))
+const asks = computed(() => props.searchLabel ?? t('ui.search'))
+/** On a phone the button has its words where those of the search stand whole beside them, in rem: about half of one for a letter, and what is around the two. */
+const spoken = computed(() => !props.searchable || width.value >= Math.max(21, 7.75 + asks.value.length * 0.49 + name.value.length * 0.39))
 const show = computed(() => {
   if (props.total == null || page.value?.tool) return t('ui.done')
   return props.total > 0 && props.noun ? t('ui.showWhat', { what: found.value }) : t('ui.showResults', { n: count.value }, props.total)
@@ -122,11 +125,11 @@ defineExpose({ words, clear: clearAll, focus })
 
 <template>
   <div ref="root" class="ui-filter-bar" :data-narrow="narrow || undefined" :data-under="(!narrow && under) || undefined" role="search">
-    <Input v-if="searchable" v-model="search" type="search" name="search" class="ui-filter-bar__search" :placeholder="searchLabel ?? t('ui.search')" :aria-label="searchLabel ?? t('ui.search')" />
-    <Button v-if="more" class="ui-filter-bar__more" data-action="filter" aria-haspopup="dialog" :aria-expanded="opened" :label="searchable && width < 21 ? name : undefined" @click="open()">
+    <Input v-if="searchable" v-model="search" type="search" name="search" class="ui-filter-bar__search" :placeholder="asks" :aria-label="asks" />
+    <Button v-if="more" class="ui-filter-bar__more" data-action="filter" aria-haspopup="dialog" :aria-expanded="opened" :label="spoken ? undefined : name" @click="open()">
       <!-- With a number behind the words the search beside it needs the room more. -->
-      <template v-if="!searchable || width < 21 || !words.length" #icon><Icon :name="orders.length > 0 ? 'sliders-horizontal' : 'funnel'" /></template>
-      <template v-if="!searchable || width >= 21" #default>{{ name }}</template>
+      <template v-if="!searchable || !spoken || !words.length" #icon><Icon :name="orders.length > 0 ? 'sliders-horizontal' : 'funnel'" /></template>
+      <template v-if="spoken" #default>{{ name }}</template>
       <template v-if="words.length" #trailing><Badge variant="accent" size="sm" :count="words.length" /></template>
     </Button>
     <div v-show="!narrow" ref="filters" class="ui-filter-bar__filters"><Teleport :to="rows" :disabled="!narrow || !rows"><slot /></Teleport></div>
