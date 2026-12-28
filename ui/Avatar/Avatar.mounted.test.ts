@@ -54,7 +54,7 @@ test('the letters are there before the picture and after it failed; a new addres
 
 test('initials: first and last word that is a name', () => {
   const all = {
-    'grace': 'G', 'grace hopper': 'GH', 'Émile Zola Durand': 'ÉD', 'E\u0301mile Zola': 'ÉZ', '王小明': '王', 'Anna-Lena Weber': 'AW',
+    'grace': 'G', 'grace hopper': 'GH', 'Émile Zola Durand': 'ÉD', 'E\u0301mile Zola': 'ÉZ', '王小明': '王', 'ليلى حداد': 'ل\u200cح', 'Anna-Lena Weber': 'AW',
     'Ludwig van Beethoven': 'LB', 'van Beethoven': 'B', 'von der Leyen, Ursula': 'UL', 'Weber, Anna': 'AW',
     'Dr. Anna Weber': 'AW', 'Prof. Dr. med. Karin von Stein': 'KS', 'Dipl.-Ing. Jonas Kraus': 'JK', 'J. R. R. Tolkien': 'JT',
     '(Extern) Jonas Kraus': 'JK', 'Jonas Kraus (external)': 'JK', 'aylin.demir@example.com': 'AD',

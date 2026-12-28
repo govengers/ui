@@ -18,8 +18,9 @@ export function initialsOf(name: string): string {
   while (words.length > 1 && legalForm.test(words.at(-1)!)) words.pop()
   while (words.length > 1 && (title.test(words[0]!) || (lower(words[0]!) && !lower(words.at(-1)!)))) words.shift()
   const picked = words.length > 1 ? [words[0]!, words.at(-1)!] : words
-  // One letter each: "ß" would become two.
-  return picked.map(word => [...(letter.exec(word)?.[0] ?? '').toUpperCase()][0] ?? '').join('')
+  // One letter each: "ß" would become two. Arabic ones would join into the beginning of a word: a joint that is none keeps them apart.
+  const letters = picked.map(word => [...(letter.exec(word)?.[0] ?? '').toUpperCase()][0] ?? '')
+  return letters.join(/\p{Script=Arabic}/u.test(letters[0] ?? '') ? '\u200c' : '')
 }
 
 /** 1 to 6, from the name alone (FNV-1a): the same person has the same ground in every list, today and tomorrow. */

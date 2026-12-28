@@ -31,7 +31,7 @@ const look = (): void => { picture.value = image.value?.complete && image.value.
 watch(() => props.src, look, { flush: 'post' })
 onMounted(look)
 
-const letters = computed(() => [...initialsOf(props.name)].slice(0, props.size === 'xs' ? 1 : 2).join(''))
+const letters = computed(() => { const both = initialsOf(props.name); return props.size === 'xs' ? [...both].slice(0, 1).join('') : both })
 const sign = computed<IconName | undefined>(() =>
   props.icon ?? (props.kind === 'agent' ? 'bot' : letters.value ? undefined : props.kind === 'company' ? 'building-complex' : 'user'))
 const statusLabel = computed(() => ({ online: t('ui.online'), offline: t('ui.offline'), busy: t('ui.busy'), none: '' })[props.status])
@@ -103,7 +103,7 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.un
   user-select: none;
 }
 
-/* The picture lies over the letters, which go once it is there: it may be see-through. */
+/* The picture comes in over the letters, and they go before it is half there: two at once are neither. */
 .ui-avatar__image {
   position: absolute;
   inset: 0;
@@ -117,7 +117,7 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.un
 .ui-avatar[data-kind="company"] .ui-avatar__image { object-fit: contain; background: var(--ui-paper); }
 .ui-avatar__disc[data-picture="shown"] { background: none; transition: background 0s var(--ui-duration); }
 .ui-avatar__disc[data-picture="shown"] .ui-avatar__image { opacity: 1; }
-.ui-avatar__disc[data-picture="shown"] .ui-avatar__initials { visibility: hidden; transition: visibility 0s var(--ui-duration); }
+.ui-avatar__disc[data-picture="shown"] .ui-avatar__initials { opacity: 0; transition: opacity calc(var(--ui-duration) / 4) var(--ui-ease-out); }
 /* A bright picture on a bright ground has an edge all the same. */
 .ui-avatar__disc[data-picture="shown"]::after {
   content: "";
