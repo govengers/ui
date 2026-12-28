@@ -164,7 +164,7 @@ function retry(): void {
 const rooms: TreeNode[] = [{ id: 'ground', label: 'Ground floor', children: [{ id: 'hall', label: 'Hall' }, { id: 'shop', label: 'Shop' }] }, { id: 'first', label: 'First floor', children: [{ id: 'office', label: 'Office' }] }]
 const floors = ref<TreeNode[]>([])
 const plan = useTemplateRef<{ add: (parent: string | null) => void }>('plan')
-function addFloor(parent: string | null, label: string): string {
+function addFloor(_: string | null, label: string): string {
   const id = `floor-${floors.value.length + 1}`
   floors.value = [...floors.value, { id, label }]
   return id
