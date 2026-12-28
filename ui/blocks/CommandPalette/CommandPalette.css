@@ -31,8 +31,15 @@
 .ui-command-palette__cancel { display: none; margin-inline-end: calc(-1 * var(--ui-space-2)); }
 
 .ui-command-palette__list { container: palette-list / inline-size; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--ui-space-2); scroll-padding-block: var(--ui-space-8) var(--ui-space-6); }
+/* The columns of the rows: a sign, the name, what tells it apart, what is set or its keys. */
+.ui-command-palette__rows, .ui-command-palette__group { display: grid; grid-template-columns: fit-content(60%) minmax(0, 1fr) auto; column-gap: var(--ui-space-3); }
+.ui-command-palette__rows[data-icons] { grid-template-columns: auto fit-content(60%) minmax(0, 1fr) auto; }
+.ui-command-palette__rows > .ui-command-palette__group { grid-column: 1 / -1; grid-template-columns: subgrid; }
+@container palette-list (max-width: 32rem) {
+  .ui-command-palette__rows, .ui-command-palette__rows > .ui-command-palette__group { display: block; }
+}
 .ui-command-palette__group + .ui-command-palette__group { margin-block-start: var(--ui-space-2); }
-.ui-command-palette__heading { padding: var(--ui-space-2) calc(var(--ui-space-2) + var(--ui-border-width)) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+.ui-command-palette__heading { grid-column: 1 / -1; padding: var(--ui-space-2) calc(var(--ui-space-2) + var(--ui-border-width)) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 .ui-command-palette__nothing { padding: var(--ui-space-4) calc(var(--ui-space-2) + var(--ui-border-width)); }
 .ui-command-palette__state { padding-inline: var(--ui-space-2); }
 .ui-command-palette__state > :last-child { margin-block-end: var(--ui-space-1); }
@@ -56,7 +63,12 @@
   .ui-command-palette[data-inline] { margin-block-start: 0; }
   .ui-command-palette[data-preview] :is(.ui-command-palette__search, .ui-command-palette__keys) { grid-column: 1 / -1; }
   .ui-command-palette__preview { display: block; grid-area: 2 / 2 / span 2; min-width: 0; min-height: 0; overflow: hidden; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+  /* Nothing is marked: no line between two empty halves. */
+  .ui-command-palette__preview:empty { border-color: transparent; }
+  /* Nothing to offer: its field alone, not an empty window. The first letter opens it, below what is typed. */
+  .ui-command-palette[data-bare] { height: auto; }
 }
+.ui-command-palette[data-bare] > :not(.ui-command-palette__search, .ui-visually-hidden) { display: none; }
 
 /* A phone gives it the whole screen, down to the keyboard; there are no keys to tell of, and Cancel leads out. */
 @media (max-width: 48rem) {

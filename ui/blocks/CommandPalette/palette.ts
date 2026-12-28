@@ -17,10 +17,12 @@ export interface PaletteResult {
   detail?: string | undefined
   /** In place of the group's. */
   icon?: IconName | undefined
+  /** What else the server looks in: the email, the contact. Where it was found by one of these, that one stands in place of the hint. */
+  also?: readonly (string | null | undefined)[] | undefined
 }
 
 /** A result that was chosen, and the group it came from. */
-export interface RecentPick extends PaletteResult {
+export interface RecentPick extends Omit<PaletteResult, 'also'> {
   group: string
 }
 
@@ -74,9 +76,44 @@ export interface PaletteCommand {
   danger?: boolean | undefined
 }
 
+/** An entry of a navigation, or a group of them; AppShell's `nav` is a list of these. */
+export type PaletteNav = PalettePlace | { label: string; items: readonly PalettePlace[] }
+export interface PalettePlace {
+  label: string
+  to: RouteLocationRaw
+  icon?: IconName | undefined
+  /** The shortcut that leads there. */
+  keys?: Keys | undefined
+  id?: string | undefined
+}
+
+/** The areas of an application as commands, under one heading. */
+export const placesOf = (nav: readonly PaletteNav[], heading: string): PaletteCommand[] =>
+  nav.flatMap((entry) => ('items' in entry ? entry.items : [entry])).map(({ id, ...place }) => ({ id: `place:${id ?? place.label}`, group: heading, label: place.label, to: place.to, icon: place.icon, keys: place.keys }))
+
+/**
+ * How near a name comes to a typed text: 5 it is the text, 4 it holds every word of it whole ("linde" in "Gasthof Zur
+ * Linde"), 3 it begins with it, 2 its words begin with them, 1 they are somewhere inside, 0 it was found by something else.
+ */
+export function closeness(name: string, text: string): number {
+  const [said, typed] = [wordsOf(name), wordsOf(text)]
+  const [all, wanted] = [said.join(' '), typed.join(' ')]
+  const every = (is: (other: string, word: string) => boolean): boolean => typed.every((word) => said.some((other) => is(other, word)))
+  if (typed.length === 0) return 0
+  if (all === wanted) return 5
+  if (every((other, word) => other === word)) return 4
+  if (all.startsWith(wanted)) return 3
+  if (every((other, word) => other.startsWith(word))) return 2
+  return typed.every((word) => all.includes(word)) ? 1 : 0
+}
+
+/** So many times what is shown is asked for, to find the best among them. */
+const depth = 5
+
 /**
  * A search group over a list read whose resource has a searchable field: each search is one
- * query over the socket with `{ filter: { where, search }, limit }`.
+ * query over the socket with `{ filter: { where, search }, limit }`. The server sorts by its own order,
+ * by name or by date, and Enter opens the first row: so more are asked for than shown, and the nearest stand on top.
  */
 export function searchGroup<Query extends ListQuery, Item>(options: {
   key: string
@@ -86,7 +123,7 @@ export function searchGroup<Query extends ListQuery, Item>(options: {
   result: (item: Item) => PaletteResult
   /** A where clause kept beside the search, e.g. only open tasks. */
   where?: unknown
-  /** Results per group (default 5). */
+  /** Rows it shows (default 5); five times as many are asked for. */
   limit?: number | undefined
   all?: PaletteGroup['all']
 }): PaletteGroup {
@@ -97,9 +134,11 @@ export function searchGroup<Query extends ListQuery, Item>(options: {
     wait: 150,
     all: options.all,
     search: async (connection, text, signal) => {
-      const filter = options.where === undefined ? { search: text } : { where: options.where, search: text }
-      const page = await connection.query(options.target, { filter, limit: options.limit ?? 5 } as Query, { signal })
-      return { results: page.items.map(options.result), total: page.total }
+      const { where, limit = 5 } = options
+      const page = await connection.query(options.target, { filter: where === undefined ? { search: text } : { where, search: text }, limit: limit * depth } as Query, { signal })
+      // The name decides; between names that are equally near, or no names at all (numbers), what stands behind them.
+      const near = page.items.map(options.result).map((result) => ({ result, by: closeness(result.label, text) * 10 + closeness(result.hint ?? '', text) })).sort((a, b) => b.by - a.by)
+      return { results: near.slice(0, limit).map(({ result }) => result), total: page.total }
     },
   }
 }

@@ -375,4 +375,46 @@ describe('the dialog', () => {
     await flush()
     expect([open.value, root.querySelector('dialog')!.open]).toEqual([false, false])
   })
+
+  test('the field keeps the focus: Tab goes round, and a press beside the controls takes nothing away', async () => {
+    jest.useFakeTimers()
+    const open = ref(true)
+    palette = mount(CommandPalette, () => ({ groups: [tasks], open: open.value, 'onUpdate:open': (now: boolean) => (open.value = now) }))
+    const { root } = palette
+    await flush()
+    const cancel = root.querySelector<HTMLButtonElement>('.ui-command-palette__cancel')!
+    field(root).focus()
+    const tab = async (from: Element, shiftKey = false): Promise<void> => {
+      const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })
+      from.dispatchEvent(event)
+      await flush()
+      expect(event.defaultPrevented).toBe(true)
+    }
+    await tab(field(root))
+    expect(document.activeElement).toBe(cancel)
+    await tab(cancel)
+    expect(document.activeElement).toBe(field(root))
+    await tab(field(root), true)
+    expect(document.activeElement).toBe(cancel)
+    for (const [selector, prevented] of [['.ui-command-palette__keys', true], ['.ui-command-palette__icon', true], ['input', false], ['button', false]] as const) {
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      root.querySelector(selector)!.dispatchEvent(down)
+      expect([selector, down.defaultPrevented]).toEqual([selector, prevented])
+    }
+  })
+
+  test('with nothing to offer it is its field alone, until the first letter; what the application can do keeps it open', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [tasks] })
+    const bare = (): boolean => root.querySelector('dialog')!.hasAttribute('data-bare')
+    expect(bare()).toBe(true)
+    await type(root, 'f', 0)
+    expect(bare()).toBe(false)
+    await type(root, '')
+    expect(bare()).toBe(false)
+    palette!.unmount()
+    const other = show({ groups: [tasks], nav: [{ label: 'Orders', to: '/orders' }] })
+    expect(other.root.querySelector('dialog')!.hasAttribute('data-bare')).toBe(false)
+    expect([headings(other.root), listed(other.root)]).toEqual([['Go to'], ['Orders']])
+  })
 })

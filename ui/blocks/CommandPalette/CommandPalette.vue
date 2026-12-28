@@ -12,11 +12,12 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
 import Kbd from '../../Kbd/Kbd.vue'
 import { boundActions } from '../../agent/registry'
+import { controlsIn } from '../../focus'
 import { moveActive } from '../../listbox'
 import { useModal } from '../../modal'
 import { useShortcuts, type Chord } from '../../shortcuts'
 import PaletteOption from './PaletteOption.vue'
-import { pageCommands, type PaletteCommand, type PaletteGroup, type RecentPick } from './palette'
+import { pageCommands, placesOf, type PaletteCommand, type PaletteGroup, type PaletteNav, type RecentPick } from './palette'
 import { useRecent } from './recent'
 import { isAhead, isSafe, listOf, rowOf, type PaletteRow, type PaletteSection } from './rows'
 import { usePaletteSearch } from './search'
@@ -24,8 +25,10 @@ import { usePaletteSearch } from './search'
 const props = withDefaults(defineProps<{
   /** The kinds of records it searches, in their order. */
   groups?: readonly PaletteGroup[] | undefined
-  /** Places to go and things to do; what the open page bound with `useAgentAction` comes by itself. */
+  /** Things to do, and places that are in no navigation; what the open page bound with `useAgentAction` comes by itself. */
   commands?: readonly PaletteCommand[] | undefined
+  /** The areas of the application, the same list as AppShell's: they stand first, under "Go to". */
+  nav?: readonly PaletteNav[] | undefined
   /** What to do with a text nothing matches: "Create customer ...". */
   otherwise?: ((text: string) => readonly PaletteCommand[]) | undefined
   /** The keys that open and close it; empty for none. */
@@ -38,7 +41,7 @@ const props = withDefaults(defineProps<{
   initialText?: string | undefined
   /** Open in the page flow, no modal: docs and previews only. */
   inline?: boolean | undefined
-}>(), { groups: () => [], commands: () => [], hotkey: 'mod+k', storageKey: 'ui.palette.recent' })
+}>(), { groups: () => [], commands: () => [], nav: () => [], hotkey: 'mod+k', storageKey: 'ui.palette.recent' })
 
 const emit = defineEmits<{ select: [pick: RecentPick] }>()
 defineSlots<{
@@ -70,7 +73,7 @@ const { answered, waiting, slow } = search
 const status = useLiveStatus()
 watch([connection, () => status.value === 'ended'], begin, { flush: 'sync' })
 
-const commands = computed(() => [...props.commands, ...pageCommands(boundActions(), props.commands)])
+const commands = computed(() => [...placesOf(props.nav, t('ui.paletteGoTo')), ...props.commands, ...pageCommands(boundActions(), props.commands)])
 const offer = computed(() => listOf({
   typed: typed.value, answered: answered.value, groups: props.groups, found: search.found.value, recent: recent.value, commands: commands.value, level: level.value,
   words: { recent: t('ui.recent'), commands: t('ui.paletteCommands'), all: (n) => t('ui.paletteAll', { n }) },
@@ -82,6 +85,10 @@ const instead = computed(() => (nothing.value && !level.value ? (props.otherwise
 const sections = computed<PaletteSection[]>(() => (instead.value.length > 0 ? [{ key: 'otherwise', rows: instead.value }] : offer.value.sections))
 const rows = computed(() => sections.value.flatMap((section) => section.rows))
 const icons = computed(() => rows.value.some(({ icon }) => icon !== undefined))
+/** Nothing to offer before a word is typed: then it is its field alone. It opens with the first letter and stays open. */
+const began = ref(false)
+watch(typed, (now) => { if (now !== '') began.value = true }, { flush: 'sync' })
+const bare = computed(() => !began.value && rows.value.length === 0)
 const named = (keys: readonly string[]): string => props.groups.filter(({ key }) => keys.includes(key)).map(({ label }) => label).join(', ')
 const late = computed(() => named(search.open.value))
 const failed = computed(() => named(search.failed.value))
@@ -160,6 +167,7 @@ function again(): void {
 }
 
 function start(): void {
+  began.value = false
   begin()
   text.value = props.initialText ?? ''
 }
@@ -171,9 +179,23 @@ onMounted(() => { if (props.inline || open.value) start() })
 const optionId = (index: number): string => `${uid}-option-${index}`
 const indexOf = (row: PaletteRow): number => rows.value.indexOf(row)
 
+/** Tab goes round in it: from its last Button a browser leaves the page, and what is typed next goes nowhere. */
+function onTab(event: KeyboardEvent): void {
+  if (props.inline || !dialog.value) return
+  const stops = controlsIn(dialog.value)
+  const at = stops.indexOf(document.activeElement as HTMLElement)
+  event.preventDefault()
+  stops.at((at + (event.shiftKey ? -1 : 1)) % stops.length)?.focus()
+}
+/** A press beside the controls leaves the focus where it is: in the field. */
+function onMousedown(event: MouseEvent): void {
+  if (!(event.target as Element).closest('input, button')) event.preventDefault()
+}
+
 // Arrows, Home, End, Enter and Backspace, and Escape inside a level; else Escape is the dialog's own.
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing || event.keyCode === 229) return
+  if (event.key === 'Tab') return onTab(event)
   // A Button in it (Cancel, Try again) keeps its own keys.
   if (event.target !== input.value && ['Enter', 'Backspace'].includes(event.key)) return
   if (event.key === 'Enter') {
@@ -200,7 +222,7 @@ function onPress(event: MouseEvent, row: PaletteRow): void {
 </script>
 
 <template>
-  <dialog ref="dialog" class="ui-command-palette" v-bind="bind" :data-inline="inline || undefined" :data-preview="$slots.preview ? '' : undefined" :aria-label="t('ui.commandPalette')" @keydown="onKeydown">
+  <dialog ref="dialog" class="ui-command-palette" v-bind="bind" :data-inline="inline || undefined" :data-preview="$slots.preview ? '' : undefined" :data-bare="bare || undefined" :aria-label="t('ui.commandPalette')" @keydown="onKeydown" @mousedown="onMousedown">
     <div class="ui-command-palette__search">
       <Button v-if="level" variant="ghost" size="sm" class="ui-command-palette__back" :label="`${t('ui.paletteBack')}, ${level.label}`" @click="up"><template #icon><Icon name="arrow-left" /></template>{{ level.label }}</Button>
       <Icon v-else :name="slow ? 'loader-circle' : 'search'" :busy="slow" class="ui-command-palette__icon" />
@@ -225,14 +247,13 @@ function onPress(event: MouseEvent, row: PaletteRow): void {
       >
       <Button variant="ghost" size="sm" class="ui-command-palette__cancel" @click="close">{{ t('ui.cancel') }}</Button>
     </div>
-    <!-- tabindex: browsers make a scrolling box a tab stop, and this one has no name. The press keeps the focus in the field. -->
-    <div class="ui-command-palette__list ui-fade-end" tabindex="-1" @mousedown.prevent>
+    <!-- tabindex: browsers make a scrolling box a tab stop, and this one has no name. -->
+    <div class="ui-command-palette__list ui-fade-end" tabindex="-1">
       <EmptyState v-if="nothing" class="ui-command-palette__nothing" kind="filtered" :query="answered">
         <template v-if="instead.length === 0" #action><Button size="sm" @click="clear">{{ t('ui.clearSearch') }}</Button></template>
       </EmptyState>
-      <p v-else-if="rows.length === 0 && settled" class="ui-command-palette__line">{{ t('ui.paletteEmpty') }}</p>
       <!-- A listbox only while it owns an option. -->
-      <div v-if="rows.length > 0" :id="`${uid}-list`" role="listbox" :aria-label="t('ui.results')" :data-icons="icons || $slots.mark ? '' : undefined">
+      <div v-if="rows.length > 0" :id="`${uid}-list`" role="listbox" class="ui-command-palette__rows" :aria-label="t('ui.results')" :data-icons="icons || $slots.mark ? '' : undefined">
         <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="section.label ? `${uid}-${section.key}` : undefined">
           <div v-if="section.label" :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">{{ section.label }}</div>
           <PaletteOption v-for="row in section.rows" :id="optionId(indexOf(row))" :key="row.id" :row="row" :text="row.command ? typed : answered" :active="indexOf(row) === active" :asking="asking === row.id" @pointermove="chosen = row.id" @click="onPress($event, row)">

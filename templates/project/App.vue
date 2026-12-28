@@ -72,7 +72,7 @@ const checkVersion = async (): Promise<string | undefined> => ((await (await fet
 // FeedbackCapture: needs `calls.createFeedback` and installFeedbackBuffer() in main.ts.
 const feedbackOpen = ref(false)
 
-// CommandPalette (Cmd/Ctrl+K, or the Search button): places and actions go into `commands`, the page's bound actions come by themselves; a search group per searchable list read:
+// CommandPalette (Cmd/Ctrl+K, or the Search button): it has the areas of `nav`, and the page's bound actions come by themselves; more goes into `commands`. A search group per searchable list read:
 // searchGroup({ key: 'tasks', label: 'Tasks', target: live.tasks, result: (task) => ({ id: task.id, label: task.title }) })
 const paletteGroups: PaletteGroup[] = []
 const paletteOpen = ref(false)
@@ -109,7 +109,7 @@ const paletteOpen = ref(false)
     <!-- WhatsNew: the release notes of changelog/<major>.<minor>.md, once per minor line. -->
     <WhatsNew v-model:open="allChanges" :version="version" :releases="releases" />
     <FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version" />
-    <CommandPalette v-model:open="paletteOpen" :groups="paletteGroups" />
+    <CommandPalette v-model:open="paletteOpen" :groups="paletteGroups" :nav="nav" />
   </template>
   <Toast />
 </template>

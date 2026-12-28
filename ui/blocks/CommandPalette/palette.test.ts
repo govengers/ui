@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { LiveConnection } from '@/api/runtime'
 import { live } from '@/fake/api'
 import type { BoundAction } from '../../agent/registry'
-import { fit, humanize, matchCommands, pageCommands, searchGroup, type PaletteCommand, type PaletteGroup } from './palette'
+import { closeness, fit, humanize, matchCommands, pageCommands, placesOf, searchGroup, type PaletteCommand, type PaletteGroup } from './palette'
 import { addRecent, readRecent, recentKey, writeRecent } from './recent'
 import { listOf, type Offer } from './rows'
 
@@ -26,6 +26,29 @@ describe('commands', () => {
     expect(fit({ id: 'u', label: 'Übersicht öffnen' }, 'uber')).toBe(3)
     const all: PaletteCommand[] = [{ id: 'a', label: 'Archive', hint: 'takes it out of the orders' }, go, { id: 'b', label: 'Orders of today' }]
     expect(matchCommands(all, 'order').map(({ id }) => id)).toEqual(['b', 'orders', 'a'])
+  })
+})
+
+test('the areas of the shell become commands under one heading, groups taken apart', () => {
+  const nav = [{ label: 'Orders', to: '/orders', icon: 'receipt-text' as const, count: 4 }, { label: 'Projects', items: [{ label: 'Hall 7', id: 'p7', to: '/p/7' }] }]
+  expect(placesOf(nav, 'Go to')).toEqual([
+    { id: 'place:Orders', group: 'Go to', label: 'Orders', to: '/orders', icon: 'receipt-text', keys: undefined },
+    { id: 'place:p7', group: 'Go to', label: 'Hall 7', to: '/p/7', icon: undefined, keys: undefined },
+  ])
+})
+
+describe('the nearest stands on top', () => {
+  test('the whole name, a whole word, its beginning, the beginning of a word, somewhere inside, not at all', () => {
+    expect(['Linde', 'Gasthof Zur Linde', 'Lindental', 'Bürgerhaus Lindental', 'Kaplinder', 'Klinikum'].map((name) => closeness(name, 'linde'))).toEqual([5, 4, 3, 2, 1, 0])
+    expect([closeness('SO-10674', '10674'), closeness('Café Lindgrün', 'cafe lind'), closeness('Café Lindgrün', 'lind cafe'), closeness('Linde', '')]).toEqual([4, 3, 2, 0])
+  })
+
+  test('a list read is asked for more than it shows, for its order is not that of the text', async () => {
+    const names = ['Alpenhütte', 'Bürgerhaus Lindental', 'Café Lindgrün', 'Gasthof Zur Linde']
+    const connection = { query: async () => ({ total: 9, items: names.map((name) => ({ id: name, name })) }) } as unknown as LiveConnection
+    const group = searchGroup({ key: 'customers', label: 'Customers', target: live.customers, limit: 2, result: ({ id, name }) => ({ id, label: name }) })
+    const answer = await group.search(connection, 'linde', new AbortController().signal)
+    expect(answer).toEqual({ results: ['Gasthof Zur Linde', 'Bürgerhaus Lindental'].map((name) => ({ id: name, label: name })), total: 9 })
   })
 })
 
@@ -61,6 +84,20 @@ describe('the order of the list', () => {
   test('the first few of many lead to all of them', () => {
     const [section] = listOf(offer({ text: 'zur', found: [found('customers', 'Zur Linde', false, 12)] })).sections
     expect(section!.rows.map(({ label, to }) => [label, to])).toEqual([['Zur Linde', undefined], ['All 12', '/customers?search=zur']])
+  })
+
+  test('a record that was found by something its row does not show, shows that', () => {
+    const results = [{ id: '1', label: 'Zur Linde', hint: 'Köln', also: ['Orla Finn', null, 'orla@linde.example'] }, { id: '2', label: 'Orbit', hint: 'Bonn', also: ['orbit@orbit.example'] }]
+    const [section] = listOf(offer({ text: 'orl', found: [{ key: 'customers', late: false, total: 2, results }] })).sections
+    expect(section!.rows.map(({ hint }) => hint)).toEqual(['Orla Finn', 'Bonn'])
+    // What is remembered says what tells it from the others.
+    expect(section!.rows[0]!.pick).toEqual({ group: 'customers', id: '1', label: 'Zur Linde', hint: 'Köln' })
+    expect(listOf(offer({ text: 'köln orl', found: [{ key: 'customers', late: false, total: 1, results }] })).sections[0]!.rows[0]!.hint).toBe('Orla Finn')
+  })
+
+  test('without its heading a command says what it belongs to', () => {
+    expect(listOf(offer({ text: 'ord' })).sections[0]!.rows.map(({ before, label }) => [before, label])).toEqual([['Go to', 'Orders'], [undefined, 'New order']])
+    expect(listOf(offer({})).sections.flatMap(({ rows }) => rows).some(({ before }) => before)).toBe(false)
   })
 
   test('a choice behind a command is found by its own name', () => {
@@ -102,5 +139,5 @@ test('searchGroup sends the text as search beside the where, and says how many t
   const connection = { query: async (_target: unknown, parameters: unknown) => (sent.push(parameters), { limit: 5, offset: 0, total: 14, items: [{ id: 't1', title: 'Fix', status: 'todo' }] }) } as unknown as LiveConnection
   const group = searchGroup({ key: 'tasks', label: 'Tasks', target: live.tasks, where: { field: 'status', op: 'ne', value: 'done' }, result: (task) => ({ id: task.id, label: task.title, hint: task.status }) })
   expect(await group.search(connection, 'fix', new AbortController().signal)).toEqual({ results: [{ id: 't1', label: 'Fix', hint: 'todo' }], total: 14 })
-  expect(sent).toEqual([{ filter: { where: { field: 'status', op: 'ne', value: 'done' }, search: 'fix' }, limit: 5 }])
+  expect(sent).toEqual([{ filter: { where: { field: 'status', op: 'ne', value: 'done' }, search: 'fix' }, limit: 25 }])
 })

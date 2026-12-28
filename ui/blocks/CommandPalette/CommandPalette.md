@@ -4,7 +4,7 @@ tier: block
 group: Frame
 line: One field behind Cmd or Ctrl and K that finds records, places and commands by name
 intent: [quick search, global search, ctrl k, jump to, command palette, cmd k, spotlight search, quick actions, run a command, recent items]
-uses: [Button, EmptyState, Icon, Kbd, agent, listbox, modal, shortcuts]
+uses: [Button, EmptyState, Icon, Kbd, agent, focus, listbox, modal, shortcuts]
 livewire: true
 status: ready
 laws: [hicks-law, jakobs-law, paradox-of-the-active-user, serial-position-effect]
@@ -12,10 +12,10 @@ laws: [hicks-law, jakobs-law, paradox-of-the-active-user, serial-position-effect
 
 # CommandPalette
 
-One field for everything that has a name. Empty, it offers what was opened last and the commands under their headings, with
-their keys. A typed text finds records in every group and commands by the beginnings of their words. The window keeps its
-size, the list changes once per text, and a server that is slow comes in below what stands there already, so nobody presses a
-row that has just moved. On a phone it fills the screen above the keyboard.
+One field for everything that has a name. Empty, it offers what was opened last, the areas of the application and the commands,
+with their keys. A typed text finds records in every group and commands by the beginnings of their words, and the nearest hit
+stands on top, where Enter is. The window keeps its size, the list changes once per text, and a server that is slow comes in
+below what stands there already, so nobody presses a row that has just moved. On a phone it fills the screen above the keyboard.
 
 ## When to use it
 
@@ -51,7 +51,8 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `groups` | `PaletteGroup[]` | `[]` | the kinds of records, in their order; `searchGroup` builds one from a list read |
-| `commands` | `PaletteCommand[]` | `[]` | places to go and things to do; what the open page bound with `useAgentAction` comes by itself |
+| `nav` | `NavEntry[]` | `[]` | the same list as `AppShell`'s: its areas stand first, under "Go to". An entry may have `keys` |
+| `commands` | `PaletteCommand[]` | `[]` | things to do, and places that are in no navigation; what the open page bound with `useAgentAction` comes by itself |
 | `otherwise` | `(text: string) => PaletteCommand[]` | none | what to do with a text nothing matches: "Create the customer ..." |
 | `v-model:open` | `boolean` | `false` | the keys, Escape and Cancel drive it too |
 | `hotkey` | `Chord` | `mod+k` | opens and closes it, also from a field; `''` for none. It is in the list behind "?" |
@@ -65,18 +66,21 @@ A group, a result, a command:
 ```ts
 searchGroup({
   key: 'orders', label: 'Orders', icon: 'receipt-text', target: live.orders, limit: 5,
-  result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: money(order.total) }),
+  result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: money(order.total), also: [order.reference] }),
   all: (text) => ({ name: 'orders', query: { search: text } }), // the row "Show all 34"
 })
 const commands: PaletteCommand[] = [
   { id: 'new', label: 'New order', icon: 'plus', keys: 'c', words: ['create'], to: { name: 'orders.new' } },
-  { id: 'orders', label: 'Orders', group: 'Go to', icon: 'receipt-text', keys: 'g o', to: { name: 'orders' } },
   { id: 'theme', label: 'Theme', detail: 'Dark', items: [{ id: 'light', label: 'Light', run: () => set('light') }, { id: 'dark', label: 'Dark', checked: true, run: () => set('dark') }] },
   { id: 'delete', label: 'Delete this draft', danger: true, action: 'deleteDraft', run: remove },
 ]
 ```
 
 - `hint` stands behind the name and tells records apart; `detail` stands at the end of the row: an amount, what is set.
+- `also` is what else the server looks in, the email or the contact. Where a record was found by one of these, that one stands in
+  place of the hint; without it a row says nothing about why it is there.
+- `searchGroup` asks for five times as many rows as it shows and puts the nearest on top: the whole name, then a whole word of it,
+  then its beginning, then the beginning of a word. The server's own order decides between equals.
 - A command has `to`, `run` or `items` (one level down). `mutating`: a stray Enter does not start it. `danger`: it asks for a second
   Enter in its row. `action` is the livewire call behind it and takes the place of the page's agent action of that name.
 - `keys` are shown, not bound: hand the same list to `useShortcuts`.
@@ -106,6 +110,7 @@ const commands: PaletteCommand[] = [
 | `Enter` | opens the marked row. Pressed before the answer is there, it opens what the answer brings |
 | `Escape` | closes it; one level down it goes back up |
 | `Backspace` | in an empty field one level down: back up |
+| `Tab` | round inside, never out of it: what is typed always has a field |
 
 ## Motion
 
@@ -131,7 +136,9 @@ The list is a `listbox`, and the field `aria-expanded`, only while there is an o
   open: a record, a place, a form. A command with `mutating` or `danger` only when its own name was typed and nothing else is there.
 - A command that is named by its label ("ord" for Orders) stands above the records and follows every letter; one that is only
   described by the text stands below them.
-- Give every command a verb or a group: "Orders" alone, among orders, says nothing. While something is typed its group is its hint.
+- Give every command a verb or a group: "Orders" alone, among orders, says nothing. While something is typed its group stands before
+  it: "Go to: Orders".
+- With nothing to offer, no recent pick, no `nav`, no command, it is its field alone until the first letter. Hand it at least `nav`.
 - Mount it once, in the shell: two would both answer the keys.
 - A shortcut alone is invisible. Put an opener into the shell's `actions`:
   `<Button variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="open = true">Search <Kbd keys="mod+k" hint /></Button>`,

@@ -3,11 +3,14 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { IconName } from '../../Icon/icons'
 import type { Keys } from '../../shortcuts'
+import { fold } from '../../listbox'
 import { fit, matchCommands, type PaletteCommand, type PaletteGroup, type PaletteResult, type RecentPick } from './palette'
 import type { FoundGroup } from './search'
 
 export interface PaletteRow {
   id: string
+  /** Before the label, where no heading says it: "Go to: Orders". */
+  before?: string | undefined
   label: string
   icon?: IconName | undefined
   hint?: string | undefined
@@ -75,7 +78,7 @@ export function listOf(offer: Offer): PaletteList {
 
   const matching = (text: string): PaletteCommand[] => matchCommands([...commands, ...choices(commands, text)], text)
   const does = (text: string, limit: number): PaletteSection =>
-    ({ key: 'commands', label: words.commands, rows: matching(text).slice(0, limit).map((command) => rowOf({ ...command, hint: command.hint ?? command.group })) })
+    ({ key: 'commands', label: words.commands, rows: matching(text).slice(0, limit).map((command) => ({ ...rowOf(command), before: command.group })) })
   const records = (late: boolean): PaletteSection[] => found.filter((each) => each.late === late).map((each) => recordSection(each, groups, answered, words.all))
 
   // A place somebody names stands above the records and follows every letter: it is known here, and what
@@ -93,9 +96,16 @@ export function listOf(offer: Offer): PaletteList {
 /** Whether Enter has to wait for the answers: the marked row belongs to a text that was typed before. */
 export const isAhead = (row: PaletteRow | undefined, typed: string): boolean => !isNamed(row?.command, typed)
 
+/** What a record was found by, when nothing in its row holds the words that were typed. */
+function reason({ label, hint, detail }: PaletteResult, also: PaletteResult['also'], text: string): string | undefined {
+  const row = fold([label, hint, detail].filter(Boolean).join(' '))
+  const unseen = fold(text).split(/\s+/).filter((word) => word !== '' && !row.includes(word))
+  return unseen.length === 0 ? undefined : also?.find((each) => each && unseen.some((word) => fold(each).includes(word))) ?? undefined
+}
+
 function recordSection({ key, results, total }: FoundGroup, groups: readonly PaletteGroup[], answered: string, all: (n: number) => string): PaletteSection {
   const group = groups.find((each) => each.key === key)
-  const rows = results.map((result: PaletteResult): PaletteRow => ({ ...result, id: `${key}:${result.id}`, icon: result.icon ?? group?.icon, pick: { group: key, ...result } }))
+  const rows = results.map(({ also, ...result }: PaletteResult): PaletteRow => ({ ...result, hint: reason(result, also, answered) ?? result.hint, id: `${key}:${result.id}`, icon: result.icon ?? group?.icon, pick: { group: key, ...result } }))
   if (group?.all && total > results.length) rows.push({ id: `${key}/all`, label: all(total), to: group.all(answered) })
   return { key, label: group?.label ?? key, rows }
 }
