@@ -55,7 +55,7 @@ such element nothing answers.
 |-------|------|
 | `keys` | one notation, or several that do the same |
 | `label` | what it does: "Approve" |
-| `run(event)` | the same function the button calls |
+| `run(event)` | the same function the button calls. Without it the entry only stands in the overview: for keys the piece with the focus answers itself, like Space that lifts a card |
 | `when` | while it is false this one does not answer; the key goes on to a wider part of the page that has a use for it (Escape unticks, then closes), else to the browser |
 | `repeat` | runs on while the key is held: going down a list |
 | `inFields` | works while somebody types; only for keys that write nothing |

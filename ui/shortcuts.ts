@@ -24,7 +24,8 @@ export type Keys = Chord | Letter | Digit | Sign | Named | `${'shift' | 'alt'}+$
 export type Shortcut = {
   /** What it does, as the overview shows it: "Approve". */
   label: string
-  run: (event: KeyboardEvent) => void
+  /** Without it the entry only stands in the overview: the piece that has the focus answers the key itself (Space lifts a card). */
+  run?: ((event: KeyboardEvent) => void) | undefined
   /** While it is false this one does not answer: the key goes on to a wider part of the page that has a use for it (Escape unticks, then closes), else to the browser. The overview shows it all the same. */
   when?: boolean | undefined
   /** Runs again and again while the key is held: going down a list. */
@@ -198,7 +199,7 @@ function* inReach(target: Element): Generator<Found> {
     if (entry.scope !== undefined && !scope?.contains(target)) continue
     if (topModal.value && !entry.overModals && !topModal.value.contains(scope ?? entry.root() ?? null)) continue
     for (const shortcut of toValue(entry.list)) {
-      if (shortcut.when === false || (field && !shortcut.inFields)) continue
+      if (!shortcut.run || shortcut.when === false || (field && !shortcut.inFields)) continue
       for (const keys of [shortcut.keys].flat() as Keys[]) {
         if (worksNow(keys)) yield { entry, shortcut, scope, presses: pressesOf(keys) }
       }
@@ -257,7 +258,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (!found) return
   // Also when a held key does nothing more: the browser would do its own ("save page") instead.
   event.preventDefault()
-  if (!event.repeat || found.shortcut.repeat) found.shortcut.run(event)
+  if (!event.repeat || found.shortcut.repeat) found.shortcut.run?.(event)
 }
 
 function panelOpen(): boolean {

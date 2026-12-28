@@ -265,6 +265,17 @@ test('keys of a dialog that is not drawn (`within`) do nothing on the page, and 
   expect([ran, shortcuts.value.length]).toEqual([['mod+enter'], 0])
 })
 
+test('an entry without `run` stands in the overview and leaves the key to the piece that has the focus', () => {
+  ran = []
+  view = mount(defineComponent(() => {
+    useShortcuts('Page', does('p'))
+    useShortcuts('Board', [{ keys: 'p', label: 'Plan' }, { keys: 'space', label: 'Lift' }])
+    return () => h('main')
+  }))
+  expect([press(' '), press('p'), ran]).toEqual([false, true, ['p']])
+  expect(shortcuts.value.map(({ group, shortcuts: list }) => [group, list.length])).toEqual([['Page', 1], ['Board', 2]])
+})
+
 test('F2 and Shift F2 are two keys, whichever came first', () => {
   for (const keys of [['f2', 'shift+f2'], ['shift+f2', 'f2']] as const) {
     page(does(...keys))
