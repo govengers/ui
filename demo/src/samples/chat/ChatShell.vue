@@ -4,7 +4,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import AppShell, { type Account, type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
+import AppShell, { type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
@@ -32,7 +32,7 @@ const route = useRoute()
 const router = useRouter()
 const words = useWords()
 const waiting = useWaiting()
-const account = computed<Account>(useAccount())
+const account = useAccount()
 
 // A phone shows one region at a time: the list of conversations is an area there, an open one hides the tabs.
 const narrow = matchMedia('(max-width: 48rem)')
@@ -61,7 +61,7 @@ function go({ group, id }: { group: string; id: string }): void {
     <template #brand><WorkspaceMenu /></template>
     <template #actions>
       <Button v-if="phone" variant="ghost" :label="t('chat.search.open')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
-      <Button v-else class="find" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
+      <Button v-else class="find" :data-shell="look.shell" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
     </template>
     <template v-if="!phone" #navList><ConversationList /></template>
     <template v-if="show === 'offline'" #banners><Banner variant="warning" data-stays>{{ t('chat.talk.offline') }}</Banner></template>
@@ -71,7 +71,11 @@ function go({ group, id }: { group: string; id: string }): void {
 </template>
 
 <style scoped>
-/* The search is as wide as the column it stands in: the first thing one reaches for. */
-.find { gap: var(--ui-space-2); }
-.find :deep(.ui-kbd) { margin-inline-start: auto; }
+/* The word and its keys. */
+.find :deep(.ui-button__label) { display: flex; align-items: center; gap: var(--ui-space-3); }
+/* In the look with one column the search is as wide as the column: the first thing one reaches for. */
+@media (min-width: 64.0625rem) {
+  .find[data-shell="sidebar"] { justify-content: flex-start; width: calc(var(--ui-sidebar-w) - 2 * var(--ui-nav-inset)); border-color: var(--ui-nav-line); background: var(--ui-nav-hover); }
+  .find[data-shell="sidebar"] :deep(.ui-button__label) { flex: 1; justify-content: space-between; }
+}
 </style>

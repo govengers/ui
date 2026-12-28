@@ -56,6 +56,17 @@ export function finished(state: State, places: Places = messagesByPlace(state)):
     .sort((one, other) => ((one.item.since ?? '') > (other.item.since ?? '') ? -1 : 1))
 }
 
+/** The rows in the order they already have on the screen: what comes back takes its old place, what is new goes where it belongs. */
+export function keepOrder(shown: readonly Id[], now: readonly Id[]): Id[] {
+  const order = [...shown]
+  now.forEach((id, index) => {
+    if (order.includes(id)) return
+    const after = now.slice(index + 1).find((other) => order.includes(other))
+    order.splice(after === undefined ? order.length : order.indexOf(after), 0, id)
+  })
+  return order
+}
+
 function entryOf(state: State, item: Item, places: Places): Entry | undefined {
   const place = placeOfItem(item)
   const messages = places.get(placeId(place)) ?? []

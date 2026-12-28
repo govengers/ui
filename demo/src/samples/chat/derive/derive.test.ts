@@ -1,6 +1,6 @@
 // What the application works out for the reader: who waits and why, what would have told them, what a search finds.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
-import { following, others, putAside, waiting } from './catchup'
+import { following, keepOrder, others, putAside, waiting } from './catchup'
 import { preview } from './notify'
 import { nameOf, threadTitle } from './places'
 import { around, costliestFilter, search, searchMessages } from './search'
@@ -35,6 +35,12 @@ describe('catch up', () => {
     const four = on(19, '16:00')
     expect(putAside(state, four)).toHaveLength(2)
     expect(waiting(state, four).find(({ id }) => id === 'a2')?.reason).toEqual({ kind: 'returned', at: four })
+  })
+  test('rows keep their place: one that comes back takes its old one, a new one goes where it belongs', () => {
+    expect(keepOrder(['a', 'b', 'c'], ['b', 'a', 'c'])).toEqual(['a', 'b', 'c'])
+    expect(keepOrder(['a', 'b', 'c'], ['a', 'x', 'c'])).toEqual(['a', 'b', 'x', 'c'])
+    expect(keepOrder([], ['a', 'b'])).toEqual(['a', 'b'])
+    expect(keepOrder(['a'], ['a', 'z'])).toEqual(['a', 'z'])
   })
   test('one waits in the other workspace', () => {
     expect(waiting(state, now, 'partners').map(({ id, reason }) => [id, reason])).toEqual([['opening-night', { kind: 'asks', question: 'Does the lighting stay on during the speeches?' }]])

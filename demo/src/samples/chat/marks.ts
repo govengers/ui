@@ -9,7 +9,7 @@ export const markIcons = {
 } as const satisfies Record<Mark, IconName>
 export const marks = Object.keys(markIcons) as Mark[]
 
-export const placeIcon = (conversation: Conversation): IconName => (conversation.kind === 'direct' ? 'user' : conversation.archivedAt !== undefined ? 'archive' : conversation.private ? 'lock' : 'hash')
+export const placeIcon = (conversation: Conversation): IconName => (conversation.kind === 'direct' ? 'users' : conversation.archivedAt !== undefined ? 'archive' : conversation.private ? 'lock' : 'hash')
 export const listIcons = { draft: 'pencil', talking: 'headphones', muted: 'bell-off' } as const satisfies Record<string, IconName>
 
 export const decisionSigns = {

@@ -12,6 +12,7 @@ const sample: Sample = {
   routes: [
     { path: '/', redirect: '/catch-up' },
     { path: '/catch-up', name: 'catchUp', component: () => import('./views/CatchUp.vue'), meta: { title: 'chat.nav.catchUp' } },
+    { path: '/chats', name: 'chats', component: () => import('./views/Chats.vue'), meta: { title: 'chat.nav.chats' } },
   ],
   messages,
   world: session,
