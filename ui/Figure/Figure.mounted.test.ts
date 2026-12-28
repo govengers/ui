@@ -61,6 +61,16 @@ test('a first answer and `still` show no difference', async () => {
   }
 })
 
+test('what a number is compared with comes with the number, and only the person\'s own change is swapped in', async () => {
+  const { props, root } = show({ value: null, loading: true })
+  Object.assign(props, { value: 120, loading: false, compare: { value: 100, label: 'in October' } })
+  await nextTick()
+  await nextTick()
+  const line = root.querySelector('.ui-figure__compared')!
+  expect(line.textContent).toContain('in October')
+  expect(line.className).not.toContain('ui-swap')
+})
+
 test('compared in words, judged only when told which way is good', () => {
   const before = { value: 200, label: 'in October' }
   expect([show({ value: 250, compare: before }).text('compared'), show({ value: 250, compare: before }).judged()]).toEqual(['50 more than in October', undefined])
