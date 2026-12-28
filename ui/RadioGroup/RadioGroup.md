@@ -2,7 +2,7 @@
 name: RadioGroup
 tier: primitive
 group: Input
-line: One choice out of a few, all in view: a list, cards with a price, or pictures
+line: One choice out of a few, all in view, as a list, cards or pictures
 intent: [radio buttons, single choice, radio group, choose one, option list, theme choice, choice cards, radio cards, plan picker, pricing options]
 uses: [Field]
 livewire: false

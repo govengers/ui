@@ -33,7 +33,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Input: One line of text, an email, a password or a search, as high as the Button beside it (text field)
 - ui/MoneyInput: An amount of money in whole cents, typed the way people write it, small sums included (price)
 - ui/NumberField: A quantity, hours or a percentage, typed or changed with minus and plus, safe from the wheel (stepper)
-- ui/RadioGroup: One choice out of up to about five, all in view, as a list or as cards with a price or a picture (choose one)
+- ui/RadioGroup: One choice out of a few, all in view, as a list, cards or pictures (choose one)
 - ui/Select: One value out of a short list: the native field, a drawn list for a mouse, a phone's own picker (enum field)
 - ui/Slider: A number between two ends set by dragging, or two of them for a range, with its value beside it (two thumbs)
 - ui/Switch: On and off for a setting that applies at once, with the wait and the refusal of the server (toggle)
@@ -167,7 +167,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/steady.ts: A second press never runs what took the first one's place (held key)
 - ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (validation)
 - ui/swipe.ts: Something a finger pushes away, a sheet down, a toast to the side, or lets go so that it comes back (pull down)
-- ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode)
+- ui/theme.ts: Light, dark or the system's theme, density and motion, chosen by a person and remembered (dark mode)
 - ui/tokens.css: What each design token is for, what a look must set, and the shared movements (colour)
 - ui/undo.ts: A history of what people did, taken back from a toast or with Ctrl or Cmd and Z, a bulk change in one step (redo)
 - ui/zoom.ts: How large a picture or a page stands in a box: fit, steps, pinch, wheel, pull (zoom in)
@@ -181,7 +181,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - pages/ListPage*: All records of one kind, with tabs, filters, bulk actions and a drawer (table page)
 - pages/LoginPage: Sign-in, signed-out and change-password screens (logout)
 - pages/MosaicDashboard*: Start page of unlike tiles, one of which leads (bento grid)
-- pages/SettingsPage*: Settings in tabs, each card with its own Save, and a danger zone
+- pages/SettingsPage*: Settings in parts, each saved for itself (appearance)
 - pages/WatchDashboard*: Start page of what is late, stopped or waiting, and the last day (watch list)
 
 ## Patterns
@@ -189,7 +189,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - patterns/adding-the-in-app-agent.md: Giving an application its own agent, on the page and on the server (assistant)
 - patterns/building-a-form.md: Edit and create forms, their errors, and which control for which choice (validation)
 - patterns/building-a-list-page.md: A list page from top to bottom, with its data flow, states and deleting
-- patterns/building-a-settings-page.md: Settings as one small form per topic, each with its own Save
+- patterns/building-a-settings-page.md: Settings by who they count for, saved the way they work, with the effect in sight
 - patterns/choosing-a-look.md: Which look for which product, and the pages and fonts that go with it (theme)
 - patterns/file-uploads-and-jobs.md: Uploads, background jobs and how both report back (import)
 - patterns/login-and-session.md: Sign-in, sign-out, the route guard and impersonation, start to end (oidc, sso)

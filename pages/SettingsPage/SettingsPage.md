@@ -2,7 +2,7 @@
 name: SettingsPage
 tier: page
 group: Pages
-line: Settings in parts, each saved for itself, with what a change does in sight
+line: Settings in parts, each saved for itself
 intent: [preferences, profile page, notification settings, settings page, configuration page, account page, delete workspace, danger zone, theme setting, language setting, appearance, email preferences]
 uses: [Page, PageHeader, NavList, Tabs, Card, Field, Input, Select, Combobox, RadioGroup, SegmentedControl, Switch, Button, Avatar, EmptyState, Skeleton, Dialog, DetailForm, LiveForm, ApiKeyManager, theme, format, now, submit, listbox, agent]
 livewire: true
