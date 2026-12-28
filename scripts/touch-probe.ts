@@ -119,6 +119,9 @@ function offenders(page: Page, path: string, density: Density): Promise<Offender
       if (box.width === 0 || box.height === 0 || unseen(element, box)) continue
       // A tap on a label reaches its own input only; a link or button inside the label is its own target.
       const label = element instanceof HTMLInputElement ? element.closest('label') : null
+      // The link of a card, its ::after laid over the whole card: that is what a finger meets.
+      const over = getComputedStyle(element, '::after')
+      if (over.content !== 'none' && over.position === 'absolute' && parseFloat(over.width) >= floor && parseFloat(over.height) >= floor) continue
       if (fits(box) || (label?.control === element && fits(label.getBoundingClientRect()))) continue
       out.push({
         route: path,
