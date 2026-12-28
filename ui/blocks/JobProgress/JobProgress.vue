@@ -201,7 +201,7 @@ watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id 
 .ui-job__name { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-inline-size: 0; font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-job__action { grid-area: 1 / 2; display: flex; justify-content: flex-end; min-block-size: var(--ui-control-h-sm); align-items: center; }
 /* Its words end where the text ends, its ground lies past it. */
-.ui-job__action > :deep([data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--ui-space-2)); }
+.ui-job__action > :deep([data-variant="ghost"]) { margin-inline-end: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
 .ui-job__state { grid-column: 1 / -1; display: grid; gap: var(--ui-space-2); min-inline-size: 0; }
 .ui-job__line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-4); min-block-size: 1.5em; margin: 0; color: var(--ui-ink-2); animation: ui-job-line var(--ui-duration) var(--ui-ease-out); }
 @keyframes ui-job-line { from { opacity: 0; } }

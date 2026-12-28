@@ -44,7 +44,7 @@ const percent = computed(() => (share.value === undefined ? undefined : Math.flo
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--ui-progress, var(--ui-accent));
+  background: var(--ui-progress, var(--ui-info));
   translate: calc(var(--_way) * (var(--_share, 1) - 1) * 100%) 0;
   transition: translate var(--ui-duration-move) linear, background-color var(--ui-duration) var(--ui-ease);
 }

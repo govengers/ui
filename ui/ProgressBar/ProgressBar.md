@@ -34,7 +34,7 @@ long. It never shows a share it was not told, and it never stands at 100% while 
 |------|------|-----|
 | this card | always | the contract |
 | `ProgressBar.vue` | only to change it | the bar |
-| `ui/tokens.css` | only when changing the look | `--ui-track`, `--ui-accent` |
+| `ui/tokens.css` | only when changing the look | `--ui-track`, `--ui-info` |
 
 Do not load:
 
@@ -52,7 +52,8 @@ Do not load:
 | `still` | `boolean` | `false` | it waits, or it stopped: grey, and it keeps what it had |
 | `size` | `sm \| md` | `sm` | 4 and 8 px high |
 
-`--ui-progress` on it or around it gives the filled part another colour.
+The filled part has the colour of work in progress (`--ui-info`), as a Badge has it that says so.
+`--ui-progress` on it or around it gives it another one.
 
 ## Motion
 
