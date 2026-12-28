@@ -87,7 +87,7 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
         <Icon name="triangle-alert" size="sm" />
         <div>
           <p>{{ failing.length === 1 ? 'One pair is' : `${failing.length} pairs are` }} too faint.</p>
-          <ul><li v-for="each in worst" :key="each.key">{{ each.text }}</li></ul>
+          <ul><li v-for="each in worst" :key="each.key">{{ each.text }}</li><li v-if="failing.length > worst.length">and {{ failing.length - worst.length }} more</li></ul>
           <Button v-if="props.own.better.value" size="sm" @click="props.own.set({ colour: props.own.better.value })"><template #icon><span class="swatch" :style="{ background: props.own.better.value }" /></template>Take {{ props.own.better.value }}</Button>
         </div>
       </template>
