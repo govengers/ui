@@ -59,10 +59,13 @@
 .ui-control[readonly]:not(:focus-visible, :user-invalid),
 .ui-control:has(> .ui-control__native[readonly]:not(:focus-visible, :user-invalid)) { border-color: var(--ui-divider); }
 
-/* The value stays readable, only the example in an empty one steps back. */
+/* The value stays readable, only the example in an empty one steps back. Sunk like a disabled Button: in the
+   dark, too, the eye goes to what can be edited first. */
 .ui-control:disabled,
-.ui-control:has(> .ui-control__native:disabled) { background-color: var(--ui-surface-2); border-color: var(--ui-divider); color: var(--ui-muted); cursor: not-allowed; }
+.ui-control:has(> .ui-control__native:disabled) { background-color: var(--ui-sunk); border-color: var(--ui-divider); color: var(--ui-muted); cursor: not-allowed; }
 .ui-control__native:disabled { cursor: not-allowed; }
+/* Safari on a phone fades a disabled text once more. */
+:is(.ui-control, .ui-control__native):disabled { opacity: 1; -webkit-text-fill-color: currentcolor; }
 :is(.ui-control, .ui-control__native):disabled::placeholder { color: var(--ui-disabled-ink); }
 
 /* Filled in by the browser: its blue is only for the inner element and in no look's colours. */
@@ -75,5 +78,7 @@
 }
 
 @media (forced-colors: active) {
+  /* No grounds and no faint line here: the kind of line tells it. */
+  .ui-control[readonly], .ui-control:has(> .ui-control__native[readonly]) { border-style: dashed; }
   .ui-control:disabled, .ui-control:has(> .ui-control__native:disabled) { border-color: GrayText; color: GrayText; }
 }

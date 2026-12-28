@@ -2,8 +2,8 @@
 name: Field
 tier: primitive
 group: Input
-line: Label, hint, error and count around one form control, and the place where every form says what is wrong
-intent: [form field, validation error, helper text, required, optional, label, hint, character count, form errors, error message]
+line: Label, hint, error, warning and count around one control, and the place where every form says what is wrong
+intent: [form field, validation error, helper text, required, optional, label, hint, character count, form errors, error message, warning, success message, settings row]
 uses: [Icon]
 livewire: false
 status: ready
@@ -55,10 +55,13 @@ Do not load:
 | `label` | `string` | required | |
 | `hint` | `string` | none | what to know before filling it in; it stays under an error, where it is needed most |
 | `error` | `string` | none | what the server or the page refuses. The short phrases of servers ("must not be empty") become a sentence. Shown with an icon, never by colour alone; marks the control invalid |
+| `warning` | `string` | none | worth knowing, but it stops nobody: "This number was used on 12 November.". An error goes first |
+| `success` | `string` | none | checked, and right: "Confirmed by the register.". Only for what somebody waits for, not for every field that is filled in |
 | `required` | `boolean` | `false` | a mark on the label, `required` on the control |
 | `optional` | `boolean` | `false` | the word "optional" beside the label: for the few in a form where most are needed |
 | `hideLabel` | `boolean` | `false` | label for assistive technology only (search boxes) |
 | `group` | `boolean` | `false` | a `fieldset` with the label as `legend`; for `Checkbox` groups and `RadioGroup` (radios are always a `RadioGroup` in a `Field group`, D95) |
+| `row` | `boolean` | `false` | label and hint at the start, the control beside them: a list of settings. Under each other on a screen under 40rem. Not with `group` |
 
 ## Slots
 
@@ -93,7 +96,8 @@ or `error` from the page.
 
 ## Motion
 
-The error line comes out of the control: it fades in and travels 4 px. It goes at once.
+The line under the control (error, warning, success, note) comes out of it: it fades in and travels 4 px.
+It goes at once.
 
 ## Your own control
 
@@ -110,5 +114,9 @@ look like everywhere else (`field.css`).
   filter row); then pass `aria-label` on the control. Nobody then says what is wrong with it.
 - Ask a control silently with `control.validity.valid`. `checkValidity()` counts as sending the form:
   the Field speaks and takes the focus.
+- No space is kept for the sentence: what stands below moves down by a line, after the press that left
+  the field has landed. Forty empty lines in a form of forty fields would cost more.
+- Fields about somebody else (a supplier's contact) have no `autocomplete`: the browser would offer the
+  name of the person who types.
 - Most fields of a form are needed: mark the few that are not with `optional`, and leave `required`
   on the others; the star stands for it.

@@ -31,7 +31,7 @@ const seen = (fg: string, min: number, ...grounds: string[]): Pair[] => grounds.
 export const pairs: Pair[] = [
   ...text('--ui-ink', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-surface-3', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-field-autofill'),
   ...text('--ui-ink-2', '--ui-surface', '--ui-bg', '--ui-surface-2', '--ui-raised'),
-  ...text('--ui-muted', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-card-ground', '--ui-selected'),
+  ...text('--ui-muted', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-selected'),
   ...text('--ui-placeholder', '--ui-surface', '--ui-raised'),
   ...text('--ui-surface', '--ui-ink', '--ui-muted'),
 

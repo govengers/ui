@@ -139,7 +139,31 @@ describe('what the page or the server says', () => {
   })
 })
 
+describe('a value that is not refused', () => {
+  test('can have a warning or a confirmation: both describe the control, neither makes it wrong, an error goes first', async () => {
+    const said = ref<Record<string, string>>({ warning: 'This number was used on 12 November.', success: 'Confirmed.' })
+    const { root } = mount(defineComponent(() => () => field({ label: 'Bill number', ...said.value }, () => h(Input as Component, { name: 'bill' }))))
+    const input = root.querySelector('input')!
+    const line = () => {
+      const shown = document.getElementById(input.getAttribute('aria-describedby') ?? '')
+      return [shown?.textContent, shown?.dataset['tone'], shown?.getAttribute('role'), input.getAttribute('aria-invalid')]
+    }
+    expect(line()).toEqual(['This number was used on 12 November.', 'warning', 'status', null])
+    said.value = { success: 'Confirmed.' }
+    await settle(1)
+    expect(line()).toEqual(['Confirmed.', 'success', 'status', null])
+    said.value = { success: 'Confirmed.', error: 'already exists' }
+    await settle(1)
+    expect(line()).toEqual(['This is taken already.', undefined, 'alert', 'true'])
+    expect(root.querySelectorAll('.ui-field p').length).toBe(1)
+  })
+})
+
 describe('the label', () => {
+  test('beside the control is no way for a fieldset: its legend stands in no grid', () => {
+    const { root } = mount(defineComponent(() => () => [field({ label: 'Company', row: true }, () => h('input')), field({ label: 'Channels', row: true, group: true }, () => h('span'))]))
+    expect([...root.querySelectorAll<HTMLElement>('.ui-field')].map((each) => each.dataset['row'])).toEqual(['true', undefined])
+  })
   test('names the control and says what is needed and what is not', () => {
     const { root } = mount(defineComponent(() => () => [
       field({ label: 'Phone', optional: true }, () => h(Input as Component, { name: 'phone' })),
