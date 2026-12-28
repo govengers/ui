@@ -117,3 +117,13 @@ test('another button of the mouse and no way to go start nothing', () => {
   send('pointermove', 100, 300)
   expect(state()).toEqual(['', '', undefined])
 })
+
+test('it tells the way and when it is far enough, once per change, and the end before it leaves', () => {
+  const heard: unknown[] = []
+  element.addEventListener('pointerdown', (event) => swipe(event, element, ['left', 'right'], (way) => heard.push(`away ${way}`), (way, far) => heard.push([way, far])), { once: true })
+  send('pointerdown', 100, 100, 0)
+  for (const x of [120, 150, 210, 205, 150, 60, 0]) send('pointermove', x, 100)
+  send('pointerup', 0, 100)
+  // 300 px wide: 90 are far enough, after the 8 that made it a swipe.
+  expect(heard).toEqual([['right', false], ['right', true], ['right', false], ['left', false], ['left', true], [undefined, false], 'away left'])
+})

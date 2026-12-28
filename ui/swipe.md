@@ -13,7 +13,7 @@ laws: [jakobs-law, fittss-law, doherty-threshold]
 # swipe
 
 The element goes along with the finger. Let go far or fast enough it leaves from where it is, else it comes back. A
-single file, `ui/swipe.ts`; `Sheet` and `Toast` use it.
+single file, `ui/swipe.ts`; `Sheet`, `Toast` and `SwipeRow` use it.
 
 ## When to use it
 
@@ -22,6 +22,7 @@ single file, `ui/swipe.ts`; `Sheet` and `Toast` use it.
 ## Use something else when
 
 - A panel from the bottom: [Sheet](Sheet/Sheet.md) has it already.
+- A row of a list that is done with, or kept for later: [SwipeRow](SwipeRow/SwipeRow.md) has it already.
 - Something that is moved to another place: [drag](drag.md).
 
 ## Load
@@ -39,7 +40,7 @@ Do not load:
 
 ## swipe
 
-`swipe(event, element, ways, away)`, called on `pointerdown`:
+`swipe(event, element, ways, away, pulled?)`, called on `pointerdown`:
 
 | Argument | What |
 |----------|------|
@@ -47,6 +48,7 @@ Do not load:
 | `element` | what goes along; the pressed part can be a smaller one, its head |
 | `ways` | `['left', 'right']`: where it can go. Every other direction is left to the page: it scrolls |
 | `away(way)` | it was pushed out: close it |
+| `pulled(way, far)` | optional: on every change of the way or of whether letting go now would push it out; at the end `undefined`, before `away` |
 
 ```vue
 <li @pointerdown="$event.pointerType !== 'mouse' && swipe($event, $event.currentTarget as HTMLElement, ['left', 'right'], () => dismiss(id))">

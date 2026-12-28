@@ -14,15 +14,25 @@ const opposite: Readonly<Record<Way, Way>> = { left: 'right', right: 'left', up:
  * Call it on `pointerdown`. `element` goes along with the finger; while it does it carries
  * `data-swiping` and a `translate` of its own. `away` is called with the way it was pushed; both are
  * taken off in the same moment, so the transition of the element takes over from where the finger was.
+ * `pulled` hears the way it goes and whether it is far enough to leave, on every change of either; at
+ * the end `undefined`, before `away`.
  */
-export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly Way[], away: (way: Way) => void): void {
+export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly Way[], away: (way: Way) => void, pulled?: (way: Way | undefined, far: boolean) => void): void {
   if (event.button !== 0 || !event.isPrimary || ways.length === 0) return
   const { pointerId, clientX, clientY } = event
   let way: Way | undefined
   let by = 0
+  let told = ''
   /** Where it was in the last tenth of a second: how fast it goes when it is let go. */
   let trail: { at: number; by: number }[] = []
 
+  const size = (): number => (way === 'left' || way === 'right' ? element.offsetWidth : element.offsetHeight)
+  function tell(): void {
+    const far = way !== undefined && by > size() * enough.share
+    if (told === `${way} ${far}`) return
+    told = `${way} ${far}`
+    pulled?.(way, far)
+  }
   const along = ({ clientX: x, clientY: y }: PointerEvent): Record<Way, number> => ({ right: x - clientX, left: clientX - x, down: y - clientY, up: clientY - y })
 
   function move(now: PointerEvent): void {
@@ -43,6 +53,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     trail = [...trail.filter(({ at }) => now.timeStamp - at < 100), { at: now.timeStamp, by }]
     const px = way === 'left' || way === 'up' ? -by : by
     element.style.translate = way === 'left' || way === 'right' ? `${px}px 0` : `0 ${px}px`
+    tell()
   }
 
   function up(now: PointerEvent): void {
@@ -51,8 +62,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     // A quick flick can be a single step: then from where it began.
     const first = recent.length > 1 ? recent[0]! : { at: event.timeStamp, by: 0 }
     const speed = recent.length > 0 ? (by - first.by) / Math.max(1, now.timeStamp - first.at) : 0
-    const size = way === 'left' || way === 'right' ? element.offsetWidth : element.offsetHeight
-    const leaves = way !== undefined && by > 0 && (by > size * enough.share || speed > enough.speed)
+    const leaves = way !== undefined && by > 0 && (by > size() * enough.share || speed > enough.speed)
     // A mouse sends a click after it, on whatever it was let go over.
     if (way) {
       const swallow = (click: Event): void => { click.preventDefault(); click.stopPropagation() }
@@ -74,6 +84,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     window.removeEventListener('pointercancel', cancel)
     if (!way) return
     way = undefined
+    tell()
     delete element.dataset['swiping']
     element.style.removeProperty('transition')
     element.style.removeProperty('translate')
