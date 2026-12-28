@@ -135,6 +135,7 @@ async function onChange(event: Event): Promise<void> {
   print-color-adjust: exact;
   transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
 }
+.ui-checkbox__control:focus-visible { box-shadow: var(--ui-focus-band); }
 .ui-checkbox__control:is([aria-invalid="true"], :user-invalid) { --_line: var(--ui-danger); --_line-over: var(--ui-danger); }
 .ui-checkbox__control:is(:checked, :indeterminate) {
   --_ground: var(--ui-accent);

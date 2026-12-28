@@ -192,7 +192,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 /* The ring goes around the track, not the whole row. */
 .ui-switch__button:focus-visible { outline: 0; }
-.ui-switch__button:focus-visible > .ui-switch__track { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.ui-switch__button:focus-visible > .ui-switch__track { outline: 2px solid var(--ui-focus); outline-offset: 2px; box-shadow: var(--ui-focus-band); }
 
 /* The answer takes long: a ring turns in the thumb. */
 .ui-switch__wait {

@@ -179,7 +179,7 @@ async function choose(value: string | number): Promise<void> {
 .ui-radio-group[data-layout="cards"] .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
 .ui-radio-group[data-layout="cards"] .ui-radio-group__description { text-wrap: balance; }
 .ui-radio-group[data-moves][data-layout="cards"] > .ui-radio-group__option { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
-.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked) { background: var(--ui-selected); border-color: var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-on-selected); }
+.ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked) { background: var(--ui-selected); border-color: var(--ui-choice-on); box-shadow: inset 0 0 0 1px var(--ui-choice-on); color: var(--ui-on-selected); }
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has([aria-invalid="true"]:checked) { background: var(--ui-surface); border-color: var(--ui-danger); box-shadow: inset 0 0 0 1px var(--ui-danger); }
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option[data-disabled] { background: transparent; border-color: var(--ui-divider); color: var(--ui-placeholder); }
 @media (hover: hover) {
