@@ -115,6 +115,8 @@ async function wear(name: string, fade: boolean): Promise<void> {
   if (!next) {
     wanted.value = worn.value
     missed.value = name
+    // The next visit does not begin with a look that was never seen.
+    if (stored('preset') === name) keep('preset', worn.value)
     return
   }
   const change = async (): Promise<void> => {

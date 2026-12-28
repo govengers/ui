@@ -27,14 +27,15 @@ watch(() => wanted.value !== look.value, (waits) => {
 }, { immediate: true })
 onScopeDispose(() => clearTimeout(timer))
 const suits = (name: string): string => `${titleOf(name)}: ${looks.find(({ preset }) => preset === name)?.suits ?? ''}`
-const says = computed(() => (pointed.value ? suits(pointed.value) : missed.value ? missedText.value : late.value ? `${titleOf(wanted.value)} is loading.` : suits(wanted.value)))
+/** What went wrong first: the mouse is still on the look that did not come. */
+const says = computed(() => (missed.value ? missedText.value : late.value ? `${titleOf(wanted.value)} is loading.` : suits(pointed.value ?? wanted.value)))
 </script>
 
 <template>
   <form class="appearance" @submit.prevent>
     <div class="look">
       <LookChoice label="Look" @point="pointed = $event" />
-      <p role="status" :aria-live="pointed ? 'off' : 'polite'">{{ says }}</p>
+      <p role="status" :aria-live="pointed && !missed && !late ? 'off' : 'polite'">{{ says }}</p>
     </div>
     <div class="rest">
       <span aria-hidden="true">Theme</span><SegmentedControl block size="sm" label="Theme" :options="themes" :model-value="theme" @update:model-value="choose({ theme: $event })" />
@@ -43,7 +44,7 @@ const says = computed(() => (pointed.value ? suits(pointed.value) : missed.value
     </div>
     <div class="foot">
       <Button v-if="reach('/looks')" size="sm" variant="ghost" to="/looks" @click="emit('leave')">Compare the looks</Button>
-      <Button size="sm" variant="ghost" :disabled="!changed" @click="resetAt(route.fullPath)">Reset all</Button>
+      <Button size="sm" variant="ghost" :disabled="!changed" @click="resetAt(route.fullPath)">Restore defaults</Button>
     </div>
   </form>
 </template>

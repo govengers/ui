@@ -31,8 +31,8 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
     <nav aria-label="More">
       <RouterLink v-if="reach(foundations.to)" :to="foundations.to">{{ foundations.label }}</RouterLink>
       <a href="https://github.com/govengers/ui">Source on GitHub</a>
-      <a href="https://github.com/govengers/ui/issues">Report a fault</a>
-      <button type="button" class="keys" aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('?')" @click="show">Keys <Kbd keys="?" hint /></button>
+      <a href="https://github.com/govengers/ui/issues">Report an issue</a>
+      <button type="button" class="keys" aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('?')" @click="show">Keyboard shortcuts <Kbd keys="?" hint /></button>
     </nav>
   </footer>
   <SearchHost />
@@ -55,7 +55,8 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
   .foot :is(a, .keys):hover { color: var(--ui-ink); }
   .keys { display: inline-flex; }
 }
-@media (max-width: 48rem) { .page { padding-block-start: var(--ui-space-5); } .foot :is(a, .keys) { min-height: var(--ui-touch-min); } .foot nav { row-gap: 0; } }
+@media (pointer: coarse) { .foot :is(a, .keys) { min-height: var(--ui-touch-min); } .foot nav { row-gap: 0; } }
+@media (max-width: 48rem) { .page { padding-block-start: var(--ui-space-5); } }
 </style>
 
 <style>
