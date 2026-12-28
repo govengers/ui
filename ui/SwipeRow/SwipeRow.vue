@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
   <li ref="row" class="ui-swipe-row" :data-open="open || undefined" :style="{ '--_n': actions.length }" @focusin="onFocusin" @focusout="onFocusout" @keydown.esc="onEscape">
     <template v-for="{ side, label: word, icon, tone } in actions" :key="side">
       <span class="ui-swipe-row__ground" :data-for="side" :data-tone="tone" aria-hidden="true">
-        <span class="ui-swipe-row__sign"><Icon :name="icon" /><Icon v-if="busy === side" name="loader-circle" busy /></span>{{ word }}
+        <span class="ui-swipe-row__sign"><Icon :name="icon" /><Icon v-if="busy === side" name="loader-circle" busy /></span><span class="ui-swipe-row__says">{{ word }}</span>
       </span>
     </template>
     <div ref="face" class="ui-swipe-row__face" @pointerdown="onPointerdown" @click.capture="onClick">
@@ -174,7 +174,8 @@ onBeforeUnmount(() => {
 .ui-swipe-row__end { display: flex; flex: none; flex-direction: column; align-items: flex-end; align-self: stretch; justify-content: center; }
 .ui-swipe-row__end:has(> .ui-swipe-row__when) { justify-content: space-between; }
 
-/* What it says while it is pulled: quiet until it is far enough, then in its own colour. */
+/* What it says while it is pulled: a quiet sign until it is far enough, then its colour and its word. A word
+   that comes earlier is cut in two by the row. */
 .ui-swipe-row__ground {
   position: absolute;
   inset: 0;
@@ -189,7 +190,12 @@ onBeforeUnmount(() => {
   font-weight: var(--ui-weight-medium);
   transition: background-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease);
 }
-.ui-swipe-row__ground[data-for="left"] { flex-direction: row-reverse; }
+/* It ends before the other corner of the list, where a rounded edge would let it shine through. */
+.ui-swipe-row__ground[data-for="right"] { inset-inline-end: var(--ui-radius-card); }
+.ui-swipe-row__ground[data-for="left"] { flex-direction: row-reverse; inset-inline-start: var(--ui-radius-card); }
+[data-gone] > .ui-swipe-row__ground[data-for] { inset-inline: 0; }
+.ui-swipe-row__says { opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+[data-far="true"] > .ui-swipe-row__ground > .ui-swipe-row__says { opacity: 1; }
 [data-side="right"] > .ui-swipe-row__ground[data-for="right"], [data-side="left"] > .ui-swipe-row__ground[data-for="left"] { visibility: visible; }
 .ui-swipe-row__sign { display: grid; scale: calc(1 - var(--ui-motion) * 0.2); transition: scale var(--ui-duration) var(--ui-ease-out); }
 .ui-swipe-row__sign > * { grid-area: 1 / 1; }

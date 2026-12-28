@@ -13,7 +13,7 @@ laws: [fittss-law, jakobs-law, doherty-threshold]
 # SwipeRow
 
 A row of a list that waits for one of two answers. A finger pulls it to the right to be done with it and to
-the left to keep it for later; the ground behind it says which, and takes on its colour once letting go is
+the left to keep it for later. The ground behind it shows the sign of the action, and its colour and its word once letting go is
 enough. Under a mouse and for the keys the same two are Buttons at the end of the row, on a phone they lie behind "...".
 
 ## When to use it
@@ -100,6 +100,8 @@ Every action is a Button with its `data-action`, also while it is out of sight.
 
 - `run` takes the item out of the list at once (`useUndo().change`, or an optimistic call), so that nothing waits for
   the server. A row still in the list when `run` is answered, or refused, comes back; say why beside it or in a Toast.
+- "Later" may ask until when: `run` opens a [Dialog](../Dialog/Dialog.md) and answers when it is closed. The row waits aside, and
+  comes back when nothing was chosen; `Later, and until when` in the demo.
 - The second half of a double click does nothing: the next row has come up under the pointer by then.
 - The root is an `li`: put it into a `ul` with `position: relative`.
 - No red for what an Undo takes back, and no swipe for what cannot be taken back at all.

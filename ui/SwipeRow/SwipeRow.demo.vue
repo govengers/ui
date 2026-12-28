@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import SwipeRow from './SwipeRow.vue'
 import Avatar from '../Avatar/Avatar.vue'
 import Button from '../Button/Button.vue'
+import Dialog from '../Dialog/Dialog.vue'
 import EmptyState from '../EmptyState/EmptyState.vue'
 
 // A small theatre, two hours before the doors open: what waits for the stage manager.
@@ -39,6 +40,27 @@ const requests = ref([
   { id: 'b', who: 'Joon Pak', what: 'A day off, Mon 18.01.' },
 ])
 const answered = (id: string) => (requests.value = requests.value.filter((request) => request.id !== id))
+
+// Later, and until when: the row stays aside while it is asked, and comes back when nothing is chosen.
+interface Call { who: string; what: string }
+const calls = ref<Call[]>([
+  { who: 'Costume rental Behrends', what: 'Two tailcoats are due back on Tuesday' },
+  { who: 'Piano tuner', what: 'Can come tomorrow at 08:30 or on Thursday' },
+])
+const times = [{ word: 'In half an hour', at: '18:15' }, { word: 'In the interval', at: '20:10' }, { word: 'After the show', at: '21:45' }]
+const asked = ref<{ call: Call; answer: () => void }>()
+const back = ref('')
+const gone = (call: Call) => (calls.value = calls.value.filter((other) => other !== call))
+const askWhen = (call: Call) => new Promise<void>((answer) => { asked.value = { call, answer } })
+function until(at: string) {
+  gone(asked.value!.call)
+  back.value = `${asked.value!.call.who} is back at ${at}`
+  close()
+}
+function close() {
+  asked.value?.answer()
+  asked.value = undefined
+}
 
 // What a finger sees, held still.
 const still = ref<HTMLElement | null>(null)
@@ -87,6 +109,21 @@ onMounted(() => {
     </div>
   </section>
   <section>
+    <h2>Later, and until when</h2>
+    <div class="list">
+      <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Calls to make" @before-leave="($event as HTMLElement).inert = true">
+        <SwipeRow
+          v-for="call in calls" :key="call.who" :label="call.who"
+          :right="{ label: 'Called', icon: 'check', run: () => gone(call) }" :left="{ label: 'Later', icon: 'clock', run: () => askWhen(call) }"
+        ><strong>{{ call.who }}</strong><p>{{ call.what }}</p></SwipeRow>
+      </TransitionGroup>
+      <p v-if="back" class="after" role="status">{{ back }}</p>
+      <Dialog :model-value="asked !== undefined" title="Bring it back" :description="asked?.call.who" size="sm" @close="close">
+        <div class="times"><Button v-for="{ word, at } in times" :key="at" block @click="until(at)">{{ word }}, {{ at }}</Button></div>
+      </Dialog>
+    </div>
+  </section>
+  <section>
     <h2>Yes or no, and no is red</h2>
     <div class="list">
       <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Requests" @before-leave="($event as HTMLElement).inert = true">
@@ -108,5 +145,6 @@ onMounted(() => {
 .rows strong { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 .rows p { color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .rows time { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.times { display: grid; gap: var(--ui-space-2); }
 .after { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>
