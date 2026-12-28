@@ -4,19 +4,34 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ApprovalRoute from '../../../../../ui/blocks/ApprovalRoute/ApprovalRoute.vue'
+import Checklist from '../../../../../ui/blocks/Checklist/Checklist.vue'
+import type { Check } from '../../../../../ui/blocks/Checklist/checklist'
 import type { Id } from '../model/types'
 import { routeSteps } from '../parts/route'
 import { useWords } from '../words'
 import type { DeskItem } from '../world'
 import ChangeList from './ChangeList.vue'
-import CheckList from './CheckList.vue'
 import FactList from './FactList.vue'
+import { useCheckText } from './findings'
+import PlaceRow from './PlaceRow.vue'
 
 const props = defineProps<{ item: DeskItem }>()
-defineEmits<{ open: [id: Id, marked: string[]]; shown: [] }>()
+const emit = defineEmits<{ open: [id: Id, marked: string[]]; shown: [] }>()
 const { t } = useI18n()
 const words = useWords()
 const route = computed(() => props.item.route!)
+const textOf = useCheckText()
+/** A finding never stands in the way: whoever decides may know the reason. */
+const checks = computed(() => props.item.checks.map((check): Check => ({
+  key: check.id, label: textOf(check, props.item.names), state: check.ok ? 'done' : 'warning',
+  action: check.ok || !check.document ? undefined : t(check.id === 'offer' ? 'documents.desk.checks.openOffer' : 'documents.desk.checks.openOther'),
+})))
+const found = (key: string) => props.item.checks.find(({ id }) => id === key)
+const linesOf = (key: string) => found(key)?.lines ?? []
+function openOther(key: string): void {
+  const other = found(key)?.document
+  if (other !== undefined) emit('open', other, linesOf(key).map(({ block }) => block))
+}
 /** What the changes say already is not said again as a fact. */
 const facts = computed(() => {
   const changed = new Set(props.item.changes?.list.map(({ id }) => id))
@@ -30,7 +45,11 @@ const facts = computed(() => {
       <p>{{ t('documents.desk.asked', { person: route.askedByName, when: words.since(route.at) }) }} <span :class="{ late: route.overdue }">{{ t('documents.desk.dueLine', { due: words.due(route.due) }) }}</span></p>
       <p v-if="route.message" class="message">{{ route.message }}</p>
     </div>
-    <CheckList v-if="item.checks.length > 0" :checks="item.checks" :names="item.names" @open="(id, marked) => $emit('open', id, marked)" @shown="$emit('shown')" />
+    <Checklist v-if="checks.length > 0" :title="t('documents.desk.checks.title')" :checks="checks" @settle="openOther">
+      <template #detail="{ check }">
+        <PlaceRow v-for="line in linesOf(check.key)" :key="line.block" :block="line.block" :label="t('documents.desk.showOnPage', { field: line.text })" @shown="$emit('shown')">{{ t('documents.desk.checks.offerLine', { text: line.text, billed: `${line.billed} ${line.unit}`, offered: `${line.offered} ${line.unit}` }) }}</PlaceRow>
+      </template>
+    </Checklist>
     <ChangeList v-if="item.changes && item.changes.list.length > 0" :changes="item.changes" @shown="$emit('shown')" />
     <FactList v-if="facts.length > 0" :fields="facts" :names="item.names" @shown="$emit('shown')" />
     <section :aria-label="t('documents.desk.people')"><ApprovalRoute :steps="routeSteps(route)" :asked-at="route.at" /></section>

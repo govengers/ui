@@ -1,6 +1,7 @@
 // The rules on the first morning: what is checked, what changed, how long things are kept, what is found.
 import { describe, expect, test } from 'bun:test'
 import { openArchive } from '../testing'
+import { checksOf } from './checks'
 import { changesBetween, differing } from './compare'
 import { recognise } from './recognise'
 import { keepUntil } from './retention'
@@ -23,6 +24,14 @@ describe('the desk', () => {
     expect(names[checks[0]!.document!]).toBe('Offer overhaul compressor 2')
   })
   test('the forklift lease passes all its checks', () => expect(item('DOC-1186').checks.map(({ id, ok }) => [id, ok])).toEqual([['account', true], ['order', true], ['usual', true]]))
+  test('an invoice with another bank account is found, and nothing is said about a page that cannot be read', () => {
+    const bill = item('DOC-1186').document
+    const account = (paper: string | null) => checksOf(bill, { documents: archive.engine.context.tables.documents, versions: archive.engine.context.tables.versions.map((version) => (version.document === bill.id ? { ...version, paper } : version)) }).find(({ id }) => id === 'account')?.ok
+    const papers = new Map(archive.engine.context.tables.versions.map((version) => [version.document, version.paper]))
+    expect(account(papers.get(bill.id)!)).toBe(true)
+    expect(account(papers.get('DOC-1187')!)).toBe(false)
+    expect(account(null)).toBeUndefined()
+  })
   test('the five papers of the post are five situations', () => {
     expect(item('DOC-1189').document.fields.every(({ unsure }) => unsure === undefined)).toBe(true)
     expect(item('DOC-1190').document.pages).toBe(3)

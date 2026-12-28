@@ -131,7 +131,7 @@ useShortcuts(() => t('documents.parts.keys'), () => [
 .mat:focus-visible { outline-offset: -2px; }
 .pile { display: grid; justify-content: safe center; gap: var(--ui-space-4); min-block-size: 100%; align-content: start; }
 .page { box-shadow: 0 0 0 1px var(--ui-paper-line), var(--ui-shadow-md); }
-.viewer { inline-size: 100%; min-block-size: 70vh; border: 0; }
+.viewer { inline-size: 100%; min-block-size: 70dvh; border: 0; }
 .pile[data-comes] { animation: comes var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes comes { from { opacity: 0; translate: 0 var(--ui-travel-lg); } }
 </style>

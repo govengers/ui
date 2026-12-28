@@ -15,7 +15,7 @@ export function useCheckText(): (check: Check, names: Record<Id, string>) => str
   return (check, names) => {
     switch (check.id) {
       case 'offer': return check.ok ? text('offerOk') : text('offer', { more: words.value.money(check.more ?? 0) })
-      case 'account': return text('account', { n: check.count }, check.count)
+      case 'account': return check.ok ? text('account', { n: check.count }, check.count) : text('accountOther')
       case 'order': return check.ok ? text('order', { document: names[check.document ?? ''] ?? check.document }) : text('orderUnknown')
       case 'usual': return text('usual')
       case 'once': return text('once')

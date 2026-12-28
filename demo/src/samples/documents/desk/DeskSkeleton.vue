@@ -16,6 +16,6 @@ defineProps<{ room: Room }>()
 .rows { overflow: hidden; padding: var(--ui-space-6) var(--ui-space-4); background: var(--ui-surface); }
 .row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--ui-space-3); padding-block: var(--ui-space-2); }
 .mat { overflow: hidden; padding: calc(var(--ui-control-h) + var(--ui-space-3)) var(--ui-space-5) 0; background: var(--ui-sunk); }
-.sheet { display: grid; align-content: start; gap: var(--ui-space-8); inline-size: min(100%, 794px); aspect-ratio: 210 / 297; margin-inline: auto; padding: 11% 10%; background: var(--ui-surface); }
+.sheet { display: grid; align-content: start; gap: var(--ui-space-8); inline-size: min(100%, 210mm); aspect-ratio: 210 / 297; margin-inline: auto; padding: 11% 10%; background: var(--ui-surface); }
 .side { display: grid; align-content: start; gap: var(--ui-space-5); padding: var(--ui-space-4) var(--ui-space-5); background: var(--ui-surface); }
 </style>

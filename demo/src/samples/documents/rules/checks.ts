@@ -2,9 +2,10 @@
 // that is not says by how much, points at the line on the page and at the other document.
 import type { Cents, DocumentRow, Id, Version } from '../model/types'
 import { valueOf } from '../model/fields'
+import { partnerOf } from '../model/partners'
 import { sheetsOf } from '../papers'
 import { lineAmount } from '../papers/print'
-import type { InvoiceSheet } from '../papers/types'
+import type { InvoiceSheet, Sheet } from '../papers/types'
 
 export interface Check {
   id: 'offer' | 'account' | 'order' | 'usual' | 'once'
@@ -25,28 +26,34 @@ interface Archive {
 
 export function checksOf(document: DocumentRow, archive: Archive): Check[] {
   if (document.type !== 'invoice') return []
-  const sheetOf = (id: Id | undefined): InvoiceSheet | undefined => {
+  const sheetOf = (id: Id | undefined): Sheet | undefined => {
     const row = archive.documents.find((candidate) => candidate.id === id)
     const paper = row && archive.versions.find((version) => version.document === row.id && version.number === row.version)?.paper
-    const sheet = paper ? sheetsOf(paper)[0] : undefined
-    return sheet?.kind === 'invoice' ? sheet : undefined
+    return paper ? sheetsOf(paper)[0] : undefined
   }
   const checks: Check[] = []
   const order = valueOf(document.fields, 'order')
-  const offer = sheetOf(order)
+  const ordered = sheetOf(order)
+  const offer = ordered?.kind === 'invoice' && ordered.title === 'Offer' ? ordered : undefined
   const bill = sheetOf(document.id)
-  if (offer?.title === 'Offer' && bill) checks.push(againstOffer(bill, offer, order!))
+  if (offer && bill?.kind === 'invoice') checks.push(againstOffer(bill, offer, order!))
   const earlier = archive.documents.filter((other) => other.type === 'invoice' && other.partner === document.partner && other.state === 'approved' && (other.date ?? '') < (document.date ?? '') && other.id !== document.id)
-  // Fraud with a changed bank account is the one a clerk has to catch: the letterhead is compared.
-  if (earlier.length > 0) checks.push({ id: 'account', ok: true, count: earlier.length })
-  if (order !== undefined) checks.push({ id: 'order', ok: offer !== undefined || archive.documents.some(({ id }) => id === order), document: order })
-  const last = earlier.sort((one, other) => (other.date ?? '').localeCompare(one.date ?? ''))[0]
+    .sort((one, other) => (other.date ?? '').localeCompare(one.date ?? ''))
+  const last = earlier[0]
+  // The fraud a clerk has to catch: the letterhead they know, with another account at its foot. A file
+  // that somebody uploaded has no page that can be read, so nothing is claimed about it.
+  const before = sheetOf(last?.id)
+  if (last !== undefined && bill && before) checks.push({ id: 'account', ok: accountOn(bill) === accountOn(before), document: last.id, count: earlier.length })
+  if (order !== undefined) checks.push(archive.documents.some(({ id }) => id === order) ? { id: 'order', ok: true, document: order } : { id: 'order', ok: false })
   if (offer === undefined && last !== undefined && last.amount === document.amount) checks.push({ id: 'usual', ok: true, document: last.id })
   const number = valueOf(document.fields, 'number')
   const twice = archive.documents.find((other) => other.id !== document.id && other.partner === document.partner && other.folder !== null && other.trashedAt === null && number !== undefined && valueOf(other.fields, 'number') === number)
   if (twice !== undefined) checks.push({ id: 'once', ok: false, document: twice.id })
   return checks.sort((one, other) => Number(one.ok) - Number(other.ok))
 }
+
+/** What the foot of the page says. */
+const accountOn = (sheet: Sheet): string | undefined => partnerOf(sheet.from).bank?.iban
 
 function againstOffer(bill: InvoiceSheet, offer: InvoiceSheet, document: Id): Check {
   const lines = bill.lines.flatMap((line) => {

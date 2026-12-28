@@ -42,8 +42,8 @@ test('nine wait, the most urgent one lies open with what was found out about it'
   expect(rows(root)).toHaveLength(9)
   expect(current(root)).toBe('Invoice RE-27-0118')
   expect(text(root.querySelector('.ui-app-shell__nav a'))).toBe('Desk9')
-  expect(text(root.querySelector('.checks'))).toContain('€288.00 more than the offer, net')
-  expect(text(root.querySelector('.checks'))).toContain('Labour: 22 h billed, 19 h offered.')
+  expect(text(root.querySelector('.ui-checklist'))).toContain('€288.00 more than the offer, net')
+  expect(text(root.querySelector('.ui-checklist'))).toContain('Labour: 22 h billed, 19 h offered.')
   expect([...root.querySelectorAll('.pile .sheet [data-marked]')].map((block) => block.getAttribute('data-block'))).toEqual(['line-4'])
   expect(text(root.querySelector('.decision [aria-current="step"]'))).toContain('Ines Kollmar')
 })
@@ -162,7 +162,7 @@ test('nothing to do reads as done, and an error is no empty desk', async () => {
 
 test('all of it in German', async () => {
   const { root } = await open('/desk', { locale: 'de' })
-  expect(text(root.querySelector('.checks'))).toContain('288,00 € mehr als im Angebot, netto')
+  expect(text(root.querySelector('.ui-checklist'))).toContain('288,00 € mehr als im Angebot, netto')
   expect(text(root.querySelector('.decision'))).toContain('Freigeben')
 })
 
