@@ -30,6 +30,9 @@ export interface NewApiKey {
   expiresAt: string | null
 }
 
+/** What it answers: the secret, and the row as the server made it, which may have a shorter life or fewer rights than asked for. */
+export type CreatedApiKey = { secret: string } & Partial<Pick<ApiKeyRow, 'id' | 'scopes' | 'expiresAt'>>
+
 export type ApiKeyState = 'active' | 'expiring' | 'expired'
 
 const day = 86_400_000

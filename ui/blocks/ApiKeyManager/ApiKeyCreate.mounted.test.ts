@@ -86,7 +86,11 @@ test('a key without a name and without anything to do: both said at once, nothin
 
 test('the focus is on Copy, and the way out says that nothing was copied until something was', async () => {
   await show()
+  // A browser gives no focus to what is inert, as the body is while the call runs.
+  const turnedOff: boolean[] = []
+  root().addEventListener('focusin', ({ target }) => turnedOff.push((target as Element).closest('[inert]') !== null))
   await createKey()
+  expect(turnedOff).not.toContain(true)
   expect(document.activeElement).toBe(button('Copy key')!)
   expect(root().querySelector('.ui-dialog__close')).toBeNull()
   expect(button('Close without copying')).toBeDefined()
@@ -97,6 +101,15 @@ test('the focus is on Copy, and the way out says that nothing was copied until s
   await flush()
   expect(button('Close without copying')).toBeUndefined()
   expect([button('Done')?.dataset['variant'], button('Copy key')?.dataset['variant']]).toEqual(['primary', 'secondary'])
+})
+
+test('the server may give it a shorter life than asked for: that is what stands beside the secret', async () => {
+  await show()
+  const connection = view!.pair.value.connection
+  const call = connection.call.bind(connection)
+  connection.call = (async (...args: Parameters<typeof call>) => ({ ...await call(...args) as object, expiresAt: '2027-01-05T10:00:00Z' })) as never
+  await createKey()
+  expect(root().querySelector('.ui-api-key-create__about')?.textContent).toContain('It works until Jan 5, 2027.')
 })
 
 test('Escape goes only once the key was copied', async () => {

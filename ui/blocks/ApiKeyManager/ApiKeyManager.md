@@ -4,7 +4,7 @@ tier: block
 group: Accounts
 line: A person's API keys, a secret shown once, a new one in place of one that ends, and revoke
 intent: [api tokens, personal access tokens, api keys, create api key, revoke key, machine access, agent access, key scopes, key expiry, rotate key, replace key]
-uses: [Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Kbd, Select, Skeleton, changed, format, now, submit, failure]
+uses: [Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Kbd, Select, Skeleton, changed, focus, format, now, submit, failure]
 livewire: true
 status: ready
 laws: [peak-end-rule, cognitive-load]
@@ -16,7 +16,7 @@ The signed-in user's API keys over livewire (D60): a live list with the name and
 the key, what it may do in words, when it was used last and until when it works. Keys that end within
 7 days stand first, expired ones last, each with a mark and beside it "Replace": the same dialog with the
 name, the rights and the span of the old key filled in. "New API key" (name, what it may do, expiry)
-shows the secret once, with what was made beside it; revoke asks first, with the name, the start and the last use of the key. The same list
+shows the secret once, with what was made beside it; revoke asks first, with the name and the start of the key and the minute of its last use. The same list
 on a phone, without a second layout. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`,
 scopes as permissions, optional expiry, last use); the app declares the three livewire operations.
 
@@ -51,7 +51,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `target` | `LiveTarget<never, ListResponse<ApiKeyRow>>` | required | the caller's keys, read whole (`live.apiKeys`) |
-| `create` | `MutationTarget<NoParameters, { name, scopes, expiresAt }, { secret }>` | required | answers the row plus `secret`; with its `id` the new row is tinted once |
+| `create` | `MutationTarget<NoParameters, { name, scopes, expiresAt }, { secret }>` | required | answers the row plus `secret`: with its `id` the new row is tinted once, its `expiresAt` and `scopes` stand beside the secret. Without them what was asked for stands there |
 | `revoke` | `MutationTarget<{ id }, undefined, unknown>` | required | |
 | `scopes` | `ApiKeyScope[]` | required | `{ value: 'tasks:read', label, description? }`; unknown scopes on a row show as their text. More than three get a box above them for all |
 | `expiryDays` | `number[]` | `[90, 30, 365, 0]` | the choices, first preselected; `0` is never |

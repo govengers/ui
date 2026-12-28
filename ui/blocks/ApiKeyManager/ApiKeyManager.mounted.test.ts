@@ -35,7 +35,7 @@ test('revoke: the question names the key and its last use; afterwards the same B
   acts()[2]!.click()
   await settle(2)
   expect(dialog().querySelector('.ui-dialog__title')?.textContent).toBe('Revoke Web shop?')
-  expect(dialog().textContent).toContain('Last used 4 minutes ago.')
+  expect(document.getElementById(dialog().getAttribute('aria-describedby')!)?.textContent).toMatch(/^Last used 4 minutes ago \(.+\)\. Programs that use this key stop/)
   expect(dialog().querySelector('code')?.textContent).toMatch(/^demo_.*…$/)
   await new Promise((resolve) => setTimeout(resolve, 2))
   dialog().querySelector<HTMLButtonElement>('[data-action="revokeApiKey"]')!.click()

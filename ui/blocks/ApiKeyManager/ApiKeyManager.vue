@@ -20,7 +20,7 @@ import { formatAge, formatDate, formatDateTime } from '../../format'
 import { useNow } from '../../now'
 import { errorText, useSubmit } from '../../submit'
 import ApiKeyCreate from './ApiKeyCreate.vue'
-import { forgetWhenGone, inOrder, keyState, nameOf, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
+import { forgetWhenGone, inOrder, keyState, nameOf, type ApiKeyRow, type ApiKeyScope, type CreatedApiKey, type NewApiKey } from './apiKeys'
 
 const props = withDefaults(defineProps<{
   /** `ui.apiKeys` by default: say what they are for where the page around it is called API keys already. */
@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
   /** The caller's keys, read whole, e.g. live.apiKeys. */
   target: LiveTarget<never, ListResponse<ApiKeyRow>>
   /** Answers the row plus `secret`; declared without an upserts effect (the card says why). */
-  create: MutationTarget<NoParameters, NewApiKey, { secret: string; id?: string | undefined }>
+  create: MutationTarget<NoParameters, NewApiKey, CreatedApiKey>
   revoke: MutationTarget<{ id: string }, undefined, unknown>
   /** The scopes a key may carry; at least one. */
   scopes: readonly ApiKeyScope[]
@@ -46,6 +46,12 @@ const none = computed(() => rows.value.length === 0 && !list.loading.value && !l
 const labelsOf = (key: ApiKeyRow): string => key.scopes.map((scope) => props.scopes.find((known) => known.value === scope)?.label ?? scope).join(', ')
 const endText = (key: ApiKeyRow): string => (key.expiresAt ? t('ui.expiresOn', { date: formatDate(key.expiresAt, locale.value) }) : t('ui.expiresNever'))
 const usedText = (key: ApiKeyRow): string => (key.lastUsedAt ? t('ui.lastUsedAge', { age: formatAge(key.lastUsedAt, locale.value, now.value) }) : t('ui.neverUsed'))
+/** In the question with the minute: whoever revokes a key that leaked wants to know. */
+function usedExactly(key: ApiKeyRow): string {
+  if (!key.lastUsedAt) return t('ui.neverUsed')
+  const [age, at] = [formatAge(key.lastUsedAt, locale.value, now.value), formatDateTime(key.lastUsedAt, locale.value)]
+  return t('ui.lastUsedAge', { age: at.startsWith(age) ? at : `${age} (${at})` })
+}
 
 const creating = ref(false)
 /** The key that ends and gets a new one like it. */
@@ -67,6 +73,12 @@ const revokeOpen = ref(false)
 const revoking = computed(() => nowOf(asked.value) ?? asked.value)
 const gone = computed(() => revokeOpen.value && !busy.value && nowOf(asked.value) === undefined)
 const expired = computed(() => revoking.value !== undefined && keyState(revoking.value, now.value.getTime()) === 'expired')
+/** Read out with the title. */
+const consequence = computed(() => {
+  const key = revoking.value
+  if (!key || gone.value) return undefined
+  return expired.value ? t('ui.removeKeyHint', { date: formatDate(key.expiresAt!, locale.value) }) : `${usedExactly(key)}. ${t('ui.revokeHint')}`
+})
 const { submit, busy, error, clear } = useSubmit(async () => {
   if (revoking.value) await connection.value.call(props.revoke, { id: revoking.value.id }, undefined)
   revokeOpen.value = false
@@ -138,13 +150,11 @@ forgetWhenGone(connection, () => {
 
     <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" :like="replacing" :old="nowOf(replacing)" @created="made = $event" @close="fresh = made" />
 
-    <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t(expired ? 'ui.removeKey' : 'ui.revokeKey', { name: revoking?.name ?? '' })" :busy="busy" :error="error">
+    <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t(expired ? 'ui.removeKey' : 'ui.revokeKey', { name: revoking?.name ?? '' })" :description="consequence" :busy="busy" :error="error">
       <p v-if="gone" role="alert">{{ t('ui.keyGone') }}</p>
       <template v-else-if="revoking">
-        <!-- The one thing no two keys share. -->
+        <!-- The start of the key is the one thing no two of them share. -->
         <p class="ui-api-key-manager__which"><code class="ui-api-key-manager__prefix" dir="ltr">{{ revoking.prefix }}…</code><span v-if="!expired">{{ endText(revoking) }}</span></p>
-        <p v-if="expired">{{ t('ui.removeKeyHint', { date: formatDate(revoking.expiresAt!, locale) }) }}</p>
-        <p v-else><strong>{{ usedText(revoking) }}.</strong> {{ t('ui.revokeHint') }}</p>
       </template>
       <template #actions="{ close }">
         <Button @click="close">{{ t(gone ? 'ui.close' : 'ui.cancel') }}</Button>

@@ -3,9 +3,9 @@
 // filled in when it takes the place of another key; then the secret the create call answered, shown once: selected with one press, copied with another,
 // and the way out says so while it was not copied. Closing, another identity or the end of the
 // connection forgets it, also when the create answers later (D60).
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MutationTarget, NoParameters } from '@/api/runtime'
+import { prepareCall, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
 import Button from '../../Button/Button.vue'
 import CheckboxGroup from '../../Checkbox/CheckboxGroup.vue'
@@ -17,11 +17,12 @@ import Kbd from '../../Kbd/Kbd.vue'
 import Select from '../../Select/Select.vue'
 import { formatDate, formatDateTime } from '../../format'
 import { useNow } from '../../now'
+import { endRepeats } from '../../focus'
 import { useSubmit } from '../../submit'
-import { daysLike, expiresAtFor, forgetWhenGone, keyState, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
+import { daysLike, expiresAtFor, forgetWhenGone, keyState, type ApiKeyRow, type ApiKeyScope, type CreatedApiKey, type NewApiKey } from './apiKeys'
 
 const props = defineProps<{
-  create: MutationTarget<NoParameters, NewApiKey, { secret: string; id?: string | undefined }>
+  create: MutationTarget<NoParameters, NewApiKey, CreatedApiKey>
   scopes: readonly ApiKeyScope[]
   /** Days a key may live; 0 means never expires. */
   expiryDays: readonly number[]
@@ -57,7 +58,7 @@ const expiryOptions = computed(() => props.expiryDays.map((days) => ({ value: da
 
 const secret = ref('')
 /** What was asked for, beside the secret: which key it is, and what may be done with it. */
-const made = ref<NewApiKey>()
+const made = ref<Pick<ApiKeyRow, 'name' | 'scopes' | 'expiresAt'>>()
 const about = computed(() => {
   if (!made.value) return ''
   const { scopes, expiresAt } = made.value
@@ -76,18 +77,23 @@ const copyFailed = ref<false | 'finger' | 'keys'>(false)
 /** The height of the box that held the secret: emptied, it does not shrink while the dialog fades out. */
 const height = ref<number>()
 
-const { form, busy, error, errors, clear } = useSubmit(async (signal) => {
-  const asked = { name: key.name.trim(), scopes: [...key.scopes], expiresAt: expiresAtFor(key.days, Date.now()) }
-  const created = await connection.value.call(props.create, {}, asked)
+const { form, busy, error, errors, clear } = useSubmit(async (signal, once) => {
+  const { body: asked, idempotencyKey } = once({ name: key.name.trim(), scopes: [...key.scopes], days: key.days }, ({ days, ...rest }) => prepareCall(props.create, { ...rest, expiresAt: expiresAtFor(days, Date.now()) }))
+  const created = await connection.value.call(props.create, {}, asked, { idempotencyKey })
   // Closed or somebody else by now (`clear`): a secret that comes late is not shown.
   if (signal.aborted) return
   secret.value = created.secret
-  made.value = asked
+  // The server may have given it a shorter life, or fewer rights.
+  made.value = { ...asked, ...(created.scopes && { scopes: created.scopes }), ...(created.expiresAt !== undefined && { expiresAt: created.expiresAt }) }
   showsSecret.value = true
   emit('created', created.id)
-  await nextTick()
-  copyBox.value?.querySelector('button')?.focus()
 })
+// Not before the dialog can be worked in again. On "Close" the next Enter would take the only secret away.
+watch(busy, (now) => {
+  if (now || !secret.value) return
+  endRepeats()
+  copyBox.value?.querySelector('button')?.focus()
+}, { flush: 'post' })
 
 // No single box is required, one of them is: the browser knows it by the first one, so that a missing
 // name and this are said at once.
