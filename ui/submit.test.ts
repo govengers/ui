@@ -163,6 +163,19 @@ describe('what the server refuses', () => {
     await form.type('email', 'i.halvorsen@kontor.example')
     expect(form.job.errors).toEqual({})
   })
+  test('about one radio goes when another one of its name is chosen', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => ['express', 'counter'].map((value, index) => h('input', { type: 'radio', name: 'delivery', value, checked: index === 0 })))
+    await form.send()
+    calls[0]!.fail(refusal({ delivery: 'Express is full for tomorrow' }))
+    await settle(1)
+    expect(form.job.errors['delivery']).toBe('Express is full for tomorrow.')
+    const other = view!.root.querySelector<HTMLInputElement>('[value="counter"]')!
+    other.checked = true
+    other.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(1)
+    expect(form.job.errors).toEqual({})
+  })
   test('about a field that is not on the screen is said beside the button', async () => {
     const { calls, send } = call()
     const form = show(send)
