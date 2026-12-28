@@ -10,9 +10,9 @@ export function currencyDigits(currency: string): number {
   return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
 }
 
-/** 123450 with 2 digits as "1,234.50"; `plain` without the marks between thousands, as one types it. */
-export function formatAmount(units: number, locale: string, digits = 2, plain = false): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: !plain }).format(units / 10 ** digits)
+/** 123450 with 2 digits as "1,234.50"; `plain` without the marks between thousands, as one types it; `least` decimals where zeros at the end say nothing. */
+export function formatAmount(units: number, locale: string, digits = 2, plain = false, least = digits): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, useGrouping: !plain }).format(units / 10 ** digits)
 }
 
 /** An exact fraction; `percent` as long as it is a bare "2%". */
@@ -145,6 +145,8 @@ export interface TypedAmount {
 export function useTypedAmount(options: {
   units: () => number | null
   digits: () => number
+  /** Decimals that always stand there; default all of them. */
+  least?: (() => number) | undefined
   locale: () => string
   take: (units: number | null) => void
   /** What becomes of a typed value on leaving: whole packs. */
@@ -154,7 +156,7 @@ export function useTypedAmount(options: {
   const { units, digits, locale, take } = options
   const typed = ref<string | null>(null)
   const inside = ref(false)
-  const text = computed(() => typed.value ?? (units() === null ? '' : formatAmount(units()!, locale(), digits(), inside.value)))
+  const text = computed(() => typed.value ?? (units() === null ? '' : formatAmount(units()!, locale(), digits(), inside.value, options.least?.())))
   const read = computed(() => (typed.value === null ? units() : parseAmount(typed.value, locale(), digits())))
   // From outside: another record, "take the rest". What was typed is over, unless this is our own answer to it.
   watch(units, (now) => {

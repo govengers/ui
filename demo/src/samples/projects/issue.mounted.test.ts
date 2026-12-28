@@ -39,7 +39,10 @@ describe('the page of an issue', () => {
     const app = await open('/issues/FW-217')
     await choose(app.root, 'assignee', 'jonas')
     expect(stored(app, 'FW-217').assignee).toBe('jonas')
-    await choose(app.root, 'estimate', '2.5')
+    app.root.querySelector<HTMLInputElement>('[name="estimate"]')!.focus()
+    await choose(app.root, 'estimate', '2.5', 'input')
+    app.root.querySelector<HTMLInputElement>('[name="estimate"]')!.blur()
+    await settle(10)
     expect(stored(app, 'FW-217').estimate).toBe(2.5)
     // The toast before it is on its way out.
     await press([...document.querySelectorAll('button')].filter((each) => said(each) === 'Undo').at(-1))

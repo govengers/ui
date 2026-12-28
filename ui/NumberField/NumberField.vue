@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
   step?: number | undefined
   /** It comes in packs of so many: steps go by packs, a typed value becomes whole packs and says so. */
   pack?: number | undefined
-  /** Decimals; default those of `step`. */
+  /** Decimals, always shown. Without it as many as the number needs, at most those of `step`. */
   digits?: number | undefined
   /** `pcs`, `h`, `%`: stands behind the number and is read out with it. */
   unit?: string | undefined
@@ -59,7 +59,8 @@ const grid = computed<Grid>(() => ({
   min: props.min === undefined ? undefined : whole(props.min),
   max: props.max === undefined ? undefined : whole(props.max),
 }))
-const written = (value: number): string => formatAmount(value, locale.value, digits.value) + (props.unit ? ` ${props.unit}` : '')
+const least = computed(() => (props.digits === undefined ? 0 : digits.value))
+const written = (value: number): string => formatAmount(value, locale.value, digits.value, false, least.value) + (props.unit ? ` ${props.unit}` : '')
 
 /** The value for this moment, also before the page has drawn it: a held button is faster than that. */
 let current = units.value
@@ -72,6 +73,7 @@ function take(value: number | null): void {
 const { text, read, finer, type, commit, put, on } = useTypedAmount({
   units: () => units.value,
   digits: () => digits.value,
+  least: () => least.value,
   locale: () => locale.value,
   take,
   settle(value) {
@@ -103,8 +105,8 @@ function stepBy(steps: number): void {
   say('')
   put(stepped(current ?? 0, steps, grid.value))
 }
-const least = computed(() => units.value !== null && stepped(units.value, -1, grid.value) >= units.value)
-const most = computed(() => units.value !== null && stepped(units.value, 1, grid.value) <= units.value)
+const lowest = computed(() => units.value !== null && stepped(units.value, -1, grid.value) >= units.value)
+const highest = computed(() => units.value !== null && stepped(units.value, 1, grid.value) <= units.value)
 
 function done(): void {
   if (finer.value) say(t('ui.numberRounded', { value: written(read.value!) }))
@@ -157,7 +159,7 @@ defineExpose({ focus: () => input.value?.focus() })
 <template>
   <div class="ui-number" v-bind="box" :data-size="size" :data-block="block || undefined" :data-plain="!buttons || undefined">
     <div class="ui-number__box ui-control" :data-size="size" :data-invalid="box['data-invalid']">
-      <button v-if="buttons && !readonly" type="button" class="ui-number__button" tabindex="-1" :disabled="disabled" :aria-disabled="least || undefined" :aria-label="t('ui.decrease', { field: called }).trim()" v-on="hold.on(-1)"><Icon name="minus" /></button>
+      <button v-if="buttons && !readonly" type="button" class="ui-number__button" tabindex="-1" :disabled="disabled" :aria-disabled="lowest || undefined" :aria-label="t('ui.decrease', { field: called }).trim()" v-on="hold.on(-1)"><Icon name="minus" /></button>
       <input
         ref="input"
         v-bind="native"
@@ -184,7 +186,7 @@ defineExpose({ focus: () => input.value?.focus() })
         @keyup="onKeyup"
       >
       <span v-if="unit" :id="`${id}-unit`" class="ui-number__unit" @mousedown.prevent="input?.focus()">{{ unit }}</span>
-      <button v-if="buttons && !readonly" type="button" class="ui-number__button" tabindex="-1" :disabled="disabled" :aria-disabled="most || undefined" :aria-label="t('ui.increase', { field: called }).trim()" v-on="hold.on(1)"><Icon name="plus" /></button>
+      <button v-if="buttons && !readonly" type="button" class="ui-number__button" tabindex="-1" :disabled="disabled" :aria-disabled="highest || undefined" :aria-label="t('ui.increase', { field: called }).trim()" v-on="hold.on(1)"><Icon name="plus" /></button>
     </div>
     <p v-if="alone" :key="alone" class="ui-number__note" role="status">{{ alone }}</p>
     <span class="ui-visually-hidden" role="status">{{ heard }}</span>

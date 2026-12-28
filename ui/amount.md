@@ -44,7 +44,7 @@ Do not load:
 | Function | What |
 |----------|------|
 | `parseAmount(text, locale, digits = 2)` | whole units of the last decimal: `parseAmount('1.234,5', 'de')` is 123450. `null` for an empty text, `undefined` for what is no number |
-| `formatAmount(units, locale, digits = 2, plain?)` | the way back: `1,234.50`; `plain` without marks between thousands |
+| `formatAmount(units, locale, digits = 2, plain?, least?)` | the way back: `1,234.50`; `plain` without marks between thousands; `least` decimals that always stand there, all by default |
 | `currencyDigits(currency)` | decimals of a currency: 2 for EUR, 0 for JPY |
 | `isSum(text)` | whether the text was worked out: `45+44,25` |
 | `useTypedAmount(options)` | the text of a field that holds a number: as typed while somebody types, written out else |

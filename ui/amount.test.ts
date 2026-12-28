@@ -49,7 +49,7 @@ describe('a small sum', () => {
 })
 
 test('an amount written out, with the decimals of its currency', () => {
-  expect([formatAmount(123450, 'de'), formatAmount(123450, 'en'), formatAmount(123450, 'de', 2, true), formatAmount(-5, 'en'), formatAmount(1234, 'ja', 0)]).toEqual(['1.234,50', '1,234.50', '1234,50', '-0.05', '1,234'])
+  expect([formatAmount(123450, 'de'), formatAmount(123450, 'en'), formatAmount(123450, 'de', 2, true), formatAmount(-5, 'en'), formatAmount(1234, 'ja', 0), formatAmount(250, 'en', 2, false, 0)]).toEqual(['1.234,50', '1,234.50', '1234,50', '-0.05', '1,234', '2.5'])
   expect(['EUR', 'JPY', 'KWD'].map(currencyDigits)).toEqual([2, 0, 3])
 })
 

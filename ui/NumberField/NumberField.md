@@ -53,7 +53,7 @@ Do not load:
 | `min`, `max` | `number` | none | minus and plus stop there; a typed number beyond stays and is refused with the limit |
 | `step` | `number` | `1`, or `pack` | what minus, plus and the arrow keys add |
 | `pack` | `number` | none | it comes in packs of so many: steps go by packs, a typed number becomes whole packs, upwards, and the Field says so |
-| `digits` | `number` | those of `step` | decimals: 2 for a step of `0.25`. A finer number is rounded, and the Field says so |
+| `digits` | `number` | those of `step` | decimals. Given, they always stand there: `2.50` in a column. Without it as many as the number needs: `2.5`. A finer number is rounded, and the Field says so |
 | `unit` | `string` | none | `pcs`, `h`, `%`, behind the number |
 | `buttons` | `boolean` | `true` | `false`: only the number, for a column of hours or a percentage |
 | `block` | `boolean` | `false` | as wide as its place; without it as wide as a quantity needs |
