@@ -1,10 +1,10 @@
 // due: until when something has to be done, in the words a person uses, and whether it is late. A date
 // without a time counts to the end of that day; with a time it counts to the minute.
-import { formatAge, formatDate, formatDateTime, formatTime } from './format'
+import { formatAge, formatDateTime, formatTime } from './format'
 import { now } from './now'
 
 export interface Due {
-  /** To stand after "due" or "until": "today", "in 18 minutes", "10:00", "tomorrow, 10:00", "Jan 22, 2027". */
+  /** To stand after "due" or "until": "today", "in 18 minutes", "10:00", "tomorrow, 10:00", "Jan 22". */
   text: string
   /** `soon`: today, or with a time within the hour. */
   state: 'ahead' | 'soon' | 'late'
@@ -13,6 +13,9 @@ export interface Due {
 const minute = 60_000
 const hour = 60 * minute
 const day = (date: Date): number => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (24 * hour)
+/** The year only once it is another one: beside the day of today nobody has to be told it. */
+const dayName = (date: Date, locale: string, today: Date): string =>
+  formatDateTime(date, locale, { day: 'numeric', month: 'short', ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
 
 /** `due` as `2027-01-15` or as an ISO time. Pass `useNow()`, so that it goes on while the page stays open. */
 export function dueIn(due: string, locale: string, at: Date = now()): Due {
@@ -21,13 +24,12 @@ export function dueIn(due: string, locale: string, at: Date = now()): Due {
   const days = day(date) - day(at)
   const near = Math.abs(days) < 7
   const named = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
-  if (whole) return { text: near ? named : formatDate(date, locale), state: days < 0 ? 'late' : days === 0 ? 'soon' : 'ahead' }
+  if (whole) return { text: near ? named : dayName(date, locale, at), state: days < 0 ? 'late' : days === 0 ? 'soon' : 'ahead' }
   const left = date.getTime() - at.getTime()
   const state = left < 0 ? 'late' : left < hour ? 'soon' : 'ahead'
   if (Math.abs(left) < hour) return { text: formatAge(date, locale, at), state }
   if (days === 0) return { text: formatTime(date, locale), state }
-  if (Math.abs(days) === 1) return { text: `${named}, ${formatTime(date, locale)}`, state }
-  return { text: formatDateTime(date, locale), state }
+  return { text: `${Math.abs(days) === 1 ? named : dayName(date, locale, at)}, ${formatTime(date, locale)}`, state }
 }
 
 /**
@@ -38,6 +40,6 @@ export function doneAt(at: string, locale: string, today: Date = now(), days = f
   const date = new Date(at)
   const time = formatTime(date, locale)
   if (day(date) === day(today)) return time
-  const which = formatDateTime(date, locale, { day: 'numeric', month: 'short', ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+  const which = dayName(date, locale, today)
   return days ? which : `${which}, ${time}`
 }

@@ -13,7 +13,7 @@ laws: [cognitive-load]
 # due
 
 `dueIn(due, locale, now)` answers `{ text, state }`: "today", "in 18 minutes", "tomorrow, 10:00", "2 days
-ago", "Jan 22, 2027", and `ahead`, `soon` or `late`. A single file, `ui/due.ts`.
+ago", "Jan 22" with the year once that is another one, and `ahead`, `soon` or `late`. A single file, `ui/due.ts`.
 
 ## When to use it
 

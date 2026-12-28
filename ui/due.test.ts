@@ -12,8 +12,8 @@ describe('dueIn', () => {
     expect(dueIn('2027-01-12', 'en', new Date(2027, 0, 13, 0, 1))).toEqual({ text: 'yesterday', state: 'late' })
     expect(dueIn('2027-01-13', 'de', now)).toEqual({ text: 'morgen', state: 'ahead' })
     expect(dueIn('2027-01-15', 'en', now).text).toBe('in 3 days')
-    expect(dueIn('2027-01-22', 'en', now).text).toBe('Jan 22, 2027')
-    expect(dueIn('2026-12-30', 'de', now)).toEqual({ text: '30.12.2026', state: 'late' })
+    expect(dueIn('2027-01-22', 'en', now).text).toBe('Jan 22')
+    expect(dueIn('2026-12-30', 'de', now)).toEqual({ text: '30. Dez. 2026', state: 'late' })
   })
 
   test('a time counts to the minute, in minutes only when it is close', () => {
@@ -22,7 +22,8 @@ describe('dueIn', () => {
     expect(dueIn(at(12, 16), 'de', now)).toEqual({ text: '16:00', state: 'ahead' })
     expect(dueIn(at(13, 10), 'de', now).text).toBe('morgen, 10:00')
     expect(dueIn(at(11, 10), 'de', now)).toEqual({ text: 'gestern, 10:00', state: 'late' })
-    expect(dueIn(at(20, 10), 'de', now).text).toBe('20.01.2027, 10:00')
+    expect(dueIn(at(20, 10), 'de', now).text).toBe('20. Jan., 10:00')
+    expect(dueIn(new Date(2028, 0, 20, 10).toISOString(), 'en', now).text).toBe('Jan 20, 2028, 10:00 AM')
   })
 })
 
