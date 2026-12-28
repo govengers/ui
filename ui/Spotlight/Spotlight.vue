@@ -1,3 +1,8 @@
+<script lang="ts">
+/** Those that stand open, the latest last. */
+const stack: symbol[] = []
+</script>
+
 <script setup lang="ts">
 // Spotlight: shows one thing on the page and says a sentence about it (D25). A ring around the target,
 // the rest of the page dimmed, a bubble beside it that never covers it. Every press goes through to
@@ -70,6 +75,10 @@ const wanted = computed(() => props.open ?? props.target !== null)
 const shown = ref(wanted.value)
 const missing = ref(false)
 const pressed = ref(false)
+/** The bubble has been seen since it was opened: before that it takes no focus and no key. */
+const met = ref(false)
+/** It can be read right now, and is not on its way to the next place: only then an answer is one to it. */
+let ready = false
 /** What the bubble says. It changes while the bubble is out of sight. */
 const words = ref({ text: props.text, step: props.step, total: props.total })
 const swap = (): void => { words.value = { text: missing.value ? props.missingText ?? t('ui.notHereYet') : props.text, step: props.step, total: props.total } }
@@ -84,7 +93,16 @@ const stage = useStage({
     missing.value = !there
     if (there) last = stage.element()
     emit('found', there)
-    void nextTick(takeUp)
+  },
+  entered() {
+    if (!wanted.value) return
+    const first = !met.value
+    met.value = ready = true
+    void nextTick(() => {
+      // A page inside another one leaves the focus where the person is.
+      if (first && !props.acting) focus()
+      else takeUp()
+    })
   },
 })
 
@@ -93,31 +111,36 @@ const place = computed(() => JSON.stringify([props.target, props.step]))
 watch(place, () => {
   if (!wanted.value) return
   missing.value = false
+  ready = false
   stage.turn()
 }, { flush: 'post' })
 // Other words about the same thing: they change where they stand.
 watch(() => [props.text, props.missingText, props.total], swap)
 
+/** Somebody goes by keys: the card, which takes the focus where it has no button to go on, shows that it has it. */
+const keys = ref(false)
+const me = Symbol('spotlight')
 let opener: HTMLElement | null = null
 /** What was shown last: a closing word in the middle of the page is about nothing. */
 let last: HTMLElement | null = null
-/** What held the focus has gone, or was left on the way here: the card takes it, or Tab would begin at the top. */
+/** What held the focus has gone, or was left on the way here: the card takes it, or Tab would begin at the top. From the card it goes on to a button that came later. */
 function takeUp(): void {
-  if (wanted.value && !props.acting && document.hasFocus() && document.activeElement === document.body) bubble.value?.focus({ preventScroll: true })
+  if (wanted.value && !props.acting && [document.body, bubble.value].includes(document.activeElement as HTMLElement)) focus()
 }
 watch(wanted, async (open) => {
   if (open) {
     opener = document.activeElement as HTMLElement | null
+    keys.value = opener !== document.body && opener?.matches(':focus-visible') === true
     shown.value = true
-    missing.value = false
+    missing.value = met.value = ready = false
+    stack.push(me)
     listen(true)
     await nextTick()
     if (!wanted.value) return
     stage.start(props.pointer && opener !== document.body ? opener : null)
-    // A page inside another one leaves the focus where the person is.
-    if (!props.acting && document.hasFocus()) bubble.value?.focus({ preventScroll: true })
   } else {
     listen(false)
+    drop()
     giveBack()
     const out = layer.value?.animate?.([{ opacity: 1 }, { opacity: 0 }], timing(bubble.value!))
     await out?.finished.catch(() => undefined)
@@ -128,8 +151,13 @@ watch(wanted, async (open) => {
 }, { immediate: true })
 onBeforeUnmount(() => {
   listen(false)
+  drop()
   if (wanted.value) giveBack()
 })
+
+function drop(): void {
+  if (stack.includes(me)) stack.splice(stack.indexOf(me), 1)
+}
 
 /** The focus goes to what was shown last, where the person goes on; else back to where it came from. */
 function giveBack(): void {
@@ -144,6 +172,11 @@ function listen(on: boolean): void {
   window[act]('keydown', onKeydown as EventListener, true)
   window[act]('click', onUse, true)
   window[act]('change', onUse, true)
+  window[act]('pointerdown', onPointerdown, true)
+}
+
+function onPointerdown(): void {
+  keys.value = false
 }
 
 /** A press on the target, or a value in its field; seen before the page acts on it, told after. */
@@ -153,17 +186,22 @@ function onUse(event: Event): void {
   // A button that says it is not ready takes the click and does nothing with it.
   if (!target || !from || !target.contains(from) || from.closest('[aria-disabled="true"]')) return
   const field = from.closest('input, select, textarea')
+  // A click on a label is followed by one on its control.
+  if (event.type === 'click' && !field && from.closest('label')?.control) return
   // Going into a field is not yet a value, and a box is ticked by the change that follows its click.
   if (event.type === 'click' ? field !== null || !(from.closest('a[href], button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"], [tabindex]') || target === from) : field === null) return
   // Leaving a field for Next says so a moment after Next has gone on: that is about the step before.
   const said = place.value
-  setTimeout(() => { if (place.value === said) emit('acted') })
+  setTimeout(() => { if (wanted.value && place.value === said) emit('acted') })
 }
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
+  keys.value = true
   const inside = event.target instanceof Element && bubble.value?.contains(event.target)
   if (event.key === 'Escape') {
+    // Of two that stand open the later one goes first; an agent at work is stopped before anything else.
+    if (stack.at(-1) !== me && !props.pointer) return
     // The first Escape ends this; a dialog under it keeps what was typed and waits for the second.
     // A line that only tells how it went ends with whatever Escape means to the page.
     if (!props.acting || props.pointer) {
@@ -175,21 +213,28 @@ function onKeydown(event: KeyboardEvent): void {
     if (step(event.target as Element | null, event.shiftKey)) event.preventDefault()
   } else if (inside && !event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
     const forward = (event.key === 'ArrowRight') !== (getComputedStyle(bubble.value!).direction === 'rtl')
-    if (forward && props.canNext) emit('next')
-    else if (!forward && props.canBack) emit('back')
-    else return
+    if (!(forward ? props.canNext : props.canBack)) return
+    answer(forward ? 'next' : 'back')
     event.preventDefault()
   }
+}
+
+/** Next or Back, once for every place: a second press on the way to the next one is not about it. */
+function answer(way: 'next' | 'back'): void {
+  if (!ready) return
+  if (way === 'next') emit('next')
+  else emit('back')
 }
 
 /** Tab goes from the bubble to its target and Shift+Tab back, however far apart they stand in the page. */
 function step(from: Element | null, back: boolean): boolean {
   const target = stage.element()
   if (!bubble.value || !from) return false
-  const own = controlsIn(bubble.value).filter(control => control !== bubble.value)
-  const theirs = target ? controlsIn(target) : []
+  const stops = (root: HTMLElement) => controlsIn(root).filter(control => control.tabIndex >= 0)
+  const own = stops(bubble.value)
+  const theirs = target ? stops(target) : []
   // A row or a card holds nothing to stop at: the way goes on behind it.
-  if (target && theirs.length === 0) theirs.push(...controlsIn(openDialog() ?? document.body).filter(control => !bubble.value!.contains(control) && target.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 1))
+  if (target && theirs.length === 0) theirs.push(...stops(openDialog() ?? document.body).filter(control => !bubble.value!.contains(control) && target.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 1))
   if (!back && from === own.at(-1) && theirs[0]) theirs[0].focus()
   else if (back && from === theirs[0] && own.length > 0) own.at(-1)!.focus()
   else if (from === document.body && own[0]) own[0].focus()
@@ -197,7 +242,10 @@ function step(from: Element | null, back: boolean): boolean {
   return true
 }
 
-/** Puts the focus on the button that answers (`data-answer`), else the primary one, else on the bubble: AgentCursor calls it when it needs an answer. */
+/**
+ * Puts the focus on the button that answers (`data-answer`), else the primary one, else on the bubble: with the
+ * focus on a button the only ring around something large is the one around what is shown.
+ */
 function focus(): void {
   if (!document.hasFocus()) return
   const answer = ['[data-answer]', '[data-variant="primary"]'].map(selector => bubble.value?.querySelector<HTMLElement>(selector)).find(Boolean)
@@ -224,7 +272,7 @@ defineExpose({ focus, press, arrived: stage.arrived })
       <div ref="light" class="ui-spotlight__light" />
       <div ref="ring" class="ui-spotlight__ring" />
       <div
-        ref="bubble" class="ui-spotlight__bubble" style="opacity: 0" :data-variant="acting ? 'line' : 'card'" :data-closable="!acting && closable || undefined" tabindex="-1" data-agent-ui
+        ref="bubble" class="ui-spotlight__bubble" style="opacity: 0" :data-variant="acting ? 'line' : 'card'" :data-closable="!acting && closable || undefined" :data-keys="keys || undefined" :inert="(!met && !acting) || undefined" tabindex="-1" data-agent-ui
         :role="acting ? 'group' : 'dialog'" :aria-labelledby="textId"
       >
         <div class="ui-spotlight__words">
@@ -234,8 +282,8 @@ defineExpose({ focus, press, arrived: stage.arrived })
         <div class="ui-spotlight__foot">
           <span v-if="words.step && words.total" class="ui-spotlight__count">{{ t(acting ? 'ui.positionOf' : 'ui.stepOf', { n: words.step, total: words.total }) }}</span>
           <slot name="actions">
-            <Button v-if="canBack" size="sm" variant="ghost" @click="emit('back')">{{ t('ui.back') }}</Button>
-            <Button v-if="canNext" size="sm" variant="primary" @click="emit('next')">{{ nextLabel ?? t('ui.next') }}</Button>
+            <Button v-if="canBack" size="sm" variant="ghost" @click="answer('back')">{{ t('ui.back') }}</Button>
+            <Button v-if="canNext" size="sm" variant="primary" @click="answer('next')">{{ nextLabel ?? t('ui.next') }}</Button>
           </slot>
         </div>
         <Button v-if="!acting && closable" class="ui-spotlight__close" size="sm" variant="ghost" :label="closeLabel ?? t('ui.close')" @click="emit('close')">
@@ -295,8 +343,9 @@ dialog > .ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: none; }
   transition: none var(--ui-duration-fast) var(--ui-ease-out);
 }
 .ui-spotlight__bubble[data-side="top"] { transform-origin: bottom left; }
-/* The bubble takes the focus as a place to read from. Who works with the keyboard sees that it did. */
-.ui-spotlight__bubble:focus:not(:focus-visible) { outline: none; }
+/* The bubble takes the focus as a place to read from. Who works with the keyboard sees that it did; for
+   everybody else the one ring is around what is shown. */
+.ui-spotlight__bubble:focus:not([data-keys]) { outline: none; }
 .ui-spotlight__text { font-size: var(--ui-text-sm); text-wrap: pretty; }
 .ui-spotlight__text:empty { display: none; }
 .ui-spotlight__words { display: grid; gap: var(--ui-space-3); }

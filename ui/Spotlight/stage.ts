@@ -34,6 +34,8 @@ export interface StageOptions {
   low: () => boolean
   /** The bubble is out of sight for a moment: now its words may change. */
   swap: () => void
+  /** The bubble stands at its place and can be read. */
+  entered: () => void
   /** The target is there, or it has not come for a while. */
   found: (there: boolean) => void
 }
@@ -211,6 +213,7 @@ export function useStage(options: StageOptions) {
     place(bubble, screen())
     bubble.style.opacity = ''
     if ('animate' in bubble) bubble.animate([{ opacity: 0, scale: 'var(--ui-scale-in)' }, { opacity: 1, scale: '1' }], timing(bubble))
+    options.entered()
   }
 
   /** Another target, or other words at another step: the bubble goes, ring and pointer set off, the bubble is there when they arrive. */

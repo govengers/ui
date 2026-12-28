@@ -95,12 +95,13 @@ export type Corners = readonly [number, number, number, number]
 export const ringRadius = (corners: Corners, pad: number, control: number): string =>
   corners.map(radius => `${radius > 0 ? radius + pad : control > 0 ? pad : 0}px`).join(' ')
 
-/** Rows in a round card have no corners of their own: where they fill one of the card's, it is theirs. */
+/** Rows in a round card have no corners of their own: where they stand in one of the card's, theirs runs beside it. */
 export function sharedCorners(box: Box, own: Corners, frame: Box, theirs: Corners): Corners {
-  const near = (a: number, b: number) => Math.abs(a - b) <= 2
-  const [top, left] = [near(box.top, frame.top), near(box.left, frame.left)]
-  const [bottom, right] = [near(box.top + box.height, frame.top + frame.height), near(box.left + box.width, frame.left + frame.width)]
-  return own.map((radius, at) => radius || ([top && left, top && right, bottom && right, bottom && left][at] ? theirs[at]! : 0)) as unknown as Corners
+  const gap = (a: number, b: number) => Math.abs(a - b)
+  const [top, left] = [gap(box.top, frame.top), gap(box.left, frame.left)]
+  const [bottom, right] = [gap(box.top + box.height, frame.top + frame.height), gap(box.left + box.width, frame.left + frame.width)]
+  const inward = [Math.max(top, left), Math.max(top, right), Math.max(bottom, right), Math.max(bottom, left)]
+  return own.map((radius, at) => radius || Math.max(0, theirs[at]! - inward[at]!)) as unknown as Corners
 }
 
 /**

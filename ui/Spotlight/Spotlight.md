@@ -83,7 +83,7 @@ Do not load:
 
 ## Exposes
 
-`focus()` puts the focus on the primary button, else on the card. `press()` lets pointer and ring dip as
+`focus()` puts the focus on the primary button, else on the card, which is also where it goes when the card opens. `press()` lets pointer and ring dip as
 a press does. `arrived()` resolves once ring and pointer stand at the target.
 
 ## Keys

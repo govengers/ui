@@ -92,8 +92,9 @@ test('sharedCorners: rows take the corners of the card they fill, and only those
   const none = [0, 0, 0, 0] as const
   const round = [20, 20, 20, 20] as const
   const card = box(100, 50, 400, 300)
-  expect(sharedCorners(box(140, 51, 398, 259), none, card, round)).toEqual([0, 0, 20, 20]) // the rows under a head
+  expect(sharedCorners(box(140, 51, 398, 259), none, card, round)).toEqual([0, 0, 19, 19]) // the rows under a head
   expect(sharedCorners(box(140, 51, 398, 40), none, card, round)).toEqual(none) // one in the middle
+  expect(sharedCorners(box(107, 51, 398, 40), none, card, round)).toEqual([13, 13, 0, 0]) // the first one, under a little air
   expect(sharedCorners(box(100, 50, 400, 300), [6, 6, 6, 6], card, round)).toEqual([6, 6, 6, 6]) // it has its own
 })
 

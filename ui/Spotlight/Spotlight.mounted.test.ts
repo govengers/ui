@@ -86,16 +86,43 @@ test('the first Escape is the bubble\'s: nothing under it hears the key', async 
 test('Tab goes from the bubble to the target and Shift+Tab back; the arrows are Next and Back', async () => {
   const { heard, by, end } = stage('<a href="#a" id="first">First</a><button id="save" type="button">Save</button>', { target: target('save'), canNext: true, canBack: true, closable: false })
   await wait(30)
-  expect(document.activeElement === bubble()).toBe(true)
-  key(bubble()!, 'ArrowRight')
-  key(bubble()!, 'ArrowLeft')
-  expect(heard).toEqual(['found true', 'next', 'back'])
   const next = bubble()!.querySelector<HTMLElement>('[data-variant="primary"]')!
-  next.focus()
+  expect(document.activeElement).toBe(next)
+  key(next, 'ArrowRight')
+  key(next, 'ArrowLeft')
+  expect(heard).toEqual(['found true', 'next', 'back'])
   key(next, 'Tab')
   expect(document.activeElement).toBe(by('save'))
   key(by('save'), 'Tab', { shiftKey: true })
   expect(document.activeElement).toBe(next)
+  end()
+})
+
+test('a hint without a button to go on takes the focus as a whole', async () => {
+  const { end } = stage('<button id="save" type="button">Save</button>', { target: target('save') })
+  await wait(30)
+  expect(document.activeElement).toBe(bubble())
+  // It shows so to who works with the keyboard; a pointer has one ring only.
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  await settle()
+  expect(bubble()!.hasAttribute('data-keys')).toBe(false)
+  key(bubble()!, 'Shift')
+  await settle()
+  expect(bubble()!.hasAttribute('data-keys')).toBe(true)
+  end()
+})
+
+test('a button that comes with the target takes the focus over from the card', async () => {
+  const { more, end } = stage('<div id="room"></div>', { target: target('late') })
+  await wait(30)
+  // Nothing to be seen yet, so nothing holds the focus.
+  expect(document.activeElement).toBe(document.body)
+  await wait(450)
+  expect(document.activeElement).toBe(bubble())
+  more.value = { target: target('late'), canNext: true }
+  document.getElementById('room')!.innerHTML = '<button id="late" type="button">Late</button>'
+  await wait(400)
+  expect(document.activeElement).toBe(bubble()!.querySelector('[data-variant="primary"]'))
   end()
 })
 
@@ -153,11 +180,61 @@ test('the focus is never lost on the way: the card takes it, and after a closing
   by('name').blur()
   more.value = { target: target('save'), step: 2, canNext: true }
   await wait(30)
-  expect(document.activeElement).toBe(bubble())
+  expect(document.activeElement).toBe(bubble()!.querySelector('[data-variant="primary"]'))
   more.value = { target: null, open: true, canNext: true }
   await wait(30)
   more.value = { target: null, open: false }
   await settle()
   expect(document.activeElement).toBe(by('save'))
+  end()
+})
+
+test('a press on a label counts once, and one that ended the hint counts for nothing', async () => {
+  const { heard, more, by, end } = stage('<div id="row"><label id="text" for="box">Paid</label><input id="box" type="checkbox"><button id="save" type="button">Save</button></div>', { target: target('row') })
+  await wait(30)
+  by('text').click()
+  await wait(5)
+  expect(heard.filter(each => each === 'acted')).toHaveLength(1)
+  by('save').click()
+  more.value = { target: null }
+  await wait(5)
+  expect(heard.filter(each => each === 'acted')).toHaveLength(1)
+  end()
+})
+
+test('before it can be read no key answers it, and one press of Next is one', async () => {
+  const { heard, more, by, end } = stage('<input id="name"><button id="save" type="button">Save</button>', { target: target('name'), step: 1, canNext: true })
+  key(by('name'), 'Enter')
+  expect(bubble()!.hasAttribute('inert')).toBe(true)
+  await wait(30)
+  expect(bubble()!.hasAttribute('inert')).toBe(false)
+  const next = () => bubble()!.querySelector<HTMLElement>('[data-variant="primary"]')!
+  next().click()
+  expect(heard).toEqual(['found true', 'next'])
+  more.value = { target: target('late'), step: 2, canNext: true }
+  await settle()
+  next().click()
+  expect(heard.filter(each => each === 'next')).toHaveLength(1)
+  end()
+})
+
+test('of two that stand open Escape takes the later one, then the other', async () => {
+  const one = stage('<button id="save" type="button">Save</button>', { target: target('save') })
+  await wait(30)
+  const two = stage('<button id="send" type="button">Send</button>', { target: target('send') })
+  await wait(30)
+  key(document.body, 'Escape')
+  expect([one.heard.includes('close'), two.heard.includes('close')]).toEqual([false, true])
+  two.end()
+  key(document.body, 'Escape')
+  expect(one.heard).toContain('close')
+  one.end()
+})
+
+test('Tab passes over what cannot be reached by it', async () => {
+  const { by, end } = stage('<div id="tabs"><button id="off" type="button" tabindex="-1">Off</button><button id="on" type="button">On</button></div>', { target: target('tabs'), canNext: true, closable: false })
+  await wait(30)
+  key(document.activeElement!, 'Tab')
+  expect(document.activeElement).toBe(by('on'))
   end()
 })
