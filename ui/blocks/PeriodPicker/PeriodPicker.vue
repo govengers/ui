@@ -146,4 +146,9 @@ defineExpose({
   .ui-period-picker__trigger { flex: 1 0 100%; order: -1; }
 }
 [dir="rtl"] .ui-period-picker__arrow { scale: -1 1; }
+/* On paper it is the name of the period. */
+@media print {
+  .ui-period-picker > :deep(.ui-button), .ui-period-picker__text > :deep(.ui-icon) { display: none; }
+  .ui-period-picker .ui-period-picker__trigger { padding: 0; border-color: transparent; background: none; box-shadow: none; }
+}
 </style>

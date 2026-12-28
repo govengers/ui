@@ -125,3 +125,4 @@ The button is named "Period: November 2026, Filed on 09.11.2026". Each cell has 
   name in front: "Oct 2026 Filed on 09.11.2026".
 - A period that is not over is smaller than the whole one before it. Say until when the figure counts.
 - The lock tells, it does not forbid: closed months are opened to be read. What cannot be changed in them, the page says.
+- On paper it is the name of the period: no arrows, no box.
