@@ -110,7 +110,7 @@ function took(): void {
 <template>
   <Dialog v-model="open" :title="showsSecret ? t('ui.newKeySecret') : t('ui.newApiKey')" :description="showsSecret ? t('ui.secretOnce') : undefined" :form="form" :busy="busy" :error="error" :dirty="showsSecret ? false : undefined" :persistent="showsSecret" @close="forget(); emit('close')">
     <div v-if="showsSecret" class="ui-api-key-create__secret">
-      <output ref="box" class="ui-api-key-create__key" :aria-label="t('ui.newKeySecret')" @click="selectAll" @copy="took">{{ secret }}</output>
+      <output ref="box" class="ui-api-key-create__key" dir="ltr" :aria-label="t('ui.newKeySecret')" @click="selectAll" @copy="took">{{ secret }}</output>
       <div ref="copyButton">
         <!-- Closing empties the value, which makes a copy still running stale. -->
         <CopyButton :value="secret" :label="t('ui.copyKey')" variant="secondary" size="md" @click="copyFailed = false" @copied="took" @failed="refused" />

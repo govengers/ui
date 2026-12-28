@@ -92,7 +92,7 @@ forgetWhenGone(connection, () => {
         <li v-for="key in rows" :key="key.id" class="ui-api-key-manager__key" :class="{ 'ui-api-key-manager__key--fresh': key.id === fresh }">
           <div class="ui-api-key-manager__who">
             <h3 class="ui-api-key-manager__name">{{ key.name }}</h3>
-            <code class="ui-api-key-manager__prefix">{{ key.prefix }}…</code>
+            <code class="ui-api-key-manager__prefix" dir="ltr">{{ key.prefix }}…</code>
           </div>
           <p class="ui-api-key-manager__may">{{ labelsOf(key) || t('ui.keyMayNothing') }}</p>
           <p class="ui-api-key-manager__when">
