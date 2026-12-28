@@ -73,5 +73,6 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 .outcome :deep(.ui-icon) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
 .outcome strong { font-weight: var(--ui-weight-semibold); }
 .label, .by { color: var(--ui-muted); }
+.by { white-space: nowrap; }
 @media (pointer: coarse) { .thread a { padding-block: var(--ui-space-3); } }
 </style>

@@ -134,7 +134,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
 
 <template>
   <Page width="fill" :data-page="`chat.${page}`">
-    <EmptyState v-if="asked !== '' && known === undefined" kind="not-found" page :title="t('chat.talk.unknown')" :description="t('chat.talk.unknownText')"><template #action><Button :to="{ name: 'catchUp' }">{{ t('chat.nav.catchUp') }}</Button></template></EmptyState>
+    <EmptyState v-if="asked !== '' && known === undefined" kind="not-found" page :title="t('chat.talk.unknown')" :description="t('chat.talk.unknownText')"><template #action><Button variant="primary" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button><Button :to="{ name: 'catchUp' }">{{ t('chat.nav.catchUp') }}</Button></template></EmptyState>
     <Panes
       v-else ref="panes" v-model="pane" covers="opened" remember="chat.conversation" :list="phone ? { label: t('chat.nav.chats'), size: 16 } : undefined"
       :main="{ label: shown ? words.where(shown.conversation) : t('chat.nav.conversations'), bare: true }" :side="beside"

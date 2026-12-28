@@ -13,7 +13,7 @@ import { state } from '../../state'
 import type { Channel, Id } from '../../types'
 import AboutPart from './AboutPart.vue'
 import ChannelFacts from './ChannelFacts.vue'
-import FileRows from './FileRows.vue'
+import ChannelFiles from './ChannelFiles.vue'
 import PeopleRows from './PeopleRows.vue'
 import PinnedRows from './PinnedRows.vue'
 import StandingRows from './StandingRows.vue'
@@ -24,10 +24,8 @@ const { t } = useI18n()
 const standing = computed(() => standingIn(state, props.channel.id))
 const pins = computed(() => pinnedIn(state, props.channel.id))
 const files = computed(() => filesIn(state, props.channel.id))
-/** So many stand there at first; the rest by a press. */
+/** So many stand here; all of them on the page of the files. */
 const few = 3
-const all = ref(false)
-const shownFiles = computed(() => (all.value ? files.value : files.value.slice(0, few)))
 const large = ref<Id>()
 const canAdd = computed(() => props.channel.archivedAt === undefined && isMine(state, props.channel.id))
 const adding = ref(false)
@@ -45,9 +43,9 @@ defineExpose({
     <AboutPart v-if="standing.length > 0" :title="t('chat.about.standing')"><StandingRows :channel="channel.id" :rows="standing" /></AboutPart>
     <AboutPart v-if="pins.length > 0" :title="t('chat.about.pinned')"><PinnedRows :messages="pins" /></AboutPart>
     <AboutPart v-if="files.length > 0" :title="t('chat.about.files')" :count="files.length">
-      <template v-if="files.length > few" #action><Button size="sm" variant="ghost" :aria-expanded="all" @click="all = !all">{{ t(all ? 'chat.about.fewer' : 'chat.about.all') }}</Button></template>
-      <FileRows :files="shownFiles" @open="large = $event" />
-      <FilesLarge v-model="large" :messages="files.map(({ message }) => message)" :label="t('chat.file.all', { name: `#${channel.name}` })" />
+      <template v-if="files.length > few" #action><Button size="sm" variant="ghost" :to="{ name: 'files', query: { in: channel.id } }">{{ t('chat.about.all') }}</Button></template>
+      <ChannelFiles :files="files.slice(0, few)" @open="large = $event" />
+      <FilesLarge v-model="large" :files="files.map(({ file }) => file.id)" :label="t('chat.file.all', { name: `#${channel.name}` })" />
     </AboutPart>
     <AboutPart ref="people" :title="t('chat.about.people')" :count="memberCount(channel)">
       <template v-if="canAdd" #action><Button size="sm" variant="ghost" @click="adding = true">{{ t('chat.about.addPeople') }}</Button></template>

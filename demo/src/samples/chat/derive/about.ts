@@ -2,6 +2,7 @@
 // somebody pinned, and the files that were posted there. Pure functions of the state.
 import type { DecisionStatus, FileItem, Id, Message, Moment, State } from '../types'
 import { decisionsOf } from './decisions'
+import { replacedBy } from './files'
 import { byTime } from './places'
 
 /** A question that waits for its answer, or something that was settled. */
@@ -35,15 +36,15 @@ export function standingIn(state: State, conversation: Id): Standing[] {
 export const pinnedIn = (state: State, conversation: Id): Message[] =>
   Object.values(state.messages).filter((message) => message.in === conversation && message.pinned !== undefined && message.deletedAt === undefined).sort((one, other) => (one.pinned!.at < other.pinned!.at ? 1 : -1))
 
-/** Every file once, where it was posted here last, the newest first. */
-export function filesIn(state: State, conversation: Id): { file: FileItem; message: Message }[] {
+export interface Posted { file: FileItem; /** Where it was posted here last. */ message: Message }
+/** Every file once, the newest first. One that a newer version took the place of is left out: here nobody picks an old plan. */
+export function filesIn(state: State, conversation: Id): Posted[] {
   const posted = Object.values(state.messages).filter((message) => message.in === conversation && message.deletedAt === undefined && message.files !== undefined).sort((one, other) => -byTime(one, other))
   const seen = new Set<Id>()
   return posted.flatMap((message) => message.files!.flatMap((id) => {
     const file = state.files[id]
-    if (file === undefined || seen.has(id)) return []
+    if (file === undefined || seen.has(id) || replacedBy(state, id) !== undefined) return []
     seen.add(id)
     return [{ file, message }]
   }))
 }
-

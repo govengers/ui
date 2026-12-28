@@ -1,34 +1,26 @@
 <script setup lang="ts">
-// The files of a channel, each once: what can be shown opens large, for the others the message that brought
-// them.
-import FileTile from '../../../../../../ui/FileTile/FileTile.vue'
-import type { filesIn } from '../../derive/about'
-import { replacedBy, revisionOf } from '../../derive/files'
-import { placeOf } from '../../derive/places'
-import { drawings, pictureOf } from '../../pictures'
-import { addressOf } from '../../places'
-import { state } from '../../state'
-import type { FileItem, Id, Message } from '../../types'
-import { useWords } from '../../words'
+// The files of a channel that count now, the newest first: a press shows one large, and what cannot be
+// shown is saved.
 import { useI18n } from 'vue-i18n'
+import FileTile from '../../../../../../ui/FileTile/FileTile.vue'
+import type { Posted } from '../../derive/about'
+import FilePicture from '../../parts/FilePicture.vue'
+import { canShow, hrefOf } from '../../pictures'
+import type { Id } from '../../types'
+import { useWords } from '../../words'
 
-defineProps<{ files: ReturnType<typeof filesIn> }>()
+defineProps<{ files: readonly Posted[] }>()
 const emit = defineEmits<{ open: [file: Id] }>()
 const { t } = useI18n()
 const words = useWords()
-
-const canShow = (id: Id): boolean => pictureOf(id) !== undefined || drawings[id] !== undefined
-function facts(file: FileItem, message: Message): string {
-  const newer = replacedBy(state, file.id)
-  return newer === undefined ? t('chat.outcome.by', { name: words.who(message.from), time: words.when(message.at) }) : t('chat.file.replaced', { revision: revisionOf(newer) ?? '' })
-}
+const facts = ({ message }: Posted): string => t('chat.outcome.by', { name: words.who(message.from), time: words.when(message.at) })
 </script>
 
 <template>
   <ul>
-    <li v-for="{ file, message } in files" :key="file.id">
-      <FileTile v-if="canShow(file.id)" bare :name="file.name" :src="pictureOf(file.id)" :detail="facts(file, message)" :data-lightbox="file.id" @open="emit('open', file.id)" />
-      <FileTile v-else bare :name="file.name" :detail="facts(file, message)" :to="addressOf(placeOf(message), message.id)" />
+    <li v-for="each in files" :key="each.file.id">
+      <FileTile v-if="canShow(each.file.id)" bare :name="each.file.name" :detail="facts(each)" :data-lightbox="each.file.id" @open="emit('open', each.file.id)"><template #picture><FilePicture :file="each.file" fills /></template></FileTile>
+      <FileTile v-else bare :name="each.file.name" :detail="facts(each)" :href="hrefOf(each.file)" download />
     </li>
   </ul>
 </template>
