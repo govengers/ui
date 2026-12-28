@@ -146,6 +146,7 @@
   /* Rows to hit with a glove, under a solid black head. */
   --ui-table-frame: 0px;
   --ui-table-head: var(--ui-chrome);
+  --ui-table-head-scheme: dark;
   --ui-on-table-head: var(--ui-on-chrome);
   --ui-on-table-head-active: light-dark(#ffcc00, #ffcc00);
   --ui-font-table-head: var(--ui-font-display);

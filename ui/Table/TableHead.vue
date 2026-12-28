@@ -104,7 +104,7 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 @media (hover: none) { th:not([aria-sort]) > .ui-table-head__sort > .ui-table-head__arrow { opacity: 0.6; } }
 
 .ui-table-head .ui-table-head__select { width: var(--_select); padding: 0; }
-.ui-table-head .ui-table-head__check { justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-table-row-min); margin-inline: auto 0; padding-block: calc((var(--ui-table-row-min) - 1lh) / 2); }
+.ui-table-head .ui-table-head__check { color-scheme: var(--ui-table-head-scheme); justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-table-row-min); margin-inline: auto 0; padding-block: calc((var(--ui-table-row-min) - 1lh) / 2); }
 .ui-table-head .ui-table-head__opener { width: var(--_open); padding: 0; }
 .ui-table-head .ui-table-head__actions { width: 1%; }
 

@@ -173,7 +173,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-card-title`, `--ui-card-title-w` | its title `above` the body, or `beside` it in a margin this wide if the body keeps 26rem |
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: ground, every second row, the box around it, or a strong line above and below it, corner, the line between rows |
-| `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head, the head of the sorted column, their letters |
+| `--ui-table-head`, `--ui-table-head-scheme`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head (`dark`: also by day), the head of the sorted column, their letters |
 | `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | the outer columns to its edge, how far a row's ground reaches past its text in a Card, the ground of a group's head, the lines over and under the sums |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row; its Button is no higher |
 | `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
@@ -246,9 +246,9 @@ Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every
 
 - `--ui-danger` is for text and marks, `--ui-danger-fill` for a filled ground. The one is pale in dark themes.
 - A soft ground wants its own `--ui-on-<state>-soft`, a chosen row `--ui-on-selected`.
-- `--ui-motion` belongs on `<html>`: the other motion tokens are computed there and would not follow further down.
-- `.ui-visually-hidden` (`base.css`) hides for eyes only.
+- `--ui-motion` belongs on `<html>`: the other motion tokens are computed there.
 - `.ui-fade-y`, `.ui-fade-end`, `.ui-fade-x` (`base.css`): a box that scrolls fades where it goes on: at head and foot,
   at its foot (something sticks to its head), at both ends of a row. Ground and border belong to the box around it.
+- `.ui-visually-hidden` hides for eyes only.
 - `data-density="compact"` on `<html>` tightens controls, rows, cards and gaps. Touch screens keep their targets.
 - CSS ignores an unknown name; `ui-lint` reports it (UL-008).

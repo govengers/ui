@@ -207,6 +207,8 @@
   --ui-table-head: var(--ui-table-ground);
   --ui-on-table-head: var(--ui-muted);
   --ui-on-table-head-active: var(--ui-ink);
+  /* `dark` when the head is dark by day too: the box that ticks all rows then takes its night colours. */
+  --ui-table-head-scheme: inherit;
   --ui-table-head-case: none;
   --ui-table-head-tracking: normal;
   /* The letters of the names of the columns. */
