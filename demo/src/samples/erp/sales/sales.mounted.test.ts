@@ -2,25 +2,11 @@
 // hangs on it, and the way back is there.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../data/model'
-import type { Shown } from '../world/calls'
+import { button, line, opens, press, read, texts } from '../testing'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/sales', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
-const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
-const line = (root: ParentNode): string => read(root.querySelector('.ui-page-header__subtitle'))
+const open = opens('/sales')
 const tabs = (root: ParentNode): string[] => texts(root, '.ui-page-header nav a')
 const rowOf = (root: ParentNode, id: string): HTMLElement | undefined => [...root.querySelectorAll<HTMLElement>('tbody tr')].find((row) => read(row).includes(id))
-const button = (root: ParentNode, name: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button, [role="menuitem"]')].find((each) => read(each) === name)!
-/** Vue drops an event of the millisecond its listener was attached in. */
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(10)
-}
 
 test('the tabs count what the lists show, and the open ones add up', async () => {
   const { root, engine, go } = await open()
@@ -73,14 +59,14 @@ describe('what is done with an order', () => {
     expect(read(document.querySelector('.ui-toast'))).toContain('SO-4121 cancelled. SO-4127 ships as promised again.')
     expect(tabs(root)).toContain('Cancelled 1')
     expect(tabs(root)).toContain('Late 3')
-    await press(button(document, 'Undo'))
+    await press(button('Undo', document))
     expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 1'])
   })
 
   test('the chosen late ones get new dates in one step', async () => {
     const { root, engine } = await open('/sales?tab=late')
     for (const box of [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].slice(0, 2)) await press(box)
-    await press(button(root, 'Promise new dates'))
+    await press(button('Promise new dates', root))
     document.querySelector('#promise-dates')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(10)
     expect(engine.context.shown('sales', 'SO-4121').daysLate).toBe(0)

@@ -2,23 +2,11 @@
 // moved, counted and released for everybody who plans with it.
 import { describe, expect, test } from 'bun:test'
 import { key, settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../data/model'
-import type { Shown } from '../world/calls'
 import { findIn, type Held } from './racks'
+import { button, open, press, read } from '../testing'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
-const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const cell = (root: ParentNode, place: string): HTMLElement => root.querySelector<HTMLElement>(`[data-key="${place}"]`)!
 const panel = (): HTMLElement => document.querySelector<HTMLElement>('.ui-detail-drawer__panel')!
-const button = (root: ParentNode, name: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button')].find((each) => read(each) === name)!
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(12)
-}
 async function send(form: string): Promise<void> {
   document.querySelector(form)!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   await settle(12)
@@ -76,12 +64,12 @@ describe('places', () => {
     key(cell(root, 'A-04-3'), ' ')
     await settle(12)
     expect([at('A-04-3'), at('A-05-3')]).toEqual([undefined, 52])
-    await press(button(document, 'Undo'))
+    await press(button('Undo', document))
     expect([at('A-04-3'), at('A-05-3')]).toEqual([52, undefined])
   })
   test('what is counted differently is planned anew at once', async () => {
     const { engine } = await open('/stock?view=places&item=A-04-2')
-    await press(button(panel(), 'Correct the count'))
+    await press(button('Correct the count', panel()))
     fill('quantity', '4')
     await settle(2)
     await send('#count-stock')
@@ -99,7 +87,7 @@ describe('places', () => {
   test('nothing matches: it says so and clears', async () => {
     const { root, router } = await open('/stock?view=places&search=forklift')
     expect(read(root.querySelector('.nothing'))).toContain('No item, place or lot matches "forklift"')
-    await press(button(root, 'Clear search'))
+    await press(button('Clear search', root))
     expect(router.currentRoute.value.query['search']).toBeUndefined()
   })
 })

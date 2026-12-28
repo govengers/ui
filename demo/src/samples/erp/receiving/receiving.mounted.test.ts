@@ -2,31 +2,11 @@
 // damaged is said, and a lost connection stops nobody.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../data/model'
-import type { Shown } from '../world/calls'
+import { button, enter, opens, press, read, text, texts } from '../testing'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/receiving', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
-const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const text = (root: ParentNode, selector: string): string => read(root.querySelector(selector))
-const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
+const open = opens('/receiving')
 const field = (root: ParentNode, name: string): HTMLInputElement => root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
 const go = (root: ParentNode): HTMLElement => root.querySelector<HTMLElement>('.ui-pane-foot .go')!
-const button = (name: string): HTMLElement => [...document.querySelectorAll('button')].find((each) => read(each) === name)!
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(8)
-}
-async function enter(input: HTMLInputElement, value: string): Promise<void> {
-  input.focus()
-  input.value = value
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-  input.dispatchEvent(new Event('change', { bubbles: true }))
-  await settle(4)
-}
 /** What a scanner does: it types and presses Enter. */
 async function scan(root: ParentNode, value: string, nth = 1): Promise<void> {
   const input = root.querySelectorAll<HTMLInputElement>('[name="scan"]')[nth]!

@@ -2,35 +2,10 @@
 // for a yes with everything one needs to give it, and every step can be taken back.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../data/model'
-import type { Shown } from '../world/calls'
+import { button, enter, key, line, type Open, opens, press, text, texts } from '../testing'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/purchasing', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
-const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const text = (root: ParentNode, selector: string): string => read(root.querySelector(selector))
-const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
-const line = (root: ParentNode): string => text(root, '.ui-page-header__subtitle')
-const button = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('button, a')].find((each) => read(each) === name)!
+const open = opens('/purchasing')
 const status = ({ engine }: Open, id: string): string => engine.context.shown('purchases', id).status
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(8)
-}
-async function enter(input: HTMLInputElement, value: string): Promise<void> {
-  input.focus()
-  input.value = value
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-  input.dispatchEvent(new Event('change', { bubbles: true }))
-  await settle(4)
-}
-async function key(name: string, options: KeyboardEventInit = {}): Promise<void> {
-  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...options }))
-  await settle(8)
-}
 /** Longer than a new question refuses an answer (ui/steady.ts). */
 const readIt = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 700))
 

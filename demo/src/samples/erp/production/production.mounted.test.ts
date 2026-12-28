@@ -2,27 +2,13 @@
 // wait, and at the machine nothing that was counted is lost.
 import { afterEach, describe, expect, test } from 'bun:test'
 import { key, settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../data/model'
-import type { Shown } from '../world/calls'
+import { button, line, type Open, opens, plain, press, read } from '../testing'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/production', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
-const plain = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim()
-const read = (element: Element | null | undefined): string => plain(element?.textContent)
+const open = opens('/production')
 const nameOf = (element: Element): string => plain(element.getAttribute('aria-label'))
-const line = (root: ParentNode): string => read(root.querySelector('.ui-page-header__subtitle'))
 const foot = (root: ParentNode): string => read(root.querySelector('.ui-action-bar'))
 const bar = (root: ParentNode, id: string): HTMLElement => root.querySelector<HTMLElement>(`[data-lane-item="${id}"]`)!
 const toast = (): string => read(document.querySelector('.ui-toast'))
-const named = (root: ParentNode, name: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button, [role="menuitem"], a')].find((each) => read(each) === name)!
-/** Vue drops an event of the millisecond its listener was attached in. */
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(10)
-}
 async function keys(element: HTMLElement, ...names: string[]): Promise<void> {
   element.focus()
   for (const name of names) {
@@ -55,7 +41,7 @@ describe('the board', () => {
     await keys(bar(root, 'MO-2207:assemble'), ' ', 'ArrowRight', 'ArrowRight', ' ')
     expect([dayOf('assemble'), dayOf('pack')]).toEqual([assemble + 2, pack + 2])
     expect(toast()).toContain('Assembly of MO-2207 moved to 19 Jan.')
-    await press(named(document.querySelector('.ui-toast')!, 'Undo'))
+    await press(button('Undo', document.querySelector('.ui-toast')!))
     expect([dayOf('assemble'), dayOf('pack')]).toEqual([assemble, pack])
   })
 
@@ -209,6 +195,6 @@ describe('at the machine', () => {
   test('a number nobody has leads to the list', async () => {
     const { root } = await open('/production/MO-9999')
     expect(read(root)).toContain('There is no production order MO-9999')
-    expect(named(root, 'All production orders')).toBeTruthy()
+    expect(button('All production orders', root)).toBeTruthy()
   })
 })

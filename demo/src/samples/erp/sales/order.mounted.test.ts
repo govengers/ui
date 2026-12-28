@@ -2,21 +2,9 @@
 // record, and every way back leads to what was there before.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../data/model'
-import type { Shown } from '../world/calls'
+import { open, press, read, texts } from '../testing'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
-const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
 const act = (root: ParentNode, name: string): HTMLElement => root.querySelector<HTMLElement>(`[data-page] .ui-action-bar [data-action="${name}"]`)!
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(12)
-}
 /** What the button does; the test's page sends no form by itself. */
 async function send(root: ParentNode): Promise<void> {
   root.querySelector('form.draft')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))

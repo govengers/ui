@@ -2,30 +2,10 @@
 // each step does what its button promises, and Undo brings every figure back.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../data/model'
-import type { Shown } from '../world/calls'
+import { button, key, line, open, press, read, text, texts } from '../testing'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
-const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const text = (root: ParentNode, selector: string): string => read(root.querySelector(selector))
-const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
-const line = (root: ParentNode): string => text(root, '.ui-page-header__subtitle')
 const count = (root: ParentNode): string => text(root, '.ui-app-shell__nav .ui-nav-entry__count')
 const main = (root: ParentNode): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.ui-pane-foot [data-next]')!
-const button = (name: string): HTMLElement => [...document.querySelectorAll('button')].find((each) => read(each) === name)!
-/** Vue drops an event of the millisecond its listener was attached in. */
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(8)
-}
-async function key(name: string, options: KeyboardEventInit = {}): Promise<void> {
-  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true, ...options }))
-  await settle(8)
-}
 
 describe('the morning', () => {
   test('begins with the part that holds up most customers', async () => {
