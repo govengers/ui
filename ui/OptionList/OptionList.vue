@@ -267,7 +267,7 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list__words { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--ui-space-3); min-width: 0; overflow-wrap: anywhere; }
 /* Hints stand on one edge down the whole list, so that prices and dates can be compared; a long label wraps beside them. */
 .ui-option-list__words:has(> .ui-option-list__hint) { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); }
-.ui-option-list__label { max-width: 100%; }
+.ui-option-list__label { max-width: 100%; text-wrap: balance; }
 .ui-option-list__match { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
 .ui-option-list__note { flex: 0 0 100%; grid-column: 1 / -1; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-option-list__hint { text-align: end; color: var(--ui-muted); font-size: var(--ui-text-sm); }
