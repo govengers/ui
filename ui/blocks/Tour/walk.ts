@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { blocked, fill, press, valueOf, wantsOn } from '../../agent/act'
 import { answerTo, fieldRefusal } from '../../agent/answer'
 import { controlOf, nameOf } from '../../agent/control'
-import { refusalText, type Failure, type Refusal } from '../../agent/refusal'
+import { refusalText, type Failure } from '../../agent/refusal'
 import { openDialog, resolveTarget } from '../../agent/types'
 import type { TourStop } from './tour'
 

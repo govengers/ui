@@ -2,7 +2,7 @@
 // answered, and a refusal leaves it where it is with the reason under it. While somebody answers, Stop
 // stands where Send was, and what is sent meanwhile waits for its turn, as it does without a connection.
 // What was written in one conversation never leaves in another, and nothing leaves where nobody can write.
-import { computed, onBeforeUnmount, ref, shallowReactive, shallowRef, watch, type Ref } from 'vue'
+import { computed, onBeforeUnmount, shallowReactive, shallowRef, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from '../../changed'
 import { errorText, fieldText, type Translate } from '../../submit'

@@ -2,7 +2,7 @@
 // PageViewer: the pages of a document, to read and to check: how large, which page, words to find, and
 // marks that light up together with the fields beside it. The pages come from the slot or as pictures;
 // they stay light paper in the dark theme. It fills the height it is given and scrolls inside.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
