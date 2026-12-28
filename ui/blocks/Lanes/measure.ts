@@ -50,6 +50,8 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
     figures.value = `600 ${style.fontSize} ${style.getPropertyValue('--ui-font-figures').trim() || style.fontFamily}`
     look()
   }
+  /** Called too when the units have another width, but only after the box has scrolled to its place: reading
+      in between has the browser lay out all rows twice for one notch of the wheel. */
   function look(): void {
     const element = box.value
     if (!element) return
@@ -77,7 +79,6 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
     observer?.observe(now)
     for (const part of now.querySelectorAll('[data-lanes-part], [data-lanes-probe]')) observer?.observe(part)
   }, { flush: 'post' })
-  watch(px, look, { flush: 'post' })
   onBeforeUnmount(() => {
     observer?.disconnect()
     cancelAnimationFrame(frame)
@@ -105,6 +106,6 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
     return width
   }
 
-  return { size, px, calm, sight, textWidth, read }
+  return { size, px, calm, sight, textWidth, read, look }
 }
 export type Measure = ReturnType<typeof useMeasure>

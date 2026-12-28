@@ -169,8 +169,8 @@ in an assertive live region.
 - Bars of one row that meet stand under each other and the row grows. If they must not meet, `refuse` says so.
 - `refuse` and `move` get the whole move: check every shift that lands somewhere, not only the first.
 - Times are those of the browser. A site in another time zone needs its times moved before they come in here.
-- A hundred rows with 400 bars over 189 days scroll and drag at 60 frames a second (measured on a laptop);
-  all of them are on the page. For thousands give it a part: folded groups, a shorter `from` and `to`.
+- A hundred rows with 400 bars over 189 days scroll and drag at 60 frames a second and zoom at 30 (measured
+  on a laptop); all of them are on the page. For thousands give it a part: folded groups, a shorter `from` and `to`.
 - Links are read, not made: there is no drag from bar to bar that ties two together. Change `after` in the form
   of the thing.
 - Under 64 rem of window the names take less room, under 40 rem they go over two lines.

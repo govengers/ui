@@ -396,17 +396,21 @@ provide(lanesKey, {
 const roomFor = (): number => Math.max(0, measure.size.value.box - measure.size.value.name - measure.size.value.ends)
 function scrollTo(units: number, share: number, smooth = false): void {
   const left = Math.max(0, units * measure.px.value - roomFor() * share)
-  const still = Number(box.value && getComputedStyle(box.value).getPropertyValue('--ui-motion')) === 0
-  box.value?.scrollTo?.({ left: rtl() ? -left : left, behavior: smooth && !still ? 'smooth' : 'instant' })
+  const glides = smooth && Number(box.value && getComputedStyle(box.value).getPropertyValue('--ui-motion')) !== 0
+  box.value?.scrollTo?.({ left: rtl() ? -left : left, behavior: glides ? 'smooth' : 'instant' })
 }
 /** Px from the start of the time to the moment that is held; the middle, or the pointer. */
 let held: number | undefined
+/** How far it was scrolled before the page changed: asked afterwards, a narrower time has already cut it. */
+let stood = 0
+watch([axis, measure.px], () => { stood = Math.abs(box.value?.scrollLeft ?? 0) })
 watch([axis, measure.px], ([, now], [before, last]) => {
   if (!box.value || (axis.value === before && now === last)) return
   const share = held ?? roomFor() / 2
-  const moment = before.timeAt((Math.abs(box.value.scrollLeft) + share) / last)
+  const moment = before.timeAt((stood + share) / last)
   held = undefined
   scrollTo(axis.value.at(moment), roomFor() === 0 ? 0 : share / roomFor())
+  measure.look()
 }, { flush: 'post' })
 function zoomBy(by: number): void {
   hide()
