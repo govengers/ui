@@ -50,9 +50,9 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
     </div>
     <div v-if="$slots.actions || ways.side || ways.close || ways.fold" class="ui-pane-head__actions">
       <slot name="actions" />
-      <Button v-if="ways.side" variant="ghost" data-opens="side" data-pane-way @click="press($event, () => panes!.open('side'))"><template #icon><Icon name="panel-right" /></template><span class="ui-pane-head__word">{{ panes.labelOf('side') }}</span></Button>
+      <Button v-if="ways.side" variant="ghost" data-opens="side" @click="press($event, () => panes!.open('side'))"><template #icon><Icon name="panel-right" /></template><span class="ui-pane-head__word">{{ panes.labelOf('side') }}</span></Button>
       <!-- One button for both, so that it keeps the focus when the room changes. -->
-      <Button v-if="ways.fold || ways.close" variant="ghost" data-pane-way :label="ways.close ? t('ui.close') : t('ui.paneHide', { pane: panes.labelOf(pane.name) })" @click="press($event, () => panes!.close(pane!.name))"><template #icon><Icon :name="ways.close ? 'x' : pane.name === 'list' ? 'panel-left' : 'panel-right'" /></template></Button>
+      <Button v-if="ways.fold || ways.close" variant="ghost" :label="ways.close ? t('ui.close') : t('ui.paneHide', { pane: panes.labelOf(pane.name) })" @click="press($event, () => panes!.close(pane!.name))"><template #icon><Icon :name="ways.close ? 'x' : pane.name === 'list' ? 'panel-left' : 'panel-right'" /></template></Button>
     </div>
   </header>
 </template>
