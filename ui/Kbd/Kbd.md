@@ -18,11 +18,13 @@ the text around them and hold on every ground.
 
 ## When to use it
 
-- After the label of a button or a menu entry that a key does as well, with `hint`.
 - In a sentence that explains a key.
+- With `hint`, after the label of a control of your own that a key does as well.
 
 ## Use something else when
 
+- A [Button](../Button/Button.md) or an entry of a [Menu](../Menu/Menu.md): its `keys` draws the hint and names the key for a
+  screen reader.
 - The list of all keys: [ShortcutSheet](../ShortcutSheet/ShortcutSheet.md).
 - Code, a number, a name to copy: [CopyButton](../CopyButton/CopyButton.md), or `<code>`.
 
@@ -45,12 +47,19 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `keys` | `Keys` | required | `'mod+enter'`, `'?'`, `'g i'` |
-| `hint` | `boolean` | `false` | beside a control that does the same: not read out, not shown on touch screens, gone while the person has turned such keys off |
+| `hint` | `boolean` | `false` | beside a control that does the same: not read out, not shown on touch screens, gone while the person has turned such keys off. A pair (`'g i'`) is read with the label: `aria-keyshortcuts` cannot say it |
+
+It draws a key and does not bind it: that is `useShortcuts`. The key, a control and its hint together:
 
 ```vue
-<Button variant="primary" :aria-keyshortcuts="ariaKeys('mod+enter')" @click="send">
-  Send <Kbd keys="mod+enter" hint />
-</Button>
+<script setup lang="ts">
+useShortcuts('Invoices', [{ keys: 'mod+k', label: 'Find an invoice', run: find }])
+</script>
+<template>
+  <button type="button" class="find" :aria-keyshortcuts="ariaKeys('mod+k')" @click="find">
+    Find an invoice <Kbd keys="mod+k" hint />
+  </button>
+</template>
 ```
 
 ## Gotchas

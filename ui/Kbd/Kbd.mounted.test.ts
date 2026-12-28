@@ -20,6 +20,13 @@ test('two keys after each other say so; an arrow is drawn and named', () => {
   expect([text(root), root.querySelectorAll('svg').length]).toEqual(['Arrow up', 1])
 })
 
+test('two keys after each other are read with the label they stand beside: no attribute can say them', () => {
+  const caps = (keys: string) => mount(Kbd, () => ({ keys, hint: true })).root.firstElementChild!
+  expect([caps('g i').getAttribute('aria-hidden'), caps('mod+k').getAttribute('aria-hidden')]).toEqual([null, 'true'])
+  // Ctrl before its letter, whichever way the text runs; two presses follow the text.
+  expect([caps('g i').getAttribute('dir'), caps('mod+k').getAttribute('dir')]).toEqual([null, 'ltr'])
+})
+
 test('a hint is not read out, and goes when such keys are turned off; in a sentence it stays', async () => {
   const hint = mount(Kbd, () => ({ keys: 'a', hint: true })).root
   const chord = mount(Kbd, () => ({ keys: 'mod+enter', hint: true })).root

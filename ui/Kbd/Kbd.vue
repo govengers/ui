@@ -10,7 +10,7 @@ import { keyName, pressesOf, worksNow, type Keys } from '../shortcuts'
 
 const props = defineProps<{
   keys: Keys
-  /** Beside the label of a control that does the same: not read out (give the control `aria-keyshortcuts`), and gone where there is no keyboard or the person turned such keys off. */
+  /** Beside the label of a control that does the same: not read out (give the control `aria-keyshortcuts`; two keys after each other cannot stand there and are read with the label), and gone where there is no keyboard or the person turned such keys off. */
   hint?: boolean | undefined
 }>()
 
@@ -20,7 +20,7 @@ const presses = computed(() => pressesOf(props.keys).map(({ modifiers, key }) =>
 </script>
 
 <template>
-  <span v-if="!hint || worksNow(keys)" class="ui-kbd" :data-hint="hint || undefined" :aria-hidden="hint || undefined">
+  <span v-if="!hint || worksNow(keys)" class="ui-kbd" :dir="presses.length === 1 ? 'ltr' : undefined" :data-hint="hint || undefined" :aria-hidden="(hint && presses.length === 1) || undefined">
     <template v-for="(caps, at) in presses" :key="at">
       <span v-if="at > 0" class="ui-kbd__then">{{ ` ${t('ui.keyThen')} ` }}</span>
       <template v-for="(cap, nth) in caps" :key="nth">
@@ -31,7 +31,8 @@ const presses = computed(() => pressesOf(props.keys).map(({ modifiers, key }) =>
 </template>
 
 <style scoped>
-.ui-kbd { display: inline-flex; align-items: center; gap: 0.2em; white-space: nowrap; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+/* Ctrl stands before its letter also where the text runs from right to left. */
+.ui-kbd { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2em; max-width: 100%; white-space: nowrap; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 .ui-kbd__cap {
   position: relative;
   display: inline-flex;

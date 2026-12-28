@@ -1,29 +1,33 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import Button from '../Button/Button.vue'
-import { ariaKeys } from '../shortcuts'
+import { useShortcuts } from '../shortcuts'
 import Kbd from './Kbd.vue'
+
+const sent = ref(0)
+const send = () => { sent.value += 1 }
+const keys = 'mod+enter'
+useShortcuts('Reminder', [{ keys, label: 'Send reminder', run: send }])
 </script>
 
 <template>
   <section>
-    <h2>In a sentence</h2>
+    <h2>Keys in a sentence</h2>
     <div class="text">
       <p>Press <Kbd keys="mod+k" /> and write the number of an invoice, a customer or an amount. <Kbd keys="arrowup" /> and <Kbd keys="arrowdown" /> go through what was found, <Kbd keys="enter" /> opens it.</p>
-      <p>In the list, <Kbd keys="j" /> goes down and <Kbd keys="k" /> up. <Kbd keys="g i" /> brings you to the inbox from everywhere, and <Kbd keys="mod+shift+z" /> does again what you took back.</p>
+      <p>In the list, <Kbd keys="j" /> goes down and <Kbd keys="k" /> up. <Kbd keys="g i" /> brings you to the inbox from everywhere, and <Kbd keys="mod+z" /> takes back what you did last.</p>
     </div>
   </section>
   <section>
-    <h2>Beside what does the same</h2>
+    <h2>A key beside the action it runs</h2>
     <div class="row">
-      <Button variant="primary" :aria-keyshortcuts="ariaKeys('mod+enter')">Approve <Kbd keys="mod+enter" hint /></Button>
-      <Button :aria-keyshortcuts="ariaKeys('r')">Send back <Kbd keys="r" hint /></Button>
-      <Button variant="ghost" :aria-keyshortcuts="ariaKeys('l')">Later <Kbd keys="l" hint /></Button>
-      <Button variant="danger" :aria-keyshortcuts="ariaKeys('mod+backspace')">Delete draft <Kbd keys="mod+backspace" hint /></Button>
+      <Button variant="primary" :keys="keys" @click="send">Send reminder</Button>
+      <span role="status">{{ sent === 0 ? 'Kern & Voss has not been reminded yet.' : sent === 1 ? 'Kern & Voss was reminded once.' : `Kern & Voss was reminded ${sent} times.` }}</span>
     </div>
   </section>
   <section>
-    <h2>Keys with a name</h2>
-    <p class="row"><Kbd v-for="keys in (['escape', 'space', 'tab', 'delete', 'home', 'pagedown', 'arrowleft', 'f2', 'alt+arrowright', '/', '?'] as const)" :key="keys" :keys="keys" /></p>
+    <h2>Keys with a name, and several at once</h2>
+    <p class="row"><Kbd v-for="one in (['escape', 'space', 'tab', 'delete', 'home', 'pagedown', 'arrowleft', 'f2', 'alt+arrowright', 'mod+shift+z', '/', '?'] as const)" :key="one" :keys="one" /></p>
   </section>
 </template>
 
