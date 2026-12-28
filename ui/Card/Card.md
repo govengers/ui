@@ -87,9 +87,10 @@ Cards side by side. The look decides whether they stand apart or touch:
 
 A look decides too whether a card is a box or a section under a rule (`--ui-card-box: 0`), and whether its title stands
 above the body or beside it in a margin (`--ui-card-title: beside`), where the titles of a page stand under each other.
-Then leave the card the width of the page: under 35rem its title stands above again. The first section under the tabs of a
-PageHeader has neither rule nor room above it: the line of the tabs is there already. A card with `to` stays a box, or is a
-section as well (`--ui-card-link: section`): then its rule and its chevron take the accent under the pointer.
+Then leave the card the width of the page: under 35rem its title stands above again. Around a card with a height of its own,
+whose body scrolls, write `--ui-card-title: above`: beside its title a body is as high as what is in it. The first section
+under the tabs of a PageHeader has neither rule nor room above it: the line of the tabs is there already. A card with `to`
+stays a box, or is a section as well (`--ui-card-link: section`): then its rule and its chevron take the accent under the pointer.
 
 Panes that touch. All of them stand in one line, or under each other: a cell that stays empty would show the colour of
 the line. For three, `100% / 3` and three times 17rem:

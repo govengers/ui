@@ -107,7 +107,8 @@ named "Remove <text>".
 - A text that is cut shows the rest to a mouse only. What a finger or the keyboard has to be able to read is no badge, or gets the room.
 - `count` shows 0 as well: leave the Badge out where nothing waits.
 - In a column always write `:plain="..."`, also where it is false: that is what lines the words up. Not behind other words in
-  the same cell, which the ground would touch.
+  the same cell, which the ground would touch. Outside a column, as beside the title of a PageHeader, `false` would pull the
+  ground against its neighbour: write `:plain="calm || undefined"` there.
 - The grounds are tints of what is under them, so a Badge has a shape on the page as on a card. How strong, and
   whether a line in the colour of the state goes round them, belongs to the look: `--ui-badge-tint`, `--ui-badge-line`. In
   `signal` they are full, with `--ui-on-badge` for the words: so keep a Badge to what is not normal. On a picture or a
