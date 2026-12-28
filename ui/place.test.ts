@@ -284,6 +284,38 @@ describe('follow', () => {
     stop()
   })
 
+  test('a panel that just fits stays on its side', async () => {
+    // 200 px below, more above.
+    const anchor = fake({ left: 100, top: 548, width: 80, height: 40 })
+    const panel = panelOf(200, 200)
+    const stop = follow(() => anchor, panel, () => ({}), () => undefined)
+    expect([panel.dataset['placement'], panel.style.maxHeight]).toEqual(['bottom', '200px'])
+    await wait(60)
+    expect(panel.dataset['placement']).toBe('bottom')
+    stop()
+  })
+
+  test('somebody writes in it and its anchor is gone: it stays, and moves up when the keyboard of a phone comes', async () => {
+    let [anchor, lost]: [HTMLElement | null, number] = [fake({ left: 100, top: 600, width: 80, height: 40 }), 0]
+    const panel = panelOf(200, 100)
+    panel.innerHTML = '<input>'
+    panel.querySelector('input')!.focus()
+    const stop = follow(() => anchor, panel, () => ({}), () => lost++)
+    await wait(40)
+    expect(panel.style.top).toBe('644px')
+    anchor.remove()
+    anchor = null
+    await wait(40)
+    Object.defineProperty(window, 'visualViewport', { value: { offsetTop: 0, height: 400, scale: 1 }, configurable: true })
+    await wait(40)
+    delete (window as unknown as Record<string, unknown>)['visualViewport']
+    expect([parseFloat(panel.style.top) + 100 <= 392, panel.style.visibility, lost]).toEqual([true, '', 0])
+    panel.querySelector('input')!.blur()
+    await wait(40)
+    expect(lost).toBe(1)
+    stop()
+  })
+
   test('over its anchor while the keyboard is up, beside it again when that has gone', async () => {
     const view = (height: number) => Object.defineProperty(window, 'visualViewport', { value: { offsetTop: 0, height, scale: 1 }, configurable: true })
     view(300)

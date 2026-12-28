@@ -39,7 +39,7 @@ export const screenEdge = 8
 const least = 16
 
 /** Where a panel went, and the room it had there. */
-interface Went { side: 'bottom' | 'top' | 'end' | 'start' | 'over'; room: number }
+interface Went { side: 'bottom' | 'top' | 'end' | 'start' | 'over'; room: number; needs: number }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max))
@@ -102,6 +102,7 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   let top: number
   const tallest = Math.max(0, floor - roof - 2 * screenEdge)
   let room = tallest
+  const needs = options.height ?? height
 
   // Beside the anchor: where only the other side has room there, and where neither has below or above
   // it, so that it never covers its own anchor.
@@ -118,7 +119,6 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
     const below = clamp(floor - bottom - gap - screenEdge, 0, tallest)
     const above = clamp(box.top - roof - gap - screenEdge, 0, tallest)
     const rooms = { bottom: below, top: above, over: room }
-    const needs = options.height ?? height
     const choose = (): keyof typeof rooms => {
       // A side that is asked for is kept while the panel fits there or can be worked in.
       if (placement !== 'auto' && !beside && (needs <= rooms[placement] || rooms[placement] >= least * rem)) return placement
@@ -153,12 +153,13 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   const across = went !== undefined || side === 'over'
   set(style, '--ui-origin-x', went ? (left < box.left ? '100%' : '0%') : `${Math.round(clamp(box.left + box.width / 2 - left, 0, width))}px`)
   set(style, '--ui-origin-y', across ? `${Math.round(clamp(box.top + box.height / 2 - top, 0, height))}px` : side === 'top' ? '100%' : '0%')
-  return { side, room }
+  return { side, room, needs }
 }
 
-/** The height a panel wants: one that `max-height` holds back wants more than it has. */
-function natural({ offsetHeight, style }: HTMLElement): number {
-  return offsetHeight < parseFloat(style.maxHeight || 'Infinity') - 1 ? offsetHeight : offsetHeight + 2
+/** The height a panel wants: one that fills its `max-height` wants what it did before it was held back, else more than it has. */
+function natural({ offsetHeight, style }: HTMLElement, before?: Went): number {
+  if (offsetHeight < parseFloat(style.maxHeight || 'Infinity') - 1) return offsetHeight
+  return before && before.needs >= offsetHeight ? before.needs : offsetHeight + 2
 }
 
 /** Writes only what changed: `follow` places every frame. */
@@ -186,14 +187,18 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
   let went: Went | undefined
   /** Somebody was writing in it when the anchor went out of sight: it stays until they leave it, on the way to its button, too. */
   let kept = false
+  /** Where the anchor was last: a panel that is kept without it still moves up when the keyboard of a phone comes. */
+  let last: Box | undefined
   // Tells what no rect does: that a scrolling box between the anchor and the page clips it away.
   const sight = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
     visible = entries.at(-1)?.isIntersecting ?? true
   })
 
   function put(at: Element | Box): void {
+    const { left, top, width, height } = at instanceof Element ? boxed(at).getBoundingClientRect() : at
+    last = { left, top, width, height }
     const wish = options()
-    went = lay(at, panel, { ...wish, height: wish.height ?? natural(panel) }, went)
+    went = lay(at, panel, { ...wish, height: wish.height ?? natural(panel, went) }, went)
   }
 
   function step(time: number): void {
@@ -221,6 +226,7 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
       }
     }
     if (found && target?.isConnected !== false) put(found)
+    else if (kept && last) put(last)
   }
 
   function stop(): void {

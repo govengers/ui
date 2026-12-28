@@ -13,7 +13,8 @@ laws: [law-of-proximity]
 # place
 
 Where an anchored panel goes: below its anchor, above when only that fits, else on the roomier side, or over
-the anchor where neither is enough; never nearer than 8 px to the edge of the screen. `place()` does it once,
+the anchor where neither is enough; never nearer than 8 px to the edge of the screen. It keeps the height in, the
+width is the panel's own: give it a `max-inline-size` of `calc(100% - 16px)` or less. `place()` does it once,
 `follow()` keeps it there through scrolling, resizing and live updates, on the side it once took. A single file, `ui/place.ts`; `Popover`, `Tooltip` and
 `Combobox` are built on it.
 
