@@ -21,7 +21,8 @@ function fit(said: string, wish: string): number {
   if (a === b) return 1
   if (a.startsWith(b)) return 0.8
   if (plain(said).split(' ').some((word) => word.startsWith(plain(wish)))) return 0.6
-  return b.length > 2 && a.includes(b) ? 0.3 : 0
+  // Three letters across the gap of two words are chance: "erp" is not in "rows per page".
+  return (b.length > 2 && plain(said).includes(plain(wish))) || (b.length > 4 && a.includes(b)) ? 0.3 : 0
 }
 
 interface Said { name: string; words: readonly string[]; line: string }
@@ -48,8 +49,12 @@ export function find<Thing>(things: readonly Thing[], say: (thing: Thing) => Sai
     .slice(0, limit)
 }
 
+/** A module is code that pieces share: whoever types "date" wants the field first. */
 export const findPieces = (pieces: readonly Piece[], wish: string, limit = 7): Hit<Piece>[] =>
-  find(pieces, (piece) => ({ name: piece.name, words: piece.intent, line: piece.line }), wish, limit)
+  find(pieces, (piece) => ({ name: piece.name, words: piece.intent, line: piece.line }), wish, pieces.length)
+    .map((hit) => (hit.thing.group === 'Modules' ? { ...hit, score: hit.score * 0.71 } : hit))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
 
 /** What the collection does not have under this name: only a word somebody really typed, not a letter of it. */
 export function findElsewhere(all: readonly Elsewhere[], wish: string): Hit<Elsewhere>[] {

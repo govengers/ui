@@ -26,8 +26,15 @@ describe('the search finds a piece by what people call it', () => {
     expect(top('drop down')).toContain('Select')
   })
 
+  test('a field comes before the code behind it, and the code is still found', () => {
+    expect(top('date')[0]).toBe('DateField')
+    expect(top('dates')).toContain('dates')
+    expect(top('undo')).toContain('undo')
+  })
+
   test('nothing is claimed for nonsense or an empty text', () => {
     expect(top('zzxqv')).toEqual([])
+    expect(top('erp')).toEqual([])
     expect(top('  ')).toEqual([])
   })
 })

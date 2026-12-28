@@ -7,6 +7,7 @@ import { RouterLink, RouterView } from 'vue-router'
 import Kbd from '../../../../ui/Kbd/Kbd.vue'
 import { ariaKeys, useShortcuts } from '../../../../ui/shortcuts'
 import SearchHost from '../search/SearchHost.vue'
+import { foundations } from './areas'
 import { useReach } from './reach'
 import SiteHeader from './SiteHeader.vue'
 
@@ -25,7 +26,7 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
   <footer class="foot">
     <p>Apache-2.0. The files you copy are yours.</p>
     <nav aria-label="More">
-      <RouterLink v-if="reach('/foundations')" to="/foundations">Foundations</RouterLink>
+      <RouterLink v-if="reach(foundations.to)" :to="foundations.to">{{ foundations.label }}</RouterLink>
       <a href="https://github.com/govengers/ui">Source on GitHub</a>
       <a href="https://github.com/govengers/ui/issues">Report a fault</a>
       <button type="button" class="keys" aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('?')" @click="keys = true">Keys <Kbd keys="?" hint /></button>
