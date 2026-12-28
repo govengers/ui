@@ -35,6 +35,8 @@ import { placeOf, planSteps, runningStep, sentenceOf, type AgentStep } from './s
 const props = defineProps<{
   /** The thread, e.g. `live.conversation`; read whole without parameters, shown oldest first. */
   conversation: LiveTarget<never, ListResponse<Message>>
+  /** Which conversation it is, where the same read brings another one after `renew`: what is not sent yet and the reader's place are kept by it. */
+  conversationId?: string | undefined
   /** The call that sends a message, e.g. `calls.sendMessage`; body `{ text, mode, about? }`. */
   send: MutationTarget<NoParameters, AgentQuestion, unknown>
   /** The call that stops the answer being written, e.g. `calls.cancelAnswer`; Stop replaces Send while the agent answers. */
@@ -118,13 +120,13 @@ watch(troubles, (now, before) => {
 })
 const status = computed(() => request.value ?? activity.value ?? (thinks.value && newest.value?.role === 'user' ? t('ui.thinking') : ''))
 
-const { ask, stop, again, suggest, begin, waiting, refused } = useAsking({
+const { ask, stop, again, suggest, begin, starts, waiting, refused } = useAsking({
   messages: () => messages.value, connection: () => connection.value,
   send: () => props.send, cancel: () => props.cancel, retry: () => props.retry, renew: () => props.renew, mode: () => mode.value, about,
 })
 const instance = getCurrentInstance()
-/** Whether the page does something with it: a source without an address has no Open then, a dock that cannot close no X. */
-const listens = (event: 'onSource' | 'onClose'): boolean => instance?.vnode.props?.[event] !== undefined
+/** Whether the page does something with it: a source without an address has no Open then, a dock that cannot close no X, and a link is the browser's. */
+const listens = (event: 'onSource' | 'onClose' | 'onNavigate'): boolean => instance?.vnode.props?.[event] !== undefined
 const refusal = (of: string | undefined): string | undefined => (refused.value !== undefined && refused.value.of === of ? refused.value.why : undefined)
 
 const replies = computed(() => {
@@ -138,8 +140,10 @@ defineExpose({
   /** Into the field: a record was put beside the next question, somebody pressed a key. */
   focus: () => composer.value?.focus(),
 })
-// Another conversation stands here now: what waits was a question to the one before, and is the person's again.
+const place = computed(() => ['agent', props.conversation.path, props.conversationId].filter(Boolean).join('.'))
+// Another conversation stands here now: what waits was a question to the one before, and is the person's again. A plan ends with the answer it came from.
 watch(messages, (now, before) => {
+  if (run.value && !now.some((message) => message.id === run.value?.id)) drop()
   if (before.length > 0 && !before.some(({ id }) => now.some((message) => message.id === id))) composer.value?.takeBack()
 })
 function repeat(text = messages.value.filter((message) => message.role === 'user').at(-1)?.text): void {
@@ -148,7 +152,7 @@ function repeat(text = messages.value.filter((message) => message.role === 'user
 
 // Guide and drive, one plan at a time. The shell collapses the dock while one runs (AppShell
 // dockCollapsed), so that the plan reaches the page.
-const { run, running, showing, driving, start, step, asks, ended, takeOver, resume } = usePlans((now) => emit('running', now))
+const { run, running, showing, driving, start, step, asks, ended, takeOver, resume, drop } = usePlans((now) => emit('running', now))
 const runOf = (id: string) => (run.value?.id === id ? run.value : undefined)
 /** The one line that is left of the dock on a phone while a plan runs. */
 const strip = computed(() => {
@@ -207,11 +211,11 @@ onBeforeUnmount(() => {
     <!-- On a phone and a tablet the shell leaves this much of the dock while a plan runs. -->
     <div v-if="running" ref="stripped" class="ui-agent-dock__strip">
       <AgentRunning :text="strip" :waits="run?.asks" />
-      <Button size="sm" @click="takeOver"><template #icon><Icon name="hand" /></template>{{ run?.way === 'do' ? t('ui.takeOver') : t('ui.stop') }}</Button>
+      <Button size="sm" @click="takeOver"><template #icon><Icon name="hand" /></template>{{ run?.way === 'do' && !run.asks ? t('ui.takeOver') : t('ui.stop') }}</Button>
     </div>
     <p v-if="refusal(renew?.name)" class="ui-agent-dock__refused" role="alert">{{ refusal(renew?.name) }}</p>
     <MessageList
-      class="ui-agent-dock__log" variant="turns" me="user" :messages="turns" :author-of="(from) => ({ name: from === 'agent' ? heading : t('ui.messageYou') })" :label="t('ui.conversation')"
+      class="ui-agent-dock__log" variant="turns" me="user" :place-key="place" :messages="turns" :author-of="(from) => ({ name: from === 'agent' ? heading : t('ui.messageYou') })" :label="t('ui.conversation')"
       :loading="list.loading.value" :error="list.error.value && errorText(list.error.value, t)" @reload="list.retry()" @leave="composer?.focus()"
     >
       <template #text="{ message: { message } }">
@@ -220,7 +224,8 @@ onBeforeUnmount(() => {
         <AgentAnswer
           v-else :message="message" :newest="message.id === newest?.id" :steps="stepsOf?.(message)" :sources="sourcesOf?.(message)" :approval="approvalOf?.(message)" :decide="decide" :plan="planOf?.(message)" :run="runOf(message.id)"
           :retry="retry?.name" :retrying="waiting === message.id" :refused="refusal(message.id)"
-          @start="start(message.id, planOf!(message)!, $event)" @stop="takeOver" @resume="resume" @navigate="emit('navigate', $event)" @retry="press(() => again(message.id))" v-on="listens('onSource') ? { source: (source: CitationSource) => emit('source', source, message) } : {}"
+          @start="start(message.id, planOf!(message)!, $event)" @stop="takeOver" @resume="resume" @retry="press(() => again(message.id))"
+          v-on="{ ...(listens('onNavigate') ? { navigate: (path: string) => emit('navigate', path) } : {}), ...(listens('onSource') ? { source: (source: CitationSource) => emit('source', source, message) } : {}) }"
         >
           <template v-if="$slots.approval && approvalOf?.(message)" #approval><slot name="approval" :message="message" :approval="approvalOf(message)!" /></template>
           <template v-if="$slots.foot" #foot><slot name="foot" :message="message" /></template>
@@ -228,10 +233,10 @@ onBeforeUnmount(() => {
       </template>
       <template #actions="{ message: { message } }">
         <Button v-if="message.role === 'user'" size="sm" variant="ghost" :label="t('ui.agentReuse')" @click="repeat(message.text)"><template #icon><Icon name="pencil" /></template></Button>
-        <CopyButton v-else-if="message.id !== newest?.id && written(message)" :value="message.text" :label="t('ui.agentCopy')" icon-only />
+        <CopyButton v-else-if="message.id !== newest?.id && written(message) && !failed(message)" :value="message.text" :label="t('ui.agentCopy')" icon-only />
       </template>
       <template #empty>
-        <p class="ui-agent-dock__hint">{{ t('ui.agentEmpty') }}</p>
+        <p class="ui-agent-dock__hint">{{ t(planOf ? 'ui.agentEmpty' : 'ui.agentEmptyAsk') }}</p>
         <AgentReplies v-if="suggestions?.length" :texts="suggestions.slice(0, 3)" :waiting="waiting" :refused="refused" @say="press(() => suggest($event))" />
       </template>
       <template #end>
@@ -242,8 +247,8 @@ onBeforeUnmount(() => {
     <p class="ui-visually-hidden" aria-live="polite">{{ status }}</p>
     <p class="ui-visually-hidden" aria-live="polite">{{ late }}</p>
     <Composer
-      ref="composer" v-model:chips="about" class="ui-agent-dock__composer" :label="t('ui.askAgent')" :send="ask" :stamp="mode" require-text :unfolded="planOf !== undefined && mode !== 'chat'" :action="send.name" :answering="answering(messages)" :stop="stop" :stop-action="cancel?.name" :hold="failed(newest)" :offline="link === 'reconnecting'"
-      :triggers="triggers" :attach="attach" :draft-key="`agent.${conversation.path}`" :autofocus="pressed" @last="repeat()" @files="emit('files', $event)" @retry="emit('retryFile', $event)"
+      ref="composer" v-model:chips="about" class="ui-agent-dock__composer" :label="t('ui.askAgent')" :send="ask" :stamp="mode" require-text :unfolded="planOf !== undefined && mode !== 'chat'" :action="send.name" :answering="answering(messages) || starts" :stop="starts ? undefined : stop" :stop-action="cancel?.name" :hold="failed(newest) || approval?.status === 'pending'" :offline="link === 'reconnecting'"
+      :triggers="triggers" :attach="attach" :draft-key="place" :autofocus="pressed" @last="repeat()" @files="emit('files', $event)" @retry="emit('retryFile', $event)"
     >
       <template v-if="planOf" #tools><AgentModes v-model="mode" /></template>
     </Composer>

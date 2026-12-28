@@ -36,6 +36,12 @@ export function usePlans(tell: (running: boolean) => void) {
   function resume(): void {
     cursor.value?.resume()
   }
+  /** Its answer is gone with its conversation: nothing goes on that nobody can see or stop. */
+  function drop(): void {
+    takeOver()
+    showing.value = driving.value = null
+    run.value = undefined
+  }
 
   const running = computed(() => run.value?.state === 'running')
   watch(running, tell)
@@ -44,5 +50,5 @@ export function usePlans(tell: (running: boolean) => void) {
     if (running.value) tell(false)
   })
 
-  return { run, running, showing, driving, start, step, asks, ended, takeOver, resume }
+  return { run, running, showing, driving, start, step, asks, ended, takeOver, resume, drop }
 }

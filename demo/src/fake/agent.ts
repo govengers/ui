@@ -8,7 +8,7 @@
 import type { DrivePlan } from '../../../ui/agent/types'
 import type { CitationSource } from '../../../ui/Citation/citations'
 import type { AgentStep } from '../../../ui/blocks/AgentDock/steps'
-import { formatCurrency, formatDateTime } from '../../../ui/format'
+import { formatCurrency, formatDateTime, formatNumber } from '../../../ui/format'
 import { uuidv7 } from '../api/runtime'
 import type { Message, OrderRow, Tables } from './data'
 import type { Store as WorldStore } from './world'
@@ -86,19 +86,19 @@ function onHold({ customers, orders }: Pick<Tables, 'customers' | 'orders'>): Re
 /** The oldest orders that nobody has paid, as a table, with the rule they are counted by. */
 function overdue({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, now = Date.now()): Reply {
   const late = orders.filter((order) => order.status === 'open' && order.dueAt !== null && Date.parse(order.dueAt) < now).sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!))
-  const rows = late.slice(0, 4).map((order) => `| [${order.number}](${demoPath}?status=open&order=${order.number}) | ${customers.find((customer) => customer.id === order.customerId)?.name ?? ''} | ${day(order.dueAt!)} | ${formatCurrency(net(order), 'en', 'EUR')} |`)
+  const rows = late.slice(0, 4).map((order) => `| [${order.number}](${demoPath}?status=overdue&order=${order.number}) | ${customers.find((customer) => customer.id === order.customerId)?.name ?? ''} | ${day(order.dueAt!)} | ${formatNumber(net(order), 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} |`)
   const total = formatCurrency(late.reduce((sum, order) => sum + net(order), 0), 'en', 'EUR')
   return {
     text: late.length === 0
       ? 'Every order that is due has been paid.'
-      : `**${late.length} orders** are past their due day, together ${total} net [1].${rows.length < late.length ? ` The ${numbers[rows.length]} oldest:` : ''}\n\n| Order | Customer | Due | Net |\n| --- | --- | --- | ---: |\n${rows.join('\n')}\n\nA reminder goes out after 14 days, not before [2]. Shall I check which of them are that late?`,
+      : `**${total}** net is past its due day, in ${late.length} orders [1].${rows.length < late.length ? ` The ${numbers[rows.length]} oldest:` : ''}\n\n| Order | Customer | Due | EUR net |\n| --- | --- | --- | ---: |\n${rows.join('\n')}\n\nA reminder goes out after 14 days, not before [2]. Shall I check which of them are that late?`,
     ...(late.length === 0 ? {} : { replies: ['Yes, check', 'No, that was all'] }),
     steps: [
       { doing: 'Reading the open orders', label: 'Read the open orders', detail: `${orders.filter((order) => order.status === 'open').length} open, ${late.length} past their due day` },
       { doing: 'Looking up when a reminder goes out', label: 'Looked up when a reminder goes out', detail: 'Terms of payment' },
     ],
     sources: [
-      { title: 'Orders', place: 'Status open, due before today', icon: 'package', href: `${demoPath}?status=open` },
+      { title: 'Orders', place: `Status open, due before today: ${late.length}`, icon: 'package', href: `${demoPath}?status=overdue` },
       { title: 'Terms of payment', place: 'Section 3, valid since 01.07.2026', quote: 'Invoices are due after 10 days. The first reminder is sent 14 days after the due day and costs nothing.', icon: 'file-text' },
     ],
   }
@@ -134,9 +134,9 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
     const there = tables.customers.find((customer) => customer.name.toLowerCase() === name.toLowerCase())
     if (there) return { text: `**${there.name}** is a customer already, in ${there.city}. I have not added them twice.` }
     return {
-      text: `Let's create ${name}. I'll search for it first so we don't add it twice.`,
+      text: `I look for ${name} first, so that we do not add it twice, and then open the form. You fill it in and save.`,
       plan: {
-        goal: `Create the customer ${name}`,
+        goal: `Open the form for ${name}`,
         steps: [
           { kind: 'navigate', path: demoPath, say: 'Opening the customer list' },
           { kind: 'fill', target: { field: 'search' }, value: name, say: `Searching for ${name}`, ask: `Type ${name} here: a customer who is there already shows in the list.` },
@@ -168,7 +168,7 @@ export function replyTo(text: string, tables: Pick<Tables, 'customers' | 'orders
     }
   }
   const deleting = /\bdelete\s+(?:the\s+)?customer\s+(.+)$/i.exec(text.trim())
-  if (deleting) return { text: 'This deletes the customer for everyone. Check it first.', deletes: (deleting[1] ?? '').replace(/["'.!?]/g, '').trim() }
+  if (deleting) return { text: 'This deletes the customer for everyone, with all of their orders and notes. Check it first.', deletes: (deleting[1] ?? '').replace(/["'.!?]/g, '').trim() }
   if (/\bon hold\b/i.test(text)) return onHold(tables)
   if (/\b(overdue|not paid|past due)\b/i.test(text)) return overdue(tables)
   if (/^yes, check/i.test(text)) return reminders(tables)
@@ -187,7 +187,10 @@ function askToDelete(store: Store, id: string, name: string): Partial<Message> {
   const customer = store.tables.customers.find(row => row.name.toLowerCase() === name.toLowerCase())
   if (!customer) return { text: `There is no customer called "${name}".` }
   storedWrites.set(id, [{ call: 'deleteCustomer', parameters: { id: customer.id } }])
-  const details = [{ label: 'Name', value: customer.name }, { label: 'Email', value: customer.email }, { label: 'Number', value: customer.id }]
+  // What goes along with it, for the server deletes that, too.
+  const [orders, notes] = [store.tables.orders, store.tables.customerNotes].map((rows) => rows.filter((row) => row.customerId === customer.id).length)
+  const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`
+  const details = [{ label: 'Name', value: customer.name }, { label: 'Email', value: customer.email }, { label: 'Also deleted', value: `${count(orders!, 'order')}, ${count(notes!, 'note')}` }]
   return { approval: { status: 'pending', writes: [{ title: `Delete customer ${customer.name}`, details, danger: true }] } }
 }
 
@@ -203,7 +206,7 @@ function whole(store: Store, id: string, reply: Reply, at: number): Partial<Mess
 }
 
 /** Two exchanges, inserted once, so that the dock opens on a conversation: an answer from the data, and one with a plan. Before the agent starts: it answers what is new. */
-export function seedExchange(store: Store): Store {
+export function seedExchange<S extends Store>(store: S): S {
   if (store.tables.conversation.some(message => message.id === 'demo-user-1')) return store
   const now = Date.now()
   for (const [number, text, ago, took] of [[0, 'Which orders are overdue?', 240_000, 9_000], [1, 'Create a customer Kiosk am Nordpark', 60_000, 2_000]] as const) {

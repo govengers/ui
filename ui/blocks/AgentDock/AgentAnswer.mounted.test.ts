@@ -255,3 +255,31 @@ test('the steps of a plan that runs say which one runs, under the line of what i
   expect(view.root.querySelector('summary')?.textContent).toContain('Create the customer Bar Lumen, 2 steps')
   expect([...view.root.querySelectorAll('li')].map((one) => [one.dataset['state'], one.getAttribute('aria-current')])).toEqual([['done', null], ['running', 'step']])
 })
+
+test('a link is the browser\'s where the page does not listen', async () => {
+  const view = await mountDock()
+  const answer = await reply(view, { text: '[Bar Centrale](/customers/cus-1)' })
+  let handled = true
+  view.root.addEventListener('click', (event) => { handled = event.defaultPrevented; event.preventDefault() }, { once: true })
+  answer.querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  expect(handled).toBe(false)
+})
+
+test('what broke off is not copied later, and is not tried again while it asks for a yes', async () => {
+  const retry = { ...calls.decideWrites, name: 'retryAnswer' }
+  const view = await mountDock({ retry, approvalOf: (message: Message) => message.approval })
+  const labels = () => [...row(view)!.querySelectorAll('button')].map((one) => one.getAttribute('aria-label') ?? one.textContent?.trim())
+  await reply(view, { text: 'Three', error: 'The model did not answer in time.' })
+  expect(labels()).toContain('Retry')
+  await push(view, { approval: { status: 'pending', writes: [{ title: 'Delete order 1042', danger: true }] } })
+  expect(labels()).not.toContain('Retry')
+  view.engine.store.insert('conversation', { id: 'q', role: 'user', text: 'Forget it', createdAt: new Date(Date.now() + 1000).toISOString() })
+  await settle()
+  expect(labels()).not.toContain('Copy the answer')
+})
+
+test('a plan that only goes to a page has nothing to show on it', async () => {
+  const goes = { goal: 'Open the orders', steps: [{ kind: 'navigate' as const, path: '/orders', say: 'Opening the orders' }] }
+  const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? goes : undefined) })
+  expect([button(view, 'Show me'), button(view, 'Do it')?.disabled]).toEqual([undefined, false])
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineComponent, nextTick, onBeforeUnmount, provide, ref, shallowReactive, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, onBeforeUnmount, provide, reactive, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { createLivePair, mutation, type LiveConnection, type LivePair, type MutationTarget, type NoParameters } from '@/api/runtime'
 import { livePairKey, useLiveList } from '@/api/vue'
@@ -13,6 +13,7 @@ import { starter } from '@/fake/starter'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
 import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
+import Field from '../../Field/Field.vue'
 import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import Menu from '../../Menu/Menu.vue'
@@ -24,58 +25,78 @@ import AgentAnswer from './AgentAnswer.vue'
 import AgentDock from './AgentDock.vue'
 import type { AgentApproval } from './approval'
 import type { AgentMode, ChatMessage } from './dock'
-import type { AgentStep } from './steps'
+import type { AgentStep, PlanRun } from './steps'
 
 // A scripted agent answers here, from the data of the page. The fake api has no call that stops, repeats
 // or begins anew, so the connection handed to the dock (Served) answers those three itself.
-let stopAgent = startFakeAgent(seedExchange(engine.store))
-onBeforeUnmount(() => stopAgent())
+/** The three for one server: `end` when the page is left. */
+function doings(store: Parameters<typeof startFakeAgent>[0]) {
+  let stop = startFakeAgent(store)
+  return {
+    /** Ends what runs, does it, and answers on from there; `again` is a question that is answered once more. */
+    between(act: (ended: boolean) => string | undefined): void {
+      const ended = stop()
+      stop = startFakeAgent(store, { again: act(ended) })
+    },
+    end: () => void stop(),
+  }
+}
+const beside = doings(seedExchange(engine.store))
+onBeforeUnmount(beside.end)
 const call = (name: string) => mutation<NoParameters, undefined, unknown>({ name, method: 'POST', path: `/conversation/${name}`, pathParameters: [], body: false, content: false })
 const cancelAnswer = call('cancelAnswer')
 const newConversation = call('newConversation')
 const retryAnswer = mutation<{ id: string }, undefined, unknown>({ name: 'retryAnswer', method: 'POST', path: '/conversation/{id}/retry', pathParameters: ['id'], body: false, content: false })
 /** Conversations before this one; an application reads them from its server and hands the dock another `conversation`. */
-const earlier = shallowRef<{ title: string; messages: Message[] }[]>([{
+interface Talk { id: string; title: string; messages: Message[] }
+const talk = ref('today')
+const earlier = shallowRef<Talk[]>([{
+  id: 'yesterday',
   title: 'Where is the filter?',
   messages: [
     { id: 'earlier-1', role: 'user', text: 'Where is the filter?', createdAt: new Date(Date.now() - 86_400_000).toISOString() },
     { id: 'earlier-2', role: 'agent', text: replyTo('Where is the filter?').text, createdAt: new Date(Date.now() - 86_398_000).toISOString() },
   ],
 }])
-function change(messages: Message[]): void {
-  stopAgent()
-  const now = [...engine.store.tables.conversation]
-  earlier.value = [...(now.length > 0 ? [{ title: now.find((message) => message.role === 'user')?.text ?? '', messages: now }] : []), ...earlier.value.filter((one) => one.messages !== messages)]
-  for (const { id } of now) engine.store.remove('conversation', id)
-  for (const message of messages) engine.store.insert('conversation', message)
-  stopAgent = startFakeAgent(engine.store)
+/** The fake api has one thread: a question on its way arrives before the conversation changes. */
+let posting: Promise<unknown> = Promise.resolve()
+async function change({ id, messages }: Omit<Talk, 'title'>): Promise<void> {
+  await posting.catch(() => {})
+  beside.between(() => {
+    const now = [...engine.store.tables.conversation]
+    earlier.value = [...(now.length > 0 ? [{ id: talk.value, title: now.find((message) => message.role === 'user')?.text ?? '', messages: now }] : []), ...earlier.value.filter((one) => one.id !== id)]
+    for (const one of now) engine.store.remove('conversation', one.id)
+    for (const message of messages) engine.store.insert('conversation', message)
+    talk.value = id
+    const last = messages.at(-1)
+    return last?.role === 'user' ? last.id : undefined // left before its answer came
+  })
 }
-const past = computed(() => [{ heading: 'Earlier conversations', items: earlier.value.map((one) => ({ label: one.title, run: () => change(one.messages) })) }])
-const own: Record<string, (parameters: { id: string }) => void> = {
-  cancelAnswer() {
-    const { conversation } = engine.store.tables
-    if (!stopAgent() && conversation.at(-1)?.role === 'user') engine.store.insert('conversation', { id: `stopped-${Date.now()}`, role: 'agent', text: 'Stopped.', createdAt: new Date().toISOString() })
-    stopAgent = startFakeAgent(engine.store)
-  },
-  newConversation: () => change([]),
-  retryAnswer({ id }) {
-    const { conversation } = engine.store.tables
+const past = computed(() => [{ heading: 'Earlier conversations', items: earlier.value.map((one) => ({ label: one.title, run: () => void change(one) })) }])
+type Own = Record<string, (parameters: { id: string }) => void>
+const ownOf = ({ between }: ReturnType<typeof doings>, store: typeof engine.store): Own => ({
+  cancelAnswer: () => between((ended) => {
+    if (!ended && store.tables.conversation.at(-1)?.role === 'user') store.insert('conversation', { id: `stopped-${Date.now()}`, role: 'agent', text: 'Stopped.', createdAt: new Date().toISOString() })
+    return undefined
+  }),
+  retryAnswer: ({ id }) => between(() => {
+    const { conversation } = store.tables
     const question = conversation[conversation.findIndex((message) => message.id === id) - 1]
-    stopAgent()
-    engine.store.remove('conversation', id)
-    stopAgent = startFakeAgent(engine.store, { again: question?.id })
-  },
-}
+    store.remove('conversation', id)
+    return question?.id
+  }),
+})
+const real = pair.value.connection
+const own: Own = { ...ownOf(beside, engine.store), newConversation: () => void change({ id: `talk-${Date.now()}`, messages: [] }) }
 /** What went along with which question; in an application the message has it. */
 const went = shallowReactive(new Map<string, readonly ComposerChip[]>())
-const real = pair.value.connection
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function answer(target: MutationTarget<any, any, unknown>, parameters: any, body: any): Promise<unknown> {
   if (parameters?.id === 'asks') return new Promise<void>((resolve) => setTimeout(() => { asks.value = { ...pending, status: body.confirm ? 'approved' : 'declined', by: 'Mirela Tănase', decidedAt: new Date().toISOString() }; resolve() }, 400))
   const act = own[target.name]
   if (!act) {
     const along = about.value.filter((chip) => body?.about?.includes(chip.id))
-    const answered = await real.call(target, parameters, body)
+    const answered = await (posting = real.call(target, parameters, body))
     if (along.length > 0) went.set((answered as Message).id, along)
     return answered
   }
@@ -92,44 +113,65 @@ const Served = defineComponent({
 // An empty thread needs a server of its own.
 const fresh = createFakeEngine(starter)
 fresh.store.tables.conversation.splice(0)
-const stopFresh = startFakeAgent(fresh.store)
+const visit = doings(fresh.store)
 const freshPair = createLivePair({ identity: () => 'demo:grace', client: { baseURL: '/api/v1', fetch: fresh.fetch }, connection: { url: 'ws://fake/api/v1/socket', WebSocket: fresh.WebSocket } })
+const visits = ownOf(visit, fresh.store)
 const FirstVisit = defineComponent({
   setup(_, { slots }) {
-    provide(livePairKey, shallowRef(freshPair))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const call = async (target: MutationTarget<any, any, unknown>, parameters: any, body: any) => (visits[target.name] ? visits[target.name]!(parameters) : freshPair.connection.call(target, parameters, body))
+    provide(livePairKey, shallowRef<LivePair>({ ...freshPair, connection: new Proxy(freshPair.connection, { get: (target, key) => (key === 'call' ? call : Reflect.get(target, key)) }) as LiveConnection }))
     return () => slots['default']?.()
   },
 })
 onBeforeUnmount(() => {
-  stopFresh()
+  visit.end()
   freshPair.end()
 })
-const questions = ['Which orders are overdue?', 'Who is on hold, and what did they order last?', 'Compare the last month with the one before']
+const questions = ['Which orders are overdue?', 'Who is on hold, and what did they order last?', 'Compare the last 30 days with the 30 before']
 
 // The page beside the dock.
 const router = useRouter()
 const route = useRoute()
-const nav: NavItem[] = [{ label: 'Customers', icon: 'users', to: { path: demoPath } }, { label: 'Orders', icon: 'package', to: { path: demoPath, query: { status: 'open' } } }]
+const nav: NavItem[] = [{ label: 'Customers', icon: 'users', to: { path: demoPath } }, ...[['Open orders', 'package', 'open'], ['Overdue', 'clock', 'overdue']].map(([label, icon, status]) => ({ label: label!, icon: icon as 'clock', to: { path: demoPath, query: { status: status! } } }))]
 const open = ref(true)
 const dock = ref<{ focus(): void } | null>(null)
 const running = ref(false)
 const mode = ref<AgentMode>('chat')
 const search = ref('')
 const note = ref('')
+/** The form for a new customer, with the name that was searched for. */
+const form = ref<{ name: string; email: string }>()
+const wrong = ref('')
+async function save(): Promise<void> {
+  const { name, email } = form.value!
+  try {
+    await real.call(calls.createCustomer, {}, { name, email })
+    form.value = undefined
+    search.value = name
+    note.value = `${name} is a customer now.`
+    wrong.value = ''
+  } catch {
+    wrong.value = 'A customer needs a name and an email address.'
+  }
+}
 const rows = useLiveList(live.customers, { limit: 200 })
 /** The links of the answers lead to three views of the page: customers, the open orders, one order. */
 const status = ref<Customer['status'] | undefined>('active')
+const late = computed(() => route.query['status'] === 'overdue')
 const statuses = { active: 'active', onHold: 'on hold', churned: 'gone' }
 watch(() => route.query['status'], (asked) => { status.value = asked === 'on-hold' ? 'onHold' : 'active' }, { immediate: true })
 const orders = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 200 })
 const order = computed(() => orders.items.value.find(({ number }) => number === route.query['order']))
+const listed = computed(() => (late.value ? orders.items.value.filter((one) => one.late) : orders.items.value))
 const money = (amount: number) => formatCurrency(amount, 'en', 'EUR')
 const customers = computed(() => rows.items.value.filter((customer) => (!status.value || customer.status === status.value) && customer.name.toLowerCase().includes(search.value.toLowerCase())).slice(0, 7))
 const about = ref<readonly ComposerChip[]>([])
-/** On a phone the dock lies over the page a link leads to; a plan leaves a strip of it by itself. */
+const screen = ref<HTMLElement | null>(null)
+/** On a phone the dock lies over the page a link leads to; a plan leaves a strip of it by itself. Opened again it stands where it was. */
 function go(path: string): void {
   void router.push(path)
-  if (!running.value && matchMedia('(width < 40rem)').matches) open.value = false
+  if (!running.value && screen.value?.querySelector<HTMLElement>('.ui-app-shell')?.dataset['size'] === 'phone') open.value = false
 }
 async function askAbout(customer: Customer): Promise<void> {
   about.value = [{ id: customer.id, label: customer.name, icon: 'users' }]
@@ -171,33 +213,57 @@ function again(): void {
   }, 900)
 }
 const plan = replyTo('create a customer Kiosk am Nordpark').plan!
+/** Plans in every state; what is pressed goes on from there, without a page to work on. */
+const runs = reactive<Record<string, PlanRun>>({
+  drives: { id: 'drives', plan, way: 'do', index: 1, state: 'running' },
+  'asks-you': { id: 'asks-you', plan, way: 'do', index: 2, state: 'running', asks: true },
+  stopped: { id: 'stopped', plan, way: 'do', index: 1, state: 'stopped' },
+  broke: { id: 'broke', plan, way: 'do', index: 2, state: 'failed', why: 'The assistant could not find the next step on this page.' },
+  done: { id: 'done', plan, way: 'do', index: 2, state: 'done' },
+})
+const timers = new Set<ReturnType<typeof setTimeout>>()
+onBeforeUnmount(() => timers.forEach(clearTimeout))
+function runOn(id: string, index: number): void {
+  runs[id] = { id, plan, way: 'do', index, state: 'running' }
+  timers.add(setTimeout(() => {
+    if (runs[id]!.state !== 'running') return
+    if (index === plan.steps.length - 1) runs[id] = { ...runs[id]!, state: 'done' }
+    else runOn(id, index + 1)
+  }, 1400))
+}
+const driven = (id: string) => ({ run: runs[id]!, onStart: () => runOn(id, 0), onResume: () => runOn(id, runs[id]!.index), onStop: () => { runs[id] = { ...runs[id]!, state: 'stopped', asks: false } } })
 const first = 'I look for Kiosk am Nordpark first, so that we do not add it twice.'
 </script>
 
 <template>
   <section>
     <h2>Beside the page, in the shell</h2>
-    <div class="frame"><div class="screen"><Served>
+    <div class="frame"><div ref="screen" class="screen"><Served>
       <AppShell :title="company.name" :nav="nav" :dock-collapsed="running">
         <template #actions><Button variant="ghost" data-agent-open :aria-expanded="open" @click="open = !open"><template #icon><Icon name="bot" /></template>Assistant</Button></template>
         <Page v-if="route.query['order']" data-page="demo.order">
-          <PageHeader :title="String(route.query['order'])" :subtitle="order?.customerName" :back="{ path: demoPath, query: { status: 'open' } }" back-label="Open orders" />
+          <PageHeader :title="String(route.query['order'])" :subtitle="order?.customerName" :back="{ path: demoPath, query: { status: late ? 'overdue' : 'open' } }" :back-label="late ? 'Overdue orders' : 'Open orders'" />
           <dl v-if="order" class="facts">
             <div><dt>Due</dt><dd>{{ order.dueAt && formatDate(order.dueAt, 'en') }}<Badge v-if="order.late" variant="danger">Late</Badge></dd></div>
             <div><dt>Net</dt><dd>{{ money(order.total) }}</dd></div>
             <div><dt>With VAT</dt><dd>{{ money(order.total + order.vat) }}</dd></div>
           </dl>
         </Page>
-        <Page v-else-if="route.query['status'] === 'open'" data-page="demo.orders">
-          <PageHeader title="Open orders" :subtitle="`${orders.items.value.length} are not paid yet, the oldest first`" />
+        <Page v-else-if="late || route.query['status'] === 'open'" data-page="demo.orders">
+          <PageHeader :title="late ? 'Overdue orders' : 'Open orders'" :subtitle="`${listed.length} ${late ? 'past their due day' : 'not paid yet'}, together ${money(listed.reduce((sum, one) => sum + one.total, 0))} net`" />
           <ul class="list">
-            <li v-for="one in orders.items.value.slice(0, 8)" :key="one.id"><span><RouterLink :to="{ path: demoPath, query: { status: 'open', order: one.number } }">{{ one.number }}</RouterLink>, {{ one.customerName }}</span><span class="end">{{ money(one.total) }}</span></li>
+            <li v-for="one in listed.slice(0, 8)" :key="one.id"><span><RouterLink :to="{ path: demoPath, query: { status: late ? 'overdue' : 'open', order: one.number } }">{{ one.number }}</RouterLink>, {{ one.customerName }}</span><span class="end"><span v-if="one.dueAt" class="due">due {{ formatDate(one.dueAt, 'en') }}</span>{{ money(one.total) }}</span></li>
           </ul>
         </Page>
         <Page v-else data-page="demo.customers">
           <PageHeader title="Customers">
-            <template #actions><Button variant="primary" data-action="createCustomer" @click="note = `The form for ${search || 'a new customer'} would open`">New customer</Button></template>
+            <template #actions><Button variant="primary" data-action="createCustomer" @click="form = { name: search, email: '' }; note = ''">New customer</Button></template>
           </PageHeader>
+          <form v-if="form" class="form" novalidate aria-label="New customer" @submit.prevent="save">
+            <Field label="Name" required><Input v-model="form.name" name="name" /></Field>
+            <Field label="Email" required :error="wrong || undefined"><Input v-model="form.email" type="email" name="email" /></Field>
+            <div class="acts"><Button type="submit" variant="primary" data-action="saveCustomer">Save customer</Button><Button variant="ghost" @click="form = undefined">Cancel</Button></div>
+          </form>
           <div class="toolbar">
             <Input v-model="search" type="search" name="search" aria-label="Search customers" placeholder="Search customers" />
             <Button data-action="filter" :aria-pressed="status !== undefined" @click="status = status ? undefined : 'active'"><template #icon><Icon name="funnel" /></template>Filter</Button>
@@ -211,7 +277,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
         </Page>
         <template v-if="open" #dock>
           <AgentDock
-            ref="dock" v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :renew="newConversation" :suggestions="questions" :triggers="commands" attach
+            ref="dock" v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :conversation-id="talk" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :renew="newConversation" :suggestions="questions" :triggers="commands" attach
             :plan-of="planOf" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :about-of="(message) => went.get(message.id)" :replies-of="repliesOf" :approval-of="(message) => message.approval" :decide="calls.decideWrites"
             @navigate="go" @running="running = $event" @close="open = false" @files="addFiles"
           >
@@ -235,18 +301,18 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
       <div><h3>Two writes wait for a yes</h3><AgentAnswer :message="said('asks', 'I would change two things.')" :approval="asks" :decide="calls.decideWrites" /></div>
       <div><h3>Approved, and it did not work</h3><AgentAnswer :message="said('approved', 'I would delete the order.')" :approval="approved" /></div>
       <div><h3>Declined</h3><AgentAnswer :message="said('declined', 'I would change two things.')" :approval="{ ...pending, status: 'declined', decidedAt: at }" /></div>
-      <div><h3>It works on the page</h3><AgentAnswer :message="said('drives', first)" :plan="plan" :run="{ id: 'drives', plan, way: 'do', index: 1, state: 'running' }" /></div>
-      <div><h3>It waits for you</h3><AgentAnswer :message="said('asks-you', first)" :plan="plan" :run="{ id: 'asks-you', plan, way: 'do', index: 2, state: 'running', asks: true }" /></div>
-      <div><h3>Somebody took over</h3><AgentAnswer :message="said('stopped', first)" :plan="plan" :run="{ id: 'stopped', plan, way: 'do', index: 1, state: 'stopped' }" /></div>
-      <div><h3>A step did not go through</h3><AgentAnswer :message="said('broke', first)" :plan="plan" :run="{ id: 'broke', plan, way: 'do', index: 2, state: 'failed', why: 'The assistant could not find the next step on this page.' }" /></div>
-      <div><h3>All of it is done</h3><AgentAnswer :message="said('done', first)" :plan="plan" :run="{ id: 'done', plan, way: 'do', index: 2, state: 'done' }" /></div>
+      <div><h3>It works on the page</h3><AgentAnswer :message="said('drives', first)" :plan="plan" v-bind="driven('drives')" /></div>
+      <div><h3>It waits for you</h3><AgentAnswer :message="said('asks-you', first)" :plan="plan" v-bind="driven('asks-you')" /></div>
+      <div><h3>Somebody took over</h3><AgentAnswer :message="said('stopped', first)" :plan="plan" v-bind="driven('stopped')" /></div>
+      <div><h3>A step did not go through</h3><AgentAnswer :message="said('broke', first)" :plan="plan" v-bind="driven('broke')" /></div>
+      <div><h3>All of it is done</h3><AgentAnswer :message="said('done', first)" :plan="plan" v-bind="driven('done')" /></div>
     </div></Served>
   </section>
 
   <section>
     <h2>The first question</h2>
     <div class="first">
-      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :replies-of="repliesOf" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
+      <FirstVisit><AgentDock :conversation="live.conversation" :send="calls.sendMessage" :cancel="cancelAnswer" :retry="retryAnswer" :steps-of="(message) => message.steps" :sources-of="sourcesOf" :replies-of="repliesOf" :suggestions="questions" @navigate="router.push($event)" /></FirstVisit>
     </div>
   </section>
 </template>
@@ -258,7 +324,10 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
 .toolbar > :first-child { flex: 1; min-width: 0; }
 .list { margin: 0; padding: 0; font-size: var(--ui-text-sm); list-style: none; }
 .list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: var(--ui-control-h); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.form { display: grid; gap: var(--ui-space-3); max-width: 24rem; }
+.acts { display: flex; gap: var(--ui-space-2); }
 .end { font-variant-numeric: tabular-nums; }
+.due { margin-inline-end: var(--ui-space-3); color: var(--ui-muted); }
 .facts { display: grid; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-sm); }
 .facts > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; }
 .facts dt { color: var(--ui-muted); }

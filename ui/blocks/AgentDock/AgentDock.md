@@ -56,6 +56,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `conversation` | `LiveTarget<never, ListResponse<Message>>` | required | the thread, e.g. `live.conversation`; read without parameters, shown oldest first |
+| `conversationId` | `string` | - | which one it is, where the same read brings another conversation later: what is not sent yet and the reader's place belong to it |
 | `send` | `MutationTarget<NoParameters, AgentQuestion>` | required | e.g. `calls.sendMessage`; body `{ text, mode, about? }`, `about` are the ids of the chips. `mode` is the one that was set when Send was pressed, also when the question waited |
 | `cancel` | `MutationTarget<NoParameters, undefined>` | - | ends the answer being written; without it there is no Stop |
 | `retry` | `MutationTarget<{ id }, undefined>` | - | runs the newest answer again, with its id: Retry under a failed one, "Answer again" under a good one |
@@ -104,7 +105,7 @@ act with its object ("Delete order SO-10300"), `details` the exact values, `erro
 
 | Event | Payload | When |
 |-------|---------|------|
-| `navigate` | `path` | a plan goes to another page, or a link into the application was pressed: `router.push(path)` |
+| `navigate` | `path` | a plan goes to another page, or a link into the application was pressed: `router.push(path)`. When nobody listens the link is the browser's |
 | `close` | none | the X in the head; without a listener there is none |
 | `running` | `boolean` | a plan begins or is over, also because the dock was closed: bind it to AppShell's `dockCollapsed` |
 | `source` | `source, message` | a source was opened; one with an `href` goes there by itself, too. Without a listener a source that has no `href` offers no Open |
@@ -129,11 +130,11 @@ decision. The dock adds nothing by itself.
 - **It thinks** while the newest message is the person's, or an answer without a word yet. That answer is no row: a line says
   "Thinking", or the step that runs, and from the third second on for how long.
 - **Retry, "Answer again" and a starter question go out once**, however often they are pressed: they stay busy until the thread shows
-  what came of them, or the call is refused, which is said where it was pressed. `retry` gets the id, never the text: the server clears
+  what came of them, or the call is refused, which is said where it was pressed. What is typed meanwhile waits for the answer. `retry` gets the id, never the text: the server clears
   `error` and writes into the same message, or puts a new one in its place.
 - **Stop** stands where Send was. The server then ends the answer: `streaming` off, or a short message when nothing was
   written. What is sent meanwhile waits and goes out after the answer, one after the other, but not after one that
-  failed. Where another conversation takes the place of this one, it goes back into the field instead.
+  failed or asks for a yes: then it is sent by hand, also after a later answer. Where another conversation takes the place of this one, it goes back into the field instead.
 - **Without a connection** (`reconnecting`) a question waits in the composer and goes out once when it is back.
 - **An approval** changes nothing in the page: the Button stays busy until a push moves `status`. While it is pending there is no
   "Answer again".
@@ -191,7 +192,10 @@ The dock is `data-agent-ui`: a press in it never counts as taking over, and no p
 - What the person approves is what the server stored. Send `{ confirm }` only, and never change the writes of a message that was pushed.
 - The path of a link is the whole one: under a router base strip it before `router.push`. Paths under `/api/`, other hosts and presses with a
   modifier key stay the browser's.
-- On a phone the dock covers the page a link opened: close it in the `navigate` handler there.
+- On a phone the dock covers the page a link opened: close it in the `navigate` handler where the shell says `data-size="phone"`. Opened again, the thread
+  stands where the reader left it.
+- Where `renew` or a Menu of earlier conversations changes what the same read answers, give the dock the `conversationId`: a draft, a question that waits and the
+  reader's place belong to it. A plan that runs ends with the answer it came from.
 - A push must bring a new object for a message that changed; the others are not drawn again.
 - When a run ends the server ends its running step, too: otherwise the line goes on turning.
 - In a table the names take a second line before an amount leaves the picture; what is wider still scrolls in its place. Four columns

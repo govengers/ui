@@ -8,6 +8,7 @@ import Icon from '../../Icon/Icon.vue'
 import type { DrivePlan } from '../../agent/types'
 import AgentRunning from './AgentRunning.vue'
 import AgentSteps from './AgentSteps.vue'
+import { stopsOf } from '../Tour/tour'
 import { placeOf, planSteps, runningStep, type PlanRun } from './steps'
 
 const props = defineProps<{
@@ -21,6 +22,8 @@ const { t } = useI18n()
 /** Being led through it leaves nothing to say afterwards. */
 const run = computed(() => (props.run?.way === 'show' && props.run.state !== 'running' ? undefined : props.run))
 const steps = computed(() => planSteps(props.plan, run.value?.way === 'do' ? run.value : undefined))
+/** A plan that only goes to a page has nothing to be shown on it. */
+const shows = computed(() => stopsOf(props.plan).length > 0)
 const place = computed(() => placeOf(props.plan, run.value?.index ?? 0))
 const doing = computed(() => {
   if (run.value?.way === 'show') return t('ui.agentShowing')
@@ -46,12 +49,12 @@ onUpdated(() => {
     <p v-else class="ui-agent-plan__goal">{{ plan.goal }}</p>
     <div ref="acts" class="ui-agent-plan__row">
       <template v-if="!run">
-        <Button size="sm" @click="emit('start', 'show')"><template #icon><Icon name="mouse-pointer" /></template>{{ t('ui.showMe') }}</Button>
+        <Button v-if="shows" size="sm" @click="emit('start', 'show')"><template #icon><Icon name="mouse-pointer" /></template>{{ t('ui.showMe') }}</Button>
         <Button size="sm" @click="emit('start', 'do')"><template #icon><Icon name="play" /></template>{{ t('ui.doIt') }}</Button>
       </template>
       <template v-else-if="run.state === 'running'">
         <AgentRunning class="ui-agent-plan__state" :text="doing" :waits="run.asks" />
-        <Button size="sm" @click="emit('stop')"><template #icon><Icon name="hand" /></template>{{ run.way === 'do' ? t('ui.takeOver') : t('ui.stop') }}</Button>
+        <Button size="sm" @click="emit('stop')"><template #icon><Icon name="hand" /></template>{{ run.way === 'do' && !run.asks ? t('ui.takeOver') : t('ui.stop') }}</Button>
       </template>
       <template v-else>
         <p class="ui-agent-plan__state" :data-state="run.state">

@@ -45,8 +45,10 @@ const emit = defineEmits<{ start: [way: PlanRun['way']]; stop: []; resume: []; n
 defineSlots<{ approval?: () => unknown; foot?: () => unknown }>()
 
 const { t, locale } = useI18n()
-/** Only what somebody listens to is offered: without it a source that has no address has no Open. */
-const opens = getCurrentInstance()?.vnode.props?.['onSource'] ? { open: (source: CitationSource) => emit('source', source) } : {}
+/** Only what somebody listens to is offered: without it a source that has no address has no Open, and a link is the browser's. */
+const instance = getCurrentInstance()
+const listens = (event: 'onSource' | 'onNavigate'): boolean => instance?.vnode.props?.[event] !== undefined
+const opens = listens('onSource') ? { open: (source: CitationSource) => emit('source', source) } : {}
 const message = toRef(props, 'message')
 const live = computed(() => streams(message.value))
 const text = useReveal(() => message.value.text, () => live.value)
@@ -55,7 +57,7 @@ const text = useReveal(() => message.value.text, () => live.value)
 function onClick(event: MouseEvent): void {
   const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  if (link.target === '_blank' || link.hasAttribute('download') || link.origin !== location.origin || link.pathname.startsWith('/api/')) return
+  if (!listens('onNavigate') || link.target === '_blank' || link.hasAttribute('download') || link.origin !== location.origin || link.pathname.startsWith('/api/')) return
   event.preventDefault()
   emit('navigate', link.pathname + link.search + link.hash)
 }
@@ -70,7 +72,7 @@ function onClick(event: MouseEvent): void {
     </div>
     <div v-if="failed(message)" class="ui-agent-answer__failed">
       <p data-spoken><Icon name="circle-exclamation-point" size="sm" /><span>{{ written(message) ? `${message.error} ${t('ui.agentBrokeOff')}` : message.error }}</span></p>
-      <Button v-if="retry && newest" size="sm" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.retry') }}</Button>
+      <Button v-if="retry && newest && approval?.status !== 'pending'" size="sm" :data-action="retry" :loading="retrying" @click="emit('retry')"><template #icon><Icon name="refresh-cw" /></template>{{ t('ui.retry') }}</Button>
     </div>
     <slot name="approval"><AgentApproval v-if="approval" :id="message.id" :approval="approval" :decide="decide" /></slot>
     <AgentPlan v-if="plan" :plan="plan" :run="run" @start="emit('start', $event)" @stop="emit('stop')" @resume="emit('resume')" />
@@ -98,7 +100,8 @@ function onClick(event: MouseEvent): void {
    and a name takes a second line before an amount leaves the picture. */
 @container ui-agent-dock (width < 32rem) {
   .ui-agent-answer__text :deep(.ui-markdown table :is(th, td)) { padding-inline: 0 var(--ui-space-3); }
-  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td):not([align="right"], :has(> a:only-child))) { white-space: normal; }
+  .ui-agent-answer__text :deep(.ui-markdown table :is(th, td):not([align="right"], :has(> a:only-child))) { min-width: 0; white-space: normal; }
+  .ui-agent-answer__text :deep(.ui-markdown table [data-long]) { min-width: 7rem; overflow-wrap: anywhere; }
   .ui-agent-answer__text :deep(.ui-markdown table :is(th, td):last-child) { padding-inline-end: 0; }
 }
 /* The one link of a list item or a table cell names a record: a target of its own, not a link in a sentence (D87). */

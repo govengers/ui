@@ -23,6 +23,6 @@ const emit = defineEmits<{ say: [text: string] }>()
 <style scoped>
 .ui-agent-replies { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 /* A sentence may be longer than the dock is wide: it wraps, unlike a Button's label. */
-.ui-agent-replies__one.ui-button { justify-content: flex-start; max-width: 100%; padding-block: var(--ui-space-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); text-align: start; white-space: normal; }
+.ui-agent-replies__one.ui-button { justify-content: flex-start; max-width: 100%; padding-block: var(--ui-space-2); font-size: var(--_text, var(--ui-text-sm)); line-height: 1.4; text-align: start; white-space: normal; }
 .ui-agent-replies__refused { flex-basis: 100%; font-size: var(--ui-text-sm); color: var(--ui-danger); }
 </style>

@@ -461,3 +461,62 @@ test('a width that was kept in a larger window leaves the page its half, and is 
   Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
   localStorage.removeItem('ui.dockWidth')
 })
+
+test('a question typed while a starter is on its way waits for the answer to it', async () => {
+  const view = await mountDock({ suggestions: ['Which orders are overdue?'] }, true)
+  let arrive = () => {}
+  const sent = answer(view, 'sendMessage', () => new Promise<void>((resolve) => { arrive = resolve }))
+  named(view, 'Which orders are overdue?')!.click()
+  await ask(view, 'And since when?')
+  expect(sent).toHaveLength(1)
+  expect(view.root.querySelector('.ui-composer__waiting')?.textContent).toContain('And since when?')
+  arrive()
+  view.engine.store.insert('conversation', { id: 'q1', role: 'user', text: 'Which orders are overdue?', createdAt: new Date().toISOString() })
+  reply(view, 'a1', { createdAt: new Date(Date.now() + 1000).toISOString() })
+  await settle()
+  expect(sent).toHaveLength(1)
+  finish(view, 'a1')
+  await settle()
+  expect(sent.map((body) => (body as { text: string }).text)).toEqual(['Which orders are overdue?', 'And since when?'])
+})
+
+test('a question that waits goes out by hand only when the answer asks for a yes', async () => {
+  const view = await mountDock({ approvalOf: (message: Message) => message.approval, decide: calls.decideWrites })
+  reply(view, 'a1')
+  await settle()
+  await ask(view, 'And then?')
+  view.engine.store.update('conversation', 'a1', { streaming: false, approval: { status: 'pending', writes: [{ title: 'Delete order 1042', danger: true }] } })
+  await settle()
+  expect(questions(view)).not.toContain('And then?')
+  named(view, 'Send now')!.click()
+  await settle()
+  expect(questions(view)).toContain('And then?')
+})
+
+test('a plan ends when the conversation it came from is no longer there', async () => {
+  const running: boolean[] = []
+  const plan = { goal: 'Show it', steps: [{ kind: 'pause' as const, target: { selector: 'textarea' }, say: 'Have a look' }] }
+  const view = await mountDock({ planOf: (message: Message) => (message.id === 'msg-2' ? plan : undefined), onRunning: (now: boolean) => running.push(now) })
+  named(view, 'Do it')!.click()
+  await settle()
+  for (const { id } of [...view.engine.store.tables.conversation]) view.engine.store.remove('conversation', id)
+  await settle()
+  expect(running).toEqual([true, false])
+  expect(view.root.querySelector('.ui-agent-dock__strip')).toBeNull()
+})
+
+test('a draft belongs to its conversation, also where one read brings them all', async () => {
+  const id = shallowRef('today')
+  const view = mount(AgentDock as Component, () => ({ conversation: live.conversation, send: calls.sendMessage, conversationId: id.value }))
+  await settle()
+  field(view).value = 'half a sentence'
+  field(view).dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  id.value = 'yesterday'
+  await settle()
+  expect(field(view).value).toBe('')
+  id.value = 'today'
+  await settle()
+  expect(field(view).value).toBe('half a sentence')
+  sessionStorage.clear()
+})

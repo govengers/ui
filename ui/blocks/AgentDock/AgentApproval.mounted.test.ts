@@ -45,15 +45,22 @@ async function mountCard(withCall = true) {
 
 test('a pending approval shows every write with its exact values and takes no focus', async () => {
   const { view } = await mountCard()
-  expect(document.getElementById(view.root.querySelector('[role="group"]')!.getAttribute('aria-labelledby')!)?.textContent).toBe('Apply 2 changes?')
+  expect(document.getElementById(view.root.querySelector('[role="group"]')!.getAttribute('aria-labelledby')!)?.textContent).toBe('Delete order 1042 and 1 more?')
   expect([...view.root.querySelectorAll('li > p')].map(write => write.textContent)).toEqual(['Set the note of Initech', 'Delete order 1042Cannot be undone'])
   expect(view.root.querySelector('dt')?.textContent).toBe('Note')
   expect(view.root.querySelector('dd')?.textContent).toBe('Line one\n  line two')
   expect(view.root.querySelector('details')).toBeNull() // nothing to approve is folded away
   expect(document.activeElement).toBe(document.body)
   expect(button(view, 'Decline').dataset['action']).toBe('decideWrites')
-  expect(button(view, 'Apply 2 changes').dataset['action']).toBeUndefined()
-  expect(button(view, 'Apply 2 changes').dataset['variant']).toBe('danger')
+  expect(button(view, 'Delete order 1042 and 1 more').dataset['action']).toBeUndefined()
+  expect(button(view, 'Delete order 1042 and 1 more').dataset['variant']).toBe('danger')
+})
+
+test('several changes that can all be undone are counted', async () => {
+  const { view, approval } = await mountCard()
+  approval.value = { ...pending, writes: [pending.writes[0]!, { title: 'Set the city of Initech' }] }
+  await settle()
+  expect(button(view, 'Apply 2 changes').dataset['variant']).toBe('primary')
 })
 
 test('without a call there is nothing to press', async () => {
@@ -62,14 +69,14 @@ test('without a call there is nothing to press', async () => {
 
 test('an answer goes out once and waits for the push, which moves the focus to the decision', async () => {
   const { view, approval, sent, accept } = await mountCard()
-  await pressTwice(view, 'Apply 2 changes')
+  await pressTwice(view, 'Delete order 1042 and 1 more')
   await settle()
   expect(sent).toEqual([['decideWrites', { id: 'msg-9' }, { confirm: true }]])
-  expect(button(view, 'Apply 2 changes').getAttribute('aria-busy')).toBe('true')
+  expect(button(view, 'Delete order 1042 and 1 more').getAttribute('aria-busy')).toBe('true')
   expect(button(view, 'Back').getAttribute('aria-disabled')).toBe('true') // it keeps the focus it has
   accept()
   await settle()
-  button(view, 'Apply 2 changes').click() // accepted, not decided yet: still busy
+  button(view, 'Delete order 1042 and 1 more').click() // accepted, not decided yet: still busy
   await settle()
   expect(sent).toHaveLength(1)
   expect(decided(view)).toBeNull()
@@ -106,12 +113,12 @@ test('a decision made elsewhere shows and moves no focus', async () => {
 
 test('a refused call says why and leaves the approval pending', async () => {
   const { view, sent, refuse } = await mountCard()
-  await pressTwice(view, 'Apply 2 changes')
+  await pressTwice(view, 'Delete order 1042 and 1 more')
   refuse(new ApiError(403, { code: 'forbidden', message: 'You may not delete orders.' }))
   await settle()
   expect(view.root.querySelector('[role="alert"]')?.textContent).toContain('You may not delete orders.')
   expect(decided(view)).toBeNull()
-  button(view, 'Apply 2 changes').click()
+  button(view, 'Delete order 1042 and 1 more').click()
   await settle()
   expect(sent).toHaveLength(2)
   expect(view.root.querySelector('[role="alert"]')).toBeNull()
@@ -119,7 +126,7 @@ test('a refused call says why and leaves the approval pending', async () => {
 
 test('a refusal that comes after the decision says nothing', async () => {
   const { view, approval, refuse } = await mountCard()
-  await pressTwice(view, 'Apply 2 changes')
+  await pressTwice(view, 'Delete order 1042 and 1 more')
   approval.value = { ...pending, status: 'approved' }
   await settle()
   refuse(new Error('No answer from the server.'))
@@ -139,7 +146,7 @@ test('in the dock: the request is said once, the stored write runs on approval a
   await settle()
   stop()
   const [answers, status] = ['.ui-messages > [aria-live="polite"]', '.ui-agent-dock > [aria-live="polite"]'].map(region => view.root.querySelector(region))
-  expect(answers?.textContent).toBe('This deletes the customer for everyone. Check it first.')
+  expect(answers?.textContent).toBe('This deletes the customer for everyone, with all of their orders and notes. Check it first.')
   expect(status?.textContent).toBe(`Needs your approval: Delete customer ${customer.name}`)
   expect(store.tables.customers).toContain(customer)
   store.insert('conversation', { id: 'next', role: 'agent', text: 'I wait.', createdAt: new Date().toISOString() })

@@ -8,7 +8,7 @@ describe('fake agent', () => {
     const reply = replyTo('Create a customer called "Bar Lumen".')
     expect(reply.plan?.steps.map(step => step.kind)).toEqual(['navigate', 'fill', 'click'])
     expect(reply.plan?.steps[1]).toMatchObject({ target: { field: 'search' }, value: 'Bar Lumen' })
-    expect(replyTo('new customer').plan?.goal).toBe('Create the customer Kiosk am Nordpark')
+    expect(replyTo('new customer').plan?.goal).toBe('Open the form for Kiosk am Nordpark')
   })
 
   test('filter and theme questions get guide plans, anything else the three skills', () => {
@@ -55,8 +55,8 @@ describe('fake agent', () => {
     stop()
     const added = store.tables.conversation.slice(before)
     expect(added.map(message => message.role)).toEqual(['user', 'agent'])
-    expect(planOf(added[1]!)?.goal).toBe('Create the customer Bar Lumen')
-    expect(planOf(store.tables.conversation.find(message => message.id === 'demo-agent-1')!)?.goal).toBe('Create the customer Kiosk am Nordpark')
+    expect(planOf(added[1]!)?.goal).toBe('Open the form for Bar Lumen')
+    expect(planOf(store.tables.conversation.find(message => message.id === 'demo-agent-1')!)?.goal).toBe('Open the form for Kiosk am Nordpark')
   })
 
   test('one that is a customer already is not offered once more', () => {
@@ -66,12 +66,23 @@ describe('fake agent', () => {
     expect(replyTo(`create a customer ${name}`, store.tables).plan).toBeUndefined()
   })
 
+  test('a customer that would be deleted says what goes along with it', async () => {
+    const { store } = createFakeEngine(starter, { latency: 0 })
+    const customer = store.tables.customers.find(({ id }) => store.tables.orders.some(({ customerId }) => customerId === id))!
+    const orders = store.tables.orders.filter(({ customerId }) => customerId === customer.id).length
+    const stop = startFakeAgent(store, { delay: 1, interval: 1 })
+    store.insert('conversation', { id: 'u1', role: 'user', text: `Delete customer ${customer.name}`, createdAt: new Date().toISOString() })
+    while (store.tables.conversation.at(-1)?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1))
+    stop()
+    expect(store.tables.conversation.at(-1)?.approval?.writes[0]?.details?.at(-1)?.value).toStartWith(`${orders} order`)
+  })
+
   test('an answer that broke off goes through when its question is answered again', async () => {
     const { store } = createFakeEngine(starter, { latency: 0 })
     const newest = () => store.tables.conversation.at(-1)
     const over = async () => { while (newest()?.streaming !== false) await new Promise(resolve => setTimeout(resolve, 1)) }
     startFakeAgent(store, { delay: 1, interval: 1 })
-    store.insert('conversation', { id: 'u1', role: 'user', text: 'Compare the last month with the one before', createdAt: new Date().toISOString() })
+    store.insert('conversation', { id: 'u1', role: 'user', text: 'Compare the last 30 days with the 30 before', createdAt: new Date().toISOString() })
     await over()
     expect(newest()?.error).toBe('The model did not answer in time.')
     store.remove('conversation', newest()!.id)

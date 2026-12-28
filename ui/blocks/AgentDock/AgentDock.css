@@ -2,7 +2,7 @@
 .ui-agent-dock[data-pulled] { user-select: none; }
 
 /* The edge to pull, in the shell only: a line that shows under the pointer, wider for the hand than for the eye. */
-.ui-agent-dock__edge { display: none; position: absolute; z-index: 4; inset-block: 0; inset-inline-start: calc(-0.5 * var(--ui-space-2)); width: var(--ui-space-2); cursor: col-resize; touch-action: none; }
+.ui-agent-dock__edge { display: none; position: absolute; z-index: 4; inset-block: 0; inset-inline-start: calc(-0.5 * var(--ui-space-3)); width: var(--ui-space-3); cursor: col-resize; touch-action: none; }
 .ui-app-shell__dock .ui-agent-dock__edge { display: block; }
 .ui-app-shell[data-size="phone"] .ui-agent-dock__edge { display: none; }
 .ui-agent-dock__edge::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(50% - 1px); width: 2px; background: var(--ui-accent); opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease); }
@@ -11,8 +11,14 @@
 @media (hover: hover) {
   .ui-agent-dock__edge:hover::before { opacity: 1; transition-delay: var(--ui-duration-fast); }
 }
+/* A finger sees where to take it, in the middle, as in Panes; above and below it the page and the thread scroll. */
 @media (pointer: coarse) {
-  .ui-agent-dock__edge { inset-inline-start: calc(-0.5 * var(--ui-space-6)); width: var(--ui-space-6); }
+  .ui-agent-dock__edge { inset-block: calc(50% - var(--ui-space-8)) auto; inset-inline-start: calc(-0.5 * var(--ui-touch-min)); width: var(--ui-touch-min); height: var(--ui-space-16); }
+  .ui-agent-dock__edge::before { inset-block: var(--ui-space-3); inset-inline-start: calc(50% - var(--ui-space-1) / 2); width: var(--ui-space-1); border-radius: var(--ui-radius-pill); background: var(--ui-border-strong); opacity: 1; }
+  .ui-agent-dock__edge:focus-visible::before, .ui-agent-dock[data-pulled] > .ui-agent-dock__edge::before { background: var(--ui-focus); }
+}
+@media (forced-colors: active) {
+  .ui-agent-dock__edge::before { forced-color-adjust: none; background: Highlight; }
 }
 
 .ui-agent-dock__head { display: flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-lg); padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); }

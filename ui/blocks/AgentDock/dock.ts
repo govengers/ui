@@ -70,6 +70,6 @@ const turns = new WeakMap<object, Turn<ChatMessage>>()
 /** A message as MessageList reads it. The same message is the same row, so that a push draws only what it changed. */
 export function turnOf<Message extends ChatMessage>(message: Message): Turn<Message> {
   let turn = turns.get(message)
-  if (!turn) turns.set(message, turn = { id: message.id, from: message.role, at: message.createdAt, text: message.text, streaming: streams(message), message })
+  if (!turn) turns.set(message, turn = { id: message.id, from: message.role, at: message.createdAt, text: message.text, streaming: streams(message), broken: failed(message), message })
   return turn as Turn<Message>
 }

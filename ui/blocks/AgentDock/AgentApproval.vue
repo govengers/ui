@@ -22,10 +22,12 @@ const props = defineProps<{
 const { t } = useI18n()
 const connection = useLiveConnection()
 const several = computed(() => props.approval.writes.length > 1)
-const act = computed(() => (several.value ? t('ui.applyChanges', { count: props.approval.writes.length }) : titles(props.approval)))
-/** What it was about, once it is answered: what cannot be undone before the rest. All of them stand under Details. */
-const subject = computed(() => (several.value ? t('ui.namesMore', { names: (props.approval.writes.find((write) => write.danger) ?? props.approval.writes[0]!).title, n: props.approval.writes.length - 1 }) : titles(props.approval)))
-const danger = computed(() => props.approval.writes.some((write) => write.danger === true))
+const grave = computed(() => props.approval.writes.find((write) => write.danger === true))
+const danger = computed(() => grave.value !== undefined)
+/** What it is about: what cannot be undone before the rest. All of them stand in the card. */
+const subject = computed(() => (several.value ? t('ui.namesMore', { names: (grave.value ?? props.approval.writes[0]!).title, n: props.approval.writes.length - 1 }) : titles(props.approval)))
+/** A deletion among others is named on the Button: "Apply 2 changes" hides it. */
+const act = computed(() => (several.value && !danger.value ? t('ui.applyChanges', { count: props.approval.writes.length }) : subject.value))
 const answer = computed(() => (props.approval.status === 'pending' ? undefined : { by: props.approval.by, at: props.approval.decidedAt }))
 
 /** Accepted is not decided: the push that moves the status ends the wait, also where it comes first. */

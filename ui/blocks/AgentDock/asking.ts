@@ -28,9 +28,16 @@ export interface AskingOptions {
 export function useAsking({ messages, connection, send, cancel, retry, renew, mode, about }: AskingOptions) {
   const { t } = useI18n()
 
+  /** A question is on its way to the server. */
+  let leaves = false
   /** One that waited goes out in the mode it was asked in. */
-  function ask({ text, chips, stamp }: ComposerMessage): Promise<unknown> {
-    return connection().call(send(), {}, { text, mode: (stamp as AgentMode | undefined) ?? mode(), ...(chips.length > 0 ? { about: chips.map((chip) => chip.id) } : {}) })
+  async function ask({ text, chips, stamp }: ComposerMessage): Promise<void> {
+    leaves = true
+    try {
+      await connection().call(send(), {}, { text, mode: (stamp as AgentMode | undefined) ?? mode(), ...(chips.length > 0 ? { about: chips.map((chip) => chip.id) } : {}) })
+    } finally {
+      leaves = false
+    }
   }
   const stop = computed(() => {
     const call = cancel()
@@ -71,8 +78,13 @@ export function useAsking({ messages, connection, send, cancel, retry, renew, mo
     if (call) void once(id, look, () => connection().call(call, { id }, undefined))
   }
   const questions = (): string => String(messages().filter((message) => message.role === 'user').at(-1)?.id)
+  /** A sentence that was pressed is on its way, or in the thread any moment: what is typed now waits for its answer. */
+  const starts = shallowRef(false)
+  watch(waiting, (now) => { if (now === undefined) starts.value = false }, { flush: 'sync' })
   /** What stands in the field goes along with it, as with a question that is typed; a file that is still on its way waits for the next one. */
   function suggest(text: string): void {
+    if (leaves) return
+    starts.value = waiting.value === undefined
     const chips = about.value.filter((chip) => !chip.error && !uploading([chip]))
     void once(text, questions, async () => {
       await ask({ text, chips })
@@ -85,5 +97,5 @@ export function useAsking({ messages, connection, send, cancel, retry, renew, mo
     if (call) void once(call.name, () => String(messages()[0]?.id), () => connection().call(call, {}, undefined))
   }
 
-  return { ask, stop, again, suggest, begin, waiting, refused }
+  return { ask, stop, again, suggest, begin, starts, waiting, refused }
 }
