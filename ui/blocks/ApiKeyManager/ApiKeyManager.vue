@@ -148,6 +148,11 @@ forgetWhenGone(connection, () => {
 .ui-api-key-manager__list { position: relative; }
 .ui-api-key-manager__key { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); width: 100%; padding: var(--ui-space-3) var(--ui-card-p); font-size: var(--ui-text-sm); }
 .ui-api-key-manager__key + .ui-api-key-manager__key { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+/* In a look whose cards are sections the keys stand on the page, on the edge of the title. */
+@container style(--ui-card-box: 0) {
+  .ui-api-key-manager__box { background: none; border-width: 0; border-radius: 0; overflow: visible; }
+  .ui-api-key-manager__key { padding-inline: 0; }
+}
 .ui-api-key-manager__who { display: flex; flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); min-width: 0; }
 .ui-api-key-manager__name { min-width: 0; font-family: inherit; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-api-key-manager__prefix { color: var(--ui-muted); white-space: nowrap; }
@@ -169,7 +174,7 @@ forgetWhenGone(connection, () => {
   .ui-api-key-manager__key { grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 2.5fr) auto; }
   .ui-api-key-manager__when { flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); }
   .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: auto; }
-  .ui-api-key-manager__act { grid-column: 4; min-width: 5.5rem; }
+  .ui-api-key-manager__act { grid-column: 4; justify-content: end; min-width: 5.5rem; }
 }
 .ui-api-key-manager__key--fresh { animation: ui-changed calc(2 * var(--ui-duration-slow)) var(--ui-ease); }
 </style>
