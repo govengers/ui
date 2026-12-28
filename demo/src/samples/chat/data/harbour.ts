@@ -10,7 +10,7 @@ export const harbour: readonly Message[] = [
   say('m1', 18, '14:10', 'matteo', 'Plan set 4 is released in #drawings. Showcase 7 moved 120 mm towards the door so the trolley gets past.', { files: ['f1'], reactions: [marked('agree', 'seun', 'jonas', 'tobias')] }),
   say('m2', 18, '15:32', 'kofi', 'Labels for 1 to 6 are cut and mounted. 7 to 14 go on the router tomorrow morning, once the height is settled.'),
   say('m3', 18, '16:47', 'seun', '11 of 14 showcases stand and are levelled. 12 and 13 follow tomorrow, 7 comes with the morning truck.'),
-  say('m4', 18, '17:20', 'ines', 'Good. Wiebke\'s team brings the first objects on Thursday at 09:00, so everything has to be closed and clean on Wednesday evening.'),
+  say('m4', 18, '17:20', 'ines', 'Good. Wiebke\'s team brings the first objects on Thursday at 09:00, so everything has to be closed and clean on Wednesday evening.', { pinned: { by: 'seun', at: on(18, '17:26') } }),
   say('m5', 19, '07:05', 'deliveries-app', '3 crates arrived at Harbour Museum, ramp 2. Signed by Seun Adeyi.'),
   say('m6', 19, '07:19', 'seun', 'Crate 2 took a hit on one corner. Opening it now.', { files: ['f4'] }),
   say('m7', 19, '07:31', 'seun', 'Showcase 7: side panel cracked in transit. The frame and the other three sides are fine.', { files: ['f5', 'f6'] }),

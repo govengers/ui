@@ -76,6 +76,13 @@ export function addMembers({ id, members }: { id: Id; members: readonly Id[] }):
   return change((rows) => rows.patch('conversations', id, { members: [...new Set([...channel.members, ...members])] }))
 }
 
+/** Keeps a message beside the channel for everybody, or lets it go. */
+export function pinMessage({ id, pinned = true }: { id: Id; pinned?: boolean }): Inverse {
+  mayChange()
+  if (state.messages[id] === undefined || state.messages[id].deletedAt !== undefined) throw new Refused('gone')
+  return change((rows) => rows.patch('messages', id, { pinned: pinned ? { by: state.me, at: now() } : undefined }))
+}
+
 /** What is new there stands under Following in Catch up, or not. */
 export function followChannel({ id, follow }: { id: Id; follow: boolean }): Inverse {
   mayChange()

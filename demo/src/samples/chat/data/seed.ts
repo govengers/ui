@@ -3,7 +3,7 @@
 import type { Id, State, Tables } from '../types'
 import { channels, directs, seats } from './channels'
 import { talks } from './directs'
-import { earlier } from './earlier'
+import { answered, answers, earlier } from './earlier'
 import { files } from './files'
 import { harbour, pane, paneThread } from './harbour'
 import { items } from './items'
@@ -19,8 +19,8 @@ export function seed(empty = false): State {
     people: byId(people),
     conversations: byId([...channels, ...directs, ...partnerChannels]),
     seats: byId([...seats, ...partnerSeats]),
-    messages: byId([...earlier, ...harbour, ...pane, ...rooms, ...talks, ...partnerMessages]),
-    threads: byId([paneThread, ...roomThreads]),
+    messages: byId([...earlier, ...answers, ...harbour, ...pane, ...rooms, ...talks, ...partnerMessages]),
+    threads: byId([paneThread, ...answered, ...roomThreads]),
     files: byId(files),
     items: byId(items),
     rules: byId([rules]),

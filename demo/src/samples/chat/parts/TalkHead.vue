@@ -12,6 +12,7 @@ import { later, momentOf } from '../time'
 import { state } from '../state'
 import type { Person, Place } from '../types'
 import { useWords } from '../words'
+import ThreadTitle from './ThreadTitle.vue'
 
 const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined }>()
 const emit = defineEmits<{ news: [] }>()
@@ -21,31 +22,34 @@ const words = useWords()
 const minute = useNow('minute')
 
 const title = computed(() => words.titleOf(props.place))
+/** The first message of a thread that is still there: it can be given a name. */
+const named = computed(() => (props.place.thread !== undefined && props.talk.root.value?.deletedAt === undefined ? props.place.thread : undefined))
 /** The one other person of a direct conversation. */
 const person = computed<Person | undefined>(() => {
   const at = props.talk.conversation.value
   return at?.kind === 'direct' && at.people.length === 1 ? state.people[at.people[0]!] : undefined
 })
-/** Who they are, what they say of themselves, and their clock when it is not yours. */
+/** Who they are, what they say of themselves, and their clock when it is not yours; what a channel is for. */
 const about = computed(() => {
+  const at = props.talk.conversation.value
+  if (at?.kind === 'channel') return at.purpose || t('chat.talk.channel', { n: props.talk.count.value })
   const who = person.value
-  if (who === undefined) return ''
+  if (who === undefined) return t('chat.talk.channel', { n: props.talk.count.value })
   const time = who.hoursAhead === 0 ? undefined : t('chat.person.localTime', { time: words.clock(later(momentOf(minute.value), who.hoursAhead * 60)), name: words.short(who.id) })
   return [who.role, who.status, time].filter(Boolean).join('. ')
 })
-const purpose = computed(() => (props.talk.conversation.value?.kind === 'channel' ? props.talk.conversation.value.purpose : ''))
 </script>
 
 <template>
   <PaneHead class="head" :title="title" :level="level">
+    <template v-if="named" #title><ThreadTitle :key="named" :thread="named" :title="title" /></template>
     <template #subtitle>
       <span class="under">
-        <span class="line"><i18n-t v-if="place.thread !== undefined" keypath="chat.talk.thread" :plural="talk.count.value" scope="global">
+        <span class="line"><i18n-t v-if="place.thread !== undefined" :keypath="news ? 'chat.talk.threadIn' : 'chat.talk.thread'" :plural="talk.count.value" scope="global">
           <template #place><RouterLink :to="addressOf({ conversation: place.conversation }, place.thread)">{{ words.where(place.conversation) }}</RouterLink></template>
           <template #n>{{ talk.count.value }}</template>
         </i18n-t>
-        <template v-else-if="person">{{ about }}</template>
-        <template v-else>{{ [purpose, t('chat.talk.channel', { n: talk.count.value })].filter(Boolean).join('. ') }}</template></span>
+        <template v-else>{{ about }}</template></span>
         <button v-if="news" type="button" class="news" @click="emit('news')">{{ t('chat.talk.news', news) }}</button>
       </span>
     </template>

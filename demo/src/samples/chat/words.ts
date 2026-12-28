@@ -18,6 +18,8 @@ export function useWords() {
   const clock = (moment: Moment): string => format(moment, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   /** "Fri 22 Jan" */
   const day = (moment: Moment): string => format(moment, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
+  /** "2 June 2026" */
+  const date = (moment: Moment): string => format(moment, { day: 'numeric', month: 'long', year: 'numeric' })
   /** In a list: "08:41", "Yesterday", "Fri", "11 Jan". */
   function when(moment: Moment, today: Moment = now()): string {
     const days = daysBefore(moment, today)
@@ -76,7 +78,7 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, when, at, begin, by, money, size, fromWhen, where, who, short, titleOf, readers, why, aboutOf }
+  return { now, clock, day, date, when, at, begin, by, money, size, fromWhen, where, who, short, titleOf, readers, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
 

@@ -1,8 +1,10 @@
-// The week before in #harbour-museum: what comes when somebody scrolls up.
-import type { Message } from '../types'
+// The week before in #harbour-museum: what comes when somebody scrolls up, and two threads that led to something.
+import { on } from '../time'
+import type { Id, Message, Thread } from '../types'
 import { marked, sayIn } from './say'
 
 const say = sayIn('harbour-museum')
+const pinned = (day: number, time: string, by: Id): Pick<Message, 'pinned'> => ({ pinned: { by, at: on(day, time) } })
 
 export const earlier: readonly Message[] = [
   say('e1', 11, '08:12', 'matteo', 'Rev C is in #drawings. It has the trolley route the museum asked for.'),
@@ -22,7 +24,20 @@ export const earlier: readonly Message[] = [
   say('e15', 14, '09:10', 'wiebke', 'Read. One date is wrong on label 4, the rest is good.'),
   say('e16', 14, '09:24', 'kofi', 'Corrected. I cut them on Monday morning.', { reactions: [marked('thanks', 'wiebke')] }),
   say('e17', 14, '15:45', 'jonas', '10, 11 and 14 stand and are levelled.', { reactions: [marked('wellDone', 'seun', 'tobias')] }),
-  say('e18', 15, '09:30', 'ines', 'The opening schedule, second version. The speeches are before the tour now.', { files: ['f11'] }),
+  say('e18', 15, '09:30', 'ines', 'The opening schedule, second version. The speeches are before the tour now.', { files: ['f11'], ...pinned(15, '09:31', 'ines') }),
   say('e19', 15, '09:52', 'wiebke', 'Thank you. I pass it on to the press office.'),
   say('e20', 15, '14:20', 'seun', 'We leave the gallery clean for the weekend. The museum has the keys.'),
+]
+
+export const answers: readonly Message[] = [
+  say('e4a', 11, '16:34', 'wiebke', 'Towards the door is fine with us. Towards the window is not.', { thread: 'e4' }),
+  say('e4b', 11, '16:52', 'seun', 'At the door there is room. The doors open outwards.', { thread: 'e4' }),
+  say('e4c', 12, '08:20', 'matteo', 'Showcase 7 moves towards the door. It comes with plan set 4.', { thread: 'e4', reactions: [marked('thanks', 'wiebke')] }),
+  say('e10a', 13, '07:40', 'ines', 'How much does it fall? Nobody touches the floor, it belongs to the house.', { thread: 'e10' }),
+  say('e10b', 13, '07:52', 'jonas', 'One finger over the length of a base. Shims are enough, and the plinth covers them.', { thread: 'e10' }),
+  say('e10c', 13, '08:01', 'ines', 'Shims under every base, the floor stays as it is.', { thread: 'e10' }),
+]
+export const answered: readonly Thread[] = [
+  { id: 'e4', followers: ['matteo', 'seun', 'wiebke'], outcome: { message: 'e4c', text: 'Showcase 7 moves towards the door', by: 'matteo', at: on(12, '08:21') } },
+  { id: 'e10', followers: ['jonas', 'ines'], outcome: { message: 'e10c', text: 'Shims under every base, the floor stays as it is', by: 'ines', at: on(13, '08:02') } },
 ]

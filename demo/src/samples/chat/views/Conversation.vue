@@ -1,21 +1,23 @@
 <script setup lang="ts">
 // A channel or a direct conversation, and beside it the thread that is open. Where there is no room for
 // both the thread lies over it; on a phone the list, the conversation and the thread are a screen each.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
-import type { PaneName } from '../../../../../ui/Panes/panes'
+import type { PaneName, SidePane } from '../../../../../ui/Panes/panes'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
 import { markUnread } from '../commands/triage'
 import ConversationList from '../ConversationList.vue'
 import { threadOf } from '../derive/places'
+import PeopleButton from '../parts/PeopleButton.vue'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
 import { useReading } from '../reading'
@@ -24,6 +26,7 @@ import { useLoading } from '../server'
 import { state } from '../state'
 import type { Id, Place } from '../types'
 import { useWords } from '../words'
+import About from './about/About.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -52,10 +55,11 @@ watch([main, phone], ([now, list]) => { if (now !== undefined || !list) shown.va
 
 /** Where the person is. What is closed leads back to where one came from, without a step more in the history. */
 const pane = computed<PaneName>({
-  get: () => (side.value !== undefined ? 'side' : asked.value === '' && phone.value ? 'list' : 'main'),
+  get: () => (side.value !== undefined || looking.value ? 'side' : asked.value === '' && phone.value ? 'list' : 'main'),
   set(name) {
     if (name === 'list' && asked.value !== '') back('/chats')
     else if (name === 'main' && side.value !== undefined) back(addressOf({ conversation: side.value.conversation }))
+    looking.value = name === 'side' && side.value === undefined
   },
 })
 function back(to: RouteLocationRaw): void {
@@ -70,6 +74,24 @@ const inSide = useReading(() => side.value)
 function unread(place: Place, from: Id, reading: typeof inMain): void {
   reading.leaveUnread(from)
   void act(t('chat.item.markedUnread', { title: words.titleOf(place) }), () => markUnread({ place, message: from }))
+}
+
+// ---- beside the channel ----
+/** A thread, else what there is to know about the channel. The person puts that away, and it stays so. */
+const channel = computed(() => { const at = state.conversations[shown.value?.conversation ?? '']; return at?.kind === 'channel' ? at : undefined })
+const about = useTemplateRef<InstanceType<typeof About>>('about')
+/** Where it does not fit beside the messages it was asked for. */
+const looking = ref(false)
+watch(known, () => { looking.value = false })
+const beside = computed<SidePane | undefined>(() => {
+  if (side.value !== undefined) return { label: words.titleOf(side.value), of: side.value.thread, size: 24, min: 20, bare: true, closes: true }
+  return channel.value && { label: t('chat.about.short'), of: channel.value.id, size: 24, min: 20, folds: true }
+})
+async function toPeople(): Promise<void> {
+  if (side.value !== undefined) await router.push(addressOf({ conversation: side.value.conversation }))
+  panes.value?.open('side')
+  await nextTick()
+  about.value?.toPeople()
 }
 
 const follows = computed(() => side.value !== undefined && threadOf(state, side.value.thread!).followers.includes(state.me))
@@ -87,17 +109,20 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
     <EmptyState v-if="asked !== '' && known === undefined" kind="not-found" page :title="t('chat.talk.unknown')" :description="t('chat.talk.unknownText')"><template #action><Button :to="{ name: 'catchUp' }">{{ t('chat.nav.catchUp') }}</Button></template></EmptyState>
     <Panes
       v-else ref="panes" v-model="pane" covers="opened" remember="chat.conversation" :list="phone ? { label: t('chat.nav.chats'), size: 16 } : undefined"
-      :main="{ label: shown ? words.where(shown.conversation) : t('chat.nav.conversations'), bare: true }" :side="{ label: side ? words.titleOf(side) : '', size: 24, min: 20, bare: true, closes: true }"
+      :main="{ label: shown ? words.where(shown.conversation) : t('chat.nav.conversations'), bare: true }" :side="beside"
     >
       <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1"><template #actions><Button size="sm" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button></template></PaneHead><ConversationList class="chats" /></template>
       <template #main>
-        <Talk v-if="shown" ref="mainTalk" :level="1" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)" />
+        <Talk v-if="shown" ref="mainTalk" :level="1" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)">
+          <template v-if="channel && !single" #actions><PeopleButton :channel="channel" @click="toPeople" /></template>
+        </Talk>
         <p v-else class="none">{{ t('chat.catchUp.choose') }}</p>
       </template>
-      <template v-if="side" #side>
-        <Talk ref="sideTalk" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
-          <template #actions><Button size="sm" variant="ghost" :aria-pressed="follows" data-action="followThread" @click="follow">{{ t(follows ? 'chat.talk.following' : 'chat.talk.followIt') }}</Button></template>
+      <template v-if="beside" #side>
+        <Talk v-if="side" ref="sideTalk" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
+          <template #actions><Button variant="ghost" :label="t(follows ? 'chat.thread.follow' : 'chat.thread.followNot')" :data-off="!follows || undefined" data-action="followThread" @click="follow"><template #icon><Icon :name="follows ? 'bell' : 'bell-off'" /></template></Button></template>
         </Talk>
+        <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" @left="router.push({ name: 'catchUp' })" />
       </template>
     </Panes>
   </Page>

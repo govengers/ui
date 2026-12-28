@@ -8,10 +8,13 @@ import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import ReactionPicker from '../../../../../ui/ReactionBar/ReactionPicker.vue'
+import { toast } from '../../../../../ui/Toast/toast'
 import { useAct } from '../act'
+import { pinMessage } from '../commands/channels'
 import { setOutcome } from '../commands/decide'
 import { snoozeItem } from '../commands/triage'
 import { deleteMessage } from '../commands/write'
+import { isChannel, placeOf } from '../derive/places'
 import { firstSentence } from '../derive/text'
 import { addressOf } from '../places'
 import { state } from '../state'
@@ -34,12 +37,21 @@ const isOutcome = computed(() => props.thread !== undefined && state.threads[pro
 const more = computed<MenuItem[]>(() => [
   ...(props.thread !== undefined && props.thread !== props.message.id
     ? [isOutcome.value
-        ? { label: t('chat.outcome.remove'), action: 'setOutcome', run: () => void act(t('chat.outcome.removed'), () => setOutcome({ thread: props.thread!, message: null })) }
-        : { label: t('chat.outcome.set'), action: 'setOutcome', run: () => void act(t('chat.outcome.wasSet', { text: firstSentence(props.message.text) }), () => setOutcome({ thread: props.thread!, message: props.message.id })) }]
+        ? { label: t('chat.outcome.remove'), icon: 'flag' as const, action: 'setOutcome', run: () => void act(t('chat.outcome.removed'), () => setOutcome({ thread: props.thread!, message: null })) }
+        : { label: t('chat.outcome.set'), icon: 'flag' as const, action: 'setOutcome', run: () => void act(t('chat.outcome.wasSet', { text: firstSentence(props.message.text) }), () => setOutcome({ thread: props.thread!, message: props.message.id })) }]
     : []),
-  { label: t('chat.item.unreadFrom'), action: 'markUnread', run: () => emit('unread') },
+  ...(isChannel(state.conversations[props.message.in]) && props.message.state === undefined
+    ? [{ label: t(props.message.pinned ? 'chat.talk.unpin' : 'chat.talk.pin'), icon: 'pin' as const, action: 'pinMessage', run: () => void act(t(props.message.pinned ? 'chat.talk.unpinned' : 'chat.talk.pinnedNow'), () => pinMessage({ id: props.message.id, pinned: !props.message.pinned })) }]
+    : []),
+  { label: t('chat.talk.copyLink'), icon: 'link', run: copyLink },
+  { label: t('chat.item.unreadFrom'), icon: 'circle-dot', action: 'markUnread', run: () => emit('unread') },
   ...(own.value ? [{ label: t('chat.talk.edit'), icon: 'pencil' as const, run: () => emit('edit') }, { label: '-' }, { label: t('chat.talk.remove'), icon: 'trash' as const, danger: true, action: 'deleteMessage', run: () => void act(t('chat.talk.removed'), () => deleteMessage({ id: props.message.id })) }] : []),
 ])
+async function copyLink(): Promise<void> {
+  const { href } = router.resolve(addressOf(placeOf(props.message), props.message.id))
+  const copied = await navigator.clipboard.writeText(new URL(href, location.href).href).then(() => true, () => false)
+  toast({ message: t(copied ? 'chat.talk.copied' : 'chat.talk.notCopied'), variant: copied ? undefined : 'danger' })
+}
 const later = (until: Moment | undefined): void => void act(
   until === undefined ? t('chat.item.putAsideOpen', { title: words.who(props.message.from) }) : t('chat.item.putAside', { title: words.who(props.message.from), when: words.at(until) }),
   () => snoozeItem({ message: props.message.id, until }),

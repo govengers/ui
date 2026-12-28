@@ -97,6 +97,8 @@ export interface Message {
   state?: 'sending' | 'waiting' | 'failed' | undefined
   /** A reply that stands in the channel, too. */
   alsoInChannel?: true | undefined
+  /** Kept in view for everybody: it stands beside the channel. */
+  pinned?: { by: Id; at: Moment } | undefined
   /** A talk that ended. */
   call?: { seconds: number; people: readonly Id[]; notes: string } | undefined
 }

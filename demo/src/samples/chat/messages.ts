@@ -1,5 +1,6 @@
 // Every word of the application's own. What people write to each other stays as they wrote it (data/).
 import { channels } from './messages/channels'
+import { channel } from './messages/channel'
 
 const en = {
   nav: { catchUp: 'Catch up', chats: 'Chats', files: 'Files', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
@@ -48,10 +49,10 @@ const en = {
     finished: 'Done with {title}', putAside: '{title} comes back {when}', putAsideOpen: '{title} put aside', reopened: '{title} waits again', markedUnread: '{title} marked unread', markedRead: '{n} channel read | {n} channels read',
   },
   talk: {
-    log: 'Messages in {name}', thread: 'Thread in {place}, {n} people', channel: '{n} people', reply: 'Reply in this thread', write: 'Message {name}', replyTo: 'Reply to {name}', notIn: 'not in this channel',
+    log: 'Messages in {name}', thread: 'Thread in {place}, {n} people', threadIn: 'Thread in {place}', channel: '{n} people', reply: 'Reply in this thread', write: 'Message {name}', replyTo: 'Reply to {name}', notIn: 'not in this channel',
     sendDone: 'Send and done', news: '{n} new | {n} new', replies: '{n} reply | {n} replies', last: 'last {time}', openIn: 'Open in {place}', back: 'Back', deleted: 'Message deleted',
     offline: 'No connection. Messages wait here and go out when it is back.', loadFailed: 'The messages could not be loaded.', empty: 'Nobody has written here yet',
-    answer: 'Reply in a thread', answered: 'Have answered', closeThread: 'Close the thread', unknown: 'There is no such conversation', unknownText: 'It may have been removed, or the link is not complete.', more: 'More', edit: 'Edit', changed: 'Message changed', remove: 'Delete', removed: 'Message deleted', follow: 'Follow this thread', followIt: 'Follow', following: 'Following', unfollow: 'Stop following', followed: 'You follow this thread', unfollowed: 'You no longer follow this thread',
+    answer: 'Reply in a thread', answered: 'Have answered', closeThread: 'Close the thread', unknown: 'There is no such conversation', unknownText: 'It may have been removed, or the link is not complete.', more: 'More', edit: 'Edit', changed: 'Message changed', remove: 'Delete', removed: 'Message deleted', pin: 'Pin to the channel', pinnedNow: 'Pinned to the channel', unpin: 'Unpin', unpinned: 'Not pinned any more', pinnedBy: 'Pinned by {name}', copyLink: 'Copy link', copied: 'Link copied', notCopied: 'The link could not be copied', follow: 'Follow this thread', followIt: 'Follow', following: 'Following', unfollow: 'Stop following', followed: 'You follow this thread', unfollowed: 'You no longer follow this thread',
   },
   file: {
     all: 'Files in {name}', from: 'From', at: 'Sent', size: 'Size', pages: 'Pages', replaced: 'Replaced by rev {revision}', rows: 'The first {shown} of {all} rows', open: 'Show {name} large', showValid: 'Show rev {revision}',
@@ -145,10 +146,10 @@ const de: typeof en = {
     finished: 'Fertig mit {title}', putAside: '{title} kommt {when} zurück', putAsideOpen: '{title} zur Seite gelegt', reopened: '{title} wartet wieder', markedUnread: '{title} als ungelesen markiert', markedRead: '{n} Kanal gelesen | {n} Kanäle gelesen',
   },
   talk: {
-    log: 'Nachrichten in {name}', thread: 'Thread in {place}, {n} Personen', channel: '{n} Personen', reply: 'In diesem Thread antworten', write: 'Nachricht an {name}', replyTo: '{name} antworten', notIn: 'nicht in diesem Kanal',
+    log: 'Nachrichten in {name}', thread: 'Thread in {place}, {n} Personen', threadIn: 'Thread in {place}', channel: '{n} Personen', reply: 'In diesem Thread antworten', write: 'Nachricht an {name}', replyTo: '{name} antworten', notIn: 'nicht in diesem Kanal',
     sendDone: 'Senden und erledigt', news: '{n} neu | {n} neu', replies: '{n} Antwort | {n} Antworten', last: 'zuletzt {time}', openIn: 'In {place} öffnen', back: 'Zurück', deleted: 'Nachricht gelöscht',
     offline: 'Keine Verbindung. Nachrichten warten hier und gehen hinaus, sobald sie wieder da ist.', loadFailed: 'Die Nachrichten ließen sich nicht laden.', empty: 'Hier hat noch niemand geschrieben',
-    answer: 'In einem Thread antworten', answered: 'Haben geantwortet', closeThread: 'Thread schließen', unknown: 'Diese Unterhaltung gibt es nicht', unknownText: 'Vielleicht wurde sie entfernt, oder der Link ist nicht vollständig.', more: 'Mehr', edit: 'Bearbeiten', changed: 'Nachricht geändert', remove: 'Löschen', removed: 'Nachricht gelöscht', follow: 'Diesem Thread folgen', followIt: 'Folgen', following: 'Folge ich', unfollow: 'Nicht mehr folgen', followed: 'Du folgst diesem Thread', unfollowed: 'Du folgst diesem Thread nicht mehr',
+    answer: 'In einem Thread antworten', answered: 'Haben geantwortet', closeThread: 'Thread schließen', unknown: 'Diese Unterhaltung gibt es nicht', unknownText: 'Vielleicht wurde sie entfernt, oder der Link ist nicht vollständig.', more: 'Mehr', edit: 'Bearbeiten', changed: 'Nachricht geändert', remove: 'Löschen', removed: 'Nachricht gelöscht', pin: 'An den Kanal heften', pinnedNow: 'An den Kanal geheftet', unpin: 'Lösen', unpinned: 'Nicht mehr angeheftet', pinnedBy: 'Angeheftet von {name}', copyLink: 'Link kopieren', copied: 'Link kopiert', notCopied: 'Der Link ließ sich nicht kopieren', follow: 'Diesem Thread folgen', followIt: 'Folgen', following: 'Folge ich', unfollow: 'Nicht mehr folgen', followed: 'Du folgst diesem Thread', unfollowed: 'Du folgst diesem Thread nicht mehr',
   },
   file: {
     all: 'Dateien in {name}', from: 'Von', at: 'Gesendet', size: 'Größe', pages: 'Seiten', replaced: 'Ersetzt durch Rev {revision}', rows: 'Die ersten {shown} von {all} Zeilen', open: '{name} groß zeigen', showValid: 'Rev {revision} zeigen',
@@ -195,4 +196,4 @@ const de: typeof en = {
   },
 }
 
-export const messages = { en: { chat: en }, de: { chat: de } }
+export const messages = { en: { chat: { ...en, ...channel.en } }, de: { chat: { ...de, ...channel.de } } }
