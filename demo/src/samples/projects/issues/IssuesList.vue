@@ -50,8 +50,9 @@ const folded = ref<TableKey[]>([])
 watch(() => view.by, (by) => { folded.value = by === 'status' ? ['done'] : [] }, { immediate: true })
 
 const root = useTemplateRef<HTMLElement>('root')
-/** With less the names give way to the faces, so that a title can be read. */
-const roomy = useRoom(root, 66)
+/** With less the names give way to the faces, so that a title can be read; the status needs its room, too. */
+const roomFor = { names: useRoom(root, 66), both: useRoom(root, 80) }
+const roomy = computed(() => roomFor[isTold('status') ? 'names' : 'both'].value)
 const columns = computed((): (TableColumn & ColumnOption)[] => [
   { key: 'id', label: t('projects.fields.id'), figures: true, width: '5.5rem', phone: 'detail' },
   { key: 'title', label: t('projects.fields.issue'), sortable: true, required: true, phone: 'title' },
@@ -67,7 +68,7 @@ const columns = computed((): (TableColumn & ColumnOption)[] => [
   { key: 'started', label: t('projects.fields.age'), sortable: true, kind: 'date', figures: true, width: '7rem', optional: true, hideOnPhone: true },
 ])
 /** What the groups or the tab say already is no column. A report has nothing yet but its words and when they came. */
-const isTold = (key: string): boolean => {
+function isTold(key: string): boolean {
   if (view.tab === 'triage') return !['id', 'title', 'reported', 'labels'].includes(key)
   return key === view.by || key === 'reported' || (key === 'cycle' && view.tab !== 'open') || (key === 'status' && !view.hasBoard && view.tab !== 'open')
 }
