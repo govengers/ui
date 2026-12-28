@@ -60,7 +60,7 @@ const bad = computed({
     <div v-if="open" class="body">
       <Field class="count" :label="t('erp.receive.counted')">
         <template #aside><span class="aside">{{ line.received > 0 ? t('erp.receive.stillToCome', { quantity: amount(line.open), of: amount(line.ordered) }) : t('erp.receive.ordered', { quantity: amount(line.open) }) }}</span></template>
-        <NumberField v-model="line.count.quantity" size="xl" block :name="`count-${line.item}`" :unit="line.unit" :min="0" :max-digits="line.unit === 'pcs' ? 0 : 1" />
+        <NumberField v-model="line.count.quantity" size="xl" block :name="`count-${line.item}`" :unit="words.unit(line.unit)" :min="0" :max-digits="line.unit === 'pcs' ? 0 : 1" />
       </Field>
 
       <div class="places">
@@ -73,7 +73,7 @@ const bad = computed({
       <div class="damage">
         <Checkbox v-model="bad" :name="`damaged-${line.item}`" :label="t('erp.receive.damaged')" />
         <template v-if="line.count.damaged">
-          <Field :label="t('erp.receive.howMany')"><NumberField v-model="line.count.bad" size="lg" block :name="`bad-${line.item}`" :unit="line.unit" :min="1" :max="line.count.quantity ?? undefined" /></Field>
+          <Field :label="t('erp.receive.howMany')"><NumberField v-model="line.count.bad" size="lg" block :name="`bad-${line.item}`" :unit="words.unit(line.unit)" :min="1" :max="line.count.quantity ?? undefined" /></Field>
           <Field v-for="put in line.laid.bad" :key="put.bin" :label="t('erp.receive.apart')" :hint="t('erp.receive.apartHint')">
             <Combobox :model-value="put.bin" size="lg" :name="`apart-${line.item}`" :options="choices(put, 'inspection')" required @update:model-value="line.count.blocked = $event === null ? undefined : String($event)" />
           </Field>

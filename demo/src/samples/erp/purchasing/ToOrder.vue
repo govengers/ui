@@ -56,10 +56,10 @@ function freightOf(supplier: string): string {
     <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" /></template>
     <template #total-missing="{ group }"><span class="freight">{{ freightOf(String(group!.key)) }}</span></template>
     <template #cell-name="{ row }"><span class="item"><Checkbox :model-value="pickOf(row).take" :name="`take-${row.item}`" :label="row.name" @update:model-value="set(row.item, { take: $event === true })" /><small><RecordLink :id="row.item" /></small></span></template>
-    <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span> <span class="when" :data-today="row.today || undefined">{{ when(row) }}</span></template>
+    <template #cell-missing="{ row }"><span class="why"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><span class="when" :data-today="row.today || undefined">{{ when(row) }}</span></span></template>
     <template #cell-orderBy="{ row }"><span :data-today="row.today || undefined">{{ when(row) }}</span></template>
     <template #cell-quantity="{ row }">
-      <Field :label="t('erp.buy.quantityOf', { name: row.name })" hide-label class="quantity"><NumberField :model-value="pickOf(row).quantity" size="sm" block :name="`quantity-${row.item}`" :unit="row.unit" :min="row.least" :pack="row.multiple > 1 ? row.multiple : undefined" :disabled="!pickOf(row).take" @update:model-value="set(row.item, { quantity: $event })" /></Field>
+      <Field :label="t('erp.buy.quantityOf', { name: row.name })" hide-label class="quantity"><NumberField :model-value="pickOf(row).quantity" size="sm" block :name="`quantity-${row.item}`" :unit="words.unit(row.unit)" :min="row.least" :pack="row.multiple > 1 ? row.multiple : undefined" :disabled="!pickOf(row).take" @update:model-value="set(row.item, { quantity: $event })" /></Field>
     </template>
     <template #cell-price="{ row }">{{ words.money(row.price) }}</template>
     <template #cell-sum="{ row }">{{ sumOf(row) }}</template>
@@ -68,12 +68,15 @@ function freightOf(supplier: string): string {
 
 <style scoped>
 .freight { white-space: normal; color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-.quantity { min-width: 11rem; }
+.quantity { min-width: 9rem; }
+/* Its buttons are as large as a finger there. */
+@media (pointer: coarse) { .quantity { min-width: 11rem; } }
 .item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }
 small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 [data-short], [data-today] { color: var(--ui-warning-ink); }
 [data-today] { font-weight: var(--ui-weight-medium); }
 /* Until when to order has a column of its own where there is room for one. */
-.when { margin-inline-start: var(--ui-space-2); white-space: nowrap; }
-@container (min-width: 54rem) { .when { display: none; } .quantity { min-width: 9rem; } }
+.why { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
+.when { white-space: nowrap; }
+@container (min-width: 54rem) { .when { display: none; } }
 </style>
