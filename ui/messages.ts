@@ -766,6 +766,20 @@ export const messages = {
       inboxNew: '1 new | {n} new',
       inboxArrived: 'New notification: {what}',
       inboxOlder: 'Show older',
+
+      // LoadGrid
+      loadTray: 'Not planned yet',
+      loadTrayNone: 'Everything is planned.',
+      loadPlan: 'Plan',
+      loadPlanOf: 'Plan {name}',
+      loadWhen: 'When',
+      loadFree: '{n} free',
+      loadFull: 'full',
+      loadThen: '{row}, {period}: then {sum}',
+      loadIs: '{row}, {period}: {sum}',
+      loadTakeOut: 'Take it out of the plan',
+      loadTo: 'Move to {period}',
+      loadEmpty: 'Nothing to plan yet',
     },
   },
   de: {
@@ -1532,6 +1546,20 @@ export const messages = {
       inboxNew: '1 neue | {n} neue',
       inboxArrived: 'Neue Benachrichtigung: {what}',
       inboxOlder: 'Ältere zeigen',
+
+      // LoadGrid
+      loadTray: 'Noch nicht verplant',
+      loadTrayNone: 'Alles ist verplant.',
+      loadPlan: 'Einplanen',
+      loadPlanOf: '{name} einplanen',
+      loadWhen: 'Wann',
+      loadFree: '{n} frei',
+      loadFull: 'voll',
+      loadThen: '{row}, {period}: dann {sum}',
+      loadIs: '{row}, {period}: {sum}',
+      loadTakeOut: 'Aus dem Plan nehmen',
+      loadTo: 'Auf {period} verschieben',
+      loadEmpty: 'Noch nichts zu verplanen',
     },
   },
 } as const

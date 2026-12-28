@@ -17,7 +17,7 @@ export interface Exempt { route?: string | undefined; selector: string; why: str
 /** `size` is the measured box; `compact` where the compact density measures otherwise. */
 export interface Known { route: string; selector: string; size: Size; compact?: Size | undefined; why: string }
 
-/** The exceptions of WCAG 2.2 SC 2.5.5 (a link in a sentence) and boxes that take no pointer action. */
+/** The exceptions of WCAG 2.2 SC 2.5.5 (a link in a sentence, a size that is the information) and boxes that take no pointer action. */
 export const exempt: Exempt[] = [
   { selector: '.ui-markdown p a', why: 'inline: a link in a sentence of rendered markdown' },
   { selector: '.ui-markdown li > input[type="checkbox"]:disabled', why: 'not a target: the task box of rendered markdown is disabled, it takes no pointer action' },
@@ -27,6 +27,7 @@ export const exempt: Exempt[] = [
   { selector: '.ui-citation-mark', why: 'inline: a number behind a sentence; an area around it takes the finger, too' },
   { selector: 'button.ui-reactions__mark', why: 'its ::before is 44 px high and takes the finger; the probe measures the box' },
   { selector: '.ui-share-bar__part', why: 'equivalent: every part has a button of full size with its name and amount in the list below the bar' },
+  { route: '/ui/blocks/LoadGrid', selector: '.ui-load__place > .ui-load__piece', why: 'essential: as wide as the work it stands for, that is what the strip says; 44 high' },
 ]
 
 /** Too small when the probe was written (18.11.2026) and not fixed yet; each piece has a line in TODO.md. */

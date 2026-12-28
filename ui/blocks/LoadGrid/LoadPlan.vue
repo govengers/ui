@@ -1,0 +1,97 @@
+<script setup lang="ts">
+// LoadPlan: the way without a drag. Who and when, each with what is left there, and what both sides then have.
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../Button/Button.vue'
+import Dialog from '../../Dialog/Dialog.vue'
+import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
+import Select from '../../Select/Select.vue'
+import { capacityOf, cellKey, placeOf, roomFor, samePlace, type Cell, type LoadItem, type LoadPeriod, type LoadPlace, type LoadRow } from './load'
+
+const props = defineProps<{
+  item: LoadItem | undefined
+  rows: readonly LoadRow[]
+  periods: readonly LoadPeriod[]
+  cells: ReadonlyMap<string, Cell>
+  /** What a row is called here: "Person". */
+  heading: string
+  tray: boolean
+  say: (amount: number, unit?: boolean) => string
+  refuse: (id: string, to: LoadPlace | null) => string | undefined
+}>()
+const emit = defineEmits<{ close: []; move: [id: string, to: LoadPlace | null] }>()
+const { t } = useI18n()
+
+const row = ref('')
+const period = ref('')
+watch(() => props.item, (item) => {
+  if (!item) return
+  const place = placeOf(item)
+  row.value = place?.row ?? ''
+  period.value = place?.period ?? (props.periods.find((each) => each.now) ?? props.periods[0])?.key ?? ''
+}, { immediate: true })
+
+/** "2 d free", "full", "1 d over": with this thing not counted. */
+function left(rowId: string, periodKey: string): string {
+  const cell = props.cells.get(cellKey(rowId, periodKey))
+  if (!cell || !props.item) return ''
+  if (cell.capacity === 0) return props.rows.find((each) => each.id === rowId)?.away?.[periodKey] ?? t('ui.loadFull')
+  const room = roomFor(props.item, cell)
+  return room === 0 ? t('ui.loadFull') : room > 0 ? t('ui.loadFree', { n: props.say(room, true) }) : t('ui.amountOver', { n: props.say(-room, true) })
+}
+/** The system's own list, as on every phone, shows no hint: there it goes behind the name. */
+const drawn = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches && CSS.supports('appearance', 'base-select')
+const option = (value: string, label: string, hint: string) => (drawn || hint === '' ? { value, label, hint } : { value, label: `${label}, ${hint}` })
+const rowOptions = computed(() => props.rows.map((each) => ({ ...option(each.id, each.label, left(each.id, period.value)), ...(each.group === undefined ? {} : { group: each.group }) })))
+const periodOptions = computed(() => props.periods.map((each) => option(each.key, each.label, row.value === '' ? each.note ?? '' : left(row.value, each.key))))
+const spot = computed((): LoadPlace | undefined => (row.value !== '' && period.value !== '' ? { row: row.value, period: period.value } : undefined))
+const from = computed(() => (props.item ? placeOf(props.item) : null))
+const same = computed(() => samePlace(spot.value, from.value))
+const refused = computed(() => (props.item && spot.value && !same.value ? props.refuse(props.item.id, spot.value) : undefined))
+/** Both sides after it, the one that gets it first; where it stands already, how that is. */
+const then = computed(() => {
+  if (!props.item || !spot.value) return []
+  const { amount } = props.item
+  const say = (place: LoadPlace, by: number) => {
+    const who = props.rows.find((each) => each.id === place.row)
+    if (!who) return []
+    const load = Math.round(((props.cells.get(cellKey(place.row, place.period))?.was ?? 0) + by) * 1000) / 1000
+    const limit = capacityOf(who, place.period)
+    return [{ over: load > limit, text: t(same.value ? 'ui.loadIs' : 'ui.loadThen', { row: who.label, period: props.periods.find((each) => each.key === place.period)?.label ?? '', sum: t('ui.amountOf', { value: props.say(load), limit: props.say(limit, true) }) }) }]
+  }
+  return same.value ? say(spot.value, 0) : [...say(spot.value, amount), ...(from.value ? say(from.value, -amount) : [])]
+})
+function save(to: LoadPlace | null): void {
+  if (!props.item) return
+  if (to !== null && refused.value !== undefined) return
+  if (!samePlace(to, from.value)) emit('move', props.item.id, to)
+  emit('close')
+}
+</script>
+
+<template>
+  <Dialog :model-value="item !== undefined" size="sm" :title="item ? t('ui.loadPlanOf', { name: item.label }) : ''" @update:model-value="$emit('close')">
+    <form v-if="item" id="ui-load-plan" class="ui-load-plan" novalidate @submit.prevent="spot && save(spot)">
+      <Field :label="heading"><Select name="row" :model-value="row" :options="rowOptions" @update:model-value="row = String($event ?? '')" /></Field>
+      <Field :label="t('ui.loadWhen')"><Select name="period" :model-value="period" :options="periodOptions" @update:model-value="period = String($event ?? '')" /></Field>
+      <div class="ui-load-plan__then" role="status">
+        <p v-if="refused !== undefined" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
+        <template v-else><p v-for="each in then" :key="each.text" :data-problem="each.over || undefined"><Icon v-if="each.over" name="triangle-exclamation-point" size="sm" />{{ each.text }}</p></template>
+      </div>
+      <Button v-if="tray && from" class="ui-load-plan__out" size="sm" variant="ghost" @click="save(null)">{{ t('ui.loadTakeOut') }}</Button>
+    </form>
+    <template #actions>
+      <Button @click="$emit('close')">{{ t('ui.cancel') }}</Button>
+      <Button variant="primary" type="submit" form="ui-load-plan" :disabled="!spot">{{ t('ui.loadPlan') }}</Button>
+    </template>
+  </Dialog>
+</template>
+
+<style scoped>
+.ui-load-plan { display: grid; gap: var(--ui-space-4); }
+.ui-load-plan__then { min-block-size: 2lh; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.ui-load-plan__then > [data-problem] { display: flex; gap: var(--ui-space-2); color: var(--ui-danger); }
+.ui-load-plan__then :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-load-plan__out { justify-self: start; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+</style>

@@ -68,7 +68,8 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ShareBar: One whole divided into its parts to scale, every amount as text, each part a filter if you like (breakdown, pie chart)
 - ui/Sparkline: The course of one number as a small line or bars, to stand beside it (mini chart)
 - ui/StatusTile: A key figure on a card, a word when something is wrong, a link to its list (kpi, stat card)
-- ui/blocks/Lanes: Rows on one time axis with bars that move, links that push, a now line and what each day adds up to (gantt chart, trace)
+- ui/blocks/Lanes: Bars on a time axis and their links (gantt chart, trace)
+- ui/blocks/LoadGrid: Who has how much to do when, against a limit (workload, shift load)
 
 ## Overlays
 - ui/Dialog: Modal window for a decision or a short form (confirm, popup)
