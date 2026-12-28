@@ -57,7 +57,7 @@ test('Mine leaves what waits for the reader, and stands in the address', async (
   expect(titled(root)).toBeLessThan(all)
   expect(text(root.querySelector('h1'))).toContain('need')
   expect(rowsOf(root)).toHaveLength(titled(root))
-  expect(rowsOf(root).every((row) => row.querySelector('[data-you]') !== null)).toBe(true)
+  expect(rowsOf(root).every((row) => row.querySelector('.ui-badge') !== null)).toBe(true)
 })
 
 test('a stopped job has no page: its row is no link, its mark in the strip leads to it', async () => {
@@ -114,9 +114,21 @@ test('with more than the server sends, a group says how many there are and leads
   expect(root.querySelector('[data-group="late"] .ui-table__actions a')!.getAttribute('href')).toBe('/orders?tab=open')
 })
 
-test('how long something waits is one unit, never less than a minute', () => {
+test('how long something waits is one unit, never less than a minute, and days go by the calendar', () => {
   const now = new Date('2027-01-14T09:40:00Z')
   expect(['2027-01-14T09:39:58Z', '2027-01-14T09:01:00Z', '2027-01-14T02:14:00Z', '2027-01-13T09:41:00Z', '2026-11-10T09:00:00Z'].map((since) => waited(since, 'en', now)))
     .toEqual(['1 minute', '39 minutes', '7 hours', '23 hours', '65 days'])
   expect(waited('2027-01-12T09:00:00Z', 'de', now)).toBe('2 Tage')
+  // 65 days and 18 hours: due on 9 November, so the lists say 66, and "Paid Tuesday" is two days ago on a Thursday.
+  expect(waited('2026-11-09T15:00:00Z', 'en', now)).toBe('66 days')
+  expect(waited('2027-01-12T15:00:00Z', 'en', now)).toBe('2 days')
+})
+
+test('only what waits for the reader has a mark, the names of the others are plain', async () => {
+  const { root } = mount(WatchDashboard as Component)
+  await settle(8)
+  const mine = rowsOf(root).filter((row) => row.querySelector('.ui-badge') !== null)
+  expect(mine.length).toBeGreaterThan(0)
+  expect(mine.length).toBeLessThan(rowsOf(root).length / 2)
+  expect(new Set(mine.map((row) => text(row.querySelector('.ui-badge'))))).toEqual(new Set(['You']))
 })

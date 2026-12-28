@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 // In a project: import { live, type DayEvent, type Need, type NeedGroup, type Needs } from '@/api/api'
 import { live, type DayEvent, type Need, type NeedGroup, type Needs } from '@/fake/api'
-import Avatar from '../../ui/Avatar/Avatar.vue'
+import Badge from '../../ui/Badge/Badge.vue'
 import Button from '../../ui/Button/Button.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../ui/Icon/Icon.vue'
@@ -53,10 +53,10 @@ const lists: Partial<Record<NeedGroup, string>> = { late: '/orders?tab=open', wa
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('home.watch.column.name') },
   { key: 'number', label: t('home.watch.column.number'), figures: true, from: 72 },
-  { key: 'note', label: t('home.watch.column.note'), hideOnPhone: true, from: 38 },
+  { key: 'note', label: t('home.watch.column.note'), hideOnPhone: true, from: 54 },
   { key: 'owner', label: t('home.watch.column.owner') },
   { key: 'since', label: t('home.watch.column.age'), align: 'end', phone: 'figure' },
-  { key: 'amount', label: t('home.watch.column.amount'), align: 'end', from: 46 },
+  { key: 'amount', label: t('home.watch.column.amount'), align: 'end', from: 42 },
 ])
 const nameOf = ({ act, name }: Need): string => (act === 'retry' && te(`home.watch.job.${name}`) ? t(`home.watch.job.${name}`) : name)
 const rows = computed(() => (shown.value?.items ?? []).map((need) => ({ ...need, name: nameOf(need), note: whyOf(need) })))
@@ -93,7 +93,8 @@ function find({ id }: DayEvent): void {
         <Button v-if="(group.count ?? 0) > here.length && lists[group.key as NeedGroup]" size="sm" variant="ghost" :to="lists[group.key as NeedGroup]">{{ t('home.watch.all') }}</Button>
       </template>
       <template #cell-owner="{ row }">
-        <span v-if="row.owner" class="watch__owner" :data-you="row.owner.id === me.data.value?.id || undefined"><Avatar :name="row.owner.name" size="xs" aria-hidden="true" />{{ row.owner.id === me.data.value?.id ? t('home.watch.you') : row.owner.name }}</span>
+        <Badge v-if="row.owner && row.owner.id === me.data.value?.id" variant="warning" :plain="false">{{ t('home.watch.you') }}</Badge>
+        <span v-else-if="row.owner" class="watch__owner">{{ row.owner.name }}</span>
         <span v-else class="watch__nobody">{{ t('home.watch.nobody') }}</span>
       </template>
       <template #cell-since="{ row }"><time :datetime="row.since" :title="formatDateTime(row.since, locale)" :data-late="row.group === 'late' || undefined">{{ waited(row.since, locale, now) }}</time></template>
@@ -117,8 +118,7 @@ function find({ id }: DayEvent): void {
 /* As a Badge says it: late or failed, and somebody has to do something. */
 .watch__group:is([data-group="late"], [data-group="stopped"]) > .ui-icon { color: var(--ui-danger); }
 .watch__group[data-group="waiting"] > .ui-icon { color: var(--ui-warning); }
-.watch__owner { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); }
-.watch__owner[data-you] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.watch__owner { color: var(--ui-ink-2); }
 .watch__nobody { color: var(--ui-muted); }
 [data-late] { color: var(--ui-danger); }
 </style>

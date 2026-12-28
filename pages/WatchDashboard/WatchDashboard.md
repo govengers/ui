@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of what is late, stopped or waiting, and the last day
 intent: [watch list, monitoring, on call, exceptions, incidents, overdue list, control room, triage, operations dashboard, what needs attention, to-do overview]
-uses: [Page, PageHeader, Avatar, Button, EmptyState, Icon, SegmentedControl, Skeleton, Table, Tooltip, address, agent, format, now, submit, Toast, undo]
+uses: [Page, PageHeader, Badge, Button, EmptyState, Icon, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, format, now, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
@@ -53,7 +53,7 @@ Do not load:
 | Title and list | `useLive(live.needs, () => ({ owner: 'me' }))`, without `owner` for everyone | the server gathers, sorts and counts: `{ late, stopped, waiting, items }`, the first 25 of each group; the counts are those of all |
 | One row | `Need` | `{ id, group, act, record, number, name, note, since, owner, amount, route }`; `act` says which step settles it |
 | Strip | `useLive(live.lastDay)` | `DayEvent[]`: `{ id, kind, at, name, number, amount, route }` since this time yesterday |
-| "You" | `useLive(live.me)` | the signed-in user's id |
+| "You" | `useLive(live.me)` | the signed-in user's id; what waits for the reader has a Badge, the names of the others are plain |
 
 ## The steps
 
@@ -110,4 +110,7 @@ button of each row carries the same name as `data-action`, the row its need as `
 - Give every need an owner. "Nobody" is shown as such, because that is how things get lost.
 - The strip draws one mark per event. Past about 200 a day let the server count per hour and take a
   [Chart](../../ui/Chart/Chart.md).
-- On wide screens the strip stays at the lower edge and sets `--ui-toast-lift`; under 48rem it stands after the list.
+- On wide screens the strip stays at the lower edge, on the ground a look gives it (`--ui-strip`), and sets
+  `--ui-toast-lift`; under 48rem it is the last section of the page.
+- Under a day the wait is in full hours, from then on in days of the calendar: the number fits the date beside it and
+  the "days late" of the lists. Count them the same way in yours.

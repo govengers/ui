@@ -5,6 +5,7 @@ import { useLiveConnection } from '@/api/vue'
 // In a project: import { calls, type Need } from '@/api/api'
 import { calls, type Need } from '@/fake/api'
 import { useAgentAction } from '../../ui/agent/registry'
+import { dayOf, daysBetween } from '../../ui/dates'
 import { formatNumber } from '../../ui/format'
 import { errorText } from '../../ui/submit'
 import { toast } from '../../ui/Toast/toast'
@@ -14,11 +15,14 @@ import { confirmOrder, payOrders, retryJob, shipOrders } from './actions'
 const minute = 60_000
 const steps = [['day', 24 * 60 * minute], ['hour', 60 * minute], ['minute', minute]] as const
 
-/** "66 days", "7 hours": one unit, rounded down, never less than a minute. */
+/** "66 days", "7 hours": one unit, never less than a minute. Hours are full ones; days go by the calendar, so that the
+    number fits the date beside it and is the one the lists say. */
 export function waited(since: string, locale: string, now: Date): string {
-  const span = Math.max(minute, now.getTime() - new Date(since).getTime())
+  const from = new Date(since)
+  const span = Math.max(minute, now.getTime() - from.getTime())
   const [unit, length] = steps.find(([, length]) => span >= length) ?? steps[2]
-  return formatNumber(Math.floor(span / length), locale, { style: 'unit', unit, unitDisplay: 'long' })
+  const count = unit === 'day' ? daysBetween(dayOf(from), dayOf(now)) : Math.floor(span / length)
+  return formatNumber(count, locale, { style: 'unit', unit, unitDisplay: 'long' })
 }
 
 export interface Steps {
