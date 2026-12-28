@@ -1,4 +1,4 @@
-// DevLogin mounted: one sign-in at a time, a refusal in the row it belongs to, the filter, the last one first.
+// DevLogin mounted: one sign-in at a time, a refusal under the list, the filter, the last one first.
 import { afterEach, expect, test } from 'bun:test'
 import type { Component } from 'vue'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
@@ -12,6 +12,7 @@ afterEach(() => {
   localStorage.clear()
 })
 const people = (n: number): DevUser[] => Array.from({ length: n }, (_, at) => ({ id: `u${at}`, name: `Person ${at}`, description: at === 7 ? 'Accounting' : 'Roastery' }))
+const alert = (): HTMLElement | null => view!.root.querySelector('[role="alert"]')
 const rows = (): HTMLButtonElement[] => [...view!.root.querySelectorAll<HTMLButtonElement>('[data-action="devLogin"]')]
 async function show(users: () => Promise<DevUser[]>, login: (id: string) => Promise<void> = async () => undefined): Promise<void> {
   view = mount(DevLogin as Component, () => ({ users, login }))
@@ -24,7 +25,7 @@ test('renders nothing without users', async () => {
   expect(view!.root.textContent).toBe('')
 })
 
-test('one at a time, the pressed row keeps the focus, a refusal stands in it', async () => {
+test('one at a time, the pressed row keeps the focus and its words, a refusal stands under the list', async () => {
   const asked: string[] = []
   let end = (): void => undefined
   await show(async () => people(3), (id) => { asked.push(id); return new Promise((_, reject) => (end = () => reject(new Error('answered 403')))) })
@@ -37,7 +38,8 @@ test('one at a time, the pressed row keeps the focus, a refusal stands in it', a
   end()
   await settle(2)
   expect(document.activeElement).toBe(rows()[1]!)
-  expect(rows()[1]!.querySelector('[role="alert"]')?.textContent).toBe('answered 403')
+  expect(alert()?.textContent).toBe('Person 1 answered 403')
+  expect([rows()[1]!.getAttribute('aria-describedby')!.split(' ').includes(alert()!.id), rows()[1]!.textContent]).toEqual([true, 'P1Person 1Roastery'])
   expect(rows()[1]!.getAttribute('aria-disabled')).toBeNull()
   expect(localStorage.length).toBe(0)
 })
@@ -59,7 +61,7 @@ test('more than eight: Enter in the filter takes the first match, and next time 
   view!.unmount()
   await show(async () => people(9), login)
   expect(rows()[0]!.dataset['user']).toBe('u7')
-  expect(rows()[0]!.textContent).toContain('Last used')
+  expect(rows()[0]!.textContent).toContain('Last chosen')
 })
 
 test('Enter that ends a composition, or is held down, signs nobody in', async () => {
@@ -85,11 +87,39 @@ test('the filter waits while one signs in, so its row stays; a new search forget
   expect(input.readOnly).toBe(true)
   end()
   await settle(2)
-  expect([input.readOnly, rows()[0]!.querySelector('[role="alert"]')?.textContent]).toEqual([false, 'answered 403'])
+  expect([input.readOnly, alert()?.textContent]).toEqual([false, 'Person 0 answered 403'])
   input.value = 'person'
   input.dispatchEvent(new Event('input', { bubbles: true }))
   await settle(1)
-  expect(view!.root.querySelector('[role="alert"]')).toBeNull()
+  expect(alert()).toBeNull()
+})
+
+test('who is called that stands before who is only described so, also before the one of the last time', async () => {
+  localStorage.setItem('ui.dev-login-last', 'u3')
+  await show(async () => [...people(9), { id: 'agent', name: 'Roastery printer' }])
+  const input = view!.root.querySelector('input')!
+  input.value = 'roastery'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  expect(rows().slice(0, 3).map((row) => [row.dataset['user'], row.dataset['next']])).toEqual([['agent', 'true'], ['u3', undefined], ['u0', undefined]])
+})
+
+test('Enter shows a match whose row is cut before it takes it', async () => {
+  const asked: string[] = []
+  await show(async () => people(9), async (id) => void asked.push(id))
+  const input = view!.root.querySelector('input')!
+  input.value = 'person'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  const list = view!.root.querySelector('ul')!
+  let top = 80
+  list.getBoundingClientRect = () => ({ top: 100 }) as DOMRect
+  rows()[0]!.getBoundingClientRect = () => ({ top, height: 56 }) as DOMRect
+  list.scrollTo = (() => { top = 100 }) as never
+  for (let press = 0; press < 2; press++) {
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(asked).toEqual(press ? ['u0'] : [])
+  }
 })
 
 test('two of one name say their ids, a name is found without its accents, and by its id', async () => {
@@ -104,6 +134,7 @@ test('two of one name say their ids, a name is found without its accents, and by
     return rows().map((row) => row.dataset['user'])
   }
   expect([await found('wisniewska'), await found('a2')]).toEqual([['w'], ['a2']])
+  expect(view!.root.querySelector('[role="status"]')?.textContent).toBe('Enter signs in as Alex Meyer, a2.')
 })
 
 test('a list that fails without a word has its Retry, too', async () => {
@@ -117,7 +148,9 @@ test('a list that does not come says what to look at, and Retry asks again', asy
   expect(view!.root.querySelector('[role="alert"]')?.textContent).toContain('Is the server running?')
   expect(view!.root.querySelector('code')?.textContent).toBe('GET /auth/dev/users answered 502')
   up = true
-  view!.root.querySelector<HTMLButtonElement>('.ui-dev-login__failed button')!.click()
+  const again = view!.root.querySelector<HTMLButtonElement>('.ui-dev-login__failed button')!
+  again.focus()
+  again.click()
   await settle(3)
-  expect(rows().length).toBe(2)
+  expect([rows().length, document.activeElement]).toEqual([2, rows()[0]!])
 })
