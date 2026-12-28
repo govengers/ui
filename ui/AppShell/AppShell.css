@@ -100,6 +100,8 @@
   --ui-muted: var(--ui-page-muted);
 }
 .ui-app-shell { --ui-page-muted: var(--ui-muted); }
+/* Under the pointer and pressed a ghost Button keeps that ink on a tint of it: the ground of the page would flash on a dark bar. */
+.ui-app-shell :is(.ui-app-shell__top, .ui-app-shell__side) :deep(.ui-button[data-variant="ghost"]:where(:not([popover] *, dialog *))) { --_touched: var(--_on); --ui-button-hover: color-mix(in srgb, var(--_on) 14%, transparent); --ui-button-press: color-mix(in srgb, var(--_on) 22%, transparent); }
 .ui-app-shell__actions :deep(.ui-button[data-variant="ghost"]:where(:not([popover] *, dialog *))) { transition: none; }
 .ui-app-shell__top :deep(:focus-visible:where(:not([popover] *, dialog *, .ui-nav-entry))) { outline-color: var(--_on); }
 
