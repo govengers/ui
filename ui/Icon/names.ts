@@ -99,7 +99,7 @@ export const iconGroups: readonly IconGroup[] = [
     'lock': ['locked, private, closed', 'secure permission closed period'],
   } },
   { title: 'Money and figures', icons: {
-    'receipt': ['receipt, expense', 'bill invoice refund voucher'],
+    'receipt-text': ['receipt, expense', 'bill invoice refund voucher'],
     'credit-card': ['card payment', 'pay checkout'],
     'landmark': ['bank account', 'bank court authority tax office'],
     'wallet': ['cash, budget', 'money purse balance'],
