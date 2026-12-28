@@ -32,7 +32,7 @@ const tabs = computed<TabItem[]>(() => [
 const waits = computed(() => forYou.value.length + fresh.value.length)
 interface Group { key: string; label: string; rows: { id: Id; entry?: Entry; following?: Following }[] }
 const groups = computed<Group[]>(() => [
-  { key: 'entries', label: tab.value === 'waiting' && followed.value.length > 0 ? t('chat.catchUp.forYou') : '', rows: entries.value.map((entry) => ({ id: entry.id, entry })) },
+  { key: 'entries', label: tab.value === 'waiting' ? t('chat.catchUp.forYou') : '', rows: entries.value.map((entry) => ({ id: entry.id, entry })) },
   ...(tab.value === 'waiting' ? [{ key: 'followed', label: t('chat.catchUp.following'), rows: followed.value.map((following) => ({ id: following.id, following })) }] : []),
 ].filter(({ rows }) => rows.length > 0))
 
@@ -121,7 +121,9 @@ li { width: 100%; }
 time { color: var(--ui-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; line-height: var(--ui-leading-tight); }
 .told { margin: 0 var(--ui-space-2) var(--ui-space-3); }
 .coming { padding: var(--ui-space-3); }
-.fresh { display: grid; justify-items: center; padding-block-end: var(--ui-space-2); }
+/* It lies over the line of the heading: nothing under the pointer moves when it comes. */
+.fresh { position: sticky; inset-block-start: 0; z-index: 1; display: grid; justify-items: center; height: 0; }
+.fresh > * { margin-block-start: calc(var(--ui-space-1) * -1); box-shadow: var(--ui-shadow-sm); }
 .nothing { max-width: var(--ui-measure); margin: var(--ui-space-2) 0 var(--ui-space-4); }
 summary { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); border-radius: var(--ui-radius-control); list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }

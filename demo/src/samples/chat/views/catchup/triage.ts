@@ -53,6 +53,9 @@ export function useTriage(alone: () => boolean) {
   })
   const rest = computed(() => others(state, now(), places.value).filter(({ id }) => id !== reading.value?.id))
 
+  /** There is a row to open. */
+  const some = computed(() => entries.value.length > 0 || (tab.value === 'waiting' && followed.value.length + rest.value.length > 0))
+
   // ---- what is open ----
   const asked = computed(() => (typeof route.query['open'] === 'string' ? route.query['open'] : undefined))
   /** The id of the open row. Beside the list there is always one: the first, until another is chosen. */
@@ -82,8 +85,8 @@ export function useTriage(alone: () => boolean) {
     if (await act(text, command)) go({ open: next })
   }
 
-  /** On a phone the next conversation is on the screen by then: what is said about the last one stays one line. */
-  const brief = (): boolean => alone() && open.value !== undefined
+  /** On a phone what is said about it stays one line: there is little room, and one has just seen it. */
+  const brief = alone
   function asideText(id: Id, until: Moment | undefined): string {
     if (until === undefined) return brief() ? t('chat.item.later') : t('chat.item.putAsideOpen', { title: titleOf(id) })
     const when = words.at(until)
@@ -91,7 +94,7 @@ export function useTriage(alone: () => boolean) {
   }
 
   return {
-    tab, fresh, forYou, later, done, entries, followed, rest, open, entry, place, newFrom,
+    tab, fresh, forYou, later, done, entries, followed, rest, some, open, entry, place, newFrom,
     choose,
     chooseTab: (next: Tab): void => go({ tab: next }),
     showFresh,

@@ -108,7 +108,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
           <Menu :items="more" :label="t('chat.talk.more')" />
         </template>
       </Talk>
-      <p v-else-if="!alone" class="none">{{ triage.entries.value.length > 0 ? t('chat.catchUp.choose') : '' }}</p>
+      <p v-else-if="!alone" class="none">{{ triage.some.value ? t('chat.catchUp.choose') : '' }}</p>
     </div>
   </Page>
 </template>
