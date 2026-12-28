@@ -33,6 +33,18 @@ export function decisive(lines: readonly ShownChainLine[]): { line: ShownChainLi
   return late && part && { line: late, part }
 }
 
+/** What is more than a day's work has several production orders: then each line begins with which one it is. */
+export const isOneOfSeveral = ({ item, made }: ShownChainLine, lines: readonly ShownChainLine[]): boolean => made !== null && lines.filter((line) => line.item === item).length > 1
+export const headOf = (line: ShownChainLine, lines: readonly ShownChainLine[]): string => [...(isOneOfSeveral(line, lines) ? [line.made] : []), `${line.quantity} ${line.name}`].join(', ')
+
+/** The rows of more than two production orders are a long way down: at first only the one that decides the date is open. */
+export function closedAtFirst(lines: readonly ShownChainLine[]): string[] {
+  const ways = lines.filter((line) => line.steps.length > 0)
+  if (ways.length < 3) return []
+  const open = decisive(lines)?.line ?? ways.reduce((last, line) => (line.ships > last.ships ? line : last))
+  return ways.filter((line) => line !== open).map((line) => `line-${lines.indexOf(line)}`)
+}
+
 type Order = Pick<SalesRow, 'promised' | 'ships' | 'daysLate' | 'lines'>
 export interface Truck { ships: string; promised: string; late: number; /** Places in `lines` of what is on it. */ lines: number[] }
 /** One truck takes all of an order; of one that was split each part has its own day. */
@@ -54,7 +66,7 @@ export function chainRows(lines: readonly ShownChainLine[], order: Order, text: 
   const last = lines.map((): string[] => [])
   for (const [index, line] of lines.entries()) {
     const id = `line-${index}`
-    const name = `${line.quantity} ${line.name}`
+    const name = headOf(line, lines)
     if (line.steps.length === 0) {
       // Goods from stock have no way of their own: only what is missing of them comes on its day.
       if (line.missing.length === 0) continue

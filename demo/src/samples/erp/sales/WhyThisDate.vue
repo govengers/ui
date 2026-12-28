@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Why an order ships on its day, as a picture somebody can read to the customer on the phone: the steps
 // in the hall, the parts they wait for and the truck, on one axis of working days.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Lanes from '../../../../../ui/blocks/Lanes/Lanes.vue'
 import type { LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
@@ -11,7 +11,7 @@ import { useMedia } from '../../../../../ui/blocks/RangePicker/media'
 import { useWords } from '../words'
 import type { ShownChainLine } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
-import { chainRows } from './chain'
+import { chainRows, closedAtFirst } from './chain'
 import ChainList from './ChainList.vue'
 
 const props = defineProps<{ order: SalesRow; lines: readonly ShownChainLine[] | undefined; error: boolean }>()
@@ -19,6 +19,8 @@ defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 const words = useWords()
 const rows = computed(() => chainRows(props.lines ?? [], props.order, { t, words: words.value }))
+const folded = ref<string[]>([])
+watch(() => (props.lines ?? []).map((line) => line.made).join(), () => { folded.value = closedAtFirst(props.lines ?? []) }, { immediate: true })
 /** A time axis needs room; without it the same is a list. */
 const narrow = useMedia('(max-width: 44rem)')
 /** From today, or from the first step if that was before. */
@@ -32,8 +34,8 @@ const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.te
 </script>
 
 <template>
-  <ChainList v-if="narrow" :order="order" :lines="lines" :error="error" @retry="$emit('retry')" />
-  <Lanes v-else v-model:zoom="zoom" class="why" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
+  <ChainList v-if="narrow" v-model:folded="folded" :order="order" :lines="lines" :error="error" @retry="$emit('retry')" />
+  <Lanes v-else v-model:zoom="zoom" v-model:folded="folded" class="why" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
     :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')">
     <template #label="{ row }">
       <span class="name" :title="row.label"><RecordLink v-if="recordOf(row)" :id="recordOf(row)!">{{ row.label }}</RecordLink><template v-else>{{ row.label }}</template></span>

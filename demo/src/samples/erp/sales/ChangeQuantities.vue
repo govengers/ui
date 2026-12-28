@@ -14,6 +14,7 @@ import { useWords } from '../words'
 import { live } from '../world'
 import type { ShownChainLine } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
+import { isOneOfSeveral } from './chain'
 import { most } from './draft'
 
 const open = defineModel<boolean>({ required: true })
@@ -24,8 +25,8 @@ const send = useCommands()
 
 const quantities = ref<(number | null)[]>([])
 watch(open, (is) => { if (is) quantities.value = props.lines.map((line) => line.quantity) }, { immediate: true })
-/** Made in several goes, the same item has several lines: then each says which production order it is. */
-const nameOf = ({ item, name, made }: ShownChainLine): string => (made !== null && props.lines.filter((line) => line.item === item).length > 1 ? `${name}, ${made}` : name)
+/** The number, and under it the name as a whole. */
+const nameOf = (line: ShownChainLine): string => (isOneOfSeveral(line, props.lines) ? `${line.made}, ${line.name.replaceAll(' ', '\u00A0')}` : line.name)
 const changed = computed(() => props.lines.some((line, index) => quantities.value[index] !== line.quantity))
 const wished = computed(() => props.lines.map(({ item, quantity }, index) => ({ item, quantity: quantities.value[index] || quantity })))
 const would = useLive(live.wouldShip, () => ({ id: props.order.id, lines: wished.value.map((line) => `${line.item}:${line.quantity}`).join(',') }))

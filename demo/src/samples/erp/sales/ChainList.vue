@@ -10,10 +10,11 @@ import { recordRoute } from '../records'
 import { useWords } from '../words'
 import type { ShownChainLine, ShownMissing } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
-import { decisive, trucksOf } from './chain'
+import { decisive, headOf, trucksOf } from './chain'
 
 const props = defineProps<{ order: SalesRow; lines: readonly ShownChainLine[] | undefined; error: boolean }>()
 defineEmits<{ retry: [] }>()
+const folded = defineModel<string[]>('folded', { required: true })
 const { t } = useI18n()
 const words = useWords()
 const router = useRouter()
@@ -29,8 +30,10 @@ function partItem(id: string, part: ShownMissing, late: boolean): ListItem {
 }
 const groups = computed((): ItemGroup[] => {
   const cause = decisive(props.lines ?? [])
-  const found = (props.lines ?? []).filter((line) => line.steps.length > 0 || line.missing.length > 0).map((line, index): ItemGroup => ({
-    id: `line-${index}`, label: `${line.quantity} ${line.name}`, count: false,
+  const lines = props.lines ?? []
+  const folds = lines.filter((line) => line.steps.length > 0).length > 1
+  const found = lines.map((line, index): ItemGroup => ({
+    id: `line-${index}`, label: headOf(line, lines), count: false, folds,
     items: [
       ...line.steps.flatMap((step): ListItem[] => [
         ...line.missing.filter((part) => part.op === step.op).map((part) => partItem(`line-${index}`, part, part === cause?.part)),
@@ -38,13 +41,13 @@ const groups = computed((): ItemGroup[] => {
       ]),
       ...(line.steps.length === 0 ? line.missing.map((part) => partItem(`line-${index}`, part, part === cause?.part)) : []),
     ],
-  }))
-  const trucks = found.length > 0 ? trucksOf(props.lines ?? [], props.order) : []
+  })).filter((group) => group.items.length > 0)
+  const trucks = found.length > 0 ? trucksOf(lines, props.order) : []
   found.push({ id: 'truck', label: t('erp.why.truck'), count: false, items: trucks.map(({ ships, promised, late }, index) => ({ id: `ships-${index}`, title: t('erp.why.ships'), end: words.value.day(ships), text: late > 0 ? words.value.say('erp.order.wasPromised', { day: promised }) : t('erp.asPromised'), icon: 'truck' })) })
   return found
 })
 </script>
 
 <template>
-  <ItemList :label="t('erp.why.label', { id: order.id })" :groups="groups" :follow="false" :loading="lines === undefined && !error" :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')" />
+  <ItemList v-model:folded="folded" :label="t('erp.why.label', { id: order.id })" :groups="groups" :follow="false" :loading="lines === undefined && !error" :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')" />
 </template>
