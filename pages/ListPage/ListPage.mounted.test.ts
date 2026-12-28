@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
-import { calls } from '../../demo/src/fake/api'
+import { calls, getCustomersSum, type CustomersFilter } from '../../demo/src/fake/api'
 import { key, mount, settle, type StarterEngine } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import { toasts } from '../../ui/Toast/toast'
@@ -47,7 +47,7 @@ async function open(url: string, keep = 30) {
   const rows = () => [...root.querySelectorAll<HTMLElement>('.ui-table__row')]
   const names = () => rows().map((row) => row.querySelector('th')!.textContent!.trim())
   return {
-    root, engine, router, rows, names, connection: view.pair.value.connection,
+    root, engine, router, rows, names, pair: view.pair, connection: view.pair.value.connection,
     row: (name: string) => rows().find((row) => row.querySelector('th')!.textContent!.trim() === name)!,
     empty: () => root.querySelector('.ui-empty-state__title')?.textContent,
     here: () => router.currentRoute.value,
@@ -214,4 +214,19 @@ test('a view is one press, keeps the filters and begins at the first page', asyn
   await view.router.push(tab.getAttribute('href')!)
   await settle(8)
   expect(view.rows().length).toBe(Number(tab.textContent!.replace(/\D/g, '')))
+})
+
+test('the foot is the sum of every customer the view and the filters leave, not of the rows on this page', async () => {
+  const view = await open('/customers', 90)
+  const euro = (value: number) => new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value)
+  const foot = () => [...view.root.querySelectorAll('.ui-table__foot .ui-table__cell[data-align="end"]')].map((cell) => cell.textContent!.trim())
+  const sums = async (filter?: CustomersFilter) => {
+    const { waiting, revenue } = await getCustomersSum(view.pair.value.client, filter === undefined ? {} : { filter })
+    return [euro(waiting), euro(revenue)]
+  }
+  expect(view.rows()).toHaveLength(25)
+  expect(foot()).toEqual(await sums())
+  await view.router.push('/customers?tab=churned&country=DE')
+  await settle(8)
+  expect(foot()).toEqual(await sums({ where: { and: [{ field: 'status', op: 'eq', value: 'churned' }, { field: 'country', op: 'eq', value: 'DE' }] } }))
 })

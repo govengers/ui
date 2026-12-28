@@ -75,6 +75,8 @@ const searched = (conditions: unknown[]) => toFilterDocument(clauses.value, { ba
 const counts = useLive(live['customers.distinct'], () => ({ field: 'status' as const, filter: searched([]) }))
 const countOf = (status: CustomerStatus | undefined): number | undefined =>
   counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
+// The server adds up what is in the list, on its later pages too.
+const sums = useLive(live.customersSum, () => ({ filter: searched(view.value) }))
 /** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
 const firstUse = ref(false)
 watch([counts.data, counts.stale], () => {
@@ -200,6 +202,8 @@ function onRows(rows: Customer[]): void {
           <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.money(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.money(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
+          <template #total-waiting>{{ sums.data.value && names.money(sums.data.value.waiting) }}</template>
+          <template #total-revenue>{{ sums.data.value && names.money(sums.data.value.revenue) }}</template>
           <template #bulk="{ selected: keys }">
             <Menu :items="users.items.value.map(user => ({ label: user.name, action: 'updateCustomer', run: () => void handOver(keys, user.id) }))">
               <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>
@@ -218,9 +222,10 @@ function onRows(rows: Customer[]): void {
 </template>
 
 <style scoped>
-.none { color: var(--ui-muted); }
-.waiting { display: inline-flex; gap: 0.5ch; }
+/* What is as usual steps back, so that a status somebody has to see is found without reading the column. */
+.none, .usual.usual { color: var(--ui-muted); }
+.waiting { display: inline-flex; align-items: baseline; gap: 0.5ch; }
 /* In two lines there is room for the status that is not as usual only, and the sum follows its name. */
 @container (max-width: 34rem) { .usual { display: none; } .waiting { flex-direction: row-reverse; } }
-.late { font-family: var(--ui-font-sans); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+.late { font-family: var(--ui-font-sans); font-size: var(--ui-table-text); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 </style>

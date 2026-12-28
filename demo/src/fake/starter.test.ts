@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'bun:test'
 import { addDays, format, parseISO } from 'date-fns'
 import { createLivePair, type ListResponse } from '../api/runtime'
-import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersSum, getOrdersWaiting, getRevenueByCustomer, getRevenueYear, getSales, getSettings, live, updateCustomer, type Customer, type Order, type OrdersCondition } from './api'
+import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getCustomersSum, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersSum, getOrdersWaiting, getRevenueByCustomer, getRevenueYear, getSales, getSettings, live, updateCustomer, type Customer, type Order, type OrdersCondition } from './api'
 import { createClock } from './clock'
 import { createFakeEngine } from './engine'
 import { company, left, newcomers, onHold, regulars } from './people'
@@ -95,6 +95,15 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     expect(await getOrdersWaiting(client)).toEqual({ orders: open.length, total: sum(open, (order) => order.total), late: late.length, lateTotal: sum(late, (order) => order.total) })
     expect(open.length).toBeGreaterThan(late.length)
     expect(late.length).toBeGreaterThanOrEqual(onHold.length)
+  })
+
+  test('the foot of the customers is the sum of all of them, and of those a filter leaves', async () => {
+    const everybody = await customers()
+    const of = (list: readonly Customer[]) => ({ customers: list.length, waiting: sum(list, (customer) => customer.waiting), revenue: sum(list, (customer) => customer.revenue) })
+    expect(await getCustomersSum(client)).toEqual(of(everybody))
+    expect((await getCustomersSum(client)).waiting).toBe((await getOrdersWaiting(client)).total)
+    const churned = everybody.filter((customer) => customer.status === 'churned')
+    expect(await getCustomersSum(client, { filter: { where: { field: 'status', op: 'eq', value: 'churned' } } })).toEqual(of(churned))
   })
 
   test('the year is the sum of its months and of its customers, and every link opens the orders its figure is made of', async () => {

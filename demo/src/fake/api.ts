@@ -5,9 +5,9 @@
 // these descriptors as props (D5).
 
 import * as runtime from '../api/runtime'
-import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersMonth, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueYear, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
+import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersMonth, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueYear, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
 
-export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersMonth, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueMonth, RevenueYear, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
+export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersMonth, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueMonth, RevenueYear, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
 export type { FilterDocument, FilterNode, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
@@ -145,6 +145,12 @@ export interface OrdersDistinctQuery {
   field: OrdersDistinctField
 }
 
+/** The filter of the list the sums stand under. */
+export interface CustomersSumQuery {
+  filter?: CustomersFilter
+  filterId?: string
+}
+
 /** The filter of the list the sum stands under. */
 export interface OrdersSumQuery {
   filter?: OrdersFilter
@@ -192,6 +198,7 @@ export const reads = {
   'orders.distinct': runtime.liveRead<OrdersDistinctQuery, runtime.DistinctValue[]>({ target: 'orders.distinct', path: '/orders/distinct', pathParameters: [], list: false }),
   ordersPerMonth: runtime.liveRead<runtime.NoParameters, OrdersMonth[]>({ target: 'ordersPerMonth', path: '/orders/per-month', pathParameters: [], list: false }),
   ordersWaiting: runtime.liveRead<runtime.NoParameters, OrdersWaiting>({ target: 'ordersWaiting', path: '/orders/waiting', pathParameters: [], list: false }),
+  customersSum: runtime.liveRead<CustomersSumQuery, CustomersSum>({ target: 'customersSum', path: '/customers/sum', pathParameters: [], list: false }),
   ordersSum: runtime.liveRead<OrdersSumQuery, OrdersSum>({ target: 'ordersSum', path: '/orders/sum', pathParameters: [], list: false }),
   revenueYear: runtime.liveRead<runtime.NoParameters, RevenueYear>({ target: 'revenueYear', path: '/revenue/year', pathParameters: [], list: false }),
   revenueByCustomer: runtime.liveRead<{ limit?: number }, RevenueByCustomer>({ target: 'revenueByCustomer', path: '/revenue/by-customer', pathParameters: [], list: false }),
@@ -412,6 +419,11 @@ export function getOrdersWaiting(client: runtime.Client, options?: runtime.Reque
 /** GET /api/v1/orders/sales (socket target 'sales'). */
 export function getSales(client: runtime.Client, options?: runtime.RequestOptions): Promise<Sales> {
   return client.read(reads.sales, {}, options)
+}
+
+/** GET /api/v1/customers/sum (socket target 'customersSum'). */
+export function getCustomersSum(client: runtime.Client, parameters: CustomersSumQuery = {}, options?: runtime.RequestOptions): Promise<CustomersSum> {
+  return client.read(reads.customersSum, parameters, options)
 }
 
 /** GET /api/v1/orders/sum (socket target 'ordersSum'). */

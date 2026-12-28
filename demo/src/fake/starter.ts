@@ -11,7 +11,7 @@ import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Mes
 import { changesOf, figuresOf, historyOf } from './customers'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
-import { ordersSumOf, revenueByCustomerOf, revenueYearOf } from './revenue'
+import { customersSumOf, ordersSumOf, revenueByCustomerOf, revenueYearOf } from './revenue'
 import { anything, count, email, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, time } from './rules'
 import { salesOf } from './sales'
 import { orderLine, paymentDays, seedTables } from './seed'
@@ -436,6 +436,7 @@ export const starter = define({
     sales: read((context) => salesOf(context.rows('orders'), context.clock.now())),
     revenueYear: read(revenueYearOf),
     revenueByCustomer: read(revenueByCustomerOf),
+    customersSum: read(customersSumOf),
     ordersSum: read(ordersSumOf),
     ordersWaiting: read((context): OrdersWaiting => {
       const open = context.rows('orders').filter((order) => order.status === 'open')

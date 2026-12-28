@@ -2,7 +2,7 @@
 // that runs, and which customers it came from. Every sum here is that of the orders its link shows
 // (`status=paid,shipped` in the days between `from` and `to`), so a figure can be followed to its entries.
 import { endOfMonth, format, startOfMonth, subDays, subMonths } from 'date-fns'
-import type { Order, OrdersSum, RevenueByCustomer, RevenueMonth, RevenueYear, Shown, Tables } from './data'
+import type { Customer, CustomersSum, Order, OrdersSum, RevenueByCustomer, RevenueMonth, RevenueYear, Shown, Tables } from './data'
 import type { Context as ContextOf } from './world'
 
 type Context = ContextOf<Tables, Shown>
@@ -52,4 +52,11 @@ export function revenueByCustomerOf(context: Context, { limit }: { limit?: strin
 export function ordersSumOf(context: Context, parameters: { filter?: string; filterId?: string }): OrdersSum {
   const orders = context.matching('orders', parameters)
   return { orders: orders.length, total: sum(orders) }
+}
+
+/** The same for the customers of a list: what they owe, and what they brought in. */
+export function customersSumOf(context: Context, parameters: { filter?: string; filterId?: string }): CustomersSum {
+  const customers = context.matching('customers', parameters)
+  const all = (of: (customer: Customer) => number): number => customers.reduce((total, customer) => total + Math.round(of(customer) * 100), 0) / 100
+  return { customers: customers.length, waiting: all(({ waiting }) => waiting), revenue: all(({ revenue }) => revenue) }
 }

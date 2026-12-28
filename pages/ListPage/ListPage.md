@@ -64,7 +64,7 @@ keys, `data-page`, routes, calls, the storage key, the export's file name. What 
 1. `invoices.list.ts`: the columns, the filters (fields of the filter type, `array` with `values` for list fields), the views, the
    menu of a row, and what the preview leads with (`figures`, at most two) and says (`facts`, with `edit` where it may be changed).
 2. `messages.ts`: every key in every language, the words your people use.
-3. `ListPage.vue`: the cells (`#cell-<key>`), `users` where a record has no owner: then `handOver` and its Menu go, too.
+3. `ListPage.vue`: the cells (`#cell-<key>`), the sums (`#total-<key>` and their read; a list of what does not add up has none), `users` where a record has no owner: then `handOver` and its Menu go, too.
 4. `NewCustomer.vue`: only what is needed to begin; the rest is filled in on the page of the record.
 5. `actions.ts`: the calls with their parameters.
 6. No detail page yet: take out `detailRoute`, `:row-to`, `:to` and the menu's first two entries; a press then opens the preview, on a phone in a Sheet.
@@ -80,6 +80,8 @@ The other pages of the area go into the same folder; the second recipe's texts a
   read on `status`; "All" is their sum. A view keeps the filters and begins at the first page. The number is said once: the pager
   tells which rows are on the screen.
 - **Order**: whom one had to do with last comes first, and somebody new counts as had to do with (`activeAt`).
+- **The sum** at the foot is that of every row the view, the filters and the search leave, on the other pages too: the server adds up
+  (`customersSum`: `{ customers, waiting, revenue }`, with the filter of the list). It goes with its columns when they are switched off.
 - **Preview**: with room for both (56rem) a customer stands beside the list, else a press leads to its page. A link with `item`
   shows it over the list on a phone, too, also when another page of the list holds it. What can be changed there is saved at once.
 - **The way through the list** (`way="customers"`): the page of a customer has "3 of 90", the one before and after, and its Back leads

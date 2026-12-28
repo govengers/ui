@@ -345,6 +345,13 @@ export interface RevenueByCustomer {
   largest: { id: string; name: string; orders: number; revenue: number }[]
 }
 
+/** What the customers under a filter owe and brought in (`customersSum`). */
+export interface CustomersSum {
+  customers: number
+  waiting: number
+  revenue: number
+}
+
 /** What the orders under a filter come to (`ordersSum`). */
 export interface OrdersSum {
   orders: number
