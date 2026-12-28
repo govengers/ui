@@ -1,0 +1,126 @@
+---
+name: Diff
+tier: block
+group: Records
+line: What changed between two versions of a text, of code or of the fields of a record
+intent: [diff, compare versions, compare documents, what changed, redline, version history, side by side, field changes, contract changes, code review]
+uses: [Button, EmptyState, Icon, SegmentedControl, Skeleton, shortcuts]
+livewire: false
+status: ready
+laws: [law-of-proximity, cognitive-load, doherty-threshold]
+---
+
+# Diff
+
+Two versions of a text and what is different between them: whole paragraphs that came or went, and the
+words that changed inside the others. Where there is room the versions stand beside each other with a
+list of the changes; in a narrow place they are one text with the way to the next change under the
+thumb. `DiffFields` does the same for a record: the old value, the new one, what it comes to.
+
+## When to use it
+
+- Somebody has to say yes to a new version: a contract, a policy, instructions for an agent.
+- A review of code or settings, line by line, with comments (`kind="lines"`).
+- Two records that should agree and do not: an invoice and its order (`DiffFields`).
+
+## Use something else when
+
+- The question is who did what and when: [Activity](../Activity/Activity.md).
+- An agent asks before it changes something: [DecisionCard](../DecisionCard/DecisionCard.md); `DiffFields` stands in it.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the parts, the ids, the states |
+| `diff.ts` | the texts come in a form of their own | `rowsOf`, `changesOf` and `diffWords` work without a page |
+| `Diff.vue` | the head or the list changes | layout, steps, folds |
+
+| Do not load | Why |
+|-------------|-----|
+| `DiffLine.vue`, `DiffWords.vue`, `DiffList.vue`, `DiffSteps.vue`, `diff.css` | parts of it |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `before` | `string \| DiffBlock[] \| null` | required | the older version; `null` when it has no text |
+| `after` | `string \| DiffBlock[] \| null` | required | the newer one |
+| `kind` | `'text' \| 'lines'` | `text` | paragraphs, or lines with numbers and signs |
+| `title` | `string` | - | what is compared |
+| `beforeLabel` | `string` | "Before" | "Version 3, signed 18.02.2025" |
+| `afterLabel` | `string` | "After" | |
+| `context` | `number` | all for a text, `3` for lines | how many unchanged rows stay beside a change; the rest folds |
+| `list` | `boolean` | by room | the list of changes: a text with more than one change, from 960 px of its own box |
+| `pageKeys` | `boolean` | `false` | the keys work on the whole page |
+| `commentable` | `boolean` | `false` | every row offers a comment |
+| `loading` | `boolean` | `false` | |
+| `error` | `string` | - | why it did not load, in words |
+| `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at |
+
+`DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`. Give both versions of a
+clause the same `id`: it then stays one row, however much was rewritten. Without ids rows are found by
+their words.
+
+`DiffFields` takes `fields` (`key`, `label`, `before`, `after`, `change`), `beforeLabel`, `afterLabel`
+and `label`. Values come formatted. Equal fields are one line that opens.
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `comment` | `DiffRow` | the comment button of a row |
+| `retry` | - | after an error |
+
+## Slots
+
+| Slot | Scope | Content |
+|------|-------|---------|
+| `under` | `{ row }` | under a row: what was said about it, the box for an answer |
+| `actions` | - | in the head after the title |
+| `same` | - | the sentence when nothing changed: "The file differs, its text does not" |
+
+## Exposes
+
+`show(index)` and `step(1 | -1)`: go to a change.
+
+## Keys
+
+| Key | Does |
+|-----|------|
+| `N`, `P` | next, previous change; around the ends |
+| `1`, `2` | side by side, one text |
+| `Up`, `Down` in the list | the change above, below |
+
+They work while the focus is inside, or on the whole page with `pageKeys`, and never in a field.
+
+## Motion
+
+Going to a change scrolls to it in `--ui-motion`; with reduced motion it stands there at once. The frame
+around it fades in. Nothing else moves.
+
+## Agent
+
+The list, the steps and the folds are buttons with names; a removed text is a `<del>`, a new one an
+`<ins>`, each with its word in front ("Removed:", "Added:"). `data-change` on a change is its place in
+the list, counted from 0.
+
+## Messages
+
+`ui.diffSteps`, `ui.diffPrevious`, `ui.diffNext`, `ui.diffChanges`, `ui.positionOf`, `ui.diffSeen`,
+`ui.diffWasSeen`, `ui.diffLayout`, `ui.diffSplit`, `ui.diffUnified`, `ui.diffBefore`, `ui.diffAfter`,
+`ui.diffRemoved`, `ui.diffAdded`, `ui.diffReworded`, `ui.diffNotYet`, `ui.diffGone`, `ui.diffLine`,
+`ui.diffLinesAdded`, `ui.diffLinesRemoved`, `ui.diffFoldLines`, `ui.diffFold`, `ui.diffComment`,
+`ui.diffCommentLine`, `ui.diffSame`, `ui.diffSameHint`, `ui.diffNoText`, `ui.diffNoTextHint`,
+`ui.diffFailed`, `ui.retry`, `ui.diffField`, `ui.diffChange`, `ui.diffEmpty`, `ui.diffFieldsSame`,
+`ui.diffOnlyChanges`.
+
+## Gotchas
+
+- It compares in the browser, at once up to about 3,000 changed lines on each side. Above that what
+  stands between the equal ends counts as rewritten.
+- A scan or a picture has no text: pass `null`, and show both pages beside each other.
+- The texts are plain. For Markdown compare the source, or its paragraphs as blocks.
+- `seen` is only what the piece knows: that somebody was taken there. Who has to have seen every change
+  before a yes checks it in the page.

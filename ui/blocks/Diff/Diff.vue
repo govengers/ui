@@ -1,0 +1,174 @@
+<script setup lang="ts">
+// Diff: what changed between two versions of a text. Side by side where there is room, in one text
+// where there is not; the changes as a list to walk through; paragraphs (contracts, instructions) or
+// lines (code, settings). Which parts belong together is diff.ts, a row DiffLine.vue.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../Button/Button.vue'
+import EmptyState from '../../EmptyState/EmptyState.vue'
+import SegmentedControl from '../../SegmentedControl/SegmentedControl.vue'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { useShortcuts } from '../../shortcuts'
+import { blocksOf, changesOf, kindKeys, partsOf, rowsOf, type DiffBlock, type DiffRow } from './diff'
+import DiffLine from './DiffLine.vue'
+import DiffList from './DiffList.vue'
+import DiffSteps from './DiffSteps.vue'
+
+const props = withDefaults(defineProps<{
+  /** The older version: a plain text or its parts; `null` when it has no text, a scan. */
+  before: string | readonly DiffBlock[] | null
+  after: string | readonly DiffBlock[] | null
+  /** `text`: paragraphs. `lines`: code, settings, a letter line by line, with numbers. */
+  kind?: 'text' | 'lines' | undefined
+  /** What is compared: a file, a document. */
+  title?: string | undefined
+  /** Over the two sides: "Version 3, 10.12.2026". */
+  beforeLabel?: string | undefined
+  afterLabel?: string | undefined
+  /** How many unchanged rows stay beside a change; the rest folds away. 3 for lines, all for a text. */
+  context?: number | undefined
+  /** The list of changes; without it, it stands there when there is room and more than one change. */
+  list?: boolean | undefined
+  /** The keys work on the whole page, not only inside: for a page that is about this comparison. */
+  pageKeys?: boolean | undefined
+  /** Every row offers a comment; the page puts what was said into `under`. */
+  commentable?: boolean | undefined
+  loading?: boolean | undefined
+  /** Why it did not load. */
+  error?: string | undefined
+}>(), { kind: 'text', list: undefined })
+
+/** Side by side or one text; what the person chose. A narrow place always shows one text. */
+const layout = defineModel<'split' | 'unified'>('layout', { default: 'split' })
+/** The ids of the changes that were looked at. */
+const seen = defineModel<readonly string[]>('seen', { default: () => [] })
+const emit = defineEmits<{ comment: [row: DiffRow]; retry: [] }>()
+defineSlots<{
+  /** Under a row: what was said about it. */
+  under?: (scope: { row: DiffRow }) => unknown
+  /** In the head, after the title: the state, a Menu. */
+  actions?: () => unknown
+  /** In place of the sentence when both say the same: "The file differs: 212 KB, 318 KB". */
+  same?: () => unknown
+}>()
+
+const { t } = useI18n()
+const root = useTemplateRef<HTMLElement>('root')
+const width = ref(Infinity)
+/** Px of its own box from which two columns, and a list beside them, can be read. */
+const columns = 640
+const beside = 960
+
+const lines = computed(() => props.kind === 'lines')
+const rows = computed(() => (props.before === null || props.after === null ? [] : rowsOf(blocksOf(props.before, lines.value), blocksOf(props.after, lines.value))))
+const changes = computed(() => changesOf(rows.value, row => (lines.value ? t('ui.diffLine', { n: row.afterLine ?? row.beforeLine }) : shorten((row.after ?? row.before)!.text))))
+const parts = computed(() => partsOf(rows.value, changes.value, props.context ?? (lines.value ? 3 : Infinity)))
+const counts = computed(() => ({ added: rows.value.filter(row => row.afterLine !== undefined && row.kind !== 'same').length, removed: rows.value.filter(row => row.beforeLine !== undefined && row.kind !== 'same').length }))
+const state = computed(() => (props.loading ? 'loading' : props.error ? 'error' : props.before === null || props.after === null ? 'none' : changes.value.length === 0 ? 'same' : 'ready'))
+
+const split = computed(() => layout.value === 'split' && width.value >= columns)
+const listed = computed(() => (props.list ?? (!lines.value && changes.value.length > 1)) && width.value >= beside)
+const narrow = computed(() => width.value < columns)
+
+const shorten = (text: string): string => (text.length > 48 ? `${text.slice(0, 46).trimEnd()}…` : text)
+
+/** The folds that were opened, by the first row in them. */
+const opened = ref<ReadonlySet<number>>(new Set())
+const at = ref<number>()
+/** The text changed under it: another file, a new version. */
+watch(changes, (now, old) => {
+  if (now.map(({ id }) => id).join() === old.map(({ id }) => id).join()) return
+  at.value = undefined
+  opened.value = new Set()
+})
+
+function show(index: number): void {
+  const change = changes.value[index]
+  if (!change) return
+  at.value = index
+  if (!seen.value.includes(change.id)) seen.value = [...seen.value, change.id]
+  void nextTick(() => {
+    const element = root.value?.querySelector<HTMLElement>(`[data-change="${index}"]`)
+    if (!element) return
+    const calm = getComputedStyle(element).getPropertyValue('--ui-motion').trim() === '0'
+    element.scrollIntoView({ block: element.offsetHeight > window.innerHeight / 2 ? 'start' : 'nearest', behavior: calm ? 'auto' : 'smooth' })
+  })
+}
+/** Around the ends: after the last one comes the first. */
+function step(by: 1 | -1): void {
+  const { length } = changes.value
+  if (length > 0) show(at.value === undefined ? (by === 1 ? 0 : length - 1) : (at.value + by + length) % length)
+}
+
+useShortcuts(() => t('ui.diffSteps'), () => [
+  { keys: 'n', label: t('ui.diffNext'), run: () => step(1) },
+  { keys: 'p', label: t('ui.diffPrevious'), run: () => step(-1) },
+  { keys: '1', label: t('ui.diffSplit'), run: () => (layout.value = 'split'), when: !narrow.value },
+  { keys: '2', label: t('ui.diffUnified'), run: () => (layout.value = 'unified'), when: !narrow.value },
+], { scope: () => (props.pageKeys ? document.documentElement : root.value) })
+
+const said = computed(() => {
+  const change = at.value === undefined ? undefined : changes.value[at.value]
+  return change ? `${t('ui.positionOf', { n: at.value! + 1, total: changes.value.length })}: ${change.title}, ${t(kindKeys[change.kind])}` : ''
+})
+
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  const measure = (): void => { if (root.value?.clientWidth) width.value = root.value.clientWidth }
+  observer = new ResizeObserver(measure)
+  observer.observe(root.value!)
+  measure()
+})
+onBeforeUnmount(() => observer?.disconnect())
+defineExpose({ show, step })
+</script>
+
+<template>
+  <section ref="root" class="ui-diff" :data-kind="kind" :aria-label="title ?? t('ui.diffSteps')" :aria-busy="loading || undefined" tabindex="-1">
+    <header v-if="title || $slots.actions || state === 'ready'" class="ui-diff__head">
+      <h3 v-if="title" class="ui-diff__title">{{ title }}</h3>
+      <p v-if="state === 'ready' && lines" class="ui-diff__counts"><span class="ui-diff__added" :aria-label="t('ui.diffLinesAdded', { n: counts.added }, counts.added)">+{{ counts.added }}</span> <span class="ui-diff__removed" :aria-label="t('ui.diffLinesRemoved', { n: counts.removed }, counts.removed)">−{{ counts.removed }}</span></p>
+      <slot name="actions" />
+      <div v-if="state === 'ready' && !narrow" class="ui-diff__tools">
+        <DiffSteps v-if="!listed" :changes="changes" :at="at" @step="step" />
+        <SegmentedControl v-model="layout" :label="t('ui.diffLayout')" :options="[{ value: 'split', label: t('ui.diffSplit') }, { value: 'unified', label: t('ui.diffUnified') }]" />
+      </div>
+    </header>
+
+    <div v-if="state === 'loading'" class="ui-diff__waiting"><Skeleton v-for="side in narrow ? 1 : 2" :key="side" :lines="7" /></div>
+    <EmptyState v-else-if="state === 'error'" kind="failed" :title="t('ui.diffFailed')" :description="error"><template #action><Button @click="emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <EmptyState v-else-if="state === 'none'" kind="all-clear" :title="t('ui.diffNoText')" :description="t('ui.diffNoTextHint')" />
+    <EmptyState v-else-if="state === 'same'" kind="all-clear" :title="t('ui.diffSame')" :description="t('ui.diffSameHint')"><slot name="same">{{ t('ui.diffSameHint') }}</slot></EmptyState>
+
+    <div v-else class="ui-diff__body" :data-listed="listed || undefined">
+      <div class="ui-diff__text">
+        <div v-if="beforeLabel || afterLabel" class="ui-diff__labels" :data-split="split || undefined">
+          <span>{{ beforeLabel ?? t('ui.diffBefore') }}</span><span v-if="!split" aria-hidden="true"> → </span><span>{{ afterLabel ?? t('ui.diffAfter') }}</span>
+        </div>
+        <template v-for="(part, index) in parts" :key="index">
+          <div v-if="part.kind === 'change'" class="ui-diff__change" role="group" :aria-label="part.change.title" :data-change="part.at" :data-current="part.at === at || undefined">
+            <template v-for="(row, place) in part.change.rows" :key="row.index">
+              <DiffLine :row="row" :quiet="place > 0 && row.kind !== 'changed' && part.change.rows[place - 1]!.kind === row.kind" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" />
+            </template>
+          </div>
+          <template v-else>
+            <template v-for="row in part.rows" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
+            <template v-if="part.folded.length > 0">
+              <button v-if="!opened.has(part.folded[0]!.index)" type="button" class="ui-diff__fold" @click="opened = new Set([...opened, part.folded[0]!.index])">{{ t(lines ? 'ui.diffFoldLines' : 'ui.diffFold', { n: part.folded.length }, part.folded.length) }}</button>
+              <template v-for="row in opened.has(part.folded[0]!.index) ? part.folded : []" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
+              <template v-for="row in part.tail" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
+            </template>
+          </template>
+        </template>
+      </div>
+      <div v-if="narrow && changes.length > 1" class="ui-diff__bar"><DiffSteps :changes="changes" :at="at" named @step="step" /></div>
+      <aside v-if="listed" class="ui-diff__list" :aria-label="t('ui.diffSteps')">
+        <DiffList :changes="changes" :at="at" :seen="seen" @show="show" />
+        <footer class="ui-diff__foot"><DiffSteps :changes="changes" :at="at" @step="step" /><span class="ui-diff__seen">{{ t('ui.diffSeen', { n: changes.filter(({ id }) => seen.includes(id)).length, total: changes.length }) }}</span></footer>
+      </aside>
+    </div>
+    <p class="ui-visually-hidden" role="status">{{ said }}</p>
+  </section>
+</template>
+
+<style scoped src="./diff.css"></style>
