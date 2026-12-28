@@ -196,7 +196,7 @@ test('a Table says itself what draws its lines, so that no piece around it reach
 
 test('on paper the page is alone: the frame of the application and what is pressed in the head of a page are not printed', () => {
   const printed = (file: string): string => /@media print \{([\s\S]*?)\n?\}\s*(?:<\/style>|$)/.exec(readFileSync(join(root, 'ui', file), 'utf8'))?.[1] ?? ''
-  expect(printed('AppShell/AppShell.css')).toMatch(/\.ui-app-shell__frame, \.ui-app-shell__tabs, \.ui-app-shell__dock\) \{ display: none; \}/)
+  expect(printed('AppShell/AppShell.css')).toContain('.ui-app-shell[data-layout][data-size] > :not(.ui-app-shell__body) { display: none; }')
   expect(printed('PageHeader/PageHeader.vue')).toMatch(/\.ui-page-header__up, .*\.ui-page-actions.* \{ display: none; \}/)
 })
 

@@ -357,5 +357,6 @@
 /* ---- on paper stands the page, without the frame around it ---- */
 @media print {
   .ui-app-shell { display: block; min-height: 0; }
-  .ui-app-shell > :is(.ui-app-shell__skip, .ui-app-shell__frame, .ui-app-shell__tabs, .ui-app-shell__dock) { display: none; }
+  /* As strong as the strongest rule that lays the frame out as a column, or that column is a sheet of its own. */
+  .ui-app-shell[data-layout][data-size] > :not(.ui-app-shell__body) { display: none; }
 }
