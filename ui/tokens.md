@@ -2,7 +2,7 @@
 name: tokens
 tier: primitive
 group: Modules
-line: What each design token is for, what a look must set, and the shared movements and letters
+line: What each design token is for, what a look must set, and the shared movements
 intent: [colour, theme, spacing, font, radius, shadow, animation, css variables, custom properties, brand colours, typography]
 uses: []
 livewire: false
@@ -178,7 +178,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | the sidebar and the phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-nav-weight` | the shape of an entry, its distance to the edge, what the current one adds |
-| `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. With the inset, `0px` and `--ui-bg` as its ground the area opens to the page |
+| `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. With `0px` and `--ui-bg` as its ground the area opens to the page |
 | `--ui-nav-count`, `--ui-on-nav-count` | the number at an entry |
 | `--ui-nav-signal`, `--ui-on-nav-signal` | the number at the bell on that ground, 3:1 |
 | `--ui-nav-corner` | corners of the page under the top bar (`top`, phones) and over a phone's tabs: a sheet on the ground of the nav |
@@ -230,24 +230,11 @@ A preset is one `:root` block that sets tokens and nothing else. It must set its
 `--ui-chart` and `--ui-chart-1` to `-6`. Usually it also sets the grounds, the inks, the lines, the accent with its
 soft pair, the navigation, the letters, the radii, the shadows and `--ui-motion`. What it leaves out follows from these.
 
+The letters of a look, and how to bring a face of your own: [Choosing a look](../patterns/choosing-a-look.md).
 Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change: it measures each pair the pieces
 paint in both themes. Never set `--ui-touch-min` or the control heights below it.
 
 `--ui-gray-*`, `--ui-blue-*`, `--ui-red-*`, `--ui-green-*` and `--ui-amber-*` make the defaults; nothing else reads them.
-
-## Fonts
-
-`ui/fonts/<look>.css` declares the letters of a look, the files lie in the directories it names, each with its licence
-(all OFL). Only what a page shows is loaded. For a face of your own, write a file like it:
-
-- `font-display: swap`, and a preload for the text face only.
-- The Latin file last, when a family has two: both hold the space, the later rule wins, and the other loads only for a
-  name that needs it.
-- A local fallback with `size-adjust` and the ascent and descent overrides, one rule each for regular and bold: the
-  text keeps its place when the file arrives.
-- `ascent-override` on the face itself, if capitals do not stand in the middle of a Button.
-- Test it with "1111 8888" (one width?), "Il1 O0" and "ąćęłńśźż čďěňřšťž". Accents beside their letters: the Latin file
-  holds combining marks it has no places for, cut them out of it.
 
 ## Gotchas
 
@@ -256,7 +243,7 @@ paint in both themes. Never set `--ui-touch-min` or the control heights below it
 - `--ui-motion` belongs on `<html>`: the other motion tokens are computed there and would not follow further down.
 - `.ui-visually-hidden` (`base.css`) hides something for eyes only.
 - `.ui-fade-y`, `.ui-fade-end`, `.ui-fade-x` (`base.css`): a box that scrolls fades where it goes on: at head and foot,
-  at its foot only where something sticks to its head, or at both ends of a row. The ground and the border belong to
-  the box around it.
+  at its foot only (something sticks to its head), or at both ends of a row. Ground and border belong to the box
+  around it.
 - `data-density="compact"` on `<html>` tightens controls, rows, cards and gaps. Touch screens keep their targets.
 - CSS ignores an unknown name; `ui-lint` reports it (UL-008).

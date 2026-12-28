@@ -69,8 +69,16 @@ import it before the preset; without it the system's letters show.
 | `harbour` | Asap | Ysabeau Office | Sometype Mono |
 | `orchard` | Figtree | M PLUS Rounded 1c | M PLUS 1 Code |
 
-A brand's own face replaces the name in the token and gets a file like these; the rules for it are in
-[tokens](../ui/tokens.md).
+Only what a page shows is loaded. A brand's own face replaces the name in the token and gets a file like these:
+
+- `font-display: swap`, and a preload for the text face only.
+- The Latin file last, when a family has two: both hold the space, the later rule wins, and the other loads only for a
+  name that needs it.
+- A local fallback with `size-adjust` and the ascent and descent overrides, one rule for the regular and one for the
+  bold local face. The text then keeps its place when the file arrives.
+- `ascent-override` on the face itself, if capitals do not stand in the middle of a Button.
+- Test it with "1111 8888" (one width?), "Il1 O0" and "ąćęłńśźż čďěňřšťž". Accents beside their letters mean that the Latin
+  file holds combining marks without places for them: cut them out of the file, a `unicode-range` does not help.
 
 ## Sign-in with a panel
 

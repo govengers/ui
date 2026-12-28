@@ -11,7 +11,7 @@ The chosen direction; `ui/tokens.md` (what each token is for, what a preset must
    token in this repository (`maintain-collection`), not a component fork.
    A shipped look brings its faces: `ui/fonts/<look>.css` and the directories it names. A face of the
    project's own is a file like it, `src/ui/fonts/<name>.css`, and the first name in the preset's font
-   token. Its rules (`ui/tokens.md`, Fonts, says how each was found):
+   token. Its rules (`patterns/choosing-a-look.md`, Fonts, says how each was found):
    - `font-display: swap`, so text shows at once (MDN, `font-display`); only the text face is worth a
      `<link rel="preload" as="font" type="font/woff2" crossorigin>`.
    - A family in two files: the Latin one last, or every page loads both.
