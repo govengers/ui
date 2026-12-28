@@ -174,7 +174,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Pages
 - pages/Changelog: Release notes page with every version and what changed in it
-- pages/Dashboard*: Start page with key figures, orders per day, newest orders and jobs (home page)
+- pages/Dashboard*: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs" (home page)
 - pages/DetailPage*: One record with its fields, state, related list and Delete
 - pages/Directory*: Records as cards, with tabs, search and pages (card grid)
 - pages/FigureDashboard*: Start page around one leading figure, without cards

@@ -39,7 +39,7 @@ measures it, and copies the instruction for a coding agent.
 | `ledger` | The page lives from pictures and faces, or has to feel quick and playful. | `orchard` |
 | `signal` | People sit in front of it for hours and read text. | `neutral` |
 | `harbour` | Nothing on it is ever late or waiting: then the watch has nothing to say. | `ledger` |
-| `orchard` | Money, law or safety: the roundness takes weight from the figures. | `ledger` |
+| `orchard` | Long tables all day, money or law: the round shapes take room and weight from the figures. | `ledger` |
 
 ## Choose
 

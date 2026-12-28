@@ -86,7 +86,9 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       if (!raw.includes('#') && !raw.includes('--ui-blue')) continue
       const own = hexToOklch(hexOf(tokens, name, scheme))
       if (own.c < 0.05 || hueDistance(own.h, old.h) > 25) continue
-      const next = at(own, { h: picked.h, c: own.c * Math.min(1.25, picked.c / Math.max(old.c, 0.01)) })
+      let next = at(own, { h: picked.h, c: own.c * Math.min(1.25, picked.c / Math.max(old.c, 0.01)) })
+      // Another hue of the same lightness is lighter or darker to the eye: the drawing on it stays 3:1.
+      while (name === '--ui-chrome' && ratio(hexOf(new Map([...tokens, [name, next]]), '--ui-brand-mark', scheme), next) < 3) next = at(hexToOklch(next), { l: hexToOklch(next).l - 0.01 })
       const mark = name === '--ui-focus' || name.startsWith('--ui-chart')
       set(name, scheme, mark ? standOff(next, [...grounds, hexOf(tokens, '--ui-surface-2', scheme)], 3, scheme) ?? next : next)
       const text = textOf[name]
