@@ -1,18 +1,18 @@
 // Everything the pages show that is not a row: open amounts, states, counts, figures. All of it is
 // computed from the books, so a confirmed line changes every page at once and nothing can disagree.
 import { computed } from 'vue'
-import { accounts, customers, suppliers } from '../seed'
+import { accounts, suppliers } from '../seed'
 import { balanceOf, openItems } from '../rules/ledger'
 import { amountOf, isClear } from '../rules/match'
 import { addDays, daysBetween, monthOf, sum } from '../rules/money'
 import { billGross, invoiceTotals } from '../rules/posting'
 import { results } from '../rules/result'
-import type { Bill, Invoice, Line, Note } from '../rules/types'
+import type { Bill, Customer, Invoice, Line, Note } from '../rules/types'
 import { vatFigures, type Figures } from '../rules/vat'
 import { books, today } from './books'
 
 export const accountOf = (no: string) => accounts.find((account) => account.no === no)
-export const customerOf = (id: string) => customers.find((customer) => customer.id === id)
+export const customerOf = (id: string): Customer | undefined => books.customers[id]
 export const supplierOf = (id: string) => suppliers.find((supplier) => supplier.id === id)
 
 export const entries = computed(() => Object.values(books.entries))
@@ -59,6 +59,12 @@ export const invoiceRows = computed((): InvoiceRow[] => Object.values(books.invo
   .sort((a, b) => a.row.due.localeCompare(b.row.due) || a.row.id.localeCompare(b.row.id)))
 export const openInvoices = computed(() => invoiceRows.value.filter(({ open }) => open !== 0))
 export const overdue = computed(() => openInvoices.value.filter(({ state }) => state === 'overdue'))
+/** Nobody gets a letter in the first week, or two of them within a fortnight. */
+export const patience = { week: 7, pause: 14 } as const
+export const toRemind = computed(() => overdue.value.filter(({ row, late }) => late > patience.week && daysBetween(row.reminders?.at(-1) ?? row.date, today()) >= patience.pause))
+
+/** What this customer has not paid yet, the oldest first. */
+export const openInvoicesOf = (customer: string): InvoiceRow[] => openInvoices.value.filter(({ row }) => row.customer === customer)
 
 /** Who owes since when: the segments of the bar over the invoices. */
 export const buckets = [{ key: 'notDue', from: -Infinity, to: 0 }, { key: 'days14', from: 1, to: 14 }, { key: 'days30', from: 15, to: 30 }, { key: 'more', from: 31, to: Infinity }] as const

@@ -4,9 +4,10 @@
 import { shallowReactive } from 'vue'
 import { monthOf } from '../rules/money'
 import type { Rows } from '../rules/opening'
-import type { Bill, Connection, Entry, Invoice, Line, Note, Order, Period, Receipt, Rule } from '../rules/types'
+import type { Bill, Connection, Customer, Entry, Invoice, Line, Note, Order, Period, Receipt, Rule } from '../rules/types'
 
 export interface Tables {
+  customers: Record<string, Customer>
   lines: Record<string, Line>
   invoices: Record<string, Invoice>
   bills: Record<string, Bill>
@@ -21,7 +22,7 @@ export interface Tables {
 export type Table = keyof Tables
 type Row<Name extends Table> = Tables[Name][string]
 
-const names: readonly Table[] = ['lines', 'invoices', 'bills', 'receipts', 'entries', 'periods', 'rules', 'notes', 'orders', 'connections']
+const names: readonly Table[] = ['customers', 'lines', 'invoices', 'bills', 'receipts', 'entries', 'periods', 'rules', 'notes', 'orders', 'connections']
 
 /** Read them anywhere, a computed follows. Rows are never changed in place: write through a command. */
 export const books = Object.fromEntries(names.map((name) => [name, shallowReactive({})])) as unknown as { readonly [Name in Table]: Readonly<Tables[Name]> }

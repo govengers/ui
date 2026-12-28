@@ -1,8 +1,9 @@
 // The rows of the books. A row is never changed in place: a command puts a new one in its place
 // (state/books.ts), so every one of them can be taken back.
 import type * as seed from '../seed'
+import type { Customer } from '../seed'
 
-export type { Account, Tax } from '../seed'
+export type { Account, Customer, Tax } from '../seed'
 export type Person = 'nele' | 'jonas' | 'ines'
 
 /** One side of an entry: debit positive, credit negative. */
@@ -43,6 +44,12 @@ export interface Invoice extends Omit<seed.Invoice, 'no' | 'draft'> {
   /** Empty while it is a draft. */
   no: string
   sent?: string
+  /** The day it was handed over, where that is not the date of the invoice. */
+  delivered?: string
+  /** A sentence of ours under the sums. */
+  note?: string
+  /** Who got it, as it was on the day it was issued: a customer who moves changes no paper that is out. */
+  to?: Customer
   /** The due date was set by hand: a new date does not move it. */
   dueByHand?: true
   /** This is a cancellation: the invoice it takes back. */

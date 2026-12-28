@@ -3,10 +3,11 @@
 import * as seed from '../seed'
 import { lastDayOf, percentOf, sum } from './money'
 import { billGross, invoiceTotals, postBill, postInvoice, postLine, postReceipt } from './posting'
-import type { Bill, Connection, Entry, Invoice, Line, Match, Note, Period, Person, Posting, Receipt, Rule } from './types'
+import type { Bill, Connection, Customer, Entry, Invoice, Line, Match, Note, Period, Person, Posting, Receipt, Rule } from './types'
 import { vatFigures } from './vat'
 
 export interface Rows {
+  customers: Customer[]
   lines: Line[]
   invoices: Invoice[]
   bills: Bill[]
@@ -99,7 +100,7 @@ const filedAt: Record<string, string> = {
 /** Fresh rows for every start: nothing of an earlier visit can hang on them. */
 export function startRows(): Rows {
   return {
-    lines, invoices, bills,
+    customers: seed.customers, lines, invoices, bills,
     receipts: [...seed.receipts],
     entries: [
       ...history, balancesHandedOver(),
@@ -122,10 +123,10 @@ export function startRows(): Rows {
   }
 }
 
-/** The books of a company that starts today: the chart of accounts and nothing in it. */
+/** The books of a company that starts today: the chart of accounts, the people it works for, and nothing in it. */
 export function emptyRows(): Rows {
   return {
-    lines: [], invoices: [], bills: [], receipts: [], entries: [], rules: [], notes: [],
+    customers: seed.customers, lines: [], invoices: [], bills: [], receipts: [], entries: [], rules: [], notes: [],
     periods: ['2026-12', '2027-01'].map((id) => ({ id, state: 'open' })),
     connections: [{ id: 'bank', until: '2027-06-06', fetchedAt: '2026-12-08T07:10' }],
   }

@@ -198,6 +198,8 @@ test('an invoice from the draft to the cancellation', () => {
   const start = snapshot()
   const done = [invoices.issueInvoice('draft-1')]
   expect(books.entries['e-RE-2026-0196']!.postings).toEqual([{ no: '1400', amount: 457160, item: 'RE-2026-0196' }, { no: '8300', amount: -276000 }, { no: '1771', amount: -19320 }, { no: '8400', amount: -136000 }, { no: '1776', amount: -25840 }])
+  expect([books.invoices['RE-2026-0196']!.sent, books.invoices['RE-2026-0196']!.to?.zip]).toEqual(['2026-12-08', '24103'])
+  expect(reason(() => invoices.sendInvoice('RE-2026-0196'))).toEqual(['sentAlready', { number: 'RE-2026-0196' }])
   done.push(invoices.cancelInvoice('RE-2026-0196'))
   expect([is.invoiceState(books.invoices['RE-2026-0196']!), is.invoiceState(books.invoices['RE-2026-0197']!), is.openOf({ id: 'RE-2026-0196' })]).toEqual(['cancelled', 'cancellation', 0])
   expect(reason(() => invoices.editDraft('RE-2026-0195', {}))[0]).toBe('issued')
@@ -209,15 +211,41 @@ test('an invoice from the draft to the cancellation', () => {
   expect(snapshot()).toEqual(start)
 })
 
+test('one that was issued without sending it goes out later', () => {
+  const start = snapshot()
+  expect(reason(() => invoices.sendInvoice('draft-1'))[0]).toBe('notIssued')
+  const done = [invoices.issueInvoice('draft-1', { send: false })]
+  expect(books.invoices['RE-2026-0196']!.sent).toBeUndefined()
+  done.push(invoices.sendInvoice('RE-2026-0196'))
+  expect(books.invoices['RE-2026-0196']!.sent).toBe('2026-12-08')
+  for (const back of done.reverse()) back()
+  expect(snapshot()).toEqual(start)
+})
+
+test('a letter is due after a week, and not again within a fortnight', () => {
+  const due = (): string[] => is.toRemind.value.map(({ row }) => row.no.slice(-3))
+  expect(due()).toEqual(['169', '174', '181', '185'])
+  invoices.sendReminder(['RE-2026-0169'])
+  expect(due()).toEqual(['174', '181', '185'])
+})
+
 test('a draft follows its customer and its date, and says what it still needs', () => {
   invoices.createDraft('draft-9')
-  expect(invoices.draftProblems(books.invoices['draft-9']!).map(({ field }) => field)).toEqual(['customer', 'lines.0.text', 'lines.0.price'])
+  const problems = (): string[] => invoices.draftProblems(books.invoices['draft-9']!).map(({ field }) => field)
+  expect(problems()).toEqual(['customer', 'lines'])
+  invoices.editDraft('draft-9', { lines: [{ text: '', qty: 0, unit: 'pcs', price: 0, tax: 'U19' }] })
+  expect(problems()).toEqual(['customer', 'lines.0.text', 'lines.0.quantity', 'lines.0.price'])
   expect(reason(() => invoices.issueInvoice('draft-9'))[0]).toBe('noCustomer')
   invoices.editDraft('draft-9', { customer: 'sundpapir' })
   expect([books.invoices['draft-9']!.due, books.invoices['draft-9']!.lines[0]!.tax]).toEqual(['2027-01-07', 'IGL'])
   invoices.editDraft('draft-9', { due: '2026-12-24' })
   invoices.editDraft('draft-9', { date: '2026-12-07', customer: 'grothe' })
   expect([books.invoices['draft-9']!.due, books.invoices['draft-9']!.lines[0]!.tax]).toEqual(['2026-12-24', 'U19'])
+  // The day that was agreed, chosen again: from now on it follows the date once more.
+  invoices.editDraft('draft-9', { due: '2026-12-21' })
+  invoices.editDraft('draft-9', { date: '2026-12-08', delivered: '2026-12-04' })
+  expect(books.invoices['draft-9']).toMatchObject({ due: '2026-12-22', delivered: '2026-12-04' })
+  expect(invoices.changed(books.invoices['draft-9']!, { delivered: '2026-12-08', note: ' ' })).not.toContainAnyKeys(['delivered', 'note', 'dueByHand'])
   story()
   invoices.editDraft('draft-9', { date: '2026-11-30', lines: [{ text: 'Envelopes', qty: 200, unit: 'pcs', price: 42, tax: 'U19' }] })
   expect(reason(() => invoices.issueInvoice('draft-9'))).toEqual(['filedDate', { month: '2026-11' }])

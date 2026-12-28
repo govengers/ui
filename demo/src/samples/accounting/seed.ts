@@ -9,6 +9,7 @@ export const today = '2026-12-08' // Tuesday; the November VAT return is due on 
 
 export const company = {
   name: 'Ohlendiek Buchdruck GmbH', street: 'Färbergasse 14', city: '24103 Kiel', vatId: 'DE 000 000 000', taxNo: '00/000/00000',
+  mail: 'post@ohlendiek.example', web: 'ohlendiek.example', register: 'Amtsgericht Kiel, HRB 00000', iban: 'DE00 0000 0000 0000 0044 71',
   bank: 'Business account, ending 4471', card: 'Company card, ending 0932', chart: 'SKR03', vat: 'accrual, monthly',
 }
 export const people = [
@@ -107,18 +108,20 @@ export const opening: Record<string, number> = {
   '0630': -2240000, '1730': -31895, '1740': -761244, '1741': -140875, '0800': -2500000,
 }
 
-export const customers = [
-  { id: 'kulturhaus', name: 'Kulturhaus Kranspeicher e.V.', city: 'Kiel', days: 30, discount: { percent: 2, days: 10 } },
-  { id: 'queller', name: 'Edition Queller', city: 'Flensburg', days: 30 },
-  { id: 'siebenfaden', name: 'Brauerei Siebenfaden GmbH', city: 'Eckernförde', days: 14 },
-  { id: 'treidel', name: 'Museum am Treidelpfad', city: 'Lübeck', days: 30 },
-  { id: 'zwieback', name: 'Café Zwieback', city: 'Kiel', days: 14 },
-  { id: 'harmsen', name: 'Harmsen Fährdienst KG', city: 'Kappeln', days: 14 },
-  { id: 'holtenau', name: 'Kammerorchester Holtenau e.V.', city: 'Kiel', days: 14 },
-  { id: 'sundpapir', name: 'Sundpapir ApS', city: 'Sønderborg, Denmark', days: 30, vatId: 'DK 00 00 00 00' },
-  { id: 'altmarkt', name: 'Zahnarztpraxis am Alten Markt', city: 'Kiel', days: 14 },
-  { id: 'grothe', name: 'Tischlerei Grothe', city: 'Preetz', days: 14 },
-  { id: 'molenfeuer', name: 'Förderverein Molenfeuer e.V.', city: 'Laboe', days: 14 },
+/** `days` to pay, a discount for paying sooner, where invoices are sent. Whoever has a `vatId` is a business in another country of the EU. */
+export interface Customer { id: string; name: string; street: string; zip: string; city: string; country?: string; mail: string; days: number; discount?: { percent: number; days: number }; vatId?: string }
+export const customers: Customer[] = [
+  { id: 'kulturhaus', name: 'Kulturhaus Kranspeicher e.V.', street: 'Am Kranspeicher 3', zip: '24103', city: 'Kiel', mail: 'buero@kranspeicher.example', days: 30, discount: { percent: 2, days: 10 } },
+  { id: 'queller', name: 'Edition Queller', street: 'Segelmacherhof 7', zip: '24937', city: 'Flensburg', mail: 'herstellung@queller.example', days: 30 },
+  { id: 'siebenfaden', name: 'Brauerei Siebenfaden GmbH', street: 'Malzweg 12', zip: '24340', city: 'Eckernförde', mail: 'rechnung@siebenfaden.example', days: 14 },
+  { id: 'treidel', name: 'Museum am Treidelpfad', street: 'Treidelpfad 1', zip: '23552', city: 'Lübeck', mail: 'verwaltung@treidelpfad.example', days: 30 },
+  { id: 'zwieback', name: 'Café Zwieback', street: 'Bootshafenstraße 22', zip: '24103', city: 'Kiel', mail: 'moin@cafe-zwieback.example', days: 14 },
+  { id: 'harmsen', name: 'Harmsen Fährdienst KG', street: 'Anleger Süd 2', zip: '24376', city: 'Kappeln', mail: 'buchhaltung@harmsen-faehren.example', days: 14 },
+  { id: 'holtenau', name: 'Kammerorchester Holtenau e.V.', street: 'Schleusenstraße 41', zip: '24159', city: 'Kiel', mail: 'kasse@orchester-holtenau.example', days: 14 },
+  { id: 'sundpapir', name: 'Sundpapir ApS', street: 'Havnegade 18', zip: '6400', city: 'Sønderborg', country: 'Denmark', mail: 'faktura@sundpapir.example', days: 30, vatId: 'DK 00 00 00 00' },
+  { id: 'altmarkt', name: 'Zahnarztpraxis am Alten Markt', street: 'Alter Markt 9', zip: '24103', city: 'Kiel', mail: 'praxis@altermarkt.example', days: 14 },
+  { id: 'grothe', name: 'Tischlerei Grothe', street: 'Mühlenkoppel 5', zip: '24211', city: 'Preetz', mail: 'werkstatt@grothe.example', days: 14 },
+  { id: 'molenfeuer', name: 'Förderverein Molenfeuer e.V.', street: 'Strandweg 60', zip: '24235', city: 'Laboe', mail: 'schatzmeister@molenfeuer.example', days: 14 },
 ]
 export const suppliers = [
   { id: 'eider', name: 'Papierkontor Eider GmbH', account: '3400' },

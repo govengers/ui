@@ -6,30 +6,42 @@ import { books, freshId, isFiled, need, Refused, stamp, today, write, type Back 
 import { customerOf, daysLate, invoiceState, openOf } from '../state/derived'
 
 export type DraftLine = Invoice['lines'][number]
-export const emptyLine = (tax: DraftLine['tax'] = 'U19'): DraftLine => ({ text: '', qty: 1, unit: 'pcs', price: 0, tax })
 
 /** The due date the customer's terms give. */
 export const dueFor = (customer: string, date: string): string => addDays(date, customerOf(customer)?.days ?? 14)
 
-/** A new draft, blank or with the lines of another invoice. `id` names it for the address: `freshId('draft')`. */
-export function createDraft(id = freshId('draft'), from?: Invoice): Back {
+/** A draft as it begins, not in the books yet: blank, or with the lines of another invoice. */
+export function newDraft(id: string, from?: Invoice): Invoice {
   const customer = from?.customer ?? ''
-  const row: Invoice = { id, no: '', customer, date: today(), due: dueFor(customer, today()), lines: from ? from.lines.map((line) => ({ ...line })) : [emptyLine()] }
+  return { id, no: '', customer, date: today(), due: dueFor(customer, today()), lines: from ? from.lines.map((line) => ({ ...line })) : [], ...(from?.note ? { note: from.note } : {}) }
+}
+export const createDraft = (id = freshId('draft'), from?: Invoice): Back => write((to) => to.put('invoices', newDraft(id, from)))
+
+export type DraftChange = Partial<Pick<Invoice, 'customer' | 'date' | 'due' | 'lines'>> & { delivered?: string | undefined; note?: string | undefined }
+
+/**
+ * What a change makes of a draft, without the books: the page draws it with the key that was pressed. A
+ * new customer brings terms and tax; a new date moves the due date until somebody chose another one.
+ */
+export function changed(before: Invoice, change: DraftChange): Invoice {
+  const { dueByHand, delivered, note, ...rest } = { ...before, ...change }
+  const agreed = dueFor(rest.customer, rest.date)
+  const byHand = change.due === undefined ? dueByHand === true : change.due !== agreed
+  return {
+    ...rest, due: byHand ? rest.due : agreed,
+    lines: change.customer === undefined ? rest.lines : rest.lines.map((line) => ({ ...line, tax: taxFor(rest.customer, line.tax) })),
+    ...(byHand ? { dueByHand: true } : {}), ...(delivered && delivered !== rest.date ? { delivered } : {}), ...(note?.trim() ? { note } : {}),
+  }
+}
+/** What is sold to a business in another country of the EU has no tax on it, everything else has. */
+export const taxFor = (customer: string, tax: DraftLine['tax'] = 'U19'): DraftLine['tax'] => (customerOf(customer)?.vatId !== undefined ? 'IGL' : tax === 'IGL' ? 'U19' : tax)
+
+/** A draft saves itself, also the first time. */
+export function saveDraft(row: Invoice): Back {
+  if (books.invoices[row.id]) draft(row.id)
   return write((to) => to.put('invoices', row))
 }
-
-/** A draft saves itself. A new customer brings terms and tax, a new date moves the due date until that was set by hand. */
-export function editDraft(id: string, change: Partial<Pick<Invoice, 'customer' | 'date' | 'due' | 'lines'>>): Back {
-  const before = draft(id)
-  const after: Invoice = { ...before, ...change }
-  if (change.due !== undefined) after.dueByHand = true
-  else if ((change.date !== undefined || change.customer !== undefined) && !before.dueByHand) after.due = dueFor(after.customer, after.date)
-  if (change.customer !== undefined) {
-    const abroad = customerOf(change.customer)?.vatId !== undefined
-    after.lines = after.lines.map((line) => ({ ...line, tax: abroad ? 'IGL' : line.tax === 'IGL' ? 'U19' : line.tax }))
-  }
-  return write((to) => to.put('invoices', after))
-}
+export const editDraft = (id: string, change: DraftChange): Back => saveDraft(changed(draft(id), change))
 
 export function discardDraft(id: string): Back {
   draft(id)
@@ -50,7 +62,7 @@ export function draftProblems(invoice: Invoice): { field: string; reason: string
     ...(invoice.lines.length === 0 ? [{ field: 'lines', reason: 'noLines' }] : []),
     ...invoice.lines.flatMap((line, index) => [
       ...(line.text.trim() === '' ? [{ field: `lines.${index}.text`, reason: 'lineText', named: { line: index + 1 } }] : []),
-      ...(line.qty <= 0 ? [{ field: `lines.${index}.qty`, reason: 'lineQty', named: { line: index + 1 } }] : []),
+      ...(line.qty <= 0 ? [{ field: `lines.${index}.quantity`, reason: 'lineQty', named: { line: index + 1 } }] : []),
       ...(line.price <= 0 ? [{ field: `lines.${index}.price`, reason: 'linePrice', named: { line: index + 1 } }] : []),
     ]),
   ]
@@ -69,7 +81,7 @@ export function issueInvoice(id: string, { send = true } = {}): Back {
   if (problem) throw new Refused(problem.reason, problem.named)
   const no = nextNumber()
   const { dueByHand: _, ...rest } = invoice
-  const issued: Invoice = { ...rest, id: no, no, ...(send ? { sent: today() } : {}) }
+  const issued: Invoice = { ...rest, id: no, no, to: customerOf(rest.customer)!, ...(send ? { sent: today() } : {}) }
   return write((to) => {
     to.drop('invoices', id)
     to.put('invoices', issued)
@@ -77,12 +89,20 @@ export function issueInvoice(id: string, { send = true } = {}): Back {
   })
 }
 
+/** One that was issued without sending it goes out now. */
+export function sendInvoice(id: string): Back {
+  const { sent, no } = need('invoices', id)
+  if (no === '') throw new Refused('notIssued')
+  if (sent !== undefined) throw new Refused('sentAlready', { number: no })
+  return write((to) => to.patch('invoices', id, { sent: today() }))
+}
+
 /** A cancellation with a number of its own, that takes the whole invoice back. Final for the visitor. */
 export function cancelInvoice(id: string): Back {
   const invoice = need('invoices', id)
   if (openOf(invoice) !== invoiceTotals(invoice).gross || invoice.no === '') throw new Refused('hasPayment', { number: invoice.no })
   const no = nextNumber()
-  const cancellation: Invoice = { id: no, no, customer: invoice.customer, date: today(), due: today(), sent: today(), cancels: id, lines: invoice.lines.map((line) => ({ ...line, qty: -line.qty })) }
+  const cancellation: Invoice = { id: no, no, customer: invoice.customer, date: today(), due: today(), sent: today(), cancels: id, lines: invoice.lines.map((line) => ({ ...line, qty: -line.qty })), ...(invoice.to ? { to: invoice.to } : {}) }
   return write((to) => {
     to.put('invoices', cancellation)
     to.put('entries', { ...postInvoice(cancellation), by: 'nele', at: stamp() })
