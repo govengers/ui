@@ -1,0 +1,37 @@
+import { describe, expect, test } from 'bun:test'
+import { accepts, extensionOf, kindOf, splitName, typeNames } from './file'
+
+test('the kind comes from the name, from the type only where the name says nothing', () => {
+  expect([kindOf('Lease.PDF'), kindOf('plan.dwg'), kindOf('README'), kindOf('.env')]).toEqual(['document', 'other', 'other', 'other'])
+  expect([kindOf('prices.xlsx', 'application/octet-stream'), kindOf('blob', 'image/png'), kindOf('blob', 'application/zip')]).toEqual(['sheet', 'image', 'archive'])
+  expect([extensionOf('a.tar.gz'), extensionOf('.gitignore'), extensionOf('no dot')]).toEqual(['gz', '', ''])
+})
+
+test('a long name is cut before its end, never before a space', () => {
+  expect(splitName('report.pdf')).toEqual(['report.pdf', ''])
+  expect(splitName('sill-second-floor-left.jpg')).toEqual(['sill-second-fl', 'oor-left.jpg'])
+  expect(splitName('Offer 2214 box windows.pdf')).toEqual(['Offer 2214 box ', 'windows.pdf'])
+  for (const name of ['a'.repeat(90) + '.pdf', 'Offer 2214 box windows.pdf']) expect(splitName(name).join('')).toBe(name)
+})
+
+test('types in words: families by their name, each once', () => {
+  expect(typeNames(['application/pdf', 'image/jpeg', '.dwg', 'text/csv'])).toEqual(['PDF', 'JPG', 'DWG', 'CSV'])
+  expect(typeNames(['image/*', '.jpg', 'image/jpeg'], { image: 'pictures' })).toEqual(['pictures', 'JPG'])
+})
+
+describe('accepts, by the rule of the browser', () => {
+  const file = (name: string, type: string) => ({ name, type })
+  test('type, family, extension, everything', () => {
+    expect(accepts(file('a.pdf', 'application/pdf'), ['application/pdf'])).toBe(true)
+    expect(accepts(file('a.heic', 'image/heic'), ['image/*'])).toBe(true)
+    expect(accepts(file('a.dwg', ''), ['.dwg'])).toBe(true)
+    expect(accepts(file('a.exe', 'application/x-msdownload'), ['application/pdf', 'image/*'])).toBe(false)
+    expect(accepts(file('a.exe', 'application/x-msdownload'), [])).toBe(true)
+  })
+  test('a file the system knows no type for is judged by its name', () => {
+    expect(accepts(file('list.csv', ''), ['text/csv'])).toBe(true)
+    expect(accepts(file('photo.jpeg', ''), ['image/jpeg'])).toBe(true)
+    expect(accepts(file('photo.avif', ''), ['image/*'])).toBe(true)
+    expect(accepts(file('README', ''), ['text/csv'])).toBe(false)
+  })
+})

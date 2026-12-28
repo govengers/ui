@@ -1,0 +1,98 @@
+---
+name: FileTile
+tier: primitive
+group: Files
+line: One file as a row or a tile: picture or type, name, size, and what happens to it on its way
+intent: [file, attachment, file card, file chip, thumbnail, file preview, document tile, attached file, download link, photo grid]
+uses: [Icon, ProgressBar, format]
+livewire: false
+status: ready
+laws: [law-of-proximity, law-of-similarity]
+---
+
+# FileTile
+
+One file: its picture, or its type where there is none, its name and its size. In a list or a message it is a row,
+in a grid a tile. The whole of it opens the file; other actions lie on top. It also shows a file that is on its way
+up, being checked or refused, in the same height, so nothing moves when it is there.
+
+## When to use it
+
+- Files that belong to a message, a ticket, an order.
+- A grid of pictures and papers of a job.
+
+## Use something else when
+
+- People add files here: [FileUpload](../blocks/FileUpload/FileUpload.md), which shows its list with this.
+- Many files to sort, filter and tick: a [Table](../Table/Table.md) with the name, who and when.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `file.ts` | when you check, name or cut files yourself | `kindOf`, `accepts`, `typeNames`, `splitName`, `usePictures` |
+| `FileTile.vue` | only to change it | the row and the tile |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `FileTile.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+```vue
+<FileTile v-for="file in message.files" :key="file.id" :name="file.name" :size="file.size" :src="file.thumbnail" @open="shown = file.id" />
+<FileTile name="profile-1905-rev-C.dwg" :size="921600" :href="url" download />
+```
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `name` | `string` | required | with its extension. A long one is cut in the middle; a tooltip of the browser has all of it |
+| `size` | `number` | none | bytes |
+| `type` | `string` | none | the MIME type, for a name without an extension |
+| `src` | `string` | none | a small picture of it. When it does not load, the type stands there |
+| `detail` | `string` | the size | the second line: who sent it and when |
+| `shape` | `row \| tile` | `row` | |
+| `ratio` | `string` | `4 / 3` | the proportions of the picture in a tile; `auto` leaves a picture its own |
+| `bare` | `boolean` | `false` | a row without its box, for a list that has lines of its own |
+| `state` | `waiting \| sending \| checking \| done` | none | what happens to it now |
+| `progress` | `number` | none | 0 to 1 while `sending`. Without it the bar says that nobody can tell |
+| `error` | `string` | none | why it is not there: "Larger than 25 MB." |
+| `current` | `boolean` | `false` | it is the one shown beside the list |
+| `to` | `RouteLocationRaw` | none | a page of the application |
+| `href` | `string` | none | the file itself, in a new tab |
+| `download` | `boolean` | `false` | with `href`: saves it under its name |
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `open` | `MouseEvent` | it was pressed. Without a listener, `to` and `href` it is no control and only shown |
+
+## Slots
+
+| Slot | Content |
+|------|---------|
+| `picture` | in place of `src`: a page drawn small |
+| `detail` | in place of `detail` |
+| `actions` | small ghost Buttons or a Menu, at the end of a row, over the corner of a tile |
+
+## Motion
+
+The bar grows from the old share to the new one. Nothing else moves; in a list of its own the rows use `ui-list`.
+
+## Agent
+
+The name is the control: a button, or a link with the file's address. Actions are Buttons with the file in their
+names, "Remove plan.pdf". `data-state` on the root says `sending`, `failed` and so on; the one shown has `aria-current`.
+
+## Gotchas
+
+- At 100% the server has not answered yet: the row then says "All sent, being saved" and the bar gives no share.
+- HEIC and TIFF pictures are drawn by no browser. With their `type` the tile shows the type instead of a broken picture.
+- `usePictures` makes addresses for files that lie in the memory of the page and lets them go again. An address
+  made by hand with `URL.createObjectURL` holds the whole file until the page is closed.
