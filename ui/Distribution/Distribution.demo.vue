@@ -29,7 +29,7 @@ const waiting = computed<OpenItem[]>(() => open.value.map(({ key, days: value })
 const total = computed(() => finished.value.reduce((sum, count) => sum + count, 0))
 const chosen = ref<string | null>(null)
 const old = computed(() => open.value.filter(issue => (chosen.value === null ? issue.days > 5 : issue.days === Number(chosen.value))).sort((a, b) => b.days - a.days))
-const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What' }, { key: 'who', label: 'Who' }, { key: 'days', label: 'Days', align: 'end' }]
+const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What' }, { key: 'who', label: 'Who' }, { key: 'days', label: 'Open for', align: 'end' }]
 const finish = (key: string) => own(() => {
   const issue = open.value.find(each => each.key === key)!
   open.value = open.value.filter(each => each !== issue)
@@ -55,7 +55,8 @@ const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 1
         :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '85 of 100 within 5 days' }]"
       />
       <Table :columns="columns" :rows="old" row-key="key" :caption="chosen ? `Open for ${chosen} days` : 'Older than 85 of 100 finished issues'">
-        <template #actions="{ row }"><Button size="sm" @click="finish(row.key)">Done</Button></template>
+        <template #cell-days="{ row }">{{ row.days === 1 ? '1 day' : `${row.days} days` }}</template>
+        <template #actions="{ row }"><Button size="sm" variant="ghost" @click="finish(row.key)">Done</Button></template>
         <template #empty>Nothing is open for {{ chosen === '1' ? '1 day' : `${chosen} days` }}.</template>
       </Table>
     </div>
