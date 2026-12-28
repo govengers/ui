@@ -72,7 +72,7 @@ const days = computed<ListOption[]>(() => ([[tomorrow, 'Tomorrow'], [friday, 'Fr
   .filter(([day], at) => at !== 1 || day > tomorrow)
   .map(([value, label]) => ({ value, label, hint: formatDay(value, locale.value, { weekday: 'short', day: 'numeric', month: 'short' }) })))
 const due = ref<Day | null>(nextFriday)
-const dueText = computed(() => due.value && formatDay(due.value, locale.value))
+const dueText = computed(() => due.value && formatDay(due.value, locale.value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))
 
 const held = ref('on-hold')
 const narrow = ref('dor')
