@@ -156,7 +156,6 @@ h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
 .paper { block-size: 40rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
 .write { display: grid; justify-items: start; gap: var(--ui-space-2); }
 .switch { margin-block-end: var(--ui-space-3); }
-h3 { margin-block: var(--ui-space-4) var(--ui-space-1); font-size: var(--ui-text-md); }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-4); }
 .states > * { block-size: 24rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
 .shelf { display: flex; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }

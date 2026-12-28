@@ -320,6 +320,10 @@ defineExpose({ go, zoomTo: zoom.to })
 .ui-pages__reading { inline-size: 100%; max-inline-size: 40rem; isolation: isolate; font-size: var(--ui-text-md); line-height: var(--ui-leading); }
 /* Margins stay inside, so that a place in the text is the same place in what lies behind it. */
 .ui-pages__text { display: flow-root; }
+/* Paragraphs keep apart and a heading keeps to what it is over. */
+.ui-pages__text > :deep(p) { margin-block-start: var(--ui-space-3); }
+.ui-pages__text > :deep(:is(h2, h3, h4)) { margin-block: var(--ui-space-6) var(--ui-space-1); font-size: var(--ui-text-md); }
+.ui-pages__text > :deep(:is(h2, h3, h4) + p) { margin-block-start: 0; }
 .ui-pages__text > :deep(:first-child) { margin-block-start: 0; }
 .ui-pages__reading :deep(.ui-marks) { z-index: -1; }
 .ui-pages__reading :deep(:is(.ui-marks__mark, .ui-marks__hit)) { background: var(--ui-selected); box-shadow: 0 0 0 2px var(--ui-selected); mix-blend-mode: normal; }
