@@ -7,7 +7,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../ActionBar/ActionBar.vue'
 import Button from '../../Button/Button.vue'
-import { fieldText, held, type Control } from '../../Field/validity'
+import type { Control } from '../../Field/validity'
 import Icon from '../../Icon/Icon.vue'
 import Steps from '../../Steps/Steps.vue'
 import type { Step } from '../../Steps/steps'
@@ -16,6 +16,7 @@ import { useSubmit } from '../../submit'
 import { useLeaveGuard } from '../LiveForm/leaveGuard'
 import LeaveSteps from './LeaveSteps.vue'
 import StepReview from './StepReview.vue'
+import { useElsewhere } from './elsewhere'
 import { canOpen, stands, type StepItem } from './stepper'
 
 const props = defineProps<{
@@ -53,35 +54,14 @@ const skipped = reactive(new Set<string>())
 /** The step one came from to correct something: from there Continue leads back. */
 const from = ref<string>()
 
-// ---- what is wrong in a step one is not on ----
-/** By the field's `name`: which step it stands in, what the server says about it, and what it held then. */
-const elsewhere = reactive(new Map<string, { step: string; text: string; held: string }>())
-const wrongIn = (key: string): { step: string; text: string } | undefined => [...elsewhere.values()].find(({ step }) => step === key)
-const stepOf = (control: Element | null | undefined): string | undefined => control?.closest<HTMLElement>('[data-step]')?.dataset['step']
-/** Sorts refused fields by the step they stand in; the first of those steps, when it is another one than this. */
-function sortOut(failure: unknown, here: string): string | undefined {
-  const fields = Object.entries((failure as { fields?: Record<string, unknown> } | null)?.fields ?? {})
-  const controls = [...root.value?.elements ?? []] as Control[]
-  const found = fields.flatMap(([name, raw]) => {
-    const control = controls.find((each) => each.name === name)
-    const step = stepOf(control)
-    return control && step !== undefined && typeof raw === 'string' ? [{ name, step, text: fieldText(raw, t), held: held(control) }] : []
-  })
-  const first = props.steps.find(({ key }) => found.some(({ step }) => step === key))?.key
-  if (first === undefined || first === here) return undefined
-  for (const { name, ...wrong } of found) elsewhere.set(name, wrong)
-  return first
-}
-/** It is about what the field held: another value, and it is gone. */
-function forgive(event: Event): void {
-  const control = event.target as Control
-  typed.value = true
-  const wrong = elsewhere.get(control.name)
-  if (wrong && held(control) !== wrong.held) elsewhere.delete(control.name)
-}
+const elsewhere = useElsewhere(root, () => props.steps)
 
 // ---- leaving the page ----
 const typed = ref(false)
+function onChange(event: Event): void {
+  typed.value = true
+  elsewhere.forgive(event.target as Control)
+}
 const leave = ref<InstanceType<typeof LeaveSteps> | null>(null)
 useLeaveGuard(computed(() => typed.value && !props.drafts), computed(() => leave.value?.ask))
 
@@ -98,18 +78,18 @@ const { form, submit, busy, error, errors, clear } = useSubmit(async () => {
     if (wrong && Object.keys(wrong).length > 0) throw Object.assign(new Error(t('ui.errorInput')), { fields: wrong })
     await step.run?.()
   } catch (failure) {
-    const first = sortOut(failure, step.key)
+    const first = elsewhere.sortOut(failure, step.key)
     if (first === undefined) throw failure
     from.value = step.key
     return emit('update:modelValue', first)
   }
   skipped.delete(step.key)
-  for (const [name, wrong] of elsewhere) if (wrong.step === step.key) elsewhere.delete(name)
+  elsewhere.settle(step.key)
   goOn(target)
 })
 /** To the next step that has to be corrected, back to where one came from, or on. */
 function goOn(target?: string): void {
-  const next = target ?? props.steps.find(({ key }) => wrongIn(key))?.key ?? from.value ?? props.steps[index.value + 1]?.key
+  const next = target ?? props.steps.find(({ key }) => elsewhere.in(key))?.key ?? from.value ?? props.steps[index.value + 1]?.key
   if (next === undefined) {
     // It is on its way: what follows, another page as a rule, asks nothing.
     typed.value = false
@@ -149,14 +129,14 @@ watch([index, () => props.modelValue], async ([at, key], [before, previous]) => 
   if (key === from.value) from.value = undefined
   await nextTick()
   const panel = root.value?.querySelector<HTMLElement>(`[data-step="${CSS.escape(key)}"]`)
-  const wrong = [...panel?.querySelectorAll<HTMLElement>('[name]') ?? []].find((control) => elsewhere.has((control as Control).name))
+  const wrong = [...panel?.querySelectorAll<HTMLElement>('[name]') ?? []].find((control) => elsewhere.has(control))
   // The screen reader hears the name of the step, Tab reaches its first field; a refused one gets it at once.
   ;(wrong ?? panel)?.focus({ preventScroll: true })
   if (root.value && root.value.getBoundingClientRect().top < 0) root.value.scrollIntoView({ block: 'start' })
 })
 
 const marks = computed((): Step[] => props.steps.map((step, position) => {
-  const wrong = position === index.value ? undefined : wrongIn(step.key)
+  const wrong = position === index.value ? undefined : elsewhere.in(step.key)
   return {
     key: step.key, label: step.title,
     state: position === index.value ? 'current' : wrong ? 'failed' : skipped.has(step.key) ? 'skipped' : position < furthest.value ? 'done' : 'upcoming',
@@ -164,14 +144,11 @@ const marks = computed((): Step[] => props.steps.map((step, position) => {
     open: !busy.value && canOpen(step, position, index.value, furthest.value),
   }
 }))
-const errorsIn = (key: string): Record<string, string> => ({
-  ...Object.fromEntries([...elsewhere].filter(([, { step }]) => step === key).map(([name, { text }]) => [name, text])),
-  ...(key === props.modelValue ? errors : {}),
-})
+const errorsIn = (key: string): Record<string, string> => ({ ...elsewhere.errors(key), ...(key === props.modelValue ? errors : {}) })
 const before = computed(() => (from.value === undefined ? props.steps[index.value - 1] : undefined))
 const goesOn = computed(() => {
   // Another one is wrong, too: that one comes first.
-  if (props.steps.some(({ key }) => key !== props.modelValue && wrongIn(key))) return t('ui.continue')
+  if (props.steps.some(({ key }) => key !== props.modelValue && elsewhere.in(key))) return t('ui.continue')
   const origin = props.steps.find(({ key }) => key === from.value)
   if (origin) return t('ui.backTo', { step: origin.title })
   return current.value?.continueLabel ?? t(last.value ? 'ui.finish' : 'ui.continue')
@@ -200,7 +177,7 @@ onBeforeUnmount(() => sizes?.disconnect())
 </script>
 
 <template>
-  <form ref="root" class="ui-stepper" :data-aside="aside || undefined" v-bind="form" @input="forgive" @change="forgive">
+  <form ref="root" class="ui-stepper" :data-aside="aside || undefined" v-bind="form" @input="onChange" @change="onChange">
     <Steps class="ui-stepper__steps" :steps="marks" :list="aside" :label="label ?? t('ui.stepsOf')" @go="open" />
 
     <div class="ui-stepper__body">

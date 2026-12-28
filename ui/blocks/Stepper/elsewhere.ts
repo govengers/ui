@@ -1,0 +1,56 @@
+// What is wrong in a step one is not on. The server refuses a field by its `name`; here is which step it
+// stands in, and what is said about it until it holds something else.
+import { reactive, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { fieldText, held, type Control } from '../../Field/validity'
+import type { StepItem } from './stepper'
+
+export interface Wrong { step: string; text: string }
+
+export interface Elsewhere {
+  /** What is wrong in this step, the first of it. */
+  in: (step: string) => Wrong | undefined
+  /** For the fields of this step, by their `name`. */
+  errors: (step: string) => Record<string, string>
+  /** Whether this control was refused. */
+  has: (control: Element) => boolean
+  /** Sorts refused fields by the step they stand in; the first of those steps, when it is another one than `here`. */
+  sortOut: (failure: unknown, here: string) => string | undefined
+  /** The field was changed: what was said about its old value is gone. */
+  forgive: (control: Control) => void
+  /** The step was left, and all is well in it. */
+  settle: (step: string) => void
+}
+
+export function useElsewhere(form: Readonly<Ref<HTMLFormElement | null>>, steps: () => readonly StepItem[]): Elsewhere {
+  const { t } = useI18n()
+  /** By the field's `name`, with what it held when it was refused. */
+  const wrongs = reactive(new Map<string, Wrong & { held: string }>())
+  const stepOf = (control: Element | undefined): string | undefined => control?.closest<HTMLElement>('[data-step]')?.dataset['step']
+
+  return {
+    in: (step) => [...wrongs.values()].find((wrong) => wrong.step === step),
+    errors: (step) => Object.fromEntries([...wrongs].filter(([, wrong]) => wrong.step === step).map(([name, { text }]) => [name, text])),
+    has: (control) => wrongs.has((control as Control).name),
+    sortOut: (failure, here) => {
+      const fields = Object.entries((failure as { fields?: Record<string, unknown> } | null)?.fields ?? {})
+      const controls = [...form.value?.elements ?? []] as Control[]
+      const found = fields.flatMap(([name, raw]) => {
+        const control = controls.find((each) => each.name === name)
+        const step = stepOf(control)
+        return control && step !== undefined && typeof raw === 'string' ? [{ name, step, text: fieldText(raw, t), held: held(control) }] : []
+      })
+      const first = steps().find(({ key }) => found.some(({ step }) => step === key))?.key
+      if (first === undefined || first === here) return undefined
+      for (const { name, ...wrong } of found) wrongs.set(name, wrong)
+      return first
+    },
+    forgive: (control) => {
+      const wrong = wrongs.get(control.name)
+      if (wrong && held(control) !== wrong.held) wrongs.delete(control.name)
+    },
+    settle: (step) => {
+      for (const [name, wrong] of wrongs) if (wrong.step === step) wrongs.delete(name)
+    },
+  }
+}
