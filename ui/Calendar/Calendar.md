@@ -102,7 +102,8 @@ because the eye follows the focus.
 
 ## Texts
 
-`ui.calendar`, `ui.today`, `ui.week`, `ui.weekShort`, `ui.previousMonth` to `ui.laterYears`, `ui.chooseMonth`,
+`ui.calendar`, `ui.today`, `ui.week`, `ui.weekShort`, `ui.previousMonth`, `ui.nextMonth`, `ui.previousYear`, `ui.nextYear`,
+`ui.earlierYears`, `ui.laterYears`, `ui.chooseMonth`,
 `ui.chooseYear`, `ui.chooseLastDay`, `ui.notBefore`, `ui.notAfter`.
 
 ## Agent

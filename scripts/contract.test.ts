@@ -47,7 +47,10 @@ describe('three real cards', () => {
     expect(combobox.props.find(({ name }) => name === 'modelValue')).toMatchObject({ type: 'string | number | null', kind: 'other', default: 'null' })
     expect(combobox.messages.find(({ key }) => key === 'ui.clear')).toEqual({ key: 'ui.clear', en: 'Clear', de: 'Leeren' })
     // One that the code puts together stands on the card, and a copy brings it.
-    expect(readContract(root, cards.find(({ name }) => name === 'RangePicker')!, cards).messages.map(({ key }) => key)).toContain('ui.lastWeeks')
+    const range = readContract(root, cards.find(({ name }) => name === 'RangePicker')!, cards).messages.map(({ key }) => key)
+    for (const key of ['lastMinutes', 'lastHours', 'lastDays', 'lastWeeks', 'agoHours', 'thisQuarter', 'compareYear']) expect(range).toContain(`ui.${key}`)
+    // "`ui.a` to `ui.z`" names two keys and means more: a copy would lack those between them.
+    expect(cards.filter(({ path }) => /`ui\.\w+` to `ui\./.test(read(path))).map(({ name }) => name)).toEqual([])
     expect(combobox.when.length).toBeGreaterThan(0)
     expect(combobox.gotchas.length).toBeGreaterThan(3)
   })
@@ -375,6 +378,14 @@ describe('card and code', () => {
     // The routes of the sign-in stand in the project's own router.ts.
     expect(routes.filter(({ route }) => !route).map(({ name }) => name)).toEqual(['LoginPage'])
     for (const { name, route } of routes) if (route?.[1] === '/') expect(`${name}: ${route[2]}`).toBe(`${name}: home`)
+  })
+
+  test('a text key the code puts together is on the card, every one it can become', () => {
+    const texts = Object.keys(messages.en.ui)
+    const lacks = contracts.flatMap(({ name, files, messages: has }) => [...new Set([...files.flatMap(path => /\.(vue|ts)$/.test(path) ? [...read(path).matchAll(/`ui\.(\w+)\$\{/g)] : []).map(([, begin]) => begin!)])]
+      .flatMap(begin => texts.filter(key => key.startsWith(begin) && /^[A-Z]/.test(key.slice(begin.length)) && !has.some(text => text.key === `ui.${key}`)).map(key => `${name}: ui.${key}`)))
+    // Begin alike and belong to other pieces.
+    expect(lacks).toEqual(['RangePicker: ui.lastUsed', 'RangePicker: ui.lastUsedAge', 'RangePicker: ui.lastToFirst', 'RangePicker: ui.compareMissing'])
   })
 
   test('a word beside a quote is no package: what the code imports from npm is what this repository installs', () => {

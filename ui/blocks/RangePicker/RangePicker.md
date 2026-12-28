@@ -113,8 +113,10 @@ A relative side stays relative on the wire: the server reads again on its own cl
 
 ## Texts
 
-`ui.timeRange`, `ui.anyTime`, `ui.today` to `ui.last12Months`, `ui.lastMinutes` to `ui.lastWeeks`, `ui.agoMinutes` to `ui.agoWeeks`,
-`ui.fromTime`, `ui.untilTime`, `ui.quickChoices`, `ui.compareWith` to `ui.versus`, `ui.timeBefore`, `ui.timeAfter`, `ui.now`, `ui.timeSkipped`.
+`ui.timeRange`, `ui.anyTime`, `ui.today`, `ui.yesterday`, `ui.thisWeek`, `ui.lastWeek`, `ui.thisMonth`, `ui.lastMonth`, `ui.thisQuarter`,
+`ui.lastQuarter`, `ui.thisYear`, `ui.lastYear`, `ui.last12Months`, `ui.lastMinutes`, `ui.lastHours`, `ui.lastDays`, `ui.lastWeeks`, `ui.agoMinutes`,
+`ui.agoHours`, `ui.agoDays`, `ui.agoWeeks`, `ui.fromTime`, `ui.untilTime`, `ui.quickChoices`, `ui.compareWith`, `ui.compareNone`,
+`ui.comparePrevious`, `ui.compareYear`, `ui.comparedWith`, `ui.versus`, `ui.timeBefore`, `ui.timeAfter`, `ui.now`, `ui.timeSkipped`.
 
 ## Agent
 

@@ -156,6 +156,10 @@ larger; "Move the screenshot" turns the finger and the mouse into a hand that mo
 A dialog named "Send feedback". Fields `type`, `severity`, `text`, `technical`; Send carries `data-action` =
 `send.name`. An agent may fill it; the send pauses for the user like every mutation in drive mode (D52).
 
+## Texts
+
+All in `ui.*`; put together in the code: `ui.severityLow`, `ui.severityMedium`, `ui.severityHigh`, `ui.severityCritical`.
+
 ## Gotchas
 
 - Install the buffer first in `main.ts`: lines logged before it are not recorded, and a client

@@ -100,7 +100,7 @@ When a rule is switched off, a line is drawn through its dates ([motion](../../t
 
 ## Texts
 
-`ui.ruleEvery` to `ui.ruleNone` for the fields, `ui.ruleDay` to `ui.ruleOff` for the sentence, `ui.never`. While something is
+All that begin with `ui.rule`, for the fields and for the sentence, and `ui.never`. While something is
 missing, `ui.ruleOpenDay`, `ui.ruleOpenTime` or `ui.ruleOpenDates` says what stands in the way of the dates.
 
 ## Agent

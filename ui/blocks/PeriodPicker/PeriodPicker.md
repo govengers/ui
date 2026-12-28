@@ -110,8 +110,8 @@ After an arrow the new name, and in the panel the new year, comes in from its si
 
 ## Texts
 
-`ui.period`, `ui.choosePeriod`, `ui.quarterOf`, `ui.wholeYear`, `ui.previousMonth` to `ui.nextYear`, `ui.previousQuarter`, `ui.nextQuarter`,
-`ui.earlierYears`, `ui.laterYears`, `ui.notBefore`, `ui.notAfter`, `ui.compareWith`, `ui.compareNone`, `ui.compareMissing`,
+`ui.period`, `ui.choosePeriod`, `ui.quarterOf`, `ui.wholeYear`, `ui.previousMonth`, `ui.nextMonth`, `ui.previousYear`, `ui.nextYear`,
+`ui.previousQuarter`, `ui.nextQuarter`, `ui.earlierYears`, `ui.laterYears`, `ui.notBefore`, `ui.notAfter`, `ui.compareWith`, `ui.compareNone`, `ui.compareMissing`,
 `ui.comparedWith`, `ui.versus`, `ui.periodClosed`.
 
 ## Agent
