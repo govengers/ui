@@ -105,4 +105,10 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && doc
 .invoices > li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 .when { color: var(--ui-muted); }
 .amount { text-align: end; font-variant-numeric: tabular-nums; }
+/* A phone with large letters: when it is due goes under the name. */
+@media (max-width: 18rem) {
+  .invoices { grid-template-columns: minmax(0, 1fr) auto; }
+  .invoices > li { row-gap: 0; }
+  .when { grid-row: 2; grid-column: 1; }
+}
 </style>

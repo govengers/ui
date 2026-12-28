@@ -202,4 +202,8 @@ const lacks = computed(() => (!isComplete(rule.value) ? t('ui.ruleOpenDay') : pr
 @media (max-width: 39.99rem) {
   .ui-recurrence { gap: var(--ui-space-4); }
 }
+/* A phone with large letters: "months" would be cut beside its number. */
+@media (max-width: 18rem) {
+  .ui-recurrence__every { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

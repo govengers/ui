@@ -43,7 +43,7 @@ const dates = computed(() => {
     const last = day === end?.day
     // What happens then the server decides; that the hour does not exist is said here.
     const skipped = times.some((time) => isSkipped({ day, time }, props.zone))
-    return { day, last, apart: index === props.count, name: name(day), times: new Intl.ListFormat(locale.value, { type: 'unit', style: 'short' }).format(times.map((time) => formatClock(time, locale.value))), near: [skipped && t('ui.ruleSkipped'), last ? t('ui.ruleEnd', { n: all.value!.length }, props.rule.from ? all.value!.length : 0) : near(day)].filter(Boolean).join(', '), told: last || skipped }
+    return { day, last, apart: index === props.count, name: name(day), times: new Intl.ListFormat(locale.value, { type: 'unit', style: 'short' }).format(times.map((time) => formatClock(time, locale.value).replaceAll(' ', '\u00A0'))), near: [skipped && t('ui.ruleSkipped'), last ? t('ui.ruleEnd', { n: all.value!.length }, props.rule.from ? all.value!.length : 0) : near(day)].filter(Boolean).join(', '), told: last || skipped }
   })
 })
 /** Said after the sentence to those who do not see the dates: "every second week" is the same for both weeks. */
@@ -74,6 +74,12 @@ const heard = computed(() => (props.off || !dates.value[0] ? '' : `${t('ui.ruleN
 /* The smallest phones have room for the day and its time. */
 @media (max-width: 22rem) {
   .ui-rule-dates__date:not([data-told]) > .ui-rule-dates__near { display: none; }
+}
+/* With large letters the day takes two lines, the time stays whole, and what is said about it goes under both. */
+@media (max-width: 18rem) {
+  .ui-rule-dates__list { grid-template-columns: minmax(0, 1fr) auto; }
+  .ui-rule-dates__date > :first-child { white-space: normal; }
+  .ui-rule-dates__date > .ui-rule-dates__near { grid-row: 2; grid-column: 1 / -1; padding: 0; }
 }
 .ui-rule-dates__none { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The line is drawn through the day and its time when the rule is switched off. */

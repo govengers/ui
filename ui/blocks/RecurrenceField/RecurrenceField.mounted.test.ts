@@ -36,7 +36,7 @@ async function field(start: Recurrence, props: Record<string, unknown> = {}) {
     await drawn()
   }
   const day = async (value: number): Promise<void> => { root.querySelector<HTMLInputElement>(`[name="days"][value="${value}"]`)!.click(); await drawn() }
-  return { root, rule, control, every, set, choose, press, day, sentence: () => root.querySelector('.ui-rule-dates__sentence')?.textContent, dates: () => [...root.querySelectorAll('.ui-rule-dates__date')].map((date) => [...date.children].map((part) => part.textContent).filter(Boolean).join(' ')) }
+  return { root, rule, control, every, set, choose, press, day, sentence: () => root.querySelector('.ui-rule-dates__sentence')?.textContent, dates: () => [...root.querySelectorAll('.ui-rule-dates__date')].map((date) => [...date.children].map((part) => part.textContent).filter(Boolean).join(' ').replaceAll('\u00A0', ' ')) }
 }
 
 const weekdays: Recurrence = { every: 'week', days: [1, 2, 3, 4, 5], times: ['09:30'] }

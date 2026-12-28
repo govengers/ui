@@ -42,7 +42,8 @@ const call = ref<string | null>(null)
 </template>
 
 <style scoped>
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 8rem)); gap: var(--ui-space-4); }
+/* Under each other where the letters are twice as big: a time is never cut. */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 8rem)); gap: var(--ui-space-4); }
 .one { width: min(100%, 14rem); }
 .said { margin-block-start: var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }

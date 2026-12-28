@@ -83,6 +83,11 @@ function remove(index: number): void {
   /* "September" has no room beside two others. */
   .ui-month-days__row[data-month] > :deep(.ui-select:last-child) { flex-basis: 100%; }
 }
+/* A phone with large letters: a line for each, or of "day" the first letter is left. */
+@media (max-width: 18rem) {
+  .ui-month-days__row { flex-wrap: wrap; }
+  .ui-month-days__row > :deep(.ui-select), .ui-month-days__row > :deep(.ui-select:first-child) { flex: 1 1 100%; }
+}
 /* Three lists: where they do not fit, the month has a line of its own. */
 .ui-month-days__row[data-month] { flex-wrap: wrap; }
 /* The plus is what is seen of the button: on a line of its own it begins where the lists begin. */

@@ -188,8 +188,11 @@ if (props.syncQuery) {
 @media (max-width: 22rem) {
   .ui-range-picker__sign { display: none; }
 }
-/* A phone with large letters: the name has a line of its own, the arrows stand under it. */
+/* A phone with large letters: the name has a line of its own, the arrows stand under it, and what the time is of above it. */
 @media (max-width: 18rem) {
+  .ui-range-picker__text { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--ui-space-2); text-align: start; }
+  .ui-range-picker__text > * { grid-column: 1; }
+  .ui-range-picker__text > .ui-icon { grid-column: 2; grid-row: 1 / span 2; }
   .ui-range-picker { flex-wrap: wrap; }
   .ui-range-picker__box { flex: 1 0 100%; order: -1; }
   .ui-range-picker__trigger { flex-grow: 1; }
