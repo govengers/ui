@@ -26,7 +26,7 @@ Import order: `tokens.css`, `base.css`, `motion.css`, `fonts/<look>.css`, `prese
 
 ## Use something else when
 
-- Which look: [Choosing a look](../patterns/choosing-a-look.md).
+- Which look, and how to bring a face of your own: [Choosing a look](../patterns/choosing-a-look.md).
 - Should it move at all: [Showing a change](../patterns/showing-a-change.md).
 - You switch between light and dark: [theme](theme.md).
 
@@ -150,7 +150,7 @@ A good or bad value takes a state, not a chart colour.
 | `--ui-leading`, `--ui-leading-tight` | running text; headings and lines that never wrap |
 | `--ui-measure` | the widest line of running text |
 
-Figures always have one width and stand on the line. A rule that sets `font-variant-numeric` again has to name both,
+Figures always have one width and stand on the line. A rule that sets `font-variant-numeric` names both,
 `tabular-nums lining-nums`. No tracked capitals anywhere (`ui-lint`).
 
 ## Space, shape, size
@@ -197,10 +197,10 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-title-narrow` | the title of a page on a phone |
 | `--ui-subtitle-text`, `--ui-subtitle-weight`, `--ui-subtitle-leading` | the line under a page's title |
 | `--ui-tab-line`, `--ui-tab-rule`, `--ui-tab-p` | the line under the current tab, under all, the room beside its words |
-| `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with rules, or plates with corners |
-| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, words, number, shape, distance to the strip, how far past the words. Hang 0: the plate, not its word, stands on the edge |
+| `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, words, number, shape, distance to the strip, room past the words. Hang 0: the plate stands on the edge, not its word |
 | `--ui-segments` | a SegmentedControl: `frame`, or `trough` with that plate in it |
-| `--ui-sheet-inset` | how far a Sheet, a dock and the panel of a sign-in stand from the edges of the screen; then they have corners |
+| `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with rules, or plates with corners |
+| `--ui-sheet-inset` | how far a Sheet, a dock and the panel of a sign-in stand from the edges; then they have corners |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, distance to the edge, what the current one adds, also in a phone's tabs |
@@ -215,7 +215,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar |
-| `--ui-toast-lift` | what else toasts clear at the bottom: a composer sets it on `<html>`. ActionBar and dock they clear by themselves |
+| `--ui-toast-lift` | what toasts clear at the bottom beside ActionBar and dock: a composer sets it on `<html>` |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
 | `--ui-pagebar-h` | the bar with a page's title once that has scrolled away |
 | `--ui-tooltip-w` | the widest tooltip |
@@ -256,11 +256,10 @@ A preset is one `:root` block that sets tokens and nothing else. It must set its
 `--ui-raised`, `--ui-raised-line`, `--ui-danger`, `--ui-danger-fill`, `--ui-success`, `--ui-warning`, `--ui-info`,
 `--ui-chart` and `--ui-chart-1` to `-6`. What it leaves out follows from these.
 
-The letters of a look, and how to bring a face of your own: [Choosing a look](../patterns/choosing-a-look.md).
 Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change. A control height is
 `max(2rem, var(--ui-touch-floor))`, so that a finger keeps its 44 px.
 
-`--ui-gray-*` and the other rows of one colour make the defaults; nothing else reads them.
+`--ui-gray-*` and the other rows of one colour make the defaults; no piece reads them.
 
 ## Gotchas
 
