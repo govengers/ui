@@ -104,10 +104,20 @@ const actions = computed((): PageAction[] => [
 ])
 /** Closing is about all teams, whichever tab is open. */
 const whole = useLive(live.cyclePage, () => ({ number: props.number || undefined, team: undefined }))
-const go = (number: number): unknown => router.replace(to('cycle', { params: { number } })!)
+const led = ref<number>()
+function go(number: number): void {
+  led.value = number
+  void router.replace(to('cycle', { params: { number } })!)
+}
+// What closed it is not on the page of the next one: there the main part takes the focus, not the document.
+watch(() => report.value?.number, (number) => {
+  if (number === undefined || number !== led.value) return
+  led.value = undefined
+  if (document.activeElement === document.body) document.querySelector('main')?.focus({ preventScroll: true })
+}, { flush: 'post' })
 // Taken back, the cycle that was closed runs again: whoever was led to the next one is led back.
 watch(() => [report.value?.number, report.value?.state] as const, ([number, state], [before, was]) => {
-  if (number !== undefined && number === before && was === 'current' && state === 'next') void go(number - 1)
+  if (number !== undefined && number === before && was === 'current' && state === 'next') go(number - 1)
 })
 useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the question what becomes of the open issues when the cycle is closed', mutating: false }, () => { closing.value = true })
 </script>

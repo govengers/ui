@@ -85,6 +85,7 @@ describe('the running cycle', () => {
 
 test('closing sends the ticked issues on and the rest to the backlog, and undo opens the cycle again', async () => {
   const app = await open('/cycles/29')
+  button('Close cycle', app.root).focus()
   await press(button('Close cycle', app.root))
   const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
   expect(said(dialog.querySelector('h2'))).toBe('Close cycle 29 with 19 issues open?')
@@ -92,6 +93,7 @@ test('closing sends the ticked issues on and the rest to the backlog, and undo o
   await press(dialog.querySelector<HTMLElement>('[data-row="HW-90"] input[type="checkbox"]'))
   await press(button('Close cycle', dialog))
   expect([app.router.currentRoute.value.path, headline(app)]).toEqual(['/cycles/30', '65 of 67 days are planned'])
+  expect(document.activeElement?.tagName).toBe('MAIN')
   expect([stored(app, 'HW-90').cycle, stored(app, 'APP-138').cycle]).toEqual([null, 30])
   await press(undo())
   expect([app.router.currentRoute.value.path, headline(app)]).toEqual(['/cycles/29', 'At this pace 54 of 70 days will be done on Friday'])
