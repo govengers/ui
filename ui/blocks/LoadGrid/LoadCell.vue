@@ -59,6 +59,9 @@ const drawn = computed(() => parts.value.map((part) => {
   return { ...part, over, key: `${part.item.id}${part.as === 'button' ? '' : part.as}`, style: { '--at': from, '--size': to - from } }
 }))
 
+/** The one with nothing behind it: only there a number has room beside its thing. */
+const last = computed(() => (would.value.length > 0 ? -1 : drawn.value.length - 1))
+
 const next = computed(() => (props.more === undefined || props.target ? props.cell.load : exact(props.cell.load + props.more)))
 const over = computed(() => exact(next.value - props.cell.capacity))
 const changes = computed(() => next.value !== props.cell.was)
@@ -72,9 +75,9 @@ const free = computed(() => {
   const { capacity, load: used } = props.cell
   if (used >= capacity || props.more !== undefined || props.target || props.cell.goes.length > 0) return undefined
   // As in LoadPiece.css: too short for its number it has that behind it.
-  const last = drawn.value.at(-1)
-  const letters = last ? (last.item.number ?? last.item.text ?? last.item.label).length : 0
-  const beside = last && letters <= 6 && last.style['--size'] * load.strip.value < (letters <= 3 ? 34 : 58) ? `${letters + 1}ch` : undefined
+  const end = drawn.value.at(-1)
+  const letters = end ? (end.item.number ?? end.item.text ?? end.item.label).length : 0
+  const beside = end && letters <= 6 && end.style['--size'] * load.strip.value < (letters <= 3 ? 34 : 58) ? `${letters + 1}ch` : undefined
   return { text: t('ui.loadFree', { n: load.say(exact(capacity - used), true) }), style: { '--at': scale.value(used), '--size': scale.value(capacity) - scale.value(used), paddingInlineStart: beside } }
 })
 const place = computed(() => load.placeName(props.cell))
@@ -100,7 +103,7 @@ const listed = computed(() => [place.value, t('ui.amountOf', { value: load.say(n
           <span class="ui-load__room" aria-hidden="true" />
           <span v-if="free" class="ui-load__free" :style="free.style"><span>{{ free.text }}</span></span>
           <span v-for="part in would" :key="`would-${part.over}`" class="ui-load__would" aria-hidden="true" :data-over="part.over || undefined" :style="part.style" />
-          <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === drawn.length - 1]" class="ui-load__place" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :room="nth === drawn.length - 1 ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
+          <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === last]" class="ui-load__place" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :room="nth === last ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
           <span v-if="cell.capacity > 0 || next > 0" class="ui-load__line" aria-hidden="true" />
         </template>
       </div>
