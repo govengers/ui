@@ -111,6 +111,8 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
 .articles > li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-2); }
 .articles > li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .articles p { min-width: 0; }
+/* All of them in one column, also beside a name of two lines. */
+.articles > li > :last-child { flex: none; }
 .articles small { display: block; color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .articles > li[data-chosen] > p { font-weight: var(--ui-weight-medium); }
 .total { display: grid; margin-inline-end: auto; color: var(--ui-muted); font-size: var(--ui-text-sm); }
