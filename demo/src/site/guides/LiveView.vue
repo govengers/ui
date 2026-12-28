@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One view of the starter application, alive, in a frame as large as the box it stands in. Another
+// One view of a sample application, alive, in a frame as large as the box it stands in. Another
 // look, theme, density, view or a set of tokens goes to the running application as a message: the
 // frame is loaded once and the browser's history gets no entry of it.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
@@ -10,6 +10,8 @@ import type { Density, Showing } from '../../samples/sample'
 import { turn } from './queue'
 
 const props = withDefaults(defineProps<{
+  /** The sample; the starter application by default. */
+  app?: string
   look: string
   /** The view, as an address inside the application: "/customers?status=active". */
   path?: string
@@ -20,13 +22,15 @@ const props = withDefaults(defineProps<{
   /** Use the width of the box once it is wider than `width`, at full size. */
   grow?: boolean
   show?: Showing
+  /** Nothing happens by itself in it: a picture. */
+  still?: boolean
   /** Tokens on top of the look, as a stylesheet. */
   tokens?: string
   /** What it shows, for a screen reader. Without it the frame is a picture beside a text that says it. */
   title?: string | undefined
   /** The ground until the application stands. */
   ground?: string | undefined
-}>(), { path: '/', theme: 'auto', density: 'comfortable', width: 1120, show: 'normal', tokens: '', title: undefined, ground: undefined })
+}>(), { app: 'starter', still: true, path: '/', theme: 'auto', density: 'comfortable', width: 1120, show: 'normal', tokens: '', title: undefined, ground: undefined })
 const emit = defineEmits<{ told: [told: Told] }>()
 
 const base = import.meta.env.BASE_URL
@@ -48,7 +52,7 @@ async function load(): Promise<void> {
   done = free
   // An application that does not answer does not hold up the others.
   patience = setTimeout(free, 8000)
-  src.value = dressed(`${base}app/starter${props.path}`, { look: props.look, theme: props.theme, density: props.density, still: '1', bare: '1', ...(props.show === 'normal' ? {} : { show: props.show }) })
+  src.value = dressed(`${base}app/${props.app}${props.path}`, { look: props.look, theme: props.theme, density: props.density, bare: '1', ...(props.still ? { still: '1' } : {}), ...(props.show === 'normal' ? {} : { show: props.show }) })
 }
 
 const ask = (change: Omit<Asked, 'kind'>): void => say(frame.value?.contentWindow, { kind: 'asked', ...change })

@@ -3,11 +3,13 @@
 // bring the same picture; the router never sees these keys.
 import { looks as shipped, type Look } from '../looks'
 import { applications } from '../first'
-import { brandLooks, chosen, density, preset, theme } from '../presets'
+import { brandLooks, chosen, density, preset, theme, themeChosen, wanted } from '../presets'
 import { samples } from '../samples'
-import { clean, type Settings } from '../samples/address'
+import type { Theme } from '../../../ui/theme'
+import { clean, differing, dressed, type Settings } from '../samples/address'
+import type { Density } from '../samples/sample'
 
-export { choose, chosen, density, motion, preset as look, theme, wanted } from '../presets'
+export { choose, chosen, density, motion, preset as look, theme, themeChosen, wanted } from '../presets'
 
 /** Looks derived from a brand (scripts/brand) come first. */
 export const looks: readonly Look[] = [...brandLooks, ...shipped]
@@ -19,36 +21,40 @@ export const apps = applications(samples)
 /** The keys of the address that belong to the frame; no page may use them for itself. */
 export const addressKeys = ['look', 'theme', 'density'] as const
 
-/** The look a page has when nobody asked for one: the home page wears that of the application it shows. */
-function usual(to: string): string {
+/** How a page looks when nobody asked for anything: the home page wears what the application it shows wears. */
+function usual(to: string): { look: string; theme: Theme } {
   const { pathname, searchParams } = new URL(clean(to, addressKeys), 'http://site')
-  if (pathname !== '/') return 'neutral'
-  return (apps.find((app) => app.id === searchParams.get('app')) ?? apps[0]!).look
+  const app = pathname === '/' ? apps.find((each) => each.id === searchParams.get('app')) ?? apps[0]! : undefined
+  return { look: app?.look ?? 'neutral', theme: app?.theme ?? 'auto' }
 }
 
 /** What an address has to say so that the page looks as it does now. */
 export function settingsFor(to: string): Settings {
+  const plain = usual(to)
   return {
-    ...(preset.value === usual(to) ? {} : { look: preset.value }),
-    ...(theme.value === 'auto' ? {} : { theme: theme.value }),
+    ...(preset.value === plain.look ? {} : { look: preset.value }),
+    ...(theme.value === plain.theme ? {} : { theme: theme.value }),
     ...(density.value === 'comfortable' ? {} : { density: density.value }),
   }
 }
 
-/** An application comes on the screen: the site takes its look, as long as nobody chose one. */
-export function dressFor(app: { look: string }): void {
+/** An application comes on the screen: the site takes its look and theme, as long as nobody chose others. */
+export function dressFor(app: { look: string; theme?: Theme | undefined }): void {
+  if (!themeChosen.value) theme.value = app.theme ?? 'auto'
   if (!chosen.value) preset.value = app.look
 }
 
-/** The address of a sample application in the look, theme and density of the site. */
-export function appAddress(id: string, path = '/', more = ''): string {
-  const app = apps.find((each) => each.id === id)
-  const query = new URLSearchParams({
-    ...(preset.value === app?.look ? {} : { look: preset.value }),
-    ...(theme.value === (app?.theme ?? 'auto') ? {} : { theme: theme.value }),
-    ...(density.value === (app?.density ?? 'comfortable') ? {} : { density: density.value }),
-  }).toString()
-  const all = [query, more].filter(Boolean).join('&')
-  return `${import.meta.env.BASE_URL}app/${id}${path}${all ? `?${all}` : ''}`
+/** How an application looks where the site shows it: as somebody chose, else in its own look. */
+export function dressOf(app: { look: string; theme?: Theme | undefined; density?: Density | undefined }): { look: string; theme: Theme; density: Density } {
+  return {
+    look: chosen.value ? wanted.value : app.look,
+    theme: themeChosen.value ? theme.value : app.theme ?? theme.value,
+    density: density.value === 'compact' ? density.value : app.density ?? density.value,
+  }
 }
 
+/** The address of a sample application as the site shows it. */
+export function appAddress(id: string, path = '/'): string {
+  const app = samples.find((each) => each.id === id)!
+  return `${import.meta.env.BASE_URL}${dressed(`app/${id}${path}`, differing(app, dressOf(app)))}`
+}

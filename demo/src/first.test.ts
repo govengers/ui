@@ -10,7 +10,7 @@ const nothing = (): null => null
 const kept = (values: Record<string, string>) => (key: string): string | null => values[key] ?? null
 
 test('the address counts first, then what the person chose, then what the page stands in', () => {
-  expect(first('ui/Button', '', nothing, known)).toEqual({ look: 'neutral', theme: 'auto', density: 'comfortable', motion: 'system', chosen: false })
+  expect(first('ui/Button', '', nothing, known)).toEqual({ look: 'neutral', theme: 'auto', density: 'comfortable', motion: 'system', chosen: false, themeChosen: false })
   expect(first('ui/Button', '', kept({ preset: 'soft', theme: 'dark' }), known)).toMatchObject({ look: 'soft', theme: 'dark', chosen: true })
   expect(first('ui/Button', '?look=slate&theme=light&density=compact', kept({ preset: 'soft', theme: 'dark' }), known)).toMatchObject({ look: 'slate', theme: 'light', density: 'compact', chosen: true })
   expect(first('ui/Button', '?look=nothing', kept({ preset: 'gone' }), known)).toMatchObject({ look: 'neutral', chosen: false })
@@ -18,7 +18,8 @@ test('the address counts first, then what the person chose, then what the page s
 
 test('the home page wears the look of its application until somebody chose one', () => {
   expect(first('', '', nothing, known)).toMatchObject({ look: 'ledger', chosen: false })
-  expect(first('', '?app=agents', nothing, known)).toMatchObject({ look: 'slate', chosen: false })
+  expect(first('', '?app=agents', nothing, known)).toMatchObject({ look: 'slate', theme: 'dark', chosen: false, themeChosen: false })
+  expect(first('', '?app=agents', kept({ theme: 'light' }), known)).toMatchObject({ look: 'slate', theme: 'light', themeChosen: true })
   expect(first('', '?app=agents', kept({ preset: 'soft' }), known)).toMatchObject({ look: 'soft', chosen: true })
 })
 

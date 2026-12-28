@@ -8,6 +8,7 @@ import { pieces } from './pieces/routes'
 
 export const routes: RouteRecordRaw[] = [
   { path: '/', component: () => import('./home/HomePage.vue') },
+  { path: '/apps', component: () => import('./apps/AppsPage.vue'), meta: { title: 'Applications' } },
   ...guides,
   ...pieces,
   // The applications are documents of their own (main.ts); without a name it is the list of all of them.

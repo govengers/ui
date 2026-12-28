@@ -46,6 +46,7 @@ export const density = ref<Density>(begin.density)
 export const motion = ref<First['motion']>(begin.motion)
 /** Somebody asked for the look on screen. Until then an application brings its own (site/appearance.ts). */
 export const chosen = ref(begin.chosen)
+export const themeChosen = ref(begin.themeChosen)
 
 // Only the faces of the look on screen are fetched: ui/fonts/<look>.css and the files it names.
 const fontUrls = import.meta.glob<string>('../../ui/fonts/*.css', { query: '?url', import: 'default', eager: true })
@@ -130,7 +131,7 @@ export function choose(change: { look?: string; theme?: First['theme']; density?
     chosen.value = true
     keep('preset', change.look)
   }
-  if (change.theme !== undefined) { theme.value = change.theme; keep('theme', change.theme) }
+  if (change.theme !== undefined) { theme.value = change.theme; themeChosen.value = true; keep('theme', change.theme) }
   if (change.density !== undefined) { density.value = change.density; keep('density', change.density) }
   if (change.motion !== undefined) { motion.value = change.motion; keep('motion', change.motion) }
 }

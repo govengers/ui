@@ -3,7 +3,7 @@
 // (demo/plugins/head.ts writes its source there); presets.ts asks the same one when the scripts run.
 //
 // The address counts first, then what this person chose last, then what the page itself stands in.
-// Nobody chose yet: the home page takes the look of the application it shows.
+// Nobody chose yet: the home page takes look and theme of the application it shows.
 export interface First {
   look: string
   theme: 'auto' | 'light' | 'dark'
@@ -11,6 +11,8 @@ export interface First {
   motion: 'system' | 'reduced' | 'full'
   /** Somebody asked for this look, by a press or by a link. */
   chosen: boolean
+  /** The same for the theme. */
+  themeChosen: boolean
 }
 
 export interface Known {
@@ -39,12 +41,15 @@ export function first(path: string, search: string, stored: (key: string) => str
   const own = path === '' ? known.samples.find((each) => each.id === shown) : sample
   const memory = (key: string): string | null => (id === undefined ? stored(key) : null)
   const wish = [asked.get('look'), memory('preset')]
+  const themes = ['auto', 'light', 'dark'] as const
+  const light = [asked.get('theme'), memory('theme')]
   return {
     // The bar around a sample application is the site's own and always looks the same.
     look: bar ? known.looks[0]! : pick(known.looks, [...wish, own?.look]),
-    theme: pick(['auto', 'light', 'dark'], [asked.get('theme'), sample?.theme, stored('theme')]),
+    theme: pick(themes, [...light, own?.theme, stored('theme')]),
     density: bar ? 'compact' : pick(['comfortable', 'compact'], [asked.get('density'), sample?.density, memory('density')]),
     motion: pick(['system', 'reduced', 'full'], [stored('motion')]),
     chosen: wish.some((look) => known.looks.includes(look as string)),
+    themeChosen: light.some((theme) => themes.includes(theme as 'auto')),
   }
 }

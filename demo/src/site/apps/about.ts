@@ -1,0 +1,59 @@
+// What the site says about each sample application before anybody opens it: the kind of work, one
+// sentence with a figure that stands on its first screen, the first thing to press, and the pieces
+// that carry it. `about.test.ts` holds the pieces against the catalog.
+export interface About {
+  /** What people call this kind of application. */
+  kind: string
+  /** The job on the first screen, with a figure that can be read there. */
+  scene: string
+  /** One thing to do there, and what happens. */
+  attempt: string
+  pieces: readonly string[]
+}
+
+export const about: Readonly<Record<string, About>> = {
+  accounting: {
+    kind: 'Accounting',
+    scene: 'Ten bank lines have no place in the books yet. When they have one, ledger and bank agree at 17,714.30 EUR.',
+    attempt: 'Confirm the line of Kulturhaus Kranspeicher: the missing 47.60 is the discount that was agreed.',
+    pieces: ['AppShell', 'Tabs', 'Combobox', 'Field', 'CommandPalette', 'Sheet'],
+  },
+  erp: {
+    kind: 'ERP',
+    scene: 'A supplier moved one delivery, and five customer orders worth 46,333.00 EUR would ship late.',
+    attempt: 'Pick the cheapest fix: three changes for 186.00 EUR bring four orders back to their date.',
+    pieces: ['AppShell', 'Table', 'Chart', 'Checkbox', 'Board', 'NotificationInbox'],
+  },
+  documents: {
+    kind: 'Documents',
+    scene: 'Nine documents wait on the desk. The first is an invoice, 288.00 EUR above its offer.',
+    attempt: 'Show it on the page: line 4 charges 22 hours, the offer says 19. Then send it back.',
+    pieces: ['AppShell', 'FileUpload', 'Dialog', 'FacetFilter', 'Badge', 'WorkflowStatus'],
+  },
+  projects: {
+    kind: 'Projects',
+    scene: 'Three working days before the cycle ends, four things wait for the firmware lead.',
+    attempt: 'Approve the first one, then drag FW-214 to In review on the board.',
+    pieces: ['AppShell', 'Board', 'Avatar', 'Popover', 'Chart', 'Markdown'],
+  },
+  chat: {
+    kind: 'Team chat',
+    scene: 'A glass panel arrived cracked, and a purchase of 1,840.00 EUR needs a yes by 10:00.',
+    attempt: 'Approve it and watch who answers.',
+    pieces: ['AppShell', 'Avatar', 'Textarea', 'FileUpload', 'Sheet', 'NotificationInbox'],
+  },
+  agents: {
+    kind: 'Agents',
+    scene: 'Eight agents of a ferry line work through a storm night. One asks to pay 14 refunds, 763.90 EUR.',
+    attempt: 'Leave out Erik Sand, who travelled after all: 14 become 13, and 702.60 EUR go out.',
+    pieces: ['AppShell', 'AgentDock', 'JobProgress', 'Table', 'Switch', 'BarList'],
+  },
+  starter: {
+    kind: 'Recipes',
+    scene: 'Customers and orders of a coffee roaster: the page recipes of this collection put together, for a project to begin with.',
+    attempt: 'Open Customers and filter by a country, then open one and change its address.',
+    pieces: ['AppShell', 'SearchTable', 'DetailForm', 'FacetFilter', 'StatusTile', 'LoginForm'],
+  },
+}
+
+export const aboutOf = (id: string): About => about[id] ?? about['starter']!

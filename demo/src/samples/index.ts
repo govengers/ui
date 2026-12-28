@@ -16,4 +16,4 @@ export const samples: readonly SampleEntry[] = [
 export const sampleOf = (id: string | undefined): SampleEntry | undefined => samples.find((sample) => sample.id === id)
 
 /** The page of the site that shows all applications, below the site's base. */
-export const overview = 'looks'
+export const overview = 'apps'
