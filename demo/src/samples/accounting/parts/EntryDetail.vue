@@ -74,7 +74,7 @@ async function stop(): Promise<void> {
       </p>
       <div class="buttons">
         <Button v-if="way === 'change' || way === 'reverse'" ref="correct" :variant="asks ? 'primary' : 'secondary'" @click="correcting = true">{{ t(way === 'reverse' ? 'accounting.entry.reverse' : asks ? 'accounting.entry.split' : 'accounting.entry.change') }}</Button>
-        <Button v-if="!entry.total && !notes?.writing" ref="ask" variant="ghost" @click="notes?.write()">{{ asks ? t('accounting.entry.notes.reply', { person: person(asks) }) : t('accounting.entry.notes.open') }}</Button>
+        <Button v-if="!entry.total && !notes?.writing" :variant="way === 'change' || way === 'reverse' ? 'ghost' : 'secondary'" @click="notes?.write()">{{ asks ? t('accounting.entry.notes.reply', { person: person(asks) }) : t('accounting.entry.notes.open') }}</Button>
       </div>
     </template>
 
