@@ -14,7 +14,7 @@ const target = join(root, 'INDEX.md')
 /** One read for an agent, in bytes. */
 export const indexBudget = 18 * 1024
 /** Room for the search words of one piece, in characters: the widest that keeps the page in its budget. */
-const rooms = [72, 60, 48, 36, 28, 20, 12, 0]
+const rooms = [72, 60, 48, 36, 28, 20, 12, 10, 0]
 
 /** Where the piece is: its folder, a single file for a module (a script, or a stylesheet) or a pattern. */
 export function place(card: Card): string {
