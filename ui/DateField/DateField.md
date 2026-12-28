@@ -58,7 +58,6 @@ Do not load:
 | `region` | `string` | the language | the country where the language does not say it: `de` in an English application writes 28.12.2026 and begins the week on Monday. The months keep the language of the page |
 | `placeholder` | `string` | `mm/dd/yyyy` | the order of the parts in the language of the page |
 | `disabled`, `readonly`, `size` | as `Input` | | `size` is `sm`, `md` or `lg` |
-| `inputmode` | `string` | see Gotchas | the keyboard of a phone: `text` in a field that is to take "tomorrow" |
 
 ```vue
 <Field label="Due" :error="errors.dueDate" required>
@@ -129,7 +128,8 @@ Field.
 - The calendar opens under the field or above it. Where neither has room the page scrolls until it has; only on a screen lower than
   both together, a phone on its side, it lies over the field. Nobody scrolls in a month.
 - A year of two figures that is beyond a limit says what to do: "Not after 12/28/2026. Write the year with four figures."
-- A phone shows its number pad only where dates are written with points. Elsewhere the pad has no `/`, so it is the keyboard.
+- A phone shows its number pad only where dates are written with points. Elsewhere the pad has no `/`, so it is the keyboard. An
+  `inputmode="text"` on the field brings the letters everywhere, where people are to write "tomorrow".
 - Points stand between day and month in every language: `1.3.` is the 1st of March, `1/3` the 3rd of January in American
   English.
 - The value is a day, not a moment. See [dates](../dates.md) before you make a `Date` of it.
