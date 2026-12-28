@@ -322,6 +322,7 @@ export const messages = {
       shortcutsEverywhere: 'Everywhere',
       singleKeys: 'Letters and signs as shortcuts',
       singleKeysHint: 'Turn them off if dictation or a slip of the hand sets them off. Arrows, Enter, F keys and those with {key} stay.',
+      singleKeysOff: 'Keys with a dashed frame do nothing now. Arrows, Enter, F keys and those with {key} work.',
       // drag (the words of a move, cardLifted to moveFailed, stand with Board)
       dragHelp: 'Space lifts it, the arrow keys move it, Space puts it down, Escape puts it back.',
       dragPosition: 'position {n} of {total}',
@@ -1534,6 +1535,7 @@ export const messages = {
       shortcutsEverywhere: 'Überall',
       singleKeys: 'Buchstaben und Zeichen als Kürzel',
       singleKeysHint: 'Schalte sie aus, wenn Diktieren oder ein Versehen sie auslöst. Pfeile, Enter, F-Tasten und die mit {key} bleiben.',
+      singleKeysOff: 'Tasten mit gestricheltem Rand tun jetzt nichts. Pfeile, Enter, F-Tasten und die mit {key} gehen.',
       // drag (die Worte für das Verschieben, cardLifted bis moveFailed, stehen bei Board)
       dragHelp: 'Leertaste hebt an, Pfeiltasten verschieben, Leertaste legt ab, Escape legt zurück.',
       dragPosition: 'Position {n} von {total}',

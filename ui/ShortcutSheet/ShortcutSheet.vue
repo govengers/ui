@@ -44,7 +44,7 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
     </div>
     <div class="ui-shortcut-sheet__single">
       <Switch v-model="singleKeys" :label="t('ui.singleKeys')" :aria-describedby="`${id}-hint`" />
-      <p :id="`${id}-hint`">{{ t('ui.singleKeysHint', { key: keyName('mod', t) }) }}</p>
+      <p :id="`${id}-hint`">{{ t(singleKeys ? 'ui.singleKeysHint' : 'ui.singleKeysOff', { key: keyName('mod', t) }) }}</p>
     </div>
   </Dialog>
 </template>
@@ -55,16 +55,16 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
 /* It takes the focus when it opens: a person with a keyboard sees where the arrow keys scroll. */
 .ui-shortcut-sheet:focus-visible { border-radius: var(--ui-radius-sm); outline-offset: var(--ui-space-1); }
 .ui-shortcut-sheet__group { break-inside: avoid; padding-block-end: var(--ui-space-5); }
-.ui-shortcut-sheet__heading { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-muted); }
+.ui-shortcut-sheet__heading { overflow-wrap: anywhere; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-shortcut-sheet__list { margin: 0; }
 /* Where a line does not hold both, the keys stand under their words. */
-.ui-shortcut-sheet__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-4); min-height: var(--ui-space-8); padding-block: 0.125rem; }
+.ui-shortcut-sheet__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-4); min-height: var(--ui-space-8); padding-block: var(--ui-space-1); }
 .ui-shortcut-sheet__row dt { min-width: 0; overflow-wrap: anywhere; }
 .ui-shortcut-sheet__row dd { min-width: 0; margin-block: 0; margin-inline: auto 0; text-align: end; color: var(--ui-ink-2); }
 .ui-shortcut-sheet__or { font-size: var(--ui-text-xs); color: var(--ui-muted); }
-/* Struck out, not faint: one still has to read which key it is. */
-.ui-shortcut-sheet__row [data-off] { color: var(--ui-muted); text-decoration: line-through; }
-.ui-shortcut-sheet__row [data-off] :deep(kbd) { border-style: dashed; text-decoration: line-through; }
+/* Turned off: the line under the switch says what the dashes mean. No stroke through them, or a J is a sign nobody knows. */
+.ui-shortcut-sheet__row [data-off] { color: var(--ui-muted); }
+.ui-shortcut-sheet__row [data-off] :deep(kbd) { border-style: dashed; }
 .ui-shortcut-sheet__single { padding-block-start: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-shortcut-sheet__single p { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

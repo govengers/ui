@@ -12,7 +12,8 @@ laws: [paradox-of-the-active-user, law-of-common-region]
 
 # ShortcutSheet
 
-A dialog with all keys of the page people are on, grouped as their pieces registered them. It reads
+A dialog with all keys of the page people are on, grouped as their pieces registered them. It is there to learn them: also
+those that wait for something, like Undo before anything was done. It reads
 [shortcuts](../shortcuts.md): there is nothing to keep up to date. Below stands the switch that turns letters
 and signs on their own off.
 
@@ -43,7 +44,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `boolean` | `false` | open state (`v-model`): a menu entry can open it |
-| `inline` | `boolean` | `false` | stands open in the page, for docs and previews: no X, and its keys do nothing |
+| `inline` | `boolean` | `false` | stands open in the page, for docs and previews: no X, and its keys do nothing. The switch in it is the real one |
 
 ```vue
 <ShortcutSheet v-model="keysOpen" />
@@ -52,7 +53,7 @@ Do not load:
 ## Keys
 
 - `?` opens and closes it. `?` is a character: it does nothing in a field and can be turned off. Ctrl or Cmd and `/`
-  always work on the page, in a field, too. Under an open dialog both are silent, like the other keys of the page.
+  work on the page, in a field, too, unless a piece took them for itself. Under an open dialog both are silent, like the other keys of the page.
 
 ## Gotchas
 
