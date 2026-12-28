@@ -43,7 +43,7 @@
 .ui-meter__track { inset-inline-start: 0; inline-size: var(--long); background: var(--ui-track); }
 /* Not known: the place of the bar, and nothing in it that could be a zero. */
 .ui-meter__bar[data-empty] .ui-meter__track { background: none; border: 1px dashed var(--ui-border-strong); }
-.ui-meter[aria-busy] .ui-meter__track { border: 0; background: var(--ui-skeleton); }
+.ui-meter[aria-busy] .ui-meter__track { border: 0; background: var(--ui-skeleton); animation: ui-meter-wait 0s var(--ui-loading-delay) backwards; }
 
 /* From the old value to the new one; a new meter stands there at once. */
 .ui-meter__part, .ui-meter__track, .ui-meter__limit, .ui-meter__mark { transition: inset-inline-start calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), inline-size calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease); }

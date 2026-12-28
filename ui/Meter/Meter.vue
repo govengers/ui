@@ -61,7 +61,9 @@ const changes = computed(() => {
   const after = read(props.preview)
   return known.value === undefined || after === undefined || same(after, known.value) ? undefined : after
 })
-const drawing = computed(() => (known.value === undefined || limit.value === null ? undefined : draw({ value: known.value, limit: limit.value, preview: changes.value, mark: read(props.mark?.value), reach: props.reach })))
+/** One that is no number is not compared with, and not named either. */
+const mark = computed(() => (read(props.mark?.value) === undefined ? undefined : props.mark))
+const drawing = computed(() => (known.value === undefined || limit.value === null ? undefined : draw({ value: known.value, limit: limit.value, preview: changes.value, mark: mark.value?.value, reach: props.reach })))
 const places = computed(() => drawing.value && placesOf(drawing.value))
 const room = computed(() => (limit.value === null || known.value === undefined ? undefined : limit.value - (changes.value ?? known.value)))
 const verdict = computed(() => {
@@ -88,11 +90,11 @@ const sentence = computed(() => {
     t('ui.amountOf', { value: say(known.value), limit: withUnit(limit.value, true) }),
     changes.value === undefined ? undefined : t('ui.amountWith', { value: withUnit(changes.value) }),
     verdict.value,
-    props.mark?.label,
+    mark.value?.label,
   ].filter(Boolean).join(', ')
 })
 /** Without both numbers it is no meter, and the text is read as text. */
-const role = computed(() => (drawing.value ? { role: 'meter', 'aria-label': props.label, 'aria-valuemin': 0, 'aria-valuemax': Math.max(0, limit.value!, known.value!), 'aria-valuenow': Math.max(0, known.value!), 'aria-valuetext': sentence.value } : {}))
+const role = computed(() => (drawing.value ? { role: 'meter', 'aria-label': props.label, 'aria-valuemin': Math.min(0, known.value!), 'aria-valuemax': Math.max(0, limit.value!, known.value!), 'aria-valuenow': known.value!, 'aria-valuetext': sentence.value } : {}))
 const place = ({ from, to }: Place) => ({ '--from': `calc(${from})`, '--long': `max(0px, ${to} - (${from}))` })
 </script>
 

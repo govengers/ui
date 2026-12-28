@@ -39,10 +39,13 @@ const centres = [
 const columns: TableColumn[] = [
   { key: 'name', label: 'Cost centre' },
   { key: 'spent', label: 'Spent', align: 'end', phone: 'figure' },
-  { key: 'used', label: 'Used', width: '40%' },
+  { key: 'used', label: 'Used', width: '36%' },
   { key: 'budget', label: 'Budget', align: 'end' },
   { key: 'left', label: 'Left', align: 'end' },
+  { key: 'ahead', label: 'Ahead of pace', align: 'end' },
 ]
+/** Spent sooner than evenly: what somebody has to ask about while there is still something left. */
+const ahead = (row: (typeof centres)[number]) => (row.budget === null ? 0 : Math.max(0, row.spent - row.budget * pace))
 
 const stations = [['Saw and laser', 2.8, 4.8], ['Welding', 0, 8.8], ['Assembly', 26.4, 24], ['Packing', 11.5, 16]] as const
 const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4], ['Mon 18', 0], ['Tue 19', 26.8]] as const
@@ -61,17 +64,18 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
       </ul>
       <p v-else>Every order has its week.</p>
       <p class="ui-visually-hidden" role="status">{{ chosen.length === 0 ? '' : after > 120 ? `${hours(after - 120)} h over` : `${hours(120 - after)} h left` }}</p>
-      <div><Button variant="primary" :disabled="chosen.length === 0" data-action="planOrders" @click="plan">Plan {{ chosen.length === 0 ? 'orders' : chosen.length === 1 ? '1 order' : `${chosen.length} orders` }}</Button></div>
+      <div><Button variant="primary" :disabled="chosen.length === 0" data-action="planOrders" @click="plan">Plan {{ chosen.length === 0 ? 'orders' : chosen.length === 1 ? '1 order' : `${chosen.length} orders` }}{{ after > 120 ? ' anyway' : '' }}</Button></div>
     </div>
   </section>
   <section>
     <h2>Budgets on day 19 of 30</h2>
-    <p class="how">At an even pace a budget would be used up to the tick below its bar.</p>
+    <p class="how">The tick below a bar is an even pace.</p>
     <Table :columns="columns" :rows="centres" row-key="name" caption="Cost centres, 19 November">
       <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
       <template #cell-used="{ row }"><Meter show="bar" :label="row.name" :value="row.spent" :limit="row.budget" :format="euro" :reach="1.1" :mark="row.budget ? { value: row.budget * pace, label: `even pace: ${euro(row.budget * pace)}` } : undefined" /></template>
       <template #cell-budget="{ row }">{{ row.budget === null ? '' : euro(row.budget) }}</template>
       <template #cell-left="{ row }"><span v-if="row.budget !== null" :class="{ over: row.spent > row.budget }">{{ euro(row.budget - row.spent) }}</span></template>
+      <template #cell-ahead="{ row }">{{ ahead(row) > 0 ? euro(ahead(row)) : '' }}</template>
     </Table>
   </section>
   <section>

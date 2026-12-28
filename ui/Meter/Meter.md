@@ -63,7 +63,7 @@ Do not load:
 | `size` | `sm \| md` | `md` | a bar of 4 or 8 px |
 | `note` | `string` | none | a sentence under the bar: what follows from it |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the owner sees this" |
-| `loading` | `boolean` | `false` | keeps the place |
+| `loading` | `boolean` | `false` | keeps the place. For the first answer: while a known amount is read again leave it out, and it stays |
 
 ```vue
 <Meter label="Assembly, week 3" :value="96" :limit="120" :preview="96 + chosen" unit="h" />
@@ -83,8 +83,9 @@ this change, 2.9 h over". Without a value or a limit it is plain text.
 
 - Over the limit the whole bar is longer, not cut: the line inside it is the limit. In a column give all the
   same `reach`, or each limit stands somewhere else. A bar that is longer than that scale ends in a point: how much it is stands in its number.
-- Two amounts that `format` writes alike are one, so a sum of hours with a rounding error is not "0.0 h over". Written
-  differently they are not, 1.1 of 1.0: the bar is over, and the verdict is left out while `format` has no number for it. `NaN` is not known.
+- Two amounts are one when `format` writes both alike and their difference as nothing, so a sum of hours with a rounding error is not
+  "0.0 h over". Else they are not, 1.1 of 1.0: the bar is over, and the verdict is left out while `format` has no number for it. Hand over
+  money in whole cents. `NaN` is not known.
 - Where the person changes the preview with a control that stands away from the Meter, say the new verdict in a
   `role="status"` of the page, as the first example does: nobody hears a meter change.
 - Meters that stand under or beside each other have bars of one length, whatever their numbers say; that holds only while

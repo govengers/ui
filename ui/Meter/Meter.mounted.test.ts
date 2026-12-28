@@ -78,6 +78,13 @@ test('what is written as nothing is nothing: a sum with a rounding error is not 
   expect(said(show({ value: 100, limit: 100, remaining: true, format: euro }))).toBe('100.00 of 100.00, 0.00 left')
 })
 
+test('a credit is a value below zero for a machine too, and a mark that is no number is not named', () => {
+  const credit = meter(show({ value: -12, limit: 40 }))!
+  expect(['aria-valuemin', 'aria-valuenow', 'aria-valuemax', 'aria-valuetext'].map(name => credit.getAttribute(name))).toEqual(['-12', '-12', '40', '-12 of 40'])
+  const root = show({ value: 38, limit: 70, mark: { value: Number.NaN, label: 'Even pace today: 49' } })
+  expect([said(root), root.querySelector('.ui-meter__foot')]).toEqual(['38 of 70', null])
+})
+
 test('a number that is none is not known', () => {
   expect(show({ value: Number.NaN, limit: 40 }).textContent).toContain('Not known yet')
   expect(said(show({ value: 3, limit: 40, preview: Number.NaN }))).toBe('3 of 40')
