@@ -74,12 +74,12 @@ const roles: [string, string][] = [
   ['page', '--ui-bg'], ['card, table, field', '--ui-surface'], ['menu, dialog', '--ui-raised'], ['chosen row', '--ui-selected'],
   ['top bar', '--ui-chrome'], ['sidebar', '--ui-nav'], ['current entry', '--ui-nav-current'],
   ['text', '--ui-ink'], ['second text', '--ui-ink-2'], ['quiet text', '--ui-muted'], ['line', '--ui-border'], ['field line', '--ui-border-strong'],
-  ['links, on', '--ui-accent'], ['primary Button', '--ui-primary'], ['focus ring', '--ui-focus'],
+  ['links', '--ui-link'], ['on, current', '--ui-accent'], ['primary Button', '--ui-primary'], ['focus ring', '--ui-focus'],
   ['danger', '--ui-danger'], ['success', '--ui-success'], ['warning', '--ui-warning'], ['in progress', '--ui-info'],
   ['one series', '--ui-chart'], ['series 1', '--ui-chart-1'], ['series 2', '--ui-chart-2'], ['series 3', '--ui-chart-3'], ['series 4', '--ui-chart-4'],
 ]
 const shown: [string, string][] = [
-  ['--ui-ink', '--ui-surface'], ['--ui-muted', '--ui-surface'], ['--ui-muted', '--ui-bg'], ['--ui-accent', '--ui-surface'], ['--ui-on-primary', '--ui-primary'],
+  ['--ui-ink', '--ui-surface'], ['--ui-muted', '--ui-surface'], ['--ui-muted', '--ui-bg'], ['--ui-link', '--ui-surface'], ['--ui-accent', '--ui-surface'], ['--ui-on-primary', '--ui-primary'],
   ['--ui-on-nav', '--ui-nav'], ['--ui-on-nav-current', '--ui-nav-current'], ['--ui-danger', '--ui-surface'], ['--ui-border-strong', '--ui-surface'], ['--ui-focus', '--ui-bg'], ['--ui-chart', '--ui-surface'],
 ]
 

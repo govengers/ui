@@ -52,7 +52,7 @@ const changed = computed(() => props.own.css.value !== '')
 const failing = computed(() => props.own.verdict.value.failing)
 // The words a person has for the grounds and marks that can fail.
 const plain: Record<string, string> = {
-  '--ui-accent': 'Links', '--ui-on-accent': 'Text on the colour', '--ui-on-primary': 'Text on the main button', '--ui-focus': 'The focus ring', '--ui-on-accent-soft': 'Text on its tint', '--ui-selected': 'A chosen row', '--ui-chart': 'Charts',
+  '--ui-link': 'Links', '--ui-accent': 'What is on', '--ui-on-accent': 'Text on the colour', '--ui-on-primary': 'Text on the main button', '--ui-focus': 'The focus ring', '--ui-on-accent-soft': 'Text on its tint', '--ui-selected': 'A chosen row', '--ui-chart': 'Charts',
   '--ui-bg': 'the page', '--ui-surface': 'a card', '--ui-raised': 'a dialog', '--ui-surface-2': 'a hovered row', '--ui-track': 'an empty bar',
 }
 const worst = computed(() => [...failing.value].sort((a, b) => a.ratio / a.min - b.ratio / b.min).slice(0, 3).map(({ fg, bg, scheme, ratio, min }) => ({

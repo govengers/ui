@@ -20,7 +20,7 @@ type Both = Record<Scheme, string>
 /** What may wear the leading colour. States, the later chart colours and the paper never do. */
 const candidates = [
   '--ui-chrome', '--ui-nav', '--ui-nav-hover', '--ui-nav-current', '--ui-nav-line', '--ui-nav-focus', '--ui-nav-count',
-  '--ui-focus', '--ui-chart', '--ui-chart-1', '--ui-table-head', '--ui-header-ground',
+  '--ui-focus', '--ui-chart', '--ui-chart-1', '--ui-table-head', '--ui-header-ground', '--ui-link', '--ui-link-hover',
 ]
 /** The text of a ground that may change with it. */
 const textOf: Record<string, string> = { '--ui-nav-current': '--ui-on-nav-current', '--ui-nav-count': '--ui-on-nav-count' }
@@ -95,7 +95,8 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       // Another hue of the same lightness is lighter or darker to the eye: the drawing on it stays 3:1.
       while (name === '--ui-chrome' && ratio(hexOf(new Map([...tokens, [name, next]]), '--ui-brand-mark', scheme), next) < 3) next = at(hexToOklch(next), { l: hexToOklch(next).l - 0.01 })
       const mark = name === '--ui-focus' || name.startsWith('--ui-chart')
-      set(name, scheme, mark ? standOff(next, [...grounds, hexOf(tokens, '--ui-surface-2', scheme)], 3, scheme) ?? next : next)
+      const words = name.startsWith('--ui-link')
+      set(name, scheme, words ? standOff(next, grounds, 4.5, scheme) ?? next : mark ? standOff(next, [...grounds, hexOf(tokens, '--ui-surface-2', scheme)], 3, scheme) ?? next : next)
       const text = textOf[name]
       if (text) set(text, scheme, textOn(next, deep))
     }

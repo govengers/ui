@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readTokens } from '../../../../scripts/contrast-core'
+import { hexToOklch, hueDistance } from '../../../../scripts/brand/oklch'
 import { block, hexOf, leadingOf, ownTokens, readable, verdict } from './own'
 
 const ui = join(import.meta.dir, '..', '..', '..', '..', 'ui')
@@ -21,6 +22,13 @@ describe('make it yours', () => {
       const own = ownTokens(readTokens(css), { colour: '#e4572e' })
       expect([look, own.get(leadingOf(readTokens(css)))?.includes('#e4572e')]).toEqual([look, true])
     }
+  })
+  test('where the leading colour is on the Buttons, the links go along and what is chosen stays', () => {
+    const { css } = looks.find(({ look }) => look === 'orchard')!
+    const own = ownTokens(readTokens(css), { colour: '#0057b8' })
+    const now = readTokens(`${css}\n${block(own)}`)
+    expect(hueDistance(hexToOklch(hexOf(now, '--ui-link', 'light')).h, hexToOklch('#0057b8').h)).toBeLessThan(5)
+    expect(own.has('--ui-accent')).toBe(false)
   })
   test('a colour made readable passes every pair of every look, in both themes', () => {
     const failed = looks.flatMap(({ look, css }) => colours.flatMap((colour) => {
