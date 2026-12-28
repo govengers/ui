@@ -1,80 +1,122 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
+import DescriptionList from '../DescriptionList/DescriptionList.vue'
 import EmptyState from '../EmptyState/EmptyState.vue'
 import Icon from '../Icon/Icon.vue'
 import Menu from '../Menu/Menu.vue'
 import Meter from '../Meter/Meter.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
+import Textarea from '../Textarea/Textarea.vue'
 import Card from './Card.vue'
+
+// What was opened stands in the address, so the way back works.
+const route = useRoute()
+const at = (open?: string) => ({ query: { ...route.query, open } })
+const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' })
 
 const columns: TableColumn[] = [{ key: 'customer', label: 'Customer' }, { key: 'due', label: 'Due' }, { key: 'total', label: 'Total', align: 'end' }]
 const invoices = [
-  { number: '2026-0417', customer: 'Halvorsen Timber', due: 'Dec 14', total: '€4,218.60' },
-  { number: '2026-0422', customer: 'Okafor and Sons', due: 'Dec 21', total: '€1,960.00' },
-  { number: '2026-0431', customer: 'Lindqvist Boats', due: 'Jan 4', total: '€742.35' },
+  { number: '2026-0417', customer: 'Halvorsen Timber', due: 'Dec 14', amount: 4218.6, late: true },
+  { number: '2026-0422', customer: 'Okafor and Sons', due: 'Jan 4', amount: 1960, late: false },
+  { number: '2026-0431', customer: 'Lindqvist Boats', due: 'Jan 11', amount: 742.35, late: false },
 ]
+const onlyLate = ref(false)
+const listed = computed(() => invoices.filter(({ late }) => late || !onlyLate.value).map(each => ({ ...each, total: euro.format(each.amount) })))
+const sum = computed(() => euro.format(listed.value.reduce((all, { amount }) => all + amount, 0)))
 
 const projects = reactive([
-  { id: 'crane', name: 'Crane way, hall 3', text: 'Steel is up, the rails arrive on Tuesday.', hours: 312, planned: 380, watched: true },
-  { id: 'paint', name: 'Paint shop, new extraction and fire dampers for both lines', text: 'Waiting for the approval of the city.', hours: 41, planned: 160, watched: false },
-  { id: 'gate', name: 'Gate 2', text: 'Done but for the handover.', hours: 58, planned: 52, watched: false },
+  { id: 'crane', name: 'Crane way, hall 3', text: 'Steel is up, the rails arrive on Tuesday.', lead: 'Tove Berg', hours: 312, planned: 380, watched: true, archived: false },
+  { id: 'paint', name: 'Paint shop, new extraction and fire dampers for both lines', text: 'Waiting for the approval of the city.', lead: 'Jon Aune', hours: 41, planned: 160, watched: false, archived: false },
+  { id: 'gate', name: 'Gate 2', text: 'Done but for the handover.', lead: 'Marit Lindqvist', hours: 58, planned: 52, watched: false, archived: false },
 ])
-const more = [{ label: 'Rename', icon: 'pencil' as const }, { label: 'Archive', icon: 'archive' as const }]
+const project = computed(() => projects.find(({ id }) => id === route.query['open']))
+const archived = computed(() => projects.filter(each => each.archived))
 
-const here = { query: {} }
+const delivery = ref('Quay 4, 28217 Bremen. Ring at the gate, the crane is free from 7:00.')
+const draft = ref<string>()
 const saved = ref('Saved at 09:44')
+function save(): void {
+  delivery.value = draft.value ?? delivery.value
+  draft.value = undefined
+  saved.value = 'Saved just now'
+}
+
+const firms = reactive([
+  { name: 'Rechtsschutzversicherungsgesellschaften', text: 'Payment by direct debit on the 15th.', held: false, more: false },
+  { name: 'Vereinigte Werkstätten für Schiffsausrüstung und Maschinenbau Bremerhaven', text: '14 open invoices, 3 of them overdue.', held: false, more: true },
+  { name: 'Bo Li', text: 'No order since March.', held: true, more: false },
+])
+
+const panes = [
+  { id: 'waiting', title: 'Waiting for you', text: 'Refund of €218.40 to Kestrel Coffee, since 08:51.', then: 'The customer paid twice on Dec 20. The bank has the second payment.' },
+  { id: 'running', title: 'Running', description: '4 of 12 agents', text: 'Next check of the fuel prices at 09:42.', then: 'Fuel prices, timetables, the inbox of the harbour office, and the stock count of hall 2.' },
+  { id: 'failed', title: 'Failed today', text: 'Timetable import, twice. The server of the port answered with an empty file.', then: 'Tried at 07:10 and 08:10. The timetable of Dec 14 stays in use.' },
+]
+const pane = computed(() => panes.find(({ id }) => id === route.query['open']))
 </script>
 
 <template>
   <section>
-    <h2>Open invoices of a week, down to the sum</h2>
-    <Card title="Open invoices" description="3 open, 1 overdue since Dec 14" flush>
-      <template #actions><Button size="sm" data-action="createInvoice"><template #icon><Icon name="plus" /></template>New invoice</Button></template>
-      <Table :columns="columns" :rows="invoices" row-key="number" caption="Open invoices"><template #total-total>€6,920.95</template></Table>
-      <template #footer><p>€5,034.10 came in last week</p><Button size="sm" variant="ghost" :to="here">All invoices</Button></template>
+    <h2>Open invoices, down to the sum</h2>
+    <Card title="Open invoices" :description="onlyLate ? '1 overdue since Dec 14' : '3 open, 1 overdue since Dec 14'" flush>
+      <template #actions><Button size="sm" :aria-pressed="onlyLate" @click="onlyLate = !onlyLate">Only overdue</Button></template>
+      <Table :columns="columns" :rows="listed" row-key="number" caption="Open invoices"><template #total-total>{{ sum }}</template></Table>
+      <template #footer><p>€5,034.10 came in last week</p></template>
     </Card>
   </section>
   <section>
     <h2>The whole card is the link, the bell and the menu are not</h2>
-    <div class="grid" data-few>
-      <Card v-for="project in projects" :key="project.id" as="article" :title="project.name" :level="3" :to="here">
+    <Card v-if="project" :title="project.name">
+      <template #actions><Button size="sm" :to="at()">All projects</Button></template>
+      <DescriptionList :columns="1" :items="[{ key: 'state', label: 'State', value: project.text }, { key: 'lead', label: 'Led by', value: project.lead }, { key: 'hours', label: 'Hours', value: `${project.hours} of ${project.planned}` }]" />
+    </Card>
+    <div v-else class="grid" data-few>
+      <Card v-for="each in projects.filter(({ archived: gone }) => !gone)" :key="each.id" as="article" :title="each.name" :level="3" :to="at(each.id)">
         <template #actions>
-          <Button size="sm" variant="ghost" :label="project.watched ? 'Stop watching' : 'Watch'" :aria-pressed="project.watched" @click="project.watched = !project.watched"><template #icon><Icon :name="project.watched ? 'bell' : 'bell-off'" /></template></Button>
-          <Menu :items="more" :label="`Actions for ${project.name}`" />
+          <Button size="sm" variant="ghost" :label="each.watched ? 'Stop watching' : 'Watch'" :aria-pressed="each.watched" @click="each.watched = !each.watched"><template #icon><Icon :name="each.watched ? 'bell' : 'bell-off'" /></template></Button>
+          <Menu :items="[{ label: 'Archive', icon: 'archive', run: () => { each.archived = true } }]" :label="`Actions for ${each.name}`" />
         </template>
         <div class="project">
-          <p>{{ project.text }}</p>
-          <Meter label="Hours" :value="project.hours" :limit="project.planned" unit="h" size="sm" />
+          <p>{{ each.text }}</p>
+          <Meter label="Hours" :value="each.hours" :limit="each.planned" unit="h" size="sm" />
         </div>
       </Card>
     </div>
+    <p v-if="archived.length" class="after">Archived: {{ archived.map(({ name }) => name).join(', ') }} <Button size="sm" @click="archived.forEach(each => { each.archived = false })">Bring back</Button></p>
   </section>
   <section>
     <h2>Parts of one topic, with a rule between them</h2>
     <Card title="Lindqvist Boats" description="Customer since 2019" class="narrow">
-      <template #actions><Button size="sm">Edit</Button></template>
-      <section><h3>Delivery</h3><p>Quay 4, 28217 Bremen. Ring at the gate, the crane is free from 7:00.</p></section>
+      <template v-if="draft === undefined" #actions><Button size="sm" @click="draft = delivery">Edit</Button></template>
+      <section><h3>Delivery</h3><Textarea v-if="draft !== undefined" v-model="draft" name="delivery" aria-label="Delivery" :rows="2" /><p v-else>{{ delivery }}</p></section>
       <section><h3>Payment</h3><p>30 days net, by transfer. A reminder goes out after 7 days.</p></section>
-      <template #footer><p>{{ saved }}</p><Button size="sm" variant="primary" data-action="updateCustomer" @click="saved = 'Saved just now'">Save</Button></template>
+      <template #footer><p>{{ saved }}</p><template v-if="draft !== undefined"><Button size="sm" @click="draft = undefined">Cancel</Button><Button size="sm" variant="primary" data-action="updateCustomer" @click="save">Save</Button></template></template>
     </Card>
   </section>
   <section>
     <h2>A long name keeps its actions</h2>
     <div class="grid" data-few>
-      <Card lang="de" title="Rechtsschutzversicherungsgesellschaften"><template #actions><Button size="sm">Edit</Button></template><p class="text">Payment by direct debit on the 15th.</p></Card>
-      <Card lang="de" title="Vereinigte Werkstätten für Schiffsausrüstung und Maschinenbau Bremerhaven"><template #actions><Button size="sm">Edit</Button><Button size="sm">New order</Button></template><p class="text">14 open invoices, 3 of them overdue.</p></Card>
-      <Card title="Bo Li"><template #actions><Badge variant="warning">On hold</Badge></template><p class="text">No order since March.</p></Card>
+      <Card v-for="firm in firms" :key="firm.name" lang="de" :title="firm.name">
+        <template #actions>
+          <Badge v-if="firm.held" variant="warning">On hold</Badge>
+          <Button v-if="firm.more" size="sm" @click="firm.held = !firm.held">{{ firm.held ? 'Release' : 'Put on hold' }}</Button>
+        </template>
+        <p class="text">{{ firm.text }}</p>
+      </Card>
     </div>
   </section>
   <section>
-    <h2>Panes that touch: the look sets the gap, the grid shows its line</h2>
-    <div class="panes">
-      <Card title="Running" description="4 of 12 agents" :to="here"><p class="text">Next check of the fuel prices at 09:42.</p></Card>
-      <Card title="Waiting for you" :to="here"><p class="text">Refund of €218.40 to Kestrel Coffee, since 08:51.</p></Card>
-      <Card title="Failed today" :to="here"><p class="text">Timetable import, twice. The server of the port answered with an empty file.</p></Card>
+    <h2>Panes that touch</h2>
+    <Card v-if="pane" :title="pane.title" :description="pane.text">
+      <template #actions><Button size="sm" :to="at()">Back to all three</Button></template>
+      <p class="text">{{ pane.then }}</p>
+    </Card>
+    <div v-else class="panes">
+      <Card v-for="each in panes" :key="each.id" :title="each.title" :description="each.description" :to="at(each.id)"><p class="text">{{ each.text }}</p></Card>
     </div>
   </section>
   <section>
@@ -86,7 +128,8 @@ const saved = ref('Saved at 09:44')
   </section>
   <section>
     <h2>With a drawing from edge to edge</h2>
-    <Card title="Hall 3, ground floor" description="Version 4 of Dec 14" :to="here" class="narrow">
+    <Card title="Hall 3, ground floor" :description="route.query['open'] === 'plan' ? '18 by 5.5 m, three doors, drawn by Jon Aune' : 'Version 4 of Dec 14'" :to="route.query['open'] === 'plan' ? undefined : at('plan')" :class="{ narrow: route.query['open'] !== 'plan' }">
+      <template v-if="route.query['open'] === 'plan'" #actions><Button size="sm" :to="at()">Smaller</Button></template>
       <template #media>
         <svg viewBox="0 0 360 150" class="plan" aria-hidden="true">
           <path d="M20 20h320v110H20zM20 76h96M150 20v44M150 92v38M248 20v64M248 112v18M248 84h36M312 84h28" />
@@ -104,7 +147,8 @@ const saved = ref('Saved at 09:44')
 .project { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: var(--ui-space-4); }
 .project p, .text, .narrow p { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .narrow h3 { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); }
-.panes { --ui-card-box: 1; --ui-card-link: box; --ui-grid-gap: 1px; --ui-grid-line: var(--ui-border); --ui-card-line: transparent; --ui-card-shadow: none; --ui-radius-card: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); padding: var(--ui-grid-gap); background: var(--ui-grid-line); }
+.after { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-block-start: var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.panes { --ui-card-box: 1; --ui-card-link: box; --ui-card-line: transparent; --ui-card-link-line: transparent; --ui-card-shadow: none; --ui-radius-card: 0px; display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(100% / 3 - 1px, (51rem - 100%) * 999, 100%), 1fr)); gap: 1px; padding: 1px; background: var(--ui-border); }
 .plan { background: var(--ui-paper); fill: none; stroke: var(--ui-on-paper); stroke-width: 3; }
 .plan .thin { stroke-width: 1; }
 </style>

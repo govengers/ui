@@ -35,18 +35,18 @@ const id = useId()
 
 <template>
   <component :is="as" class="ui-card" :data-flush="flush || undefined" :data-link="to ? '' : undefined">
+    <RouterLink v-if="to && (!title || slots.header)" :to="to" class="ui-card__link" :aria-label="label" :aria-labelledby="label ? undefined : id" />
     <div v-if="slots.media" class="ui-card__media"><slot name="media" /></div>
     <div v-if="title || slots.header || slots.actions" class="ui-card__header">
       <div class="ui-card__words">
         <slot name="header">
-          <component :is="`h${level}`" v-if="title" class="ui-card__title"><RouterLink v-if="to" :to="to" class="ui-card__link">{{ title }}</RouterLink><template v-else>{{ title }}</template></component>
+          <component :is="`h${level}`" v-if="title" class="ui-card__title"><template v-if="to"><RouterLink :to="to" class="ui-card__link">{{ title }}</RouterLink><Icon v-if="slots.actions" name="chevron-right" size="sm" class="ui-card__way" /></template><template v-else>{{ title }}</template></component>
         </slot>
         <p v-if="description" class="ui-card__description">{{ description }}</p>
       </div>
       <div v-if="slots.actions" class="ui-card__actions"><slot name="actions" /></div>
       <Icon v-else-if="to && title && !slots.header" name="chevron-right" size="sm" class="ui-card__way" />
     </div>
-    <RouterLink v-if="to && (!title || slots.header)" :to="to" class="ui-card__link" :aria-label="label" :aria-labelledby="label ? undefined : id" />
     <div v-if="slots.default || slots.footer" class="ui-card__main">
       <div v-if="slots.default" :id="id" class="ui-card__body"><slot /></div>
       <div v-if="slots.footer" class="ui-card__footer"><slot name="footer" /></div>
@@ -179,12 +179,17 @@ const id = useId()
   .ui-card[data-flush]:not([data-link]) > .ui-card__header + .ui-card__main { margin-block-start: calc((var(--ui-text-md) - var(--ui-text-xs)) * 0.75); }
 }
 
-/* ---- the whole card is a link: the title's link reaches over it, what is drawn in it too (a course, a Meter), controls lie above that ---- */
+/* ---- the whole card is a link: the title's link reaches over it, also over what places itself (the bar
+   of a Meter); controls lie above that ---- */
 .ui-card[data-link] { isolation: isolate; }
 .ui-card__link { color: inherit; text-decoration-line: none; text-decoration-color: var(--ui-border-strong); }
-.ui-card__link::after { content: ""; position: absolute; z-index: 1; inset: 0; }
-/* It opens: said at rest, where the end of the line is free, also to a finger that cannot hover. */
+.ui-card__link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+/* It opens: said at rest, also to a finger that cannot hover. At the end of the line, or behind the title where
+   actions stand there. */
 .ui-card__way { flex: none; margin-block: calc((var(--ui-leading-tight) * var(--ui-text-lg) - var(--ui-icon-sm)) / 2) 0; margin-inline-end: calc(-0.25 * var(--ui-icon-sm)); color: var(--ui-muted); }
+/* The room is the link's, and the sign takes none: so it never stands alone in a line. */
+.ui-card__title > .ui-card__link:has(+ .ui-card__way) { padding-inline-end: calc(var(--ui-icon-sm) + 0.125em); }
+.ui-card__title > .ui-card__way { display: inline-block; margin: 0; margin-inline-start: calc(-1 * var(--ui-icon-sm)); vertical-align: calc((0.7em - var(--ui-icon-sm)) / 2); }
 [dir="rtl"] .ui-card__way { scale: -1 1; }
 /* No weight, so a control that places itself keeps its place. */
 :where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 2; }
@@ -193,13 +198,14 @@ const id = useId()
 @media (hover: hover) {
   .ui-card:has(> .ui-card__link:hover, > .ui-card__header .ui-card__link:hover) { box-shadow: var(--ui-shadow-md); border-color: var(--ui-border-strong); }
   .ui-card__link:hover { text-decoration-line: underline; }
-  .ui-card__words:has(.ui-card__link:hover) + .ui-card__way { color: var(--ui-ink); }
+  .ui-card__words:has(.ui-card__link:hover) + .ui-card__way, .ui-card__link:hover + .ui-card__way { color: var(--ui-ink); }
 }
 .ui-card:has(> .ui-card__link:active, > .ui-card__header .ui-card__link:active) { transition: none; background: var(--ui-surface-2); }
-/* Inside the edge: where cards touch, the neighbour would lie over a ring around this one. */
+/* Inside the edge: where cards touch, the neighbour would lie over a ring around this one. And 2px away from it:
+   a look may draw the edge itself as strong and as dark as the ring. */
 .ui-card__link:focus-visible { outline: none; }
-.ui-card:has(> .ui-card__link:focus-visible, > .ui-card__header .ui-card__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: calc(-2px - var(--_line)); }
-/* Beside the edge, not on it, and the edge takes the band of the look: where both have the colour of ink, a ring on it is not seen. */
+.ui-card:has(> .ui-card__link:focus-visible, > .ui-card__header .ui-card__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: calc(-1 * var(--_line) - var(--ui-space-1)); }
+/* The edge takes the band of the look: where both have the colour of ink, the ring beside it is seen better. */
 .ui-card__link:focus-visible::after { box-shadow: var(--ui-focus-band); }
 
 /* ---- a look without boxes (--ui-card-link: section): the rule says what the edge says elsewhere ---- */
@@ -208,7 +214,7 @@ const id = useId()
   .ui-card:has(> .ui-card__link:is(:active, :focus-visible), > .ui-card__header .ui-card__link:is(:active, :focus-visible)) { background: transparent; border-color: var(--ui-accent); outline-offset: var(--ui-space-2); }
   @media (hover: hover) {
     .ui-card:has(> .ui-card__link:hover, > .ui-card__header .ui-card__link:hover) { box-shadow: none; border-color: var(--ui-accent); }
-    .ui-card:hover > .ui-card__header > .ui-card__way { color: var(--ui-link); }
+    .ui-card:hover > .ui-card__header .ui-card__way { color: var(--ui-link); }
   }
 }
 </style>

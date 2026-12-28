@@ -29,11 +29,12 @@ test('a link card is one link, named by its title alone', () => {
 })
 
 test('a link card shows at rest that it opens, a plain one does not', () => {
-  const sign = (props: Record<string, unknown>, slots = {}) => show(props, slots).root.querySelector('.ui-card__header > .ui-card__way')
+  const sign = (props: Record<string, unknown>, slots = {}) => show(props, slots).root.querySelector('.ui-card__way')
   expect(sign({ title: 'Gate 2', to: '/projects/7' })).not.toBeNull()
   expect(sign({ title: 'Gate 2' })).toBeNull()
-  // The end of the line is taken, and a header of your own says it itself.
-  expect(sign({ title: 'Gate 2', to: '/projects/7' }, { actions: () => h('button', 'Edit') })).toBeNull()
+  expect(sign({ title: 'Gate 2', to: '/projects/7' }, { actions: () => h('button', 'Edit') })!.closest('h2')).not.toBeNull()
+  expect(sign({ title: 'Gate 2' }, { actions: () => h('button', 'Edit') })).toBeNull()
+  // A header of your own says it itself.
   expect(sign({ title: 'Gate 2', to: '/projects/7', label: 'Gate 2' }, { header: () => h('h3', 'Gate 2') })).toBeNull()
 })
 
@@ -54,7 +55,9 @@ test('without a title the link has the label, else the words of the body', () =>
   expect(named.links[0]!.getAttribute('aria-label')).toBe('Crane way')
   const { root, links } = show({ to: '/projects/7' })
   expect(root.querySelector(`#${links[0]!.getAttribute('aria-labelledby')}`)?.textContent).toBe('Steel is up.')
-  const own = show({ title: 'Not shown', to: '/projects/7', label: 'Crane way' }, { header: () => h('h3', 'Crane way') })
+  const own = show({ title: 'Not shown', to: '/projects/7', label: 'Crane way' }, { header: () => h('h3', 'Crane way'), actions: () => h('button', 'Edit') })
+  // The Tab key comes to the card before it comes to what can be done with it, as with a title.
+  expect(own.links[0]!.compareDocumentPosition(own.root.querySelector('button')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(own.links).toHaveLength(1)
   expect(own.root.textContent).not.toContain('Not shown')
 })

@@ -54,8 +54,8 @@ Do not load:
 | `level` | `2 \| 3 \| 4` | `2` | the level of the title among the headings of the page. The size stays |
 | `as` | `div \| article \| section` | `div` | the root element; `article` for one of many things that stand for themselves |
 | `flush` | `boolean` | `false` | no padding around the body; header and footer keep theirs |
-| `to` | `RouteLocationRaw` | none | the whole card is a link, named by the title. A chevron at the end of the title says so, unless `actions` stand there |
-| `label` | `string` | none | with `to` and without `title`: what the link is called. Without it the whole body is read out as its name |
+| `to` | `RouteLocationRaw` | none | the whole card is a link, named by the title. A chevron says so: at the end of the line, or behind the title where `actions` stand there |
+| `label` | `string` | none | with `to` and without `title`: what the link is called. Without it the whole body is read out as its name, and a card of a picture alone has none |
 
 ## Slots
 
@@ -91,8 +91,14 @@ Then leave the card the width of the page: under 35rem its title stands above ag
 PageHeader has neither rule nor room above it: the line of the tabs is there already. A card with `to` stays a box, or is a
 section as well (`--ui-card-link: section`): then its rule and its chevron take the accent under the pointer.
 
-For panes that touch, the tokens on the grid are `--ui-card-box: 1`, `--ui-card-link: box`, `--ui-grid-gap: 1px`, `--ui-grid-line` in the colour of
-the line, `--ui-card-line: transparent`, `--ui-card-shadow: none` and `--ui-radius-card: 0px`.
+Panes that touch. All of them stand in one line, or under each other: a cell that stays empty would show the colour of
+the line. For three, `100% / 3` and three times 17rem:
+
+```css
+.panes { --ui-card-box: 1; --ui-card-link: box; --ui-card-line: transparent; --ui-card-link-line: transparent; --ui-card-shadow: none; --ui-radius-card: 0px;
+  display: grid; gap: 1px; padding: 1px; background: var(--ui-border);
+  grid-template-columns: repeat(auto-fit, minmax(clamp(100% / 3 - 1px, (51rem - 100%) * 999, 100%), 1fr)); }
+```
 
 Loading and empty belong into the body, so the title stays: `<Skeleton shape="row" :count="4" />` from
 [Skeleton](../Skeleton/Skeleton.md), `<EmptyState kind="all-clear" />` from [EmptyState](../EmptyState/EmptyState.md).
@@ -100,7 +106,7 @@ Loading and empty belong into the body, so the title stays: `<Skeleton shape="ro
 ## Keys
 
 With `to`: <kbd>Tab</kbd> comes to the title first, then to the actions and the controls in the body,
-<kbd>Enter</kbd> opens. The ring is around the whole card, because the whole card is pressed.
+<kbd>Enter</kbd> opens. The ring is on the whole card, inside its edge, because the whole card is pressed.
 
 ## Motion
 
@@ -119,10 +125,6 @@ there is one link whose name is the title, and Buttons beside it: press the link
 - With `to`, text in the card cannot be selected: the link lies over it. Links, Buttons, fields and
   everything with a `tabindex` lie above the link, so they work.
 - Below 14rem of width, or when the actions leave the title less than 10.5rem and 55 %, they go under it.
-- In `actions` with a `to`, no chevron shows: there the hover and the ring say that the card opens. On a touch screen
-  nothing does, so name the title like the thing it opens.
-- Panes that touch show the colour of the line in cells that stay empty. Take a number of columns that
-  the cards fill.
 - What leaves a card with `flush` or `media` is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.
   A picture with corners of its own closer to the edge than `--ui-radius-card` takes
   `calc(var(--ui-radius-card) - <distance>)`, so the two curves stay concentric.
