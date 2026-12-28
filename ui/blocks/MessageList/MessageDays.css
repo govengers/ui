@@ -12,3 +12,12 @@
 .ui-messages__news { display: flex; align-items: center; gap: var(--ui-space-3); margin-block: var(--ui-space-2); padding-inline: var(--ui-messages-p) calc(var(--ui-messages-p) - var(--ui-space-2)); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); color: var(--ui-accent); }
 .ui-messages__news::after { content: ""; order: 1; flex: 1; border-block-start: var(--ui-border-width) solid currentColor; }
 .ui-messages__news > :last-child { order: 2; }
+
+/* The day begins with the new ones: one line says both, where the three words have room on it. */
+@container ui-messages (width >= 30rem) {
+  .ui-messages__day[data-new]:not([data-plain])::before { border-color: var(--ui-accent); }
+  .ui-messages__day[data-new]:not([data-plain]) > .ui-messages__news { position: relative; justify-content: space-between; height: 1.5rem; margin-block-start: -1.5rem; }
+  .ui-messages__day[data-new]:not([data-plain]) > .ui-messages__news::after { display: none; }
+  .ui-messages__day[data-new]:not([data-plain]) > .ui-messages__news > * { background: var(--ui-surface); }
+  .ui-messages__day[data-new]:not([data-plain]) > .ui-messages__news > :first-child { padding-inline-end: var(--ui-space-3); }
+}

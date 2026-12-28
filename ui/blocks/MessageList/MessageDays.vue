@@ -63,7 +63,7 @@ const plain = computed(() => props.turns && days.value.length === 1 && days.valu
 </script>
 
 <template>
-  <div v-for="day in days" :key="day.key" class="ui-messages__day" :data-plain="plain || undefined">
+  <div v-for="day in days" :key="day.key" class="ui-messages__day" :data-plain="plain || undefined" :data-new="day.parts[0]?.news || undefined">
     <p class="ui-messages__date ui-messages__date--passing" aria-hidden="true"><span>{{ dayName(day.key) }}</span></p>
     <p class="ui-messages__date"><time :datetime="day.key">{{ dayName(day.key) }}</time></p>
     <template v-for="part in day.parts" :key="part.news ? 'news' : 'rows'">
