@@ -101,6 +101,10 @@ describe('the search', () => {
     const [passage] = passagesOf('lease:4', wordsOf('"six months"'))
     expect(passage!.marks.map(([start, end]) => passage!.text.slice(start, end))).toEqual(['six months'])
     expect(wordsOf('water "roof drain" café')).toEqual(['roof drain', 'water', 'cafe'])
+    // "in" is not in "begins", and what fits better comes first.
+    const both = passagesOf('lease:4', wordsOf('notice in writing'))
+    expect(both[0]!.text).toContain('Notice must be given in writing')
+    expect(both.flatMap(({ text, marks }) => marks.map(([from]) => text.slice(0, from).at(-1) ?? ' ')).every((before) => !/[a-z]/i.test(before))).toBe(true)
   })
   test('the saved searches count by themselves', () => expect(Object.fromEntries(archive.read('savedSearches').map(({ id, count }) => [id, count]))).toEqual({ 'leases-ending': 2, 'large-waiting': 3, 'inspections-due': 6, 'letters-tessmer': 7 }))
 })

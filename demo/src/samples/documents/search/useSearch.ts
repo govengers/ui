@@ -3,7 +3,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useLive, type LiveRead } from '@/api/vue'
+import { useLive, useLiveStatus, type LiveRead } from '@/api/vue'
 import { textIn, useAddress } from '../../../../../ui/address'
 import { isSet, toFilterDocument, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
 import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../../../../ui/blocks/RangePicker/range'
@@ -97,12 +97,13 @@ export function useSearch(): Search {
   const params = computed(() => ({ q: words.value, filter: filter.value, order: order.value, limit: String(limit.value) }))
   // An answer stays, stale, until the next one is here; without a question the answer is empty.
   const read = useLive(live.search, params)
+  const status = useLiveStatus()
   const result = computed(() => (asked.value ? read.data.value : undefined))
   const hits = computed(() => result.value?.hits ?? [])
 
   return {
     typed, words: computed(() => words.value), facets, clauses, range, order, asked, narrowed, read, result, hits, now,
-    busy: computed(() => asked.value && read.stale.value && !read.error.value),
+    busy: computed(() => asked.value && read.stale.value && !read.error.value && status.value === 'open'),
     left: computed(() => (result.value ? result.value.documents - hits.value.length : 0)),
     more: () => { limit.value += step },
     where: () => [...clauses.value.filter(isSet), ...(isAnyTime(range.value) ? [] : [{ key: 'date', values: [], days: range.value }])] as SearchClause[],

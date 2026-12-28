@@ -12,7 +12,7 @@ import { checksOf, type Check } from '../rules/checks'
 import { changesBetween, type Change } from '../rules/compare'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
 import { recordOf, sheetsOf } from '../papers'
-import { filterOf, hasWords, inDays, passagesOf, plain, wordsOf, type Passage } from '../rules/search'
+import { filterOf, has, hasWords, inDays, passagesOf, plain, wordsOf, type Passage } from '../rules/search'
 import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
 import { contentOf, customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
@@ -257,7 +257,7 @@ type SearchFacet = 'type' | 'state' | 'from' | 'within' | 'tags'
 export function searchIn(context: Context, query: string, filter: string): SearchHit[] {
   const words = wordsOf(query)
   const allowed = new Set(context.matching('documents', { filter }).map(({ id }) => id))
-  const named = ({ document }: SearchHit): number => Number(words.length > 0 && words.every((word) => plain(`${document.title} ${document.from}`).includes(word)))
+  const named = ({ document }: SearchHit): number => Number(words.length > 0 && words.every((word) => has(plain(`${document.title} ${document.from}`), word)))
   const best = ({ passages: [first] }: SearchHit): number => first?.fit ?? 0
   return visible(context).filter(({ id, title, paper }) => allowed.has(id) && hasWords(title, paper, words))
     .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words) }))

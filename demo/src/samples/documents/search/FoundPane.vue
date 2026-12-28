@@ -16,7 +16,7 @@ defineEmits<{ open: [] }>()
 const { t } = useI18n()
 const words = useWords()
 const document = computed(() => props.hit.document)
-const version = computed(() => { const { id, version: number, paper, file, size } = document.value; return { id: `${id}/${number}`, paper, size, ...(file && { file }) } })
+const version = computed(() => { const { id, version: number, paper, file, size } = document.value; return { id: `${id}/${number}`, paper, file, size } })
 const about = computed(() => [document.value.path, document.value.date && words.value.day(document.value.date)].filter(Boolean).join(', '))
 
 const link = useMarkLink()
