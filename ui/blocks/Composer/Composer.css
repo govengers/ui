@@ -1,0 +1,61 @@
+.ui-composer { display: flex; flex-direction: column; gap: var(--ui-space-1); min-width: 0; container: ui-composer / inline-size; }
+.ui-composer__closed { padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-control); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+
+.ui-composer__box {
+  position: relative;
+  display: grid;
+  grid-template: "waiting waiting" auto "chips chips" auto "field send" auto / minmax(0, 1fr) auto;
+  align-items: end;
+  border: var(--ui-border-width) solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  transition: border-color var(--ui-duration-fast) var(--ui-ease);
+}
+.ui-composer__box[data-tools] { grid-template: "waiting waiting" auto "chips chips" auto "field field" auto "tools send" auto / minmax(0, 1fr) auto; }
+/* One ring for the box, its Buttons keep their own. */
+.ui-composer__box:has(> .ui-composer__grow > .ui-composer__field:focus-visible) { border-color: var(--ui-focus); outline: 2px solid var(--ui-focus); outline-offset: 0; }
+.ui-composer__box[data-state="failed"] { border-color: var(--ui-danger); }
+
+.ui-composer__waiting { grid-area: waiting; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
+.ui-composer__waiting > .ui-icon { color: var(--ui-muted); }
+.ui-composer__waiting > p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-composer__when { color: var(--ui-muted); }
+.ui-composer__chips { grid-area: chips; padding: var(--ui-space-2) var(--ui-space-2) 0; }
+
+/* The field is as high as its lines: a copy of the text beneath it makes the room, in every engine. */
+.ui-composer__grow { grid-area: field; display: grid; min-width: 0; }
+.ui-composer__grow > .ui-composer__field, .ui-composer__grow::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-height: min(calc(8lh + 2 * var(--ui-space-2)), 40dvh);
+  /* One line and the Button beside it are equally high, with the same margin all round. */
+  padding: max(var(--ui-space-1), calc((var(--ui-control-h-sm) + 2 * var(--ui-space-1) - 1lh) / 2)) var(--ui-space-3);
+  font-size: max(var(--ui-field-text-min), var(--ui-composer-text, var(--ui-text-md)));
+  line-height: var(--ui-leading);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ui-composer__grow::after { content: attr(data-text) " "; visibility: hidden; overflow: hidden; }
+/* The ring is the box's. */
+.ui-composer__field { display: block; width: 100%; margin: 0; border: 0; outline: none; background: none; resize: none; overflow: hidden auto; overscroll-behavior: contain; }
+
+.ui-composer__tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: 0 var(--ui-space-1) var(--ui-space-1); }
+.ui-composer__send { grid-area: send; display: flex; align-items: center; gap: var(--ui-space-1); padding: 0 var(--ui-space-1) var(--ui-space-1); }
+/* Nothing to send yet: it stays a button, it only does not call. */
+.ui-composer__button.ui-button[data-quiet] { background: var(--ui-surface-2); color: var(--ui-muted); }
+.ui-composer__left { padding-inline: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-composer__left[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+
+.ui-composer__box[data-state="over"] { border-color: var(--ui-accent); }
+.ui-composer__drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--ui-space-2); border-radius: inherit; background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); pointer-events: none; }
+
+.ui-composer__failure, .ui-composer__note { display: flex; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
+.ui-composer__failure { color: var(--ui-danger); }
+.ui-composer__failure > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-composer__note { color: var(--ui-muted); }
+
+/* A phone: one line until somebody writes, then the tools come under it. */
+@media (pointer: coarse) {
+  .ui-composer__box[data-tools][data-resting] { grid-template: "waiting waiting" auto "chips chips" auto "field send" auto / minmax(0, 1fr) auto; }
+  .ui-composer__box[data-tools][data-resting] > .ui-composer__tools { display: none; }
+}

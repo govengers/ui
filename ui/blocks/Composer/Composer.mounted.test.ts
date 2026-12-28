@@ -1,0 +1,251 @@
+// Composer mounted (D69): what leaves it, when, and what stays in it when something goes wrong.
+import { afterEach, expect, spyOn, test } from 'bun:test'
+import { ref, shallowRef, type Component } from 'vue'
+import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { usePopovers } from '../../../scripts/test/popover'
+import Composer from './Composer.vue'
+import type { ComposerChip, ComposerMessage, ComposerTrigger } from './composer'
+import { switchGuard } from './sending'
+
+usePopovers()
+afterEach(() => sessionStorage.clear())
+
+interface Call { message: ComposerMessage; accept: () => void; refuse: (reason: unknown) => void }
+
+/** Every call stays open until the test answers it. */
+async function mountComposer(more: Record<string, unknown> = {}, first = '') {
+  const calls: Call[] = []
+  const text = ref(first)
+  const chips = shallowRef<readonly ComposerChip[]>([])
+  const props = shallowRef(more)
+  const heard: string[] = []
+  const send = (message: ComposerMessage) => new Promise<void>((accept, refuse) => void calls.push({ message, accept, refuse }))
+  const view = mount(Composer as Component, () => ({
+    label: 'Message', send, modelValue: text.value, 'onUpdate:modelValue': (next: string) => { text.value = next },
+    chips: chips.value, 'onUpdate:chips': (next: readonly ComposerChip[]) => { chips.value = next },
+    onCancel: () => heard.push('cancel'), onLast: () => heard.push('last'), onFiles: (files: File[]) => heard.push(...files.map((file) => file.name)), ...props.value,
+  }))
+  await settle()
+  const change = async (next: Record<string, unknown>) => { props.value = { ...props.value, ...next }; await settle() }
+  return { view, calls, text, chips, change, heard, field: field(view), sent: () => calls.map((call) => call.message.text) }
+}
+const field = (view: Mounted) => view.root.querySelector('textarea')!
+const button = (view: Mounted) => view.root.querySelector<HTMLButtonElement>('[data-composer-send]')!
+const named = (view: Mounted, name: string) => [...view.root.querySelectorAll<HTMLButtonElement>('button')].find((one) => (one.getAttribute('aria-label') ?? one.textContent?.trim()) === name)
+const failure = (view: Mounted) => view.root.querySelector('[role="alert"]')?.textContent
+async function type(element: HTMLTextAreaElement, text: string): Promise<void> {
+  element.focus()
+  element.value = text
+  element.setSelectionRange(text.length, text.length)
+  element.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+}
+
+test('Enter sends, Shift+Enter does not, and the Enter that ends a composition does not', async () => {
+  const { calls, field } = await mountComposer()
+  await type(field, 'おはよう')
+  key(field, 'Enter', { shiftKey: true })
+  key(field, 'Enter', { isComposing: true })
+  key(field, 'Enter', { keyCode: 229 } as KeyboardEventInit) // Safari: after the end of the composition
+  expect(calls).toHaveLength(0)
+  expect(key(field, 'Enter').defaultPrevented).toBe(true)
+  expect(calls).toHaveLength(1)
+})
+
+test('a second Enter while the call is running sends nothing, and the text stays until the answer', async () => {
+  const { view, calls, field, text } = await mountComposer()
+  await type(field, 'Van 2 is back')
+  key(field, 'Enter')
+  key(field, 'Enter')
+  await settle()
+  button(view).click()
+  expect(calls).toHaveLength(1)
+  expect(text.value).toBe('Van 2 is back')
+  expect(button(view).getAttribute('aria-busy')).toBe('true')
+  calls[0]!.accept()
+  await settle()
+  expect(text.value).toBe('')
+})
+
+test('what is typed while the call runs is still there afterwards', async () => {
+  const { calls, field, text } = await mountComposer()
+  await type(field, 'First.')
+  key(field, 'Enter')
+  await type(field, 'First. And second')
+  calls[0]!.accept()
+  await settle()
+  expect(text.value).toBe('And second')
+})
+
+test('a refusal keeps the text and says why, until something is typed', async () => {
+  const { view, calls, field, text } = await mountComposer()
+  await type(field, 'Who drives tomorrow?')
+  key(field, 'Enter')
+  calls[0]!.refuse(Object.assign(new Error('refused'), { fields: { text: 'Links are not allowed here.' } }))
+  await settle()
+  expect(text.value).toBe('Who drives tomorrow?')
+  expect(failure(view)).toBe('Links are not allowed here.')
+  expect(field.getAttribute('aria-describedby')).toBe(view.root.querySelector('[role="alert"]')!.id)
+  await type(field, 'Who drives tomorrow, please?')
+  await settle()
+  expect(failure(view)).toBeUndefined()
+})
+
+test('a text that is too long is not sent and says by how much', async () => {
+  const { view, calls, field } = await mountComposer({ limit: 10 })
+  await type(field, 'twelve signs')
+  key(field, 'Enter')
+  await settle()
+  expect(calls).toHaveLength(0)
+  expect(failure(view)).toContain('2')
+  expect(field.getAttribute('aria-invalid')).toBe('true')
+})
+
+test('while somebody answers one button is Stop, it asks once, and the button that comes back swallows the second click', async () => {
+  let stopped = 0
+  const { view, calls, field, change } = await mountComposer({ answering: true, stopAction: 'cancelAnswer', action: 'send', stop: () => { stopped++; return Promise.resolve() } })
+  expect(button(view).getAttribute('aria-label')).toBe('Stop')
+  expect(button(view).dataset['action']).toBe('cancelAnswer')
+  button(view).click()
+  button(view).click()
+  await settle()
+  expect(stopped).toBe(1)
+  await type(field, 'next')
+  const clock = spyOn(performance, 'now')
+  clock.mockReturnValue(5000)
+  await change({ answering: false })
+  expect(button(view).dataset['action']).toBe('send')
+  button(view).click()
+  expect(calls).toHaveLength(0)
+  clock.mockReturnValue(5000 + switchGuard)
+  button(view).click()
+  expect(calls).toHaveLength(1)
+  clock.mockRestore()
+})
+
+test('a message sent while somebody answers waits, goes out once with the end, and joins one that waits already', async () => {
+  const { view, calls, field, text, change, sent } = await mountComposer({ answering: true, stop: () => undefined })
+  await type(field, 'And the hospital?')
+  key(field, 'Enter')
+  await type(field, 'By Friday.')
+  key(field, 'Enter')
+  await settle()
+  expect(calls).toHaveLength(0)
+  expect(text.value).toBe('')
+  expect(view.root.querySelector('.ui-composer__waiting')?.textContent).toContain('And the hospital?')
+  await change({ answering: false })
+  expect(sent()).toEqual(['And the hospital?\n\nBy Friday.'])
+  calls[0]!.accept()
+  await settle()
+  expect(view.root.querySelector('.ui-composer__waiting')).toBeNull()
+})
+
+test('after a failed answer the waiting message stays until it is sent by hand, and can go back into the field', async () => {
+  const { view, calls, field, text, change } = await mountComposer({ answering: true, stop: () => undefined })
+  await type(field, 'And the hospital?')
+  key(field, 'Enter')
+  await change({ answering: false, hold: true })
+  expect(calls).toHaveLength(0)
+  expect(view.root.querySelector('.ui-composer__waiting')?.textContent).toContain('Not sent yet:')
+  await type(field, 'Never mind.')
+  named(view, 'Edit what waits')!.click()
+  await settle()
+  expect(text.value).toBe('And the hospital?\n\nNever mind.')
+})
+
+test('a file on its way holds the message back, and one that failed is left behind', async () => {
+  const { calls, field, chips } = await mountComposer()
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf', progress: 0.5 }, { id: 'b', label: 'Film.mov', error: 'Larger than 20 MB.' }]
+  await type(field, 'See the note')
+  key(field, 'Enter')
+  await settle()
+  expect(calls).toHaveLength(0)
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf', progress: 1 }, chips.value[1]!]
+  await settle()
+  expect(calls[0]!.message.chips.map((chip) => chip.id)).toEqual(['a'])
+  calls[0]!.accept()
+  await settle()
+  expect(chips.value.map((chip) => chip.id)).toEqual(['b'])
+})
+
+test('Backspace in the empty field takes the last chip, Arrow up asks for the last message, Escape gives up an edit', async () => {
+  const { field, chips, heard, change } = await mountComposer()
+  chips.value = [{ id: 'a', label: 'a.pdf' }, { id: 'b', label: 'b.pdf' }]
+  await settle()
+  key(field, 'Backspace')
+  expect(chips.value.map((chip) => chip.id)).toEqual(['a'])
+  key(field, 'ArrowUp')
+  key(field, 'Escape')
+  expect(heard).toEqual(['last'])
+  await change({ editing: true })
+  key(field, 'Escape')
+  expect(heard).toEqual(['last', 'cancel'])
+})
+
+test('a draft belongs to its conversation and is still there after the panel was closed', async () => {
+  const first = await mountComposer({ draftKey: 'orders' })
+  await type(first.field, 'half a sentence')
+  await first.change({ draftKey: 'vans' })
+  expect(first.text.value).toBe('')
+  await type(first.field, 'another')
+  await settle()
+  first.view.unmount()
+  const second = await mountComposer({ draftKey: 'orders' })
+  expect(second.text.value).toBe('half a sentence')
+  key(second.field, 'Enter')
+  second.calls[0]!.accept()
+  await settle()
+  second.view.unmount()
+  expect((await mountComposer({ draftKey: 'orders' })).text.value).toBe('')
+})
+
+test('a sign opens its list: the arrows choose, Enter writes, and only the newest question is answered', async () => {
+  const waiting: ((labels: string[]) => void)[] = []
+  const slow: ComposerTrigger = { sign: '@', label: 'People', options: () => new Promise((resolve) => waiting.push((labels) => resolve(labels.map((label) => ({ value: label, label }))))) }
+  const { view, calls, field, text } = await mountComposer({ triggers: [slow] })
+  await type(field, 'Ask @l')
+  await type(field, 'Ask @le')
+  waiting[1]!(['Leyla Sandkamp', 'Lena Ortiz'])
+  await settle()
+  waiting[0]!(['Too late'])
+  await settle()
+  const options = () => [...view.root.querySelectorAll('[role="option"]')]
+  expect(options().map((option) => option.textContent)).toEqual(['Leyla Sandkamp', 'Lena Ortiz'])
+  key(field, 'ArrowDown')
+  await settle()
+  expect(field.getAttribute('aria-activedescendant')).toBe(options()[1]!.id)
+  key(field, 'Enter')
+  await settle()
+  expect(text.value).toBe('Ask @Lena Ortiz ')
+  expect(calls).toHaveLength(0)
+  expect(options()).toHaveLength(0)
+})
+
+test('Escape closes the list and it stays closed for this sign; a command does something and leaves nothing behind', async () => {
+  let ran = 0
+  const triggers: ComposerTrigger[] = [{ sign: '/', label: 'Commands', first: true, icon: 'command', options: [{ value: 'new', label: 'New conversation', run: () => { ran++ } }] }]
+  const { view, field, text } = await mountComposer({ triggers })
+  await type(field, '/n')
+  await settle()
+  key(field, 'Escape')
+  await type(field, '/ne')
+  await settle()
+  expect(view.root.querySelector('[role="listbox"]')).toBeNull()
+  await type(field, 'later')
+  await settle()
+  named(view, 'Commands')!.click()
+  await settle()
+  expect(text.value).toBe('/later')
+  view.root.querySelector<HTMLElement>('[role="option"]')!.click()
+  await settle()
+  expect(ran).toBe(1)
+  expect(text.value).toBe('later')
+})
+
+test('files are pasted, but not the picture a spreadsheet brings beside its text', async () => {
+  const { field, heard } = await mountComposer({ attach: true })
+  const paste = (types: string[]) => field.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { types, files: [new File(['x'], 'photo.png')] } }))
+  expect(paste(['text/plain', 'Files'])).toBe(true)
+  expect(paste(['Files'])).toBe(false)
+  expect(heard).toEqual(['photo.png'])
+})

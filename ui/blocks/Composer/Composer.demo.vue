@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import Button from '../../Button/Button.vue'
+import Checkbox from '../../Checkbox/Checkbox.vue'
+import Icon from '../../Icon/Icon.vue'
+import Menu from '../../Menu/Menu.vue'
+import { formatBytes } from '../../format'
+import Composer from './Composer.vue'
+import type { ComposerChip, ComposerMessage, ComposerTrigger } from './composer'
+
+const timers = new Set<ReturnType<typeof setTimeout>>()
+const later = (ms: number, act: () => void) => void timers.add(setTimeout(act, ms))
+onBeforeUnmount(() => timers.forEach(clearTimeout))
+const answer = (ms: number, failure?: Error) => new Promise<void>((resolve, reject) => later(ms, () => (failure ? reject(failure) : resolve())))
+
+// To the drivers of a bakery: people, conversations, files.
+const triggers: ComposerTrigger[] = [
+  { sign: '@', label: 'Mention somebody', icon: 'at-sign', options: [
+    { value: 'leyla', label: 'Leyla Sandkamp', hint: 'Dispatch', icon: 'user' }, { value: 'tomasz', label: 'Tomasz Wrona', hint: 'Van 3, on the road until 11:00', icon: 'user' },
+    { value: 'bo', label: 'Bo Li', hint: 'Night shift', icon: 'user' }, { value: 'amira', label: 'Amira Tolan', hint: 'Not in this conversation', icon: 'user' }, { value: 'aleksandra', label: 'Aleksandra Wiśniewska-Kowalczyk', hint: 'Café Morgenrot, guest', icon: 'user' },
+  ] },
+  { sign: '#', label: 'Conversations', options: [{ value: 'round', label: 'morning-round', icon: 'hash' }, { value: 'orders', label: 'christmas-orders', icon: 'hash' }, { value: 'vans', label: 'vans', hint: 'Service and repairs', icon: 'hash' }] },
+]
+const text = ref('')
+const chips = ref<readonly ComposerChip[]>([{ id: 'note', label: 'Delivery note 88417.pdf', icon: 'file-text', hint: '182 KB' }, { id: 'photo', label: 'Cooling van 3, display.jpg', icon: 'image', progress: 0.62 }])
+later(2600, () => { chips.value = chips.value.map((chip) => (chip.id === 'photo' ? { ...chip, progress: 1, hint: '1.4 MB' } : chip)) })
+let count = 0
+function upload(files: File[]) {
+  for (const file of files) {
+    const id = `file-${++count}`
+    const change = (more: Partial<ComposerChip>) => { chips.value = chips.value.map((chip) => (chip.id === id ? { ...chip, ...more } : chip)) }
+    chips.value = [...chips.value, { id, label: file.name, icon: file.type.startsWith('image/') ? 'image' : 'file', progress: 0 }]
+    if (file.size > 20_000_000) change({ progress: undefined, error: 'Larger than 20 MB.' })
+    else for (const [step, share] of [0.3, 0.7, 1].entries()) later(400 * (step + 1), () => change(share < 1 ? { progress: share } : { progress: share, hint: formatBytes(file.size, 'en') }))
+  }
+}
+const sent = ref<string[]>([])
+function send({ text, chips }: ComposerMessage) {
+  sent.value = [[text, ...chips.map((chip) => chip.label)].filter(Boolean).join(', '), ...sent.value].slice(0, 3)
+}
+const channel = ref(false)
+
+// An agent: Send turns into Stop, what is asked meanwhile waits.
+const answering = ref(false)
+const mode = ref('Answers')
+const question = ref('')
+let end: ReturnType<typeof setTimeout> | undefined
+async function ask(message: ComposerMessage) {
+  await answer(300)
+  answering.value = true
+  asked.value = message.text
+  end = setTimeout(() => { answering.value = false }, 9000)
+  timers.add(end)
+}
+const asked = ref('')
+async function halt() {
+  await answer(200)
+  clearTimeout(end)
+  answering.value = false
+}
+const about = ref<readonly ComposerChip[]>([{ id: 'customer', label: 'Café Morgenrot', icon: 'users', hint: '14 orders' }])
+const commands: ComposerTrigger[] = [{ sign: '/', label: 'Commands', first: true, icon: 'command', options: [
+  { value: 'new', label: 'New conversation', icon: 'plus', run: () => { asked.value = '' } },
+  { value: 'orders', label: 'Open orders of this customer', icon: 'package', insert: 'Which orders of Café Morgenrot are still open?' },
+  { value: 'month', label: 'Compare with last month', icon: 'chart-column', insert: 'Compare what Café Morgenrot ordered with last month.' },
+] }]
+
+// What can go wrong.
+const slow = (message: ComposerMessage) => answer(message.text.length > 0 ? 2500 : 0)
+let tries = 0
+const failing = () => answer(500, ++tries % 2 ? Object.assign(new Error('You were removed from this conversation.'), { status: 403 }) : undefined)
+const failed = ref('Who takes the new café on Kelder Street tomorrow?')
+const long = ref('Van 3 goes to the workshop on Thursday. Leyla has asked for a spare one, it is smaller and takes 260 pieces, so stops 24 to 31 move to van 1. The hospital knows that the rolls come at 06:40.')
+const edited = ref('The invoice for the hospital goes out today, 1,284.60 EUR.')
+const modeItems = computed(() => [
+  { label: 'Answers', icon: 'message-square' as const, run: () => { mode.value = 'Answers' } },
+  { label: 'Shows me where', icon: 'mouse-pointer' as const, run: () => { mode.value = 'Shows me where' } },
+  { label: 'Does it for me', icon: 'hand' as const, run: () => { mode.value = 'Does it for me' } },
+])
+</script>
+
+<template>
+  <section>
+    <h2>A message with files, people and formatting</h2>
+    <div class="place">
+      <Composer v-model="text" v-model:chips="chips" label="Message Morning round" :send="send" action="sendMessage" attach :formats="['bold', 'italic', 'link', 'code']" :triggers="triggers" :send-options="[{ label: 'Tomorrow at 08:00', icon: 'clock', run: () => send({ text: `${text} (tomorrow at 08:00)`, chips }) }]" @files="upload">
+        <template #below><Checkbox v-model="channel" label="Show it in Drivers, too" /></template>
+      </Composer>
+      <ul v-if="sent.length > 0" class="sent" aria-live="polite"><li v-for="line in sent" :key="line">Sent: {{ line }}</li></ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>To an agent: Stop while it answers, and the next question waits</h2>
+    <div class="place narrow">
+      <p class="state" role="status">{{ answering ? `Working on "${asked}"` : asked ? 'Done.' : 'Type / for commands.' }}</p>
+      <Composer v-model="question" v-model:chips="about" label="Ask the order assistant" :send="ask" action="askAgent" :answering="answering" :stop="halt" stop-action="cancelAnswer" :triggers="commands">
+        <template #tools>
+          <Menu :items="modeItems" align="start" label="What the assistant does"><template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" v-bind="expanded" @click="toggle">{{ mode }}<Icon name="chevron-down" /></Button></template></Menu>
+        </template>
+      </Composer>
+    </div>
+  </section>
+
+  <section>
+    <h2>One line, and nothing else</h2>
+    <div class="place narrow"><Composer label="Reply to Leyla Sandkamp" :send="send" draft-key="demo-reply" /></div>
+  </section>
+
+  <section>
+    <h2>Slow, refused, too long</h2>
+    <div class="place">
+      <Composer label="Message on a slow line" :send="slow" />
+      <Composer v-model="failed" label="Message Morning round" :send="failing" />
+      <Composer v-model="long" label="Text message to the drivers" :send="send" :limit="160" />
+    </div>
+  </section>
+
+  <section>
+    <h2>Changing a message, and where nobody can write</h2>
+    <div class="place">
+      <Composer v-model="edited" label="Change the message" name="change" editing :send="() => undefined" @cancel="edited = 'The invoice for the hospital goes out today, 1,284.60 EUR.'" />
+      <Composer label="Message Announcements" :send="send" closed="Leyla Sandkamp posts here. You can react and reply." />
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.place { display: grid; gap: var(--ui-space-4); max-width: 44rem; }
+.narrow { max-width: 24rem; }
+.sent { margin: 0; padding: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); list-style: none; }
+.state { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+</style>
