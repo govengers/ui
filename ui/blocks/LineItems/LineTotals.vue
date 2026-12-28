@@ -45,5 +45,7 @@ dd { margin: 0; font-family: var(--ui-font-figures); white-space: nowrap; }
 .ui-line-totals__currency { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 /* What the total holds already stands under it. */
 .ui-line-totals[data-gross] > .ui-line-totals__total { order: -1; }
+/* Nothing stands above it to be added up: the edge of the lines is rule enough. */
+.ui-line-totals:is([data-gross], :not(:has(> .ui-line-totals__part))) > .ui-line-totals__total { margin-block-start: 0; border-block-start: 0; }
 @media print { .ui-line-totals { break-inside: avoid; } }
 </style>

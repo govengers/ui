@@ -8,7 +8,7 @@ import Icon from '../../Icon/Icon.vue'
 import Menu from '../../Menu/Menu.vue'
 import { useLinesContext } from './context'
 import LineCell from './LineCell.vue'
-import type { Line, LineErrors } from './lines'
+import type { Line, LineErrors, LineField } from './lines'
 import LineOff from './LineOff.vue'
 
 const props = defineProps<{
@@ -24,7 +24,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { settings, fields, money, itemOf, nameOf, howOf, remove, menuOf, opened } = useLinesContext()
+const { settings, fields, title, money, itemOf, nameOf, howOf, remove, menuOf, opened } = useLinesContext()
 
 const open = computed(() => opened.value === props.line.id)
 const rest = computed(() => (props.line.kind || props.blank ? [] : fields.value.slice(1)))
@@ -36,7 +36,11 @@ const called = computed(() => nameOf(props.line))
 const words = computed(() => props.line.text.trim() || called.value)
 const how = computed(() => howOf(props.line, props.above))
 const rate = computed(() => (props.line.kind ? undefined : settings.taxes?.find(({ value }) => value === props.line.tax)?.label))
-const wrong = computed(() => Object.values(props.errors ?? {})[0])
+/** Which field it is, for the closed card shows none. */
+const wrong = computed(() => {
+  const [field, text] = Object.entries(props.errors ?? {})[0] ?? []
+  return field && `${title(props.line.kind === 'discount' ? 'discount' : field as LineField)}: ${text}`
+})
 
 const main = ref<HTMLButtonElement | null>(null)
 function toggle(): void {

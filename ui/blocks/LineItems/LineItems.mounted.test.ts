@@ -1,7 +1,7 @@
 // LineItems mounted: a line is written by keyboard as on a sheet, nothing is lost by a slip, and what is
 // wrong stands at its field and stays with its line.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref, type Component } from 'vue'
+import { defineComponent, h, reactive, ref, type Component } from 'vue'
 import { key, mount, settle } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
 import { toasts } from '../../Toast/toast'
@@ -229,6 +229,21 @@ test('an error stands at its field, stays with its line when others go, and goes
   expect(said()).toEqual([])
 })
 
+test('errors of useSubmit, one object that shrinks: after a line went, the others keep theirs', async () => {
+  const three = [...two(), { id: 'cards', text: 'Cards', quantity: 1, unit: 'pcs', price: 100, tax: 'full' }]
+  const errors = reactive<Record<string, string>>({ 'lines.0.price': 'too low', 'lines.1.price': 'too high', customer: 'missing' })
+  const { root, field, press, type } = show({ modelValue: three, errors })
+  const said = (): string[] => [...root.querySelectorAll('.ui-field__error')].map((error) => `${error.closest<HTMLElement>('[data-line]')!.dataset['line']}: ${error.textContent!.trim()}`)
+  expect(said()).toEqual(['posters: Too low.', 'books: Too high.'])
+  field('0.price').focus()
+  await press('Backspace', { ctrlKey: true })
+  // The books are the first line now; useSubmit takes away what stands under the name of the field.
+  await type(field('0.price'), '9')
+  delete errors['lines.0.price']
+  await settle()
+  expect(said()).toEqual([])
+})
+
 test('a discount says what it is taken off, and starts at its value', async () => {
   const { root, type, field, at, totals, lines } = show({ extras: ['text', 'discount'] })
   ;[...root.querySelectorAll<HTMLButtonElement>('.ui-lines__extras button')].at(-1)!.click()
@@ -253,6 +268,25 @@ test('to read it is a table without a field', () => {
     ['1', '800', 'pcs', '1.70', '19 %', '1,360.00'], ['2', '3', 'pcs', '14.50', '7 %', '43.50'], ['', '10\u00a0% of 1,403.50', '-140.35'],
   ])
   expect(totals()[0]).toBe('1,263.15')
+})
+
+test('in cards: what is wrong opens the first line, and nothing opens while it is put right', async () => {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 358 })
+  try {
+    const { root, more, field, type, at } = show()
+    await settle()
+    const cards = () => [...root.querySelectorAll<HTMLElement>('.ui-line-card')]
+    more.value = { errors: { 'lines.0.price': 'too low', 'lines.1.quantity': 'at most 2 left' } }
+    await settle()
+    expect([cards()[0]!.dataset['open'], cards()[1]!.querySelector('.ui-line-card__wrong')!.textContent]).toEqual(['true', 'Quantity: at most 2 left'])
+    await type(field('0.price'), '2')
+    more.value = { errors: { 'lines.1.quantity': 'at most 2 left' } }
+    await settle()
+    expect([cards()[0]!.dataset['open'], at()]).toEqual(['true', 'lines.0.price'])
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientWidth', own)
+  }
 })
 
 test('where there is no room a line is a card: read at rest, its fields at a press, opened by what is missing', async () => {

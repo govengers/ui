@@ -162,8 +162,8 @@ place of a line in the array is the number in the name, words and discounts coun
   finds the first field, also in a closed card. Empty lines are no lines and stop nobody.
 - `provideUndo()` in the root gives deleting and pasting a place in the history of the application, and needs
   a `<Toast />`. Without it the toast alone has the button.
-- Errors stay with their line when others go. They are read once, when they come: send the next ones as a new
-  object.
+- An error belongs to the line that stood in its place when it came, and stays with it when others go or move.
+  Pass the `errors` of `useSubmit` or `useLiveForm` as they are; your own as a new object for each answer.
 - What it shows is not proof: a server works the lines out again, with `lines.ts` or by the same rules.
 - For paper use `readonly`; a form that is printed loses its buttons and its empty row, but keeps the narrow
   columns of its fields.
