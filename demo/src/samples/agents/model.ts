@@ -281,7 +281,7 @@ export interface Case {
   leftOut: string | null
   /** When somebody kept it from a real run: no test before that has seen it. Null: there from the beginning. */
   keptAt: Moment | null
-  /** The answer in the chat it was kept from. */
+  /** The run or the answer in the chat it was kept from: each is kept once. */
   from?: Id
 }
 /** How a setup works on the cases: `asks` before every payment, `pays` alone, or `looks` for later bookings first and then pays. */

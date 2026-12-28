@@ -71,6 +71,21 @@ describe('the trace of a run', () => {
     expect(last().dataset['state']).toBe('done')
   })
 
+  test('a run is kept as a test case once; then its step leads to the case', async () => {
+    const { root, router } = await open('/runs/R-2418/trace?step=R-2418.5')
+    await press(named(side(root)!, 'Keep as a test case'))
+    const dialog = document.querySelector('dialog[open]')!
+    const right = dialog.querySelector<HTMLInputElement>('input[name="right"]')!
+    right.value = '705.40'
+    right.dispatchEvent(new Event('input', { bubbles: true }))
+    right.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(4)
+    await press(dialog.querySelector('[data-action="keepAsCase"]'))
+    expect(named(side(root)!, 'Keep as a test case')).toBeUndefined()
+    await press(all(side(root)!, 'a').find((each) => text(each) === 'Kept as case 41'))
+    expect(router.currentRoute.value.fullPath).toMatch(/^\/tests\/[^?]+\?case=41$/)
+  })
+
   test('the same step stands open on the other side', async () => {
     const { root, router } = await open('/runs/R-2418/trace?step=R-2418.5')
     await key('t')

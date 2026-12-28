@@ -53,6 +53,7 @@ const retry = async (): Promise<void> => { refused.value = await tryFrom(props.r
 /** Only an agent that has cases can get one more. */
 const set = computed(() => state.value.sets.find((each) => each.agent === props.run.agent && find(state.value, 'cases', `${each.id}/1`)))
 const keeping = ref(false)
+const keptAs = computed(() => state.value.cases.find((each) => each.from === props.run.id))
 </script>
 
 <template>
@@ -77,7 +78,11 @@ const keeping = ref(false)
     <p v-if="refused" class="refused" role="alert">{{ refused.text }}</p>
     <Button size="sm" :to="linkTo('runs.detail', { id: run.id }, { step: step.id })!" replace>{{ t('agents.run.inActivity') }}</Button>
     <Button v-if="!isWorking(run)" size="sm" data-action="retryFrom" :loading="busy" @click="retry">{{ t('agents.run.retry') }}</Button>
-    <Button v-if="set" size="sm" @click="keeping = true">{{ t('agents.trace.keep') }}</Button>
+    <!-- One box for both: the focus goes from the button that is gone to the link in its place, and not to "Try from here". -->
+    <span class="case">
+      <Button v-if="keptAs" size="sm" :to="linkTo('tests.detail', { id: keptAs.set }, { case: String(keptAs.n) })!">{{ t('agents.chat.keep.kept', { n: keptAs.n }) }}</Button>
+      <Button v-else-if="set" size="sm" @click="keeping = true">{{ t('agents.trace.keep') }}</Button>
+    </span>
     <KeepCase v-if="set" v-model="keeping" :run="run" />
   </PaneFoot>
 </template>
@@ -89,6 +94,7 @@ section { min-inline-size: 0; }
 section > p { margin: 0 0 var(--ui-space-2); overflow-wrap: anywhere; }
 [data-failed] { color: var(--ui-danger); }
 code { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.case { display: contents; }
 .gone { margin: 0; color: var(--ui-muted); }
 .refused { flex: 1 1 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>
