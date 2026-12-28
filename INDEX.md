@@ -113,8 +113,9 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/ApprovalRoute: Who has to agree, in which order, whose turn it is and since when (sign-off)
 - ui/blocks/Checklist: What has to be so before one can go on, or the plan of somebody at work (checks)
 - ui/blocks/DecisionCard: A question one person answers: values, until when, what follows, the answer (approve)
-- ui/blocks/DetailDrawer*: One record beside its list, with previous and next (quick view)
+- ui/blocks/DetailDrawer*: One record beside its list, or over it (quick view)
 - ui/blocks/Diff: Compares two versions: text, code or fields (redline)
+- ui/blocks/RecordNav*: Previous and next record, in the order of the list (prev next)
 - ui/blocks/WorkflowStatus*: Where a record stands on its way, and the transitions that may follow (lifecycle)
 
 ## Conversation
@@ -170,6 +171,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/theme.ts: Light, dark or the system's theme, density and motion, chosen by a person and remembered (dark mode)
 - ui/tokens.css: What each design token is for, what a look must set, and the shared movements (colour)
 - ui/undo.ts: A history of what people did, taken back from a toast or with Ctrl or Cmd and Z, a bulk change in one step (redo)
+- ui/way.ts: The list a record was opened from, as it was left
 - ui/zoom.ts: How large a picture or a page stands in a box: fit, steps, pinch, wheel, pull (zoom in)
 
 ## Pages
@@ -188,7 +190,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - patterns/adding-to-an-app-that-exists.md: One piece on one page of an app with its own styles, without setting a whole project up (migrate)
 - patterns/adding-the-in-app-agent.md: Giving an application its own agent, on the page and on the server (assistant)
 - patterns/building-a-form.md: Edit and create forms, their errors, and which control for which choice (validation)
-- patterns/building-a-list-page.md: A list page from top to bottom, with its data flow, states and deleting
+- patterns/building-a-list-page.md: A list page step by step: data, states, deleting
 - patterns/building-a-settings-page.md: Settings by who they count for, saved the way they work, with the effect in sight
 - patterns/choosing-a-look.md: Which look for which product, and the pages and fonts that go with it (theme)
 - patterns/file-uploads-and-jobs.md: Uploads, background jobs and how both report back (import)

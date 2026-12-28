@@ -1,7 +1,7 @@
 ---
 name: Building a list page
 tier: pattern
-line: A list page from top to bottom, with its data flow, states and deleting
+line: A list page step by step: data, states, deleting
 intent: [search and filter, table of records, list page, browse entities, overview page]
 uses: [ListPage, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, PageHeader, Tabs]
 livewire: true

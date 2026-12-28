@@ -2,7 +2,7 @@
 name: DetailDrawer
 tier: block
 group: Records
-line: A look at one record of a list: beside it where there is room, over it where there is not
+line: One record beside its list, or over it
 intent: [quick view, preview, preview pane, row detail, detail drawer, record drawer, detail panel, side panel for a row, peek, previous next record]
 uses: [Sheet, Dialog, Button, Icon, Table, address, focus]
 livewire: true

@@ -2,7 +2,7 @@
 name: way
 tier: primitive
 group: Modules
-line: The list a record was opened from, as it was left: its order, its rows, its address
+line: The list a record was opened from, as it was left
 intent: [back to the list, return to list, previous next record, list context, record navigation state, remember filters, back link with filters]
 uses: []
 livewire: false

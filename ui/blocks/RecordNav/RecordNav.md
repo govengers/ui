@@ -2,7 +2,7 @@
 name: RecordNav
 tier: block
 group: Records
-line: From a record to the one before and the next, in the order of the list it was opened from
+line: Previous and next record, in the order of the list
 intent: [previous next record, record pager, next customer, step through records, position in list, older newer, prev next, J K keys, 3 of 90]
 uses: [Button, Icon, format, shortcuts, way]
 livewire: true
