@@ -5,7 +5,7 @@
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useLive, useLiveConnection, useLiveList, useLivePair } from '@/api/vue'
+import { useLive, useLiveConnection, useLiveList, useLivePair, useLiveStatus } from '@/api/vue'
 // In a project: import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/api/api'
 import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
@@ -46,6 +46,7 @@ const router = useRouter()
 const connection = useLiveConnection()
 const pair = useLivePair()
 const now = useNow()
+const status = useLiveStatus()
 
 // Ids, codes, amounts and times in the words of the reader: the filters, the cells and the preview show these.
 const users = useLiveList(live.users)
@@ -78,12 +79,14 @@ const searched = (conditions: unknown[]) => toFilterDocument(clauses.value, { ba
 // The counts of the views: one distinct read on status under everything but the view.
 const counts = useLive(live['customers.distinct'], () => ({ field: 'status' as const, filter: searched([]) }))
 const countOf = (status: CustomerStatus | undefined): number | undefined =>
-  counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
+  counts.error.value ? undefined : counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
 // The server adds up what is in the list, on its later pages too.
 const sums = useLive(live.customersSum, () => ({ filter: searched(view.value) }))
 /** What is worth knowing about all of them, whatever the view leaves: the sentence under the title. */
 const fresh = useLiveList(live.customers, { filter: where(rangeToConditions('createdAt', calendarRange('thisMonth'))) as CustomersFilter, limit: 1 })
 const sentence = computed(() => (fresh.total.value === undefined ? undefined : t('customers.list.fresh', { month: formatDateTime(now.value, locale.value, { month: 'long' }) }, fresh.total.value)))
+/** Never under rows it does not belong to: after another filter there is none until its own has come. Offline the last rows stay, and so does their sum. */
+const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') ? undefined : sums.data.value))
 /** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
 const firstUse = ref(false)
 watch([counts.data, counts.stale], () => {
@@ -212,13 +215,13 @@ function onRows(rows: Customer[]): void {
           <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.money(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.money(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
-          <template #total-waiting>{{ sums.data.value && names.money(sums.data.value.waiting) }}</template>
-          <template #total-revenue>{{ sums.data.value && names.money(sums.data.value.revenue) }}</template>
+          <template #total-waiting>{{ sum && names.money(sum.waiting) }}</template>
+          <template #total-revenue>{{ sum && names.money(sum.revenue) }}</template>
           <template #bulk="{ selected: keys }">
             <Menu :items="users.items.value.map(user => ({ label: user.name, action: 'updateCustomer', run: () => void handOver(keys, user.id) }))">
               <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>
             </Menu>
-            <Button size="sm" :loading="exporting" @click="exportCsv({ where: { field: 'id', op: 'in', value: keys.map(String) } })"><template #icon><Icon name="download" /></template>{{ t('customers.list.export') }}</Button>
+            <Button size="sm" :loading="exporting" @click="exportCsv({ where: { field: 'id', op: 'in', value: keys.map(String) } })"><template #icon><Icon name="download" /></template>{{ t('customers.list.exportSelected') }}</Button>
             <Button size="sm" variant="danger-quiet" data-action="deleteCustomer" @click="remove(keys.map(key => ({ id: String(key), name: known.get(String(key))?.name })))"><template #icon><Icon name="trash-2" /></template>{{ t('customers.list.actions.delete') }}</Button>
           </template>
         </SearchTable>
