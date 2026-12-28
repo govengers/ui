@@ -136,3 +136,40 @@ test('the label alone is the name; without one the label of the Field is', async
   const inField = mount(Field as Component, () => ({ label: 'Night mode' }), { default: () => h(Switch as Component) })
   expect(inField.root.querySelector('label')!.htmlFor).toBe(button(inField.root).id)
 })
+
+test('refused on the way back: it shows what the server has, not what the model still says', async () => {
+  const stored = ref(false)
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: stored.value, label: 'Open on Saturday', save: server.save }))
+  await settle()
+  button(view.root).click()
+  await nextTick()
+  button(view.root).click()
+  await server.yes()
+  await server.no(Object.assign(new Error('Saturday has 4 deliveries. Move them first.'), { status: 409 }))
+  const alert = () => view.root.querySelector('[role="alert"]')?.textContent
+  expect([server.asked, state(view.root), alert()]).toEqual([[true, false], 'true', 'Saturday has 4 deliveries. Move them first.'])
+  // The push of the first press comes: the same state, and the reason stays.
+  stored.value = true
+  await nextTick()
+  expect([state(view.root), alert()]).toEqual(['true', 'Saturday has 4 deliveries. Move them first.'])
+})
+
+test('a server that names the field is quoted, and a form gets the stored state while it asks', async () => {
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: true, label: 'Open on Saturday', name: 'saturday', save: server.save }))
+  const posted = () => view.root.querySelector<HTMLInputElement>('input[name="saturday"]')!.value
+  await settle()
+  button(view.root).click()
+  await nextTick()
+  expect([state(view.root), posted()]).toEqual(['false', 'true'])
+  await server.no(Object.assign(new Error('invalid'), { status: 422, fields: { saturday: 'still has 4 deliveries' } }))
+  expect([state(view.root), view.root.querySelector('[role="alert"]')!.textContent]).toEqual(['true', 'Still has 4 deliveries.'])
+})
+
+test('without words of its own it takes the name it is given, and in a Field that of the Field', () => {
+  const row = mount(Switch as Component, () => ({ 'aria-labelledby': 'dock-1' }))
+  expect(button(row.root).getAttribute('aria-labelledby')).toBe('dock-1')
+  const inField = mount(Field as Component, () => ({ label: 'Night mode' }), { default: () => h(Switch as Component, { id: 'mine' }) })
+  expect(inField.root.querySelector('label')!.htmlFor).toBe(button(inField.root).id)
+})

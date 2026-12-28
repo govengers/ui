@@ -98,12 +98,17 @@ saves it has `aria-busy="true"`; a refusal is a `role="alert"` under it.
 
 - Pressed again while it saves, the last press counts: `save` is called once more after the answer, or not
   at all when it ends where it began. Two calls never run side by side.
+- Refused on the way back (on is stored, off is not), it shows what the server took last.
+- One Switch that comes to stand for another record gets a `:key` with the record's id, or a call that is still
+  running answers for the wrong one.
 - With `save` do not also save in `@update:model-value`: it has been stored by then.
 - Bound to live data, `modelValue` follows the push. The Switch keeps showing what was asked for until then,
   3 s at most; after that it shows the model again.
-- The sentence of a refusal comes from `errorText` of `submit`: the server's own when it wrote one for people.
+- The sentence of a refusal comes from `submit`: what the server says about the field `name`, else its own message when it
+  wrote one for people.
 - Alone at the end of a row, with an `aria-label`: `label-side="start"` too, so that it stands on the edge.
 - Rows in one column need no gap: each brings its height, and the line stands between two that touch.
-- Without `label`, slot, `aria-label` or a `Field` around it the switch has no accessible name.
-- The hidden input posts `false` too, unlike a checkbox, which posts nothing when off. A disabled
-  switch posts nothing.
+- Without `label`, slot, `aria-label`, `aria-labelledby` or a `Field` around it the switch has no accessible name. In a
+  column of switches the head of the column says what on means ("Takes bookings"), for the eye.
+- The hidden input posts `false` too, unlike a checkbox, which posts nothing when off, and the stored state
+  while a call runs. A disabled switch posts nothing.

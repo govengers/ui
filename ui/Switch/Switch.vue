@@ -31,13 +31,15 @@ const attrs = useAttrs()
 const field = useField()
 const id = useId()
 const others = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
-const describedBy = computed(() => [error.value && `${id}-error`, props.description && `${id}-description`, attrs['aria-describedby'], field?.describedBy.value].filter(Boolean).join(' ') || undefined)
+const describedBy = computed(() => [why.value && `${id}-error`, props.description && `${id}-description`, attrs['aria-describedby'], field?.describedBy.value].filter(Boolean).join(' ') || undefined)
 
 /** What the person asked for last, from the press until the model has it too. */
 const wanted = ref<boolean>()
 const on = computed(() => wanted.value ?? props.modelValue)
+/** What the server took last, while the model may not know it yet: a refusal goes back to that. */
+let kept: boolean | undefined
 // The last press counts: made while a call runs, it is sent after the answer.
-const { submit, busy, error, clear } = useSubmit(async () => {
+const { submit, busy, error, errors, clear } = useSubmit(async () => {
   for (let value: boolean | undefined; value !== wanted.value;) {
     value = wanted.value!
     try {
@@ -47,9 +49,12 @@ const { submit, busy, error, clear } = useSubmit(async () => {
       if (wanted.value !== value) return
       throw failure
     }
+    kept = value
     emit('update:modelValue', value)
   }
 })
+/** A server that names the field says more about it than one that refuses as a whole. */
+const why = computed(() => (props.name && errors[props.name]) || error.value)
 
 // The thumb travels for the person who pressed. What somebody else changes is there at once, or a page
 // of settings twitches by itself.
@@ -60,8 +65,9 @@ watch(() => props.modelValue, (now) => {
   if (busy.value) return
   travels.value = now === asked
   asked = undefined
-  clear()
+  // The push of what stands here already is no news.
   if (now === wanted.value) wanted.value = undefined
+  else clear()
 })
 
 async function press(): Promise<void> {
@@ -71,9 +77,11 @@ async function press(): Promise<void> {
   clearTimeout(timer)
   wanted.value = asked
   if (busy.value) return
-  // After a yes the stored value may still be on its way as a push: until then the thumb stays where it was put.
-  if (await submit() && props.modelValue !== wanted.value) timer = setTimeout(() => { wanted.value = undefined }, 3000)
-  else wanted.value = undefined
+  kept = undefined
+  const stored = await submit() ? wanted.value : kept
+  // What is stored may still be on its way as a push: until then the thumb stays there.
+  wanted.value = stored === props.modelValue ? undefined : stored
+  if (wanted.value !== undefined) timer = setTimeout(() => { wanted.value = undefined }, 3000)
   asked = undefined
 }
 onBeforeUnmount(() => clearTimeout(timer))
@@ -83,14 +91,14 @@ onBeforeUnmount(() => clearTimeout(timer))
   <div class="ui-switch" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-side="labelSide" :data-size="size" :data-travels="travels || undefined">
     <button
       v-bind="others"
-      :id="attrs['id'] as string | undefined ?? (label || $slots.default ? undefined : field?.id)"
+      :id="field && !field.group.value && !label && !$slots.default ? field.id : attrs['id'] as string | undefined"
       type="button"
       role="switch"
       class="ui-switch__button"
       :data-field="name"
       :aria-checked="on"
       :aria-busy="busy || undefined"
-      :aria-labelledby="label || $slots.default ? `${id}-label` : undefined"
+      :aria-labelledby="label || $slots.default ? `${id}-label` : attrs['aria-labelledby'] as string | undefined"
       :aria-describedby="describedBy"
       :disabled="disabled"
       @click="press"
@@ -101,8 +109,8 @@ onBeforeUnmount(() => clearTimeout(timer))
         <span v-if="description" :id="`${id}-description`" class="ui-switch__description">{{ description }}</span>
       </span>
     </button>
-    <p v-if="error" :id="`${id}-error`" class="ui-switch__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-switch__error-icon" />{{ error }}</p>
-    <input v-if="name" type="hidden" :name="name" :value="on" :disabled="disabled">
+    <p v-if="why" :id="`${id}-error`" class="ui-switch__error" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-switch__error-icon" />{{ why }}</p>
+    <input v-if="name" type="hidden" :name="name" :value="busy ? modelValue : on" :disabled="disabled">
   </div>
 </template>
 
@@ -150,6 +158,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   --_ground-over: var(--ui-surface-2);
   --_line-over: color-mix(in srgb, var(--ui-border-strong) 55%, var(--ui-ink));
   --_ground-down: var(--ui-surface-3);
+  --_mark-down: var(--_line-over);
   display: flex;
   align-items: center;
   flex: none;
@@ -178,6 +187,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   --_ground-over: light-dark(var(--ui-accent-hover), color-mix(in srgb, var(--ui-accent) 43%, var(--ui-bg)));
   --_line-over: var(--ui-accent-hover);
   --_ground-down: light-dark(var(--ui-accent-active), color-mix(in srgb, var(--ui-accent) 36%, var(--ui-bg)));
+  --_mark-down: var(--_mark);
 }
 .ui-switch__button[aria-checked="true"] .ui-switch__thumb { translate: var(--_way) 0; }
 .ui-switch[data-travels] .ui-switch__track { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
@@ -188,7 +198,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 /* Pressed: colour in the first frame, and the thumb gives under the finger. */
 .ui-switch__button:active:enabled > .ui-switch__track { background: var(--_ground-down); transition: none; }
-.ui-switch__button:active:enabled .ui-switch__thumb { scale: calc(1 + var(--ui-moves) * 0.2) 1; }
+.ui-switch__button:active:enabled .ui-switch__thumb { background: var(--_mark-down); scale: calc(1 + var(--ui-moves) * 0.2) 1; }
 
 /* The ring goes around the track, not the whole row. */
 .ui-switch__button:focus-visible { outline: 0; }
@@ -206,7 +216,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 @keyframes ui-switch-turn { to { rotate: 360deg; } }
 
 .ui-switch__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.ui-switch__description { color: var(--ui-muted); }
+.ui-switch__description { color: var(--ui-muted); text-wrap: pretty; }
 .ui-switch__error {
   display: flex;
   gap: var(--ui-space-1);
@@ -215,14 +225,16 @@ onBeforeUnmount(() => clearTimeout(timer))
   padding-inline-start: calc(var(--_w) + var(--_gap));
   color: var(--ui-danger);
   font-size: var(--ui-text-xs);
+  overflow-wrap: anywhere;
 }
 .ui-switch[data-side="start"] > .ui-switch__error { padding-inline: 0 calc(var(--_w) + var(--ui-space-4)); }
 .ui-switch__error-icon { margin-top: calc((1lh - var(--ui-icon-sm)) / 2); }
 
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
 @media (forced-colors: active) {
-  .ui-switch__track { --_ground: Canvas; --_line: ButtonText; --_mark: ButtonText; --_ground-over: Canvas; --_line-over: Highlight; --_ground-down: Canvas; forced-color-adjust: none; }
-  .ui-switch__button[aria-checked="true"] > .ui-switch__track { --_ground: Highlight; --_line: Highlight; --_mark: HighlightText; --_ground-over: Highlight; --_line-over: Highlight; --_ground-down: Highlight; }
+  .ui-switch__track { --_ground: Canvas; --_line: ButtonText; --_mark: ButtonText; --_ground-over: Canvas; --_line-over: Highlight; --_ground-down: Canvas; --_mark-down: ButtonText; forced-color-adjust: none; }
+  .ui-switch__button[aria-checked="true"] > .ui-switch__track { --_ground: Highlight; --_line: Highlight; --_mark: HighlightText; --_ground-over: Highlight; --_line-over: Highlight; --_ground-down: Highlight; --_mark-down: HighlightText; }
+  .ui-switch__button:focus-visible > .ui-switch__track { outline-color: CanvasText; }
   .ui-switch__button:disabled { color: GrayText; }
 }
 </style>
