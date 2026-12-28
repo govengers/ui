@@ -50,7 +50,7 @@ const last = computed(() => index.value === props.steps.length - 1)
 /** Steps before the furthest one were left with Continue: a draft that is opened again counts them as done. */
 const furthest = ref(index.value)
 const reached = computed(() => props.steps.slice(0, furthest.value + 1))
-const skipped = reactive(new Set<string>())
+const skipped = reactive(new Set(props.steps.filter((step) => step.skipped).map(({ key }) => key)))
 /** The step one came from to correct something: from there Continue leads back. */
 const from = ref<string>()
 
@@ -61,11 +61,16 @@ const typed = ref(false)
 function onChange(event: Event): void {
   typed.value = true
   elsewhere.forgive(event.target as Control)
+  // Who fills it in after all has not skipped it.
+  if (current.value) skipped.delete(current.value.key)
 }
 const leave = ref<InstanceType<typeof LeaveSteps> | null>(null)
 useLeaveGuard(computed(() => typed.value && !props.drafts), computed(() => leave.value?.ask))
 
 // ---- leaving a step ----
+/** Steps before this position that are not right: somebody went back from them in the middle of a change. */
+const gapBefore = (position: number): string | undefined =>
+  elsewhere.look(reached.value.slice(0, position).filter(({ key, locked }) => key !== props.modelValue && !locked && !skipped.has(key)))
 /** A later step that was pressed in the list; Continue has none. */
 let wanted: string | undefined
 const { form, busy, error, errors, clear } = useSubmit(async () => {
@@ -76,6 +81,11 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   try {
     const wrong = step.check?.()
     if (wrong && Object.keys(wrong).length > 0) throw Object.assign(new Error(t('ui.errorInput')), { fields: wrong })
+    const gap = gapBefore(index.value)
+    if (gap !== undefined) {
+      from.value ??= step.key
+      return emit('update:modelValue', gap)
+    }
     await step.run?.()
   } catch (failure) {
     const first = elsewhere.sortOut(failure, step.key)
@@ -89,7 +99,10 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
 })
 /** To the next step that has to be corrected, back to where one came from, or on. */
 function goOn(target?: string): void {
-  const next = target ?? props.steps.find(({ key }) => elsewhere.in(key))?.key ?? from.value ?? props.steps[index.value + 1]?.key
+  const goal = target ?? from.value ?? props.steps[index.value + 1]?.key
+  const gap = gapBefore(goal === undefined ? props.steps.length : props.steps.findIndex(({ key }) => key === goal))
+  if (gap !== undefined) from.value = goal ?? props.modelValue
+  const next = gap ?? (target === undefined ? props.steps.find(({ key }) => elsewhere.in(key))?.key : undefined) ?? goal
   if (next === undefined) {
     // It is on its way: what follows, another page as a rule, asks nothing.
     typed.value = false
@@ -114,6 +127,8 @@ function skip(): void {
   const step = current.value
   if (!step || busy.value) return
   clear()
+  // What was refused in it is not sent.
+  elsewhere.settle(step.key)
   skipped.add(step.key)
   emit('skip', step.key)
   goOn()

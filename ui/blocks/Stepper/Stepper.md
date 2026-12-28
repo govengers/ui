@@ -63,6 +63,7 @@ Do not load:
 | `key`, `title` | the title in one or two words |
 | `text` | a sentence over the fields, where the title does not say why it is asked; for an optional one, what is missing without it |
 | `optional` | Skip stands beside Continue, also when one comes back to it |
+| `skipped` | it was passed over in the draft that is opened again |
 | `continueLabel`, `action` | the Button that leaves it, when more happens than going on: "Start export", and its `data-action` |
 | `check` | what only the page knows: `{ [name]: sentence }`, or nothing when all is well |
 | `run` | saves or asks the server before the step is left; rejects when it was refused, with `fields` where a field is to blame |
@@ -98,16 +99,17 @@ Do not load:
 const steps = computed((): StepItem[] => [
   { key: 'company', title: 'Company', summary: [{ label: 'Name', value: supplier.name }] },
   { key: 'tax', title: 'Tax', summary: [{ label: 'VAT number', value: supplier.vat }] },
-  { key: 'check', title: 'Check', review: true, continueLabel: 'Create supplier', action: 'createSupplier',
+  { key: 'review', title: 'Review', review: true, continueLabel: 'Create supplier', action: 'createSupplier',
     run: () => connection.value.call(calls.createSupplier, {}, supplier) },
 ])
 ```
 
 **Save, then watch** (D33): the step that starts a job has `run: async () => { jobId.value = (await call(calls.startJob, ...)).id }`,
-the next one shows a [JobProgress](../JobProgress/JobProgress.md) on it, and once `jobId` is set the steps before are `locked`.
+the next one shows a [JobProgress](../JobProgress/JobProgress.md) on it, and once `jobId` is set the steps before are `locked`. Its own
+Button must not promise what is not there yet: "Download file" with a `run` that waits for the job's `done`, or no step after it.
 
 **A draft**: with `drafts` the page saves the values and the step, on the server in each `run`, or in the browser, and hands both in
-again. The steps before that step then count as done.
+again. The steps before that step then count as done, except those with `skipped`; their fields are checked before the last step runs.
 
 ```ts
 const draft = JSON.parse(localStorage.getItem('supplier') ?? '{}') as { step?: string; supplier?: Supplier }
@@ -142,8 +144,10 @@ because of a refused field gives the focus to that field. Enter in a field conti
 - Every step that was reached stays in the page, hidden and disabled: what was typed is kept, also in a field bound to
   nothing, and does not take part in checking. A field needs a `name`, the one the server uses, or a refusal
   cannot find its step.
-- A press on an earlier step, "Change" or a refused field remembers where one came from: Continue then reads "Back to Check". While
+- A press on an earlier step, "Change" or a refused field remembers where one came from: Continue then reads "Back to Review". While
   another step is wrong, too, it reads "Continue" and leads there first.
+- Before the last step runs, or a later one is opened, every step before it is checked again: a field that was emptied on the way
+  back opens its step instead of being left out. A `check` is asked then, too, so it answers at once and changes nothing.
 - For half a second after a step came in its Buttons are deaf ([steady](../../steady.md)); a double click does not pass a step.
 - The steps go to the side when their names do not fit over the form and the element around it has 60rem or more: give it the page,
   not a narrow column.

@@ -11,6 +11,8 @@ export interface StepItem {
   text?: string | undefined
   /** Skip stands beside Continue. */
   optional?: boolean | undefined
+  /** It was passed over in a draft that is opened again: the review says so instead of showing nothing. */
+  skipped?: boolean | undefined
   /** On the Button that leaves it, when more happens than going on: "Start export". */
   continueLabel?: string | undefined
   /** `data-action` of that Button: the call that `run` makes. */

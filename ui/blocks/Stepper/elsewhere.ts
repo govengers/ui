@@ -2,7 +2,7 @@
 // stands in, and what is said about it until it holds something else.
 import { reactive, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fieldText, held, type Control } from '../../Field/validity'
+import { fieldText, held, validityText, type Control } from '../../Field/validity'
 import type { StepItem } from './stepper'
 
 export interface Wrong { step: string; text: string }
@@ -16,6 +16,8 @@ export interface Elsewhere {
   has: (control: Element) => boolean
   /** Sorts refused fields by the step they stand in; the first of those steps, when it is another one than `here`. */
   sortOut: (failure: unknown, here: string) => string | undefined
+  /** Checks steps that are out of sight, whose fields the browser passes over; the first that is not right. */
+  look: (steps: readonly StepItem[]) => string | undefined
   /** The field was changed: what was said about its old value is gone. */
   forgive: (control: Control) => void
   /** The step was left, and all is well in it. */
@@ -44,6 +46,23 @@ export function useElsewhere(form: Readonly<Ref<HTMLFormElement | null>>, steps:
       if (first === undefined || first === here) return undefined
       for (const { name, ...wrong } of found) wrongs.set(name, wrong)
       return first
+    },
+    look: (passed) => {
+      for (const { key, check } of passed) {
+        const panel = form.value?.querySelector<HTMLFieldSetElement>(`[data-step="${CSS.escape(key)}"]`)
+        if (!panel) continue
+        const asleep = panel.disabled
+        // What is disabled is right in the eyes of the browser: awake for the length of the question.
+        panel.disabled = false
+        const controls = ([...panel.elements] as Control[]).filter((control) => control.name && control.willValidate)
+        for (const control of controls) if (!control.validity.valid) wrongs.set(control.name, { step: key, text: validityText(control, t), held: held(control) })
+        for (const [name, text] of Object.entries(check?.() ?? {})) {
+          const control = controls.find((each) => each.name === name)
+          wrongs.set(name, { step: key, text, held: control ? held(control) : '' })
+        }
+        panel.disabled = asleep
+      }
+      return passed.find(({ key }) => [...wrongs.values()].some((wrong) => wrong.step === key))?.key
     },
     forgive: (control) => {
       const wrong = wrongs.get(control.name)

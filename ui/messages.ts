@@ -776,8 +776,8 @@ export const messages = {
       skip: 'Skip',
       backTo: 'Back to {step}',
       fillIn: 'Fill in',
-      leaveSteps: 'Leave before it is finished?',
-      leaveStepsText: 'What you have filled in is lost.',
+      leaveSteps: 'Leave without finishing?',
+      leaveStepsText: 'What you have filled in will be lost.',
       leave: 'Leave',
       change: 'Change',
       // LiveForm, DetailForm
