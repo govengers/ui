@@ -2,11 +2,13 @@
 // A sentence with a date, a quantity or an operation in it gets them ready to read from words.ts.
 import { sales } from './sales/messages'
 import { production } from './production/messages'
+import { stock } from './stock/messages'
 
 export const messages = {
   en: {
     erp: {
       ...sales.en,
+      stock: stock.en,
       nav: { shortages: 'Shortages', sales: 'Sales', production: 'Production', receiving: 'Receiving', purchasing: 'Purchasing', stock: 'Stock' },
       search: { open: 'Search', placeholder: 'Order, customer, part or place', parts: 'Parts', sales: 'Sales orders', production: 'Production orders', purchases: 'Purchase orders', bins: 'Places' },
       account: { light: 'Light theme', dark: 'Dark theme', keys: 'Keyboard shortcuts', reset: 'Reset the data', sample: 'Sample data. A reload resets it.' },
@@ -137,7 +139,7 @@ export const messages = {
       done: {
         applyFixes: 'One fix applied for {name}. | {n} fixes applied for {name}.', promiseNewDates: 'One new date promised. | {n} new dates promised.', registerArrival: '{order} is at dock {dock}.', bookReceipt: '{order} booked in.', approvePurchase: '{order} approved, {amount}.', moveOperation: '{op} of {order} moved to {day}.',
         releaseProduction: 'One order released. | {n} orders released.', startOperation: '{op} of {order} started.', pauseOperation: '{op} of {order} paused.', reportPieces: '{order}: {good} good. | {order}: {good} good, 1 scrap. | {order}: {good} good, {n} scrap.', placePurchase: '{order} placed.', returnPurchase: '{order} sent back.', askEarlierDate: '{supplierName} asked for an earlier date.',
-        releaseInspection: '{quantity} in {bin} released.', moveStock: '{quantity} moved.', correctStock: '{bin} corrected.', saveSalesOrder: '{order} saved.', confirmSalesOrder: '{order} confirmed for {day}.', shipSalesOrder: '{order} shipped.', cancelSalesOrder: '{order} cancelled.', discardDraft: 'Draft {order} discarded.', changeQuantities: 'Quantities of {order} changed.',
+        releaseInspection: '{quantity} in {bin} released.', moveStock: '{quantity} moved from {from} to {bin}.', sendStock: '{quantity} of {itemName} go with the truck and are there on {day}.', correctStock: '{bin} corrected.', saveSalesOrder: '{order} saved.', confirmSalesOrder: '{order} confirmed for {day}.', shipSalesOrder: '{order} shipped.', cancelSalesOrder: '{order} cancelled.', discardDraft: 'Draft {order} discarded.', changeQuantities: 'Quantities of {order} changed.',
         onTime: '{orders} ships as promised again. | {orders} ship as promised again.', late: '{orders} ships late now. | {orders} ship late now.', short: '{items} runs out now. | {items} run out now.', allOnTime: 'No customer order is late any more.', orders: '{n} orders',
       },
       refused: {
@@ -166,6 +168,7 @@ export const messages = {
   de: {
     erp: {
       ...sales.de,
+      stock: stock.de,
       nav: { shortages: 'Fehlteile', sales: 'Verkauf', production: 'Fertigung', receiving: 'Eingang', purchasing: 'Einkauf', stock: 'Lager' },
       search: { open: 'Suchen', placeholder: 'Auftrag, Kunde, Teil oder Platz', parts: 'Teile', sales: 'Kundenaufträge', production: 'Fertigungsaufträge', purchases: 'Bestellungen', bins: 'Plätze' },
       account: { light: 'Helles Design', dark: 'Dunkles Design', keys: 'Tastenkürzel', reset: 'Daten zurücksetzen', sample: 'Beispieldaten. Neu laden setzt sie zurück.' },
@@ -291,7 +294,7 @@ export const messages = {
       done: {
         applyFixes: 'Eine Maßnahme für {name} angewendet. | {n} Maßnahmen für {name} angewendet.', promiseNewDates: 'Ein neuer Termin zugesagt. | {n} neue Termine zugesagt.', registerArrival: '{order} steht an Tor {dock}.', bookReceipt: '{order} eingebucht.', approvePurchase: '{order} genehmigt, {amount}.', moveOperation: '{op} von {order} auf {day} verschoben.',
         releaseProduction: 'Ein Auftrag freigegeben. | {n} Aufträge freigegeben.', startOperation: '{op} von {order} begonnen.', pauseOperation: '{op} von {order} pausiert.', reportPieces: '{order}: {good} gut. | {order}: {good} gut, 1 Ausschuss. | {order}: {good} gut, {n} Ausschuss.', placePurchase: '{order} angelegt.', returnPurchase: '{order} zurückgegeben.', askEarlierDate: '{supplierName} um einen früheren Termin gebeten.',
-        releaseInspection: '{quantity} auf {bin} freigegeben.', moveStock: '{quantity} umgelagert.', correctStock: '{bin} korrigiert.', saveSalesOrder: '{order} gespeichert.', confirmSalesOrder: '{order} bestätigt für {day}.', shipSalesOrder: '{order} versendet.', cancelSalesOrder: '{order} storniert.', discardDraft: 'Entwurf {order} verworfen.', changeQuantities: 'Mengen von {order} geändert.',
+        releaseInspection: '{quantity} auf {bin} freigegeben.', moveStock: '{quantity} von {from} nach {bin} umgelagert.', sendStock: '{quantity} {itemName} fahren mit dem Lkw und sind am {day} da.', correctStock: '{bin} korrigiert.', saveSalesOrder: '{order} gespeichert.', confirmSalesOrder: '{order} bestätigt für {day}.', shipSalesOrder: '{order} versendet.', cancelSalesOrder: '{order} storniert.', discardDraft: 'Entwurf {order} verworfen.', changeQuantities: 'Mengen von {order} geändert.',
         onTime: '{orders} geht wieder wie zugesagt raus. | {orders} gehen wieder wie zugesagt raus.', late: '{orders} ist jetzt verspätet. | {orders} sind jetzt verspätet.', short: '{items} geht jetzt aus. | {items} gehen jetzt aus.', allOnTime: 'Kein Kundenauftrag ist mehr verspätet.', orders: '{n} Aufträge',
       },
       refused: {

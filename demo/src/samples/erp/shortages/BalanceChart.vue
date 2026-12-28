@@ -9,7 +9,7 @@ import { formatNumber } from '../../../../../ui/format'
 import { useWords } from '../words'
 import type { ShortageDetail } from '../world/reads'
 
-const props = defineProps<{ detail: ShortageDetail }>()
+const props = defineProps<{ detail: Pick<ShortageDetail, 'name' | 'unit' | 'safety' | 'days' | 'balance' | 'draft'> }>()
 const { t, locale } = useI18n()
 const words = useWords()
 const categories = computed(() => props.detail.days.map((day) => ({ key: day, label: words.value.weekday(day), short: words.value.day(day) })))

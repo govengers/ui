@@ -1,0 +1,39 @@
+<script setup lang="ts">
+// What there is: item by item, how much of it is free and how long it lasts, or place by place, as the
+// racks stand. Which of the two, the search and what is open stand in the address.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { useLive } from '@/api/vue'
+import Page from '../../../../../ui/Page/Page.vue'
+import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import Tabs from '../../../../../ui/Tabs/Tabs.vue'
+import { useWords } from '../words'
+import { live } from '../world'
+import StockItems from './StockItems.vue'
+import StockPlaces from './StockPlaces.vue'
+
+const { t } = useI18n()
+const route = useRoute()
+const words = useWords()
+const figures = useLive(live.stock)
+const view = computed(() => (route.query['view'] === 'places' ? 'places' : 'items'))
+const line = computed(() => {
+  if (figures.data.value === undefined) return undefined
+  const { items, bins, value, inspection } = figures.data.value
+  return `${words.value.say('erp.stock.line', { items: String(items), bins: String(bins), total: value })}${inspection > 0 ? ` ${words.value.say('erp.stock.waits', {}, inspection)}` : ''}`
+})
+const tabs = computed(() => [{ value: 'items', label: t('erp.stock.tab.items'), to: { query: {} } }, { value: 'places', label: t('erp.stock.tab.places'), to: { query: { view: 'places' } } }])
+</script>
+
+<template>
+  <Page data-page="stock">
+    <PageHeader :title="t('erp.stock.title')">
+      <template v-if="line || !figures.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+      <template #tabs><Tabs :items="tabs" :model-value="view" :label="t('erp.stock.title')" /></template>
+    </PageHeader>
+    <StockPlaces v-if="view === 'places'" />
+    <StockItems v-else />
+  </Page>
+</template>

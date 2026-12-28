@@ -18,6 +18,7 @@ export function useSearchGroups(): ComputedRef<PaletteGroup[]> {
       ['sales.list', searchGroup({ key: 'sales', label: t('erp.search.sales'), target: live.sales, result: (order) => ({ id: order.id, label: `${order.id}, ${order.customerName}`, hint: [order.ships === null ? '' : day(order.ships), money(order.total)].filter(Boolean).join(', ') }) })],
       ['production.detail', searchGroup({ key: 'production', label: t('erp.search.production'), target: live.production, result: (order) => ({ id: order.id, label: `${order.id}, ${order.quantity} ${order.name}`, hint: order.customerName ?? undefined }) })],
       ['purchasing.detail', searchGroup({ key: 'purchases', label: t('erp.search.purchases'), target: live.purchases, result: (order) => ({ id: order.id, label: `${order.id}, ${order.supplierName}`, hint: money(order.total) }) })],
+      ['stock', searchGroup({ key: 'bins', label: t('erp.search.bins'), target: live.bins, result: (bin) => ({ id: bin.id, label: `${bin.id}, ${bin.name}`, hint: quantity(bin.quantity, bin.unit) }) })],
     ]
     return all.filter(([route]) => router.hasRoute(route)).map(([, group]) => group)
   })

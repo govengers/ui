@@ -1,0 +1,102 @@
+// The stock on the screen: the racks show what the rows say, and what is moved, counted or released is
+// moved, counted and released for everybody who plans with it.
+import { describe, expect, test } from 'bun:test'
+import { key, settle } from '../../../../../scripts/test/mount'
+import { openSample, type OpenSample } from '../../testing'
+import type { Tables } from '../data/model'
+import type { Shown } from '../world/calls'
+import { findIn, type Held } from './racks'
+
+type Open = OpenSample<Tables, Shown>
+const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('erp', path, options)
+const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const cell = (root: ParentNode, place: string): HTMLElement => root.querySelector<HTMLElement>(`[data-key="${place}"]`)!
+const panel = (): HTMLElement => document.querySelector<HTMLElement>('.ui-detail-drawer__panel')!
+const button = (root: ParentNode, name: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button')].find((each) => read(each) === name)!
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle(12)
+}
+async function send(form: string): Promise<void> {
+  document.querySelector(form)!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await settle(12)
+}
+function fill(name: string, value: string): void {
+  const field = document.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+  field.value = value
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+describe('items', () => {
+  test('one row each with what is free of it, and the head adds them up', async () => {
+    const { root } = await open('/stock')
+    expect(read(root.querySelector('.ui-page-header__subtitle'))).toBe('17 items in 21 places, worth €25,545.60. One lot waits for its release.')
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(19)
+    const column = [...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('AC-650'))!
+    expect(read(column)).toContain('28 pcs92 pcs0 pcs80 pcs')
+    expect(read(column)).toContain('14 Jan')
+  })
+  test('an open one says how long it lasts, where it lies, and what comes and goes', async () => {
+    const { router } = await open('/stock?item=AC-650')
+    expect(read(panel())).toContain('Enough until 14 Jan.')
+    expect([...panel().querySelectorAll('ul a')].map(read)).toEqual(['A-03-2', 'A-03-3', 'E-01-1'])
+    expect(read(panel().querySelector('.moves'))).toContain('PO-3307')
+    await press(panel().querySelector<HTMLElement>('ul a'))
+    expect(router.currentRoute.value.query).toMatchObject({ view: 'places', item: 'A-03-2' })
+  })
+})
+
+describe('places', () => {
+  test('every place of both buildings, and the rack says what lies in it', async () => {
+    const { root, engine } = await open('/stock?view=places')
+    expect(root.querySelectorAll('[role="gridcell"]')).toHaveLength(40)
+    for (const bin of engine.store.tables.bins) expect(read(cell(root, bin.id))).toBe(`${bin.quantity}${bin.item}`)
+    expect(cell(root, 'A-03-2').getAttribute('aria-label')).toBe('A-03-2, Lifting column, 650 mm, 12 of 20 pcs, 60% full, Can be taken')
+  })
+  test('a search lights what it finds', () => {
+    const held = (id: string, item: string, name: string): Held => ({ id, aisle: 'A', bay: 1, level: 1, warehouse: 'hall2', bin: { item, name, lot: 'V6' } } as Held)
+    const all = [held('A-01-1', 'AC-650', 'Lifting column, 650 mm'), held('A-02-1', 'CB-2', 'Control box')]
+    expect([findIn(all, ' '), findIn(all, 'column 650'), findIn(all, 'a-02'), findIn(all, 'v6'), findIn(all, 'castor')]).toEqual([null, ['A-01-1'], ['A-02-1'], ['A-01-1', 'A-02-1'], []])
+  })
+  test('by keys: lifted, along the places that have room, put down, and taken back', async () => {
+    const { root, engine } = await open('/stock?view=places')
+    const at = (place: string): number | undefined => engine.store.tables.bins.find((bin) => bin.id === place)?.quantity
+    cell(root, 'A-04-3').focus()
+    key(cell(root, 'A-04-3'), ' ')
+    await settle(2)
+    // A-05-3 is free; A-03-3 beside it holds something else and is stepped over.
+    key(cell(root, 'A-04-3'), 'ArrowRight')
+    await settle(2)
+    expect('target' in cell(root, 'A-05-3').dataset).toBe(true)
+    key(cell(root, 'A-04-3'), ' ')
+    await settle(12)
+    expect([at('A-04-3'), at('A-05-3')]).toEqual([undefined, 52])
+    await press(button(document, 'Undo'))
+    expect([at('A-04-3'), at('A-05-3')]).toEqual([52, undefined])
+  })
+  test('what is counted differently is planned anew at once', async () => {
+    const { engine } = await open('/stock?view=places&item=A-04-2')
+    await press(button(panel(), 'Correct the count'))
+    fill('quantity', '4')
+    await settle(2)
+    await send('#count-stock')
+    expect(engine.store.tables.bins.find((bin) => bin.id === 'A-04-2')!.quantity).toBe(4)
+    expect(read(document.querySelector('.ui-toast'))).toContain('A-04-2 corrected.')
+    expect(read(document.querySelector('.ui-toast'))).toContain('late now')
+  })
+  test('a lot within its limits is released, and a free place is asked what goes in', async () => {
+    const { engine } = await open('/stock?view=places&item=C-03-1')
+    expect(read(panel())).toContain('The lot is within its limits.')
+    await press(panel().querySelector<HTMLElement>('[data-action="releaseInspection"]'))
+    expect(engine.store.tables.bins.find((bin) => bin.id === 'C-03-1')!.state).toBe('free')
+    expect(panel().querySelector('[data-action="releaseInspection"]')).toBeNull()
+  })
+  test('nothing matches: it says so and clears', async () => {
+    const { root, router } = await open('/stock?view=places&search=forklift')
+    expect(read(root.querySelector('.nothing'))).toContain('No item, place or lot matches "forklift"')
+    await press(button(root, 'Clear search'))
+    expect(router.currentRoute.value.query['search']).toBeUndefined()
+  })
+})

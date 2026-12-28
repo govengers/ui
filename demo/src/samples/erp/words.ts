@@ -15,6 +15,8 @@ export interface Words {
   money: (amount: number) => string
   /** "96 m", "40 pcs". */
   quantity: (amount: number, unit: string) => string
+  /** The unit alone, for a field that has the number: "pcs". */
+  unit: (unit: string) => string
   /** "SO-4121, SO-4125 and SO-4127". */
   list: (words: readonly string[]) => string
   /** One fact by its name, ready to read. */
@@ -42,6 +44,7 @@ export function useWords(): ComputedRef<Words> {
       time: (moment) => formatTime(moment, locale.value),
       money: (amount) => formatCurrency(amount, locale.value, 'EUR'),
       quantity: (amount, unit) => t(`erp.unit.${unit as Unit}`, { n: formatNumber(amount, locale.value) }),
+      unit: (unit) => t(`erp.unit.${unit as Unit}`, { n: '' }).trim(),
       list: (all) => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(all),
       fact(name, value, unit) {
         if (value === undefined) return ''

@@ -28,6 +28,7 @@ const routes: RouteRecordRaw[] = [
       { path: ':id', name: 'production.detail', component: () => import('./production/OrderPage.vue'), props: true },
     ],
   },
+  { path: '/stock', name: 'stock', component: () => import('./stock/StockPage.vue'), meta: { title: 'erp.nav.stock' } },
 ]
 const names = new Set(routes.flatMap((route) => [route, ...(route.children ?? [])]).map((route) => route.name))
 

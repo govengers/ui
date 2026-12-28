@@ -1,0 +1,65 @@
+<script setup lang="ts">
+// Every item: where it lies, how much of it is free, and how the next four weeks look for it.
+import { computed, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CellGrid from '../../../../../ui/CellGrid/CellGrid.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import type { TableColumn, TableKey } from '../../../../../ui/Table/Table.vue'
+import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
+import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
+import RecordLink from '../RecordLink.vue'
+import { useWords } from '../words'
+import { live } from '../world'
+import type { ItemRow } from '../world/rows'
+import ItemCard from './ItemCard.vue'
+import { outlookStates } from './outlook'
+
+const { t } = useI18n()
+const words = useWords()
+const list = useTemplateRef('list')
+const open = ref<TableKey | null>(null)
+const states = computed(() => outlookStates(t))
+const columns = computed((): TableColumn[] => [
+  { key: 'name', label: t('erp.stock.item'), sortable: true },
+  { key: 'places', label: t('erp.stock.places'), hideOnPhone: true, from: 60 },
+  { key: 'inStock', label: t('erp.stock.inStock'), align: 'end', phone: 'figure' },
+  { key: 'reserved', label: t('erp.stock.reserved'), align: 'end', hideOnPhone: true, from: 46 },
+  { key: 'free', label: t('erp.stock.free'), align: 'end', hideOnPhone: true },
+  { key: 'onOrder', label: t('erp.stock.onOrder'), align: 'end', hideOnPhone: true, from: 52 },
+  { key: 'outlook', label: t('erp.stock.next'), hideOnPhone: true, from: 66 },
+  { key: 'lastsUntil', label: t('erp.stock.lasts') },
+  { key: 'value', label: t('erp.stock.value'), sortable: true, align: 'end', hideOnPhone: true, from: 74 },
+])
+const strip = (item: ItemRow) => [{ key: item.id, cells: item.outlook.map((state, day) => ({ key: String(day), label: t(`erp.stock.outlook.${state}`), state })) }]
+</script>
+
+<template>
+  <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['items.item']" :title="(item) => item.name" :gone="t('erp.stock.noItem', { item: open })" sync-query>
+    <template #list>
+      <SearchTable ref="list" v-model:open="open" :target="live.items" :columns="columns" row-key="id" :default-sort="{ key: 'name', direction: 'asc' }" :page-size="50" searchable :search-label="t('erp.stock.searchItems')" :caption="t('erp.stock.title')" sync-query>
+        <template #cell-name="{ row }"><span class="item">{{ row.name }}<span class="number">{{ row.id }}</span></span></template>
+        <template #cell-places="{ row }"><span class="places"><RecordLink v-for="place in row.places" :id="place" :key="place" /></span></template>
+        <template #cell-inStock="{ row }"><span :class="{ none: row.inStock === 0 }">{{ words.quantity(row.inStock, row.unit) }}</span></template>
+        <template #cell-reserved="{ row }"><span :class="{ none: row.reserved === 0 }">{{ words.quantity(row.reserved, row.unit) }}</span></template>
+        <template #cell-free="{ row }"><span :class="{ none: row.free === 0 }">{{ words.quantity(row.free, row.unit) }}</span></template>
+        <template #cell-onOrder="{ row }"><span :class="{ none: row.onOrder === 0 }">{{ words.quantity(row.onOrder, row.unit) }}</span></template>
+        <template #cell-outlook="{ row }"><CellGrid show="cells" :label="t('erp.stock.next')" :groups="strip(row)" :states="states" /></template>
+        <template #cell-lastsUntil="{ row }"><span v-if="row.lastsUntil" class="ends"><span class="named">{{ t('erp.stock.lasts') }}</span> {{ words.day(row.lastsUntil) }}</span><span v-else class="none">{{ t('erp.stock.lastsAll') }}</span></template>
+        <template #cell-value="{ row }"><span :class="{ none: row.value === 0 }">{{ words.money(row.value) }}</span></template>
+        <template #empty><EmptyState kind="first-use" :title="t('erp.stock.noItems')" /></template>
+      </SearchTable>
+    </template>
+    <template #default="{ item }"><ItemCard :item="item" /></template>
+  </DetailDrawer>
+</template>
+
+<style scoped>
+.item { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); font-weight: var(--ui-weight-medium); }
+.number { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.places { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
+.none { color: var(--ui-muted); }
+.ends { color: var(--ui-danger); }
+/* In two lines a date says what it is. */
+.named { display: none; }
+@container (max-width: 34rem) { .named { display: inline; } }
+</style>

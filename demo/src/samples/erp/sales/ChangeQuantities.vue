@@ -48,7 +48,7 @@ const { form, busy, error } = useSubmit(async () => {
     <form id="change-quantities" class="rows" v-bind="form">
       <template v-for="(line, index) in lines" :key="index">
         <p v-if="line.begun" class="begun"><span>{{ line.name }}</span><span>{{ t('erp.change.begun', { quantity: words.quantity(line.quantity, 'pcs'), order: line.made }) }}</span></p>
-        <Field v-else :label="line.name" row><NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="1" unit="pcs" required /></Field>
+        <Field v-else :label="line.name" row><NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="1" :unit="words.unit('pcs')" required /></Field>
       </template>
       <p v-if="would.error.value" class="answer" data-bad>{{ t('erp.change.failed') }}</p>
       <p v-else-if="would.data.value" class="answer" :data-bad="bad || undefined" aria-live="polite">{{ answer }}</p>

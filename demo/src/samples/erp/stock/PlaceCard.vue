@@ -1,0 +1,67 @@
+<script setup lang="ts">
+// One place: what lies in it and how much more fits, who gets it, and what happened there.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
+import Meter from '../../../../../ui/Meter/Meter.vue'
+import { formatNumber } from '../../../../../ui/format'
+import RecordHistory from '../RecordHistory.vue'
+import RecordLink from '../RecordLink.vue'
+import { useWords } from '../words'
+import type { Held } from './racks'
+
+const props = defineProps<{ place: Held; /** Other places with the same item. */ also: readonly string[] }>()
+const { t, locale } = useI18n()
+const words = useWords()
+const bin = computed(() => props.place.bin)
+const amount = (value: number): string => words.value.quantity(value, bin.value?.unit ?? 'pcs')
+const room = computed(() => Math.round(((bin.value?.capacity ?? 0) - (bin.value?.quantity ?? 0)) * 100) / 100)
+const left = computed(() => Math.round(((bin.value?.quantity ?? 0) - (bin.value?.claims ?? []).reduce((sum, claim) => sum + claim.quantity, 0)) * 100) / 100)
+const measured = computed(() => {
+  const lot = bin.value?.measured
+  if (!lot) return undefined
+  const mm = (value: number): string => formatNumber(value, locale.value, { minimumFractionDigits: 2 })
+  return { good: lot.value >= lot.lower && lot.value <= lot.upper, text: t('erp.stock.measured', { value: mm(lot.value), lower: mm(lot.lower), upper: mm(lot.upper) }) }
+})
+const facts = computed((): Description[] => (bin.value === undefined ? [] : [
+  { key: 'lot', label: t('erp.stock.lot'), value: bin.value.lot }, { key: 'since', label: t('erp.stock.since'), value: words.value.day(bin.value.since) }, { key: 'worth', label: t('erp.stock.worth'), value: words.value.money(bin.value.value) },
+]))
+</script>
+
+<template>
+  <div class="card">
+    <p v-if="!bin">{{ t(`erp.stock.emptyIn.${place.warehouse}`) }}</p>
+    <template v-else>
+      <Meter :label="t('erp.stock.holds')" :value="bin.quantity" :limit="bin.capacity" :unit="words.unit(bin.unit)" :note="room > 0 ? t('erp.stock.room', { quantity: amount(room) }) : t('erp.stock.full')" />
+      <section v-if="bin.state === 'inspection'">
+        <h3>{{ t('erp.stock.state.inspection') }}</h3>
+        <p v-if="measured">{{ measured.text }} <strong :data-good="measured.good">{{ t(measured.good ? 'erp.stock.within' : 'erp.stock.outside') }}</strong></p>
+        <p>{{ t('erp.stock.notYet') }}</p>
+      </section>
+      <section v-else>
+        <h3>{{ t('erp.stock.forWhom') }}</h3>
+        <p v-if="place.warehouse === 'dockside'">{{ t('erp.stock.other') }}</p>
+        <p v-else-if="bin.claims.length === 0">{{ t('erp.stock.forNobody') }}</p>
+        <template v-else>
+          <ul><li v-for="claim in bin.claims" :key="claim.order"><RecordLink :id="claim.order" /><span class="note">{{ words.day(claim.day) }}</span><span>{{ amount(claim.quantity) }}</span></li></ul>
+          <p v-if="left > 0" class="note">{{ t('erp.stock.restFree', { quantity: amount(left) }) }}</p>
+        </template>
+      </section>
+      <p v-if="also.length > 0">{{ t('erp.stock.elsewhere') }} <template v-for="(id, index) in also" :key="id"><template v-if="index > 0">, </template><RecordLink :id="id" /></template></p>
+      <DescriptionList :items="facts" :columns="1" />
+    </template>
+    <section><h3>{{ t('erp.history.title') }}</h3><RecordHistory :id="place.id" /></section>
+  </div>
+</template>
+
+<style scoped>
+.card { display: grid; gap: var(--ui-space-6); }
+.card > * { min-width: 0; }
+h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); }
+p { margin: 0; }
+p + p { margin-block-start: var(--ui-space-2); }
+strong[data-good="false"] { color: var(--ui-danger); }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-variant-numeric: tabular-nums lining-nums; }
+.note { color: var(--ui-muted); }
+</style>
