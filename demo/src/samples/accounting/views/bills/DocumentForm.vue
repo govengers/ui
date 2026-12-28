@@ -138,5 +138,6 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
 .wrong { color: var(--ui-danger); }
 .becomes { display: grid; gap: var(--ui-space-2); }
 .error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+@container desk (max-width: 26rem) { .sum { font-size: var(--ui-text-md); } }
 @container desk (max-width: 24rem) { .half { grid-column: 1 / -1; } }
 </style>
