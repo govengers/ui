@@ -33,8 +33,9 @@ export function startOperation(state: State, { id }: { id: string }, now: string
   if (order.running?.op === op && order.running.paused === undefined) throw new Refused('runs', { order: id, op })
   const { pieces, short } = buildable(state, order, op)
   if (pieces <= order.made[op]) throw new Refused('partsMissing', { order: id, item: short ?? order.item })
-  const since = order.running?.op === op ? order.running.since : now
-  return new Draft(state).add({ table: 'production', id, set: { running: { op, since }, released: true } }).note('started', [id], { op })
+  const { since, rested = 0, paused } = order.running?.op === op ? order.running : { since: now }
+  const pause = paused === undefined ? 0 : Date.parse(now) - Date.parse(paused.at)
+  return new Draft(state).add({ table: 'production', id, set: { running: { op, since, rested: rested + pause }, released: true } }).note(paused === undefined ? 'started' : 'wentOn', [id], { op })
 }
 
 export function pauseOperation(state: State, { id, reason }: { id: string; reason: string }, now: string): Draft {
@@ -61,7 +62,7 @@ export function reportPieces(state: State, { id, good, scrap, reason }: { id: st
   if (scrap > 0) for (const line of parts.filter((each) => ops.indexOf(each.op) <= ops.indexOf(op))) take(draft, line.part, round(line.per * scrap))
   const made = { ...order.made, [op]: order.made[op] + good }
   const done = made[op] === order.quantity
-  draft.add({ table: 'production', id, set: { made, released: true, running: done ? undefined : { op, since: order.running?.op === op ? order.running.since : now } } })
+  draft.add({ table: 'production', id, set: { made, released: true, running: done ? undefined : order.running?.op === op ? order.running : { op, since: now } } })
   draft.note('reported', [id, ...(order.order ? [order.order] : [])], { op, good, scrap, reason })
   if (done && op === 'pack') {
     draft.note('finished', [id, ...(order.order ? [order.order] : [])], { quantity: order.quantity, item: order.item })

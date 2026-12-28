@@ -2,8 +2,9 @@
 import { ops, type Op, type State } from '../data/model'
 import { Draft } from '../rules/changes'
 import { fixesFor, shift, type FixKind } from '../rules/fixes'
-import { coverage, isDone, plan } from '../rules/plan'
+import { isDone, plan } from '../rules/plan'
 import { Refused } from '../rules/refused'
+import { notReleasable } from '../rules/hall'
 
 /** The fixes that were ticked, in the order they are offered: all of them or none. */
 export function applyFixes(state: State, { item, fixes }: { item: string; fixes: readonly FixKind[] }): Draft {
@@ -47,13 +48,15 @@ export function moveOperation(state: State, { id, op, day }: { id: string; op: O
   return new Draft(state).add(...shift(order, op, day)).note('moved', [id, ...(order.order ? [order.order] : [])], { op, from: order.day[op], day })
 }
 
-/** Orders go to the hall two days ahead, and only when their first parts are there. */
-export function releaseProduction(state: State, { id }: { id: string }): Draft {
-  const order = state.production.find((each) => each.id === id)
-  if (order === undefined) throw new Refused('gone', { order: id })
-  if (order.released) throw new Refused('released', { order: id })
-  if (order.day.saw > 2) throw new Refused('tooSoon', { order: id, day: order.day.saw })
-  const missing = coverage(state, 'TU-6060').demands.find((demand) => demand.order === id && demand.op === 'saw' && demand.covered > 0)
-  if (missing) throw new Refused('partsMissing', { order: id, item: 'TU-6060', day: missing.covered })
-  return new Draft(state).add({ table: 'production', id, set: { released: true } }).note('released', [id], {})
+/** Orders go to the hall two days ahead, and only when their first parts are there. All of them or none. */
+export function releaseProduction(state: State, { ids }: { ids: readonly string[] }): Draft {
+  const draft = new Draft(state)
+  for (const id of ids) {
+    const order = draft.state.production.find((each) => each.id === id)
+    if (order === undefined) throw new Refused('gone', { order: id })
+    const no = notReleasable(state, order)
+    if (no !== undefined) throw no
+    draft.add({ table: 'production', id, set: { released: true } }).note('released', [id], {})
+  }
+  return draft
 }

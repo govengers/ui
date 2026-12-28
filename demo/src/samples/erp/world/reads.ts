@@ -1,10 +1,10 @@
 // What the views read beside the lists: figures over the whole state, the morning's shortages, and
 // answers to "what if" (ticked fixes, a new order). A what-if is a read: it changes nothing.
-import { centres, itemOf } from '../data/catalogue'
-import type { State, Tables } from '../data/model'
+import { itemOf } from '../data/catalogue'
+import type { Tables } from '../data/model'
 import { freightFor, proposals, supplierOf, totalOf, type Proposal } from '../rules/buying'
 import { cheapest, fixesFor, lateFor, withFixes, type FixKind } from '../rules/fixes'
-import { lateOrders, plan, days, round, sum, type OrderForecast } from '../rules/plan'
+import { lateOrders, plan, days, sum, type OrderForecast } from '../rules/plan'
 import { offersFor } from '../rules/promise'
 import { causeOf, shortageOf, shortages, whereabouts, type Cause, type Shortage } from '../rules/shortages'
 import { placeFor } from '../rules/stock'
@@ -124,18 +124,5 @@ export function offers({ tables }: Context, { lines = '', wanted = '' }: { lines
   return {
     ship: dateOf(answer.ship), waitsFor: answer.waitsFor.map(({ part, day }) => ({ part, name: itemOf(part).name, day: dateOf(day) })),
     offers: answer.offers.map(({ choice, deliveries }) => ({ choice, deliveries: deliveries.map(({ day, pieces }) => ({ day: dateOf(day), pieces })) })),
-  }
-}
-
-export interface PlanCell { day: string; hours: number; orders: string[] }
-export interface PlanRow { op: string; name: string; capacity: number; cells: PlanCell[] }
-/** Work centres by days with the hours of each cell; the orders themselves are `live.production`. */
-export function board({ tables }: Context): { days: string[]; centres: PlanRow[]; overloads: { op: string; day: string; over: number }[] } {
-  const { dateOf } = visitCalendar()
-  const { load } = plan(tables as State)
-  return {
-    days: days.map(dateOf),
-    centres: centres.map(({ op, name, hours }) => ({ op, name, capacity: hours, cells: load.filter((cell) => cell.op === op).map((cell) => ({ day: dateOf(cell.day), hours: cell.hours, orders: cell.orders })) })),
-    overloads: load.filter((cell) => cell.hours > cell.capacity).map((cell) => ({ op: cell.op, day: dateOf(cell.day), over: round(cell.hours - cell.capacity) })),
   }
 }

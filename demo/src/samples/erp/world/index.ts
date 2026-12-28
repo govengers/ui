@@ -5,10 +5,11 @@ import { seedTables } from '../data/seed'
 import type { LiveTarget } from '@/api/runtime'
 import { worldOf } from '../../../fake/world'
 import { calls as commands, type Context, type Shown } from './calls'
+import { board, making, moves } from './hall'
 import { buying, deliveries, purchase } from './incoming'
 import { chain, wouldShip } from './orderReads'
 import { stock, stockCard } from './stockReads'
-import { board, offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
+import { offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
 import { showBin, showHistory, showItem, showNotice, showProduction, showPurchase, showSales, showSupplier } from './rows'
 
 const { read, upload, define } = worldOf<Tables, Shown>()
@@ -79,6 +80,10 @@ export const erp = define({
     /** What stands behind each tab of purchasing, and one purchase order with what it does to the stock. */
     buying: read((context) => buying(context)),
     purchase: read((context, parameters: { id: string }) => purchase(context, parameters)),
+    /** One production order for whoever stands at the machine: null when there is none of that number. */
+    making: read((context, parameters: { id: string }) => making(context, parameters)),
+    /** The days one of its operations could go to. */
+    moves: read((context, parameters: { id: string; op: string }) => moves(context, parameters)),
     noticeCount: read((context) => {
       const notices = context.rows('notices')
       return { unread: notices.filter(({ readAt }) => readAt === null).length, needsYou: notices.filter(({ open }) => open).length }

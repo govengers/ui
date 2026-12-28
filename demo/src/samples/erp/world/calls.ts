@@ -67,7 +67,7 @@ export const calls = {
     body: { op: oneOf(ops), day: time },
     run: (context, { id }: Id, body) => carryOut(context, () => planning.moveOperation(context.tables, { id, op: body.op, day: day(body.day) })),
   }),
-  releaseProduction: call({ run: (context, { id }: Id) => carryOut(context, () => planning.releaseProduction(context.tables, { id })) }),
+  releaseProduction: call({ body: { orders: listOf({ id: nonEmpty }) }, run: (context, _, { orders }) => carryOut(context, () => planning.releaseProduction(context.tables, { ids: orders.map(({ id }) => id) })) }),
 
   startOperation: call({ run: (context, { id }: Id) => carryOut(context, () => floor.startOperation(context.tables, { id }, context.now())) }),
   pauseOperation: call({ body: { reason: optional(text) }, run: (context, { id }: Id, { reason = '' }) => carryOut(context, () => floor.pauseOperation(context.tables, { id, reason }, context.now())) }),

@@ -19,7 +19,7 @@ export interface Send {
   /** What it did, before the message about it: the number of a new order is in its data. */
   onDone?: (done: Done['done']) => void
   /** `throw` for a dialog that says it at its button. */
-  onFailure?: 'toast' | 'throw'
+  onFailure?: 'toast' | 'throw' | undefined
 }
 
 /** `const send = useCommands(); await send('approvePurchase', { id })`: true when it went through. */

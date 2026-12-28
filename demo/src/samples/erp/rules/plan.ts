@@ -86,6 +86,12 @@ function daysWith(order: ProductionOrder, waits: readonly Wait[]): Record<Op, nu
 /** An order leaves the working day after it is packed; what is packed can leave today. */
 const shipOf = (order: ProductionOrder, day: Record<Op, number>): number => (isFinished(order) ? 0 : day.pack + 1)
 
+/** The hours each work centre has on each day, by the days that are planned. */
+export const loadOf = (state: State): Cell[] => centres.flatMap(({ op, hours: capacity }) => days.map((day): Cell => {
+  const here = state.production.filter((order) => order.day[op] === day)
+  return { op, day, hours: sum(here, (order) => order.quantity * hoursPer(order.item, op)), capacity, orders: here.map((order) => order.id) }
+}))
+
 export function plan(state: State): Plan {
   const cover = items.filter((item) => item.supplier !== undefined).map((item) => coverage(state, item.id))
   const waiting = new Map<string, Wait[]>()
@@ -134,11 +140,7 @@ export function plan(state: State): Plan {
     return { order, state: late > 0 ? 'late' : ready ? 'ready' : started ? 'inProduction' : 'planned', ship, late, because: late > 0 ? [...because] : [], total }
   })
 
-  const load = centres.flatMap(({ op, hours: capacity }) => days.map((day): Cell => {
-    const here = state.production.filter((order) => order.day[op] === day)
-    return { op, day, hours: sum(here, (order) => order.quantity * hoursPer(order.item, op)), capacity, orders: here.map((order) => order.id) }
-  }))
-  return { coverage: cover, production, sales, load }
+  return { coverage: cover, production, sales, load: loadOf(state) }
 }
 
 /** The orders that ship after their promised date, the earliest promise first, and what they are worth. */

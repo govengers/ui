@@ -61,7 +61,10 @@ export type MakingState = 'running' | 'paused' | 'waits' | 'released' | 'planned
 export interface Step { op: Op; planned: string; day: string; made: number; hours: number; state: 'done' | 'running' | 'paused' | 'next' | 'open'; waitsFor: { item: string; until: string }[] }
 export interface ProductionRow {
   id: string; item: string; name: string; quantity: number; order: string | null; customerName: string | null; promised: string | null
-  state: MakingState; op: Op | null; starts: string; ships: string; waitsFor: string[]; hours: number; steps: Step[]
+  state: MakingState; op: Op | null; starts: string; ships: string
+  /** Working days it ships after its promise. */
+  daysLate: number
+  released: boolean; waitsFor: string[]; hours: number; steps: Step[]
 }
 export function showProduction({ tables }: Context): (order: ProductionOrder) => ProductionRow {
   const { dateOf } = visitCalendar()
@@ -71,6 +74,7 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
     const op = currentOp(order)
     const sale = tables.sales.find((each) => each.id === order.order)
     const running = order.running?.op === op ? order.running : undefined
+    const promised = sale?.lines.find((line) => line.made === order.id)?.promised ?? sale?.promised ?? null
     const steps = ops.map((each): Step => ({
       op: each, planned: dateOf(order.day[each]), day: dateOf(day[each]), made: order.made[each], hours: round(order.quantity * hoursPer(order.item, each)),
       state: isDone(order, each) ? 'done' : each !== op ? 'open' : running === undefined ? 'next' : running.paused === undefined ? 'running' : 'paused',
@@ -78,7 +82,8 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
     }))
     return {
       id: order.id, item: order.item, name: itemOf(order.item).name, quantity: order.quantity, order: order.order ?? null,
-      customerName: sale === undefined ? null : tables.customers.find((each) => each.id === sale.customer)?.name ?? null, promised: sale === undefined || sale.promised === null ? null : dateOf(sale.promised),
+      customerName: sale === undefined ? null : tables.customers.find((each) => each.id === sale.customer)?.name ?? null, promised: promised === null ? null : dateOf(promised),
+      daysLate: promised === null ? 0 : Math.max(0, ship - promised), released: order.released,
       state: isFinished(order) ? 'finished' : running?.paused !== undefined ? 'paused' : running !== undefined ? 'running' : waits.length > 0 ? 'waits' : order.released ? 'released' : 'planned',
       op: op ?? null, starts: dateOf(order.day.saw), ships: dateOf(ship), waitsFor: [...new Set(waits.map((wait) => wait.part))], hours: sum(steps, (step) => step.hours), steps,
     }

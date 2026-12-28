@@ -62,8 +62,6 @@ const routing: Readonly<Record<string, Record<Op, number>>> = {
 export const hoursPer = (item: string, op: Op): number => routing[item]?.[op] ?? 0
 /** What an hour in the hall costs. */
 export const hourRate = 58
-/** The drawing the shop floor works from. */
-export const drawings: Readonly<Record<string, string>> = { 'WB-1500': 'WB-1500-F, revision C', 'WB-2000': 'WB-2000-F, revision B', 'PT-1800': 'PT-1800-F, revision D', 'MT-900': 'MT-900-F, revision A' }
 
 /** Orders above this sum wait for the head of operations. */
 export const approvalLimit = 5000

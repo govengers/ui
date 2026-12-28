@@ -39,7 +39,7 @@ export interface ProductionOrder {
   made: Record<Op, number>
   released: boolean
   /** The operation somebody is at, or has paused. */
-  running?: { op: Op; since: string; paused?: { at: string; reason: string } | undefined } | undefined
+  running?: { op: Op; since: string; paused?: { at: string; reason: string } | undefined; /** Ms it has stood still so far, pauses that are over. */ rested?: number } | undefined
 }
 
 export interface SalesLine { item: string; quantity: number; price: number; made?: string; /** Where this line has a date of its own (two deliveries). */ promised?: number }
