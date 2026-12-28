@@ -40,8 +40,13 @@ const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${st
     <Table v-else :columns="columns" :rows="items.slice(0, shown)" row-key="id" :row-to="row => ({ name: 'orders.detail', params: { id: row.id } })" :loading="loading" :loading-rows="shown" :phone-bar="false"
       :error="error && errorText(error, t)" :on-retry="retry" :caption="t('customers.detail.orders.title')">
       <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
-      <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ t('customers.detail.orders.late') }}</Badge><template v-else>{{ statusOf(row.status) }}</template></template>
+      <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ t('customers.detail.orders.late') }}</Badge><span v-else :class="{ usual: row.status === 'shipped' }">{{ statusOf(row.status) }}</span></template>
       <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
     </Table>
   </Card>
 </template>
+
+<style scoped>
+/* What nearly every row says steps back, so that the others are seen. */
+.usual { color: var(--ui-muted); }
+</style>

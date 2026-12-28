@@ -56,6 +56,8 @@ const average = computed(() => months.value.slice(0, -1).reduce((sum, { revenue 
 /* What is late is seen before it is read. */
 .late :deep(.ui-figure__foot) { color: var(--ui-danger); }
 .months { grid-column: 1 / -1; }
+/* Letters of twice the size on a phone: an amount has the line to itself, or the edge cuts it. */
+@container (max-width: 17rem) { .row { grid-template-columns: minmax(0, 1fr); } }
 /* The first one stands where a look with a margin for its titles has that margin. */
 @container (min-width: 44rem) { .row { grid-template-columns: 11.5rem minmax(0, 1fr) minmax(0, 1.4fr); } .row > .ui-figure { container-type: normal; } .months { grid-column: auto; } }
 </style>
