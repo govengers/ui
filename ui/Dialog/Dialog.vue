@@ -55,7 +55,8 @@ const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefi
 .ui-dialog {
   width: 100%;
   max-width: 32rem;
-  max-height: calc(100dvh - var(--ui-keyboard, 0px) - 2 * var(--ui-space-8));
+  /* Less air around it on a low screen, where the dialog needs the room. */
+  max-height: calc(100dvh - var(--ui-keyboard, 0px) - 2 * min(var(--ui-space-8), 4dvh));
   inset-block-end: var(--ui-keyboard, 0px);
   padding: 0;
   border: var(--ui-border-width) solid var(--ui-raised-line);
