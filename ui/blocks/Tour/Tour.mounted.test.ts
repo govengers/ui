@@ -51,6 +51,22 @@ test('a press on the target goes on, and so does a value in the field; the last 
   end()
 })
 
+test('a message that is sent leaves its field empty: the tour goes past its button, whoever pressed what', async () => {
+  for (const by of ['Enter', 'the button']) {
+    const { heard, by: one, end } = stage('<form><textarea id="m"></textarea><button id="s">Send</button></form><p id="r">Sent</p>', [type('m', 'x'), press('s'), look('r')])
+    one('m').form!.addEventListener('submit', event => event.preventDefault())
+    await wait(40)
+    one('m').value = 'Hello'
+    one('m').dispatchEvent(new Event('input', { bubbles: true }))
+    // The page takes it a moment later, as a server that answers.
+    setTimeout(() => { one('m').value = '' }, 60)
+    if (by === 'the button') { one('m').dispatchEvent(new Event('change', { bubbles: true })); one('s').click() }
+    await wait(700)
+    expect([by, words(), heard]).toEqual([by, 'look r', ['step 0', 'step 2']])
+    end()
+  }
+})
+
 test('a form that sends the person back keeps the tour at its button and says why', async () => {
   const { heard, by, end } = stage('<form><input id="n" name="Name" required><button id="s">Save</button></form>', [press('s'), look('n')])
   await wait(40)

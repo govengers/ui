@@ -117,6 +117,7 @@ export function useWalk(options: WalkOptions) {
       passable.value = beyond() < stops.value.length
       if (ahead() === to + 1) void advance()
     }, again)
+    if (next.until === 'value') watcher = setInterval(() => { if (sight.value === 'there' && taken()) void advance() }, again)
   }
 
   /** On to a stop, the next one, after a beat and once the page has answered; not when it sent the person back. */
@@ -130,7 +131,7 @@ export function useWalk(options: WalkOptions) {
     clearTimeout(long)
     if (mine !== turn) return
     if (refusal) refuse(refusal)
-    else go(to)
+    else go(taken() ? past() : to)
   }
   /** Back to the field the page complains about, where the tour has asked for it; else it says why at the button. */
   function refuse(refusal: Failure): void {
@@ -284,11 +285,17 @@ export function useWalk(options: WalkOptions) {
     if (stop.value?.until === 'value' && event.target === control()) holds.value = done(event.target as HTMLElement)
   }
   const formOf = (target: HTMLElement | null): HTMLFormElement | null => (target ? (controlOf(target) as HTMLInputElement).form ?? target.closest('form') : null)
+  /** The first stop that is not about the form of this one. */
+  function past(): number {
+    const form = formOf(control())
+    const at = stops.value.findIndex((each, at) => at > index.value! && (form === null || formOf(resolveTarget(each.target)) !== form))
+    return at < 0 ? stops.value.length : at
+  }
+  /** The page has emptied the field itself: a message that was sent. Its button is not asked for any more. */
+  const taken = (): boolean => stop.value?.until === 'value' && holds.value && control() !== null && !done(control())
   function onSubmit(event: Event): void {
     const form = formOf(control())
-    if (index.value === undefined || !form || form !== event.target) return
-    const behind = stops.value.findIndex((each, at) => at > index.value! && formOf(resolveTarget(each.target)) !== form)
-    sent = behind < 0 ? stops.value.length : behind
+    if (index.value !== undefined && form && form === event.target) sent = past()
   }
   /** Enter says that a field is done. In the middle of a form it would send the half of it. */
   function onEnter(event: KeyboardEvent): void {

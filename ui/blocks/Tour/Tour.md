@@ -73,7 +73,7 @@ None.
 | `navigate` | nothing: the page is opened before the next stop. The stops after it stand where the person has come to by then |
 | `spotlight` | a sentence and Next |
 | `click`, `pause` | a sentence and a quiet Skip; a press on the target goes on, and so does another way that brings what the next stop shows. Skip goes past everything that only this press would have opened, and is not there where nothing lies behind it |
-| `fill` | a sentence, the focus in the field; a value goes on, for a tick or a switch the state the plan names. Next stands there as soon as the field holds it, Skip before that, but not where the field is `required`: the form would only refuse later |
+| `fill` | a sentence, the focus in the field; a value goes on, for a tick or a switch the state the plan names. Next stands there as soon as the field holds it, Skip before that, but not where the field is `required`: the form would only refuse later. A message field that the page empties because it was sent, by Enter or its button, is done, and so is what the plan still says about its form |
 | `wait` | the sentence, no button; goes on as soon as the target is there, and is not counted. After 15 s the card says that it is not on the page yet, and offers Skip and Back |
 
 The sentence is the step's `ask`, else its `say`. It says what to do, not that it is easy: "Press Take in: the
