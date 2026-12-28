@@ -188,7 +188,7 @@ describe('what the server refuses', () => {
     form.field('email').value = 'ines@kontor.example'
     calls[0]!.fail(refusal({ email: 'already exists' }))
     await settle(1)
-    expect(form.job.errors['email']).toBe('This is taken already.')
+    expect(form.job.errors['email']).toBe('This is taken already. Use another one.')
   })
   test('about boxes of one name goes when the box for all of them, which has no name, ticks them', async () => {
     const { calls, send } = call()
