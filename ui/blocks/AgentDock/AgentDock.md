@@ -4,7 +4,7 @@ tier: block
 group: Agents
 line: Chat with the app's agent, its steps and approvals, and guided plans
 intent: [chatbot, assistant, streaming reply, tool calls, human in the loop, agent dock, chat panel, in-app agent, ask the assistant, guide mode, drive mode, take over, stop the answer, agent steps, what is the agent doing, approve, confirm a write, starter questions, empty chat]
-uses: [AgentCursor, Spotlight, Avatar, Banner, Button, Icon, Markdown, Skeleton, Textarea, agent, format]
+uses: [AgentCursor, Spotlight, Avatar, Banner, Button, DecisionCard, Icon, Markdown, Skeleton, Textarea, agent, format]
 livewire: true
 status: ready
 laws: [cognitive-bias, paradox-of-the-active-user]
@@ -150,12 +150,12 @@ A plan says the same way what "Do it" will do: its goal and its steps that have 
 the cursor runs they turn running and done, and the one a missing target broke turns failed. A step
 without a `say` counts to the spoken one before it.
 
-An approval shows each write with its values, wrapped and never cut, and under them Decline and
-Approve (red when a write is `danger`). The dock changes nothing by itself: an accepted answer stays
+An approval is a [DecisionCard](../DecisionCard/DecisionCard.md): each write with its values, wrapped and
+never cut, one that is `danger` says beside its title that it cannot be undone, and the Button names the
+act ("Delete order 1042", "Apply 2 changes"). The dock changes nothing by itself: an accepted answer stays
 busy until a push moves `status`, a refused one shows its message and leaves the approval pending.
-Afterwards one line says who approved it and when, or that it was declined; the values stay in a
-`<details>` under each title. The card takes no focus when it appears; after a press the focus goes to
-that line. There is no key for either answer, no countdown and no "always allow".
+Afterwards one line says who approved it and when, or that it was declined. The card takes no focus when
+it appears; after a press the focus goes to that line. There is no key for either answer, no countdown and no "always allow".
 
 ## Agent
 
@@ -173,7 +173,7 @@ call's name; Decline is the same call and carries none, so the name points at on
 `ui.agent`, `ui.chat`, `ui.guide`, `ui.drive`, `ui.showMe`, `ui.doIt`, `ui.stop`, `ui.takeOver`,
 `ui.askAgent`, `ui.send`, `ui.thinking`, `ui.jumpToLatest`, `ui.next`, `ui.done`, `ui.close`,
 `ui.retry`, `ui.agentEmpty`, `ui.agentSteps`, `ui.agentStepsFailed`, `ui.waiting`, `ui.running`, `ui.done`, `ui.failed`,
-`ui.declined`, `ui.approve`, `ui.decline`, `ui.approved`, `ui.approvedBy`, `ui.approvalNeeded` (said, not
+`ui.applyChanges`, `ui.cannotUndo`, those of DecisionCard, `ui.approvalNeeded` (said, not
 shown), `ui.planFailed` (a drive plan hit a missing target).
 
 ## Screen readers
