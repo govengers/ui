@@ -1,0 +1,211 @@
+// Tree mounted: what assistive technology is told, the keys, names typed in place, what comes late, what
+// may go where, and who has the mark and the focus after something is gone. Dragging itself is drag.test.ts.
+import { expect, test } from 'bun:test'
+import { defineComponent, h, reactive, type Component } from 'vue'
+import { key, mount, settle } from '../../scripts/test/mount'
+import Tree, { type TreeNode } from './Tree.vue'
+
+interface Folder extends TreeNode { children?: Folder[] | undefined }
+const start = (): Folder[] => [
+  { id: 'books', label: 'Books', children: [{ id: 'lights', label: 'Lights', count: 4 }, { id: 'moss', label: 'Moss', children: [{ id: 'proofs', label: 'Proofs' }] }, { id: 'maps', label: 'Maps' }] },
+  { id: 'contracts', label: 'Contracts', children: [], locked: 'Only Ruth may change this.' },
+  { id: 'old', label: 'Before 2024', late: true },
+]
+interface Exposed { rename: (id: string) => void; add: (parent: string | null) => void; at: (x: number, y: number, ok: (to: string | null) => boolean) => string | null | undefined; move: (id: string, to: string | null) => void }
+async function tree(props: Record<string, unknown> = {}, state: { nodes?: Folder[]; current?: string | null; open?: string[] } = {}) {
+  const now = reactive({ nodes: state.nodes ?? start(), current: state.current ?? null as string | null, open: state.open ?? ['books'], opened: [] as string[] })
+  let exposed: Exposed | undefined
+  const { root } = mount(defineComponent(() => () => h(Tree as unknown as Component, {
+    'label': 'Folders', 'nodes': now.nodes, 'ref': (each: unknown) => { exposed = each as Exposed },
+    'modelValue': now.current, 'onUpdate:modelValue': (id: string | null) => { now.current = id },
+    'expanded': now.open, 'onUpdate:expanded': (ids: string[]) => { now.open = ids },
+    'onOpen': ({ id }: TreeNode) => { now.opened.push(id) }, ...props,
+  })))
+  await settle()
+  const row = (id: string) => root.querySelector<HTMLElement>(`[data-row="${id}"]`)!
+  const keys = () => [...root.querySelectorAll<HTMLElement>('[data-row]')].map((each) => each.dataset['row'])
+  const at = () => document.activeElement?.closest<HTMLElement>('[data-row]')?.dataset['row']
+  const press = async (name: string, init: KeyboardEventInit = {}) => { key(document.activeElement!, name, init); await settle() }
+  const field = () => root.querySelector<HTMLInputElement>('.ui-tree-name input')
+  const type = async (text: string) => { field()!.value = text; field()!.dispatchEvent(new Event('input', { bubbles: true })); await settle() }
+  return { root, now, row, keys, at, press, field, type, tree: () => exposed! }
+}
+
+test('it is a tree: levels, places, what is open and what is chosen, and one stop of Tab', async () => {
+  const { root, row } = await tree({}, { current: 'moss' })
+  expect(root.querySelector('[role="tree"]')!.getAttribute('aria-label')).toBe('Folders')
+  const said = (id: string) => ['role', 'aria-level', 'aria-posinset', 'aria-setsize', 'aria-expanded', 'aria-selected', 'tabindex'].map((name) => row(id).getAttribute(name))
+  expect(said('books')).toEqual(['treeitem', '1', '1', '3', 'true', 'false', '-1'])
+  expect(said('moss')).toEqual(['treeitem', '2', '2', '3', 'false', 'true', '0'])
+  expect(said('maps')).toEqual(['treeitem', '2', '3', '3', null, 'false', '-1'])
+  expect([row('lights').getAttribute('aria-label'), row('contracts').getAttribute('aria-description')]).toEqual(['Lights, 4', 'Only Ruth may change this.'])
+})
+
+test('up and down go over what is seen, right goes in, left goes out, and typed letters find a name', async () => {
+  const { now, row, at, press, keys } = await tree()
+  row('books').focus()
+  await press('ArrowDown'); await press('ArrowDown')
+  expect([at(), now.current]).toEqual(['moss', 'moss'])
+  await press('ArrowRight')
+  expect([at(), keys().includes('proofs')]).toEqual(['moss', true])
+  await press('ArrowRight')
+  expect(at()).toBe('proofs')
+  await press('ArrowLeft')
+  expect(at()).toBe('moss')
+  await press('ArrowLeft'); await press('ArrowLeft')
+  expect([at(), keys().includes('proofs')]).toEqual(['books', false])
+  await press('m'); await press('a')
+  expect(at()).toBe('maps')
+  await press('End')
+  expect(at()).toBe('old')
+  await press('Home')
+  expect([at(), now.opened]).toEqual(['books', []])
+  await press('Enter')
+  expect(now.opened).toEqual(['books'])
+})
+
+test('the star opens all that stand beside each other', async () => {
+  const { now, row, press } = await tree({}, { nodes: [{ id: 'a', label: 'A', children: [{ id: 'a1', label: 'A1' }] }, { id: 'b', label: 'B', children: [{ id: 'b1', label: 'B1' }] }, { id: 'c', label: 'C' }], open: [] })
+  row('a').focus()
+  await press('*')
+  expect(now.open).toEqual(['a', 'b'])
+})
+
+test('where only what is in a folder can be chosen, a press opens it; the arrow keys alone when it does not follow', async () => {
+  const { now, row, at, press } = await tree({ press: 'toggle', follow: false })
+  row('moss').click(); await settle()
+  expect([now.open, now.current]).toEqual([['books', 'moss'], null])
+  row('moss').focus()
+  await press('ArrowDown')
+  expect([at(), now.current]).toEqual(['proofs', null])
+  await press(' ')
+  expect(now.current).toBe('proofs')
+})
+
+test('the sign opens and closes without choosing, and the closed one says that the chosen one is in it', async () => {
+  const { now, row } = await tree({}, { current: 'lights' })
+  row('books').querySelector<HTMLElement>('.ui-tree-row__fold')!.click(); await settle()
+  expect([now.open, now.current, 'holds' in row('books').dataset, row('books').tabIndex]).toEqual([[], 'lights', true, 0])
+})
+
+test('one that is chosen from outside is opened up to', async () => {
+  const { now, keys } = await tree({}, { open: [] })
+  now.current = 'proofs'
+  await settle()
+  expect([now.open, keys().includes('proofs')]).toEqual([['books', 'moss'], true])
+})
+
+test('a name is typed in place: refused with its reason, saved, and the focus is back on the row', async () => {
+  const names: string[] = []
+  const { now, row, at, press, field, type } = await tree({
+    check: (name: string) => (name === 'Maps' ? 'There is one of that name.' : undefined),
+    rename: async (id: string, name: string) => { if (name === 'x') throw Object.assign(new Error(''), { status: 409, message: 'Ruth has just renamed it.' }); names.push(name); now.nodes[0]!.children!.find((each) => each.id === id)!.label = name },
+  }, { current: 'lights' })
+  row('lights').focus()
+  await press('F2')
+  expect([document.activeElement === field(), field()!.getAttribute('aria-label'), field()!.value]).toEqual([true, 'New name of Lights', 'Lights'])
+  await type('Maps'); await press('Enter')
+  expect(document.getElementById(field()!.getAttribute('aria-describedby')!)!.textContent).toBe('There is one of that name.')
+  await type('x'); await press('Enter')
+  expect(row('lights').querySelector('[role="alert"]')!.textContent).toBe('Ruth has just renamed it.')
+  await type('Harbour lights'); await press('Enter')
+  expect([names, field(), at(), row('lights').getAttribute('aria-label')]).toEqual([['Harbour lights'], null, 'lights', 'Harbour lights, 4'])
+  await press('F2'); await type('Other'); await press('Escape')
+  expect([names.length, field(), at()]).toEqual([1, null, 'lights'])
+})
+
+test('a locked one keeps its name and says why', async () => {
+  const { root, row, press, field } = await tree({ rename: () => undefined })
+  row('contracts').focus()
+  await press('F2')
+  expect(field()).toBeNull()
+  expect(root.querySelector('p[aria-live="polite"]')!.textContent).toBe('Only Ruth may change this.')
+})
+
+test('a new one is typed in its folder and chosen when it is there; left empty it was never one', async () => {
+  const { now, keys, at, press, type, tree: exposed } = await tree({ create: async (parent: string | null, name: string) => {
+    now.nodes.find(({ id }) => id === parent)!.children!.unshift({ id: 'fresh', label: name })
+    return 'fresh'
+  } }, { open: [] })
+  exposed().add('books'); await settle()
+  expect(keys().slice(0, 3)).toEqual(['books', 'new', 'lights'])
+  await type('Prizes'); await press('Enter')
+  expect([keys()[1], now.current, at()]).toEqual(['fresh', 'fresh', 'fresh'])
+  exposed().add('contracts'); await settle()
+  await press('Enter')
+  expect(keys()).not.toContain('new')
+})
+
+test('what is late is read when it is opened; a failure stands there and is tried again', async () => {
+  let tries = 0
+  const { now, row, keys, press, at } = await tree({ load: async (id: string) => {
+    tries += 1
+    if (tries === 1) throw new Error('no')
+    now.nodes.find((each) => each.id === id)!.children = [{ id: 'y2023', label: '2023' }]
+  } })
+  row('old').focus()
+  await press('ArrowRight')
+  expect(keys().at(-1)).toBe('failed:old')
+  expect(row('failed:old').textContent).toContain('Before 2024 could not be read.')
+  await press('ArrowDown')
+  expect(at()).toBe('failed:old')
+  await press('Enter')
+  expect([tries, keys().at(-1), at()]).toEqual([2, 'y2023', 'old'])
+})
+
+test('lifted with Space it goes only where it may, and is put there', async () => {
+  const moves: [string, string | null][] = []
+  const { row, press, root } = await tree({ move: (id: string, to: string | null) => { moves.push([id, to]) } }, { open: ['books', 'moss'] })
+  row('proofs').focus()
+  await press(' ')
+  await press('ArrowUp')
+  // Not into Lights, which holds nothing.
+  expect('target' in row('books').dataset).toBe(true)
+  await press('ArrowUp')
+  expect('target' in root.querySelector<HTMLElement>('[role="tree"]')!.dataset).toBe(true)
+  await press('End'); await press(' ')
+  expect(moves).toEqual([['proofs', 'old']])
+  row('moss').focus()
+  await press(' '); await press('ArrowDown'); await press(' ')
+  // Never into itself, nor into a locked one.
+  expect(moves.at(-1)).toEqual(['moss', 'old'])
+  row('contracts').focus()
+  await press(' ')
+  expect(row('contracts').dataset['lifted']).toBeUndefined()
+})
+
+test('one that is gone hands on the mark and the focus: to the next beside it, the one before, the one it was in', async () => {
+  const { now, row, at } = await tree({}, { current: 'moss' })
+  const drop = async (id: string) => { const list = now.nodes[0]!.children!; list.splice(list.findIndex((each) => each.id === id), 1); await settle() }
+  row('moss').focus()
+  await drop('moss')
+  expect([now.current, at()]).toEqual(['maps', 'maps'])
+  await drop('maps')
+  expect(now.current).toBe('lights')
+  await drop('lights')
+  expect([now.current, at()]).toEqual(['books', 'books'])
+})
+
+test('closed over the focus, the folder has it', async () => {
+  const { now, row, at } = await tree({}, { current: 'lights' })
+  row('lights').focus()
+  now.open = []
+  await settle()
+  expect([at(), now.current]).toEqual(['books', 'lights'])
+})
+
+test('with columns it is a table whose rows fold', async () => {
+  const { root, row } = await tree({ nodes: [{ id: 'bank', label: 'Bank', cells: { number: '1800', sum: '31,870.15' } }], columns: [{ key: 'number', label: 'Number' }, { key: 'sum', label: 'Balance', align: 'end' }] })
+  expect(root.querySelector('[role="treegrid"]')).not.toBeNull()
+  expect([...root.querySelectorAll('[role="columnheader"]')].map((each) => each.textContent)).toEqual(['Folders', 'Number', 'Balance'])
+  expect([...row('bank').querySelectorAll('[role="gridcell"]')].map((each) => each.textContent!.trim())).toEqual(['Bank', '1800', '31,870.15'])
+})
+
+test('nothing, not yet, and why not', async () => {
+  let asked = 0
+  expect((await tree({ nodes: [], loading: true })).root.querySelector('.ui-skeleton')).not.toBeNull()
+  expect((await tree({ nodes: [] })).root.textContent).toContain('Empty')
+  const { root } = await tree({ nodes: [], error: 'The folders could not be read.', onRetry: () => { asked += 1 } })
+  root.querySelector<HTMLElement>('[role="alert"] button')!.click()
+  expect([root.querySelector('[role="alert"]')!.textContent!.includes('The folders could not be read.'), asked]).toEqual([true, 1])
+})

@@ -56,6 +56,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Pagination: What a list shows of how many, and the pages of it by number, or previous and next without a total (load more)
 - ui/SwipeRow: A row pulled aside to finish it or keep it for later, also by Button (swipe left)
 - ui/Table: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone (data grid)
+- ui/Tree: Folders in folders: opened, chosen, renamed in place, moved, with columns if need be (tree view)
 - ui/blocks/Board*: Kanban board whose cards move by mouse, finger, keys or menu (task board)
 - ui/blocks/ColumnsPicker: Which columns of a table are shown, and their order
 - ui/blocks/FacetFilter*: Narrows a list by values with live counts, times and amounts (url filter)
@@ -200,7 +201,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - color picker, colour picker: the native `<input type="color">`
 - rating, stars: `RadioGroup`
 - wysiwyg editor: `Markdown`, with toolbar and preview
-- tree, tree view, folder tree: one `ListPage` per level, the parent as its filter
 - infinite scroll, virtual list: `Pagination`, with `cursor` for long lists
 - carousel, slideshow: `Card`s in a grid with `Pagination`, nothing hidden
 - calendar view: a `Table` with start and end

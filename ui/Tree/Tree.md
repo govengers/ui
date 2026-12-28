@@ -1,0 +1,136 @@
+---
+name: Tree
+tier: primitive
+group: Lists
+line: Folders in folders: opened, chosen, renamed in place, moved, with columns if need be
+intent: [tree view, folder tree, file explorer, hierarchy, nested list, treegrid, chart of accounts, org structure, collapsible tree, drop on folder]
+uses: [Button, Icon, Input, Skeleton, Tooltip, changed, drag, listbox, rows, submit]
+livewire: false
+status: ready
+laws: [jakobs-law, law-of-proximity, millers-law, fittss-law]
+---
+
+# Tree
+
+Things that hold other things: folders, a chart of accounts, the floors and rooms of a house. It has the keys every
+tree has and is one stop of Tab. A name is typed where it stands, a node goes into another one by mouse, finger or
+keys, and what is in a node may come only when it is opened. With columns it is a table whose rows fold.
+
+## When to use it
+
+- Filing: folders beside what is in them, and papers that are put into them.
+- Sums that consist of sums: accounts, cost centres, a bill of materials.
+- A structure that people build and change themselves.
+
+## Use something else when
+
+- The areas of an application: [NavList](../NavList/NavList.md) has groups that fold.
+- One level: [ItemList](../ItemList/ItemList.md) with groups, or a [Table](../Table/Table.md) with groups and sums.
+- A choice in a form: [Combobox](../Combobox/Combobox.md) with the path as its hint.
+- A few parts that open and close: [Disclosure](../Disclosure/Disclosure.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `Tree.vue`, `tree.ts` | to use it: skim; to change it: read | keys, names, moves, what comes late; the rows |
+| `TreeRow.vue`, `TreeRow.css`, `line.css`, `Tree.css` | to change the look | one node, the hairlines, the columns |
+| `TreeName.vue` | to change how a name is typed | the field in the row |
+| [drag](../drag.md) | things from beside it go into it | `at` belongs into its options |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `Tree.demo.vue` | the gallery; `load`, `rename`, `create` and a drag from outside are written out there |
+| `*.test.ts` | tests are not copied and not needed to use it |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `label` | string | required | names the tree, and stands over the names where there are columns |
+| `nodes` | `TreeNode[]` | required | |
+| `v-model` | string or null | - | the id of the chosen one. Set from outside, it is opened up to and brought into sight |
+| `v-model:expanded` | string[] | `[]` | ids of the open ones |
+| `columns` | `{ key, label, align }[]` | `[]` | beside the names. Under 30rem the last one stays at the end, the others go under the name |
+| `press` | `choose` or `toggle` | `choose` | what a press does on one that holds others. `toggle` where only what is in it can be chosen |
+| `follow` | boolean | `true` | `false`: arrows move the focus alone, Enter chooses |
+| `load` | `(id) => Promise` | - | gets what is in a `late` one; its `children` are there when it is answered |
+| `rename` | `(id, name) => unknown` | - | with it names can be typed. A rejected promise keeps the field open, with its reason |
+| `create` | `(parent, name) => unknown` | - | makes a new one; answer with its id and it is chosen |
+| `check` | `(name, id, parent) => string` | - | why a name does not do, before it is sent |
+| `move` | `(id, to) => unknown` | - | with it nodes are dragged into others; `to` is null for the top |
+| `accepts` | `(id, to) => boolean` | folders and the top | what may go where |
+| `target` | string or null | - | where something would land that is dragged elsewhere on the page |
+| `loading`, `error` | boolean, string | - | on the first time; `error` is a sentence |
+
+| `TreeNode` | Notes |
+|------------|-------|
+| `id`, `label` | |
+| `children` | what is in it. An empty list is a folder with nothing in it; without a list it is no folder |
+| `late` | there is something in it that is not here yet |
+| `locked` | why it stays as and where it is, as a sentence. It gets a lock that says so |
+| `icon`, `count`, `cells` | a sign (`folder` opens with it); how many things are in it; the columns by their key |
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `open` | node | pressed, or opened with Enter; not when an arrow key went over it |
+| `retry` | - | the button beside `error`; it shows only when this is bound |
+
+## Slots
+
+| Slot | Props | What |
+|------|-------|------|
+| `lead` | `{ node, open }` | instead of the icon |
+| `end` | `{ node }` | its own controls, a Menu; with a mouse they come with the pointer |
+| `cell` | `{ node, column }` | what stands in a column, where it is more than text |
+| `empty` | - | instead of "Empty" |
+
+## Functions
+
+`rename(id)` and `add(parent)` open the field, for a menu and a button; null is the top. `show(id)` opens what it is
+in. `focus(id?)`. `move(id, to)` moves it as a drag would, for "Move to" in a menu: with it nothing needs a drag.
+`at(x, y, ok)` gives the node under a point, for things dragged from outside:
+
+```ts
+const drag = useDrag<string | null>({
+  at: (x, y) => tree.value?.at(x, y, (to) => to !== null && mayGoInto(to)),
+  // from, step, drop, name, where
+})
+const target = computed(() => drag.lift.value?.moved ? drag.lift.value.spot : undefined) // :target="target"
+```
+
+## Keys
+
+| Key | What |
+|-----|------|
+| Up, Down, Home, End | over all that is seen |
+| Right | opens, then goes in |
+| Left | closes, then goes to the one it is in |
+| Enter | chooses |
+| letters | the next name that begins with them |
+| `*` | opens all that stand beside it |
+| F2 | types its name; Enter saves, Escape leaves it |
+| Space | lifts it where nodes can be moved: arrows, then Space again; else as Enter |
+
+## Motion
+
+What is under an opened node comes in and the rest makes room through [rows](../rows.md); a count that the person
+changed is tinted for a moment. Nothing moves for an arrow key.
+
+## Agent
+
+`role="tree"`, with columns `treegrid`; nodes carry `aria-level`, `aria-expanded`, `aria-selected` and `data-row`
+with their id. The field has `name="name"`.
+
+## Gotchas
+
+- `load` must bring `children`, an empty list too. Without them it counts as failed.
+- Several can be dragged from beside it, but one node at a time: a tree has no ticks.
+- A closed node that holds the chosen one is tinted, so nobody has to search for where they are.
+- A thousand open rows take 6 ms for an arrow key and 80 ms to open one; with a Menu in every row 12 and 300.
+- A name goes on over two lines rather than being cut. Give it 16rem at least.

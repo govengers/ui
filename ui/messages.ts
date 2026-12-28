@@ -1053,6 +1053,12 @@ export const messages = {
       atLeast: 'at least {n}',
       atMost: 'at most {n}',
       countsFailed: 'The numbers did not come.',
+      // Tree
+      treeNew: 'Name of the new one',
+      treeRename: 'New name of {name}',
+      treeFailed: '{name} could not be read.',
+      treeEmpty: 'Empty',
+      treeTop: 'the top level',
     },
   },
   de: {
@@ -2106,6 +2112,12 @@ export const messages = {
       atLeast: 'mindestens {n}',
       atMost: 'höchstens {n}',
       countsFailed: 'Die Zahlen sind nicht angekommen.',
+      // Tree
+      treeNew: 'Name des Neuen',
+      treeRename: 'Neuer Name von {name}',
+      treeFailed: '{name} ließ sich nicht lesen.',
+      treeEmpty: 'Leer',
+      treeTop: 'die oberste Ebene',
     },
   },
 } as const

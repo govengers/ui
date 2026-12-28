@@ -25,6 +25,7 @@ away from under a finger.
 ## Use something else when
 
 - Values are compared from row to row, or sorted by more than one thing: [Table](../Table/Table.md).
+- Things stand inside things, like folders: [Tree](../Tree/Tree.md).
 - A choice in a form: [RadioGroup](../RadioGroup/RadioGroup.md) with cards, [Select](../Select/Select.md).
 - What happened, in the order of time: [Activity](../blocks/Activity/Activity.md).
 
