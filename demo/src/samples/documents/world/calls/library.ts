@@ -104,9 +104,8 @@ export const libraryCalls = {
     run(context, { id }: { id: string }) {
       const folder = context.get('folders', id)
       const [person] = folder.restrictedTo ?? []
-      const asked = context.tables.notifications.find((each) => each.route === `/library/${id}`)
-      if (asked !== undefined) refuse('reminded', { person: nameOf(person ?? ''), at: asked.createdAt })
-      context.insert('notifications', { id: context.id(), title: `You asked ${nameOf(person ?? '')} to open the folder ${folder.name}`, by: null, body: null, route: `/library/${id}`, createdAt: context.now(), readAt: null })
+      if (folder.askedAt !== undefined) refuse('reminded', { person: nameOf(person ?? ''), at: folder.askedAt })
+      context.update('folders', id, { askedAt: context.now() })
       return { person: nameOf(person ?? ''), inside: below(context.tables.folders, id).size }
     },
   }),

@@ -90,7 +90,7 @@ test('a hold is released with a reason, and the document is to be decided again'
 })
 
 test('destroying wants the number, cannot be undone, and leaves a record that opens', async () => {
-  const { root, engine } = await openView('/retention')
+  const { root, engine, router } = await openView('/retention')
   await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
   expect(text(dialog())).toContain('This cannot be undone.')
   expect(text(dialog())).toContain('Shred the paper, too: Annual accounts 2015 in binder A, tab 1')
@@ -107,7 +107,10 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   expect(tabs(root)).toEqual(['To decide 0', 'On hold 2', 'Rules', 'Records 2'])
   expect(button('Undo')).toBeUndefined()
   await press(button('Open the record', root))
-  expect(text(dialog())).toContain('Record of destruction 2027-01')
+  expect(router.currentRoute.value.name).toBe('document')
+  expect(text(root.querySelector('h1'))).toBe('Record of destruction 2027-01')
+  expect(text(root.querySelector('.ui-breadcrumb'))).toContain('Destruction records')
+  expect(root.querySelectorAll('.record td:first-child').length).toBeGreaterThanOrEqual(53)
 }, 15_000)
 
 test('stopped, what is gone has its record and the rest is still there to decide', async () => {

@@ -27,6 +27,7 @@ export interface Library {
   /** The address names a folder, and the folders are still to come: nobody knows its name yet. */
   unnamed: ComputedRef<boolean>
   name: ComputedRef<string>
+  /** The way up to it. All of it together has the name of the library above it, so that a page without a folder is no other page. */
   trail: ComputedRef<Crumb[]>
   /** How many documents are in it and below; undefined until that is known, or where one may not look. */
   count: ComputedRef<number | undefined>
@@ -60,8 +61,8 @@ export function useLibrary(): Library {
     read, folders, id, folder, trash,
     unnamed: computed(() => read.data.value === undefined && !read.error.value && id.value !== null && !trash.value),
     gone: computed(() => read.data.value !== undefined && id.value !== null && !trash.value && folder.value === undefined),
-    name: computed(() => (trash.value ? t('documents.library.trash') : id.value === null ? t('documents.library.title') : folder.value?.name ?? t('documents.library.title'))),
-    trail: computed(() => (id.value === null ? [] : [{ label: t('documents.library.title'), to: folderPlace(null, route.query) }, ...pathOf(folders.value, id.value).slice(0, -1).map((above) => ({ label: above.name, to: folderPlace(above.id, route.query) }))])),
+    name: computed(() => (trash.value ? t('documents.library.trash') : id.value === null ? t('documents.library.all') : folder.value?.name ?? t('documents.library.title'))),
+    trail: computed(() => (id.value === null ? [{ label: t('documents.library.title') }] : [{ label: t('documents.library.title'), to: folderPlace(null, route.query) }, ...pathOf(folders.value, id.value).slice(0, -1).map((above) => ({ label: above.name, to: folderPlace(above.id, route.query) }))])),
     count: computed(() => (trash.value ? counts.data.value?.trash : id.value === null ? all.value : folder.value?.count ?? undefined)),
     inside: computed(() => (trash.value ? [] : folders.value.filter(({ parent }) => parent === id.value))),
     nodes: computed((): TreeNode[] => (read.data.value === undefined ? [] : [

@@ -7,13 +7,13 @@ import Button from '../../../../../ui/Button/Button.vue'
 import ProgressBar from '../../../../../ui/ProgressBar/ProgressBar.vue'
 import { formatNumber } from '../../../../../ui/format'
 import { useSubmit } from '../../../../../ui/submit'
+import { documentAt } from '../document/address'
 import PageThumb from '../parts/PageThumb.vue'
 import { useCommand } from '../useCommand'
 import { useWords } from '../words'
-import { calls, type DestructionData, type ShownDocument } from '../world'
+import { calls, type DestructionData } from '../world'
 
 const props = defineProps<{ data: DestructionData }>()
-defineEmits<{ read: [record: ShownDocument] }>()
 const { t, locale } = useI18n()
 const words = useWords()
 const number = (n: number): string => formatNumber(n, locale.value)
@@ -52,7 +52,7 @@ watch(() => props.data.running?.id, async (now, before) => {
       <h2 ref="heading" tabindex="-1">{{ headline }}</h2>
       <template v-if="last.paper">
         <p>{{ t('documents.retention.after.text', { title: last.paper.title, day: words.day(last.paper.keepUntil!) }) }}</p>
-        <Button @click="$emit('read', last.paper)">{{ t('documents.retention.after.open') }}</Button>
+        <Button :to="documentAt(last.paper.id)">{{ t('documents.retention.after.open') }}</Button>
       </template>
     </div>
   </section>

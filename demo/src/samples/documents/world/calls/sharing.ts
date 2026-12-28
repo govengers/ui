@@ -1,14 +1,23 @@
 // Links for people outside, and the searches somebody wants to keep.
-import { anything, flag, nonEmpty, nullable, optional, text } from '../../../../fake/rules'
+import { anything, flag, nonEmpty, nullable, oneOf, optional, text } from '../../../../fake/rules'
 import type { SearchClause } from '../../model/types'
 import { mayOpen } from '../../model/folders'
 import { sheetsOf } from '../../papers'
+import type { ShownNotification } from '../news'
 import { refuse } from '../refuse'
 import { contentOf, today, type Context, type SharedContent } from '../shown'
 import { aDay, call, ids } from './shared'
 
 const letters = 'abcdefghjkmnpqrstuvwxyz23456789'
 const token = (context: Context): string => Array.from({ length: 14 }, () => letters[Math.floor(context.random() * letters.length)]).join('')
+
+/** Somebody outside sees what is behind the link, and it is counted. */
+export function visit(context: Context, id: string): SharedContent {
+  const content = contentOf(context, id)
+  const pages = content.documents.reduce((sum, { paper }) => sum + (paper === null ? 1 : sheetsOf(paper).length), 0)
+  context.update('shares', id, { visits: [...context.get('shares', id).visits, { at: context.now(), pages }] })
+  return content
+}
 
 export const sharingCalls = {
   createShareLink: call({
@@ -45,10 +54,7 @@ export const sharingCalls = {
       if (share.revokedAt !== null || share.ends < today(context)) refuse('shareEnded', { title: '' })
       const right = share.password === null || share.password === password
       if (!right) return { open: false, content: null }
-      const content = contentOf(context, share.id)
-      const pages = content.documents.reduce((sum, { paper }) => sum + (paper === null ? 1 : sheetsOf(paper).length), 0)
-      context.update('shares', share.id, { visits: [...context.get('shares', share.id).visits, { at: context.now(), pages }] })
-      return { open: true, content }
+      return { open: true, content: visit(context, share.id) }
     },
   }),
 }
@@ -60,9 +66,15 @@ export const searchCalls = {
   updateSearch: call({ body: { name: optional(nonEmpty), notify: optional(flag) }, run: (context, { id }: { id: string }, body) => context.update('searches', context.get('searches', id).id, body as { name?: string })! }),
   deleteSearch: call({ removes: 'searches', run: (context, { id }: { id: string }) => void context.remove('searches', id) }),
 }
+function mark(context: Context, id: string, readAt: string | null): ShownNotification {
+  context.update('notifications', id, { readAt })
+  return context.shown('notifications', id)
+}
 export const inboxCalls = {
-  markNotificationRead: call({ upserts: 'notifications', run: (context, { id }: { id: string }) => context.update('notifications', id, { readAt: context.now() }) ?? context.get('notifications', id) }),
-  markNotificationUnread: call({ upserts: 'notifications', run: (context, { id }: { id: string }) => context.update('notifications', id, { readAt: null }) ?? context.get('notifications', id) }),
+  /** From now on the archive writes to them in this language. */
+  saveLanguage: call({ body: { language: oneOf(['en', 'de']) }, run: (context, _: Record<never, string>, { language }) => void context.update('people', context.user, { language }) }),
+  markNotificationRead: call({ upserts: 'notifications', run: (context, { id }: { id: string }) => mark(context, id, context.now()) }),
+  markNotificationUnread: call({ upserts: 'notifications', run: (context, { id }: { id: string }) => mark(context, id, null) }),
   markAllNotificationsRead: call({
     run(context) {
       for (const { id } of context.tables.notifications.filter(({ readAt }) => readAt === null)) context.update('notifications', id, { readAt: context.now() })

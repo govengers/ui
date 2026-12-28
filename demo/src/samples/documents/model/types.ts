@@ -11,6 +11,8 @@ export interface Person {
   id: Id
   name: string
   role: string
+  /** In which the archive writes to them. */
+  language?: 'en' | 'de'
 }
 
 /** A company or person the documents come from or go to; its letterhead is drawn from this (sheets/). */
@@ -36,6 +38,8 @@ export interface Folder {
   name: string
   /** Only these people may open it. */
   restrictedTo?: Id[]
+  /** When the person who is signed in asked them to. */
+  askedAt?: Moment
 }
 
 export const documentTypes = ['invoice', 'offer', 'contract', 'lease', 'letter', 'bankStatement', 'annualAccounts', 'inspection', 'temperatureLog', 'dataSheet', 'instruction', 'insurance', 'record'] as const
@@ -204,12 +208,14 @@ export interface Notification {
   id: Id
   /** Who did it: one of us, or a company. null for what only came to pass. */
   by: { name: string; kind: 'person' | 'company' } | null
-  title: string
-  body: string | null
+  what: NewsKind
+  /** The names in the sentence: a title, a person, what they said. */
+  about: Record<string, string>
   route: string | null
   createdAt: Moment
   readAt: Moment | null
 }
+export type NewsKind = 'approved' | 'opened' | 'overdue' | 'found'
 
 /** One run of the destruction, and what it left. */
 export interface Destruction {

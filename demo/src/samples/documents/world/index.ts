@@ -10,7 +10,9 @@ import { libraryCalls } from './calls/library'
 import { postCalls, postUploads } from './calls/post'
 import { retentionCalls } from './calls/retention'
 import { inboxCalls, searchCalls, sharingCalls } from './calls/sharing'
+import { showNotification, tell } from './news'
 import { reads } from './reads'
+import { nameOf } from './refuse'
 import { showDocument, showRoute, showShare, type Shown } from './shown'
 
 /** Marta answers by herself, once, while the visitor looks round; ?still=1 and an undo hold it back. */
@@ -34,7 +36,7 @@ export const archive = worldOf<Tables, Shown>().define({
     },
     routes: { fields: { title: { type: 'string', search: true }, from: { type: 'string', search: true }, state: { type: 'enum', enum: ['open', 'sentBack', 'done', 'withdrawn'] }, type: { type: 'enum', enum: documentTypes }, document: 'string', askedBy: 'string', holder: 'string', pile: 'string', since: 'time', due: 'time', finishedAt: 'time', mine: 'bool', overdue: 'bool' }, sort: ['since'], show: showRoute, maximum: 500 },
     shares: { fields: { title: { type: 'string', search: true }, forWhom: { type: 'string', search: true }, active: 'bool', ends: 'time', endedOn: 'time', lastOpened: 'time' }, sort: ['ends'], show: showShare },
-    notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'] },
+    notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotification },
     people: { fields: { name: { type: 'string', search: true }, role: 'string' }, sort: ['name'] },
     partners: { fields: { name: { type: 'string', search: true }, short: { type: 'string', search: true } }, sort: ['name'] },
   },
@@ -47,14 +49,14 @@ export const archive = worldOf<Tables, Shown>().define({
       const plan = context.rows('shares').find(({ id }) => id === 'lighting-hall-2')
       if (plan?.active !== true || plan.opened > 0) return
       context.update('shares', plan.id, { visits: [{ at: context.now(), pages: 1 }] })
-      context.insert('notifications', { id: context.id(), by: { name: 'Lohrmann & Sohn', kind: 'company' }, title: 'Lohrmann & Sohn opened the lighting plan for hall 2', body: null, route: `/sharing?item=${plan.id}`, createdAt: context.now(), readAt: null })
+      tell(context, { by: { name: plan.forWhom, kind: 'company' }, what: 'opened', about: { title: plan.title }, route: `/sharing?item=${plan.id}` })
     })
     const renewal = context.tables.routes.find(({ document }) => context.tables.documents.find(({ id }) => id === document)?.title === 'Insurance renewal 2027')
     if (renewal === undefined) return
     context.after(martaAnswers, () => {
       if (context.tables.routes.find(({ id }) => id === renewal.id)?.state !== 'open') return
       answer(context, renewal.document, 'marta', { answer: 'approved' })
-      context.insert('notifications', { id: context.id(), by: { name: 'Marta Wieczorek', kind: 'person' }, title: 'Marta Wieczorek approved the insurance renewal 2027', body: null, route: `/approvals?tab=finished&item=${renewal.id}`, createdAt: context.now(), readAt: null })
+      tell(context, { by: { name: nameOf('marta'), kind: 'person' }, what: 'approved', about: { title: context.get('documents', renewal.document).title }, route: `/approvals?tab=finished&item=${renewal.id}` })
     })
   },
 })

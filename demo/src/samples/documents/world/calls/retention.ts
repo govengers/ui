@@ -42,10 +42,11 @@ function finish(context: Context, id: Id, status: 'completed' | 'stopped'): Dest
   const day = today(context)
   const year = day.slice(0, 4)
   const number = context.tables.documents.filter(({ type, date }) => type === 'record' && date?.startsWith(year)).length + 1
+  const name = `${year}-${String(number).padStart(2, '0')}`
   const documents = (gone.get(id) ?? []).sort((one, other) => one.rule.localeCompare(other.rule) || one.date.localeCompare(other.date))
-  const record = newDocument(context, { title: `Record of destruction ${year}-${String(number).padStart(2, '0')}`, type: 'record', state: 'filed', folder: 'destruction', date: day, source: 'created' }, {
+  const record = newDocument(context, { title: `Record of destruction ${name}`, type: 'record', state: 'filed', folder: 'destruction', date: day, source: 'created' }, {
     size: 41_300 + documents.length * 214,
-    paper: recordKey({ number: `V-${year}-${String(number).padStart(2, '0')}`, date: day, by: nameOf(context.user), reason: `End of the retention period on 31 December ${Number(year) - 1}`, documents }),
+    paper: recordKey({ number: name, date: day, by: nameOf(context.user), reason: `End of the retention period on 31 December ${Number(year) - 1}`, documents }),
   })
   gone.delete(id)
   return context.update('destructions', id, { status, record: record.id })!

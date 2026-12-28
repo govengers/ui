@@ -23,7 +23,7 @@ const option = (name: string): HTMLElement => all('[role="option"]').find((each)
 describe('the way through the folders', () => {
   test('all documents, the first one beside them, and the folders with what is in them', async () => {
     const { engine } = await open()
-    expect(title()).toBe('Library')
+    expect(title()).toBe('All documents')
     expect(count('all')).toBe(String(engine.context.rows('documents').filter(({ folder: where, trashedAt }) => where !== null && trashedAt === null).length))
     expect(rows()).toHaveLength(50)
     expect(beside()).toBe(rows()[0]!)

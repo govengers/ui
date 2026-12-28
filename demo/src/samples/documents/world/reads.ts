@@ -165,7 +165,7 @@ export const reads = {
       const [keeper] = folder.restrictedTo ?? []
       return {
         ...folder, locked, own: inside.get(folder.id)?.length ?? 0, count: locked ? null : all.length,
-        keeper: keeper === undefined ? null : { name: personOf(keeper).name, askedAt: tables.notifications.find(({ route }) => route === `/library/${folder.id}`)?.createdAt ?? null },
+        keeper: keeper === undefined ? null : { name: personOf(keeper).name, askedAt: folder.askedAt ?? null },
         has: { types: [...new Set(all.flatMap(({ type }) => type ?? []))], senders: new Set(all.map(({ partner, owner }) => partner ?? owner)).size, states: all.some(({ state, hold }) => hold !== null || (state !== 'approved' && state !== 'filed')) },
       }
     })

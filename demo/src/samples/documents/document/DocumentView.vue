@@ -30,7 +30,7 @@ import HandOverDialog from '../parts/HandOverDialog.vue'
 import { useRoom } from '../parts/panes'
 import { providePlace } from '../parts/place'
 import ShareDialog from '../sharing/ShareDialog.vue'
-import { covered } from '../shell/covered'
+import { covered, useHome } from '../shell/frame'
 import { useWords } from '../words'
 import { live } from '../world'
 import { tabs, type DocumentTab } from './address'
@@ -69,9 +69,10 @@ const [asking, sendingBack, handingOver, adding, sharing, renaming] = [dialog('a
 
 // ---- the way up: the folder it lies in, or the desk while it has none ----
 const folders = useLive(live.folders)
+useHome(() => data.value?.document)
 const trail = computed(() => {
   const document = data.value?.document
-  if (document?.state === 'incoming' || document?.state === 'reading') return undefined
+  if (document?.folder === null) return undefined
   const path = document === undefined ? [] : pathOf(folders.data.value ?? [], document.folder)
   return [{ label: t('documents.shell.nav.library'), to: { name: 'library' } }, ...path.map(({ id, name }) => ({ label: name, to: { name: 'library', params: { folder: id } } }))]
 })

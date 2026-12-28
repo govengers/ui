@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The shell of the archive: search over everything, news, whoever is signed in and what belongs to
 // them.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useLive } from '@/api/vue'
+import { useLive, useLiveConnection } from '@/api/vue'
 import type { Account } from '../../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -19,9 +19,10 @@ import { me, personOf } from '../model/people'
 import type { Id } from '../model/types'
 import { documentAt } from '../document/address'
 import { useWords } from '../words'
+import { answerOtherTabs } from '../sharing/otherTab'
 import { calls, live } from '../world'
 import BrandMark from './BrandMark.vue'
-import { covered } from './covered'
+import { covered, home } from './frame'
 import { placeOf } from '../search/excerpt'
 import FoundPage from './FoundPage.vue'
 import { documentGroup, hitOf, onDesk } from './search'
@@ -33,6 +34,8 @@ const router = useRouter()
 const words = useWords()
 const { theme, shortcutsOpen } = useSample()
 
+/** The page of a document belongs to the area it lies in. */
+const areas = computed(() => props.nav.map((area) => (area.name === home.value ? { ...area, match: '/documents' } : area)))
 const waiting = useLive(live.counts)
 const counts = computed(() => ({ desk: waiting.data.value?.desk }))
 
@@ -46,6 +49,12 @@ function go({ id }: { id: Id }): void {
 /** From anywhere; the search itself puts the focus into its field. */
 useShortcuts(() => t('documents.search.keys.group'), () => [{ keys: '/', label: t('documents.search.keys.field'), when: route.name !== 'search', run: () => void router.push({ name: 'search' }) }])
 
+// The archive writes the news in the language of whoever reads them.
+const connection = useLiveConnection()
+watch(locale, (language) => { connection.value.call(calls.saveLanguage, {}, { language: language === 'de' ? 'de' : 'en' }).catch(() => undefined) }, { immediate: true })
+
+answerOtherTabs()
+
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
 const { name } = personOf(me)
@@ -57,7 +66,7 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
 </script>
 
 <template>
-  <SampleShell title="Aktenried" :nav="nav" :counts="counts" :account="account" :tabs="!covered">
+  <SampleShell title="Aktenried" wide :nav="areas" :counts="counts" :account="account" :tabs="!covered">
     <template #brand><span class="brand"><BrandMark />Aktenried</span></template>
     <template #actions>
       <Button variant="ghost" :label="t('documents.shell.search')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>

@@ -6,6 +6,7 @@ import { withValues } from '../../model/fields'
 import { mayOpen, pathText } from '../../model/folders'
 import { recognise, usualFolder } from '../../rules/recognise'
 import { stepsOfInvoice } from '../../rules/approval'
+import { tell } from '../news'
 import { findsOf } from '../reads'
 import { refuse } from '../refuse'
 import { customersOf, today, type Context } from '../shown'
@@ -20,7 +21,7 @@ function tellSearches(context: Context, id: Id, change: () => void): void {
   const finding = (): SavedSearch[] => context.tables.searches.filter((search) => search.notify && findsOf(context, search).some(({ document }) => document.id === id))
   const before = finding()
   change()
-  for (const search of finding().filter((each) => !before.includes(each))) context.insert('notifications', { id: context.id(), by: null, title: `New in "${search.name}"`, body: context.get('documents', id).title, route: `/search?saved=${search.id}`, createdAt: context.now(), readAt: null })
+  for (const search of finding().filter((each) => !before.includes(each))) tell(context, { by: null, what: 'found', about: { search: search.name, title: context.get('documents', id).title }, route: `/search?saved=${search.id}` })
 }
 
 export const postCalls = {

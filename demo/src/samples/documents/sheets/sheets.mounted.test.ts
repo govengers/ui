@@ -6,7 +6,7 @@ import { recordKey, sheetsOf, textOf } from '../papers'
 import Sheet from './Sheet.vue'
 
 const words = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, '').replace(/[,.:]/g, '')
-const record = recordKey({ number: 'V-2027-01', date: '2027-01-12', by: 'Ines Kollmar', reason: 'End of the retention period', documents: Array.from({ length: 53 }, (_, index) => ({ number: `DOC-${index}`, title: `Service ${index}`, date: '2018-01-19', rule: 'Vouchers, 8 years' })) })
+const record = recordKey({ number: '2027-01', date: '2027-01-12', by: 'Ines Kollmar', reason: 'End of the retention period', documents: Array.from({ length: 53 }, (_, index) => ({ number: `DOC-${index}`, title: `Service ${index}`, date: '2018-01-19', rule: 'Vouchers, 8 years' })) })
 
 test.each([
   'overhaul', 'overhaul-offer', 'evaporator', 'service:2026-12', 'forklift:2027-01', 'energy:2026-11', 'lighting', 'lighting-offer', 'inspection-invoice', 'lease:1', 'lease:4', 'storage:brunnhuber-2027', 'supplier:service', 'policy:renewal-2027', 'ammonia:7', 'instruction:alone',

@@ -21,6 +21,7 @@ import { useWords } from '../words'
 import { calls, live, type SharedContent } from '../world'
 import GuestDoor from './GuestDoor.vue'
 import GuestPages from './GuestPages.vue'
+import { askOtherTabs } from './otherTab'
 
 const props = defineProps<{ token: string }>()
 const { t } = useI18n()
@@ -31,6 +32,7 @@ const isPreview = useRoute().query['preview'] === 'yes'
 const door = useLive(live.door, () => ({ token: props.token }))
 /** The server answers this only to somebody of the house. */
 const own = isPreview ? useLive(live.preview, () => ({ token: props.token })).data : ref(null)
+const { asked, opened: tellOpened } = isPreview ? { asked: ref(true), opened: () => undefined } : askOtherTabs(props.token)
 const opened = ref<SharedContent>()
 const failure = ref<unknown>()
 
@@ -40,12 +42,13 @@ async function enter(password: string | null): Promise<boolean> {
   if (!open || content === null) return false
   const typed = password !== null
   opened.value = content
+  tellOpened()
   // The field it was typed into is gone: one goes on at the name of what is there now.
   if (typed) void nextTick(() => goOnAt(document.querySelector('[data-page="share"] h1')))
   return true
 }
 // Without a password it opens by itself.
-watch(() => door.data.value, (found) => {
+watch(() => (asked.value ? door.data.value : undefined), (found) => {
   if (isPreview || opened.value !== undefined || found?.state !== 'open' || found.password) return
   enter(null).catch((reason: unknown) => { failure.value = reason })
 }, { immediate: true })
@@ -53,7 +56,7 @@ watch(() => door.data.value, (found) => {
 const state = computed(() => {
   const found = door.data.value
   if (door.error.value || failure.value) return 'failed'
-  if (found === undefined) return 'loading'
+  if (found === undefined || !asked.value) return 'loading'
   if (found.state !== 'open') return found.state
   if (isPreview) return own.value ? 'open' : 'loading'
   return opened.value ? 'open' : found.password ? 'locked' : 'loading'

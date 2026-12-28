@@ -2,6 +2,7 @@
 // The document beside the list: its first page, what is known of it, and the way in.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
@@ -16,6 +17,7 @@ import { valueOf } from '../model/fields'
 import PageThumb from '../parts/PageThumb.vue'
 import { useWords } from '../words'
 import { live, type ShownDocument } from '../world'
+import { folderPlace } from './address'
 import { keptFor, standing } from './facts'
 import PreviewWait from './PreviewWait.vue'
 
@@ -23,6 +25,7 @@ const props = defineProps<{ id: Id; /** The row of the list, until the document 
 defineEmits<{ open: [document: ShownDocument]; restore: [document: ShownDocument] }>()
 const { t } = useI18n()
 const words = useWords()
+const route = useRoute()
 const read = useLive(live['documents.item'], () => ({ id: props.id }))
 const document = computed(() => (read.data.value?.id === props.id ? read.data.value : props.known))
 
@@ -40,7 +43,7 @@ const facts = computed((): Description[] => {
     ...fact('number', shown.number, { copy: true }),
     ...fact('term', shown.endsOn && words.value.day(shown.endsOn)),
     ...fact('next', next && words.value.day(next)),
-    ...fact('folder', shown.path),
+    ...fact('folder', shown.path, shown.folder === null || shown.trashedAt !== null ? {} : { to: folderPlace(shown.folder, route.query, shown.id) }),
     ...fact('paper', shown.paperCopy),
     ...fact('kept', keptFor(shown, words.value, t)),
     ...fact('tags', shown.tags.join(', ')),

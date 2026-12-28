@@ -151,7 +151,7 @@ describe('searches that are kept', () => {
     await settle(8)
     expect(text(item('Invoices over 10,000'))).toContain(`waiting${before + 1}`)
     const news = engine.context.rows('notifications').find(({ route }) => route?.includes('saved='))!
-    expect(news.title).toBe('New in "Invoices over 10,000 waiting"')
+    expect(news.title).toBe('New in “Invoices over 10,000 waiting”')
     await go(news.route!)
     expect(router.currentRoute.value.query).toMatchObject({ type: 'invoice', state: 'inApproval,sentBack' })
     expect(router.currentRoute.value.query['saved']).toBeUndefined()

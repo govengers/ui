@@ -58,17 +58,12 @@ const rows = computed((): readonly ShownDocument[] => ({ decide: data.value.deci
 const ids = computed(() => rows.value.map(({ id }) => id))
 const item = computed(() => rows.value.find(({ id }) => id === open.value))
 watch(kind, () => { open.value = null })
-/** Read large. One of the list: the next one comes with a step, and after a decision. The record of a destruction stands alone. */
+/** Read large: the next one of the list comes with a step, and after a decision. */
 const reading = ref(false)
+/** The last one stays until the panel is closed. */
 const page = ref<ShownDocument>()
-const listed = ref(false)
-const walk = computed(() => (listed.value ? walkOf(ids.value, open.value, (id) => { open.value = id }) : undefined))
-function show(document: ShownDocument): void {
-  page.value = document
-  listed.value = document.id === open.value
-  reading.value = true
-}
-watch(item, (now) => { if (now && reading.value && listed.value) page.value = now })
+const walk = computed(() => walkOf(ids.value, open.value, (id) => { open.value = id }))
+watch(item, (now) => { if (now) page.value = now }, { immediate: true })
 watch(open, (now) => { if (now === null) reading.value = false })
 
 // ---- what is decided ----
@@ -116,7 +111,7 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
 
     <RulesTable v-if="kind === 'rules'" :data="data" :loading="read.loading.value" :error="error" @retry="read.retry" />
     <div v-else class="view">
-      <Destruction v-if="kind === 'decide' && destruction.data.value && (running || destruction.data.value.last)" :data="destruction.data.value" @read="show" />
+      <Destruction v-if="kind === 'decide' && destruction.data.value && (running || destruction.data.value.last)" :data="destruction.data.value" />
       <EmptyState v-if="kind === 'decide' && read.data.value && !running && data.decide.length === 0" kind="all-clear" :title="next ? t('documents.retention.nothing', { day: words.day(next.day) }) : t('documents.retention.nothingAtAll')" :description="next ? t('documents.retention.nothingText', { n: next.count }, next.count) : undefined" />
       <DetailDrawer v-else-if="!(kind === 'decide' && running)" v-model="open" :ids="ids" :item="item" :target="live['documents.item']" :title="(row) => row.title" :to="(id) => documentAt(String(id))" :gone="t('documents.retention.gone')" sync-query>
         <template #list>
@@ -124,7 +119,7 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
           <HeldList v-else-if="kind === 'hold'" v-model:open="open" :data="data" :loading="read.loading.value" :error="error" @release="keep('release', [$event])" @retry="read.retry" />
           <RecordList v-else v-model:open="open" :data="data" :loading="read.loading.value" :error="error" @retry="read.retry" />
         </template>
-        <template #default="{ item: document }"><KeptRecord :document="document" @read="show(document)" /></template>
+        <template #default="{ item: document }"><KeptRecord :document="document" @read="reading = true" /></template>
         <template #actions="{ item: document }"><KeepActs v-if="document.hold || document.due" :document="document" @keep="keep($event, [document])" /></template>
       </DetailDrawer>
     </div>
@@ -132,7 +127,7 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
     <KeepDialog v-if="about.length > 0" v-model="keeping" :act="act" :documents="about" @done="kept" />
     <DestroyDialog v-model="destroying" :documents="doomed" @started="started" />
     <OtherDocument v-if="page" :id="page.id" v-model="reading" :title="page.title" :walk="walk">
-      <template v-if="listed && (page.hold || page.due)" #actions><KeepActs :document="page" large @keep="keep($event, [page!])" /></template>
+      <template v-if="page.hold || page.due" #actions><KeepActs :document="page" large @keep="keep($event, [page!])" /></template>
     </OtherDocument>
   </Page>
 </template>

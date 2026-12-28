@@ -1,11 +1,15 @@
 // Links as Ines makes and ends them, and the page behind a link as somebody outside sees it: nothing is
 // told before the password is right, each visit counts, and the preview does not.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
 import { button, key, openView, press, said, submit, text, wide, write } from '../acting'
 
 let narrow: () => void
-beforeEach(() => { narrow = wide() })
-afterEach(() => narrow())
+/** No other tab: the page behind a link asks nobody and is there at once. */
+const Channel = globalThis.BroadcastChannel
+const alone = (is: boolean): void => { Object.assign(globalThis, { BroadcastChannel: is ? undefined : Channel }) }
+beforeEach(() => { narrow = wide(); alone(true) })
+afterEach(() => { narrow(); alone(false) })
 
 const rows = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.ui-table__row')]
 const titles = (root: ParentNode): string[] => rows(root).map((each) => text(each.querySelector('.title')))
@@ -123,6 +127,47 @@ describe('the page behind a link', () => {
     await key('Shift')
     expect(text(root.querySelector('h1'))).toBe('This link ended on Jan 12, 2027')
     await go('/s/nothing')
+    expect(text(root)).toContain('There is nothing at this address')
+  })
+})
+
+describe('a link that was made in another tab', () => {
+  const moment = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 60))
+  test('opens there, and the visit is told back', async () => {
+    alone(false)
+    const { engine } = await openView('/sharing')
+    const share = { ...engine.context.get('shares', 'lighting-hall-2'), id: 'new', token: 'new-link', title: 'Plan for the electrician' }
+    engine.context.insert('shares', share)
+    const [other, heard] = [new Channel('aktenried'), [] as { share?: { title: string }; documents?: unknown[] }[]]
+    other.onmessage = ({ data }) => void heard.push(data)
+    other.postMessage({ ask: 'new-link' })
+    await moment()
+    expect(heard[0]).toMatchObject({ share: { title: 'Plan for the electrician' }, documents: [{ title: 'Offer lighting hall 2, with plan' }] })
+    other.postMessage({ opened: 'new-link' })
+    await moment()
+    expect(engine.context.shown('shares', 'new')).toMatchObject({ opened: 1 })
+    expect(engine.context.rows('notifications').at(-1)!.title).toBe('Lohrmann & Sohn opened Plan for the electrician')
+    other.close()
+  })
+  test('is asked for by the page behind it', async () => {
+    alone(false)
+    const other = new Channel('aktenried')
+    other.onmessage = ({ data }: MessageEvent<{ ask?: string }>) => {
+      if (data.ask !== 'new-link') return
+      other.postMessage({ share: { id: 'new', token: 'new-link', title: 'Plan for the electrician', documents: [{ id: 'DOC-0412', version: 4 }], forWhom: 'Lohrmann', by: 'ines', at: '2027-01-12T08:00:00Z', ends: '2027-02-11', password: null, download: true, note: '', revokedAt: null, visits: [] }, documents: [], versions: [] })
+    }
+    const { root } = await openView('/s/new-link')
+    await moment()
+    await settle(8)
+    expect(text(root.querySelector('h1'))).toBe('Plan for the electrician')
+    other.close()
+  })
+  test('is unknown only after nobody has answered', async () => {
+    alone(false)
+    const { root } = await openView('/s/nothing')
+    expect(text(root)).not.toContain('There is nothing at this address')
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    await settle(4)
     expect(text(root)).toContain('There is nothing at this address')
   })
 })

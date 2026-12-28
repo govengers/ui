@@ -10,6 +10,7 @@ import type { Day, DocumentRow, Id, Moment, Person, Route, Share, Step, Tables, 
 import { sheetsOf } from '../papers'
 import { currentStep, isOpen, waitingFor } from '../rules/approval'
 import { classOf, isDue, keepUntil, whyKept, type WhyKept } from '../rules/retention'
+import type { ShownNotification } from './news'
 
 export interface ShownDocument extends DocumentRow {
   /** The sender or the other side, in short and in full; the owner's name for our own papers. */
@@ -85,6 +86,7 @@ export interface Shown {
   documents: ShownDocument
   routes: ShownRoute
   shares: ShownShare
+  notifications: ShownNotification
 }
 export type Context = ContextOf<Tables, Shown>
 export const today = (context: Pick<Context, 'clock'>): Day => dayOf(context.clock.now())

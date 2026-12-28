@@ -21,7 +21,7 @@ const sample: Sample = {
   routes: [
     { path: '/', redirect: { name: 'desk' } },
     { path: '/desk', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'documents.shell.nav.desk' } },
-    { path: '/library/:folder?', name: 'library', component: () => import('./library/LibraryView.vue'), meta: { title: 'documents.shell.nav.library' } },
+    { path: '/library/:folder?', name: 'library', component: () => import('./library/LibraryView.vue') },
     { path: '/search', name: 'search', component: () => import('./search/SearchView.vue'), meta: { title: 'documents.shell.nav.search' } },
     { path: '/approvals', name: 'approvals', component: () => import('./approvals/ApprovalsView.vue'), meta: { title: 'documents.shell.nav.approvals' } },
     { path: '/documents/:id', name: 'document', component: () => import('./document/DocumentView.vue'), props: true },

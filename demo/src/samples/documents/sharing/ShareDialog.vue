@@ -111,7 +111,7 @@ const title = computed(() => (link.value ? t('documents.sharing.dialog.ready') :
     <div v-else class="fields">
       <Field v-if="documents?.length !== 1" :label="t('documents.sharing.dialog.documents')" :error="errors['documents']" required><TokenField v-model="ids" name="documents" :search="search" :selected="chosen" :placeholder="t('documents.sharing.dialog.search')" /></Field>
       <Field v-if="ids.length > 1" :label="t('documents.sharing.dialog.name')" :hint="t('documents.sharing.dialog.nameHint')" :error="errors['title']" required><Input v-model="name" name="title" /></Field>
-      <Field :label="t('documents.sharing.dialog.who')" :hint="t('documents.sharing.dialog.whoHint')" :error="errors['forWhom']" required><Input v-model="forWhom" name="forWhom" autocomplete="off" /></Field>
+      <Field :label="t('documents.sharing.dialog.who')" :hint="t('documents.sharing.dialog.whoHint')" :error="errors['forWhom']" required><Input v-model="forWhom" name="forWhom" autocomplete="off" :autofocus="(documents?.length ?? 0) > 0 && !who" /></Field>
       <Field :label="t('documents.sharing.dialog.ends')" :hint="t('documents.sharing.dialog.endsHint')" :error="errors['ends']" required><DateField v-model="ends" name="ends" :min="today" :choices="choices" /></Field>
       <Field :label="t('documents.sharing.dialog.note')" :hint="t('documents.sharing.dialog.noteHint')"><Textarea v-model="note" name="note" :rows="2" /></Field>
       <Switch v-model="download" name="download" :label="t('documents.sharing.dialog.download')" />

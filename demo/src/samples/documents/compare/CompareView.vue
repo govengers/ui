@@ -22,6 +22,7 @@ import { documentAt } from '../document/address'
 import type { Id } from '../model/types'
 import { sheetsOf } from '../papers'
 import { liveryOf } from '../sheets/livery'
+import { useHome } from '../shell/frame'
 import '../sheets/faces.css'
 import { useSeen } from './seen'
 import { useComparison } from './useComparison'
@@ -32,6 +33,7 @@ const props = defineProps<{ id: Id }>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const { read, data, from, to, before, after, choose } = useComparison(() => props.id)
+useHome(() => data.value?.document)
 const seen = useSeen(() => `${props.id}/${from.value?.number}/${to.value?.number}`)
 const diff = useTemplateRef('diff')
 
@@ -73,7 +75,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
 </script>
 
 <template>
-  <Page width="full" data-page="compare">
+  <Page width="full" data-page="compare" :data-title="data && `${t('documents.compare.title')}: ${data.document.title}`">
     <EmptyState v-if="missing" kind="not-found" page :title="t('documents.document.notFound', { id })" :description="t('documents.document.notFoundText')"><template #action><Button :to="{ name: 'desk' }">{{ t('documents.document.toDesk') }}</Button></template></EmptyState>
     <template v-else>
       <PageHeader :title="t('documents.compare.title')" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions" />

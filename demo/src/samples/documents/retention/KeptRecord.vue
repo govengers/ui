@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
+import { folderPlace } from '../library/address'
 import { dayOf } from '../model/time'
 import { personOf } from '../model/people'
 import { classOf } from '../rules/retention'
@@ -24,12 +25,12 @@ const rule = computed(() => {
   return years == null ? '' : `${t(`documents.retention.class.${retention}`)}, ${t('documents.retention.years', { n: years }, years)}`
 })
 const facts = computed((): Description[] => {
-  const { hold, keepUntil, from, date, amount, path, paperCopy } = props.document
-  const fact = (key: string, value: string | null): Description[] => (value ? [{ key, label: t(`documents.retention.fact.${key}`), value }] : [])
+  const { id, folder, hold, keepUntil, from, date, amount, path, paperCopy } = props.document
+  const fact = (key: string, value: string | null, more: Partial<Description> = {}): Description[] => (value ? [{ key, label: t(`documents.retention.fact.${key}`), value, ...more }] : [])
   return [
     ...fact('reason', hold && hold.reason), ...fact('by', hold && `${words.value.person(personOf(hold.by))}, ${words.value.day(dayOf(hold.at))}`),
     ...fact('until', keepUntil && words.value.day(keepUntil)), ...fact('rule', rule.value),
-    ...fact('from', from), ...fact('date', date && words.value.day(date)), ...fact('amount', amount === null ? null : words.value.money(amount)), ...fact('place', path), ...fact('paper', paperCopy),
+    ...fact('from', from), ...fact('date', date && words.value.day(date)), ...fact('amount', amount === null ? null : words.value.money(amount)), ...fact('place', path, { to: folderPlace(folder, {}, id) }), ...fact('paper', paperCopy),
   ]
 })
 </script>
