@@ -1,7 +1,7 @@
 // undo: everything that can be reversed happens at once and can be taken back; asking first is for the
 // rest. A change brings its way back with it. The last one is offered in a toast, all of them answer to
 // Ctrl or Cmd and Z, one press per change however many rows it moved.
-import { computed, inject, nextTick, onScopeDispose, provide, shallowReactive, type ComputedRef, type InjectionKey } from 'vue'
+import { computed, inject, nextTick, onScopeDispose, provide, shallowReactive, watch, type ComputedRef, type InjectionKey } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
 import { rememberFocus } from './focus'
@@ -21,6 +21,8 @@ export interface Change<T> {
   do: () => T
   /** Takes it back, with what `do` answered: the ids it created, the rows as they were. */
   undo: (result: Awaited<T>) => unknown
+  /** True once it can no longer be taken back, because what it changed has moved on: the confirmed order was paid. Then its offer goes, and the keys pass over it. */
+  over?: (() => boolean) | undefined
   /** When `do` fails: `toast` (default) says what was not done and why, and offers another try; `throw` hands it to the caller, as inside `useSubmit`. */
   onFailure?: 'toast' | 'throw' | undefined
 }
@@ -60,6 +62,7 @@ interface Step {
   /** Does it again. With an answer only a part of it could be done. */
   forward: () => Promise<Partly | undefined>
   back: () => Promise<unknown>
+  over: () => boolean
 }
 
 /** Long enough to read and reach it; the keys work after it, too. In ms. */
@@ -143,6 +146,7 @@ export function provideUndo(): Undo {
         return partly
       },
       back: () => attempt(() => wanted.undo(result)),
+      over: wanted.over ?? (() => false),
     })
     const going = step.forward()
     step.came = going.catch(() => drop(steps, step))
@@ -222,6 +226,16 @@ export function provideUndo(): Undo {
     drop(steps, step)
     say(step, t('ui.undonePartly', { change: step.text }))
   }
+  // One that is on its way back moves the record itself: it is not over, it is being taken back.
+  watch(() => steps.filter((step) => step.at === 'done' && step.side === 'done' && step.over()), (over) => {
+    for (const step of over) {
+      drop(steps, step)
+      take(refusals.get(step))
+      refusals.delete(step)
+      if (offer?.step === step) take(offer.item)
+    }
+  })
+
   const undo = (): Promise<void> => send(last('done'), 'undone')
   const redo = (): Promise<void> => send(last('undone'), 'done')
 

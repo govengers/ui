@@ -72,6 +72,17 @@ describe('a change', () => {
     await press('z')
     expect(archived.value).toEqual(['R-2'])
   })
+  test('that is on its way back moves the record itself: it is not over, and can be done again', async () => {
+    const { history, press } = app()
+    const status = ref('confirmed')
+    let arrive!: () => void
+    await history.change({ text: 'Order confirmed', do: () => { status.value = 'confirmed' }, undo: () => { status.value = 'open'; return new Promise<void>((resolve) => (arrive = resolve)) }, over: () => status.value !== 'confirmed' })
+    await press('z')
+    await settle(2)
+    arrive()
+    await settle(2)
+    expect([history.undoable.value, history.redoable.value]).toEqual([undefined, 'Order confirmed'])
+  })
   test('is done again with Shift, or with Y, and can go back once more', async () => {
     const { archived, calls, put, press } = app()
     await put('R-1')
