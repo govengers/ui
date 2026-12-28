@@ -148,8 +148,11 @@ export function installFeedbackBuffer(options: FeedbackBufferOptions = {}): Feed
     }
   }
 
-  const onError = (event: { message?: string; error?: unknown; filename?: string; lineno?: number }): void =>
+  const onError = (event: { message?: string; error?: unknown; filename?: string; lineno?: number }): void => {
+    // A layout that took one frame more: browsers call it an error, nothing went wrong.
+    if (event.message?.startsWith('ResizeObserver loop')) return
     record('uncaught', [event.error ?? `${event.message ?? 'error'}${event.filename ? ` at ${event.filename}:${event.lineno ?? 0}` : ''}`])
+  }
   const onRejection = (event: { reason?: unknown }): void => record('uncaught', ['Unhandled rejection:', event.reason])
   host.addEventListener?.('error', onError)
   host.addEventListener?.('unhandledrejection', onRejection)
