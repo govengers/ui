@@ -62,8 +62,8 @@ const steady = useSteady(() => step.value?.label)
         <Skeleton v-else :lines="2" />
       </Card>
       <div class="columns" data-panes>
-        <Card :title="t('starter.order.lines')" as="section">
-          <OrderLines v-if="order" :order="order" />
+        <Card :title="t('starter.order.lines')" as="section" :flush="order !== undefined">
+          <OrderLines v-if="order" class="lines" :order="order" />
           <Skeleton v-else :lines="6" />
         </Card>
         <Card :title="t('starter.order.customer')" as="section">
@@ -80,6 +80,8 @@ const steady = useSteady(() => step.value?.label)
 <style scoped>
 .columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
 @media (min-width: 64rem) { .columns { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); } }
+/* A flush Card leaves the room under the sum to what is in it. */
+.lines { padding-block-end: calc(var(--ui-card-p) - var(--ui-space-2)); }
 /* Where a Card carries its title in a margin, all of them stand in one. */
 @container style(--ui-card-title: beside) { .columns { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
 /* A finger gets a whole target; the line stays as high as it is. */

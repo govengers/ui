@@ -39,15 +39,20 @@ const sums = computed(() => amounts(props.order.lines ?? []))
 </template>
 
 <style scoped>
-/* As a Table in a Card: the head in the letters and on the ground of the look, which reaches past the text as far as
-   there (--ui-table-out). */
+/* As a Table in a Card: the head in the letters and on the ground of the look, its text on the edge of the title
+   (--ui-table-inset), its lines as far as the box goes, or as far as the text in a look that wants that. */
 .box { container-type: inline-size; margin-inline: calc(-1 * var(--ui-table-out)); }
 table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
 th { font-weight: var(--ui-weight-normal); text-align: start; }
 th, td { padding: var(--ui-space-3) 0; vertical-align: baseline; }
 th + *, td + * { padding-inline-start: var(--ui-space-4); }
-tr > :first-child { padding-inline-start: var(--ui-table-out); }
-tr > :last-child { padding-inline-end: var(--ui-table-out); }
+tr > :first-child { padding-inline-start: var(--ui-table-inset); }
+tr > :last-child { padding-inline-end: var(--ui-table-inset); }
+@container style(--ui-table-rule-out: 0) {
+  .box { margin-inline: 0; }
+  tr > :first-child { padding-inline-start: 0; }
+  tr > :last-child { padding-inline-end: 0; }
+}
 .end { text-align: end; white-space: nowrap; }
 td.end { font-family: var(--ui-font-figures); }
 tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-size); }
