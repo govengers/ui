@@ -23,7 +23,7 @@ describe('a run', () => {
   test('says what it is doing, for whom, for how much, and how far its plan is', async () => {
     const { root } = await openSample('agents', '/runs/R-2419')
     expect(text(root.querySelector('h1'))).toBe('Update the payment library to 8.3')
-    for (const part of ['Working', 'Running the checkout tests', '131 of 218', 'Site mechanic, version 22', '09:18 by Jonas Eide', '24 min', '€1.93, no limit set']) expect(head(root)).toContain(part)
+    for (const part of ['Working', 'Running the checkout tests', '131 of 218', 'Site mechanic, version 22', '09:18 by Jonas Eide', '24m', '€1.93, no limit set']) expect(head(root)).toContain(part)
     expect(text(root.querySelector('.plan .ui-checklist__count'))).toBe('4 of 8 done')
     expect(all(root, '[data-file]').map(text)).toEqual(['checkout/pay.ts+5-4', 'checkout/refund.ts+2-2', 'package.json+1-1'])
     expect(root.querySelector('a[aria-current="page"], a[data-current]')?.textContent).toContain('Desk')

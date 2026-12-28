@@ -7,13 +7,14 @@ import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { isOver, isWorking } from '../rules/runs'
 import { get } from '../rules/tables'
+import { minute } from '../rules/time'
 import { useStore } from '../store'
 
 /** On a phone the activity has the screen; over the trace stands what it is about, time and money. */
 export function useRunFacts(run: Readonly<Ref<Run | undefined>>, { wide, side, loading }: { wide: Readonly<Ref<boolean>>; side: Readonly<Ref<'activity' | 'trace'>>; loading: Readonly<Ref<boolean>> }): ComputedRef<Fact[]> {
   const { t } = useI18n()
   const { state } = useStore()
-  const { euro, span, when, now, name } = useWords()
+  const { euro, took, when, now, name } = useWords()
   return computed(() => {
     if (run.value === undefined) return []
     const { agent: id, version, by, from, startedAt, since, cost, continues } = run.value
@@ -23,7 +24,7 @@ export function useRunFacts(run: Readonly<Ref<Run | undefined>>, { wide, side, l
     const all: (Fact & { measured?: boolean })[] = [
       { label: t('agents.run.agent'), value: t('agents.run.version', { agent: agent.name, n: version }), to: linkTo('agents.detail', { id }) },
       { label: t('agents.desk.run.started'), value: `${when(startedAt)} ${started}` },
-      { label: t(works ? 'agents.desk.run.runs' : isOver(run.value) ? 'agents.desk.run.took' : 'agents.run.worked'), value: span(Math.max(60_000, (works ? now.value.getTime() : since) - startedAt)), measured: true },
+      { label: t(works ? 'agents.desk.run.runs' : isOver(run.value) ? 'agents.desk.run.took' : 'agents.run.worked'), value: took(Math.max(1, Math.round(((works ? now.value.getTime() : since) - startedAt) / minute)) * 60), measured: true },
       { label: t('agents.desk.run.cost'), value: agent.perRun === null ? t('agents.run.noLimit', { cost: euro(cost) }) : t('agents.run.limit', { cost: euro(cost), limit: euro(agent.perRun) }), measured: true },
       ...(continues ? [{ label: t('agents.run.continues'), value: continues, to: linkTo('runs.detail', { id: continues }) }] : []),
     ]
