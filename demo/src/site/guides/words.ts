@@ -7,7 +7,7 @@ export interface Words {
 }
 
 export const words: Record<string, Words> = {
-  neutral: { decision: 'No boxes: a white page held together by rules and space, one figure that leads.', not: { why: 'The product has to be remembered by people who see it once.', take: 'soft' } },
+  neutral: { decision: 'No boxes: one white sheet held together by rules and space, its titles in a margin of their own, and blue only where a person writes, presses or stands.', not: { why: 'The product has to be remembered by people who see it once.', take: 'soft' } },
   soft: { decision: 'Large round cards without lines on a grey ground, ink instead of colour, and the current page as a white pill.', not: { why: 'Long tables with many columns are open all day: the round cards cost rows.', take: 'slate' } },
   paper: { decision: 'One sheet: everything lies on the same warm ground, and teal is the only ink beside black.', not: { why: 'Many states have to be told apart at a glance.', take: 'harbour' } },
   slate: { decision: 'Panes that touch with one hairline between them, short rows, figures in the mono face.', not: { why: 'People use it now and then, or on paper: it is dense, and drawn for the dark.', take: 'neutral' } },

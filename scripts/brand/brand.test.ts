@@ -65,9 +65,9 @@ describe('brand derivation', () => {
   test('blends differ: accent leaves the look\'s shape and faces, brand takes the sheet\'s', () => {
     const more: Partial<Brand> = { type: { display: { family: 'Barlow Condensed', category: 'condensed', weight: 700 } }, shape: { button: 999, control: 4, card: 24 } }
     const css = Object.fromEntries(blends.map(blend => [blend, run(sheet(awkward['teal']!, more), { look: 'neutral', blend }).css]))
-    expect(css['accent']).toContain('--ui-radius-card: 10px')
+    expect(css['accent']).toContain('--ui-radius-card: 8px')
     expect(css['accent']).not.toContain('Barlow')
-    expect(css['balanced']).toContain('--ui-radius-card: 17px')
+    expect(css['balanced']).toContain('--ui-radius-card: 16px')
     expect(css['brand']).toContain('--ui-radius-card: 24px')
     expect(css['brand']).toContain('--ui-radius-button: var(--ui-radius-pill)')
     expect(css['brand']).toContain('--ui-font-display: "Barlow Condensed"')

@@ -1,7 +1,8 @@
 /*
- * preset: neutral (the default). tokens.css is its base, so everything it does not name here is
- * neutral already. It names what every preset has to decide for itself (scripts/contrast.ts): the
- * raised ground, the states and the chart colours.
+ * preset: neutral (the default). A printed form and a blue pen: one white sheet without boxes, its
+ * titles in a margin of their own, greys without a tint. What is given is grey; ballpoint blue is
+ * where a person writes, presses or stands. The only box on the screen is the one that was opened.
+ * Tokens only (D6).
  */
 :root {
   --ui-preset: "neutral";
@@ -9,21 +10,91 @@
   /* The faces are files in ui/fonts/, declared in ui/fonts/neutral.css. */
   --ui-font-sans: "Hanken Grotesk", "Hanken Grotesk Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ui-font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ui-tracking-display: -0.015em;
 
-  --ui-raised: light-dark(var(--ui-gray-0), #212125);
-  --ui-raised-line: light-dark(var(--ui-gray-200), #47474f);
+  /* One ground for everything that lies there. In the dark the sheet is graphite, lit against the darker column beside it. */
+  --ui-bg: light-dark(#ffffff, #1f1f1f);
+  --ui-surface: light-dark(#ffffff, #1f1f1f);
+  --ui-surface-2: light-dark(#f0f0f0, #313131);
+  --ui-sunk: light-dark(#f5f5f5, #181818);
+  --ui-raised: light-dark(#ffffff, #292929);
+  --ui-raised-line: light-dark(#c4c4c4, #505050);
+  --ui-chrome: light-dark(#2a2a2a, #0f0f0f);
+  --ui-on-chrome: light-dark(#ffffff, #ececec);
+  /* The sign-in is one sheet too: the name of the product stands on it like a letterhead. */
+  --ui-bare: var(--ui-bg);
+  --ui-on-bare: var(--ui-ink);
 
-  --ui-danger: light-dark(var(--ui-red-600), #f87171);
-  --ui-danger-fill: light-dark(#cf2424, #d32f2f);
-  --ui-success: light-dark(var(--ui-green-600), var(--ui-green-500));
-  --ui-warning: light-dark(var(--ui-amber-600), var(--ui-amber-500));
-  --ui-info: light-dark(var(--ui-blue-500), #60a5fa);
+  --ui-nav: light-dark(#f0f0f0, #151515);
+  --ui-on-nav: light-dark(#404040, #c4c4c4);
+  --ui-nav-muted: light-dark(#5c5c5c, #9c9c9c);
+  --ui-nav-hover: light-dark(#e4e4e4, #242424);
+  --ui-nav-current: light-dark(#d9d9d9, #333333);
+  --ui-on-nav-current: light-dark(#161616, #ffffff);
+  --ui-nav-line: transparent;
+  --ui-nav-weight: var(--ui-weight-semibold);
+  --ui-nav-count: transparent;
 
-  --ui-chart: light-dark(var(--ui-blue-500), #4f8ff7);
-  --ui-chart-1: light-dark(#2a6fd6, #338ced);
-  --ui-chart-2: light-dark(#c2570c, #e76624);
-  --ui-chart-3: light-dark(#0b8a6f, #00a888);
-  --ui-chart-4: light-dark(#a36a00, #d28e05);
-  --ui-chart-5: light-dark(#c43d7c, #e24d8b);
-  --ui-chart-6: light-dark(#6a4ce2, #9887ef);
+  --ui-ink: light-dark(#1a1a1a, #ececec);
+  --ui-ink-2: light-dark(#404040, #cecece);
+  --ui-muted: light-dark(#5c5c5c, #a6a6a6);
+  --ui-placeholder: light-dark(#6e6e6e, #979797);
+  --ui-disabled-ink: light-dark(#a0a0a0, #5e5e5e);
+
+  --ui-border: light-dark(#d6d6d6, #434343);
+  --ui-border-strong: light-dark(#858585, #808080);
+  --ui-divider: light-dark(#e2e2e2, #353535);
+
+  /* The pen. In the dark a filled Button keeps it, words take a paler one. */
+  --ui-accent: light-dark(#1a43c8, #93b4ff);
+  --ui-accent-hover: light-dark(#143399, #b8cdff);
+  --ui-on-accent: light-dark(#ffffff, #10172b);
+  --ui-accent-soft: light-dark(#e1e8fc, #263358);
+  --ui-on-accent-soft: light-dark(#16369f, #cfddff);
+  --ui-focus: light-dark(#1a43c8, #93b4ff);
+  --ui-selected: light-dark(#e3e9fb, #29324b);
+  --ui-primary: light-dark(#1a43c8, #3a62ea);
+  --ui-primary-hover: light-dark(#143399, #2b50d2);
+  --ui-primary-active: light-dark(#102a80, #2444b6);
+  --ui-on-primary: #ffffff;
+
+  /* In progress is petrol: blue already means yours. */
+  --ui-danger: light-dark(#c0261d, #ff938a);
+  --ui-danger-fill: light-dark(#c0261d, #cc3a32);
+  --ui-success: light-dark(#1f7f47, #62c98c);
+  --ui-warning: light-dark(#b25f00, #e8a746);
+  --ui-info: light-dark(#0c7489, #5bc3d8);
+
+  /* Figures are print, so they are grey. The one that counts is marked with the pen. */
+  --ui-chart: light-dark(#5e5e5e, #b0b0b0);
+  --ui-chart-quiet: light-dark(#8c8c8c, #7a7a7a);
+  --ui-chart-mark: var(--ui-accent);
+  --ui-chart-1: light-dark(#1a43c8, #93b4ff);
+  --ui-chart-2: light-dark(#c26a00, #f0a25c);
+  --ui-chart-3: light-dark(#0a6b58, #2b9d81);
+  --ui-chart-4: light-dark(#a07c00, #d8b23a);
+  --ui-chart-5: light-dark(#932a62, #d668a0);
+  --ui-chart-6: light-dark(#828282, #b9b9b9);
+
+  /* Sections under a rule, their titles in the margin. */
+  --ui-card-box: 0;
+  --ui-card-rule: var(--ui-border);
+  --ui-card-title: beside;
+  --ui-grid-gap: var(--ui-space-8);
+  --ui-page-p: clamp(1rem, 3.125vw, 2.5rem);
+
+  --ui-table-frame: 0px;
+  --ui-table-radius: 0px;
+  --ui-table-row-min: 2.5rem;
+  --ui-row-py: var(--ui-space-2);
+
+  --ui-radius-sm: 3px;
+  --ui-radius-control: 5px;
+  --ui-radius-card: 8px;
+  --ui-icon-stroke: 1.5;
+
+  /* What was opened lies on the sheet; nothing else has a shadow. */
+  --ui-shadow-sm: none;
+  --ui-shadow-md: 0 6px 20px rgb(0 0 0 / 0.14);
+  --ui-shadow-lg: 0 20px 56px rgb(0 0 0 / 0.26);
 }

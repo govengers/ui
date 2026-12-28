@@ -17,7 +17,7 @@ export interface Look {
 }
 
 export const looks: readonly Look[] = [
-  { preset: 'neutral', suits: 'Internal tools where nothing should draw attention to itself.', shell: 'bar', pattern: 'none', dashboard: 'Dashboard', list: 'ListPage' },
+  { preset: 'neutral', suits: 'Internal tools people read and fill in all day, where nothing else should draw attention.', shell: 'sidebar', pattern: 'none', dashboard: 'Dashboard', list: 'ListPage' },
   { preset: 'soft', suits: 'Modern products with a black-and-white base and little colour.', shell: 'sidebar', pattern: 'none', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'paper', suits: 'Hospitality and services that want warmth without playfulness.', shell: 'bar', pattern: 'herringbone', dashboard: 'Dashboard', list: 'ListPage' },
   { preset: 'slate', suits: 'Technical products used mostly in dark mode.', shell: 'bar', pattern: 'signals', dashboard: 'WatchDashboard', list: 'ListPage' },

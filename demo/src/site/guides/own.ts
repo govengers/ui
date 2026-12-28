@@ -28,13 +28,19 @@ const textOf: Record<string, string> = { '--ui-nav-current': '--ui-on-nav-curren
 export const hexOf = (tokens: Map<string, string>, name: string, scheme: Scheme): string =>
   toHex(resolve(tokens, name, scheme, name === '--ui-surface' ? undefined : resolve(tokens, '--ui-surface', scheme)))
 
-/** The one colour a person would name: the look's own primary Button when it has a hue, else the accent. */
+/** The hue of the look's own primary Button, when it has one. */
+function buttonHue(tokens: Map<string, string>): number | undefined {
+  if (!(tokens.get('--ui-primary') ?? '').includes('#')) return undefined
+  const { c, h } = hexToOklch(hexOf(tokens, '--ui-primary', 'light'))
+  return c >= 0.08 ? h : undefined
+}
+/** The one colour a person would name: the look's primary Button when it has a hue the accent has not, else the accent. */
 export function leadingOf(tokens: Map<string, string>): '--ui-primary' | '--ui-accent' {
-  const primary = tokens.get('--ui-primary') ?? ''
-  return primary.includes('#') && hexToOklch(hexOf(tokens, '--ui-primary', 'light')).c >= 0.08 ? '--ui-primary' : '--ui-accent'
+  const hue = buttonHue(tokens)
+  return hue !== undefined && hueDistance(hue, hexToOklch(hexOf(tokens, '--ui-accent', 'light')).h) > 25 ? '--ui-primary' : '--ui-accent'
 }
 /** Its Buttons are ink, whatever the accent is. */
-export const inkButtons = (tokens: Map<string, string>): boolean => (tokens.get('--ui-primary') ?? '').includes('#') && leadingOf(tokens) === '--ui-accent'
+export const inkButtons = (tokens: Map<string, string>): boolean => (tokens.get('--ui-primary') ?? '').includes('#') && buttonHue(tokens) === undefined
 
 function recolour(tokens: Map<string, string>, colour: string): Map<string, Both> {
   const out = new Map<string, Both>()
@@ -65,7 +71,9 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       let share = 0.05
       while (share < 0.5 && (ratio(mixed(share), surface) < 1.18 || ratio(mixed(share), raised) < 1.06)) share += 0.01
       set('--ui-selected', scheme, mixed(share))
-    } else {
+    }
+    // The colour itself, in both themes: words on it are all that has to be read.
+    if (buttonHue(tokens) !== undefined) {
       const on = textOn(colour, deep)
       set('--ui-primary', scheme, colour)
       set('--ui-on-primary', scheme, on)

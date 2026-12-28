@@ -19,7 +19,7 @@ measures it, and copies the instruction for a coding agent.
 
 | Preset | Suits | AppShell `layout` | BrandPanel shows | Start page | Main list |
 |--------|-------|-------------------|--------------------|------------|-----------|
-| `neutral` | Internal tools where nothing should draw attention to itself. | bar | none | Dashboard | ListPage |
+| `neutral` | Internal tools people read and fill in all day, where nothing else should draw attention. | sidebar | none | Dashboard | ListPage |
 | `soft` | Modern products with a black-and-white base and little colour. | sidebar | none | MosaicDashboard | ListPage |
 | `paper` | Hospitality and services that want warmth without playfulness. | bar | herringbone | Dashboard | ListPage |
 | `slate` | Technical products used mostly in dark mode. | bar | signals | WatchDashboard | ListPage |
@@ -27,6 +27,19 @@ measures it, and copies the instruction for a coding agent.
 | `signal` | Workshops, logistics and events, read at arm's length. | tiles | floor marking | MosaicDashboard | ListPage |
 | `harbour` | Operations and monitoring, open all day. | sidebar | depth lines | WatchDashboard | ListPage |
 | `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard | Directory |
+
+## Not when
+
+| Preset | It is the wrong one when | Take |
+|--------|---------------------------|------|
+| `neutral` | The product has to be remembered by people who see it once. | `soft` |
+| `soft` | Long tables with many columns are open all day: the round cards cost rows. | `slate` |
+| `paper` | Many states have to be told apart at a glance. | `harbour` |
+| `slate` | People use it now and then, or on paper: it is dense, and drawn for the dark. | `neutral` |
+| `ledger` | The page lives from pictures and faces, or has to feel quick and playful. | `orchard` |
+| `signal` | People sit in front of it for hours and read text. | `neutral` |
+| `harbour` | Nothing on it is ever late or waiting: then the watch has nothing to say. | `ledger` |
+| `orchard` | Money, law or safety: the roundness takes weight from the figures. | `ledger` |
 
 ## Choose
 
