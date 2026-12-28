@@ -9,7 +9,9 @@ import type { Sample } from './sample'
 export function followTitle(router: Router, sample: Pick<Sample, 'company'>, t: (key: string, named: Record<string, unknown>) => string): Readonly<Ref<string>> {
   const heading = ref('')
   const title = ref('')
-  const read = (): void => { heading.value = document.querySelector<HTMLElement>('[data-title]')?.dataset['title'] ?? document.querySelector('main h1, h1')?.textContent?.trim() ?? '' }
+  /** While a record is on its way its heading is a grey bar, which says "Loading" to a screen reader: no name yet. */
+  const named = (h1: Element | null): string => (h1 === null || h1.querySelector('.ui-skeleton') ? '' : h1.textContent!.trim())
+  const read = (): void => { heading.value = document.querySelector<HTMLElement>('[data-title]')?.dataset['title'] ?? named(document.querySelector('main h1, h1')) }
   const observer = new MutationObserver(read)
   observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-title'] })
   if (getCurrentScope()) onScopeDispose(() => observer.disconnect())
