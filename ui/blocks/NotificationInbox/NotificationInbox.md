@@ -69,7 +69,7 @@ row has. Write the `title` as the whole message: "Mirela Popescu asks you to rel
 
 | Key | Does |
 |-----|------|
-| Up, Down, Home, End | to the same control of another row |
+| Up, Down, Home, End | to the same control of another row; a row that leads nowhere is reached at its mark |
 | Tab | every row and its mark |
 | Enter | goes there; with Cmd or Ctrl in another tab, and the panel stays |
 | Escape | closes, the focus goes back to the bell |
@@ -94,17 +94,18 @@ A mark shows at once and is given back when the server refuses it. The sentence 
 be read again, stands below the rows, so that none of them moves; so does "All notifications", in sight however long the
 list is. The number follows the press and is the
 server's again as soon as its count has caught up, so it never goes up for a moment in between. A refusal, or another
-person signing in, forgets what was marked here.
+person signing in, forgets what was marked here. When Undo of all of them goes through for a part only, that part is unread again and
+Undo stands there for the rest.
 
 ## Motion
 
-The panel grows out of the bell. Rows slide only when the person lets new ones in or something is settled. The number
+The panel grows out of the bell. Rows slide only when the person lets new ones in or something is settled; what new ones push off the end of the page stays as long, too. The number
 changes without a pulse.
 
 ## Agent
 
 The bell is a button named "Notifications, 2 wait for you, 3 unread". The marks carry `data-action` = `markRead.name` or
-`markUnread.name`, "Mark all as read" `markAllRead.name`. An arrival is read out politely with its title.
+`markUnread.name`, "Mark all as read" `markAllRead.name`, and Undo in its place `markUnread.name`. An arrival is read out politely with its title.
 
 ## Gotchas
 
@@ -112,7 +113,7 @@ The bell is a button named "Notifications, 2 wait for you, 3 unread". The marks 
   when the answer is given, by whomever.
 - Send `needsYou` in the count, too: with it older pages are loaded until every one that waits is in the panel.
 - There is no deciding in the panel. The row leads to where the facts are.
-- "Undo" is offered only while every row that was marked is loaded; otherwise a part would stay read.
-- A row without `route` is no link: for news that leads nowhere, like a finished import. Better give it a place to go.
+- "Undo" is offered only while every row that was marked is loaded, and without a `count` only where all rows are; otherwise a part would stay read.
+- A row without `route` is no link: for news that leads nowhere, like a finished import. It says its whole `body`, others two lines of it. Better give it a place to go.
 - Every notification costs attention. Leave out what the person did themselves, and put together what belongs together
   ("4 orders were paid") on the server.

@@ -15,6 +15,8 @@ const props = defineProps<{
   loading?: boolean | undefined
   /** Why there are no rows. */
   error?: string | undefined
+  /** The rows will have a sign: so have their shapes while they load. */
+  signs?: boolean | undefined
   /** There are older ones. */
   more?: boolean | undefined
   /** They are on their way. */
@@ -29,17 +31,23 @@ const root = useTemplateRef<HTMLElement>('root')
 const signed = computed(() => props.sections.some(({ entries }) => entries.some(({ signs }) => signs)))
 
 const rowsIn = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('[data-row]:not([inert])') ?? []]
-/** The arrows go from row to row and stay on the same control; Tab goes through all of them. */
+/** On which of the two one goes from row to row: the way there, or the mark. */
+let onMarks = false
+/**
+ * The arrows go from row to row and stay on the same control; Tab goes through all of them. A row that leads nowhere is
+ * reached at its mark, and from there it goes on along the ways; one without any control is passed over.
+ */
 function onKeydown(event: KeyboardEvent): void {
-  const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[event.key]
   const rows = rowsIn()
   const at = rows.findIndex((row) => row.contains(event.target as Node))
-  if (at < 0 || (step === undefined && event.key !== 'Home' && event.key !== 'End')) return
+  if (at < 0) return
+  const way = ({ ArrowDown: rows.slice(at + 1), ArrowUp: rows.slice(0, at).reverse(), Home: rows, End: [...rows].reverse() } as Record<string, HTMLElement[]>)[event.key]
+  if (!way) return
   event.preventDefault()
-  const next = step !== undefined ? rows[at + step] : event.key === 'Home' ? rows[0] : rows.at(-1)
-  if (!next) return
-  const nth = controlsIn(rows[at]!).indexOf(event.target as HTMLElement)
-  controlsIn(next)[Math.min(nth, controlsIn(next).length - 1)]?.focus()
+  const link = (row: HTMLElement): HTMLElement | undefined => controlsIn(row).find((control) => control.matches('a'))
+  if (link(rows[at]!)) onMarks = event.target !== link(rows[at]!)
+  const next = way.find((row) => controlsIn(row).length > 0)
+  if (next) ((onMarks ? undefined : link(next)) ?? controlsIn(next).at(-1))?.focus()
 }
 
 /** For the one that brought new rows: the first of them takes the focus. */
@@ -64,7 +72,7 @@ defineExpose({ focusRow })
       </section>
       <Button v-if="more || growing" variant="ghost" size="sm" class="ui-inbox-list__older" :loading="growing" @click="emit('older')">{{ t('ui.inboxOlder') }}</Button>
     </template>
-    <Skeleton v-else-if="loading" class="ui-inbox-list__loading" shape="row" :count="4" />
+    <Skeleton v-else-if="loading" class="ui-inbox-list__loading" shape="row" :lead="signs ? 'circle' : 'none'" :count="4" />
     <EmptyState v-else-if="error" kind="failed" class="ui-inbox-list__none" :description="error"><template #action><Button size="sm" @click="emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else kind="all-clear" class="ui-inbox-list__none" :title="t('ui.noNotifications')" :description="t('ui.noNotificationsHint')" />
   </div>
@@ -93,11 +101,16 @@ defineExpose({ focusRow })
   /* A ring on every row that was read is noise: it comes with the pointer or the focus. */
   .ui-inbox-list__row[data-state="read"]:not(:hover, :focus-within) :deep(.ui-inbox-row__dot) { opacity: 0; }
 }
+/* The mark reaches from the words to the edge of the row, as wide as a finger, and over neither. */
+@media (pointer: coarse) {
+  .ui-inbox-list__row { column-gap: var(--ui-space-1); }
+}
 @media (forced-colors: active) {
   .ui-inbox-list__row[data-state="unread"] :deep(.ui-inbox-row__dot) { background: Highlight; forced-color-adjust: none; }
   /* The Button around it has a line of its own there: with nothing in it, it would be an empty box. */
   .ui-inbox-list__row[data-state="read"] :deep(.ui-inbox-row__dot) { opacity: 1 !important; }
 }
-.ui-inbox-list__older { align-self: start; }
+/* Its word stands on the edge of the rows' words. */
+.ui-inbox-list__older { align-self: start; margin-inline-start: calc(-1 * var(--ui-space-1) - var(--ui-border-width)); }
 .ui-inbox-list__loading, .ui-inbox-list__none { padding: var(--ui-space-2); }
 </style>

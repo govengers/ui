@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // One notification: who or what, the message, when. The whole row is the link; the mark at its end is
 // the one other control, and says by itself whether it was read: a dot, or a ring.
-import { computed, useId } from 'vue'
+import { computed, nextTick, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
+import { rememberFocus } from '../../focus'
 import { useNow } from '../../now'
 import { whenOf, type InboxEntry } from './inbox'
 
@@ -22,6 +23,13 @@ const props = defineProps<{
   actions: { read: string; unread?: string | undefined }
 }>()
 const emit = defineEmits<{ follow: [event: MouseEvent]; mark: [read: boolean] }>()
+
+/** Where nothing can be marked as unread the pressed Button is gone: the focus goes on to what is next to it. */
+function onMark(): void {
+  const back = props.actions.unread ? undefined : rememberFocus()
+  emit('mark', props.entry.unread)
+  if (back) void nextTick(back)
+}
 
 const { t, locale } = useI18n()
 const id = useId()
@@ -49,7 +57,7 @@ function onAuxclick(event: MouseEvent): void {
     <span v-if="entry.item.body" class="ui-inbox-row__body">{{ entry.item.body }}</span>
   </component>
   <span class="ui-inbox-row__end">
-    <Button v-if="entry.unread || actions.unread" variant="ghost" size="sm" :label="t(entry.unread ? 'ui.markRead' : 'ui.markUnread')" :aria-describedby="id" :data-action="entry.unread ? actions.read : actions.unread" @click="emit('mark', entry.unread)">
+    <Button v-if="entry.unread || actions.unread" variant="ghost" size="sm" :label="t(entry.unread ? 'ui.markRead' : 'ui.markUnread')" :aria-describedby="id" :data-action="entry.unread ? actions.read : actions.unread" @click="onMark">
       <template #icon><span class="ui-inbox-row__dot" /></template>
     </Button>
   </span>
@@ -60,18 +68,24 @@ function onAuxclick(event: MouseEvent): void {
 .ui-inbox-row__mark[data-failed] { color: var(--ui-danger); }
 
 .ui-inbox-row__main { display: flex; flex-direction: column; min-width: 0; padding-block: calc((1.75rem - 1lh) / 2); color: inherit; font-size: var(--ui-text-sm); text-decoration: none; outline: none; }
-/* With the keys it never stops under the head of the panel. */
-.ui-inbox-row__main { scroll-margin-block-start: 6rem; }
+/* With the keys nothing stops under the head of the panel. */
+.ui-inbox-row__main, .ui-inbox-row__end > * { scroll-margin-block-start: 6rem; }
 /* The link takes the whole row; the mark at its end lies above it. */
 a.ui-inbox-row__main::after { content: ""; position: absolute; inset: 0; border-radius: var(--ui-radius-control); }
 a.ui-inbox-row__main:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
-.ui-inbox-row__line { display: flex; align-items: baseline; gap: var(--ui-space-3); }
-.ui-inbox-row__title { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+/* Where a word or two of the message are left beside it, the time goes on a line of its own. */
+.ui-inbox-row__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-3); }
+.ui-inbox-row__title { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-inbox-row__when { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-inbox-row__when[data-late] { color: var(--ui-danger); }
-.ui-inbox-row__body { display: -webkit-box; overflow: hidden; color: var(--ui-muted); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ui-inbox-row__body { color: var(--ui-muted); overflow-wrap: anywhere; }
+/* The rest is said where it leads; one that leads nowhere says all of it here. */
+a > .ui-inbox-row__body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* Only as wide as the dot: the Button around it, larger under a finger, reaches over its place. */
 .ui-inbox-row__end { position: relative; z-index: 1; align-self: start; display: grid; justify-content: center; align-content: center; width: 1.25rem; height: 1.75rem; }
+@media (pointer: coarse) {
+  .ui-inbox-row__end { justify-content: start; width: calc(var(--ui-touch-min) - var(--ui-space-2)); }
+}
 .ui-inbox-row__dot { width: 0.5rem; height: 0.5rem; border: 0.09375rem solid var(--ui-border-strong); border-radius: var(--ui-radius-pill); transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 </style>

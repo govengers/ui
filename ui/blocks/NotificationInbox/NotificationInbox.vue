@@ -61,6 +61,7 @@ const marks = useMarks(connection, () => list.items.value, () => counted?.data.v
 })
 const { shown, held, arrived, letIn } = useHeld(() => list.items.value, () => reading.value)
 watch(reading, (reads) => { if (!reads) marks.forget() })
+const news = computed(() => (arrived.value.length > 0 ? t('ui.inboxArrived', { what: arrived.value.map(({ title }) => title).join('. ') }) : ''))
 
 const waits = (item: Item): boolean => props.needsYou?.(item) ?? false
 const waiting = computed(() => list.items.value.filter(waits).length)
@@ -122,6 +123,9 @@ watch([shown, list.stale], ([now, stale]) => {
 })
 const nothing = computed(() => !marks.undoAll.value && unread.value.n === 0 && unread.value.exact)
 const all = (): void => void (marks.undoAll.value ?? marks.markAll)()
+/** Undo is wanted now or never; to mark all is there all the time, and no more wanted than a row. */
+const allVariant = computed(() => (marks.undoAll.value ? 'secondary' : 'ghost'))
+const allAction = computed(() => (marks.undoAll.value ? props.markUnread : props.markAllRead)?.name)
 const steady = useSteady(() => marks.undoAll.value !== undefined)
 
 const { failure: old, trying } = useFailure(list)
@@ -132,7 +136,7 @@ const trouble = computed(() => {
   return sections.value.length > 0 && failure ? errorText(failure, t) : undefined
 })
 const listed = computed(() => ({
-  sections: sections.value, loading: list.loading.value, error: list.error.value && errorText(list.error.value, t), more: more.value, growing: from.value !== undefined,
+  sections: sections.value, loading: list.loading.value, error: list.error.value && errorText(list.error.value, t), more: more.value, growing: from.value !== undefined, signs: props.signs !== undefined,
   actions: { read: props.markRead.name, unread: props.markUnread?.name },
   onFollow: follow, onMark: marks.mark, onOlder: older, onRetry: () => list.retry(),
 }))
@@ -143,7 +147,7 @@ const listed = computed(() => ({
     <Popover ref="popover" v-model="open" class="ui-inbox__popover" align="end" :label="t('ui.notifications')">
       <template #trigger="{ toggle, expanded }">
         <span class="ui-inbox__bell">
-          <Button variant="ghost" :label="name" v-bind="expanded" @click="narrow() ? show() : toggle()">
+          <Button variant="ghost" :label="name" v-bind="{ ...expanded, 'aria-expanded': reading }" @click="narrow() ? show() : toggle()">
             <template #icon><Icon name="bell" class="ui-inbox__sign" :data-cut="figure ? 'count' : unread.n > 0 ? 'dot' : undefined" /></template>
           </Button>
           <span v-if="figure" class="ui-inbox__count" aria-hidden="true">{{ figure }}</span>
@@ -155,7 +159,7 @@ const listed = computed(() => ({
           <h2 class="ui-inbox__title">{{ t('ui.notifications') }}</h2>
           <Button v-if="held.length > 0" size="sm" @click="showNew">{{ t('ui.inboxNew', { n: held.length }, held.length) }}</Button>
           <span v-if="sections.length > 0" class="ui-inbox__all" v-bind="steady">
-            <Button variant="ghost" size="sm" :disabled="nothing" :data-action="markAllRead.name" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button>
+            <Button :variant="allVariant" size="sm" :disabled="nothing" :data-action="allAction" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button>
           </span>
         </header>
         <InboxList ref="rows" v-bind="listed" />
@@ -173,13 +177,15 @@ const listed = computed(() => ({
         </div>
       </template>
       <InboxList v-if="sheet" ref="rows" class="ui-inbox__sheet" v-bind="listed" />
-      <template v-if="sections.length > 0" #actions>
+      <!-- Under a modal the rest of the page says nothing. -->
+      <p v-if="sheet" class="ui-visually-hidden" role="status">{{ news }}</p>
+      <template v-if="to || sections.length > 0" #actions>
         <Banner v-if="trouble" variant="danger" class="ui-inbox__trouble">{{ trouble }}<template v-if="old !== undefined" #action><Button size="sm" :loading="trying" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
         <Button v-if="to" variant="ghost" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
-        <span v-bind="steady"><Button :disabled="nothing" :data-action="markAllRead.name" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
+        <span v-if="sections.length > 0" v-bind="steady"><Button :variant="allVariant" :disabled="nothing" :data-action="allAction" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
       </template>
     </Sheet>
-    <p class="ui-visually-hidden" role="status">{{ arrived.length > 0 ? t('ui.inboxArrived', { what: arrived.map(({ title }) => title).join('. ') }) : '' }}</p>
+    <p v-if="!sheet" class="ui-visually-hidden" role="status">{{ news }}</p>
   </div>
 </template>
 
@@ -222,6 +228,8 @@ const listed = computed(() => ({
    there makes the panel no wider. */
 .ui-inbox :deep(.ui-inbox__popover .ui-popover__body) { max-width: none; padding: 0; }
 .ui-inbox :deep(.ui-inbox__popover .ui-popover__actions) { flex-direction: column; align-items: start; padding: var(--ui-space-1) var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+/* Its word stands on the edge of the rows' words. */
+.ui-inbox :deep(.ui-inbox__popover .ui-popover__actions > .ui-button) { margin-inline-start: calc(-1 * var(--ui-space-1) - var(--ui-border-width)); }
 .ui-inbox :deep(.ui-inbox__popover .ui-popover__actions > .ui-banner) { width: 0; min-width: 100%; }
 /* Next to the rows: the Buttons below it stay where they are. */
 .ui-inbox__trouble { flex: 1 1 100%; order: 1; }

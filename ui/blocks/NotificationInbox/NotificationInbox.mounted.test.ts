@@ -64,6 +64,28 @@ describe('NotificationInbox', () => {
     expect(view.engine.store.tables.notifications.find((row) => row.id === id)?.readAt).not.toBeNull()
   })
 
+  test('from way to way over a row that leads nowhere, which is reached at its mark, and from mark to mark', async () => {
+    const view = mount(NotificationInbox, wide)
+    const second = view.engine.store.tables.notifications.filter(({ open }) => open)[0]!
+    view.engine.store.update('notifications', second.id, { route: null })
+    await settle(6)
+    await press(bell(view))
+    const rows = [...panel(view).querySelectorAll<HTMLElement>('[data-row]')]
+    const at = (): string => `${rows.findIndex((row) => row.contains(document.activeElement))} ${document.activeElement?.localName}`
+    const go = (name: string): string => { key(document.activeElement!, name); return at() }
+    expect([at(), go('ArrowDown'), go('ArrowDown'), go('ArrowUp'), go('ArrowUp')]).toEqual(['0 a', '1 button', '2 a', '1 button', '0 a'])
+    rows[0]!.querySelector('button')!.focus()
+    expect([go('ArrowDown'), go('ArrowDown'), go('Home')]).toEqual(['1 button', '2 button', '0 button'])
+  })
+
+  test('where nothing can be marked as unread the mark goes, and the focus stays in its row', async () => {
+    const view = await open(() => ({ ...wide(), markUnread: undefined }))
+    const row = panel(view).querySelector('[data-row]')!
+    await press(row.querySelector('button'))
+    expect(row.querySelector('button')).toBeNull()
+    expect(document.activeElement).toBe(row.querySelector('a')!)
+  })
+
   test('opened in another tab, the panel stays', async () => {
     const view = await open()
     const link = panel(view).querySelector('a[href]')!
@@ -89,6 +111,7 @@ describe('NotificationInbox', () => {
     const [all] = action(view, 'markAllNotificationsRead')
     await press(all)
     expect(all!.textContent).toContain('Undo')
+    expect(all!.dataset['action']).toBe('markNotificationUnread')
     // The second half of a double click does not take it back.
     await press(all)
     expect(bell(view).getAttribute('aria-label')).toBe('Notifications, 2 wait for you')

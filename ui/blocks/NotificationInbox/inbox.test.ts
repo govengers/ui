@@ -101,6 +101,19 @@ describe('useMarks', () => {
     scope.stop()
   })
 
+  test('a count that is still behind when both have been answered does not bring the higher number back', async () => {
+    const { marks, counted, answer, scope } = world({ counted: 5, total: 40 })
+    void marks.mark(rows[0]!, true)
+    void marks.mark(rows[2]!, true)
+    await answer()
+    counted.value = 4
+    expect(marks.unread.value.n).toBe(3)
+    counted.value = 3
+    counted.value = 4
+    expect(marks.unread.value.n).toBe(4)
+    scope.stop()
+  })
+
   test('a mark that does not go through gives the number back and says why', async () => {
     const { marks, answer, scope } = world({ counted: 5, total: 40 })
     void marks.mark(rows[0]!, true)
@@ -169,6 +182,36 @@ describe('useMarks', () => {
     scope.stop()
   })
 
+  test('without a count nobody knows of older ones: no offer until every row is here', async () => {
+    const { marks, answer, scope } = world({ total: 40 })
+    void marks.markAll()
+    await answer()
+    expect(marks.undoAll.value).toBeUndefined()
+    scope.stop()
+  })
+
+  test('taken back in part: what went through is unread, and Undo stands there for the rest', async () => {
+    const items = shallowRef<readonly NotificationLike[]>(rows)
+    const asked: string[] = []
+    let refuse = true
+    const scope = effectScope()
+    const marks = scope.run(() => useMarks(ref('ada'), () => items.value, () => 2, () => 3, {
+      read: () => Promise.resolve(),
+      unread: (_, { id }) => { asked.push(id); return refuse && id === 'c' ? Promise.reject(new Error('no')) : Promise.resolve() },
+      all: () => Promise.resolve(),
+    }))!
+    await marks.markAll()
+    await marks.undoAll.value!()
+    expect(rows.map(marks.isUnread)).toEqual([true, false, false])
+    expect([marks.unread.value.n, (marks.failure.value as Error).message]).toEqual([1, 'no'])
+    refuse = false
+    await marks.undoAll.value!()
+    expect(asked).toEqual(['a', 'c', 'c'])
+    expect(rows.map(marks.isUnread)).toEqual([true, false, true])
+    expect(marks.undoAll.value).toBeUndefined()
+    scope.stop()
+  })
+
   test('another identity keeps nothing of it, and the answer from before changes nothing', async () => {
     const { marks, connection, counted, log, answer, scope } = world({ counted: 2, total: 3 })
     void marks.markAll()
@@ -200,6 +243,21 @@ describe('useHeld', () => {
     expect([ids(shown.value), ids(held.value), ids(arrived.value)]).toEqual([['a', 'b', 'c', 'old'], ['new'], ['new']])
     letIn()
     expect(ids(shown.value)).toEqual(['new', 'a', 'b', 'c', 'old'])
+    scope.stop()
+  })
+  test('what a new row pushes off the end of the page stays while somebody reads; what was removed goes', async () => {
+    const { items, shown, letIn, scope } = setup(rows)
+    items.value = [row('new'), rows[0]!, rows[1]!]
+    await tick()
+    expect(ids(shown.value)).toEqual(['a', 'b', 'c'])
+    items.value = [row('newer'), row('new'), rows[0]!]
+    await tick()
+    expect(ids(shown.value)).toEqual(['a', 'b', 'c'])
+    letIn()
+    expect(ids(shown.value)).toEqual(['newer', 'new', 'a'])
+    items.value = [row('newer'), row('new')]
+    await tick()
+    expect(ids(shown.value)).toEqual(['newer', 'new'])
     scope.stop()
   })
   test('it comes at once where nobody reads, or where there was nothing to read', async () => {

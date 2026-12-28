@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { uuidv7 } from '@/api/runtime'
 import { calls, live, type Notification } from '@/fake/api'
 import { engine } from '@/fake/live'
@@ -8,10 +9,11 @@ import Button from '../../Button/Button.vue'
 import Card from '../../Card/Card.vue'
 import DescriptionList from '../../DescriptionList/DescriptionList.vue'
 import type { IconName } from '../../Icon/icons'
-import type { NotificationSigns } from './inbox'
+import { sectionsOf, type NotificationSigns } from './inbox'
 import InboxList from './InboxList.vue'
 import NotificationInbox from './NotificationInbox.vue'
 
+const { t, locale } = useI18n()
 const icons: Partial<Record<Notification['kind'], IconName>> = { request: 'circle-question-mark', customer: 'building-complex', payment: 'credit-card', export: 'download' }
 const signs = ({ kind, by, due }: Notification): NotificationSigns => ({ by: by === null ? undefined : { name: by }, icon: icons[kind], failed: kind === 'import', due })
 const needsYou = ({ open }: Notification): boolean => open
@@ -42,10 +44,19 @@ const facts = computed(() => [{ key: 'overdue', label: 'Overdue', value: '€384
 // Open from the start on a wide screen, so that the list can be seen here; nobody asked for the focus.
 const inbox = ref<{ open: () => void } | null>(null)
 onMounted(() => setTimeout(() => {
-  if (!matchMedia('(min-width: 48rem)').matches || !inbox.value) return
+  // Not under the hands of somebody who has begun already.
+  if (!matchMedia('(min-width: 48rem)').matches || !inbox.value || document.activeElement !== document.body) return
   inbox.value.open()
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
 }, 300))
+
+// The list that could not be read: the next try takes a moment, and works.
+const again = ref<'failed' | 'loading' | 'there'>('failed')
+function retry(): void {
+  again.value = 'loading'
+  setTimeout(() => { again.value = 'there' }, 900)
+}
+const there = computed(() => sectionsOf(engine.store.tables.notifications.filter(({ readAt }) => readAt !== null).slice(0, 1).map((item) => ({ item, unread: false })), () => false, { locale: locale.value, t, at: new Date() }))
 </script>
 
 <template>
@@ -87,8 +98,8 @@ onMounted(() => setTimeout(() => {
     <h2>Nothing there, not there yet, and not to be had</h2>
     <div class="states">
       <div class="panel"><InboxList :sections="[]" :actions="{ read: 'read' }" /></div>
-      <div class="panel"><InboxList :sections="[]" loading :actions="{ read: 'read' }" /></div>
-      <div class="panel"><InboxList :sections="[]" error="The server does not answer." :actions="{ read: 'read' }" /></div>
+      <div class="panel"><InboxList :sections="[]" loading signs :actions="{ read: 'read' }" /></div>
+      <div class="panel"><InboxList :sections="again === 'there' ? there : []" :loading="again === 'loading'" :error="again === 'failed' ? 'The server does not answer.' : undefined" :actions="{ read: 'read' }" @retry="retry" /></div>
     </div>
   </section>
 </template>
