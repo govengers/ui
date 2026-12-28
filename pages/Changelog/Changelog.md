@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Release notes page with every version and what changed in it
 intent: [version history, whats new page, changelog page, release notes page, what changed, all changes]
-uses: [Page, PageHeader, Card, Badge, EmptyState, changelog, format]
+uses: [Page, PageHeader, Card, Badge, EmptyState, changelog, format, agent]
 livewire: false
 status: ready
 laws: [jakobs-law, law-of-common-region]

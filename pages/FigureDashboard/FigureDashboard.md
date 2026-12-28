@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page around one leading figure, without cards
 intent: [headline figure, single metric, revenue page, dashboard, financial overview, editorial dashboard, start page without cards]
-uses: [Page, PageHeader, Badge, Banner, BarList, Button, EmptyState, Skeleton, TrendChart, format]
+uses: [Page, PageHeader, Badge, Banner, BarList, Button, EmptyState, Skeleton, TrendChart, format, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-proximity]

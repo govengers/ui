@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Records as cards, with tabs, search and pages
 intent: [card grid, gallery, people list, contact cards, directory, customers as cards, member list, project overview]
-uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Card, EmptyState, Icon, Input, Pagination, Skeleton, Tabs, format]
+uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Card, EmptyState, Icon, Input, Pagination, Skeleton, Tabs, format, agent]
 livewire: true
 status: ready
 laws: [law-of-similarity, chunking]

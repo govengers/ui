@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Sign-in, signed-out and change-password screens
 intent: [logout, session expired, authentication, login page, sign in page, logout page, logged out, signed out, change password, sso login, authentication screen]
-uses: [AppShell, Page, PageHeader, Card, Banner, Badge, Button, Field, Input, LoginForm]
+uses: [AppShell, Page, PageHeader, Card, Banner, Badge, Button, Field, Input, LoginForm, agent]
 livewire: false
 status: ready
 laws: [pareto-principle]

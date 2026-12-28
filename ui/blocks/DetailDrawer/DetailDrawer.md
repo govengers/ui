@@ -4,7 +4,7 @@ tier: block
 group: Records
 line: Side panel with one record, with previous and next through the list
 intent: [quick view, row detail, detail drawer, record drawer, detail panel, side panel for a row, previous next record]
-uses: [Sheet, Button, Icon]
+uses: [Sheet, Button, Icon, Table]
 livewire: true
 status: ready
 laws: [cognitive-load, flow, goal-gradient-effect, working-memory]

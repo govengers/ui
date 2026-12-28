@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page with key figures, orders per day, newest orders and jobs
 intent: [home page, overview, kpi tiles, recent activity, dashboard, start page, metrics, chart on a page, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format, agent]
 livewire: true
 status: ready
 laws: [millers-law, pareto-principle]

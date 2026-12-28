@@ -54,6 +54,7 @@ Do not load:
 | `value` | `string \| number` | none | required with an array model; posted with the form |
 | `label` | `string` | none | the default slot overrides it |
 | `description` | `string` | none | second line, muted, wired as `aria-describedby` |
+| `hideLabel` | `boolean` | `false` | the label is for assistive technology only (a box in a table row) |
 | `indeterminate` | `boolean` | `false` | set as the element property; shows a dash |
 | `disabled` | `boolean` | `false` | |
 | `name` | `string` | none | the agent's handle for the field (D23) |

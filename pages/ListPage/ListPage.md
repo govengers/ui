@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: All records of one kind, with tabs, filters, bulk actions and a drawer
 intent: [customers list, table page, overview page, export, list page, entity list, search and filter page, browse records, counted tabs, bulk actions, export list]
-uses: [Page, PageHeader, Tabs, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer]
+uses: [Page, PageHeader, Tabs, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, Menu]
 livewire: true
 status: ready
 laws: [choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-principle, working-memory]

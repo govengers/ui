@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of unlike tiles on one grid, with one that leads
 intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page]
-uses: [Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, EmptyState, ProgressRing, Skeleton, TrendChart, JobProgress, StatusTile, format]
+uses: [Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, EmptyState, ProgressRing, Skeleton, TrendChart, JobProgress, StatusTile, format, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-common-region]

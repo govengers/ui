@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: One record with its fields, state, related list and Delete
 intent: [record page, customer page, inline edit, detail page, entity page, view and edit, status lifecycle, related records, not found page]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Dialog, EmptyState, Field, Icon, Input, Table, Toast, agent, format, DetailForm, LiveForm, WorkflowStatus, SearchTable]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Dialog, EmptyState, Field, Icon, Input, Table, Toast, agent, format, DetailForm, LiveForm, WorkflowStatus, SearchTable, Select]
 livewire: true
 status: ready
 laws: [chunking, pareto-principle]
@@ -72,6 +72,12 @@ Do not load:
    merge these into its files.
 7. Add the route with `props: true`: `{ name: 'customers.detail', path: '/customers/:id',
    component: DetailPage, props: true, meta: { page: 'customers.detail', title, intent } }`.
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `id` | `string` | required | the record; the route passes it (`props: true`) |
 
 ## Data flow
 
