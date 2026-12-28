@@ -55,7 +55,7 @@ const next = computed(() => props.people.map((_, index) => {
   box-sizing: border-box;
   min-width: var(--_size);
   height: var(--_size);
-  padding-inline: 0.25em;
+  padding-inline: 0.45em;
   border-radius: var(--ui-radius-pill);
   background: color-mix(in srgb, currentColor 8%, transparent);
   font-weight: var(--ui-weight-medium);

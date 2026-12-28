@@ -86,7 +86,8 @@ name. With `static` it is one image named "<label>: <all names>", up to twelve o
 
 ## Gotchas
 
-- `status` shows in the list only: on discs that overlap the mark of one would lie under the next.
+- `status` shows in the list only: on discs that overlap the mark of one would lie under the next. There it
+  is the mark on the face; its word is only read out, so what somebody does now goes into `detail`.
 - A button in a link or in a pressed row is not allowed and not reachable: `static` there. A finger gets no
   names then, so the page behind the link has to have them.
 - More than twelve names are cut in the tooltip ("and 120 more"), never in the list.

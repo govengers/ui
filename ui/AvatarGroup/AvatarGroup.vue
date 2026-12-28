@@ -51,7 +51,7 @@ const words = computed(() => ({ online: t('ui.online'), offline: t('ui.offline')
         <li v-for="(person, index) in people" :key="person.id ?? `${person.name}-${index}`">
           <Avatar :name="person.name" :src="person.src" :kind="person.kind" :icon="person.icon" :status="person.status" size="sm" aria-hidden="true" />
           <span class="ui-avatar-group__name">{{ person.name }}<small v-if="person.detail">{{ person.detail }}</small></span>
-          <span v-if="person.status && words[person.status]" class="ui-avatar-group__status">{{ words[person.status] }}</span>
+          <span v-if="person.status && words[person.status]" class="ui-visually-hidden">{{ words[person.status] }}</span>
         </li>
       </ul>
     </Popover>
@@ -103,5 +103,4 @@ button.ui-avatar-group:active::before { background: color-mix(in srgb, var(--ui-
 .ui-avatar-group__list > li { display: flex; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .ui-avatar-group__name { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ui-avatar-group__name > small { color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.ui-avatar-group__status { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
 </style>
