@@ -188,7 +188,7 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
         <template #actions="{ message }"><template v-if="editing !== message.id">
           <Button size="sm" variant="ghost" label="Answer" @click="answer(message)"><template #icon><Icon name="reply" /></template></Button>
           <ReactionPicker v-if="!message.reactions?.length" action="toggleReaction" @pick="react(message, $event)" />
-          <CopyButton :value="message.text" size="sm" />
+          <CopyButton :value="message.text" size="sm" icon-only />
           <template v-if="message.from === 'ines'">
             <Button size="sm" variant="ghost" label="Edit" data-action="editMessage" @click="startEdit(message)"><template #icon><Icon name="pencil" /></template></Button>
             <Button size="sm" variant="ghost" label="Delete" data-action="deleteMessage" @click="round = edit(round, message.id, { deletedAt: message.at })"><template #icon><Icon name="trash" /></template></Button>
