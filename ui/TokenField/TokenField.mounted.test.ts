@@ -124,6 +124,18 @@ describe('taking', () => {
     expect((await press('Enter')).defaultPrevented).toBe(false)
   })
 
+  test('free words have no list: the panel is there for the word that is typed, and gone behind it', async () => {
+    const { root, type, press, tokens } = setup({ options: undefined, create: (text: string) => ({ value: text, label: text }) })
+    await type('pane')
+    expect(root.textContent).toContain('Add “pane”')
+    await press('Enter')
+    expect(tokens()).toEqual(['pane'])
+    expect(root.textContent).not.toContain('Nothing here yet')
+    await type('ramp')
+    await press('Enter')
+    expect(tokens()).toEqual(['pane', 'ramp'])
+  })
+
   test('a new word is made, and keeps its label though no list holds it', async () => {
     const { type, press, tokens, emitted } = setup({ options: undefined, create: async (text: string) => ({ value: text.toLowerCase(), label: text }) })
     await type('Gutter')

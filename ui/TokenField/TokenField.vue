@@ -81,6 +81,8 @@ const { mine, latest } = useOtherValue(() => props.modelValue, () => {
 /** What is typed; while a sheet lies over it, that is there. */
 const shown = computed(() => (sheet.value ? null : text.value) ?? left.value?.text ?? '')
 const listed = computed(() => open.value && !sheet.value && (list.rows.value.length > 0 || list.offered.value !== null))
+/** Where only free words are taken there is no list: the panel is there for a word that is typed, and for why one was refused. */
+const panel = computed(() => open.value && (listing.value || shown.value.trim() !== '' || list.refused.value !== undefined || list.missed.value !== null))
 const tokens = computed(() => {
   const all = [...props.modelValue.map((value) => ({ ...list.find(value), partly: false })), ...(props.partly ?? []).filter((value) => !list.isChosen(value)).map((value) => ({ ...list.find(value), partly: true }))]
   // Two of one name: here, too, it says which is which.
@@ -295,14 +297,14 @@ defineExpose({ focus: () => input.value?.focus() })
       <Icon name="chevron-down" />
       <span v-if="waiting" class="ui-token-field__wait"><Icon name="loader-circle" busy /></span>
     </button>
-    <OptionPanel :open="open" :anchor="() => root" :title="title" :sheet="sheet" match-width done @opened="sheet && view?.focus()" @close="(reason) => reason === 'sheet' ? list.close() : leave()" @gone="list.gone">
+    <OptionPanel :open="panel" :anchor="() => root" :title="title" :sheet="sheet" match-width done @opened="sheet && view?.focus()" @close="(reason) => reason === 'sheet' ? list.close() : leave()" @gone="list.gone">
       <OptionList ref="view" :list="list" :label="title" several :partly="partly" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder" @paste="onPaste" @keydown.tab="inSheet">
         <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
         <template v-if="$slots.footer" #footer><slot name="footer" /></template>
       </OptionList>
     </OptionPanel>
     <span v-if="tokens.length > 0" :id="`${id}-chosen`" class="ui-visually-hidden">{{ summary }}</span>
-    <span class="ui-visually-hidden" role="status">{{ said || (open && !sheet ? view?.status : '') }}</span>
+    <span class="ui-visually-hidden" role="status">{{ said || (panel && !sheet ? view?.status : '') }}</span>
   </div>
 </template>
 

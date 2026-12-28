@@ -124,6 +124,7 @@ page sets other values. A field that stays on the page while the record changes 
 
 A new token grows where it stands, the others close up behind one that went. A value typed again flashes on
 the token it already has. The panel grows out of the field and follows it when a line is added.
+For free words alone it is there only while a word is typed.
 
 ## Agent
 
