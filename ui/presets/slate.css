@@ -1,6 +1,7 @@
 /*
- * preset: slate. A dark-first product tool: near-black ground, cool slate surfaces, a violet
- * accent, slightly larger radii. The light theme is a faithful inverse for daylight use.
+ * preset: slate. An instrument in its housing. The frame is slate itself, a blue-grey stone, dark by night and pale by
+ * day. In it lie panes that touch, one hairline between two of them: nothing floats that nobody has opened. Rows are short, every
+ * figure stands in the mono face, fields are sunk. Violet says "press this" and "this one", and nowhere fills a region.
  * Tokens only (D6).
  */
 :root {
@@ -9,62 +10,120 @@
   /* The faces are files in ui/fonts/, declared in ui/fonts/slate.css. */
   --ui-font-sans: "TASA Explorer", "TASA Explorer Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ui-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ui-font-figures: var(--ui-font-mono);
+  --ui-font-headline: var(--ui-font-mono);
 
-  --ui-bg: light-dark(#f3f4f8, #0b0d12);
-  --ui-surface: light-dark(#ffffff, #141821);
-  --ui-surface-2: light-dark(#eceef4, #262d40);
-  --ui-sunk: light-dark(#e6e8ef, #070910);
-  --ui-chrome: light-dark(#0b0d12, #0b0d12);
-  --ui-on-chrome: light-dark(#eef0f6, #eef0f6);
+  /* Two grounds: the frame and the pane. The page has the ground of its panes, a line tells them apart. */
+  --ui-chrome: light-dark(#cbd3dc, #12161c);
+  --ui-on-chrome: light-dark(#161d26, #e9eef4);
+  --ui-bg: light-dark(#f3f5f8, #20272f);
+  --ui-surface: light-dark(#f3f5f8, #20272f);
+  --ui-surface-2: light-dark(#e1e6ec, #2a333d);
+  --ui-sunk: light-dark(#e6eaef, #191f26);
+  --ui-field-ground: light-dark(#ffffff, #181d24);
+  /* What has been opened lies above the pane: lighter, with a line that shows. */
+  --ui-raised: light-dark(#ffffff, #323e4b);
+  --ui-raised-line: light-dark(#a3afbd, #66778d);
+  --ui-scrim: light-dark(rgb(22 29 38 / 0.42), rgb(8 10 13 / 0.66));
+
+  --ui-nav: light-dark(#cbd3dc, #12161c);
+  --ui-on-nav: light-dark(#37424f, #c3ccd8);
+  --ui-nav-muted: light-dark(#4a5665, #9ba8b8);
+  --ui-nav-hover: light-dark(#bcc6d1, #1b2129);
+  --ui-on-nav-hover: light-dark(#161d26, #e9eef4);
+  /* The area one is in is a row in the ground of the pane, from edge to edge of the column. */
+  --ui-nav-current: var(--ui-bg);
+  --ui-on-nav-current: var(--ui-ink);
+  --ui-nav-weight: var(--ui-weight-semibold);
+  --ui-nav-radius: 0px;
+  --ui-nav-inset: 0px;
+  --ui-nav-line: light-dark(#aab5c2, #3e4957);
+  --ui-chrome-edge: var(--ui-border-width);
+  --ui-nav-count: light-dark(#b3bfcb, #2c3540);
+  --ui-on-nav-count: light-dark(#161d26, #c3ccd8);
+
   /* BrandPanel: Four signals over time, as an analyser shows them. */
+  --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 56%, var(--ui-chrome));
   --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='224' fill='none' stroke='black'><path stroke-opacity='.6' d='M0 40.5H20V20.5H40V40.5H60V20.5H80V40.5H100V20.5H120V40.5H140V20.5H160V40.5H180V20.5H200V40.5H220V20.5H240V40.5H260V20.5H280V40.5H300V20.5H320V40.5H340V20.5H360V40.5H380V20.5H400V40.5H420V20.5H440V40.5H460V20.5H480V40.5H480M0 152.5H40V132.5H60V152.5H140V132.5H200V152.5H300V132.5H320V152.5H400V132.5H460V152.5H480M0 208.5H100V188.5H220V208.5H340V188.5H380V208.5H480'/><path stroke-width='1.5' d='M0 96H60V76H180V96H260V76H280V96H360V76H440V96H480'/></svg>") 0 100%;
 
-  --ui-ink: light-dark(#14161c, #eef0f6);
-  --ui-ink-2: light-dark(#363b48, #c4c9d6);
-  --ui-muted: light-dark(#5b6274, #979fb3);
-  --ui-placeholder: light-dark(#6a7185, #808a9f);
+  --ui-ink: light-dark(#161d26, #e9eef4);
+  --ui-ink-2: light-dark(#37424f, #c3ccd8);
+  --ui-muted: light-dark(#4f5c6b, #9ba8b8);
+  --ui-placeholder: light-dark(#5f6c7b, #9ba8b8);
+  --ui-disabled-ink: light-dark(#8f9baa, #66727f);
 
-  --ui-border: light-dark(#d8dbe5, #262c3b);
-  --ui-border-strong: light-dark(#808798, #717b93);
-  --ui-divider: light-dark(#e3e6ee, #232a3a);
+  --ui-border: light-dark(#aab5c2, #3e4957);
+  --ui-border-strong: light-dark(#6c7a8b, #8391a3);
+  --ui-divider: light-dark(#d3dae2, #303a45);
 
-  --ui-accent: light-dark(#5b47e0, #9b8cff);
-  --ui-accent-hover: light-dark(#4836c2, #b2a6ff);
-  --ui-on-accent: light-dark(#ffffff, #0b0d12);
-  --ui-accent-soft: light-dark(#e6e2fb, #27224d);
-  --ui-on-accent-soft: light-dark(#2d2380, #d9d3ff);
-  --ui-focus: light-dark(#5b47e0, #9b8cff);
-  --ui-selected: light-dark(#e2ddfb, #2a2750);
-
-  --ui-raised: light-dark(#ffffff, #1c2130);
-  --ui-raised-line: light-dark(#d8dbe5, #4a5470);
+  --ui-accent: light-dark(#5443c4, #aba0ff);
+  --ui-accent-hover: light-dark(#43349f, #c3bbff);
+  --ui-on-accent: light-dark(#ffffff, #14181d);
+  --ui-accent-soft: light-dark(#dcd8f7, #36366a);
+  --ui-on-accent-soft: light-dark(#35298a, #dcd8ff);
+  --ui-focus: light-dark(#5443c4, #aba0ff);
+  --ui-selected: light-dark(#dedaf8, #303258);
+  --ui-text-selection: color-mix(in srgb, var(--ui-accent) 22%, transparent);
+  /* A full violet that carries white words in both themes, not a pale one with dark words. */
+  --ui-primary: light-dark(#5443c4, #6f5ee6);
+  --ui-primary-hover: light-dark(#43349f, #6250da);
+  --ui-primary-active: light-dark(#372a86, #5443c4);
+  --ui-on-primary: light-dark(#ffffff, #ffffff);
 
   /* In progress is cyan: violet already means chosen and press. */
-  --ui-danger: light-dark(#c8201f, #f08a8e);
-  --ui-danger-fill: light-dark(#c8201f, #c93636);
-  --ui-success: light-dark(#1f9d57, #4cc38a);
-  --ui-warning: light-dark(#b7791f, #e0a53f);
-  --ui-info: light-dark(#0e7fa8, #5cc4e6);
+  --ui-danger: light-dark(#b4232f, #ff9594);
+  --ui-danger-fill: light-dark(#b4232f, #cb3a42);
+  --ui-success: light-dark(#1f8a55, #5cc896);
+  --ui-warning: light-dark(#a86400, #e8b04e);
+  --ui-info: light-dark(#0e7fa8, #62c4e6);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
-  --ui-chart: light-dark(#5b47e0, #9b8cff);
-  --ui-chart-1: light-dark(#5b47e0, #9b8cff);
+  --ui-chart: light-dark(#5443c4, #aba0ff);
+  --ui-chart-quiet: light-dark(#788697, #75849a);
+  --ui-chart-1: light-dark(#5443c4, #aba0ff);
   --ui-chart-2: light-dark(#00798e, #32c3ce);
   --ui-chart-3: light-dark(#965200, #e29937);
-  --ui-chart-4: light-dark(#3d9b66, #7fe2a2);
-  --ui-chart-5: light-dark(#ae4fad, #c45d9c);
+  --ui-chart-4: light-dark(#2f8a57, #7fe2a2);
+  --ui-chart-5: light-dark(#ae4fad, #d070ab);
   --ui-chart-6: light-dark(#5c5e63, #a4adc0);
 
-  --ui-font-figures: var(--ui-font-mono);
+  --ui-text-sm: 0.8125rem;
+  --ui-text-md: 0.9375rem;
+  --ui-text-lg: 1rem;
+  --ui-text-xl: 1.25rem;
+  --ui-text-2xl: 1.375rem;
+  --ui-text-3xl: 2.75rem;
+  --ui-leading: 1.45;
 
-  --ui-radius-sm: 6px;
-  --ui-radius-control: 8px;
-  --ui-radius-card: 14px;
-  --ui-item-rule: 0px;
+  --ui-radius-sm: 3px;
+  --ui-radius-control: 4px;
+  --ui-radius-card: 6px;
+  --ui-radius-badge: 3px;
+  --ui-icon-md: 1.125rem;
+  --ui-icon-stroke: 1.6;
 
-  --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25);
-  --ui-shadow-md: 0 6px 16px rgb(0 0 0 / 0.35);
-  --ui-shadow-lg: 0 16px 40px rgb(0 0 0 / 0.5);
+  --ui-shadow-sm: none;
+  --ui-shadow-md: 0 6px 18px light-dark(rgb(22 29 38 / 0.16), rgb(6 8 10 / 0.45));
+  --ui-shadow-lg: 0 18px 44px light-dark(rgb(22 29 38 / 0.26), rgb(6 8 10 / 0.6));
+
+  /* Panes, and what stands in them close together. */
+  --ui-page-blocks: touch;
+  --ui-page-p: var(--ui-space-4);
+  --ui-page-max: 160rem;
+  --ui-card-p: var(--ui-space-4);
+  --ui-grid-gap: var(--ui-space-3);
+  --ui-control-h: 2rem;
+  --ui-control-h-sm: 1.75rem;
+  --ui-control-h-lg: 2.5rem;
+  --ui-control-px: 0.625rem;
+  --ui-row-py: 0.3125rem;
+  --ui-table-row-min: 2.25rem;
+  /* The heads of a table and of its groups have the tone of the frame. */
+  --ui-table-head: var(--ui-sunk);
+  --ui-table-group: var(--ui-sunk);
+  --ui-table-bleed: var(--ui-card-p);
+  --ui-topbar-h: 3rem;
+  --ui-sidebar-w: 13rem;
 
   /* A dense tool answers quickly. */
   --ui-duration-fast: 100ms;
