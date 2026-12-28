@@ -144,7 +144,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
           <template #cell-waiting="{ row }">{{ words.person(row.waiting[0]!) }}</template>
           <template #cell-steps="{ row }"><ApprovalRoute v-bind="routeProps(row)" compact /></template>
           <template #cell-since="{ row }">
-            <Badge v-if="row.state === 'sentBack'" variant="warning">{{ t('documents.approvals.state.sentBack') }}</Badge>
+            <Badge v-if="row.state === 'sentBack'" variant="warning">{{ t('documents.approvals.back') }}</Badge>
             <time v-else :datetime="row.since" :title="words.since(row.since)">{{ words.lasting(row.since) }}</time>
           </template>
           <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-alert" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ words.lasting(row.since) }}</span></template>
