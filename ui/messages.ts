@@ -972,6 +972,10 @@ export const messages = {
       revokeNamed: 'Revoke {name}',
       removeKey: 'Remove {name}?',
       removeKeyHint: 'It expired on {date} and opens nothing any more.',
+      // Lightbox
+      fitPicture: 'Whole picture',
+      actualSize: 'Actual size',
+      pictureNotLoaded: 'The picture did not load.',
     },
   },
   de: {
@@ -1944,6 +1948,10 @@ export const messages = {
       revokeNamed: '{name} widerrufen',
       removeKey: '{name} entfernen?',
       removeKeyHint: 'Er ist am {date} abgelaufen und öffnet nichts mehr.',
+      // Lightbox
+      fitPicture: 'Ganzes Bild',
+      actualSize: 'Originalgröße',
+      pictureNotLoaded: 'Das Bild wurde nicht geladen.',
     },
   },
 } as const
