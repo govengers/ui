@@ -19,7 +19,7 @@ const notice = ref<Reaction[]>([
   { mark: 'moved mine', names: ['Tomasz Wrona'] },
 ])
 function colleague() {
-  notice.value = notice.value.map((reaction) => (reaction.mark === 'onIt' ? { ...reaction, names: [...reaction.names, 'Amira Tolan'] } : reaction))
+  notice.value = notice.value.map((reaction) => (reaction.mark === 'onIt' ? { ...reaction, names: [...new Set([...reaction.names, 'Amira Tolan'])] } : reaction))
 }
 
 const none = ref<Reaction[]>([])

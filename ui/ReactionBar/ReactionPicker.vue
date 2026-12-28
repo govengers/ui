@@ -7,7 +7,7 @@ import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Popover from '../Popover/Popover.vue'
 import { moveActive } from '../listbox'
-import { longestWord, standardMarks, type ReactionMark } from './reactions'
+import { longestWord, sameWord, standardMarks, type ReactionMark } from './reactions'
 
 const props = withDefaults(defineProps<{
   /** The marks on offer; without them the eight of the collection. */
@@ -27,7 +27,7 @@ defineSlots<{
   foot?: () => unknown
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const offered = computed<readonly ReactionMark[]>(() => props.marks ?? standardMarks.map(({ value, icon, key }) => ({ value, icon, label: t(key) })))
 const popover = ref<InstanceType<typeof Popover> | null>(null)
 const grid = ref<HTMLElement | null>(null)
@@ -35,7 +35,6 @@ const word = ref('')
 const at = ref(0)
 
 async function opened(): Promise<void> {
-  word.value = ''
   at.value = 0
   await nextTick()
   focusMark(0)
@@ -65,7 +64,12 @@ function pick(mark: string): void {
 }
 function write(): void {
   const text = word.value.trim()
-  if (text !== '') pick(text)
+  if (text === '') return
+  word.value = ''
+  // The word of a mark is that mark; one that is set already stays: whoever writes it does not take it back.
+  const known = offered.value.find((mark) => [mark.value, mark.label].some((one) => sameWord(one, text, locale.value)))?.value ?? props.chosen?.find((one) => sameWord(one, text, locale.value))
+  if (known !== undefined && props.chosen?.includes(known)) popover.value?.close()
+  else pick(known ?? text)
 }
 
 defineExpose({ open: () => popover.value?.open() })
@@ -85,7 +89,7 @@ defineExpose({ open: () => popover.value?.open() })
           @click="pick(mark.value)"
         ><slot name="mark" :mark="mark"><Icon v-if="mark.icon" :name="mark.icon" size="sm" /></slot>{{ mark.label }}</button>
       </div>
-      <form v-if="words" class="ui-reaction-picker__word" @submit.prevent="write">
+      <form v-if="words" class="ui-reaction-picker__word" @submit.prevent.stop="write">
         <input v-model="word" type="text" name="reactionWord" class="ui-reaction-picker__field" :maxlength="longestWord" :placeholder="t('ui.reactionWord')" :aria-label="t('ui.reactionWord')" autocomplete="off">
         <Button type="submit" size="sm" :data-action="action">{{ t('ui.reactionAddWord') }}</Button>
       </form>

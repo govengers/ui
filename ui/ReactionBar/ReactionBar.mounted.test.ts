@@ -66,10 +66,51 @@ test('a word goes out trimmed, an empty one not at all', async () => {
   expect(toggled).toEqual(['at last'])
 })
 
-test('a closed conversation has nothing to press', async () => {
-  const { view } = await mountBar([{ mark: 'thanks', names: ['Bo'] }], { readonly: true })
-  expect(view.root.querySelector('button')).toBeNull()
-  expect(marks(view)[0]!.getAttribute('role')).toBe('img')
+test('a closed conversation has nothing to set: one button says who they were, on a finger\'s press, too', async () => {
+  const { view, toggled } = await mountBar([{ mark: 'thanks', names: ['Bo'] }, { mark: 'agree', names: ['Leyla'], mine: true }], { readonly: true })
+  const buttons = [...view.root.querySelectorAll('button')]
+  expect(buttons.map((one) => one.getAttribute('aria-label'))).toEqual(['Reactions: Thanks 1, Agree 2'])
+  expect(marks(view)).toHaveLength(0)
+  buttons[0]!.click()
+  await settle()
+  expect(buttons[0]!.getAttribute('aria-expanded')).toBe('true')
+  expect([...view.root.querySelectorAll('.ui-reactions__who > li')].map((line) => line.textContent)).toEqual(['Thanks: Bo', 'Agree: Leyla and you'])
+  expect(toggled).toEqual([])
+})
+
+test('a hundred names are not one hint: the first and how many more, all of them in the panel', async () => {
+  const names = Array.from({ length: 100 }, (_, nth) => `Name ${nth + 1}`)
+  const { view } = await mountBar([{ mark: 'agree', names, mine: true }])
+  expect(marks(view)[0]!.getAttribute('aria-label')).toBe('Agree: Name 1, Name 2, Name 3, Name 4, Name 5, Name 6, you and 94 more')
+  expect(view.root.querySelector('.ui-reactions__who')!.textContent).toContain('Name 100')
+  expect(view.root.querySelector<HTMLElement>('.ui-reactions__who')!.dataset['long']).toBe('true')
+})
+
+async function write(view: Mounted, word: string): Promise<void> {
+  const input = view.root.querySelector<HTMLInputElement>('input[name="reactionWord"]')!
+  input.value = word
+  input.dispatchEvent(new Event('input'))
+  await settle()
+  input.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+}
+
+test('the word of a mark is that mark, a word somebody wrote is theirs, and writing what is set already takes nothing back', async () => {
+  const { view, toggled } = await mountBar([{ mark: 'agree', names: ['Bo'], mine: true }, { mark: 'moved mine', names: ['Tomasz'] }])
+  await write(view, 'AGREE')
+  await write(view, 'agree')
+  expect(toggled).toEqual([])
+  await write(view, 'thanks')
+  await write(view, 'Moved mine')
+  await write(view, 'at last')
+  expect(toggled).toEqual(['thanks', 'moved mine', 'at last'])
+})
+
+test('a word that goes out does not send the form the bar stands in', async () => {
+  const { view, toggled } = await mountBar([{ mark: 'agree', names: ['Bo'] }])
+  let sent = 0
+  view.root.addEventListener('submit', () => sent++)
+  await write(view, 'mine')
+  expect([toggled, sent]).toEqual([['mine'], 0])
 })
 
 test('taking back a mark that nobody shares leaves the focus in the bar', async () => {

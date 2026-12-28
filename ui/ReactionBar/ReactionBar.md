@@ -54,7 +54,7 @@ Do not load:
 | `reactions` | `readonly Reaction[]` | required | `{ mark, names, mine? }`, in the order they came. `mark` is the `value` of a mark or somebody's word, `names` are the others, `mine` the reader. One that nobody holds is not shown; without any the bar is not there |
 | `marks` | `readonly ReactionMark[]` | the eight | `{ value, label, icon? }`, labels translated by the page |
 | `words` | `boolean` | `true` | a word of one's own may be written |
-| `readonly` | `boolean` | `false` | nothing to press: an archived conversation |
+| `readonly` | `boolean` | `false` | nothing can be set any more, an archived conversation: the marks without a box, one button that says who they were |
 | `action` | `string` | none | the call behind `toggle`, as `data-action` |
 
 `ReactionPicker` has `marks`, `words`, `action` as above and:
@@ -94,7 +94,7 @@ moves with every push would pull the eye out of the text.
 
 ## Agent
 
-Each mark is a button with `aria-pressed` and a name such as "Agree: Leyla Sandkamp, Bo Li, and you". With `action`
+Each mark is a button with `aria-pressed` and a name such as "Agree: Leyla Sandkamp, Bo Li, and you", from nine on "... and 12 more". With `action`
 they carry it; the word goes into the field `reactionWord`.
 
 ## Texts
@@ -107,6 +107,6 @@ they carry it; the word goes into the field `reactionWord`.
 
 - The bar changes nothing itself: change `reactions` at once in `toggle`, and put it back when the call is refused.
 - On a touch screen a mark is 32 px high to look at and 44 px to hit.
-- The names stand in a tooltip, and on a touch screen in the panel of the button behind the marks. `readonly` has no such button: there a finger
-  does not get them.
+- The names stand in a tooltip, the first eight, and on a touch screen or when there are more in the panel of the button behind the marks.
+- A word that is the name of a mark sets that mark, in whatever case; one that is set already stays as it is.
 - One's own mark that nobody shares goes with the press; the focus goes to the next one.

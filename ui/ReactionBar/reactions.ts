@@ -35,3 +35,6 @@ export const standardMarks: readonly { value: string; icon: IconName; key: strin
   { value: 'wellDone', icon: 'party-popper', key: 'ui.reactionWellDone' },
   { value: 'no', icon: 'thumbs-down', key: 'ui.reactionNo' },
 ]
+
+/** "Moved mine" and "moved mine" are one word. */
+export const sameWord = (one: string, other: string, locale: string): boolean => one.localeCompare(other, locale, { sensitivity: 'accent' }) === 0
