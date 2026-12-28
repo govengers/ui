@@ -12,7 +12,7 @@ import Table, { type TableColumn } from '../../../../../../ui/Table/Table.vue'
 import { keepWay } from '../../../../../../ui/way'
 import { useAddress } from '../../parts/address'
 import { csvOf, downloadText } from '../../parts/csv'
-import { lastDayIn, useBookPeriod } from '../../parts/period'
+import { lastDayIn, takenOver, useBookPeriod } from '../../parts/period'
 import Side from '../../parts/Side.vue'
 import { useWords } from '../../parts/words'
 import { trialBalance, type TrialRow } from '../../rules/ledger'
@@ -61,7 +61,7 @@ defineExpose({
     <template #toolbar>
       <div class="tools">
         <Input v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.reports.search')" :placeholder="t('accounting.reports.search')"><template #prefix><Icon name="search" /></template></Input>
-        <p v-if="!detailed" class="note">{{ t('accounting.reports.totalsOnly') }}</p>
+        <p v-if="!detailed" class="note">{{ t('accounting.reports.totalsOnly', { date: date(takenOver()) }) }}</p>
       </div>
     </template>
     <template #cell-no="{ row }">{{ account(row.no) }}</template>

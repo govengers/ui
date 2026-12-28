@@ -27,6 +27,9 @@ export function usePeriodMarks(): (period: Period) => PeriodMark | undefined {
   }
 }
 
+/** The day the previous software handed over its balances; there is none in books that began here. */
+export const takenOver = (): string => books.entries['opening']?.date ?? ''
+
 /** The last day of a period there can be entries on: today, while it runs. */
 export const lastDayIn = (period: Period): string => [daysOf(period).to, today()].sort()[0]!
 
@@ -48,7 +51,7 @@ export function useBookPeriod(kinds: () => readonly PeriodKind[]) {
     /** There are books for some of it. */
     known: computed(() => monthOf(days.value.to) >= firstMonth() && monthOf(days.value.from) <= runningMonth()),
     /** The previous software handed over totals and, at their end, the balances: only after that are there single entries. */
-    detailed: computed(() => (books.entries['opening']?.date ?? '') < days.value.from),
+    detailed: computed(() => takenOver() < days.value.from),
     /** An open entry belongs to the period it was opened in. */
     go: (to: Period): void => void router.replace({ query: { ...route.query, entry: undefined, period: to === workingMonth() ? undefined : to } }),
   }

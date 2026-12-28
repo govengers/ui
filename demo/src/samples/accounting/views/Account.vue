@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // One account in one period: what it began with, every entry with the balance after it, and the sums. An
 // entry opens beside the sheet, where it is put right or taken back; what was taken back stays, struck
-// through.
+// through. A long sheet can be searched; what was found keeps the balance it had.
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Input from '../../../../../ui/Input/Input.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import PeriodPicker from '../../../../../ui/blocks/PeriodPicker/PeriodPicker.vue'
@@ -22,12 +24,12 @@ import { useAddress } from '../parts/address'
 import { csvOf, downloadText } from '../parts/csv'
 import { useEntries } from '../parts/entries'
 import EntryDrawer from '../parts/EntryDrawer.vue'
-import { firstMonth, lastDayIn, runningMonth, useBookPeriod, usePeriodMarks, workingMonth } from '../parts/period'
+import { firstMonth, lastDayIn, runningMonth, takenOver, useBookPeriod, usePeriodMarks, workingMonth } from '../parts/period'
 import ReadFailed from '../parts/ReadFailed.vue'
 import Side from '../parts/Side.vue'
 import { useWords } from '../parts/words'
 import { accountSheet, trialBalance, type SheetRow } from '../rules/ledger'
-import { addDays } from '../rules/money'
+import { addDays, sum } from '../rules/money'
 import { linkTo } from '../routes'
 import { accounts } from '../seed'
 import { accountOf, entries } from '../state/derived'
@@ -44,7 +46,7 @@ offerEntryActs()
 const no = computed(() => String(route.params['no'] ?? ''))
 const known = computed(() => accountOf(no.value))
 const { period, days, known: inBooks, detailed, go } = useBookPeriod(() => ['month', 'quarter', 'year'])
-const at = useAddress('reports.account', { entry: '' })
+const at = useAddress('reports.account', { entry: '', q: '' })
 const loading = computed(() => reading.value === 'loading')
 const sheet = computed(() => accountSheet(entries.value, no.value, period.value))
 const periodName = computed(() => labelOf(period.value, t, locale.value))
@@ -61,16 +63,22 @@ watch(no, (id) => {
 // ---- The rows ----
 /** The balance the period began with stands over the entries, as on paper. */
 interface Row { id: string; entry?: SheetRow['entry']; against: string; debit?: number; credit?: number; balance: number }
+const wanted = computed(() => at.q.trim().toLowerCase())
+/** With a dozen entries the eye is faster than a search. */
+const searchable = computed(() => wanted.value !== '' || sheet.value.rows.length > 12)
+const found = computed(() => sheet.value.rows.filter(({ entry, against, debit, credit }) =>
+  wanted.value === '' || [title(entry), source(entry), account(against), money(debit || credit), date(entry.date)].join(' ').toLowerCase().includes(wanted.value)))
 const rows = computed((): Row[] => (loading.value || sheet.value.rows.length === 0 ? [] : [
-  { id: 'opening-balance', against: '', balance: sheet.value.opening },
-  ...sheet.value.rows.map(({ entry, ...row }) => ({ id: entry.id, entry, ...row })),
+  ...(wanted.value === '' ? [{ id: 'opening-balance', against: '', balance: sheet.value.opening }] : []),
+  ...found.value.map(({ entry, ...row }) => ({ id: entry.id, entry, ...row })),
 ]))
-const ids = computed(() => sheet.value.rows.map(({ entry }) => entry.id))
+const ids = computed(() => found.value.map(({ entry }) => entry.id))
+const sums = computed(() => ({ debit: sum(found.value.map(({ debit }) => debit)), credit: sum(found.value.map(({ credit }) => credit)) }))
 const columns = computed((): TableColumn[] => [
-  { key: 'date', label: t('accounting.reports.column.date'), width: '6.5rem', hideOnPhone: true },
+  { key: 'date', label: t('accounting.reports.column.date'), width: '6.5rem', hideOnPhone: true, figures: true },
   { key: 'text', label: t('accounting.reports.column.text'), phone: 'title', wrap: true },
   { key: 'document', label: t('accounting.reports.column.document'), width: '10rem', hideOnPhone: true, from: 60 },
-  { key: 'against', label: t('accounting.reports.column.against'), width: '5rem', hideOnPhone: true, from: 48 },
+  { key: 'against', label: t('accounting.reports.column.against'), width: '5rem', hideOnPhone: true, from: 48, figures: true },
   { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '7.5rem', hideOnPhone: true },
   { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '7.5rem', hideOnPhone: true },
   { key: 'balance', label: t('accounting.reports.column.sheetBalance'), align: 'end', width: '9rem', phone: 'figure' },
@@ -98,7 +106,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
   <Page data-page="accounts.detail">
     <PageHeader
       :title="known ? account(no) : t('accounting.reports.sheet.unknown.title', { no })" :subtitle="known ? subtitle : undefined" :back="backTo('strazze.accounts', '/reports/accounts', no)" :back-label="t('accounting.reports.sheet.back')"
-      :actions="known && inBooks ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: rows.length === 0, run: save }] : []"
+      :actions="known && inBooks ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: loading || sheet.rows.length === 0, run: save }] : []"
     >
       <!-- J and K go from account to account, and from entry to entry while one is open. -->
       <template v-if="known && at.entry === ''" #nav><RecordNav of="strazze.accounts" :id="no" :to="sheetOf" /></template>
@@ -113,7 +121,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
     <EmptyState v-else-if="!inBooks" :title="t('accounting.reports.outside.title', { year: period.slice(0, 4) })" :description="period.slice(0, 7) < firstMonth() ? t('accounting.reports.outside.before', { date: date(`${firstMonth()}-01`) }) : t('accounting.reports.outside.after')">
       <template #action><Button @click="go(workingMonth())">{{ t('accounting.reports.outside.to', { month: monthYear(workingMonth()) }) }}</Button></template>
     </EmptyState>
-    <EmptyState v-else-if="!loading && rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: money(Math.abs(sheet.opening)) })" />
+    <EmptyState v-else-if="!loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: money(Math.abs(sheet.opening)) })" />
 
     <EntryDrawer v-else v-model="at.entry" :ids="ids">
       <template #list>
@@ -121,7 +129,12 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
           v-model:current="current" class="account" :columns="columns" :rows="rows" row-key="id" one-stop :loading="loading" :loading-rows="6" :caption="t('accounting.reports.sheet.caption', { account: account(no), from: date(days.from), to: date(lastDayIn(period)) })"
           :row-attrs="({ entry }) => ({ 'data-opening': entry ? undefined : '', 'data-reversed': entry && reversalOf(entry.id) ? '' : undefined })" @row-click="({ entry }) => { if (entry) at.entry = entry.id }"
         >
-          <template v-if="!detailed" #toolbar><p class="note">{{ t('accounting.reports.totalsOnly') }}</p></template>
+          <template v-if="!detailed || searchable" #toolbar>
+            <div class="tools">
+              <Input v-if="searchable" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.reports.sheet.search')" :placeholder="t('accounting.reports.sheet.search')"><template #prefix><Icon name="search" /></template></Input>
+              <p v-if="!detailed" class="note">{{ t('accounting.reports.totalsOnly', { date: date(takenOver()) }) }}</p>
+            </div>
+          </template>
           <template #cell-date="{ row }">{{ row.entry && date(row.entry.date) }}</template>
           <template #cell-text="{ row }">
             <template v-if="!row.entry">{{ t('accounting.reports.sheet.opening', { date: date(addDays(days.from, -1)) }) }}</template>
@@ -135,10 +148,11 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
           <template #cell-debit="{ row }">{{ row.debit ? money(row.debit) : '' }}</template>
           <template #cell-credit="{ row }">{{ row.credit ? money(row.credit) : '' }}</template>
           <template #cell-balance="{ row }"><Side v-if="row.entry" class="small moved" :amount="(row.debit ?? 0) - (row.credit ?? 0)" /><Side class="after" :amount="row.balance" /></template>
-          <template #total-date>{{ periodName }} <span class="small">{{ t('accounting.reports.sheet.sums', { debit: money(sheet.debit), credit: money(sheet.credit) }) }}</span></template>
-          <template #total-debit>{{ money(sheet.debit) }}</template>
-          <template #total-credit>{{ money(sheet.credit) }}</template>
-          <template #total-balance><Side :amount="sheet.closing" /></template>
+          <template v-if="rows.length > 0" #total-date>{{ wanted ? t('accounting.reports.sheet.found', { n: rows.length, all: sheet.rows.length }, sheet.rows.length) : periodName }} <span class="small">{{ t('accounting.reports.sheet.sums', { debit: money(sums.debit), credit: money(sums.credit) }) }}</span></template>
+          <template v-if="rows.length > 0" #total-debit>{{ money(sums.debit) }}</template>
+          <template v-if="rows.length > 0" #total-credit>{{ money(sums.credit) }}</template>
+          <template v-if="rows.length > 0" #total-balance><Side v-if="wanted === ''" :amount="sheet.closing" /></template>
+          <template #empty><EmptyState :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState></template>
         </Table>
       </template>
     </EntryDrawer>
@@ -146,7 +160,10 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
 </template>
 
 <style scoped>
-.note { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
+/* The same line of tools as over the accounts. */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
+.search { flex: 0 1 18rem; }
+.note { flex: 1 1 18rem; margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .unknown { display: grid; gap: var(--ui-space-2); }
 .unknown p { margin: 0; color: var(--ui-ink-2); }
 .unknown ul { display: grid; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
@@ -155,6 +172,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
 .account :deep([data-opening]) { cursor: default; color: var(--ui-ink-2); }
 /* A phone has one column of figures: what moved, and under it the balance after it. */
 @container (max-width: 34rem) {
+  .search { flex: 1 1 100%; }
   .small { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
   .small.moved { color: var(--ui-ink); font-size: inherit; }
   .moved + .after { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }

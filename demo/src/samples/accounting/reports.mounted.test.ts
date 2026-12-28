@@ -106,6 +106,24 @@ describe('the sheet of an account', () => {
     expect(router.currentRoute.value.params['no']).toBe('3425')
   })
 
+  test('a long sheet can be searched by text, number and amount; what is found keeps its balance and is added up', async () => {
+    const { root, router } = await open('/reports/accounts/3400')
+    expect(root.querySelector('[name="q"]')).toBeNull()
+    await router.push('/reports/accounts/1200')
+    await settle(8)
+    await type(root.querySelector<HTMLInputElement>('[name="q"]')!, 'siebenfaden')
+    expect(all(root, '.account tbody tr').map((each) => cells(each).slice(-3))).toEqual([['2,296.70', '', '2,296.70Dr11,094.81Dr'], ['3,183.25', '', '3,183.25Dr16,726.97Dr']])
+    expect(words(root.querySelector('tfoot'))).toContain('2 of 21 entries')
+    expect(foot(root).slice(-3)).toEqual(['5,479.95', '0.00', ''])
+    await type(root.querySelector<HTMLInputElement>('[name="q"]')!, '1,408.75')
+    expect(all(root, '.account tbody tr').length).toBe(1)
+    await type(root.querySelector<HTMLInputElement>('[name="q"]')!, 'zeppelin')
+    expect(root.querySelector('tfoot tr')).toBeNull()
+    await press(button(root, 'Clear search'))
+    expect(router.currentRoute.value.query['q']).toBeUndefined()
+    expect(all(root, '.account tbody tr').length).toBe(22)
+  })
+
   test('an entry opens beside it, and what is taken back stays with its reversal', async () => {
     const { root, go } = await open('/reports/accounts/4930')
     await press(row(root, 'Stamps'))
