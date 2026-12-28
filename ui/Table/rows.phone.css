@@ -22,20 +22,24 @@
   .ui-table__row::after, .ui-table__waiting::after, .ui-table__foot > tr::after { content: ""; order: 3; flex-basis: 100%; }
 
   .ui-table__cell.ui-table__cell, .ui-table__name.ui-table__name { height: auto; min-width: 0; padding: 0; border: 0; }
-  .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
-  .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 60%; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
+  /* With large text the figure goes to a line of its own, at the same edge. */
+  .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 6rem; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+  .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 100%; margin-inline-start: auto; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
   .ui-table__foot .ui-table__cell[data-phone="figure"] { font-weight: var(--ui-weight-semibold); }
-  /* Each grows up to its own width, so short ones stand whole and the long one is cut. One for which not
-     even a word or two is left goes to a line of its own. */
-  .ui-table__cell[data-phone="detail"] { order: 4; flex: 1 1 5.5rem; max-width: max-content; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+  /* Each grows up to its own width, so short ones stand whole and the long text is cut; what a slot drew
+     goes on in a second line. One for which not even a word or two is left goes to a line of its own. */
+  .ui-table__cell[data-phone="detail"] { order: 4; flex: 1 1 5.5rem; max-width: max-content; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; white-space: normal; }
   .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
-  .ui-table__cell .ui-table__text.ui-table__text { display: block; min-width: 0; white-space: nowrap; word-break: normal; }
+  /* No pointer rests on a name here to ask for the rest of it, so it has three lines before it is cut. */
+  .ui-table__cell[data-phone="title"] .ui-table__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
   .ui-table__row[data-state="selected"] .ui-table__cell[data-phone="detail"] { color: inherit; }
 
   /* For a screen reader each value still has the name of its column. */
   .ui-table__cell:is([data-phone="detail"], [data-phone="figure"])::before { content: attr(data-label) " "; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ui-table__cell[data-phone="detail"]:is([data-align="end"], [data-edit])::before { position: static; width: auto; height: auto; clip-path: none; font-family: var(--ui-font-sans); }
   .ui-table__cell[data-phone="detail"][data-align="end"] .ui-table__text { display: inline; }
+  /* The name of a figure and the figure are one. */
+  .ui-table__cell[data-phone="detail"][data-align="end"]:not([data-edit]) { flex: none; white-space: nowrap; }
   /* A value that can be pressed is as high as a finger needs, and the line stays as high as its text. */
   .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; align-self: center; margin-block: calc((1lh - var(--ui-touch-min)) / 2); overflow: clip; overflow-clip-margin: var(--ui-space-2); }
 
@@ -45,19 +49,26 @@
   .ui-table__cell[data-phone="detail"][data-edit] { order: 6; flex: 2 1 8rem; max-width: none; margin-block-start: var(--ui-space-1); padding: 0; overflow: visible; }
   .ui-table__cell[data-phone="detail"][data-edit]::before { display: block; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-xs); }
   .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"] { display: flex; align-items: center; justify-content: space-between; flex-basis: 100%; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"]::before { flex: 1; margin: 0; font-size: inherit; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; }
   .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"] > :deep(*) { flex: 0 1 8rem; }
 
   :is(.ui-table__row, .ui-table__waiting) > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { position: absolute; inset-block: 0; display: flex; align-items: center; height: auto; padding: 0; border: 0; }
   .ui-table__row > .ui-table__select { inset-inline-start: 0; }
   .ui-table__row > .ui-table__opener { inset-inline-start: var(--_select); }
-  .ui-table__row > .ui-table__actions { inset-inline-end: 0; justify-content: center; width: auto; min-width: calc(var(--ui-touch-min) + var(--ui-space-2)); }
+  .ui-table__row > .ui-table__actions { inset-inline-end: 0; justify-content: center; padding-inline: var(--ui-space-2) var(--ui-space-1); width: auto; min-width: calc(var(--ui-touch-min) + var(--ui-space-2)); }
   .ui-table__open { min-height: var(--ui-touch-min); }
 
-  .ui-table__group { top: var(--_top); align-items: center; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); column-gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-inline-end: var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+  .ui-table__group { top: var(--_top); flex-wrap: wrap; align-items: center; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); column-gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-inline-end: var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
   .ui-table__group > * { border: 0; }
-  .ui-table__group > .ui-table__name { flex: 1 1 0; }
+  .ui-table__group > .ui-table__name { flex: 1 1 8rem; }
+  /* Its name stands where theirs do, so the chevron goes behind it. */
+  .ui-table__fold { padding-inline-start: var(--_name); }
+  .ui-table__fold > .ui-table__chevron { order: 1; }
+  .ui-table__label { white-space: normal; overflow-wrap: anywhere; }
+  .ui-table[data-selecting] .ui-table__group { top: calc(var(--_top) + var(--ui-touch-min)); }
+  /* What can be done stands there now. */
+  .ui-table[data-selecting] .ui-table__foot { position: static; }
   .ui-table__group > .ui-table__select { flex: none; margin-inline-end: calc(-1 * var(--ui-space-3)); }
   .ui-table__group > .ui-table__cell[data-phone="detail"] { display: none; }
   .ui-table__group > .ui-table__cell[data-phone="figure"] { font-size: inherit; font-weight: inherit; }
@@ -67,6 +78,7 @@
 
   .ui-table__row[data-open]:has(+ .ui-table__inside) { border-block-end-color: transparent; }
   .ui-table__inside > td { flex: 1; min-width: 0; padding-inline: var(--ui-table-inset); }
+  .ui-table[data-opens]:not([data-selectable]) .ui-table__inside > td { padding-inline-start: calc(var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-4)); }
   .ui-table__none > td { flex: 1; }
   .ui-table__cell[data-phone="title"] .ui-table__bone.ui-table__bone { width: 55%; }
   .ui-table__cell[data-phone="detail"] .ui-table__bone.ui-table__bone { width: 5rem; margin: 0; }

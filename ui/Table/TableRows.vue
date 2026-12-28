@@ -69,7 +69,7 @@ const focus = useRowFocus(computed(() => list.value?.$el ?? null), {
   oneStop: () => props.oneStop || current.value !== undefined,
   home: () => (current.value == null ? undefined : `row:${current.value}`),
 })
-const { press, onKey, unfold } = useRowActs<Row>({
+const { hold, press, onKey, unfold } = useRowActs<Row>({
   lines: () => props.lines, focus, current,
   selection: () => (props.selectable ? props.selection : undefined),
   all: () => { if (props.selection.tickedOf(props.rows.map(props.keyOf)) !== 'all') props.selection.toggleAll(props.rows.map(props.keyOf)) },
@@ -124,7 +124,7 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
   </tbody>
 
   <TransitionGroup v-else ref="list" tag="tbody" class="ui-table__rows" :name="moves ? 'ui-list' : 'ui-still'" :css="moves" role="rowgroup" :data-moves="moves || undefined" :data-pressable="pressable || undefined" :data-selectable="selectable || undefined"
-    @leave="(_row, done) => done()" @click="press" @keydown="onKey" @focusin="focus.enter">
+    @leave="(_row, done) => done()" @mousedown="hold" @click="press" @keydown="onKey" @focusin="focus.enter">
     <template v-for="line in lines" :key="line.id">
       <tr v-if="line.kind === 'group'" class="ui-table__group" role="row" :data-line="line.id" :data-group="line.group.key" :data-open="line.open || undefined">
         <td v-if="selectable" class="ui-table__select" role="cell">

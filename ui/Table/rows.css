@@ -20,10 +20,15 @@
 .ui-table__opener { width: var(--_open); padding: 0; }
 .ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; }
 
-/* ---- One line per text: it gives way when the columns lack the room, down to about 16 letters ---- */
 .ui-table__text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-table__cell:not([data-align="end"]) .ui-table__text[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; min-width: 15ch; white-space: normal; word-break: break-all; }
-.ui-table__cell[data-wrap] .ui-table__text[data-long] { display: block; white-space: normal; word-break: normal; overflow-wrap: break-word; text-wrap: pretty; }
+@container (min-width: 34.01rem) {
+  /* A figure ends where the text after it begins: twice the room between them, or the two read as one. */
+  .ui-table__cell[data-align="end"] + .ui-table__cell:not([data-align="end"]) { padding-inline-start: var(--ui-space-6); }
+  .ui-table__cell[data-align="end"] + .ui-table__cell[data-edit]:not([data-align="end"]) { padding-inline-start: var(--ui-space-3); }
+  /* One line per text: it gives way when the columns lack the room, down to about 16 letters. */
+  .ui-table__cell:not([data-align="end"]) .ui-table__text[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; min-width: 15ch; white-space: normal; word-break: break-all; }
+  .ui-table__cell[data-wrap] .ui-table__text[data-long] { display: block; white-space: normal; word-break: normal; overflow-wrap: break-word; text-wrap: pretty; }
+}
 [data-held] .ui-table__cell .ui-table__text { min-width: 0; }
 .ui-table__link { display: block; border-radius: var(--ui-radius-sm); color: inherit; text-decoration: none; }
 
@@ -51,11 +56,11 @@
 .ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
 .ui-table__open { position: relative; z-index: 1; flex: none; justify-content: center; width: var(--_opener, var(--ui-space-8)); min-height: min(var(--ui-table-row-min), var(--ui-control-h)); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
 @media (pointer: coarse) { .ui-table__open { margin-inline-start: calc(var(--_open) - 2.5rem + var(--_level, 0) * var(--ui-space-5)); } }
-.ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
 [dir="rtl"] .ui-table__chevron { rotate: 180deg; }
 [data-open] > * > * > .ui-table__chevron { rotate: 90deg; }
 @media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
-.ui-table__inside > td { padding: var(--ui-space-2) var(--ui-table-inset) var(--ui-space-5) calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+.ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 .ui-table__row[data-open]:has(+ .ui-table__inside) > * { border-block-end-color: transparent; }
 .ui-table__inside > td { animation: ui-table-open var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-table-open { from { opacity: 0; } }
@@ -101,4 +106,9 @@ tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-1
 @media (forced-colors: active) {
   .ui-table__row:is([data-state="selected"], [aria-current]) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
-@media print { .ui-table__group, .ui-table__foot { position: static; } }
+/* On paper nothing can be ticked or opened, and no text can be asked for the rest of it. */
+@media print {
+  .ui-table__group, .ui-table__foot { position: static; }
+  .ui-table__check, .ui-table__open, .ui-table__actions > * { visibility: hidden; }
+  .ui-table__cell .ui-table__text.ui-table__text { display: block; white-space: normal; word-break: normal; }
+}

@@ -28,7 +28,7 @@ const owed = ref<Invoice[]>([
 ])
 const invoiceColumns: TableColumn[] = [
   { key: 'text', label: 'Invoice' },
-  { key: 'id', label: 'Number', width: '8rem', hideOnPhone: true },
+  { key: 'id', label: 'Number', width: '8rem', from: 46 },
   { key: 'due', label: 'Due', width: '14rem' },
   { key: 'open', label: 'Open, EUR', align: 'end', width: '9rem' },
 ]
@@ -200,6 +200,7 @@ function read(): void {
       <template #cell-due="{ row }"><span v-if="row.due">{{ day(row.due) }}</span><span v-if="row.late" class="late">{{ row.late }} days late</span></template>
       <template #cell-open="{ row }">{{ money(row.open) }}</template>
       <template #total-open="{ rows }">{{ money(sum(rows.map((row) => row.open))) }}</template>
+      <template #selection="{ rows, words }">{{ words }}, EUR {{ money(sum(rows.map((row) => row.open))) }}</template>
       <template #bulk><Button size="sm" variant="primary" data-action="recordPayment" @click="recordPayment"><template #icon><Icon name="check" /></template>Record payment</Button></template>
     </Table>
   </section>

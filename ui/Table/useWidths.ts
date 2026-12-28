@@ -9,16 +9,16 @@ const least = 64
 const step = 20
 const smallStep = 4
 
-/** `table`: its heads carry `data-column`. */
-export function useWidths(table: Readonly<Ref<HTMLElement | null>>, widths: Ref<Widths>) {
+/** `table`: its heads carry `data-column`. `shown`: the columns that are there now. */
+export function useWidths(table: Readonly<Ref<HTMLElement | null>>, widths: Ref<Widths>, shown: () => readonly string[]) {
   const held = computed(() => Object.keys(widths.value).length > 0)
-  const total = computed(() => Object.values(widths.value).reduce((sum, width) => sum + width, 0))
+  const total = computed(() => shown().reduce((sum, key) => sum + (widths.value[key] ?? least), 0))
 
   const heads = (): HTMLElement[] => [...(table.value?.querySelectorAll<HTMLElement>('th[data-column]') ?? [])]
   const measured = (): Widths => Object.fromEntries(heads().map((head) => [head.dataset['column']!, Math.round(head.getBoundingClientRect().width)]))
 
   function set(key: string, width: number, from: Widths): void {
-    widths.value = { ...from, [key]: Math.max(least, Math.round(width)) }
+    widths.value = { ...widths.value, ...from, [key]: Math.max(least, Math.round(width)) }
   }
 
   let letGo = (): void => undefined
@@ -52,5 +52,5 @@ export function useWidths(table: Readonly<Ref<HTMLElement | null>>, widths: Ref<
   }
 
   onScopeDispose(() => letGo())
-  return { held, total, drag, press, reset }
+  return { held, total, measured, drag, press, reset }
 }

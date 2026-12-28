@@ -38,11 +38,20 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     open()?.(line.row)
   }
 
+  /** A range, or a double press that opens, marks no text on its way. */
+  function hold(event: MouseEvent): void {
+    const row = lineOf(focus.lineAt(event.target))?.kind === 'row'
+    if (row && ((event.shiftKey && selection()) || (event.detail > 1 && current.value !== undefined)) && !(event.target as Element).closest('input:not([type="checkbox"]), textarea, [contenteditable]')) event.preventDefault()
+  }
+
   function press(event: MouseEvent): void {
     const element = focus.lineAt(event.target)
     const line = lineOf(element)
     if (!element || line?.kind !== 'row' || (event.target as Element).closest(own)) return
-    if (event.shiftKey && selection()) return selection()!.extend(line.key)
+    if (event.shiftKey && selection()) {
+      focus.focus(element)
+      return selection()!.extend(line.key)
+    }
     // Marking a text to copy it is no press.
     if (event.detail < 2 && window.getSelection()?.isCollapsed === false) return
     if (current.value === undefined) return follow(element, line, event)
@@ -88,5 +97,5 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     event.preventDefault()
   }
 
-  return { press, onKey, unfold }
+  return { hold, press, onKey, unfold }
 }

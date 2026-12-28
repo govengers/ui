@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test'
 import { createVNode, h, nextTick, reactive, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import { TestResizeObserver } from '../../scripts/test/resize'
 import Table from './Table.vue'
 
 interface Customer { id: string; name: string; city: string; owed: number }
@@ -189,9 +190,74 @@ test('all rows that are here are ticked: the rest that matches can be had too, a
   more.click()
   await nextTick()
   expect([state['allMatching'], words()]).toEqual([true, 'All 1,248 selected'])
+  // The next page.
+  state['rows'] = customers.slice(0, 2).map((each) => ({ ...each, id: `${each.id}2` }))
+  await nextTick()
+  await nextTick()
+  expect([state['allMatching'], words(), all<HTMLInputElement>('.ui-table__select input').every((each) => each.checked)]).toEqual([true, 'All 1,248 selected', true])
+  state['rows'] = customers
+  await nextTick()
   box('Bo Li').click()
   await nextTick()
-  expect([state['allMatching'], words()]).toEqual([false, '3 selected'])
+  expect([state['allMatching'], words()]).toEqual([false, '5 selected, 2 not shown'])
+})
+
+test('ticked rows that are not here are said, and what is said has its place before the first tick', async () => {
+  const { state, view, box } = show({ selectable: true, selected: [] })
+  const heard = view.root.querySelector('[role="status"]')!
+  expect(heard.textContent).toBe('')
+  box('Bo Li').click()
+  await nextTick()
+  expect(heard.textContent).toBe('1 selected')
+  state['rows'] = customers.filter((each) => each.city === 'Kiel')
+  await nextTick()
+  box('Alder Media').click()
+  await nextTick()
+  expect([heard.textContent, view.root.querySelector('.ui-selection-bar__words')!.textContent]).toEqual(['2 selected, 1 not shown', '2 selected, 1 not shown'])
+})
+
+test('over a toolbar the bar goes on in words: all that are here, then all that match', async () => {
+  const { state, view } = show({ selectable: true, selected: ['a'], matching: 90 }, { toolbar: () => h('input', { name: 'search' }), selection: (({ rows, words }: { rows: Customer[]; words: string }) => `${words}: ${rows.map((each) => each.owed).join('+')}`) as never })
+  const offers = () => [...view.root.querySelectorAll('.ui-selection-bar .ui-button')].map((button) => button.textContent!.trim())
+  expect([offers(), view.root.querySelector('.ui-selection-bar__words')!.textContent]).toEqual([['Select all 4', 'Clear'], '1 selected: 120'])
+  view.root.querySelector<HTMLButtonElement>('.ui-selection-bar .ui-button')!.click()
+  await nextTick()
+  expect([(state['selected'] as string[]).length, offers()]).toEqual([4, ['Select all 90', 'Clear']])
+})
+
+test('a range with Shift marks no text and takes the focus along; a plain press may mark some, and a field keeps its own', async () => {
+  const { row, state } = show({ selectable: true, selected: [], onRowClick: () => undefined }, { 'cell-city': (() => h('input', { class: 'field' })) as never })
+  const down = (target: Element, shiftKey: boolean) => { const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, shiftKey }); target.dispatchEvent(event); return event.defaultPrevented }
+  const cell = row('Café Süd').querySelector('th')!
+  expect([down(cell, false), down(cell, true), down(row('Bo Li').querySelector('.field')!, true)]).toEqual([false, true, false])
+  cell.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
+  await nextTick()
+  expect([state['selected'], focused()]).toEqual([['c'], 'row:c'])
+})
+
+test('a column with a width of its own to be there leaves a narrower table, with its sum, and comes back', async () => {
+  const { all, view } = show({ columns: [columns[0], { ...columns[1], from: 40 }, columns[2]] }, { 'total-owed': () => '250' })
+  const table = view.root.querySelector<HTMLElement>('.ui-table')!
+  const wide = async (px: number): Promise<string[]> => {
+    Object.defineProperty(table, 'clientWidth', { configurable: true, value: px })
+    TestResizeObserver.last!.report()
+    await nextTick()
+    return all('thead th').map((head) => head.textContent!.trim())
+  }
+  expect(await wide(639)).toEqual(['Name', 'Owed'])
+  expect([all('col').length, all('.ui-table__row')[0]!.children.length, all('tfoot tr > *').map((cell) => cell.getAttribute('colspan') ?? '1')]).toEqual([2, 2, ['1', '1']])
+  expect(await wide(640)).toEqual(['Name', 'City', 'Owed'])
+})
+
+test('when the last row goes, the columns stay where they stood', async () => {
+  const { state, all } = show()
+  for (const [index, head] of all('th[data-column]').entries()) head.getBoundingClientRect = () => ({ width: 100 + index * 50 }) as DOMRect
+  state['rows'] = []
+  await nextTick()
+  expect(all('col').map((col) => col.style.width)).toEqual(['100px', '150px', ''])
+  state['rows'] = customers
+  await nextTick()
+  expect(all('col').map((col) => col.style.width)).toEqual(['', '', ''])
 })
 
 test('groups: a head with count and sum, a fold, a box for its rows; the total stands at the foot', async () => {
@@ -263,6 +329,23 @@ test('a failed read says why and offers another try, in place of the rows or und
   state['rows'] = customers
   await nextTick()
   expect([alert()!.closest('table'), all('.ui-table__row').length]).toEqual([null, 4])
+})
+
+test('Retry that goes with a good answer leaves the focus in the table', async () => {
+  const { state, view } = show({ rows: [], error: 'No connection.', onRetry: () => undefined })
+  view.root.querySelector<HTMLButtonElement>('[role="alert"] button')!.focus()
+  Object.assign(state, { error: undefined, rows: customers })
+  await settle(1)
+  expect(view.root.querySelector('table')!.contains(document.activeElement)).toBe(true)
+})
+
+test('rows that may be old say so quietly under them, and a failed read takes that place', async () => {
+  const { state, view } = show({ stale: 'Connection lost.' })
+  const line = () => [...view.root.querySelectorAll('.ui-table__stale')].map((each) => [each.getAttribute('role'), each.textContent!.trim()])
+  expect(line()).toEqual([['status', 'Connection lost.']])
+  state['error'] = 'Not allowed.'
+  await nextTick()
+  expect(line()).toEqual([['alert', 'Not allowed.']])
 })
 
 // ---- Rows that slide (D118) ----

@@ -70,7 +70,7 @@ A model works unbound too: the table then keeps it.
 | `rowKey` | `keyof Row \| (row) => string \| number` | required | the identity of a row, never its index |
 | `sort` | `TableSort \| null` | `null` | model: `{ key, direction: 'asc' \| 'desc' }` |
 | `selected` | `(string \| number)[]` | `[]` | model: row keys; keys of rows that are not here are kept |
-| `allMatching` | `boolean` | `false` | model: "all 1,240 matching" was chosen; false again as soon as a box is cleared |
+| `allMatching` | `boolean` | `false` | model: "all 1,240 matching" was chosen. It holds from page to page, whose rows are ticked as they come; false again as soon as a box is cleared. Set it to false when what matches changes |
 | `folded` | `(string \| number)[]` | `[]` | model: the keys of folded groups |
 | `opened` | `(string \| number)[]` | `[]` | model: the keys of open rows |
 | `current` | `string \| number \| null` | none | model: the row in the pane beside the list; bound, with `null` for none yet, a press or an arrow key makes a row current |
@@ -79,6 +79,7 @@ A model works unbound too: the table then keeps it.
 | `loading` | `boolean` | `false` | rows that are here stay and a line runs under the head; without rows there are placeholders |
 | `loadingRows` | `number` | `5` | placeholders; a list passes its page size, so the room is held |
 | `error` | `string` | none | a sentence why the read failed: in place of the rows, or under the rows from before |
+| `stale` | `string` | none | a sentence why the rows may be old, like a lost connection: quietly under them, so none of them moves |
 | `selectable` | `boolean` | `false` | the column of boxes |
 | `matching` | `number` | none | how many rows match altogether; with all here ticked, the bar offers to select them all |
 | `groupBy` | `keyof Row \| (row) => string \| number` | none | the key of the group a row is in |
@@ -105,6 +106,7 @@ A model works unbound too: the table then keeps it.
 | `edit` | its cells hold a field, whose text then stands on the column's edge |
 | `phone` | `'title'`, `'figure'` or `'detail'`; without it the first column is the title and the last `end` column the figure |
 | `hideOnPhone` | not in the two lines |
+| `from` | how wide the table itself has to be, in rem, for the column to be there: `from: 46`. What matters least gives its room to the names before they are cut. It covers `hideOnPhone` |
 
 `TableColumn`, `TableGroup`, `TableKey` and `TableSort` come from `Table.vue` as types.
 
@@ -116,7 +118,7 @@ A model works unbound too: the table then keeps it.
 | `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own |
 | `toolbar` | | search, filters, buttons over the table; the selection bar takes its place |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
-| `selection` | `{ selected }` | other words than "3 selected", e.g. with their sum |
+| `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sum(rows) }}`. `rows` are the ticked ones that are here |
 | `actions` | `{ row }` | the last column: one Button or [Menu](../Menu/Menu.md) |
 | `detail` | `{ row }` | what a row shows when it is open |
 | `group` | `{ group, rows }` | the name of a group, when text is not enough |
@@ -157,6 +159,7 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 - A change that starts above the screen swaps at once, so the row being read stays under the eye.
 - The selection bar fades in over the toolbar, or over the head without one; no row moves. On a phone it
   stands where Select all and the order stood, and its actions at the lower edge of the screen.
+- When the last row goes, the columns stay where they stood until new rows come.
 - Placeholders and the running line come after `--ui-loading-delay`.
 - `prefers-reduced-motion`: everything is in place at once.
 
@@ -186,9 +189,15 @@ name; each row is named by its first column (`th scope="row"`), its box is "Sele
   [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Each has a name with
   the row in it ("Quantity of Bearing 6204"). The table saves nothing; the page does, on `change`.
 - A cut text is shown whole in a tooltip on hover and when its row has the focus. That works for the
-  table's own text cells; what a `cell-` slot cuts, it explains itself.
+  table's own text cells; what a `cell-` slot cuts, it explains itself. On a phone, where nothing hovers,
+  a name takes up to three lines instead, and what a slot drew goes on in the next line.
+- Columns stand elsewhere under placeholders than under the first rows, unless they have a `width`.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu. On a phone every row keeps the room that the first one needs.
+- Ticks outlive a filter and a page, because people collect across them. The bar says so ("3 selected, 2
+  not shown"); what is done in `bulk` is done with all of them. Where that is wrong, clear `selected`.
+- `bulk` with `matching`: with `allMatching` send the filter to the server, not the keys, which are only
+  those that were here.
 - `bulk` holds two or three small Buttons, more go into a Menu, because they stand
   on one line with the count.
 - About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is

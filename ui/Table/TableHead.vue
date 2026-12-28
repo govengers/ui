@@ -67,6 +67,7 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
 .ui-table-head th[data-first] { padding-inline-start: var(--_name); }
 .ui-table-head th:last-child { padding-inline-end: var(--ui-table-inset); }
 .ui-table-head th[data-align="end"] { text-align: end; }
+.ui-table-head th[data-align="end"] + th[data-column]:not([data-align="end"]) { padding-inline-start: var(--ui-space-6); }
 .ui-table-head th[data-column]:not([data-first]) { position: relative; }
 .ui-table-head :focus-visible { outline-color: var(--ui-on-table-head-active); outline-offset: -2px; }
 .ui-table-head__name { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -113,7 +114,7 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 
 /* A wide place to take hold of, a thin line to see. */
 .ui-table-head__edge { position: absolute; inset-block: 0; inset-inline-end: calc(-1 * var(--ui-space-2)); z-index: 2; width: var(--ui-space-4); cursor: col-resize; touch-action: none; }
-.ui-table-head__edge::after { content: ""; position: absolute; inset-block: 30%; inset-inline-start: calc(50% - 1px); width: 1px; background: var(--ui-border); }
+.ui-table-head__edge::after { content: ""; position: absolute; inset-block: 30%; inset-inline-start: calc(50% - 1px); width: 1px; background: color-mix(in srgb, var(--ui-on-table-head) 40%, transparent); }
 @media (hover: hover) { .ui-table-head__edge:hover::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); } }
 .ui-table-head__edge:active::after { inset-block: 0; width: 2px; background: var(--ui-on-table-head-active); }
 

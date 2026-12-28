@@ -21,6 +21,8 @@ export interface TableColumn {
    */
   phone?: 'title' | 'figure' | 'detail' | undefined
   hideOnPhone?: boolean | undefined
+  /** How wide the table itself has to be for this column to be there, in rem: what matters least steps aside before the names are cut. */
+  from?: number | undefined
 }
 
 export interface TableSort { key: string; direction: 'asc' | 'desc' }
