@@ -120,6 +120,18 @@ describe('copy', () => {
     expect(selectors.filter(selector => !/ui-|^:root/.test(selector))).toEqual([])
   })
 
+  test('list: the nearest piece first, what pieces share last, and the word that was asked for in the answer', async () => {
+    const { copy } = project()
+    const names = async (word: string): Promise<string[]> => (await copy('list', word)).said.split('\n').map(line => line.split(':')[0]!)
+    expect((await names('date'))[0]).toBe('DateField')
+    expect(await names('date')).not.toContain('UpdateHint')
+    expect((await names('date range'))[0]).toBe('RangePicker')
+    expect((await names('modal'))[0]).toBe('Dialog')
+    expect((await names('upload'))[0]).toBe('FileUpload')
+    expect((await copy('list', 'code editor')).said).toStartWith('no piece for code editor, take a library')
+    expect((await copy('list', 'sundial')).said).toBe('nothing fits "sundial"')
+  })
+
   test('a name that is none, a flag that is none, a dry run', async () => {
     const { copy, has } = project({ 'package.json': '{}' })
     expect(await copy('Dropzone')).toEqual({ code: 1, said: expect.stringContaining('FileUpload') })

@@ -24,7 +24,7 @@ const source = {
   item: async name => /^[\\w-]+$/.test(name) ? (await get(\`\${home}r/\${name}.json\`))?.json() : undefined,
   known: async () => {
     const { items, meta: { missing } } = await (await get(\`\${home}r/registry.json\`)).json()
-    return { items: items.map(({ name, description, meta }) => ({ name, description, words: meta.intent })), missing }
+    return { items: items.map(({ name, description, categories, meta }) => ({ name, description, words: meta.intent, group: categories[0] })), missing }
   },
   bytes: async address => new Uint8Array(await (await get(address)).arrayBuffer()),
 }

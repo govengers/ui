@@ -15,8 +15,8 @@ export interface Source {
 }
 
 export interface Known {
-  /** Every name with the words people say for it. */
-  items: { name: string; description: string; words: string[] }[]
+  /** Every name with the words people say for it, and its group (`modules` for what pieces share). */
+  items: { name: string; description: string; words: string[]; group: string }[]
   /** What there is no piece for, by the words of other collections, and what to take instead. */
   missing: { words: string[]; use: string }[]
 }
@@ -194,15 +194,23 @@ function nextSteps({ source, project, items, wanted, start, look, added, as, are
 /** What a recipe reads and calls: `live.customers`, `calls.createCustomer`. */
 const needed = (item: Item): string[] => [...new Set(item.files.filter(({ content }) => content.includes("from '@/api/api'")).flatMap(({ content }) => content.replace(/\/\/.*$/gm, '').match(/\b(?:live|calls|uploads|downloads)(?:\.[a-zA-Z]+|\['[\w.]+'\])/g) ?? []))].sort()
 
-/** What a word fits, by name first: pieces, and what to take where there is none. */
+/** What a word fits: what to take where there is no piece, then pieces, the nearest first, and what pieces share at the end. */
 async function fitting(source: Source, word: string): Promise<string[]> {
-  const said = word.toLowerCase()
+  const said = word.trim().toLowerCase()
+  const close = said.replaceAll(' ', '')
+  // The beginning of a word counts, not its middle: "date" is no UpdateHint.
+  const begins = (text: string): boolean => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u).some((_, at, all) => all.slice(at).join(' ').startsWith(said))
   const { items, missing } = await source.known()
-  const name = items.filter(each => each.name.toLowerCase().includes(said) || said.includes(each.name.toLowerCase()))
-  const like = items.filter(each => !name.includes(each) && [each.description, ...each.words].some(text => text.toLowerCase().includes(said)))
+  const near = ({ name, description, words }: Known['items'][number]): number => {
+    const own = name.toLowerCase()
+    if (own === close || words.some(each => each.toLowerCase() === said)) return 4
+    if (begins(name) || own.startsWith(close) || (own.length > 4 && close.includes(own))) return 3
+    return words.some(begins) ? 2 : begins(description) ? 1 : 0
+  }
+  const found = items.map(item => ({ item, at: near(item) - (item.group === 'modules' ? 5 : 0), fits: near(item) > 0 })).filter(({ fits }) => fits).sort((a, b) => b.at - a.at)
   return [
-    ...missing.filter(({ words }) => words.some(each => each.replaceAll(' ', '').includes(said.replaceAll(' ', '')))).map(({ words, use }) => `no piece for ${words[0]}, take ${use.replaceAll('`', '')}`),
-    ...[...name, ...like].map(each => `${each.name}: ${each.description}`),
+    ...missing.flatMap(({ words, use }) => { const asked = words.find(each => each.replaceAll(' ', '').includes(close)); return asked === undefined ? [] : [`no piece for ${asked}, take ${use.replaceAll('`', '')}`] }),
+    ...found.map(({ item }) => `${item.name}: ${item.description}`),
   ]
 }
 

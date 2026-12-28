@@ -19,7 +19,7 @@ export function checkout(from = root): Source {
   return {
     home,
     item: async name => items.get(name),
-    known: async () => ({ items: [...items.values()].map(({ name, description, meta }) => ({ name, description, words: meta.intent })), missing: stillMissing(collection.cards) }),
+    known: async () => ({ items: [...items.values()].map(({ name, description, categories, meta }) => ({ name, description, words: meta.intent, group: categories[0]! })), missing: stillMissing(collection.cards) }),
     bytes: async address => readFileSync(join(from, address.slice(`${home}r/`.length))),
   }
 }
