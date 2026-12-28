@@ -21,6 +21,7 @@ import { addressOf } from '../places'
 import { sizes, tight, useCover, useRoom, useWidth } from '../room'
 import { useLoading, type Loading } from '../server'
 import { state } from '../state'
+import { lines } from '../store'
 import type { Moment } from '../types'
 import { useWords } from '../words'
 import CatchUpList from './catchup/CatchUpList.vue'
@@ -80,6 +81,9 @@ const talkWidth = useWidth(() => (panes.value?.$el as Element | undefined)?.quer
 /** Icons in place of words at the head of the conversation. */
 const short = computed(() => talkWidth.value > 0 && talkWidth.value < tight)
 
+/** Nobody has written anything yet: the first channel is where one begins. */
+const first = computed(() => (Object.keys(state.messages).length === 0 ? lines.value[0]?.conversation.id : undefined))
+
 const more = computed<MenuItem[]>(() => {
   const at = place.value
   if (at === undefined) return []
@@ -127,7 +131,8 @@ useShortcuts(() => t('chat.keys.list'), () => [
             <Menu :items="more" :label="t('chat.talk.more')" />
           </template>
         </Talk>
-        <p v-else class="none">{{ triage.some.value ? t('chat.catchUp.choose') : '' }}</p>
+        <p v-else-if="triage.some.value" class="none">{{ t('chat.catchUp.choose') }}</p>
+        <p v-else-if="first" class="none"><Button :to="addressOf({ conversation: first })">{{ t('chat.talk.write', { name: words.where(first) }) }}</Button></p>
       </template>
     </Panes>
   </Page>

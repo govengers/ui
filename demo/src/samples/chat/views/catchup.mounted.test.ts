@@ -194,6 +194,7 @@ describe('the states', () => {
     const { root } = await open('/catch-up', { show: 'empty' })
     expect(heading(root)).toBe('Nothing waits for you')
     expect(said(root.querySelector('.ui-item-list'))).toContain('Nobody has written here yet')
+    expect(labelled(root.querySelector('[data-pane="main"]')!, 'Message #harbour-museum').getAttribute('href')).toEndWith('/c/harbour-museum')
   })
   test('in German nothing is left in English', async () => {
     const { root } = await open('/catch-up', { locale: 'de' })
