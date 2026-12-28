@@ -1,10 +1,16 @@
 // The English of Lathwork, by where it stands. messages.de.ts has the same keys. What issues,
 // projects and people are called is data and stays as it is.
 export const en = {
-  days: '{n} days | {n} day | {n} days',
+  // A number and its word stay in one line.
+  days: '{n}\u00a0days | {n}\u00a0day | {n}\u00a0days',
+  // Behind a number that stands for itself: "3 of 6 days".
+  daysAfter: 'days | day | days',
+  // Behind "of" and "with": "3 of 6 days". Other languages have another case there.
+  ofDays: '{n}\u00a0days | {n}\u00a0day | {n}\u00a0days', ofDaysAfter: 'days | day | days',
   issues: '{n} issues | {n} issue | {n} issues',
   cycleNumber: 'cycle {number}',
   noEstimate: 'no estimate',
+  on: 'on {day}',
   support: 'Support',
   numbers: { 0: 'Nothing', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine' },
   teams: { FW: 'Firmware', HW: 'Hardware', APP: 'App' },
@@ -99,5 +105,31 @@ export const en = {
     start: 'Start', review: 'Ask for review', approve: 'Approve', reopen: 'Reopen',
     copyLink: 'Copy link', linkCopied: 'The link to {id} is copied', linkFailed: 'The browser did not let us copy the link', delete: 'Delete issue', deleteAsk: 'Delete {id}?', deleteText: '"{title}" goes with its history. You can take it back right afterwards.',
     age: 'In progress for {days}. 85 of 100 issues are done within {most}.', gone: '{id} does not exist', goneText: 'It may have been deleted, or the link was cut off when it was copied.',
+  },
+  cycle: {
+    // The first line of the page, by where the cycle stands (rules/cycle.ts).
+    title: {
+      behind: 'At this pace {done} of {scope} will be done {when}', onPlan: 'At this pace all {scope} will be done {when}', allDone: 'All {scope} are done', starts: '{scope} are planned, the forecast starts tomorrow',
+      ahead: '{done} of {capacity} are planned', closed: '{done} of {scope} were done', sums: '{done} of {scope} were done', empty: 'Nothing is planned for cycle {number} yet',
+    },
+    about: 'Cycle {number}, {dates}', left: '{n}\u00a0working days left | {n}\u00a0working day left | {n}\u00a0working days left', movedOn: '{days} moved on to cycle {number}',
+    gone: 'Cycle {number} does not exist', goneText: 'The running one is cycle {current}.', running: 'Open cycle {number}', other: 'Cycle {number}', allTeams: 'All teams', teams: 'Teams', close: 'Close cycle',
+    sumsTitle: 'Only the sums of this cycle are known', sumsText: 'Lathwork has the issues from cycle 28 on. Of the cycles before, it was told what was planned and what was done.', toFlow: 'Compare all cycles',
+    emptyText: 'Move issues over from the backlog, or write down the first one.',
+
+    chart: 'Days of work in cycle {number}', by: 'Day', when: 'When', done: 'Done', forecast: 'At this pace', planned: 'Planned', then: 'Then', today: 'Today', stayOpen: '{days} stay open', movedOnGap: '{days} moved on',
+    soFar: '{done} of {scope} done', pace: 'after {gone} of {n} working days, an even pace would have {even}', full: 'in {n} working days',
+
+    more: '{days} more than at the start', less: '{days} less than at the start', same: 'As much as at the start', began: 'It began with {days}.',
+    doneOn: 'Done {when}', dueOn: 'Due {when}', nothingDone: 'Nothing was finished.', nothingDue: 'Nothing is due.', back: 'What has changed',
+
+    wait: 'What can wait?', waitText: '{days} have to go for the rest to be done {when}. Cycle {number} has room for {room}.', waitFull: '{days} have to go for the rest to be done {when}. Cycle {number} is full already.', waitNone: 'Nothing has to go. Cycle {number} has room for {room}.', waitEarly: 'Cycle {number} has room for {room}.',
+    waits: 'waits for {others}', rest: 'Then {days} stay open {when}.', restDone: 'Then the rest is done {when}.', restNone: 'Then nothing is left in this cycle.', move: 'Move to cycle {number}', toBacklogMove: 'Move to the backlog', otherWays: 'Other ways to move them',
+    crowded: '{names} would have {days} of {free} in the week of {week}.', crowdedMore: '{names} would have more than fits in the week of {week}.', nothingOpen: 'Nothing is open any more.',
+    plan: 'What is planned', plannedText: 'What does not fit goes back to the backlog.', week: 'Week of {day}', outcome: 'What became of it', moved: 'Moved on', nowIn: 'now in cycle {number}', nowBacklog: 'now in the backlog',
+    byTeam: 'By team', openNow: 'Left over', room: 'Who has room', roomText: '{days} are free in this cycle.', roomNone: 'Nothing is free in this cycle.', roomOver: '{days} more than fits.', roomMeter: '{name} in cycle {number}', toWorkload: 'Plan by week',
+
+    closeAsk: 'Close cycle {number} with {issues} open? | Close cycle {number} with {issues} open? | Close cycle {number} with {issues} open?', closeAskDone: 'Close cycle {number}?', closeText: '{done} of {scope} are written down as done. What is ticked goes to cycle {next}, the rest to the backlog.', closeTextDone: 'All {scope} are written down as done, and cycle {next} begins.',
+    closeCancel: 'Keep it running', closeTable: 'Open issues of cycle {number}', spare: 'Fits with {days} to spare.', exact: 'Fits exactly.',
   },
 }

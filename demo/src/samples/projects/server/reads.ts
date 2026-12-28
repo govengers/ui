@@ -3,7 +3,7 @@
 import { parseFilter, Refusal } from '../../../fake/query'
 import { fieldsOf, worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
-import { teams, type Cycle, type Gate, type Issue, type Phase, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
+import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
 import { reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
 import { daysOf, isOpen } from '../rules/issues'
 import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/load'
@@ -39,6 +39,20 @@ export interface TodayRead {
   dates: Record<string, ProposalRead>
   /** Who of the team has room for a report, and in which cycle: what its form begins with. */
   plan: { cycle: number; assignee: string } | null
+}
+/** The page of a cycle: its figures, its issues and the cycle that takes what does not fit. */
+export interface CyclePage {
+  report: CycleReport
+  /** What is not done yet: what can wait stands first, by priority. */
+  open: Issue[]
+  /** Done in it, the last one first. */
+  finished: Issue[]
+  /** Still open at its end, and moved on from. */
+  rolled: Issue[]
+  /** The one after it, for the same team: where to its issues move, and from which week on. */
+  next: { number: number; scope: number; capacity: number; week: Day } | null
+  /** The cycles on both sides that can be looked at. */
+  beside: { before: number | null; after: number | null }
 }
 export type IssueTab = 'current' | 'next' | 'backlog' | 'triage' | 'open'
 export interface IssueCounts { current: number; next: number; backlog: number; triage: number; open: number; /** The numbers of the running cycle and the one after. */ cycles: { current: number | null; next: number | null } }
@@ -100,9 +114,28 @@ export const reads = {
   }),
 
   /** One cycle, the running one without a number; `team` for the figures of one team. */
-  cycle: read((context, { number, team }: { number?: string; team?: string }): CycleReport => report(context, cycleOf(context, number), teamOf(team))),
+  cycle: read((context, { number, team }: { number?: string | undefined; team?: string | undefined }): CycleReport => report(context, cycleOf(context, number), teamOf(team))),
+  cyclePage: read((context, { number, team: given }: { number?: string | undefined; team?: string | undefined }): CyclePage => {
+    const cycle = cycleOf(context, number)
+    const team = teamOf(given)
+    const { cycles } = context.tables
+    const at = (other: number): Cycle | undefined => cycles.find((each) => each.number === other)
+    const all = context.rows('issues').filter((issue) => team === null || issue.team === team)
+    const own = all.filter((issue) => issue.cycle === cycle.number)
+    const after = at(cycle.number + 1)
+    const next = after && report(context, after, team)
+    return {
+      report: report(context, cycle, team),
+      open: own.filter(isOpen).sort((left, right) => priorities.indexOf(right.priority) - priorities.indexOf(left.priority) || left.position - right.position),
+      finished: own.filter((issue) => !isOpen(issue)).sort((left, right) => (right.finished ?? '').localeCompare(left.finished ?? '')),
+      rolled: all.filter((issue) => issue.rolled === cycle.number),
+      next: next === undefined || cycle.state === 'done' ? null : { number: next.number, scope: next.scope, capacity: next.capacity, week: mondayOf(next.start) },
+      // Of the cycles before the first issue there is nothing to look at but two sums, which Flow has.
+      beside: { before: context.tables.issues.some((issue) => issue.cycle === cycle.number - 1) ? cycle.number - 1 : null, after: after?.number ?? null },
+    }
+  }),
   /** The weeks from this one to the end of the next cycle. */
-  workload: read((context, { team }: { team?: string }): Workload => workload({ issues: context.rows('issues'), people: context.tables.people, weeks: weeksAhead(context), team: teamOf(team) })),
+  workload: read((context, { team }: { team?: string | undefined }): Workload => workload({ issues: context.rows('issues'), people: context.tables.people, weeks: weeksAhead(context), team: teamOf(team) })),
   /** Moves after which nobody has more than fits; nothing is changed yet. */
   suggestion: read((context): Move[] => suggest(context.rows('issues'), context.tables.people, weeksAhead(context).map(({ week }) => week))),
   plan: read((context): PlanRead => {
@@ -118,7 +151,7 @@ export const reads = {
       conflicts: conflictsIn(phases),
     }
   }),
-  flow: read((context, { team }: { team?: string }): FlowReport => reportFlow(
+  flow: read((context, { team }: { team?: string | undefined }): FlowReport => reportFlow(
     context.rows('issues'), context.tables.cycles,
     (number) => report(context, context.get('cycles', String(number))), teamOf(team),
   )),

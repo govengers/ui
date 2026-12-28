@@ -60,3 +60,20 @@ export function suggest(issues: readonly Issue[], people: readonly Person[], wee
   }
   return moves
 }
+
+/** Who has how much planned and how much time in all weeks of a cycle. */
+export const roomIn = (load: Workload, cycle: number): { person: Person; days: number; free: number }[] => {
+  const weeks = load.weeks.filter((week) => week.cycle === cycle).map(({ week }) => week)
+  return load.rows.map(({ person, cells }) => {
+    const own = cells.filter(({ week }) => weeks.includes(week))
+    return { person, days: own.reduce((sum, cell) => sum + cell.days, 0), free: own.reduce((sum, cell) => sum + cell.free, 0) }
+  })
+}
+
+/** Who would have more than fits in a week once these issues were planned in it. */
+export const crowdedBy = (load: Workload, issues: readonly IssueRow[], week: Day): { person: Person; days: number; free: number }[] =>
+  load.rows.flatMap(({ person, cells }) => {
+    const added = daysOf(issues.filter((issue) => issue.assignee === person.id && issue.week !== week))
+    const cell = cells.find((each) => each.week === week)
+    return cell === undefined || added === 0 || cell.days + added <= cell.free ? [] : [{ person, days: cell.days + added, free: cell.free }]
+  })

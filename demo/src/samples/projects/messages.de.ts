@@ -4,10 +4,16 @@ import type { en } from './messages.en'
 type Same<Texts> = { [Key in keyof Texts]: Texts[Key] extends string ? string : Same<Texts[Key]> }
 
 export const de: Same<typeof en> = {
-  days: '{n} Tage | {n} Tag | {n} Tage',
+  // A number and its word stay in one line.
+  days: '{n}\u00a0Tage | {n}\u00a0Tag | {n}\u00a0Tage',
+  // Behind a number that stands for itself: "3 of 6 days".
+  daysAfter: 'Tage | Tag | Tage',
+  // Behind "von" and "mit": "3 von 6 Tagen".
+  ofDays: '{n}\u00a0Tagen | {n}\u00a0Tag | {n}\u00a0Tagen', ofDaysAfter: 'Tagen | Tag | Tagen',
   issues: '{n} Aufgaben | {n} Aufgabe | {n} Aufgaben',
   cycleNumber: 'Zyklus {number}',
   noEstimate: 'ohne Schätzung',
+  on: 'am {day}',
   support: 'Support',
   numbers: { 0: 'Nichts', 1: 'Eine', 2: 'Zwei', 3: 'Drei', 4: 'Vier', 5: 'Fünf', 6: 'Sechs', 7: 'Sieben', 8: 'Acht', 9: 'Neun' },
   teams: { FW: 'Firmware', HW: 'Hardware', APP: 'App' },
@@ -99,5 +105,30 @@ export const de: Same<typeof en> = {
     start: 'Beginnen', review: 'Um Prüfung bitten', approve: 'Freigeben', reopen: 'Wieder öffnen',
     copyLink: 'Link kopieren', linkCopied: 'Der Link zu {id} ist kopiert', linkFailed: 'Der Browser hat das Kopieren nicht erlaubt', delete: 'Aufgabe löschen', deleteAsk: '{id} löschen?', deleteText: '"{title}" verschwindet samt Verlauf. Gleich danach lässt es sich noch zurücknehmen.',
     age: 'Seit {days} in Arbeit. 85 von 100 Aufgaben sind nach {most} erledigt.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
+  },
+  cycle: {
+    title: {
+      behind: 'In diesem Tempo sind {when} {done} von {scope} fertig', onPlan: 'In diesem Tempo sind {when} alle {scope} fertig', allDone: 'Alle {scope} sind fertig', starts: '{scope} sind geplant, die Prognose beginnt morgen',
+      ahead: '{done} von {capacity} sind geplant', closed: '{done} von {scope} wurden fertig', sums: '{done} von {scope} wurden fertig', empty: 'Für Zyklus {number} ist noch nichts geplant',
+    },
+    about: 'Zyklus {number}, {dates}', left: 'noch\u00a0{n}\u00a0Arbeitstage | noch\u00a0{n}\u00a0Arbeitstag | noch\u00a0{n}\u00a0Arbeitstage', movedOn: '{days} gingen in Zyklus {number}',
+    gone: 'Zyklus {number} gibt es nicht', goneText: 'Es läuft Zyklus {current}.', running: 'Zyklus {number} öffnen', other: 'Zyklus {number}', allTeams: 'Alle Teams', teams: 'Teams', close: 'Zyklus abschließen',
+    sumsTitle: 'Von diesem Zyklus sind nur die Summen bekannt', sumsText: 'Lathwork hat die Aufgaben ab Zyklus 28. Von den Zyklen davor weiß es, was geplant war und was fertig wurde.', toFlow: 'Alle Zyklen vergleichen',
+    emptyText: 'Holen Sie Aufgaben aus dem Vorrat, oder schreiben Sie die erste auf.',
+
+    chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Dann', today: 'Heute', stayOpen: '{days} bleiben offen', movedOnGap: '{days} gingen weiter',
+    soFar: '{done} von {scope} fertig', pace: 'nach {gone} von {n} Arbeitstagen, bei gleichmäßigem Tempo wären es {even}', full: 'in {n} Arbeitstagen',
+
+    more: '{days} mehr als am Anfang', less: '{days} weniger als am Anfang', same: 'So viel wie am Anfang', began: 'Er begann mit {days}.',
+    doneOn: 'Fertig {when}', dueOn: 'Fällig {when}', nothingDone: 'Es wurde nichts fertig.', nothingDue: 'Es ist nichts fällig.', back: 'Was sich geändert hat',
+
+    wait: 'Was kann warten?', waitText: '{days} müssen heraus, damit der Rest {when} fertig ist. In Zyklus {number} ist Platz für {room}.', waitFull: '{days} müssen heraus, damit der Rest {when} fertig ist. Zyklus {number} ist schon voll.', waitNone: 'Es muss nichts heraus. In Zyklus {number} ist Platz für {room}.', waitEarly: 'In Zyklus {number} ist Platz für {room}.',
+    waits: 'wartet auf {others}', rest: 'Dann bleiben {when} {days} offen.', restDone: 'Dann ist der Rest {when} fertig.', restNone: 'Dann ist in diesem Zyklus nichts mehr übrig.', move: 'In Zyklus {number} verschieben', toBacklogMove: 'In den Vorrat verschieben', otherWays: 'Andere Ziele',
+    crowded: '{names} hätte {days} von {free} in der Woche ab {week}.', crowdedMore: '{names} hätten mehr, als passt, in der Woche ab {week}.', nothingOpen: 'Es ist nichts mehr offen.',
+    plan: 'Was geplant ist', plannedText: 'Was nicht passt, geht zurück in den Vorrat.', week: 'Woche ab {day}', outcome: 'Was daraus wurde', moved: 'Weitergegeben', nowIn: 'jetzt in Zyklus {number}', nowBacklog: 'jetzt im Vorrat',
+    byTeam: 'Nach Team', openNow: 'Übrig', room: 'Wer noch Platz hat', roomText: '{days} sind in diesem Zyklus frei.', roomNone: 'In diesem Zyklus ist nichts frei.', roomOver: '{days} mehr, als passt.', roomMeter: '{name} in Zyklus {number}', toWorkload: 'Nach Wochen planen',
+
+    closeAsk: 'Zyklus {number} mit {issues} offen abschließen? | Zyklus {number} mit {issues} offen abschließen? | Zyklus {number} mit {issues} offen abschließen?', closeAskDone: 'Zyklus {number} abschließen?', closeText: '{done} von {scope} werden als fertig festgehalten. Was angehakt ist, geht in Zyklus {next}, der Rest in den Vorrat.', closeTextDone: 'Alle {scope} werden als fertig festgehalten, und Zyklus {next} beginnt.',
+    closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei.', exact: 'Passt genau.',
   },
 }

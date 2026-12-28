@@ -21,7 +21,7 @@ export const areas: readonly Area[] = [
   { name: 'today', icon: 'inbox', key: 't', path: '/', component: () => import('./Today.vue') },
   // The board, and the list under ?layout=list.
   { name: 'issues', icon: 'columns-2', key: 'i', path: '/issues', record: { name: 'issue', path: ':id', component: () => import('./Issue.vue') } },
-  { name: 'cycle', icon: 'refresh-cw', key: 'c', path: '/cycles/:number(\\d+)?' },
+  { name: 'cycle', icon: 'refresh-cw', key: 'c', path: '/cycles/:number(\\d+)?', component: () => import('./Cycle.vue') },
   { name: 'timeline', icon: 'chart-no-axes-gantt', key: 'l', path: '/timeline' },
   { name: 'workload', icon: 'users', key: 'w', path: '/workload' },
   { name: 'flow', icon: 'chart-column', key: 'f', path: '/reports/flow' },

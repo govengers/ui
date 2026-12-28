@@ -3,7 +3,9 @@
 import { describe, expect, test } from 'bun:test'
 import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './days'
 import { teams } from './model'
+import { headlineOf, without } from './rules/cycle'
 import { daysOf } from './rules/issues'
+import { crowdedBy, roomIn } from './rules/load'
 import { makers } from './rules/people'
 import { push, slackOf } from './rules/push'
 import { openDesk } from './testing'
@@ -51,7 +53,7 @@ describe('cycle 29', () => {
     expect(report).toMatchObject({ number: 29, issues: 41, scope: 70, done: 38, planned: 64, capacity: 71, daysLeft: 3 })
     const of = (status: string) => { const found = inCycle(29).filter((each) => each.status === status); return [found.length, daysOf(found)] }
     expect(['todo', 'doing', 'review', 'done'].map(of)).toEqual([[8, 12], [7, 13], [4, 7], [22, 38]])
-    expect(report.teams).toEqual([{ team: null, issues: 41, days: 70, done: 38 }, { team: 'FW', issues: 18, days: 31, done: 16 }, { team: 'HW', issues: 12, days: 19, done: 11 }, { team: 'APP', issues: 11, days: 20, done: 11 }])
+    expect(report.teams.map(({ left: _, ...share }) => share)).toEqual([{ team: null, issues: 41, days: 70, done: 38 }, { team: 'FW', issues: 18, days: 31, done: 16 }, { team: 'HW', issues: 12, days: 19, done: 11 }, { team: 'APP', issues: 11, days: 20, done: 11 }])
   })
   test('grew by 6 days and finished 38, day by day', () => {
     expect(report.days.map(({ scope }) => scope)).toEqual([64, 65, 67, 69, 70, 70, 70, 70, 70, 70])
@@ -63,6 +65,29 @@ describe('cycle 29', () => {
     expect([report.forecast, report.even, report.doneBy]).toEqual([54, 49, null])
     expect(report.days.at(-1)!.forecast).toBe(54)
     expect(read('cycle', { team: 'FW' })).toMatchObject({ scope: 31, done: 16, forecast: 23 })
+  })
+  test('without some of the open days, the plan comes down from today on', () => {
+    const today = '2027-02-10'
+    const then = without(report, 6, today)
+    expect([then.scope, then.forecast, then.doneBy]).toEqual([64, 54, null])
+    expect(then.days.map(({ scope }) => scope)).toEqual([64, 65, 67, 69, 70, 70, 70, 64, 64, 64])
+    // As much as the pace leaves open: then the rest is done on the last day.
+    expect(without(report, 16, today)).toMatchObject({ scope: 54, forecast: 54, doneBy: '2027-02-12' })
+    expect(without(report, 32, today)).toMatchObject({ scope: 38, forecast: 38 })
+    expect(without(report, 0, today)).toBe(report)
+  })
+  test('has a headline for where it stands', () => {
+    const today = '2027-02-10'
+    const said = (number: string) => headlineOf(read('cycle', { number }), today)
+    expect(['27', '28', '29', '30'].map(said)).toEqual(['sums', 'closed', 'behind', 'ahead'])
+    expect([headlineOf(without(report, 16, today), today), headlineOf(without(report, 32, today), today)]).toEqual(['onPlan', 'allDone'])
+    expect([headlineOf({ ...report, issues: 0, scope: 0 }, today), headlineOf({ ...report, forecast: null, doneBy: null }, today)]).toEqual(['empty', 'starts'])
+  })
+  test('its page has what is open, the lowest priority first, and where it could go', () => {
+    const page = read('cyclePage')
+    expect([page.open.length, page.finished.length, page.open[0]!.priority, page.open.at(-1)!.priority]).toEqual([19, 22, 'low', 'urgent'])
+    expect([page.next, page.beside]).toEqual([{ number: 30, scope: 34, capacity: 67, week: '2027-02-15' }, { before: 28, after: 30 }])
+    expect(read('cyclePage', { number: '28' })).toMatchObject({ next: null, beside: { before: null, after: 29 } })
   })
   test('is followed by 34 of 67 days in cycle 30, and follows 60 of 69 in cycle 28', () => {
     expect(read('cycle', { number: '30' })).toMatchObject({ issues: 17, scope: 34, capacity: 67, forecast: null })
@@ -131,6 +156,13 @@ describe('the workload', () => {
     expect(load.rows).toHaveLength(makers(people).length)
     expect([cell('tomasz', 0), cell('priya', 0), cell('jonas', 0), cell('leyla', 1), cell('carla', 0)]).toEqual(['6 of 4', '4 of 3', '2 of 4', '2 of 0', '2 of 2.5'])
     expect([load.unplanned.length, daysOf(load.unplanned)]).toEqual([6, 16])
+  })
+  test('says who has room in a cycle, and for whom more would be too much', () => {
+    const room = roomIn(load, 30)
+    expect([room.reduce((sum, { days }) => sum + days, 0), room.reduce((sum, { free }) => sum + free, 0)]).toEqual([34, 67])
+    const moved = (...ids: string[]) => crowdedBy(load, ids.map((id) => issues.find((each) => each.id === id)!), '2027-02-15').map(({ person, days, free }) => [person.id, days, free])
+    expect(moved('FW-219')).toEqual([['tomasz', 6, 4]])
+    expect(moved('APP-138')).toEqual([])
   })
   test('is even after three moves', () => {
     expect(read('suggestion')).toEqual([{ issue: 'FW-219', person: 'jonas', week: '2027-02-08' }, { issue: 'APP-139', person: 'priya', week: '2027-02-15' }, { issue: 'FW-223', person: 'jonas', week: '2027-02-15' }])

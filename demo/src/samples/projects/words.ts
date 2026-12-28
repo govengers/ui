@@ -4,13 +4,17 @@ import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate, formatDateTime, formatNumber, formatTime } from '../../../../ui/format'
 import { useNow } from '../../../../ui/now'
-import { countWorkdays, dateOf, dayOf, type Day } from './days'
+import { countWorkdays, dateOf, dayOf, mondayOf, type Day } from './days'
 import { useDirectory } from './directory'
 import type { Change } from './model'
 
 export interface Words {
   /** "1 day", "2.5 days". */
   days(count: number): string
+  /** The same behind "of" and "with", where German has another case: "54 von 70 Tagen". */
+  ofDays(count: number): string
+  /** The word alone, for a number that stands beside it: "days". `of`: the number stands behind "of". */
+  unit(count: number, of?: boolean): string
   /** "today", "tomorrow", "Friday" in this week, else "Mar 8", with the year when it is another one. */
   day(day: Day): string
   /** The same, where it begins a line. */
@@ -24,6 +28,12 @@ export interface Words {
   /** The whole date and time, for a tooltip. */
   exact(at: string): string
   weekday(day: Day): string
+  /** When something happens, in a sentence: "today", "tomorrow", "on Friday" in this week, "on Feb 26". */
+  on(day: Day): string
+  /** "Tuesday, February 9": a day that is looked at. */
+  full(day: Day): string
+  /** "Tue 9": a day among days. */
+  tick(day: Day): string
   /** "{2027-03-08}" in a text of the seed becomes a day. */
   filled(text: string): string
   /** A change as the end of a sentence that begins with a name: "moved it from To do to In progress". */
@@ -76,6 +86,8 @@ export function useWords(): Words {
 
   return {
     today, day, change, days,
+    ofDays: (count) => t('projects.ofDays', { n: formatNumber(count, locale.value) }, count),
+    unit: (count, of = false) => t(of ? 'projects.ofDaysAfter' : 'projects.daysAfter', count),
     Day: (given) => capital(day(given)),
     // One thing in a line: neither its spaces nor its dash break.
     span: (start, end) => intl({ day: 'numeric', month: 'short' }).formatRange(dateOf(start), dateOf(end)).replace(/\s/g, '\u00a0').replace('–', '–\u2060'),
@@ -91,6 +103,13 @@ export function useWords(): Words {
       return away === 0 ? formatTime(at, locale.value) : away === -1 ? relative(-1) : away > -7 ? intl({ weekday: 'long' }).format(new Date(at)) : short(dayOf(at))
     },
     exact: (at) => formatDateTime(at, locale.value),
+    on(given) {
+      const away = distance(given)
+      if (Math.abs(away) <= 1) return relative(away)
+      return t('projects.on', { day: mondayOf(given) === mondayOf(today.value) ? intl({ weekday: 'long' }).format(dateOf(given)) : short(given) })
+    },
+    full: (given) => intl({ weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(given)),
+    tick: (given) => `${intl({ weekday: 'short' }).format(dateOf(given))}\u00a0${intl({ day: 'numeric' }).format(dateOf(given))}`,
     weekday: (given) => intl({ weekday: 'long' }).format(dateOf(given)),
     filled: (text) => text.replace(/\{(\d{4}-\d{2}-\d{2})\}/g, (_, given: Day) => short(given)),
   }
