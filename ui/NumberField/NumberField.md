@@ -56,6 +56,7 @@ Do not load:
 | `digits` | `number` | those of `step` | decimals. Given, they always stand there: `2.50` in a column. Without it as many as the number needs: `2.5`. A finer number is rounded, and the Field says so |
 | `unit` | `string` | none | `pcs`, `h`, `%`, behind the number |
 | `buttons` | `boolean` | `true` | `false`: only the number, for a column of hours or a percentage |
+| `align` | `start \| end` | `end` | where the number stands without buttons: at the end, so that figures stand under each other, or at the start among fields of words |
 | `block` | `boolean` | `false` | as wide as its place; without it as wide as a quantity needs |
 | `size` | `sm \| md \| lg \| xl` | `md` | the height of the Button of that size; `xl` is 64 px high with a large figure, for gloves |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |

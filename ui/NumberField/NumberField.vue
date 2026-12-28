@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
   unit?: string | undefined
   /** `false`: only the number, for a column of hours or a percentage. */
   buttons?: boolean | undefined
+  /** Where the number stands without buttons: at the end, or at the start among fields of words. */
+  align?: 'start' | 'end' | undefined
   /** As wide as its place; without it as wide as a quantity needs. */
   block?: boolean | undefined
   name?: string | undefined
@@ -34,7 +36,7 @@ const props = withDefaults(defineProps<{
   readonly?: boolean | undefined
   /** `xl`: for gloves, and for reading from a step away. */
   size?: 'sm' | 'md' | 'lg' | 'xl' | undefined
-}>(), { modelValue: null, buttons: true, size: 'md' })
+}>(), { modelValue: null, buttons: true, align: 'end', size: 'md' })
 
 const emit = defineEmits<{
   /** With every step and every keystroke that makes sense. */
@@ -157,7 +159,7 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div class="ui-number" v-bind="box" :data-size="size" :data-block="block || undefined" :data-plain="!buttons || undefined">
+  <div class="ui-number" v-bind="box" :data-size="size" :data-block="block || undefined" :data-plain="buttons ? undefined : align">
     <div class="ui-number__box ui-control" :data-size="size" :data-invalid="box['data-invalid']">
       <button v-if="buttons && !readonly" type="button" class="ui-number__button" tabindex="-1" :disabled="disabled" :aria-disabled="lowest || undefined" :aria-label="t('ui.decrease', { field: called }).trim()" v-on="hold.on(-1)"><Icon name="minus" /></button>
       <input
@@ -207,21 +209,25 @@ defineExpose({ focus: () => input.value?.focus() })
    stand under each other; what is too long takes the room of the unit's side. */
 .ui-number__box .ui-control__native {
   flex: 1 1 0;
-  /* Not the 20 characters a browser gives an input. */
+  /* Not the 20 characters a browser gives an input. Figures of one width can be a ninth wider than `ch`. */
   width: 0;
-  min-width: calc(var(--ui-number-length) * 1ch + 2 * var(--ui-space-1));
+  min-width: calc(var(--ui-number-length) * 1.15ch + 2 * var(--ui-space-1));
   padding-inline: var(--ui-space-1);
   text-align: center;
   font-variant-numeric: tabular-nums lining-nums;
 }
 .ui-number__box .ui-control__native:has(+ .ui-number__unit) { text-align: end; }
 @media (pointer: coarse) {
-  .ui-number__box .ui-control__native { min-width: max(var(--ui-touch-min), calc(var(--ui-number-length) * 1ch + 2 * var(--ui-space-1))); }
+  .ui-number__box .ui-control__native { min-width: max(var(--ui-touch-min), calc(var(--ui-number-length) * 1.15ch + 2 * var(--ui-space-1))); }
 }
 .ui-number__unit { flex: 1 1 0; min-width: max-content; padding-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 .ui-number[data-plain] .ui-control__native { padding-inline-start: var(--ui-control-px); text-align: end; }
 .ui-number[data-plain] .ui-control__native:last-child { padding-inline-end: var(--ui-control-px); }
 .ui-number[data-plain] .ui-number__unit { flex-grow: 0; padding-inline-end: var(--ui-control-px); }
+.ui-number[data-plain="start"] .ui-control__native { text-align: start; }
+/* The unit follows the number, not the end of the box. */
+.ui-number[data-plain="start"] .ui-control__native:has(+ .ui-number__unit) { flex: none; width: calc(var(--ui-number-length) * 1.15ch + var(--ui-control-px) + var(--ui-space-1)); }
+.ui-number[data-plain="start"] .ui-number__unit { flex-grow: 1; }
 
 /* A square as high as the box with its border: 44px for a finger, 64 for a glove. */
 .ui-number__button {

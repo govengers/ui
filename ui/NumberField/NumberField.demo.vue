@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { formatAmount } from '../amount'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
+import Input from '../Input/Input.vue'
 import NumberField from './NumberField.vue'
 
 const items = reactive([
@@ -18,6 +19,8 @@ const before = ref(5)
 const good = ref<number | null>(3)
 const scrap = ref<number | null>(0)
 const castors = ref<number | null>(null)
+const supplier = ref('Brandis Antriebe')
+const days = ref<number | null>(30)
 const hours = ref<number | null>(2.75)
 const discount = ref<number | null>(2.5)
 const steel = ref<number | null>(49.6)
@@ -57,6 +60,14 @@ const steel = ref<number | null>(49.6)
       <Field label="Hours on Tuesday" hint="Up and Down go by a quarter."><NumberField v-model="hours" name="hours" unit="h" :min="0" :max="24" :step="0.25" :buttons="false" /></Field>
       <Field label="Discount for paying early"><NumberField v-model="discount" name="discount" unit="%" :min="0" :max="100" :digits="1" :buttons="false" /></Field>
       <Field label="Steel tube 60 x 60 x 3"><NumberField v-model="steel" name="steel" unit="m" :min="0" :step="6.2" /></Field>
+    </div>
+  </section>
+
+  <section>
+    <h2>Among fields of words</h2>
+    <div class="grid">
+      <Field label="Supplier"><Input v-model="supplier" name="supplier" /></Field>
+      <Field label="Days to pay"><NumberField v-model="days" name="days" unit="days" :min="0" :max="120" :buttons="false" align="start" /></Field>
     </div>
   </section>
 
