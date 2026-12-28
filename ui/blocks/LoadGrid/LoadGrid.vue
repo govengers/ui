@@ -43,7 +43,7 @@ const props = defineProps<{
   selected?: string | undefined
   /** Only these things stand out. */
   marked?: readonly string[] | undefined
-  /** A CSS length: the rows scroll in it, the head stays. */
+  /** A CSS length: the rows scroll in it, the head and what is not planned stay in sight. */
   height?: string | undefined
   loading?: boolean | undefined
   error?: string | undefined
@@ -118,10 +118,14 @@ const total = (key: string): string => {
 // ---- One period at a time where there is no room for more ----
 
 const narrow = ref(false)
+/** The columns are so wide that the sum has room beside its strip: a row is one line, and more of them are seen. */
+const roomy = ref(false)
 let observer: ResizeObserver | undefined
 function look(): void {
   const width = root.value?.clientWidth ?? 0
-  if (width > 0) narrow.value = width < 640
+  if (width === 0) return
+  narrow.value = width < 640
+  roomy.value = !narrow.value && (width - 224) / props.periods.length >= 256
 }
 onMounted(() => {
   look()
@@ -239,10 +243,10 @@ const blank = (row: string, key: string) => ({ row, period: key, capacity: 0, pa
 </script>
 
 <template>
-  <section ref="root" class="ui-load" :data-narrow="narrow || undefined" :data-state="byPointer ? 'moving' : undefined" :aria-busy="loading || undefined" @keydown="onKeydown" @focusin="onFocusin" @focusout="hide" @pointerover="onOver" @pointerleave="hide">
+  <section ref="root" class="ui-load" :data-narrow="narrow || undefined" :data-roomy="roomy || undefined" :data-state="byPointer ? 'moving' : undefined" :data-scrolls="height !== undefined || undefined" :style="{ maxBlockSize: height }" :aria-busy="loading || undefined" @keydown="onKeydown" @focusin="onFocusin" @focusout="hide" @pointerover="onOver" @pointerleave="hide">
     <p v-if="error" class="ui-load__failed" role="alert"><Icon name="circle-exclamation-point" />{{ error }}<Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></p>
     <slot v-if="!loading && !error && rows.length === 0" name="empty"><EmptyState kind="first-use" :title="t('ui.loadEmpty')" /></slot>
-    <div v-else-if="drawn.length > 0" class="ui-load__box" :style="{ maxBlockSize: height, '--periods': seen.length }">
+    <div v-else-if="drawn.length > 0" class="ui-load__box" :style="{ '--periods': seen.length }">
       <table role="grid" :aria-label="label">
         <thead>
           <tr role="row">

@@ -34,6 +34,12 @@
 [dir="rtl"] .ui-load__figures > :deep(svg) { scale: -1 1; }
 .ui-load__over { color: var(--ui-danger); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
 .ui-load__cell[data-over] .ui-load__figures { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+/* In one line: the sums stand in a column of their own at the end, and the red figures say that it is too much. */
+[data-roomy] .ui-load__inner { grid-template-columns: minmax(0, 1fr) 5rem; align-items: center; column-gap: var(--ui-space-2); }
+[data-roomy] .ui-load__strip { grid-area: 1 / 1; }
+[data-roomy] .ui-load__sum { grid-area: 1 / 2; justify-content: flex-end; }
+[data-roomy] .ui-load__cell[data-over] .ui-load__figures { color: var(--ui-danger); }
+[data-roomy] .ui-load__over { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (forced-colors: active) {
   .ui-load__room { background: none; outline: 1px dotted GrayText; outline-offset: -1px; }
   .ui-load__line, .ui-load__cell[data-over] .ui-load__line { background: CanvasText; }

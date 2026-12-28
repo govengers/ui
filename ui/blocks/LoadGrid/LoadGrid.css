@@ -14,6 +14,14 @@
   border-block-width: max(var(--ui-table-frame), var(--ui-table-edge));
   border-radius: var(--ui-table-radius);
 }
+/* With a height the tray keeps its place under the rows; a long one scrolls in at most two fifths. */
+.ui-load[data-scrolls] { display: flex; flex-direction: column; }
+.ui-load[data-scrolls] > .ui-load__box { flex: 0 1 auto; min-block-size: 0; }
+.ui-load[data-scrolls] > .ui-load__tray { flex: none; max-block-size: 40%; overflow-y: auto; margin-inline: 0; }
+/* On a phone that would leave two rows: there all of it scrolls, under the head. */
+.ui-load[data-scrolls][data-narrow] { display: block; overflow-y: auto; overscroll-behavior-block: contain; }
+.ui-load[data-scrolls][data-narrow] > .ui-load__box { overflow: visible; }
+.ui-load[data-scrolls][data-narrow] > .ui-load__tray { max-block-size: none; overflow: visible; }
 [dir="rtl"] .ui-load__box { scroll-padding: 3rem calc(var(--_name) + var(--ui-space-4)) var(--ui-space-4) var(--ui-space-4); }
 table { inline-size: 100%; min-inline-size: calc(var(--_name) + var(--periods) * 9rem); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--ui-table-text); }
 th { padding: 0; font-weight: var(--ui-weight-normal); text-align: start; }
@@ -49,7 +57,13 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 .ui-load__tray[data-target] { background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .ui-load__tray-title { display: flex; align-items: baseline; column-gap: var(--ui-space-2); margin-block-end: var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 .ui-load__tray ul { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
-.ui-load__tray li { max-inline-size: min(100%, 20rem); }
+.ui-load__tray li { max-inline-size: min(100%, 18rem); }
+
+/* In one line: the sum of a period over the sums of its rows, and what is not planned as one row more. */
+[data-roomy] .ui-load__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); }
+[data-roomy] .ui-load__group > th { padding-block-start: var(--ui-space-3); }
+[data-roomy] .ui-load__tray { display: grid; grid-template-columns: calc(var(--_name) - var(--ui-space-2)) minmax(0, 1fr); align-items: start; column-gap: var(--ui-space-2); }
+[data-roomy] .ui-load__tray > p { flex-wrap: wrap; margin-block: var(--ui-space-1) 0; line-height: 1.25rem; }
 
 @media (pointer: coarse) { .ui-load { --_strip: var(--ui-touch-min); } }
 

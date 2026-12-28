@@ -2,7 +2,7 @@
 // drop with the mouse, one period at a time, and what stays while it is read again. Boxes are given by hand.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { reactive } from 'vue'
-import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from './load'
 import LoadGrid from './LoadGrid.vue'
 
@@ -109,6 +109,31 @@ describe('one period at a time', () => {
 })
 
 describe('what stays', () => {
+  test('answered before the data has it, it stays where it was put, and the focus with it', async () => {
+    let answer!: () => void
+    const { props, piece, cell } = show({ move: () => new Promise<void>((resolve) => { answer = resolve }) })
+    piece('b').focus()
+    for (const name of [' ', 'ArrowDown', ' ']) { key(document.activeElement!, name); await settle(1) }
+    const there = piece('b')
+    expect(cell('leyla').contains(there)).toBe(true)
+    answer()
+    await settle(2)
+    expect([piece('b') === there, document.activeElement === there]).toEqual([true, true])
+    props['items'] = items().map((item) => (item.id === 'b' ? { ...item, row: 'leyla' } : item))
+    await settle(2)
+    expect([piece('b') === there, document.activeElement === there]).toEqual([true, true])
+  })
+  test('with room for it a row is one line, and the sum stands beside its strip', async () => {
+    const roomy = () => view!.root.querySelector('.ui-load')!.hasAttribute('data-roomy')
+    show()
+    await settle(1)
+    expect(roomy()).toBe(true)
+    view!.unmount()
+    wide = 700
+    show()
+    await settle(1)
+    expect(roomy()).toBe(false)
+  })
   test('while it is read again the things are there; the first time there are placeholders', async () => {
     const { root, props } = show({ loading: true })
     expect([root.querySelectorAll('button[data-load-item]').length, root.querySelectorAll('.ui-load__waiting').length, root.querySelector('.ui-load')!.getAttribute('aria-busy')]).toEqual([4, 0, 'true'])

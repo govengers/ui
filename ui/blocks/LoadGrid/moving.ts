@@ -84,6 +84,14 @@ export function useMoving(options: MovingOptions) {
     return [nameOf(to), t('ui.amountOf', { value: say(load), limit: say(limit, true) }), ...(load > limit ? [t('ui.amountOver', { n: say(exact(load - limit), true) })] : [])].join(', ')
   }
 
+  /** Answered, but its new place often comes a moment later with the data: until then it does not go back, or it is another button and the focus is lost. */
+  function whenThere(id: string, to: LoadPlace | null, end: () => void): void {
+    const there = (): boolean => { const item = options.items().find((each) => each.id === id); return item === undefined || samePlace(placeOf(item), to) }
+    if (there()) return end()
+    const done = (): void => { stop(); clearTimeout(timer); end() }
+    const timer = setTimeout(done, 500)
+    const stop = watch(options.items, () => { if (there()) done() })
+  }
   /** What did not go, and why. */
   const refusal = shallowRef<{ id: string; text: string }>()
   /** False: it stays, and the reason stands at it. */
@@ -99,7 +107,8 @@ export function useMoving(options: MovingOptions) {
     // A second move of the same thing is still under way: that one counts.
     const end = (): void => { sent.value = new Map([...sent.value].filter(([key, place]) => key !== id || place !== to)) }
     return answer.then((went) => {
-      end()
+      if (went === false) end()
+      else whenThere(id, to, end)
       return went
     }, (failure: unknown) => {
       end()

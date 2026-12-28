@@ -70,7 +70,7 @@ Do not load:
 | `suggested` | `LoadMove[]` | none | moves somebody or something proposes: drawn in both cells, not made |
 | `selected` | `string` | none | the id of the thing that is open beside it |
 | `marked` | `string[]` | none | only these things stand out: what a search found |
-| `height` | `string` | none | a CSS length: the rows scroll in it and the head stays |
+| `height` | `string` | none | a CSS length for all of it: the rows scroll in it, the head stays, and what is not planned stays in sight, so that a thing can be dragged from there to any row |
 | `loading` | `boolean` | `false` | placeholders for the strips, in the rows there are or in five; things that are there already stay while they are read again |
 | `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
 | `v-model:period` | `string` | the one with `now` | where there is room for one period only, its key |
@@ -150,6 +150,8 @@ step of a move and its outcome are said in an assertive live region.
 - Capacity and amounts have the same unit. Nothing is converted: 1 d is not 8 h here.
 - Under 40 rem of its own width there is one period at a time, with two buttons in the head. A finger moves
   things between rows there; into another period they go with the card.
+- Where a period has 16 rem or more its sum stands at the end of the strip and a row is one line of 37 px; with less it
+  stands over the strip, 58 px. The red figures say "over" then, and by how much is said to a screen reader and on the strip.
 - A period does not get narrower than 9 rem: then it scrolls sideways and the names stay.
 - One scale has an end. What goes beyond 2.5 times the largest capacity is pressed together behind the line, so that
   each thing can still be seen and taken; up to the line it is always to scale, and the sum is always right.

@@ -51,7 +51,7 @@
 .ui-load__words > span { padding-inline-end: var(--ui-space-1); white-space: nowrap; unicode-bidi: plaintext; }
 .ui-load__long { display: none; }
 /* A short thing gives its margins to its number. */
-@container ui-load-text (inline-size < 2.5rem) {
+@container ui-load-text (inline-size < 3.5rem) {
   .ui-load__words { justify-content: center; padding-inline-start: 0; }
   .ui-load__words > span { padding-inline-end: 0; }
 }
@@ -60,6 +60,12 @@
   .ui-load__words { flex-wrap: nowrap; }
   .ui-load__short { display: none; }
   .ui-load__long { display: block; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+}
+/* A mark before it takes the room of the name: the number stands whole, or not. */
+@container ui-load-text (4.5rem <= inline-size < 6.5rem) {
+  .ui-load__words:has(> svg) { flex-wrap: wrap; }
+  .ui-load__words:has(> svg) > .ui-load__short { display: block; }
+  .ui-load__words:has(> svg) > .ui-load__long { display: none; }
 }
 /* On the hatching a word and a mark need a ground. */
 .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words { gap: 0; padding-inline: var(--ui-space-1); }
