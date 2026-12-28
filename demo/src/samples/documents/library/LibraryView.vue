@@ -183,7 +183,7 @@ const holds = computed(() => (id.value === null ? undefined : [...below(folders.
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
     <PageHeader :title="gone ? t('documents.library.title') : name" :trail="library.trail.value" :actions="actions" :sticky="false" />
-    <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18.5, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: 21, min: least.side, folds: true, of: current }" covers="opened" remember="documents.library">
+    <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18.5, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: 22, min: least.side, folds: true, closes: narrow, of: current }" covers="opened" remember="documents.library">
       <template #list><FolderTree ref="tree" :library="library" :target="carry.target.value" /></template>
       <template #main>
         <LockedFolder v-if="folder?.locked" :key="folder.id" :folder="folder" />

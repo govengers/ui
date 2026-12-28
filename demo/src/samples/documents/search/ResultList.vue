@@ -26,6 +26,12 @@ interface Row extends ListItem { runs: Run[]; hit: SearchHit }
 /** Of these all passages stand here. */
 const unfolded = ref<ReadonlySet<Id>>(new Set())
 watch(props.search.words, () => { unfolded.value = new Set() })
+// The way back from a document leads to its passage, also when that is not one of the first.
+watch(props.search.hits, (hits) => {
+  const [id, block] = current.value?.split('/') ?? []
+  const at = hits.find(({ document }) => document.id === id)?.passages.findIndex((passage) => passage.block === block) ?? -1
+  if (at >= first) unfolded.value = new Set([...unfolded.value, id!])
+}, { immediate: true })
 
 const rowOf = (hit: SearchHit, passage: Passage): Row => ({ id: `${hit.document.id}/${passage.block}`, title: passage.text, end: hit.document.pages > 1 ? t('documents.search.onPage', { n: passage.page }) : undefined, runs: excerptOf(passage), hit } as Row)
 const groups = computed((): (ItemGroup & { hit: SearchHit })[] => props.search.hits.value.map((hit) => {

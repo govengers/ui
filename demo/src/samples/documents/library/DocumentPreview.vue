@@ -75,6 +75,7 @@ const about = computed(() => document.value && [t(document.value.type === null ?
 .page:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 .wait { aspect-ratio: 210 / 297; }
 .pages { position: absolute; inset-block-end: var(--ui-space-2); inset-inline-end: var(--ui-space-2); padding: 0 var(--ui-space-2); border-radius: var(--ui-radius-badge); background: var(--ui-raised); color: var(--ui-ink-2); font-size: var(--ui-text-xs); line-height: 1.7; box-shadow: 0 0 0 1px var(--ui-raised-line); }
-.state { display: inline-flex; align-items: center; gap: var(--ui-space-1); }
+.state { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); }
+.state > .ui-icon { flex: none; translate: 0 0.125em; }
 .state[data-tone="warning"] { color: var(--ui-warning-ink); }
 </style>

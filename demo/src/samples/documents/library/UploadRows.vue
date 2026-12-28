@@ -26,5 +26,5 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
 </template>
 
 <style scoped>
-.uploads { position: relative; display: grid; margin: 0; padding: 0; list-style: none; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.uploads { position: relative; display: grid; margin: 0 0 var(--ui-space-4); padding: 0 0 var(--ui-space-2); list-style: none; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 </style>

@@ -91,7 +91,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
   <div ref="box" :data-pages="view === 'pages' || undefined">
     <template v-if="empty">
       <EmptyState v-if="trash" kind="all-clear" :title="t('documents.library.emptyTrash')" :description="t('documents.library.emptyTrashHint')" />
-      <EmptyState v-else kind="first-use" :title="t('documents.library.empty', { folder: name })" :description="t('documents.library.emptyHint')">
+      <EmptyState v-else kind="first-use" :title="id === null ? t('documents.library.emptyAll') : t('documents.library.empty', { folder: name })" :description="t(id === null ? 'documents.library.emptyAllHint' : 'documents.library.emptyHint')">
         <template #action><Button data-action="uploadDocument" @click="emit('upload')"><template #icon><Icon name="upload" /></template>{{ t('documents.library.upload') }}</Button></template>
       </EmptyState>
     </template>
@@ -116,7 +116,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
         <span v-if="standing(row, t, true)" class="state" :data-tone="standing(row, t, true)!.tone"><Icon :name="standing(row, t, true)!.icon" size="sm" />{{ standing(row, t, true)!.text }}</span>
         <template v-else>{{ '' }}</template>
       </template>
-      <template #cell-endsOn="{ row }">{{ row.endsOn && words.day(row.endsOn) }}</template>
+      <template #cell-endsOn="{ row }">{{ row.endsOn && (narrow ? t('documents.library.until', { day: words.day(row.endsOn) }) : words.day(row.endsOn)) }}</template>
       <template #cell-amount="{ row }">{{ row.amount === null ? '' : words.money(row.amount) }}</template>
       <template #cell-date="{ row }">{{ row.date && words.day(row.date) }}</template>
       <template #cell-trashedAt="{ row }">{{ row.trashedAt && words.since(row.trashedAt) }}</template>
@@ -145,9 +145,9 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
 <style scoped>
 .name { display: flex; align-items: center; gap: var(--ui-space-2); min-inline-size: 0; }
 .name > .ui-icon { flex: none; color: var(--ui-muted); }
-/* One line, which gives way to the other columns; in rows of two lines the name stands whole. */
-.words { display: -webkit-box; min-inline-size: 15ch; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; white-space: normal; word-break: break-all; }
-@container (max-width: 34rem) { .words { min-inline-size: 0; -webkit-line-clamp: 3; line-clamp: 3; word-break: normal; overflow-wrap: anywhere; } }
+/* It gives way to the other columns and takes a second line for it; in rows of two lines it stands whole. */
+.words { display: -webkit-box; min-inline-size: 15ch; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+@container (max-width: 34rem) { .words { min-inline-size: 0; -webkit-line-clamp: 3; line-clamp: 3; } }
 .state { color: var(--ui-ink-2); }
 .state > .ui-icon { margin-inline-end: var(--ui-space-1); vertical-align: -0.125em; }
 .state[data-tone="warning"] { color: var(--ui-warning-ink); }
