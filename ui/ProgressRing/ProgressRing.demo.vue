@@ -13,7 +13,7 @@ const teams = [
   { team: 'Workshop', done: 14, people: 14 },
 ]
 
-const columns: TableColumn[] = [{ key: 'project', label: 'Project' }, { key: 'done', label: 'Tasks done', width: '10rem' }, { key: 'due', label: 'Due', align: 'end' }]
+const columns: TableColumn[] = [{ key: 'project', label: 'Project' }, { key: 'done', label: 'Tasks done', width: '11rem' }, { key: 'due', label: 'Due', align: 'end' }]
 const projects = [
   { project: 'Move to the new hall', done: 7, tasks: 12, due: '30.01.2027' },
   { project: 'Price list for spring', done: 18, tasks: 19, due: '15.01.2027' },
@@ -28,12 +28,12 @@ const share = computed(() => ticked.value.length / steps.length)
 
 <template>
   <section>
-    <h2>One share, and who it is made of</h2>
+    <h2>One share, and where the rest is still to do</h2>
     <Card title="Fire safety training 2026">
       <div class="training">
         <ProgressRing size="lg" label="Have done it" :value="73 / 90" detail="73 of 90 people" />
         <ul class="teams" role="list">
-          <li v-for="team in teams" :key="team.team">{{ team.team }} <ProgressRing size="sm" label="Done" :value="team.done / team.people" :detail="`${team.done} of ${team.people}`" /></li>
+          <li v-for="team in teams" :key="team.team">{{ team.team }} <ProgressRing size="sm" label="Done" :value="team.done / team.people" :detail="`${team.done} of ${team.people}`" /> <b v-if="team.people > team.done">{{ team.people - team.done }} to go</b><span v-else>everybody</span></li>
         </ul>
       </div>
     </Card>
@@ -41,27 +41,27 @@ const share = computed(() => ticked.value.length / steps.length)
   <section>
     <h2>In a table</h2>
     <Table :columns="columns" :rows="projects" row-key="project" caption="Projects and how far they are">
-      <template #cell-done="{ row }"><ProgressRing size="sm" label="Tasks done" :value="row.done / row.tasks" :detail="`${row.done} of ${row.tasks}`" /></template>
+      <template #cell-done="{ row }"><ProgressRing size="sm" label="Tasks done" :value="row.done / row.tasks" :detail="`${row.done} of ${row.tasks} tasks`" /></template>
     </Table>
   </section>
   <section>
     <h2>It follows what is ticked</h2>
     <Card title="Before the shop opens">
       <div class="opening">
-        <ProgressRing label="Done" :value="share" :detail="`${ticked.length} of ${steps.length}`" />
+        <div role="status"><ProgressRing label="Done" :value="share" :detail="`${ticked.length} of ${steps.length} steps`" /></div>
         <div class="steps"><Checkbox v-for="step in steps" :key="step" v-model="ticked" :value="step" :label="step" /></div>
       </div>
     </Card>
   </section>
   <section>
-    <h2>Nothing, almost nothing, almost all, all, more than planned</h2>
+    <h2>Nothing, almost nothing, almost all, all, a little more than planned</h2>
     <Card>
       <div class="grid">
         <ProgressRing label="Pallets loaded" :value="0" detail="0 of 1,000" />
         <ProgressRing label="Pallets loaded" :value="4 / 1000" detail="4 of 1,000" />
         <ProgressRing label="Pallets loaded" :value="996 / 1000" detail="996 of 1,000" />
         <ProgressRing label="Pallets loaded" :value="1" detail="1,000 of 1,000" />
-        <ProgressRing label="Pallets loaded" :value="1.24" detail="1,240 of 1,000" />
+        <ProgressRing label="Pallets loaded" :value="1.004" detail="1,004 of 1,000" />
       </div>
     </Card>
   </section>
@@ -85,9 +85,12 @@ const share = computed(() => ticked.value.length / steps.length)
 </template>
 
 <style scoped>
-.training { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); align-items: center; gap: var(--ui-space-6) var(--ui-space-8); }
-.teams { display: grid; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
-.teams li { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; align-items: center; padding-block: var(--ui-space-2); }
+.training { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-6) var(--ui-space-12); }
+.training > * { flex: none; }
+.teams { display: grid; flex: 0 1 24rem; min-width: min(18rem, 100%); margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
+.teams li { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 5rem; align-items: center; padding-block: var(--ui-space-2); }
+.teams li > :is(b, span:last-child) { text-align: end; font-weight: var(--ui-weight-semibold); }
+.teams li > span:last-child { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .teams li + li { border-top: 1px solid var(--ui-border); }
 .grid { font-size: var(--ui-text-sm); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); gap: var(--ui-space-5); }
 .opening { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-5) var(--ui-space-12); }

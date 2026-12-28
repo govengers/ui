@@ -12,6 +12,8 @@ const arc = (root: HTMLElement) => root.querySelector<SVGElement>('.ui-ring__arc
 
 test('something is never 0%, and not everything never 100%', () => {
   expect([0, 0.004, 0.0051, 0.72, 0.996, 1].map(percent)).toEqual(['0%', '<1%', '1%', '72%', '>99%', '100%'])
+  // A little more than planned is not just as planned.
+  expect([1.004, 1.0051].map(percent)).toEqual(['>100%', '101%'])
 })
 
 test('more than everything is said, and the ring is full', () => {
@@ -51,8 +53,11 @@ test('the arc is there at 0, so that it can grow from there', async () => {
   expect(arc(root)).toBe('50 200')
 })
 
-test('while loading it keeps its place and has no number', () => {
-  const root = show({ value: 0.5, loading: true })
+test('while loading it keeps its place and has no number; a share that is there stays while it is read again', () => {
+  const root = show({ value: null, loading: true })
   expect(root.querySelector('[aria-busy="true"]')).not.toBeNull()
-  expect(root.querySelector('.ui-ring__percent')).toBeNull()
+  expect([root.querySelector('.ui-ring__percent'), text(root.querySelector('.ui-ring__detail'))]).toEqual([null, undefined])
+  const again = show({ value: 0.5, detail: '6 of 12', loading: true })
+  expect(again.querySelector('[aria-busy="true"]')).not.toBeNull()
+  expect([again.querySelector('.ui-skeleton'), text(again)]).toEqual([null, '50%Tasks done6 of 12'])
 })

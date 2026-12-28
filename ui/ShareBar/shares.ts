@@ -24,10 +24,11 @@ export function sharesOf(values: readonly (number | null)[]): Share[] {
   return widths.map((width, index) => ({ width, percent: percents[index] }))
 }
 
-/** Something is never "0%", and not everything is never "100%". */
+/** Something is never "0%", and "100%" is everything: not almost, and not a little more. */
 export function percentText({ width, percent }: Share, format: (fraction: number) => string): string | undefined {
   if (percent === undefined) return undefined
   if (width > 0 && percent === 0) return `<${format(0.01)}`
   if (width < 100 && percent === 100) return `>${format(0.99)}`
+  if (width > 100 && percent === 100) return `>${format(1)}`
   return format(percent / 100)
 }

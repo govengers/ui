@@ -32,7 +32,9 @@ const stroke = computed(() => drawn.value.stroke)
 const radius = computed(() => 50 - stroke.value / 2)
 
 /** Nothing of nothing is no share: 0 / 0. */
-const share = computed(() => (props.loading || props.value === null || !Number.isFinite(props.value) ? undefined : props.value))
+const share = computed(() => (props.value === null || !Number.isFinite(props.value) ? undefined : props.value))
+/** A share that is there stays while it is read again. */
+const waits = computed(() => props.loading && share.value === undefined)
 /** Of a hundred. What is there is seen, and what is missing is seen too. */
 const long = computed(() => {
   const all = Math.min(Math.max(share.value ?? 0, 0), 1) * 100
@@ -43,14 +45,14 @@ const gap = computed(() => (long.value > 0 && long.value < 100 ? Math.min(stroke
 const percent = computed(() => (share.value === undefined ? undefined : percentText({ width: share.value * 100, percent: Math.round(share.value * 100) }, fraction => formatPercent(fraction, locale.value).replace(/\s/g, '\u202f'))))
 const absent = computed(() => props.missing ?? t('ui.notKnown'))
 const words = computed(() => (share.value === undefined ? absent.value : props.detail))
-const sentence = computed(() => `${props.label}: ${props.loading ? t('ui.loading') : [percent.value, words.value].filter(Boolean).join(', ')}`)
+const sentence = computed(() => `${props.label}: ${waits.value ? t('ui.loading') : [percent.value, words.value].filter(Boolean).join(', ')}`)
 /** Without its words on the page it is one image that says them. */
 const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { role: 'img', 'aria-label': sentence.value } : {}))
 </script>
 
 <template>
   <div class="ui-ring" :data-size="size" :style="{ '--thin': drawn.thin }" :aria-busy="loading || undefined" v-bind="image">
-    <Skeleton v-if="loading" class="ui-ring__drawing" shape="circle" :style="{ '--stroke': stroke }" />
+    <Skeleton v-if="waits" class="ui-ring__drawing" shape="circle" :style="{ '--stroke': stroke }" />
     <div v-else class="ui-ring__drawing">
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle v-if="share === undefined" cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__unknown" :style="{ strokeDasharray: drawn.dashes }" />
@@ -62,13 +64,13 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
       </svg>
       <span v-if="size !== 'sm' && percent" class="ui-ring__percent ui-display">{{ percent }}</span>
     </div>
-    <span v-if="size === 'sm' && show === 'all'" class="ui-ring__line"><Skeleton v-if="loading" width="4rem" /><template v-else>{{ words ?? percent }}</template></span>
+    <span v-if="size === 'sm' && show === 'all'" class="ui-ring__line"><Skeleton v-if="waits" width="4rem" /><template v-else>{{ words ?? percent }}</template></span>
     <div v-else-if="show === 'all'" class="ui-ring__words">
       <p class="ui-ring__label">{{ label }}</p>
-      <Skeleton v-if="loading" width="6rem" />
+      <Skeleton v-if="waits" width="6rem" />
       <p v-else-if="words" class="ui-ring__detail">{{ words }}</p>
     </div>
-    <p v-else-if="share === undefined && !loading" class="ui-ring__detail">{{ absent }}</p>
+    <p v-else-if="share === undefined && !waits" class="ui-ring__detail">{{ absent }}</p>
   </div>
 </template>
 
@@ -88,8 +90,9 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 .ui-ring circle { fill: none; }
 .ui-ring__rest { stroke: var(--ui-track); }
 .ui-ring__arc { stroke: var(--ui-chart); }
-.ui-ring__arc[data-none] { visibility: hidden; }
 .ui-ring__rest, .ui-ring__arc { transition: stroke-dasharray calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), visibility 0s; }
+/* Nothing is no dot at the top; on its way there the arc is still seen. */
+.ui-ring__arc[data-none] { visibility: hidden; transition-delay: 0s, calc(var(--ui-moves) * var(--ui-duration-slow)); }
 /* Not known: the place of the ring, and nothing in it that could be a zero. */
 .ui-ring__unknown { stroke: var(--ui-border-strong); stroke-width: var(--thin); }
 

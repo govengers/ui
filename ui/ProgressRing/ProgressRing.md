@@ -19,8 +19,8 @@ high as a line of text.
 
 - How much of something is done or true, where the whole is everything there is: 73 of 90 people, 7 of 12 tasks.
 - One leading share on a dashboard (`lg`), one beside its steps (`md`), one per row of a table or a list (`sm`).
-- What a leading share is made of stands beside it as a list with `sm`, where most is missing first: five rings of one
-  size are five questions.
+- What a leading share is made of stands beside it as a list with `sm`, where most is missing first, with what is still to
+  do as a number: five rings of one size are five questions.
 
 ## Use something else when
 
@@ -60,7 +60,7 @@ Do not load:
 | `size` | `sm \| md \| lg` | `md` | 1rem beside a line of text, which is `detail` or else the percentage; 3.25rem; 7rem |
 | `show` | `all \| ring` | `all` | `ring`: without its words, where the heading beside it already says them |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
-| `loading` | `boolean` | `false` | keeps the place |
+| `loading` | `boolean` | `false` | without a value it keeps the place; a share that is there stays |
 
 ## Motion
 
@@ -75,7 +75,7 @@ Text in reading order: percentage, name, amounts. With `sm` or `show="ring"` one
 ## Gotchas
 
 - `value` is a fraction, never 72.
-- It rounds away from a lie: 4 of 1,000 is "<1%", 996 of 1,000 is ">99%". 100% is everything.
+- It rounds away from a lie: 4 of 1,000 is "<1%", 996 of 1,000 is ">99%". 1,004 of 1,000 is ">100%". 100% is everything and no more.
 - It has no warning colour. Where a share can be too high or too low, there is a limit: Meter.
 - Its words wrap under the ring where there is no room beside it.
 - Copying it copies `ui/ShareBar/shares.ts` too.
