@@ -48,6 +48,7 @@ Do not load:
 | `own(act)` | runs `act` and marks what it changes as the person's; for an act that answers with a promise until that was answered and 500 ms longer, 10 s at most. Returns what `act` returns |
 | `useChanged(value)` | `value` is a ref or a function that gives text, a number or a boolean |
 | `isOwn()` | whether something the person did is under way: a list lets its own new row in at once and holds everybody else's |
+| `disown()` | forgets what is still under way; for tests, after each one that calls the server |
 
 `useSubmit` and `useUndo` run their calls in `own` already. A handler that changes something itself does it
 by hand.

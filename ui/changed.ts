@@ -10,19 +10,17 @@ const onItsWay = 500
 /** A call that hangs, or a long upload, does not claim everything that happens meanwhile, in ms. */
 const longest = 10_000
 
-let acting = 0
+/** The acts that still run. */
+const acts = new Set<symbol>()
 
 /**
  * Marks what the person did: every value that changes in `act`, or until the promise it returns was
  * answered (10 s at most), is their change. `useSubmit` and `useUndo` do it for their calls.
  */
 export function own<T>(act: () => T): T {
-  let running = true
-  acting += 1
-  const end = (): void => {
-    if (running) acting -= 1
-    running = false
-  }
+  const mark = Symbol()
+  acts.add(mark)
+  const end = (): void => void acts.delete(mark)
   let result: T
   try {
     result = act()
@@ -39,7 +37,10 @@ export function own<T>(act: () => T): T {
 }
 
 /** Whether what changes at this moment is the person's own doing: for a list that lets it in at once. */
-export const isOwn = (): boolean => acting > 0
+export const isOwn = (): boolean => acts.size > 0
+
+/** Forgets what is still under way: a test does it, so that a call of the one before is not the person's. */
+export const disown = (): void => acts.clear()
 
 export type Comparable = string | number | bigint | boolean | null | undefined
 
@@ -68,7 +69,7 @@ export function useChanged<T extends Comparable>(value: MaybeRefOrGetter<T>): Ch
 
   watch(() => toValue(value), (after, previous) => {
     // Somebody else's: what is still shown would now be wrong.
-    if (acting === 0) return stop()
+    if (!isOwn()) return stop()
     if (timer === undefined) began = previous
     // Changed there and back: the change shows, but there is no difference.
     before.value = Object.is(began, after) ? undefined : began

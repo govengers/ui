@@ -3,6 +3,7 @@
 import { expect, jest, test } from 'bun:test'
 import { defineComponent, h, onBeforeUnmount } from 'vue'
 import { toast, toasts } from '../../ui/Toast/toast'
+import { isOwn, own } from '../../ui/changed'
 import { mount, onUnmountAll } from './mount'
 
 let leaked = false
@@ -73,4 +74,13 @@ test('a press right after the render reaches every listener on its way, also in 
   Date.now = () => 1_800_000_000_000
   try { mount(Pressed).root.querySelector('button')!.click() } finally { Date.now = now }
   expect(heard).toBe(2)
+})
+
+test('a test ends while a call of the person is still under way', () => {
+  void own(() => new Promise(() => undefined))
+  expect(isOwn()).toBe(true)
+})
+
+test('the next test does not count it as an act', () => {
+  expect(isOwn()).toBe(false)
 })
