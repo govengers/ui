@@ -110,7 +110,7 @@ onBeforeUnmount(() => { looksAt.value = undefined })
       <EmptyState v-if="nothing" class="form" kind="first-use" :title="t(running ? 'accounting.vat.none.title' : 'accounting.vat.none.still', { month: nameOf(month) })" :description="t(running ? 'accounting.vat.none.text' : 'accounting.vat.none.due')" />
       <div v-else class="form">
         <FormTable v-model:opened="opened" :month="month" :figures="figures" :since="period?.state === 'open' ? since.figures : figures" :sent="sent" :blank="at.blank === '1'" :loading="loading" @entry="at.entry = $event" />
-        <Switch :model-value="at.blank === '1'" name="blank" size="sm" :label="t('accounting.vat.blank')" @update:model-value="at.blank = $event ? '1' : ''" />
+        <Switch :model-value="at.blank === '1'" name="blank" class="blank" size="sm" :label="t('accounting.vat.blank')" @update:model-value="at.blank = $event ? '1' : ''" />
       </div>
     </div></div>
     <ActionBar v-if="narrow && panel?.offer"><Button class="whole" variant="primary" @click="panel?.send()">{{ panel?.offer }}</Button></ActionBar>
@@ -128,4 +128,6 @@ onBeforeUnmount(() => { looksAt.value = undefined })
   .return { grid-template-columns: minmax(0, 1fr) 23rem; column-gap: var(--ui-space-6); }
   .panel { grid-area: 1 / 2 / 3; padding-inline-start: var(--ui-space-6); border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
 }
+/* On paper stands the form; what there is to do stays on the screen. */
+@media print { .return { grid-template-columns: minmax(0, 1fr); } .panel, .blank { display: none; } }
 </style>
