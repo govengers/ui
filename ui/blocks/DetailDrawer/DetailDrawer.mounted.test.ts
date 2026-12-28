@@ -201,10 +201,9 @@ test('Escape closes it, and the focus goes to the row that was open last', async
   key(document.activeElement!, 'ArrowDown')
   await settle()
   expect(name()).toBe(names()[1])
-  drawer()!.querySelector('h2')!.focus()
   key(document.activeElement!, 'Escape')
   await settle()
-  expect([open.value, document.activeElement]).toEqual([null, rows()[1]!])
+  expect([open.value, document.activeElement === rows()[1]]).toEqual([null, true])
 })
 
 test('opening is a step the way back takes back, going on is none, and a link opens it', async () => {
@@ -264,4 +263,54 @@ test('walkOf: the steps for a page that has only ids', () => {
   at('5').next!()
   at(5).previous!()
   expect([to, at(5).at, at(5).of]).toEqual([[6, 4], 1, 3])
+})
+
+test('the focus goes with the steps: on the name, from a control of the record to the name, and from row to row', async () => {
+  await show()
+  rows()[0]!.click()
+  await settle()
+  const heading = (): HTMLElement => drawer()!.querySelector('h2')!
+  heading().focus()
+  for (const step of [1, 2]) {
+    key(document.activeElement!, 'ArrowDown')
+    await settle()
+    expect([name(), document.activeElement === heading()]).toEqual([names()[step], true])
+  }
+  const mail = drawer()!.querySelector<HTMLElement>('.mail')!
+  mail.tabIndex = 0
+  mail.focus()
+  key(document.activeElement!, 'k')
+  await settle()
+  expect([name(), document.activeElement === heading()]).toEqual([names()[1], true])
+  rows()[1]!.focus()
+  key(document.activeElement!, 'j')
+  await settle()
+  expect(document.activeElement === rows()[2]).toBe(true)
+  // Over the edge of the page, where the row comes with the answer.
+  key(document.activeElement!, 'j')
+  await settle(8)
+  expect([name(), document.activeElement === rows()[0]]).toEqual([names()[0], true])
+})
+
+test('on a phone the sheet keeps the height of the highest record, so that the button stays under the finger', async () => {
+  width = 358
+  let high = 500
+  const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => high })
+  try {
+    await show()
+    rows()[0]!.click()
+    await settle()
+    const least = (): string => drawer()!.querySelector<HTMLElement>('.ui-detail-drawer__way')!.style.minHeight
+    expect(least()).toBe('')
+    button('Next one').click()
+    await settle()
+    expect(least()).toBe('500px')
+    high = 300
+    button('Next one').click()
+    await settle()
+    expect(least()).toBe('500px')
+  } finally {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', own)
+  }
 })

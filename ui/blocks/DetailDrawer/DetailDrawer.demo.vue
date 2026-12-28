@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLiveConnection, useLiveList } from '@/api/vue'
 import { calls, live, type Customer } from '@/fake/api'
@@ -33,14 +33,15 @@ const figures = (customer: Customer) => [
   { label: 'Still to pay', value: customer.waiting, format: euros, note: customer.late ? 'One order is past its date' : undefined },
 ]
 
-// Who gets nothing at the moment: the one of the preview is among them.
-const waiting = engine.store.tables.customers.filter((row) => row.status === 'onHold').map(({ id }) => id)
-const held = ref<TableKey | null>(waiting[1] ?? null)
-
 const list = useTemplateRef('list')
 const open = ref<TableKey | null>(null)
+// Opened on load where it stands beside the list, so that a picture shows both.
+const drawer = useTemplateRef<{ beside: boolean }>('drawer')
+onMounted(() => setTimeout(() => {
+  if (drawer.value?.beside) open.value ??= engine.store.tables.customers.find((row) => row.name === 'Hotel Kranichhof')?.id ?? null
+}, 300))
 const columns: TableColumn[] = [
-  { key: 'name', label: 'Customer', sortable: true },
+  { key: 'name', label: 'Customer', sortable: true, kind: 'text' },
   { key: 'city', label: 'City', from: 40 },
   { key: 'waiting', label: 'Still to pay', align: 'end', sortable: 'desc' },
 ]
@@ -61,21 +62,10 @@ const lost = ref<TableKey | null>('customer-nobody')
 
 <template>
   <section>
-    <h2>A customer, as they stand beside the list</h2>
-    <DetailDrawer v-model="held" :target="live['customers.item']" :ids="waiting" :title="(customer) => customer.name" :figures="figures" :to="(id: TableKey) => `/customers/${id}`" inline>
-      <template #status="{ item }"><Badge v-if="item.status === 'onHold'" variant="warning">On hold</Badge></template>
-      <template #default="{ item }"><DescriptionList :items="facts(item)" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
-      <template #actions="{ item }">
-        <Button v-if="item.status === 'onHold'" data-action="updateCustomer" @click="change(item, { status: 'active' })">Deliver again</Button>
-        <Button v-else data-action="updateCustomer" @click="change(item, { status: 'onHold' })">Put on hold</Button>
-      </template>
-    </DetailDrawer>
-  </section>
-  <section>
-    <h2>Going through a list, over its pages too</h2>
-    <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="(customer) => customer.name" :figures="figures" :to="(id: TableKey) => `/customers/${id}`">
+    <h2>Going through the customers, one after the other</h2>
+    <DetailDrawer ref="drawer" v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="(customer) => customer.name" :figures="figures" :to="(id: TableKey) => `/customers/${id}`">
       <template #list>
-        <SearchTable ref="list" v-model:open="open" :target="live.customers" :columns="columns" row-key="id" :page-size="6" :default-sort="{ key: 'waiting', direction: 'desc' }" searchable search-label="Search customers" caption="Customers" :noun="(n) => (n === 1 ? 'customer' : 'customers')">
+        <SearchTable ref="list" v-model:open="open" :target="live.customers" :columns="columns" row-key="id" :page-size="10" :default-sort="{ key: 'waiting', direction: 'desc' }" searchable search-label="Search customers" caption="Customers" :noun="(n) => (n === 1 ? 'customer' : 'customers')">
           <template #cell-waiting="{ row }">{{ euros(row.waiting) }}</template>
         </SearchTable>
       </template>

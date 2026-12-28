@@ -87,8 +87,28 @@ function step(way: 'next' | 'previous', event?: Event): void {
   const move = steps.value?.[way]
   if (!move) return
   turn.value = event instanceof MouseEvent && event.detail > 0 ? (way === 'next' ? 'next' : 'back') : undefined
+  onRow = isOnRow()
   move()
 }
+// The focus goes with every step. On a row it goes to the next one, so that Enter and the arrows lead on from there, also
+// when that comes with another page and the old row is gone by then.
+let onRow = false
+const isOnRow = (): boolean => {
+  const row = document.activeElement?.closest('.ui-detail-drawer__list [data-key]')
+  return !!row && stopOf(row) === document.activeElement
+}
+watch(() => props.modelValue, (id) => {
+  if (id !== null && (isOnRow() || (onRow && document.activeElement === document.body))) focusRow()
+  onRow = false
+}, { flush: 'post' })
+// What is shown is drawn anew: if the focus stood in there, it is on the name after it.
+const record = ref<HTMLElement | null>(null)
+watch(() => shown.value?.id, async () => {
+  if (record.value?.contains(document.activeElement) !== true) return
+  await nextTick()
+  if (document.activeElement === document.body) (heading.value ?? tools.value?.querySelector<HTMLElement>('button:enabled'))?.focus({ preventScroll: true })
+})
+const tools = ref<HTMLElement | null>(null)
 /** The arrows of the head are up and down like the rows in the list. */
 function onArrow(event: KeyboardEvent): void {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
@@ -116,6 +136,13 @@ onBeforeUnmount(() => observer?.disconnect())
 defineExpose({ /** There is room for a record beside the list. */ beside: computed(() => beside.value === true) })
 const link = computed(() => (props.modelValue === null || refused.value ? undefined : typeof props.to === 'function' ? props.to(props.modelValue) : props.to))
 
+// From the lower edge of a phone it is as high as the highest it has shown: what was pressed to go on stays under the finger.
+const least = ref(0)
+watch(() => shown.value?.id, (id, before) => {
+  if (before !== undefined && beside.value === false && !props.inline) least.value = Math.max(least.value, record.value?.offsetHeight ?? 0)
+})
+watch([() => props.modelValue === null, beside], () => (least.value = 0))
+
 const heading = ref<HTMLElement | null>(null)
 /** The name has scrolled away: it goes on in the head. */
 const away = useBeyond(heading, 'top', () => 0)
@@ -139,11 +166,6 @@ function focusRow(): void {
   const line = box.value?.querySelector(`.ui-detail-drawer__list [data-key="${CSS.escape(String(shown.value?.id))}"]`)
   if (line) stopOf(line)?.focus()
 }
-// A step from anywhere takes the focus along when it is on a row, so that Enter and the arrows go on from the open one.
-watch(() => props.modelValue, (id) => {
-  const row = document.activeElement?.closest<HTMLElement>('.ui-detail-drawer__list [data-key]')
-  if (id !== null && row && row.dataset['key'] !== String(id) && stopOf(row) === document.activeElement) focusRow()
-}, { flush: 'post' })
 function closed(held: boolean | undefined): void {
   if (held !== false) focusRow()
   emit('close')
@@ -196,7 +218,7 @@ if (props.syncQuery) {
     <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? {} : { inline }"
       @update:model-value="(open: boolean) => open || close()" @close="closed">
       <template #header>
-        <div class="ui-detail-drawer__tools" @keydown="onArrow">
+        <div ref="tools" class="ui-detail-drawer__tools" @keydown="onArrow">
           <template v-if="steps && (steps.at !== undefined || steps.previous || steps.next)">
             <Button variant="ghost" :label="t('ui.recordBefore')" keys="k" :disabled="!steps.previous" @click="step('previous', $event)"><template #icon><Icon name="chevron-up" /></template></Button>
             <Button variant="ghost" :label="t('ui.recordAfter')" keys="j" :disabled="!steps.next" @click="step('next', $event)"><template #icon><Icon name="chevron-down" /></template></Button>
@@ -207,7 +229,7 @@ if (props.syncQuery) {
       </template>
       <template #default>
         <p class="ui-visually-hidden" role="status">{{ said }}</p>
-        <div class="ui-detail-drawer__way"><div v-if="shown" :key="shown.id" class="ui-detail-drawer__record ui-turn" :data-turn="turn">
+        <div class="ui-detail-drawer__way" :style="least > 0 ? { minHeight: `${least}px` } : undefined"><div v-if="shown" :key="shown.id" ref="record" class="ui-detail-drawer__record ui-turn" :data-turn="turn">
           <header v-if="name || !refused" class="ui-detail-drawer__head">
             <h2 v-if="name" ref="heading" class="ui-detail-drawer__name" tabindex="-1" :autofocus="(!beside && !inline) || undefined" @keydown="onArrow">{{ name }}</h2>
             <Skeleton v-else class="ui-detail-drawer__name" width="12ch" />
