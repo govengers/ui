@@ -22,6 +22,7 @@ import NotificationInbox from './ui/blocks/NotificationInbox/NotificationInbox.v
 import UpdateHint from './ui/blocks/UpdateHint/UpdateHint.vue'
 import WhatsNew from './ui/blocks/WhatsNew/WhatsNew.vue'
 import { ariaKeys } from './ui/shortcuts'
+import { useTheme } from './ui/theme'
 import { provideUndo } from './ui/undo'
 import { logout, signOutState } from './router'
 import { session } from './session'
@@ -47,7 +48,10 @@ const reload = (): void => location.reload()
 const nav: NavEntry[] = [
   { label: 'Home', icon: 'house', to: { name: 'home' } },
 ]
-/** Who is signed in, and what belongs to the person: theme, language and profile go here too. */
+const { theme, set } = useTheme()
+const system = matchMedia('(prefers-color-scheme: dark)')
+const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+/** Who is signed in, and what belongs to the person: language and profile go here too. */
 const account = computed<Account | undefined>(() => {
   const who = session.identity.value
   return who === null ? undefined : {
@@ -55,6 +59,7 @@ const account = computed<Account | undefined>(() => {
     detail: who.name ? who.email : undefined,
     src: who.picture,
     menu: [
+      { label: dark.value ? 'Light theme' : 'Dark theme', icon: dark.value ? 'sun' : 'moon', run: () => set(dark.value ? 'light' : 'dark') },
       // FeedbackCapture's trigger.
       { label: t('ui.feedback'), icon: 'message-square', action: 'openFeedback', run: () => { feedbackOpen.value = true } },
       // WhatsNew: the way back to the release notes.
