@@ -114,7 +114,9 @@ function finish(): void {
   emit('update:modelValue', false)
   generation.value++
 }
+const shot = ref<InstanceType<typeof FeedbackShot>>()
 const submission = useSubmit(async () => {
+  await shot.value?.settled()
   const body = report.value
   if (body === undefined) return
   try {
@@ -142,8 +144,16 @@ async function flush(): Promise<void> {
     }
   }
 }
+/** The tab is about to go, and with it a report that waits: the browser asks. */
+function onLeave(event: BeforeUnloadEvent): void {
+  event.preventDefault()
+}
+watch(() => kept.value.length > 0, (waits) => window[waits ? 'addEventListener' : 'removeEventListener']('beforeunload', onLeave as EventListener))
 onMounted(() => window.addEventListener('online', flush))
-onBeforeUnmount(() => window.removeEventListener('online', flush))
+onBeforeUnmount(() => {
+  window.removeEventListener('online', flush)
+  window.removeEventListener('beforeunload', onLeave as EventListener)
+})
 </script>
 
 <template>
@@ -158,7 +168,7 @@ onBeforeUnmount(() => window.removeEventListener('online', flush))
           <SegmentedControl v-model="form.severity" name="severity" block :options="severities" />
         </Field>
       </Transition>
-      <FeedbackShot v-if="picture && snapshot.screenshot" :source="snapshot.screenshot" :covered="picture" @cover="(now) => { picture = now }" @remove="picture = undefined" />
+      <FeedbackShot v-if="picture && snapshot.screenshot" ref="shot" :source="snapshot.screenshot" :covered="picture" @cover="(now) => { picture = now }" @remove="picture = undefined" />
       <Button v-else-if="snapshot.screenshot" class="ui-feedback__again" variant="ghost" size="sm" @click="picture = snapshot.screenshot ?? undefined">{{ t('ui.shotAgain') }}</Button>
       <div class="ui-feedback__details">
         <Checkbox v-model="withDetails" name="technical" :label="t('ui.includeTechnical')" :description="withDetails ? t('ui.feedbackCarries', { what: counted || t('ui.feedbackNothing') }) : t('ui.includeTechnicalHint')" />

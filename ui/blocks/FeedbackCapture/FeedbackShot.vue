@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // FeedbackShot: the picture that goes along with a report, small beside the words, so that nobody sends
 // one unseen. Large, one covers what is nobody's business: the only part that no code can redact.
-import { ref } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
@@ -18,7 +18,7 @@ const emit = defineEmits<{ cover: [picture: string]; remove: [] }>()
 const { t } = useI18n()
 
 const large = ref(false)
-const places = ref<Cover[]>([])
+const places = shallowRef<readonly Cover[]>([])
 const drawing = ref<Cover>()
 const failed = ref(false)
 const layer = ref<HTMLElement | null>(null)
@@ -72,16 +72,31 @@ function press(event: PointerEvent): void {
   window.addEventListener('pointerup', end)
   window.addEventListener('pointercancel', end)
 }
-async function finish(): Promise<void> {
-  failed.value = false
-  try {
-    emit('cover', await cover(props.source, places.value))
-    large.value = false
-  } catch {
-    // Not covered is not to be taken for covered.
-    failed.value = true
+
+// What is black here is black in what is sent, from the moment it lies there: Escape, X and Done are the same.
+let painted = places.value
+let painting: Promise<void> | undefined
+async function paint(): Promise<void> {
+  while (places.value !== painted) {
+    const now = places.value
+    try {
+      emit('cover', await cover(props.source, now))
+      painted = now
+      failed.value = false
+    } catch {
+      // Not covered is not to be taken for covered: the black goes, too.
+      places.value = painted
+      failed.value = true
+    }
   }
 }
+watch(places, () => { painting ??= paint().finally(() => { painting = undefined }) })
+/** Another picture: what was black on the last one says nothing about it. */
+watch(() => props.source, () => { painted = places.value = [] })
+defineExpose({
+  /** When the picture is as black as it looks. */
+  settled: (): Promise<void> => painting ?? Promise.resolve(),
+})
 const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` })
 </script>
 
@@ -89,7 +104,7 @@ const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ lef
   <div class="ui-feedback-shot">
     <button type="button" class="ui-feedback-shot__small" :aria-label="t('ui.shotOpen')" @click="large = true"><img :src="covered" :alt="t('ui.screenshotAlt')"></button>
     <div class="ui-feedback-shot__words">
-      <p>{{ t('ui.shotTitle') }}</p>
+      <p>{{ places.length > 0 ? t('ui.shotCovered', { n: places.length }, places.length) : t('ui.shotTitle') }}</p>
       <div>
         <Button size="sm" @click="large = true">{{ t('ui.shotCover') }}</Button>
         <Button size="sm" variant="ghost" @click="emit('remove')">{{ t('ui.remove') }}</Button>
@@ -102,7 +117,7 @@ const place = ({ x, y, width, height }: Cover): Record<string, string> => ({ lef
       </div>
       <template #actions>
         <Button variant="ghost" :disabled="places.length === 0" @click="places = places.slice(0, -1)"><template #icon><Icon name="undo-2" /></template>{{ t('ui.undo') }}</Button>
-        <Button variant="primary" @click="finish">{{ t('ui.done') }}</Button>
+        <Button variant="primary" @click="large = false">{{ t('ui.done') }}</Button>
       </template>
     </Dialog>
   </div>

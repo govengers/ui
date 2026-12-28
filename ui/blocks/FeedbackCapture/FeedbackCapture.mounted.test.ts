@@ -123,3 +123,59 @@ test('a server that fails keeps the dialog and the words', async () => {
   expect(field().value).toBe('Still here')
   expect(view.root.querySelector('[role=alert]')?.textContent?.trim()).toBeTruthy()
 })
+
+/** jsdom has neither a decoder nor a canvas: a picture "painted" here says how many places are black on it. */
+function painter(): { works: boolean; back: () => void } {
+  const globals = globalThis as Record<string, unknown>
+  const canvas = Object.getPrototypeOf(document.createElement('canvas')) as Record<string, unknown>
+  const [Image, getContext, toDataURL] = [globals.Image, canvas.getContext, canvas.toDataURL]
+  let black = 0
+  const state = { works: true, back: () => { globals.Image = Image; Object.assign(canvas, { getContext, toDataURL }) } }
+  globals.Image = class { decode = async (): Promise<void> => { black = 0; if (!state.works) throw new Error('broken') } }
+  Object.assign(canvas, { getContext: () => ({ drawImage: () => undefined, fillRect: () => { black += 1 } }), toDataURL: () => `data:image/jpeg,${black}` })
+  return state
+}
+
+test('what was covered stays covered however the picture is closed, and what could not be covered is not shown black', async () => {
+  const paint = painter()
+  try {
+    const { sent, press, write, view } = await opened({ screenshot: async () => 'data:image/png,plain' })
+    const layer = (): HTMLElement => view.root.querySelector<HTMLElement>('.ui-feedback-shot__large')!
+    const enter = async (): Promise<void> => { layer().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await settle(1) }
+    press('Cover something')
+    await settle(1)
+    await enter()
+    await enter()
+    expect(view.root.textContent).toContain('2 places covered')
+    paint.works = false
+    await enter()
+    await settle(1)
+    expect(view.root.querySelectorAll('.ui-feedback-shot__place')).toHaveLength(2)
+    expect(view.root.textContent).toContain('This could not be covered.')
+    // Closed by the X, never by Done.
+    press('Close')
+    await write('A name was wrong')
+    press('Send report')
+    await settle()
+    expect(sent[0]!.screenshot).toBe('data:image/jpeg,2')
+  } finally {
+    paint.back()
+  }
+})
+
+test('while a report waits for a connection the browser asks before the tab is closed', async () => {
+  const { network, press, write } = await opened()
+  const asks = async (): Promise<boolean> => { await settle(1); const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented }
+  expect(await asks()).toBe(false)
+  network.down = true
+  online(false)
+  await write('Kept')
+  press('Send report')
+  await settle()
+  expect(await asks()).toBe(true)
+  network.down = false
+  online(true)
+  window.dispatchEvent(new Event('online'))
+  await settle()
+  expect(await asks()).toBe(false)
+})

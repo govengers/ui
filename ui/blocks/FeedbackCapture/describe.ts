@@ -10,14 +10,16 @@ export function browserOf(userAgent: string): string {
   return browser ? [browser, system].filter(Boolean).join(', ') : userAgent.slice(0, 60)
 }
 
-/** The page without its address: "/customers/cus-12?tab=…"; three dots stand where a value was masked. */
+/** The page without its address: "/customers/cus-12?…"; the dots stand for options whose values were masked. */
 export function pathOf(url: string): string {
   let path = url
   try {
     const { pathname, search } = new URL(url)
     path = pathname + search
   } catch { /* written without an address, it is one already */ }
-  return path.replaceAll(/\[redacted\]|%5Bredacted%5D/gi, '…')
+  const masked = /\[redacted\]|%5Bredacted%5D/i
+  const [place = '', ...rest] = path.split(/(?=[?#])/)
+  return place.replace(new RegExp(masked, 'gi'), '…') + rest.map((part) => (masked.test(part) ? `${part[0]}…` : part)).join('')
 }
 
 export const deviceOf = ({ userAgent, viewport, version }: FeedbackEnvironment): string => [browserOf(userAgent), viewport.replace('x', ' x '), version].filter(Boolean).join(', ')

@@ -12,8 +12,9 @@ describe('describe', () => {
   })
 
   test('a page without its address, dots for what was masked', () => {
-    expect(pathOf('https://app.example/customers?session=[redacted]&tab=[redacted]')).toBe('/customers?session=…&tab=…')
-    expect(pathOf('/api/missing?token=[redacted]')).toBe('/api/missing?token=…')
+    expect(pathOf('https://app.example/customers?session=[redacted]&tab=[redacted]')).toBe('/customers?…')
+    expect(pathOf('/api/missing?token=[redacted]')).toBe('/api/missing?…')
+    expect(pathOf('/api/orders?page=2')).toBe('/api/orders?page=2')
   })
 
   test('one line for an entry, the rest behind it', () => {

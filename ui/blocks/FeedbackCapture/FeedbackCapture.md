@@ -82,7 +82,7 @@ button can show it as loading.
 |------|----|
 | an idea or a question | leaves the technical details out until somebody ticks them, and asks for no severity |
 | Send without a word | says so at the field and puts the focus there |
-| no connection | keeps the report, says so in a Toast, and sends it when there is one; a closed tab loses it |
+| no connection | keeps the report, says so in a Toast, and sends it when there is one; the browser asks before the tab is closed, which loses it |
 | the server refuses | stays open, with everything in it and the reason |
 | Cancel | keeps the sentence for the next opening; the details are taken anew |
 
@@ -152,7 +152,8 @@ A dialog named "Send feedback". Fields `type`, `severity`, `text`, `technical`; 
   that captured `fetch` before the install (`options.fetch = fetch`) bypasses it. livewire's
   Client looks `fetch` up per request, so it is recorded.
 - The user's own text is sent as typed, not redacted.
-- What is covered is painted into the picture before it is sent: the server never has what was under it.
+- What is covered is painted into the picture as soon as it lies there: closing the picture by Escape or X keeps it, and the
+  server never has what was under it. A place that could not be painted does not stay black.
 - XHR and WebSocket frames are not recorded; failed livewire calls over the socket show up as the
   console errors the app logs for them.
 - A Toast says the thank you: the frame mounts `<Toast />` once.
