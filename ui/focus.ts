@@ -107,6 +107,25 @@ export function endRepeats(): void {
   }
 }
 
+/**
+ * For an answer that takes a while and then wants the focus, a refusal for its field: call it when the wait
+ * begins. The answer says whether the person is still there: the focus is where it was, or lost, and nothing
+ * was typed since. Whoever has gone on is not pulled away in the middle of a word.
+ */
+export function stillWaiting(): () => boolean {
+  const from = document.activeElement
+  let typed = false
+  const type = (): void => void (typed = true)
+  document.addEventListener('input', type, true)
+  return () => {
+    document.removeEventListener('input', type, true)
+    const at = document.activeElement
+    if (!at || at === document.body) return true
+    // What had it is gone, the question of a dialog: then it was moved and nobody went.
+    return !typed && (at === from || !from || !usable(from))
+  }
+}
+
 /** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */
 const follows = 5000
 
