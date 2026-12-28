@@ -156,6 +156,8 @@ useAgentAction(deleteCustomer, () => remove())
   .record { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); grid-template-rows: auto auto 1fr; }
   .details { grid-column: 2; grid-row: 1 / 4; }
 }
+/* A grid that goes on on the next sheet lays its rows over each other there. */
+@media print { .record { display: block; } .record > * + * { margin-block-start: var(--ui-grid-gap); } }
 /* With the title of the page in the margin there is less room: the orders keep enough for their columns. */
 @container style(--ui-page-head: beside) { @media (min-width: 64rem) { .record { grid-template-columns: minmax(0, 1fr) 19rem; } } }
 /* Where a Card carries its title in a margin, all of them stand in one. */

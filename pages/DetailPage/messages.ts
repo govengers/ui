@@ -26,7 +26,7 @@ export const messages = {
           revenue: 'Revenue, net', recent: '{amount} of it in the last 90 days', none: 'No order was paid yet', chart: 'Revenue per month', average: 'Per month', month: 'Month',
         },
         orders: {
-          title: 'Orders', all: 'The one order | All {n} orders', empty: 'No orders yet', number: 'Order', placed: 'Placed', state: 'Status', total: 'Net total', late: 'Late',
+          title: 'Orders', all: 'All {n} orders', before: '{n} earlier order | {n} earlier orders', empty: 'No orders yet', number: 'Order', placed: 'Placed', state: 'Status', total: 'Net total', late: 'Late',
           status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
         },
         order: {
@@ -71,7 +71,7 @@ export const messages = {
           revenue: 'Umsatz, netto', recent: '{amount} davon in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt', chart: 'Umsatz pro Monat', average: 'Pro Monat', month: 'Monat',
         },
         orders: {
-          title: 'Bestellungen', all: 'Die eine Bestellung | Alle {n} Bestellungen', empty: 'Noch keine Bestellungen', number: 'Bestellung', placed: 'Bestellt am', state: 'Status', total: 'Netto', late: 'Überfällig',
+          title: 'Bestellungen', all: 'Alle {n} Bestellungen', before: '{n} frühere Bestellung | {n} frühere Bestellungen', empty: 'Noch keine Bestellungen', number: 'Bestellung', placed: 'Bestellt am', state: 'Status', total: 'Netto', late: 'Überfällig',
           status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
         },
         order: {

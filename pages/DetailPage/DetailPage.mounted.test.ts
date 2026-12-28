@@ -61,12 +61,24 @@ async function type(element: HTMLInputElement | HTMLTextAreaElement | null | und
   await settle(2)
 }
 
-test('the orders of this customer: a row leads to the order, the button to all of theirs and to no others', async () => {
+test('the orders of this customer: a row leads to the order, the sum to all of theirs and to no others', async () => {
   const view = await open('/customers/cus-006')
   const own = view.engine.store.tables.orders.filter((order) => order.customerId === 'cus-006')
   const links = [...view.root.querySelectorAll<HTMLAnchorElement>('tbody a')].map((link) => link.getAttribute('href'))
   expect(links).toEqual(own.sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1)).slice(0, 5).map(({ id }) => `/orders/${id}`))
-  expect(view.button(`All ${own.length} orders`)!.getAttribute('href')).toBe('/orders?customerId=cus-006')
+  const sum = view.root.querySelector<HTMLAnchorElement>('tfoot a')!
+  expect([sum.textContent, sum.getAttribute('href')]).toEqual([`All ${own.length} orders`, '/orders?customerId=cus-006'])
+})
+
+test('their column adds up: the orders on the page, the ones before them in one line, and the sum of all', async () => {
+  const cents = (text: string | null | undefined): number => Math.round(Number(text!.replace(/[^0-9.-]/g, '')) * 100)
+  const amounts = (view: Awaited<ReturnType<typeof open>>, rows: string): number[] => [...view.root.querySelectorAll(`${rows} [data-label="Net total"]`)].map((cell) => cents(cell.textContent))
+  const view = await open('/customers/cus-006')
+  const own = view.engine.store.tables.orders.filter((order) => order.customerId === 'cus-006')
+  expect(own.length).toBeGreaterThan(5)
+  const [rows, [sum]] = [amounts(view, 'tbody'), amounts(view, 'tfoot')]
+  expect([rows.length, [...view.root.querySelectorAll('.ui-table__row th')].at(-1)!.textContent]).toEqual([6, own.length === 6 ? '1 earlier order' : `${own.length - 5} earlier orders`])
+  expect([rows.reduce((all, amount) => all + amount, 0), sum]).toEqual([sum!, own.flatMap(({ lines }) => lines).reduce((all, { quantity, price }) => all + quantity * Math.round(price * 100), 0)])
 })
 
 test('on hold with a reason that everybody reads; the next step is another one then, and the toast takes it back', async () => {

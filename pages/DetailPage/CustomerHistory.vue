@@ -73,4 +73,5 @@ const entries = computed(() => (data.value?.items ?? []).map(entryOf))
 .history { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
 .note { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-2); justify-items: start; }
 .note > :first-child { width: 100%; }
+@media print { .note { display: none; } }
 </style>
