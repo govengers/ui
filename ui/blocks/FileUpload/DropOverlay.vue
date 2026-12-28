@@ -7,7 +7,7 @@ import Icon from '../../Icon/Icon.vue'
 import { accepts, typeNames } from '../../FileTile/file'
 import { formatBytes } from '../../format'
 import { topModal } from '../../modal'
-import { useFileDrop } from './fileDrop'
+import { useFileDrop } from '../../fileDrop'
 import { families } from './useUploads'
 
 const props = withDefaults(defineProps<{

@@ -2,7 +2,7 @@
 // page: every place that takes files knows when some are over the window, not only over itself, and a file
 // let go beside all of them is caught, where the browser would otherwise leave the page and open it.
 import { computed, onBeforeUnmount, onMounted, readonly, shallowReactive, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
-import { topModal } from '../../modal'
+import { topModal } from './modal'
 
 export interface FileTarget {
   /** Called with the files; folders are opened and their files taken one by one. `unread` are the names of those the browser could not open. */

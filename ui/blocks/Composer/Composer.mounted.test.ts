@@ -263,10 +263,28 @@ test('Escape closes the list and it stays closed for this sign; a command does s
 
 test('files are pasted, but not the picture a spreadsheet brings beside its text', async () => {
   const { field, heard } = await mountComposer({ attach: true })
+  field.focus()
   const paste = (types: string[]) => field.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { types, files: [new File(['x'], 'photo.png')] } }))
   expect(paste(['text/plain', 'Files'])).toBe(true)
   expect(paste(['Files'])).toBe(false)
   expect(heard).toEqual(['photo.png'])
+})
+
+test('a file let go beside the box does not take the page away, and one on it goes along', async () => {
+  const { field, heard } = await mountComposer({ attach: true })
+  const file = new File(['x'], 'photo.png', { type: 'image/png' })
+  const drop = (target: Element) => {
+    const event = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { types: ['Files'], items: [{ kind: 'file', type: file.type, getAsFile: () => file }] } })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect(drop(document.body)).toBe(true)
+  await settle(1)
+  expect(heard).toEqual([])
+  expect(drop(field)).toBe(true)
+  await settle(1)
+  expect(heard).toEqual(['photo.png'])
+  expect(document.activeElement).toBe(field)
 })
 
 test('what waits in one conversation never goes out in another, and is there again where it was written', async () => {

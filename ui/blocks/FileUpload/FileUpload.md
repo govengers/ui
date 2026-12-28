@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: Drop, paste, choose or photograph files; progress, Cancel and Retry for each
 intent: [drag and drop upload, retry all, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload, drop overlay, paste screenshot, camera, cancel upload]
-uses: [Button, changed, Dialog, Field, FileTile, focus, format, Icon, modal, ProgressBar, Skeleton, submit, Toast, undo]
+uses: [Button, changed, Dialog, Field, fileDrop, FileTile, focus, format, Icon, modal, ProgressBar, Skeleton, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
@@ -38,7 +38,7 @@ those that failed.
 | this card | always | the contract |
 | `FileUpload.vue` | to use it: skim | the props with their reasons |
 | `useUploads.ts` | for uploads without this list: read the types | the same engine for a list of your own |
-| `uploads.ts`, `fileDrop.ts`, `FileDropzone.vue`, `DropOverlay.vue` | only to change it | the merging of both lists; drag, drop and paste; the place; the overlay |
+| `uploads.ts`, `FileDropzone.vue`, `DropOverlay.vue` | only to change it | the merging of both lists; the place; the overlay. Drag, drop and paste are [fileDrop](../../fileDrop.md) |
 | the card of `FileTile` | when changing a row | what a row can show |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 

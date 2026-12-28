@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Params extends object, Response, Query extends object, Row extends UploadRow">
 // FileUpload: a place to drop, paste and choose files, and the list of them: each on its way with its
 // share, to be stopped, tried again or taken away, and those the server has. What happens to a file is
-// useUploads.ts, the merging of both lists uploads.ts, the dropping fileDrop.ts, a row is a FileTile.
+// useUploads.ts, the merging of both lists uploads.ts, the dropping ui/fileDrop.ts, a row is a FileTile.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ListResponse, LiveTarget, MutationTarget, UploadTarget } from '@/api/runtime'

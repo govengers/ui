@@ -4,7 +4,7 @@ tier: block
 group: Conversation
 line: Field for a message: files, @ and / lists, a draft, Send and Stop in one place
 intent: [message composer, chat input, message box, prompt box, prompt input, reply box, comment box, chat textarea, send message, mention people, slash commands, attach files to a message, stop generating]
-uses: [Button, changed, FileTile, focus, format, Icon, listbox, Markdown, Menu, place, shortcuts, submit]
+uses: [Button, changed, fileDrop, FileTile, focus, format, Icon, listbox, Markdown, Menu, place, shortcuts, submit]
 livewire: false
 status: ready
 laws: [fittss-law, zeigarnik-effect, postels-law]

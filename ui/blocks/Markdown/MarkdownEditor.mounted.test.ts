@@ -33,7 +33,7 @@ const area = (root: HTMLElement): HTMLTextAreaElement => root.querySelector('tex
 /** A drop of files, as the browser sends it (jsdom has no DataTransfer). */
 function drop(target: Element, files: File[]): Event {
   const event = new Event('drop', { bubbles: true, cancelable: true })
-  Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files } })
+  Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], items: files.map((file) => ({ kind: 'file', type: file.type, getAsFile: () => file })) } })
   target.dispatchEvent(event)
   return event
 }
@@ -54,8 +54,8 @@ describe('MarkdownEditor file drop', () => {
     await settle(1)
     const event = drop(area(root), [new File(['png'], 'shot.png', { type: 'image/png' })])
     expect(event.defaultPrevented).toBe(true)
-    expect(uploading).toEqual([1])
     await settle(1)
+    expect(uploading).toEqual([1])
     expect(root.querySelector('.ui-markdown-editor__picture')?.textContent).toContain('shot.png')
     // Nothing of it stands in the text before it is there, and it stands where it was put in.
     expect(text.value).toBe('draft')

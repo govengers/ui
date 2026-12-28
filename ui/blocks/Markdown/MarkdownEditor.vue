@@ -11,6 +11,7 @@ import Button from '../../Button/Button.vue'
 import { useControl, useTextRules } from '../../Field/field'
 import Icon from '../../Icon/Icon.vue'
 import Tabs from '../../Tabs/Tabs.vue'
+import { useFileDrop } from '../../fileDrop'
 import { formatBytes } from '../../format'
 import { moveActive } from '../../listbox'
 import { caretPlace, onScreen } from './caret'
@@ -67,6 +68,7 @@ const { native, box } = useControl()
 const pair = typeof props.upload === 'object' ? useLivePair() : undefined
 const uid = useId()
 const preview = ref(false)
+const root = ref<HTMLElement | null>(null)
 const area = ref<HTMLTextAreaElement | null>(null)
 const tools = ref<InstanceType<typeof MarkdownTools> | null>(null)
 const picker = ref<HTMLInputElement | null>(null)
@@ -238,24 +240,8 @@ function onPaste(event: ClipboardEvent): void {
   event.preventDefault()
 }
 
-const over = ref(false)
-const carriesFiles = (event: DragEvent): boolean => props.upload !== undefined && (event.dataTransfer?.types ?? []).includes('Files')
-function onDragover(event: DragEvent): void {
-  if (!carriesFiles(event)) return
-  event.preventDefault()
-  over.value = takesImages.value
-}
-function onDragleave(event: DragEvent): void {
-  if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) over.value = false
-}
-// Every file drop is ours once we take files: the browser's own drop would open the file in the
-// tab and lose the text. Text drags keep the textarea's native drop.
-function onDrop(event: DragEvent): void {
-  over.value = false
-  if (!carriesFiles(event)) return
-  event.preventDefault()
-  addImages([...event.dataTransfer?.files ?? []])
-}
+/** Pictures are held over the box. */
+const { over } = useFileDrop({ take: addImages, zone: () => (props.upload ? root.value : null), disabled: () => !takesImages.value })
 function onPick(): void {
   addImages([...picker.value?.files ?? []])
   if (picker.value) picker.value.value = ''
@@ -297,8 +283,7 @@ export type { MentionOption } from './mentions'
 
 <template>
   <div
-    v-bind="box" class="ui-markdown-editor ui-control" :data-size="size" :data-over="over || undefined" :data-disabled="disabled || undefined"
-    @dragenter="onDragover" @dragover="onDragover" @dragleave="onDragleave" @drop="onDrop"
+    v-bind="box" ref="root" class="ui-markdown-editor ui-control" :data-size="size" :data-over="over || undefined" :data-disabled="disabled || undefined"
   >
     <Tabs v-if="size === 'md'" class="ui-markdown-editor__modes" :model-value="preview ? 'preview' : 'write'" :items="modes" size="sm" :label="t('ui.editorMode')" @update:model-value="(value) => (preview = value === 'preview')" />
     <textarea

@@ -83,7 +83,7 @@ const form = ref<HTMLElement | null>(null)
 const field = ref<HTMLTextAreaElement | null>(null)
 const picker = ref<HTMLInputElement | null>(null)
 const { open, active, late, look, close, reset, choose, onListKey } = useSigns(field, () => props.triggers ?? [], replace, () => void submit())
-const { over: dropping, on: drops, picked } = useFiles(form, field, () => props.attach !== undefined && props.attach !== false, (files) => emit('files', files))
+const { over: dropping, picked } = useFiles(form, field, () => props.attach !== undefined && props.attach !== false, (files) => emit('files', files))
 
 const { busy, stopping, failure, waiting, held, leaving, later, over, blank, submit, press, halt, release, reopen, discard, takeBack } = useSending({
   text, chips, field, form, send: (message) => props.send(message), stamp: () => props.stamp, wordy: () => props.requireText === true, closed: () => !!props.closed, stop: () => props.stop, answering: () => props.answering === true, hold: () => props.hold === true,
@@ -212,7 +212,7 @@ defineExpose({
     <div v-if="closed" class="ui-composer__closed"><p>{{ closed }}</p><slot name="closed" /></div>
     <form
       v-else ref="form" class="ui-composer__box" :data-state="dropping ? 'over' : failure || over > 0 ? 'failed' : undefined" :data-resting="(resting && blank && !unfolded) || undefined" :data-tools="tools.length > 0 || $slots.tools !== undefined || editing || undefined" novalidate
-      @submit.prevent.stop="submit()" @focusin="onFocus" @focusout="onFocus" @dragenter="drops.dragenter" @dragover="drops.dragover" @dragleave="drops.dragleave" @drop="drops.drop"
+      @submit.prevent.stop="submit()" @focusin="onFocus" @focusout="onFocus"
     >
       <ul v-if="waiting.length > 0" class="ui-composer__waiting" role="list">
         <li v-for="({ message, when }, index) in waits" :key="index">
@@ -229,7 +229,7 @@ defineExpose({
           ref="field" v-model="text" class="ui-composer__field" :name="name" rows="1" :placeholder="label" :aria-label="label" :aria-describedby="failure || over > 0 ? `${id}-failure` : undefined" :aria-invalid="over > 0 || undefined"
           :aria-autocomplete="triggers?.length ? 'list' : undefined" :aria-haspopup="triggers?.length ? 'listbox' : undefined"
           :aria-controls="open ? `${id}-list` : undefined" :aria-activedescendant="open ? `${id}-list-${active}` : undefined"
-          @keydown="onKeydown" @input="look" @click="look" @keyup.left.right.home.end="look" @blur="close" @paste="drops.paste"
+          @keydown="onKeydown" @input="look" @click="look" @keyup.left.right.home.end="look" @blur="close"
         />
       </div>
       <div v-if="tools.length > 0 || $slots.tools" class="ui-composer__tools">

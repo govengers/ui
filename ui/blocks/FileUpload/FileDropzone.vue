@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { useControl } from '../../Field/field'
 import { accepts } from '../../FileTile/file'
 import Icon from '../../Icon/Icon.vue'
-import { useFileDrop } from './fileDrop'
+import { useFileDrop } from '../../fileDrop'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{

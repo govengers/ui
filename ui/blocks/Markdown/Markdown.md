@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: Formatted text: a safe viewer and an editor
 intent: [rich text, comment box, mention, task list, callout, quote reply, markdown, render markdown, markdown editor, description editor, paste image, paste table, at mention, code block]
-uses: [Button, CopyButton, Field, Icon, Menu, Tabs, format, listbox, place, shortcuts]
+uses: [Button, CopyButton, Field, fileDrop, Icon, Menu, Tabs, format, listbox, place, shortcuts]
 livewire: true
 status: ready
 laws: [jakobs-law, postels-law, aesthetic-usability-effect]
