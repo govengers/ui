@@ -64,7 +64,8 @@ back.
 ## Gotchas
 
 - Never the only way: what leaves with a swipe leaves with a button, too (WCAG 2.5.7).
-- The part that is pressed sets `touch-action`: `none` for down, `pan-y pinch-zoom` for sideways. Without it the browser takes the
-  finger for scrolling. Where the same part also scrolls, the first `touchmove` has to be prevented: `ui/Dialog/pull.ts` does it.
+- The part that is pressed sets `touch-action`: `none` for down, `pan-y pinch-zoom` for sideways, so that two fingers
+  still enlarge the page. Without it the browser takes the finger for scrolling. Where the same part also scrolls, the
+  first `touchmove` has to be prevented: `ui/Dialog/pull.ts` does it.
 - A second finger ends it: that is a pinch, and lifting one of them pushes nothing away.
 - It leaves past 30 percent of its size or above 0.5 px per ms.

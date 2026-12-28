@@ -146,7 +146,7 @@ watch([shown, order], () => {
   const back = rememberFocus()
   void nextTick(async () => {
     // The page may have chosen another one itself.
-    if (gone !== undefined && (current.value ?? null) === gone) {
+    if (gone !== undefined && marked.value === gone) {
       const heir = heirOf(gone, before, isOpen)
       mark(heir ?? null)
       await nextTick()
@@ -181,14 +181,14 @@ function clear(): void {
 }
 
 // ---- Pulled aside by a finger ----
-const { pulled, begin, refused, again } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && props.pulls?.(item) })
+const { pulled, begin, refused, again } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && { title: item.title, pulls: props.pulls?.(item) } })
 
 /** "Not done: It runs, Kelder Street 14", and under it why. */
 const why = computed(() => {
   if (!refused.value) return undefined
-  const { id, pull, failure } = refused.value
-  const title = all.value.flatMap(({ items }) => items).find((item) => item.id === id)?.title
-  return { what: t('ui.changeFailed', { change: [pull.label, title].filter(Boolean).join(', ') }), reason: errorText(failure, t) }
+  const { id, label, title, failure } = refused.value
+  // Under another search, or gone: it says what was not done, but nothing is done to what nobody sees.
+  return { what: t('ui.changeFailed', { change: `${label}, ${title}` }), reason: errorText(failure, t), again: isOpen(id) }
 })
 
 // ---- What lies over the rows at the lower edge ----
@@ -278,12 +278,16 @@ useShortcuts(() => props.label, () => [
 
 /** A held Enter, and the second half of a double click after the rows closed up, are meant for a row that is gone. */
 let changed = 0
-watch(order, () => { changed = performance.now() }, { flush: 'post' })
+watch(() => order.value.join('\n'), () => { changed = performance.now() }, { flush: 'post' })
+/** The row the first press was on: twice on the same one is meant. */
+let first: string | undefined
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Enter' && event.repeat) event.preventDefault()
 }
 function onSecond(event: MouseEvent): void {
-  if (event.detail < 2 || performance.now() - changed > 400) return
+  const id = placeOf(event.target as Element)?.id
+  if (event.detail < 2) first = id
+  if (event.detail < 2 || id === first || performance.now() - changed > 400) return
   // The focus stays where the first press took it, too.
   event.preventDefault()
   event.stopPropagation()
@@ -334,7 +338,7 @@ async function letIn(): Promise<void> {
 
     <div v-if="pulled" class="ui-item-list__pull" :data-side="pulled.side" :data-far="pulled.far" :data-tone="pulled.pull.tone ?? (pulled.side === 'right' ? 'primary' : 'neutral')" :style="{ top: `${pulled.top}px`, height: `${pulled.height}px` }" aria-hidden="true"><Icon :name="pulled.pull.icon" /><span>{{ pulled.pull.label }}</span></div>
     <div ref="foot" class="ui-item-list__foot">
-      <div v-if="why" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ why.what }}<br>{{ why.reason }}</p><Button size="sm" @click="again">{{ t('ui.retry') }}</Button><Button variant="ghost" size="sm" :label="t('ui.close')" @click="refused = undefined"><template #icon><Icon name="x" size="sm" /></template></Button></div>
+      <div v-if="why" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ why.what }}<br>{{ why.reason }}</p><Button v-if="why.again" size="sm" @click="again">{{ t('ui.retry') }}</Button><Button variant="ghost" size="sm" :label="t('ui.close')" @click="refused = undefined"><template #icon><Icon name="x" size="sm" /></template></Button></div>
       <div v-if="error && !nothing" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
       <Transition name="ui-item-list-bar">
         <div v-if="ticking" class="ui-item-list__bar" role="group" :aria-label="t('ui.selection')">

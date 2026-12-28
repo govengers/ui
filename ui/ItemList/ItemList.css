@@ -63,12 +63,11 @@
 .ui-item-list-new-enter-from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel)); }
 .ui-item-list-new-leave-to { opacity: 0; }
 
-/* ---- what a pull does lies under the row that is pulled: a quiet sign, far enough its colour and its word ---- */
+/* ---- what a pull does lies under the row that is pulled: a quiet sign and its word, far enough their colour ---- */
 .ui-item-list__pull { position: absolute; z-index: -1; inset-inline: calc(var(--ui-item-inset) - var(--_beyond)); display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-4); border-radius: var(--ui-item-radius); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); transition: background-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease); }
 .ui-item-list__pull[data-side="left"] { flex-direction: row-reverse; }
 .ui-item-list__pull > .ui-icon { scale: calc(1 - var(--ui-motion) * 0.2); transition: scale var(--ui-duration) var(--ui-ease-out); }
-.ui-item-list__pull > span { opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
-.ui-item-list__pull[data-far="true"] { &[data-tone="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); } &[data-tone="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); } &[data-tone="neutral"] { background: var(--ui-muted); color: var(--ui-surface); } & > .ui-icon { scale: 1; } & > span { opacity: 1; } }
+.ui-item-list__pull[data-far="true"] { &[data-tone="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); } &[data-tone="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); } &[data-tone="neutral"] { background: var(--ui-muted); color: var(--ui-surface); } & > .ui-icon { scale: 1; } }
 
 /* ---- nothing, not yet, not any more ---- */
 .ui-item-list__wait { padding-inline: var(--_pad); }

@@ -53,7 +53,7 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
   gap: var(--ui-space-2);
   padding-block: var(--ui-space-2);
   padding-inline: var(--ui-space-4) var(--ui-space-2);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   overflow-wrap: anywhere;
 }
 /* It fades as a finger pushes it out. */

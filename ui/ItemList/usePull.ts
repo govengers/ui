@@ -7,15 +7,16 @@ import type { ItemPull, ItemPulls } from './items'
 
 type Side = keyof ItemPulls
 export interface Pulled { side: Side; pull: ItemPull; far: boolean; top: number; height: number }
-/** What a pull was meant to do and did not. */
-export interface Refused { id: string; pull: ItemPull; failure: unknown }
+/** What a pull was meant to do and did not, and to which row: what it was called then. */
+export interface Refused { id: string; side: Side; label: string; title: string; failure: unknown }
 
-export function usePull(root: Readonly<Ref<HTMLElement | null>>, pullsOf: (id: string) => ItemPulls | undefined): {
+/** `rowOf`: a row that is there, by its id, and what can be done with it now. */
+export function usePull(root: Readonly<Ref<HTMLElement | null>>, rowOf: (id: string) => { title: string; pulls: ItemPulls | undefined } | undefined): {
   /** What lies under the row that is pulled, and where. */
   pulled: Ref<Pulled | undefined>
   /** For `pointerdown` in the list. */
   begin: (event: PointerEvent) => void
-  /** The last one that did not go through; `again` tries it once more. */
+  /** The last one that did not go through; `again` tries it once more, as long as the row is there. */
   refused: ShallowRef<Refused | undefined>
   again: () => Promise<void>
 } {
@@ -34,10 +35,10 @@ export function usePull(root: Readonly<Ref<HTMLElement | null>>, pullsOf: (id: s
   }
 
   // The way out is drawn on the element itself: Vue does not draw a row again that is taken out of the list.
-  async function act(row: HTMLElement, side: Side, pull: ItemPull): Promise<void> {
+  async function act(row: HTMLElement, side: Side): Promise<void> {
     row.dataset['pulled'] = side
     try {
-      await run(row.dataset['row']!, pull)
+      await run(row.dataset['row']!, side)
     } finally {
       await nextTick()
       delete row.dataset['pulled']
@@ -45,26 +46,29 @@ export function usePull(root: Readonly<Ref<HTMLElement | null>>, pullsOf: (id: s
     }
   }
 
-  async function run(id: string, pull: ItemPull): Promise<void> {
+  async function run(id: string, side: Side): Promise<void> {
+    const item = rowOf(id)
+    const pull = item?.pulls?.[side]
+    if (!item || !pull) return
     refused.value = undefined
     try {
       await pull.run()
     } catch (failure) {
-      refused.value = { id, pull, failure }
+      refused.value = { id, side, label: pull.label, title: item.title, failure }
     }
   }
   async function again(): Promise<void> {
-    if (refused.value) await run(refused.value.id, refused.value.pull)
+    if (refused.value) await run(refused.value.id, refused.value.side)
   }
 
   function begin(event: PointerEvent): void {
     const target = event.target as Element
     const row = target.closest<HTMLElement>('.ui-item')
     if (event.pointerType === 'mouse' || !row || row.dataset['pulled'] !== undefined) return
-    const pulls = pullsOf(row.dataset['row']!)
+    const pulls = rowOf(row.dataset['row']!)?.pulls
     const ways = (['left', 'right'] as const).filter((side) => pulls?.[side])
     if (!pulls || ways.length === 0) return
-    swipe(event, row, ways.map(turned), (way) => void act(row, turned(way), pulls[turned(way)]!), (way, far) => {
+    swipe(event, row, ways.map(turned), (way) => void act(row, turned(way)), (way, far) => {
       if (way === undefined) return void settle(row)
       const side = turned(way)
       row.dataset['pulls'] = ''

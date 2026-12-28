@@ -29,7 +29,7 @@
 .ui-item[data-travels] { z-index: 1; background: var(--_ground); }
 /* While one is pulled aside a sign lies under the rows, and nothing of it is seen through them. */
 :global(:where(.ui-item-list:has(> .ui-item-list__pull)) .ui-item) { background: var(--_ground); }
-:global(.ui-item-list[data-pulls] .ui-item) { touch-action: pan-y; }
+:global(.ui-item-list[data-pulls] .ui-item) { touch-action: pan-y pinch-zoom; }
 .ui-item[data-pulls] { --_out: 100%; z-index: 1; transition: translate var(--ui-duration-move) var(--ui-ease); }
 :global([dir="rtl"] .ui-item[data-pulls]) { --_out: -100%; }
 .ui-item[data-pulled="right"] { translate: var(--_out) 0; }

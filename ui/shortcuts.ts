@@ -180,7 +180,7 @@ function takes(target: Element, name: string, { ctrlKey, metaKey, altKey }: Keyb
   // Letters find an entry in a menu and in a list of choices.
   if (name.length === 1 && target.closest('[role="menu"], [role="menubar"], [role="listbox"]')) return true
   if (name === 'enter' || name === 'space') return target.closest('a[href], button, summary, input, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"]') !== null
-  return /^(arrow|home|end|page)/.test(name) && target.matches('input, [role="slider"], [role="tab"], [role="menuitem"], [role="option"], [role="separator"]')
+  return /^(arrow|home|end|page)/.test(name) && target.matches('input:not([type="checkbox"]), [role="slider"], [role="tab"], [role="menuitem"], [role="option"], [role="separator"]')
 }
 
 function isField(target: Element): boolean {

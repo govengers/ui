@@ -389,6 +389,11 @@ test('a quick flick does nothing before its word was seen, and a pull that is re
   send(press('b'), 'pointerdown', 100); send(window, 'pointermove', 180); send(window, 'pointermove', 260); send(window, 'pointerup', 260); await settle(4)
   const why = () => root.querySelector<HTMLElement>('.ui-item-list__stale')
   expect(why()!.querySelector('p')!.textContent).toBe('Not done: “Done, Row b”Something went wrong on the server. Try again in a moment.')
+  // Under another search it is not to be seen: nothing is done to it then, and it still says what was not done.
+  const all = now.groups
+  now.groups = [now.groups[1]!]; await settle()
+  expect([[...why()!.querySelectorAll('button')].some((each) => each.textContent === 'Retry'), why()!.textContent.includes('Row b')]).toEqual([false, true])
+  now.groups = all; await settle()
   refuse = false
   click([...why()!.querySelectorAll('button')].find((each) => each.textContent === 'Retry')!); await settle(3)
   expect([now.done, why()]).toEqual([['b'], null])
@@ -409,4 +414,38 @@ test('tried again, the rows that come have the focus the button had', async () =
   const button = root.querySelector<HTMLElement>('.ui-item-list__none button')!
   button.focus(); click(button); await settle(2)
   expect(document.activeElement!.closest('[data-row]')?.getAttribute('data-row')).toBe('a')
+})
+
+test('a row that goes while a key is held hands on the mark that was on its way', async () => {
+  const { now, press, without } = list()
+  await settle()
+  press('a').focus()
+  key(press('a'), 'ArrowDown', { repeat: true }); await settle()
+  without('b'); await settle(2)
+  expect(now.current).toBe('c')
+  await new Promise((resolve) => setTimeout(resolve, 180))
+  expect(now.current).toBe('c')
+})
+
+test('twice on the same row is meant, also when the rows were read anew between the two; on the row that moved up it is not', async () => {
+  const { now, press, without } = list({ current: null })
+  await settle()
+  const twice = async (first: string, second: string, between: () => void) => {
+    click(press(first)); between(); await settle()
+    click(press(second), { detail: 2 }); await settle()
+  }
+  await twice('b', 'b', () => { now.groups = now.groups.map((group) => ({ ...group, items: group.items.map((each) => ({ ...each })) })) })
+  expect(now.opened).toEqual(['b', 'b'])
+  await twice('b', 'c', () => without('b'))
+  expect(now.opened).toEqual(['b', 'b', 'b'])
+})
+
+test('the arrow keys go on from the box of a row, too', async () => {
+  const { row, press, at } = list({ more: { selectable: true } })
+  await settle()
+  press('a').focus()
+  const box = (id: string) => row(id).querySelector<HTMLInputElement>('input')!
+  box('a').focus()
+  key(box('a'), 'ArrowDown'); await settle()
+  expect([at(), document.activeElement === box('b')]).toEqual(['b', true])
 })

@@ -63,7 +63,7 @@ Do not load:
 | `loading`, `loadingRows` | boolean, number | `false`, 6 | rows that are there stay |
 | `error` | string | - | why it could not be read. Rows that are there stay, with the sentence under them |
 | `rowAttrs` | (item) => attributes | - | on the row: what `useDrag` binds |
-| `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. Nothing happens before that word could be read, however quick the flick was. Return the promise of the call: when it is refused, the list says why and offers it again. The same must be found in `action` or in what the row opens |
+| `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. Nothing happens before that word could be read, however quick the flick was. Return the promise of the call: when it is refused, the list says why, and offers it again while the row is in sight. The same must be found in `action` or in what the row opens |
 | `level` | 2, 3 or 4 | 3 | of the groups' headings |
 
 | `ListItem` | Notes |
