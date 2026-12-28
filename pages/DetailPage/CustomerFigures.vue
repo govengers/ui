@@ -48,12 +48,14 @@ const average = computed(() => months.value.slice(0, -1).reduce((sum, { revenue 
 
 <style scoped>
 .figures { container-type: inline-size; }
-/* Half of a phone each, and more for an amount that is longer. */
-.row { display: grid; grid-template-columns: repeat(2, minmax(min-content, 1fr)); gap: var(--ui-space-5) var(--ui-space-6); align-items: start; }
-.row > * { min-width: 0; }
+/* Half of a phone each: an amount that is longer than that gets smaller, not the card wider. Its line stays as high, for what
+   is said under the two stands on one line. */
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-5) var(--ui-space-6); align-items: start; }
+.row > .ui-figure { container-type: inline-size; }
+.row :deep(.ui-figure__value) { line-height: calc(var(--_size) * var(--ui-leading-tight)); }
 /* What is late is seen before it is read. */
 .late :deep(.ui-figure__foot) { color: var(--ui-danger); }
 .months { grid-column: 1 / -1; }
 /* The first one stands where a look with a margin for its titles has that margin. */
-@container (min-width: 44rem) { .row { grid-template-columns: 11.5rem minmax(0, 1fr) minmax(0, 1.4fr); } .months { grid-column: auto; } }
+@container (min-width: 44rem) { .row { grid-template-columns: 11.5rem minmax(0, 1fr) minmax(0, 1.4fr); } .row > .ui-figure { container-type: normal; } .months { grid-column: auto; } }
 </style>
