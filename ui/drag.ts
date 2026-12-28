@@ -54,7 +54,7 @@ const edge = 48
 const stepKeys: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'] satisfies StepKey[]
 const controls = 'button, input, textarea, select, label, summary, [contenteditable]:not([contenteditable="false"]), [role="menu"]'
 
-interface Press { id: string; pointer: number; touch: boolean; startX: number; startY: number; x: number; y: number; box: DOMRect; timer?: ReturnType<typeof setTimeout> }
+interface Press { id: string; pointer: number; touch: boolean; startX: number; startY: number; x: number; y: number; box: DOMRect; /** It had the focus when it was lifted. */ held?: boolean; timer?: ReturnType<typeof setTimeout> }
 
 /**
  * Bind `item(id)` to every thing that can be moved and `grip(id)` to its handle, render `<Words />` once
@@ -104,7 +104,8 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     const { ids, by, spot, moved, mod } = current
     const back = !there || spot === undefined || !moved || (ids.length === 1 && same(spot, home(ids)))
     // A thing that is a button has the focus since it was pressed, also with the mouse; made anew elsewhere it would lose it.
-    const had = by === 'keyboard' || itemOf(ids[0])?.contains(document.activeElement) === true
+    // A piece that hides it while it is in the hand has let the focus fall to the page.
+    const had = by === 'keyboard' || (press?.held === true && document.activeElement === document.body) || itemOf(ids[0])?.contains(document.activeElement) === true
     lift.value = null
     if (back) stay(ids, refocus && had)
     else deliver(ids, spot, mod, refocus && had)
@@ -254,6 +255,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     delete press.timer
     // A tap on a grip lifted something by keyboard: the drag takes over.
     putDown(false, false)
+    press.held = itemOf(press.id)?.contains(document.activeElement) === true
     if (!pickUp(press.id, 'pointer')) return letGo()
     const { ids } = lift.value!
     const item = itemOf(press.id)
