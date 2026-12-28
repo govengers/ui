@@ -1,7 +1,8 @@
 /*
- * preset: neutral (the default). A printed form and a blue pen: one white sheet without boxes, its
- * titles in a margin of their own, greys without a tint. What is given is grey; ballpoint blue is
- * where a person writes, presses or stands. The only box on the screen is the one that was opened.
+ * preset: neutral (the default). A printed form and a blue pen: one white sheet, its titles in a margin of
+ * their own, greys without a tint. What is given is printed, black and grey; ballpoint blue is where a person
+ * writes, presses or stands, so what can be changed on a page is seen before it is read. The only boxes are those
+ * one writes in or has opened.
  * Tokens only (D6).
  */
 :root {
@@ -29,10 +30,11 @@
   --ui-on-nav: light-dark(#404040, #c4c4c4);
   --ui-nav-muted: light-dark(#5c5c5c, #9c9c9c);
   --ui-nav-hover: light-dark(#e4e4e4, #242424);
-  --ui-nav-current: light-dark(#d9d9d9, #333333);
-  --ui-on-nav-current: light-dark(#161616, #ffffff);
+  /* Where one stands is written with the pen, without a plate. */
+  --ui-nav-current: transparent;
+  --ui-on-nav-current: var(--ui-accent);
   --ui-nav-line: transparent;
-  --ui-nav-weight: var(--ui-weight-semibold);
+  --ui-nav-weight: 700;
   --ui-nav-count: transparent;
 
   --ui-ink: light-dark(#1a1a1a, #ececec);
@@ -40,6 +42,8 @@
   --ui-muted: light-dark(#5c5c5c, #a6a6a6);
   --ui-placeholder: light-dark(#6e6e6e, #979797);
   --ui-disabled-ink: light-dark(#a0a0a0, #5e5e5e);
+  /* The pen: what somebody wrote or chose, as long as it can be changed. What is only shown there is printed. */
+  --ui-field-ink: var(--ui-accent);
 
   --ui-border: light-dark(#d6d6d6, #434343);
   --ui-border-strong: light-dark(#858585, #808080);
@@ -86,12 +90,21 @@
 
   --ui-table-frame: 0px;
   --ui-table-radius: 0px;
+  /* The words of a list and its lines stand on the edge of the page; only the ground under the pointer reaches past it. */
+  --ui-table-inset: var(--ui-space-3);
+  --ui-table-out: var(--ui-space-3);
+  --ui-table-bleed: var(--ui-space-3);
+  --ui-table-rule-out: 0;
+  --ui-table-group: var(--ui-bg);
   --ui-table-row-min: 2.5rem;
   --ui-row-py: var(--ui-space-2);
 
   --ui-radius-sm: 3px;
   --ui-radius-control: 5px;
   --ui-radius-card: 8px;
+  /* A face without a picture is print, too. */
+  --ui-avatar-ground: light-dark(#dcdcdc, #404040);
+  --ui-avatar-tint: 0%;
   --ui-icon-stroke: 1.5;
 
   /* What was opened lies on the sheet; nothing else has a shadow. */

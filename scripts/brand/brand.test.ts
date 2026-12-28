@@ -63,6 +63,13 @@ describe('brand derivation', () => {
     expect(css).toContain('--ui-tab-ground: var(--ui-nav-current)')
     expect(css).not.toContain('#ffcc00')
   })
+  test('a look that writes in the accent keeps doing so in the brand\'s colour: what is typed, and where one stands', () => {
+    const { css, design } = run(sheet(awkward['teal']!), { look: 'neutral' })
+    expect(css).toContain('--ui-nav-current: transparent')
+    expect(css).toMatch(/--ui-field-ink: light-dark\(#/)
+    expect(css).toContain('--ui-avatar-tint: 0%')
+    expect(design).toContain('| Current page | `--ui-on-nav-current` |')
+  })
   test('blends differ: accent leaves the look\'s shape and faces, brand takes the sheet\'s', () => {
     const more: Partial<Brand> = { type: { display: { family: 'Barlow Condensed', category: 'condensed', weight: 700 } }, shape: { button: 999, control: 4, card: 24 } }
     const css = Object.fromEntries(blends.map(blend => [blend, run(sheet(awkward['teal']!, more), { look: 'neutral', blend }).css]))

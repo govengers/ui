@@ -54,7 +54,9 @@ and motion stays on the website.
 |-----|-------|-------|------|-----------------------|------|
 ${role('Primary Button', '--ui-primary', '--ui-primary', '--ui-on-primary', `text on it ${light('--ui-on-primary')} / ${dark('--ui-on-primary')}`)}
 ${role('Links, state', '--ui-accent', '--ui-accent', '--ui-bg', 'against the page')}
-${role('Current page', '--ui-nav-current', '--ui-nav-current', '--ui-on-nav-current', `on the navigation ${light('--ui-nav')} / ${dark('--ui-nav')}`)}
+${derived.tokens.has('--ui-nav-current')
+    ? role('Current page', '--ui-nav-current', '--ui-nav-current', '--ui-on-nav-current', `on the navigation ${light('--ui-nav')} / ${dark('--ui-nav')}`)
+    : role('Current page', '--ui-on-nav-current', '--ui-on-nav-current', '--ui-nav', 'its name, written on the navigation without a plate')}
 ${role('Top bar, brand panel', '--ui-chrome', '--ui-chrome', '--ui-on-chrome', 'the largest brand surface')}
 ${role('Charts', '--ui-chart', '--ui-chart', '--ui-surface', 'one series; never red or green for a value\'s mood')}
 ${role('Text', '--ui-ink', '--ui-ink', '--ui-surface', '')}

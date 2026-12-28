@@ -64,7 +64,7 @@ export const pairs: Pair[] = [
   ...text('--ui-on-primary', '--ui-primary', '--ui-primary-hover', '--ui-primary-active'),
   ...text('--ui-on-accent-soft', '--ui-accent-soft'),
   ...text('--ui-ink', '--ui-field-focus'),
-  ...text('--ui-field-ink', '--ui-surface', '--ui-raised', '--ui-field-focus', '--ui-field-autofill'),
+  ...text('--ui-field-ink', '--ui-field-ground', '--ui-raised', '--ui-field-focus', '--ui-field-autofill'),
   ...text('--ui-placeholder', '--ui-field-focus'),
   ...mark('--ui-focus', '--ui-field-focus'),
   // The other Buttons: their grounds may be mixed from the ink, and they stand on all of these.
