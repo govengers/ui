@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import DescriptionList from '../../../../../ui/DescriptionList/DescriptionList.vue'
-import { formatTime } from '../../../../../ui/format'
+import { formatDateTime } from '../../../../../ui/format'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
@@ -32,7 +32,7 @@ const cents = computed(() => costOf(props.step) * 100)
 const facts = computed(() => {
   const { at, model, read, cached, written } = props.step
   return [
-    { key: 'started', label: t('agents.desk.run.started'), value: formatTime(new Date(at), locale.value) },
+    { key: 'started', label: t('agents.desk.run.started'), value: formatDateTime(new Date(at), locale.value, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) },
     { key: 'took', label: t('agents.trace.took'), value: took(secondsOf(props.step, props.until)) },
     { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(cents.value, props.run.cost), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
     ...(model === null ? [] : [

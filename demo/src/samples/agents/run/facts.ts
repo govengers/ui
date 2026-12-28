@@ -9,8 +9,8 @@ import { get } from '../rules/tables'
 import { useStore } from '../store'
 import { useTimes } from './times'
 
-/** On a phone the activity has the screen, and only how long it has been waiting for you stands over it; over the trace, what that is about: time and money. */
-export function useRunFacts(run: Readonly<Ref<Run | undefined>>, { wide, side, loading }: { wide: Readonly<Ref<boolean>>; side: Readonly<Ref<'activity' | 'trace'>>; loading: Readonly<Ref<boolean>> }): ComputedRef<Fact[]> {
+/** On a phone the steps have the screen: only how long it has been waiting for you stands over them. Its time and its cost stand in the trace. */
+export function useRunFacts(run: Readonly<Ref<Run | undefined>>, { wide, loading }: { wide: Readonly<Ref<boolean>>; loading: Readonly<Ref<boolean>> }): ComputedRef<Fact[]> {
   const { t } = useI18n()
   const { state } = useStore()
   const { euro, when, name } = useWords()
@@ -20,13 +20,13 @@ export function useRunFacts(run: Readonly<Ref<Run | undefined>>, { wide, side, l
     const { agent: id, version, by, from, startedAt, cost, continues } = run.value
     const agent = get(state.value, 'agents', id)
     const started = by ? t('agents.desk.run.by', { name: name(by) }) : t(from === 'event' ? 'agents.desk.run.byEvent' : 'agents.desk.run.bySchedule')
-    const all: (Fact & { on?: 'phone' | 'trace' })[] = [
+    const all: (Fact & { always?: boolean })[] = [
       { label: t('agents.run.agent'), value: t('agents.run.version', { agent: agent.name, n: version }), to: linkTo('agents.detail', { id }) },
       { label: t('agents.desk.run.started'), value: `${when(startedAt)} ${started}` },
-      ...times(run.value).map(({ key, label, value }) => ({ label, value, on: key === 'waits' ? 'phone' as const : 'trace' as const })),
-      { label: t('agents.desk.run.cost'), value: agent.perRun === null ? t('agents.run.noLimit', { cost: euro(cost) }) : t('agents.run.limit', { cost: euro(cost), limit: euro(agent.perRun) }), on: 'trace' },
+      ...times(run.value).map(({ key, label, value }) => ({ label, value, always: key === 'waits' })),
+      { label: t('agents.desk.run.cost'), value: agent.perRun === null ? t('agents.run.noLimit', { cost: euro(cost) }) : t('agents.run.limit', { cost: euro(cost), limit: euro(agent.perRun) }) },
       ...(continues ? [{ label: t('agents.run.continues'), value: continues, to: linkTo('runs.detail', { id: continues }) }] : []),
     ]
-    return all.filter(({ on }) => wide.value || on === 'phone' || (on === 'trace' && side.value === 'trace')).map(({ on: _on, ...fact }) => (loading.value ? { label: fact.label } : fact))
+    return all.filter(({ always }) => wide.value || always).map(({ always: _always, ...fact }) => (loading.value ? { label: fact.label } : fact))
   })
 }

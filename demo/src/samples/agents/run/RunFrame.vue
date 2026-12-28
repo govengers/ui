@@ -50,7 +50,7 @@ const side = computed<Side>({
   set: (next) => void router.replace({ name: names[next], params: { id: id.value }, query: route.query['step'] ? { step: route.query['step'] } : {} }),
 })
 
-const facts = useRunFacts(run, { wide, side, loading })
+const facts = useRunFacts(run, { wide, loading })
 
 /** What went wrong with the last press; the next one clears it. */
 const refused = ref('')

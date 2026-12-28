@@ -97,7 +97,7 @@ useShortcuts(() => t('agents.run.trace'), () => [
         <Button v-if="failures > 0" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
       </div>
       <Lanes
-        v-model:folded="folded" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? rows.map((row) => ({ ...row, bars: [], values: {} })) : rows" :from="run.startedAt" :to="end"
+        v-model:folded="folded" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? rows.map((row) => ({ ...row, bars: [], values: {} })) : rows" :from="run.startedAt" :to="end"
         :columns="columns" :selected="selected" v-bind="marked ? { marked } : {}" :loading="loading"
         @open="(item) => choose(stepOf(item.id))" @open-row="(row) => openRow(row.id)"
       />
@@ -113,4 +113,6 @@ useShortcuts(() => t('agents.run.trace'), () => [
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-block: var(--ui-space-4) var(--ui-space-3); }
 .find { flex: 0 1 16rem; min-inline-size: 9rem; }
 .found { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+/* The names are sentences here. */
+.steps { --ui-lanes-name: 18rem; }
 </style>
