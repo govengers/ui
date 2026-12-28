@@ -1,0 +1,87 @@
+// What somebody asks an agent for, the text that says it, and what the agent reads and runs then.
+// Every address is a file this site publishes (scripts/site.ts).
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { pieces } from 'virtual:catalog'
+import { pages } from 'virtual:previews'
+import type { ComboboxOption } from '../../../../ui/Combobox/combobox'
+import { formatBytes } from '../../../../ui/format'
+import { looks } from '../../looks'
+import { samples } from '../../samples'
+import { applicationPrompt, lookPrompt, piecePrompt, startPrompt } from '../files/prompts'
+import type { CopyStep } from '../pieces/types'
+
+export type Kind = 'collection' | 'look' | 'page' | 'piece' | 'app'
+/** One thing the agent does, with the file that shows it. */
+export interface Step { does: string; file: string; run?: string }
+
+export const kinds: readonly { value: Kind; label: string; of?: string }[] = [
+  { value: 'collection', label: 'Use the collection' },
+  { value: 'look', label: 'Set a project up', of: 'Look' },
+  { value: 'page', label: 'Build a page', of: 'Page recipe' },
+  { value: 'piece', label: 'Copy a piece', of: 'Piece' },
+  { value: 'app', label: 'Build something like a sample', of: 'Application' },
+]
+
+const titleOf = (preset: string): string => preset.charAt(0).toUpperCase() + preset.slice(1)
+const entries = (folder: string): ComboboxOption[] => pieces.filter(({ to }) => to.startsWith(folder) && pages[to.slice(1)]).map(({ to, name, line }) => ({ value: to.slice(1), label: name, hint: line }))
+export const choices: Record<Kind, ComboboxOption[]> = {
+  collection: [],
+  look: looks.map(({ preset, suits }) => ({ value: preset, label: titleOf(preset), hint: suits })),
+  page: entries('/pages/'),
+  piece: entries('/ui/').filter(({ value }) => /\/[A-Z]\w+$/.test(String(value))),
+  app: samples.map(({ id, name, job }) => ({ value: id, label: name, hint: job })),
+}
+export const firsts: Record<Kind, string> = { collection: '', look: 'ledger', page: 'pages/ListPage', piece: 'ui/blocks/FileUpload', app: samples[0]!.id }
+
+export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: ComputedRef<string>; steps: ComputedRef<Step[]> } {
+  // The copy order of a piece comes with its page, which is loaded once somebody asks for the piece.
+  const order = ref<{ of: string; copy: CopyStep[] }>()
+  watch([kind, choice], async ([wanted, path]) => {
+    if (wanted !== 'piece' && wanted !== 'page') return
+    const found = await pages[path]?.()
+    if (found && choice.value === path) order.value = { of: path, copy: found.piece.copy }
+  }, { immediate: true })
+  const copy = computed(() => (order.value?.of === choice.value ? order.value.copy : []))
+  const name = computed(() => choice.value.split('/').at(-1)!)
+  const sample = computed(() => samples.find(({ id }) => id === choice.value) ?? samples[0]!)
+
+  const prompt = computed(() => {
+    if (kind.value === 'collection') return startPrompt()
+    if (kind.value === 'look') return lookPrompt(choice.value)
+    if (kind.value === 'app') return applicationPrompt(sample.value)
+    return piecePrompt({ name: name.value, path: choice.value, order: copy.value.map((step) => step.name) })
+  })
+  const steps = computed<Step[]>(() => {
+    const start = (preset: string): Step => ({ does: 'It fetches one readable file without dependencies and sets the project up with it.', run: `node copy.mjs start ${preset}`, file: 'copy.mjs' })
+    if (kind.value === 'collection') return [
+      { does: 'It reads one list: every piece in a line, and what to take for what is not here.', file: 'llms.txt' },
+      { does: 'It reads the page of a piece before it uses the piece: when to take it, props, slots, events, an example.', file: 'ui/Button.md' },
+      { does: 'It copies with one command, which brings along what the piece needs.', run: 'node copy.mjs Button Table', file: 'copy.mjs' },
+    ]
+    if (kind.value === 'look') return [
+      { does: `It reads what ${titleOf(choice.value)} is for: its frame, its start page, its colours with their measured contrast.`, file: `looks/${choice.value}.md` },
+      start(choice.value),
+      { does: 'That writes the frame, the look with its letters, the rules and a first page. Then it starts the application and looks at it, light and dark, wide and narrow.', file: 'r/project-prototype.json' },
+    ]
+    if (kind.value === 'app') return [
+      { does: `It reads how ${sample.value.name} is made: its views, the pieces behind each, its data.`, file: `apps/${sample.value.id}.md` },
+      start(sample.value.look),
+      { does: 'It asks what your product is called and who uses it. Then it builds one view after the other.', file: '.well-known/agent-skills/govengers-ui/SKILL.md' },
+    ]
+    const files = copy.value.flatMap((step) => step.files)
+    const along = copy.value.length - 1
+    return [
+      { does: `It reads the page of ${name.value}: when to take it, props, slots, events, and what goes wrong without care.`, file: `${choice.value}.md` },
+      { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${name.value}`, file: 'copy.mjs' },
+      { does: `That writes ${files.length} files, ${formatBytes(files.reduce((sum, { bytes }) => sum + bytes, 0), 'en')}: ${name.value}${along > 0 ? ` and the ${along === 1 ? 'one piece' : `${along} pieces`} it needs` : ''}. What is there already stays.`, file: `r/${name.value}.json` },
+    ]
+  })
+  return { prompt, steps }
+}
+
+const suits = (kind: Kind, choice: unknown): choice is string => choices[kind].some(({ value }) => value === choice)
+/** What the address asks for, or something to begin with: `look` is the one on the screen. */
+export function askedFor(query: { for?: unknown; with?: unknown }, look: string): { kind: Kind; choice: string } {
+  const kind = kinds.find(({ value }) => value === query.for)?.value ?? 'collection'
+  return { kind, choice: suits(kind, query.with) ? query.with : kind === 'look' ? look : firsts[kind] }
+}

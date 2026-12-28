@@ -9,4 +9,5 @@ export const guides: RouteRecordRaw[] = [
   { path: '/foundations', component: () => import('./Foundations.vue'), meta: { title: 'Foundations' } },
   { path: '/patterns', component: () => import('./Patterns.vue'), meta: { title: 'Patterns' } },
   { path: '/patterns/:slug', component: () => import('./PatternPage.vue'), props: true, meta: { title: (route) => titles.find(({ slug }) => slug === route.params['slug'])?.title ?? 'No such guide' } },
+  { path: '/agents', component: () => import('./Agents.vue'), meta: { title: 'For coding agents' } },
 ]
