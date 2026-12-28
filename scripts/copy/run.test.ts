@@ -114,8 +114,11 @@ describe('copy', () => {
     record[old] = new Bun.CryptoHasher('sha256').update('old').digest('hex').slice(0, 16)
     writeFileSync(join(root, 'src/ui/copied.json'), JSON.stringify(record))
     expect((await copy('Badge', 'Icon')).said).toContain(`kept      ${old}, ${mine}`)
+    writeFileSync(join(root, 'src/ui/INDEX.md'), read('src/ui/INDEX.md').replace(/^(\| Icon \|.*\| )[^|]+\|$/m, '$1our signs |'))
     const { said } = await copy('Badge', 'Icon', '--update')
     expect(said).toContain('updated   Icon')
+    expect(said).not.toContain('nothing, all of it was there')
+    expect(read('src/ui/INDEX.md')).toMatch(/^\| Icon \| primitive \| \w+ \| our signs \|$/m)
     expect(read(old)).toContain('<template>')
     expect(read(mine)).toContain('<!-- mine -->')
   })
@@ -174,7 +177,10 @@ describe('copy', () => {
     const { code, said } = await copy('ListPage', '--as', 'user,users')
     expect([code, said]).toEqual([1, expect.stringContaining('a name users of its own in ListPage.vue, beside customers')])
     expect(has('src')).toBe(false)
-    for (const words of ['invoice,invoices', 'order,orders', 'supplier,suppliers', 'member,members']) expect((await copy('ListPage', '--as', words, '--dry')).code, words).toBe(0)
+    // What JavaScript keeps for itself, and what an arrow of the recipe takes.
+    expect((await copy('ListPage', '--as', 'case,cases')).said).toStartWith('JavaScript keeps case for itself. Nothing is written')
+    expect((await copy('ListPage', '--as', 'row,rows')).said).toContain('a name row of its own')
+    for (const words of ['invoice,invoices', 'supportCase,supportCases', 'order,orders', 'supplier,suppliers', 'member,members']) expect((await copy('ListPage', '--as', words, '--dry')).code, words).toBe(0)
     await copy('ListPage', '--as', 'customerGroup,customerGroups')
     expect(read('src/pages/CustomerGroups/ListPage.vue')).toContain("from './customerGroups.list'")
     expect(read('src/ui/INDEX.md')).toContain('| CustomerGroups/ListPage | page |')
@@ -183,10 +189,12 @@ describe('copy', () => {
 
   test('--as names records: a home page has none and keeps its folder', async () => {
     const { copy, has } = project({ 'package.json': '{}' })
-    const { said } = await copy('Dashboard', '--as', 'invoice,invoices')
+    for (const name of ['Dashboard', 'SettingsPage', 'FileUpload']) expect(await copy(name, '--as', 'invoice,invoices'), name).toEqual({ code: 1, said: expect.stringContaining('--as is for ListPage, DetailPage and Directory') })
+    expect((await copy('ListPage', 'FileUpload', '--as', 'invoice,invoices', '--dry')).code).toBe(0)
+    const { said } = await copy('Dashboard')
     expect(has('src/pages/Dashboard/Dashboard.vue')).toBe(true)
     expect(said).toContain('Dashboard shows records of the samples')
-    expect(said).not.toContain('navigation')
+    expect(said).toContain('live.customers')
   })
 
   test('a dry run says what the real one does', async () => {
@@ -199,6 +207,21 @@ describe('copy', () => {
       expect(dry.has('src')).toBe(false)
       expect(dry.has('index.html.new')).toBe(false)
     }
+  })
+
+  test('.gitignore gets the lines it lacks, whatever stands in it', async () => {
+    const { copy, read } = project({ '.gitignore': 'node_modules/\ncoverage\n' })
+    await copy('start', 'slate')
+    expect(read('.gitignore')).toBe('node_modules/\ncoverage\ndist\n.DS_Store\n*.local\ncopy.mjs\n')
+    expect((await copy('start', 'slate')).said).not.toContain('.gitignore')
+  })
+
+  test('a project that signs in on a server is not sent to the server in the browser', async () => {
+    const { copy } = project()
+    await copy('start', 'slate', '--livewire')
+    const { said } = await copy('FileUpload')
+    expect(said).toContain('This project signs in there')
+    expect(said).not.toContain('mock-server')
   })
 
   test('a merge that somebody began outlives a second start', async () => {
@@ -234,6 +257,7 @@ describe('copy', () => {
     expect(await names('project')).not.toContain('project-prototype')
     expect(await copy('project-prototype')).toEqual({ code: 1, said: expect.stringContaining('start <look>') })
     expect(await names('')).toContain('look ledger')
+    expect(await names('invoices list')).toContain('ListPage')
     expect((await copy('list', 'sundial')).said).toBe('nothing fits "sundial"')
   })
 
@@ -244,6 +268,8 @@ describe('copy', () => {
     expect(await copy('start')).toEqual({ code: 1, said: expect.stringContaining('looks.md') })
     expect((await copy('--help')).said).toStartWith('Copies pieces')
     expect((await copy('Badge', '--force')).code).toBe(1)
+    // A flag that is half written is none: it would copy instead of saying what it would copy.
+    expect(await copy('Badge', '--dr')).toEqual({ code: 1, said: expect.stringContaining('unknown: --dr') })
     expect((await copy('Badge', '--dry')).said).toContain('Badge')
     expect(has('src')).toBe(false)
   })

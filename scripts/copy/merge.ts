@@ -80,7 +80,11 @@ export function withIndex(project: string, rows: readonly IndexRow[]): string {
     const name = line.split('|')[1]!.trim().replace(/`/g, '')
     lines.set(name === '' || lines.has(name) ? line : name, line)
   }
-  for (const { name, tier, commit, words } of rows) lines.set(name, `| ${name} | ${tier} | ${commit} | ${words} |`)
+  for (const { name, tier, commit, words } of rows) {
+    // A newer copy has another commit. The words for it are the project's own by then.
+    const own = lines.get(name)?.split('|')
+    lines.set(name, `| ${name} | ${tier} | ${commit} | ${own?.length === 6 ? own[4]!.trim() : words} |`)
+  }
   const tierOf = (line: string): string => line.split('|')[2]?.trim() ?? ''
   return `${before}${[...lines].sort(([a, one], [b, two]) => tierOf(one).localeCompare(tierOf(two)) || a.localeCompare(b)).map(([, line]) => line).join('\n')}\n${after}`
 }

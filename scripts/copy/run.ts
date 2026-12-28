@@ -21,15 +21,21 @@ export interface Known {
   missing: { words: string[]; use: string }[]
 }
 
+/** With a value after it, and without. */
+const valued = ['--to', '--as', '--name', '--from']
+const plain = ['--livewire', '--update', '--dry', '--help', '-h']
+/** What JavaScript keeps for itself: `case => ...` is no function. */
+const reserved = new Set('arguments await break case catch class const continue debugger default delete do else enum eval export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield'.split(' '))
+
 const help = `Copies pieces of govengers/ui into a Vue project.
 
   node copy.mjs <Name...>       components, blocks, page recipes, with all they need, into src/
   node copy.mjs start <look>    a new project: frame, look, letters, rules, a first page
-  node copy.mjs look <look>     only the files of a look
+  node copy.mjs look <look>     another look: its tokens and letters, and the base styles where they are missing
   node copy.mjs list [word]     every name, or those a word fits
 
   --to <folder>                 the project, this folder without it
-  --as <one>,<many>             a page recipe for your records: --as invoice,invoices
+  --as <one>,<many>             ListPage, DetailPage, Directory for your records: --as invoice,invoices
   --name <text>                 start: the product's name
   --livewire                    start: with sign-in and data from a govengers/livewire server
   --update                      bring copies in src/ up to date that nobody has changed
@@ -45,16 +51,18 @@ export async function run(given: readonly string[], source: Source, print: (line
   const words: string[] = []
   for (let index = 0; index < given.length; index += 1) {
     const word = given[index]!
-    if (['--to', '--as', '--name', '--from'].includes(word)) flags.set(word, given[index += 1] ?? '')
+    if (valued.includes(word)) flags.set(word, given[index += 1] ?? '')
     else if (word.startsWith('-')) flags.set(word, 'yes')
     else words.push(word)
   }
-  const unknown = [...flags.keys()].filter(flag => !help.includes(flag) && !['--from', '--help', '-h'].includes(flag))
+  const unknown = [...flags.keys()].filter(flag => ![...valued, ...plain].includes(flag))
   if (words.length === 0 || flags.has('--help') || flags.has('-h') || unknown.length > 0) {
     print(unknown.length > 0 ? `unknown: ${unknown.join(' ')}\n\n${help}` : help)
     return unknown.length > 0 ? 1 : 0
   }
   if (flags.has('--as') && !/^[a-z]\w*,[a-z]\w*$/i.test(flags.get('--as')!)) { print('--as takes two words, one record and many of them: --as invoice,invoices'); return 1 }
+  const kept = flags.get('--as')?.split(',').filter(word => reserved.has(word)) ?? []
+  if (kept.length > 0) { print(`JavaScript keeps ${kept.join(' and ')} for itself. Nothing is written. Take a longer word, --as supportCase,supportCases for cases`); return 1 }
   const [command, look = ''] = words
   if (command === 'list') { await list(source, words.slice(1).join(' '), print); return 0 }
   const start = command === 'start'
@@ -76,6 +84,8 @@ export async function run(given: readonly string[], source: Source, print: (line
 
   const [one, many] = (flags.get('--as') ?? '').split(',')
   if (many) {
+    const other = asked.filter(item => !ofRecords(item!) && (item!.meta.tier === 'page' || !asked.some(each => ofRecords(each!)))).map(item => item!.name)
+    if (other.length > 0) { print(`--as is for ListPage, DetailPage and Directory. ${other.join(', ')} ${other.length > 1 ? 'are' : 'is'} not over one kind of record: copy without --as. Nothing is written`); return 1 }
     const clash = items.filter(item => wanted.includes(item.name) && ofRecords(item)).flatMap(item => clashes(item, one!, many))
     if (clash.length > 0) { print(`${clash.join('\n')}\nNothing is written. Take a longer word, --as salesOrder,salesOrders for orders, and shorten by hand what people read`); return 1 }
   }
@@ -85,7 +95,8 @@ export async function run(given: readonly string[], source: Source, print: (line
     for (const { target, content } of item.files) {
       let path = target.replace(/^~\//, '')
       const own = fill(content, path)
-      if (item.meta.append?.includes(path)) append(project, path, own)
+      if (path === '.gitignore') ignore(project, own)
+      else if (item.meta.append?.includes(path)) append(project, path, own)
       else if (path === 'package.json') manifest(project, own)
       else if (recipe) {
         const text = beside.reduce((all, name) => all.replaceAll(`'./${name}'`, `'./${item.name}.${name}'`), own)
@@ -137,15 +148,17 @@ function renamed(text: string, one: string, many: string): string {
   return article.replace(/[Cc]ustomers?/g, word => words[word]!)
 }
 
-/** A list, a record, a form over one kind of record; a home page or the settings are not. */
-const ofRecords = ({ meta, files }: Item): boolean =>
-  meta.tier === 'page' && files.some(({ content }) => /data-page="customers\.|'customers\./.test(content)) && files.some(({ content }) => content.includes('live.customers'))
+/** A list, a record, a directory: their page is one of the customers. A home page or the settings are not. */
+const ofRecords = ({ meta, files }: Item): boolean => meta.tier === 'page' && files.some(({ content }) => /data-page="customers\.|\bpage: 'customers\./.test(content))
+
+/** The names an arrow function takes: `event => ...`, `(row, { id }) => ...`. */
+const parameters = (code: string): RegExpExecArray[] => [...code.matchAll(/(\w+) =>/g), ...[...code.matchAll(/\(([^()]*)\)(?::[^=()]+)? =>/g)].flatMap(([, list]) => [...list!.matchAll(/(?:^|[,{])\s*(\w+)/g)])]
 
 /** Two names of a file that would become one: a list of customers has `users` of its own, who own them. */
 function clashes(item: Item, one: string, many: string): string[] {
   return item.files.flatMap(({ content, target }) => {
     const code = content.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
-    const declared = new Set([...code.matchAll(/\b(?:const|let|function|class|type|interface)\s+(\w+)/g), ...[...code.matchAll(/\b(?:import(?: type)?|const|let)\s*[{[]([^}\]]*)[}\]]/g)].flatMap(([, list]) => [...list!.matchAll(/(\w+)\s*(?:=[^,]*)?(?:,|$)/g)])].map(([, name]) => name!))
+    const declared = new Set([...code.matchAll(/\b(?:const|let|function|class|type|interface)\s+(\w+)/g), ...[...code.matchAll(/\b(?:import(?: type)?|const|let)\s*[{[]([^}\]]*)[}\]]/g)].flatMap(([, list]) => [...list!.matchAll(/(\w+)\s*(?:=[^,]*)?(?:,|$)/g)]), ...parameters(code)].map(([, name]) => name!))
     return [...declared].filter(name => renamed(name, one, many) !== name && declared.has(renamed(name, one, many)))
       .map(name => `${item.name} has a name ${renamed(name, one, many)} of its own in ${target.slice(target.lastIndexOf('/') + 1)}, beside ${name}`)
   })
@@ -160,6 +173,16 @@ function append(project: Project, path: string, section: string): void {
   const there = project.read(path)
   if (there === undefined) project.copy(path, section.trimStart())
   else if (!there.includes(section.trim().split('\n')[0]!)) { project.save(path, `${there.trimEnd()}\n\n${section.trim()}\n`); project.updated.push(path) }
+}
+
+/** .gitignore: the lines it lacks. */
+function ignore(project: Project, content: string): void {
+  const there = project.read('.gitignore')
+  if (there === undefined) return project.copy('.gitignore', content)
+  const bare = (line: string): string => line.trim().replace(/^\/|\/$/g, '')
+  const has = new Set(there.split('\n').map(bare))
+  const lacks = content.split('\n').filter(line => !has.has(bare(line)))
+  if (lacks.length > 0) { project.save('.gitignore', `${there.trimEnd()}\n${lacks.join('\n')}\n`); project.updated.push('.gitignore') }
 }
 
 /** package.json: what is missing in it; what is there stays. */
@@ -205,7 +228,7 @@ function report(outcome: Outcome, print: (line: string) => void): void {
   const from = (paths: readonly string[]): string => [...new Set(paths.map(path => origin.get(path)?.name ?? path))].join(', ')
   const say = (word: string, text: string): void => print(`${word.padEnd(9)} ${text}`)
   say('from', `govengers/ui ${items[0]!.meta.commit} into ${project.root}`)
-  say('written', written.length === 0 ? 'nothing, all of it was there' : `${written.length} files: ${start ? 'the project, its frame, the look' : from(written)}`)
+  if (written.length > 0 || updated.length === 0) say('written', written.length === 0 ? 'nothing, all of it was there' : `${written.length} files: ${start ? 'the project, its frame, the look' : from(written)}`)
   if (updated.length > 0) say('updated', from(updated))
   if (kept.length > 0) say('kept', `${kept.join(', ')}: ${start ? 'yours stay' : `older or changed here. ${updated.length === 0 ? '--update replaces those nobody changed' : 'Compare with r/<Name>.json by hand'}`}`)
   if (added.tokens.length > 0) say('tokens', `${added.tokens.length} added to src/ui/tokens.css: ${added.tokens.join(' ')}`)
@@ -250,7 +273,7 @@ function nextSteps(outcome: Outcome): string[] {
   }
   // Also what a copied piece needs only for another one, or for a type.
   const live = items.filter(({ files }) => files.some(({ content }) => content.includes("from '@/api/"))).map(({ name }) => name)
-  if (live.length > 0 && !project.has('src/api/runtime.ts')) steps.splice(added.packages.length > 0 ? 1 : 0, 0, `src/api/ is missing, and ${live.join(', ')} import${live.length > 1 ? '' : 's'} from it: the generator of govengers/livewire writes it, or node copy.mjs mock-server one that runs in the browser`)
+  if (live.length > 0 && !project.has('src/api/runtime.ts')) steps.splice(added.packages.length > 0 ? 1 : 0, 0, `src/api/ is missing, and ${live.join(', ')} import${live.length > 1 ? '' : 's'} from it: the generator of govengers/livewire writes it${project.has('src/session.ts') ? ' from your server. This project signs in there: without one, start another in an empty folder, node copy.mjs start <look>' : ', or node copy.mjs mock-server one that runs in the browser'}`)
   return steps
 }
 
@@ -297,6 +320,12 @@ async function meant(source: Source, name: string): Promise<string> {
 }
 
 async function list(source: Source, word: string, print: (line: string) => void): Promise<void> {
-  const found = word === '' ? (await offered(source)).items.map(({ name, description }) => `${name}: ${description}`) : await fitting(source, word)
+  let found = word === '' ? (await offered(source)).items.map(({ name, description }) => `${name}: ${description}`) : await fitting(source, word)
+  // "invoices list" is no word anybody gave a piece: then each word by itself, what fits most of them first.
+  if (found.length === 0) {
+    const each = (await Promise.all(word.split(/\s+/).filter(part => part.length > 2).map(part => fitting(source, part)))).flat()
+    const times = (line: string): number => each.filter(other => other === line).length
+    found = [...new Set(each)].sort((a, b) => times(b) - times(a))
+  }
   print(found.length === 0 ? `nothing fits "${word}"` : found.join('\n'))
 }
