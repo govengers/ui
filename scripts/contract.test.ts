@@ -54,6 +54,14 @@ describe('three real cards', () => {
     expect(markdown.packages).toEqual(expect.arrayContaining(['dompurify', 'marked']))
     expect(markdown.livewire).toBe(true)
   })
+
+  test('the texts whose key is put together are among those a piece says', () => {
+    const said = (name: string): string[] => contract(name).messages.map(({ key }) => key)
+    expect(said('Table')).toEqual(expect.arrayContaining(['ui.oldestFirst', 'ui.largestFirst']))
+    expect(said('AgentDock')).toContain('ui.running')
+    expect(said('FeedbackCapture')).toContain('ui.severityHigh')
+    expect(said('RangePicker')).toEqual(expect.arrayContaining(['ui.agoDays', 'ui.lastWeeks', 'ui.thisMonth', 'ui.compareYear']))
+  })
 })
 
 describe('examples', () => {
@@ -234,8 +242,8 @@ describe('card and code', () => {
   const owners = new Map(pieces.flatMap(card => filesOf(root, card).map(file => [file, card.name] as const)))
 
   /** What the .vue file itself declares: props, events and slots by name, read from the options the compiler makes of it. */
-  function declared(card: Card): { props: string[]; models: string[]; events: string[]; slots: string[] } {
-    const { descriptor } = parse(read(card.component!), { filename: join(root, card.component!) })
+  function declared({ component: path }: Pick<Card, 'component'>): { props: string[]; models: string[]; events: string[]; slots: string[] } {
+    const { descriptor } = parse(read(path!), { filename: join(root, path!) })
     const slots = [...(descriptor.template?.content ?? '').matchAll(/<slot\b([^>]*)>/g)].flatMap(([, attributes]) => (/\s:name=|\sv-bind:name=/.test(attributes!) ? [] : [/\sname="([^"]+)"/.exec(attributes!)?.[1] ?? 'default']))
     if (!descriptor.scriptSetup) return { props: [], models: [], events: [], slots }
     const { program } = babelParse(compileScript(descriptor, { id: 'x', fs: files }).content, { sourceType: 'module', plugins: ['typescript'] })
@@ -273,6 +281,19 @@ describe('card and code', () => {
         ...extra('slots', slots, code.slots),
       ]
     })
+    expect(problems).toEqual([])
+  })
+
+  test('a card of several components names the props of each', () => {
+    const several = contracts.filter(({ component, props }) => !component && props.length > 0)
+    expect(several.map(({ name }) => name)).toContain('Markdown')
+    const problems = several.flatMap(({ path, files, props }) => [...new Set(props.flatMap(({ of }) => of ?? []))].flatMap(of => {
+      const component = files.find(file => file.endsWith(`/${of}.vue`))
+      if (!component) return [`${path}: ${of} is no component of it`]
+      const code = declared({ component })
+      const [real, said] = [[...code.props, ...code.models], props.filter(prop => prop.of === of).map(({ name }) => name)]
+      return [...real.filter(name => !said.includes(name)).map(name => `${path}: ${of} lacks ${name}`), ...said.filter(name => !real.includes(name)).map(name => `${path}: ${of} has no ${name}`)]
+    }))
     expect(problems).toEqual([])
   })
 

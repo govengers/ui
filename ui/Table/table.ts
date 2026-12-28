@@ -73,8 +73,8 @@ export function nextSort(column: TableColumn, sort: TableSort | null | undefined
 
 /** What the order by it is called, ascending and descending: "Oldest first", "Newest first". */
 export function orderWords({ kind, align }: TableColumn, t: (key: string) => string): [ascending: string, descending: string] {
-  const [up, down] = { text: ['firstToLast', 'lastToFirst'], number: ['smallestFirst', 'largestFirst'], date: ['oldestFirst', 'newestFirst'], other: ['sortAscending', 'sortDescending'] }[kind ?? (align === 'end' ? 'number' : 'other')]
-  return [t(`ui.${up}`), t(`ui.${down}`)]
+  const [up, down] = { text: ['ui.firstToLast', 'ui.lastToFirst'], number: ['ui.smallestFirst', 'ui.largestFirst'], date: ['ui.oldestFirst', 'ui.newestFirst'], other: ['ui.sortAscending', 'ui.sortDescending'] }[kind ?? (align === 'end' ? 'number' : 'other')]
+  return [t(up!), t(down!)]
 }
 
 export const valueOf = (row: object, key: string): unknown => (row as Record<string, unknown>)[key]

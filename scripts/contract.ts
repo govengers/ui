@@ -86,7 +86,7 @@ export function readContract(root: string, card: Card, cards: readonly Card[]): 
     order: orderOf(card, cards),
     packages: unique(code.flatMap(importsOf).flatMap(from => (/^[.@]\//.test(from) || from.startsWith('..') || from.startsWith('node:') ? [] : from.split('/').slice(0, from.startsWith('@') ? 2 : 1).join('/')))),
     tokens: unique(code.flatMap(each => each.match(/--ui-[a-z0-9-]*[a-z0-9]/g) ?? [])).filter(name => declared.has(name)),
-    messages: messagesOf([...code, parts.get('Messages') ?? '']),
+    messages: messagesOf([...code, parts.get('Messages') ?? '', parts.get('Texts') ?? '']),
     examples: existsSync(demo) ? readExamples(readFileSync(demo, 'utf8'), relative(root, demo)).map(example => ({ ...example, demoOnly: example.demoOnly || !copied(example, cards, root) })) : [],
   }
 }
@@ -194,10 +194,13 @@ function keysOf(parts: ReadonlyMap<string, string>): Key[] {
   })
 }
 
-/** The `ui.*` texts that files say. */
+/** The keys that stand in the code, and those it puts together: `ui.severity${level}` says every one that begins so, `ui.${range}` every one whose name stands in quotes in the same file. */
 export function messagesOf(texts: readonly string[]): Message[] {
   const { en, de } = { en: messages.en.ui as Record<string, unknown>, de: messages.de.ui as Record<string, unknown> }
-  const keys = unique(texts.flatMap(text => [...text.matchAll(/['"`]ui\.(\w+)['"`]/g)].map(([, key]) => key!)))
+  const written = texts.flatMap(text => [...text.matchAll(/['"`]ui\.(\w+)['"`]/g)].map(([, key]) => key!))
+  const made = texts.flatMap(text => [...text.matchAll(/\bt\(`ui\.(\w*)\$\{/g)].flatMap(([, start]) =>
+    Object.keys(en).filter(key => (start === '' ? text.includes(`'${key}'`) : new RegExp(`^${start}[A-Z]`).test(key)))))
+  const keys = unique([...written, ...made])
   return keys.filter(key => key in en).map(key => ({ key: `ui.${key}`, en: String(en[key]), de: String(de[key]) }))
 }
 

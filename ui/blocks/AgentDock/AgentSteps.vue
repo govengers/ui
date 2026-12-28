@@ -20,6 +20,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const words: Record<StepStatus, string> = { waiting: 'ui.waiting', running: 'ui.running', done: 'ui.done', failed: 'ui.failed', declined: 'ui.declined' }
 const icons: Record<StepStatus, IconName> = { waiting: 'circle-dashed', running: 'loader-circle', done: 'check', failed: 'circle-exclamation-point', declined: 'x' }
 const running = computed(() => runningStep(props.steps))
 const failures = computed(() => failedSteps(props.steps))
@@ -48,7 +49,7 @@ watch(failures, (now, before) => {
       <li v-for="step in steps" :key="step.id" class="ui-agent-steps__step" :data-state="step.status" :aria-current="step.status === 'running' ? 'step' : undefined">
         <Icon :name="icons[step.status]" size="sm" :busy="step.status === 'running'" />
         <span class="ui-agent-steps__label">
-          <span class="ui-visually-hidden">{{ t(`ui.${step.status}`) }}: </span>{{ sentenceOf(step) }}
+          <span class="ui-visually-hidden">{{ t(words[step.status]) }}: </span>{{ sentenceOf(step) }}
           <span v-if="step.detail" class="ui-agent-steps__detail">{{ step.detail }}</span>
         </span>
       </li>
