@@ -58,7 +58,7 @@ export function useRooms() {
     // What was found is what one came for: it stands there at every width.
     { key: 'text', label: t(looked.value === '' ? 'chat.channels.column.said' : 'chat.channels.column.found'), ...(looked.value === '' ? { from: 58 } : {}) },
     { key: 'people', label: t('chat.channels.column.people'), sortable: 'desc', hideOnPhone: true, from: 40 },
-    { key: 'when', label: t(tab.value === 'archived' ? 'chat.channels.column.archived' : 'chat.channels.column.last'), sortable: 'desc', align: 'end', phone: 'figure' },
+    { key: 'when', label: t(tab.value === 'archived' ? 'chat.channels.column.archived' : 'chat.channels.column.last'), sortable: 'desc', phone: 'figure' },
   ])
 
   /** What was said, in one line without its marks: the sentence that holds the words, or the beginning. */

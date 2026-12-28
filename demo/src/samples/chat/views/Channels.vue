@@ -118,7 +118,8 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .find { max-width: 28rem; }
 .room { display: flex; gap: var(--ui-space-3); min-width: 0; white-space: normal; }
 .sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
-.lines { min-width: 0; }
+/* Its line is that of the name, not of the sign: on a phone the time across from it stands on it. */
+.lines { min-width: 0; align-self: baseline; }
 .name { display: block; }
 .muted { display: inline-block; margin-inline-start: var(--ui-space-2); color: var(--ui-muted); vertical-align: middle; line-height: 1; }
 /* A box of its own in the line: the underline of the link stays with the name. */
@@ -127,6 +128,6 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .said[data-found] { -webkit-line-clamp: 2; line-clamp: 2; }
 .more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* Under the name, where a phone has no columns. */
-@container (max-width: 34rem) { :is(.said, .more) { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } .more { display: block; } }
+@container (max-width: 34rem) { :is(.said, .more) { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } .more { display: block; } time { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); } }
 .people { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-variant-numeric: tabular-nums; }
 </style>
