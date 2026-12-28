@@ -25,10 +25,10 @@ is a sibling block: the page passes its document in as `filter`.
 - Filters go into its `toolbar` slot, the choice of columns into `tools`.
 
 ```vue
-<SearchTable v-model:selected="selected" :target="live.customers" :filter="filter" :columns="columns" row-key="id" caption="Customers"
+<SearchTable v-model:selected="selected" :target="live.customers" :filter="filter" :columns="choice.shown.value" row-key="id" caption="Customers"
   searchable search-label="Search customers" selectable sync-query :noun="(n) => t('customers.noun', n)" :row-to="(row) => ({ name: 'customers.detail', params: { id: row.id } })">
   <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['customers.distinct']" sync-query /></template>
-  <template #tools><ColumnsPicker v-model="shown" :columns="columns" storage-key="customers.columns" /></template>
+  <template #tools><ColumnsPicker :choice="choice" /></template>
   <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, locale, 'EUR') }}</template>
   <template #bulk="{ selected }"><Button size="sm" data-action="exportCustomers" @click="exportThem(selected)">Export</Button></template>
 </SearchTable>
@@ -47,6 +47,7 @@ is a sibling block: the page passes its document in as `filter`.
 |------|------|-----|
 | this card | always | the contract |
 | `SearchTable.vue`, `searchTable.ts`, `useListAddress.ts` | to use it: skim; to change it: read | the behaviour |
+| `useWalk.ts` | to change the steps from record to record | where the open one stands, over the edge of a page, and when it is gone |
 | the cards of `Table`, `FilterBar`, `Pagination`, `Menu`, `EmptyState` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
@@ -79,6 +80,7 @@ Do not load:
 | `way` | `string` | none | the name the list goes by, `customers`: how it was left is kept for the page of a record, where [RecordNav](../RecordNav/RecordNav.md) goes through it and [way](../../way.md) leads back. The prop is read once |
 | `noun` | `(n: number) => string` | none | what is listed, in the form that fits: "1–25 of 312 customers", "Show 38 customers" |
 | `current` | `string \| number \| null` | none | model: the row in a pane beside the list, `null` for none yet; as on `Table` |
+| `open` | `string \| number \| null` | none | model: the record that is open over the list or beside it, in a [DetailDrawer](../DetailDrawer/DetailDrawer.md). A press on a row or Enter opens one; while one is open it is the marked row, and a press and the arrow keys go to another. With `rowTo` Enter and the name lead to the page |
 | `allMatching` | `boolean` | `false` | model: all that match were chosen. Another filter or search ends it |
 | `emptyTitle` | `string \| undefined` | `ui.noResults` | title of the empty state while nothing narrows the list; a search and the filters are named in it by themselves |
 | `caption` | `string \| undefined` | none | the table's hidden caption |
@@ -99,7 +101,9 @@ Models: `v-model:selected` (row keys, optional: unbound it is internal) and `v-m
 | `empty` | `{ search, filters, clear, stale }` | replaces the empty state, which names the search and the filters and takes them away. `search` and `filters` (one sentence each) are those of the last query that was answered, so a first run is `!search && filters.length === 0`; `clear()` is `clearFilters()`. `stale` is true while the rows and total on screen are not known to be the current query's (a changed filter, search, sort or page whose first page has not arrived, or a socket that is not open; livewire D76), so an empty state that tells cases apart by the current query (a first run against a filtered list) keeps what it showed until `stale` is false |
 
 Exposed through a template ref: `clearSearch()`, which empties the box and the search at once, a
-text still in the 200 ms debounce included; `clearFilters()`, which takes the filters in the bar as well and emits `clear`.
+text still in the 200 ms debounce included; `clearFilters()`, which takes the filters in the bar as well and emits `clear`;
+`walk`, the way through the list for the record that is `open`, over its pages: `:walk="list?.walk"` on a DetailDrawer, and
+`walk.row` is that record as the list has it.
 
 ## Events
 
@@ -109,7 +113,7 @@ text still in the 200 ms debounce included; `clearFilters()`, which takes the fi
 | `update:selected` | `(string \| number)[]` | the selection changed |
 | `update:search` | `string` | the debounced search changed |
 | `clear` | none | "Clear all" or "Clear filters" was pressed: the page empties what it narrows by outside the bar |
-| `rows` | `Item[]` | the rows on screen changed (at mount too): hand their ids to `DetailDrawer` |
+| `rows` | `Item[]` | the rows on screen changed (at mount too) |
 | `total` | `number \| null` | the total under filter and search changed; `null` until the first page (at mount); kept while a page loads; feeds a subtitle or tab count without a second read |
 
 ## With livewire

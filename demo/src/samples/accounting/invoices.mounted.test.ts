@@ -11,7 +11,7 @@ import { all, button, key, open, press, type, words } from './testing'
 const rows = (root: ParentNode): string[] => all(root, 'main tbody tr').map(words)
 const tabs = (root: ParentNode): string[] => all(root, 'main .ui-page-header [role="tab"]').map(words)
 const count = (root: ParentNode): string => words(root.querySelector('nav a[href="/invoices"]')).replace(/\D/g, '')
-const drawer = (): HTMLElement => document.querySelector<HTMLElement>('dialog.ui-sheet')!
+const drawer = (): HTMLElement => document.querySelector<HTMLElement>('.ui-detail-drawer__panel')!
 const dialog = (name: string): HTMLElement => all(document, 'dialog').find((each) => words(each.querySelector('h2')) === name)!
 
 describe('the list', () => {

@@ -52,10 +52,10 @@ observations about perception, memory, decisions and motivation used as rules of
 | [Choice Overload](choice-overload.md) | heuristic | Too many options at once make people decide worse | ColumnsPicker defaults, FacetFilter cascade and `short` panel, live counts, RangePicker quick ranges |
 | [Chunking](chunking.md) | heuristic | Meaningful groups are scanned and remembered faster | Field stack and `group`, Card per concern (SettingsPage), DetailPage sections, Stepper |
 | [Cognitive Bias](cognitive-bias.md) | cognitive-bias | Shortcuts in judgment skew what users accept and builders believe | measured not claimed (P7), drive mode pauses (D27, D52), defaults as decisions |
-| [Cognitive Load](cognitive-load.md) | heuristic | Spend the user's mental effort on the task, not the interface | one way per job (P2), DetailDrawer over the list, one failure per screen, EmptyState |
+| [Cognitive Load](cognitive-load.md) | heuristic | Spend the user's mental effort on the task, not the interface | one way per job (P2), DetailDrawer beside the list, one failure per screen, EmptyState |
 | [Doherty Threshold](doherty-threshold.md) | heuristic | Answer within about 400 ms or show that work is happening | 200 ms search debounce, last rows kept, Button `loading`, JobProgress (D29) |
 | [Fitts's Law](fittss-law.md) | heuristic | Bigger, closer targets are faster and safer to hit | 44 px coarse-pointer targets (D9, D49), actions right in PageHeader, row menu in the last column |
-| [Flow](flow.md) | heuristic | Deep focus lasts while the tool is fast and leaves the user in charge | Escape and focus return (P5), DetailDrawer arrow keys, Enter submits DetailForm, take over from AgentCursor |
+| [Flow](flow.md) | heuristic | Deep focus lasts while the tool is fast and leaves the user in charge | Escape and focus return (P5), DetailDrawer J and K, Enter submits DetailForm, take over from AgentCursor |
 | [Goal-Gradient Effect](goal-gradient-effect.md) | heuristic | People speed up as the finish comes into view | Stepper checks, Spotlight "Step x of n", JobProgress and FileUpload bars |
 | [Hick's Law](hicks-law.md) | heuristic | Decision time grows with the number of choices | one primary per page (DESIGN.md rule 4), Menu separators, FacetFilter field then values, WorkflowStatus |
 | [Jakob's Law](jakobs-law.md) | heuristic | Users expect our app to work like the ones they know | native controls (P5, D9), ListPage is a known list kit (D32), Grafana-style RangePicker, WhatsNew |
@@ -76,5 +76,5 @@ observations about perception, memory, decisions and motivation used as rules of
 | [Serial Position Effect](serial-position-effect.md) | cognitive-bias | First and last items are remembered best | `nav` order, Cancel then Save, Delete last in the row menu, dangerous card last |
 | [Tesler's Law](teslers-law.md) | principle | Irreducible complexity belongs to the system, not the user | LiveForm conflicts (D33), facet counts (D31), jobs (D29), drive mode pauses (D52), fake engine (D50) |
 | [Von Restorff Effect](von-restorff-effect.md) | cognitive-bias | The odd one out is noticed and remembered | one accent (D36), one primary and `danger` only for destruction, Badge text not colour alone |
-| [Working Memory](working-memory.md) | heuristic | Keep what the task needs on screen | DetailDrawer "3 of 25", visible facet chips, URL state, counted Tabs |
+| [Working Memory](working-memory.md) | heuristic | Keep what the task needs on screen | DetailDrawer "3 of 90", visible facet chips, URL state, counted Tabs |
 | [Zeigarnik Effect](zeigarnik-effect.md) | heuristic | Unfinished work stays on the mind; show what is open | "Unsaved changes" hint, Stepper checks, JobProgress "Open result", Filters count |

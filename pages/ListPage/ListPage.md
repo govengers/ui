@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: All records of one kind, with tabs, filters, bulk actions and a drawer
 intent: [customers list, table page, overview page, export, list page, entity list, search and filter page, browse records, counted tabs, bulk actions, export list]
-uses: [Page, PageHeader, Tabs, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, Menu]
+uses: [Page, PageHeader, Tabs, Badge, Button, DescriptionList, Dialog, EmptyState, Field, Icon, Input, Select, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, Menu]
 livewire: true
 status: ready
 laws: [choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-principle, working-memory]
@@ -34,7 +34,7 @@ Every part of the state is in the URL. The per-entity parts live in one config f
 |------|------|-----|
 | this card | always | the contract |
 | `ListPage.vue`, `actions.ts`, `customers.list.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Tabs`, `Badge`, `Banner`, `Button`, `Dialog`, `EmptyState`, `Field`, `Icon`, `Input`, `Select`, `Skeleton`, `Table`, `Toast`, `agent`, `format`, `SearchTable`, `FacetFilter`, `RangePicker`, `ColumnsPicker`, `DetailDrawer` | when their props show up here | what the composed pieces do |
+| the cards of `Page`, `PageHeader`, `Tabs`, `Badge`, `Button`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Icon`, `Input`, `Select`, `Table`, `Toast`, `agent`, `format`, `SearchTable`, `FacetFilter`, `RangePicker`, `ColumnsPicker`, `DetailDrawer` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | the cards of its blocks, `patterns/` guide named below, the laws in `laws` | when composing | shape, reasons, review questions |
 
@@ -61,9 +61,10 @@ Do not load:
 keys, `data-page`, routes, calls, the storage key, the export's file name. What is left is a customer's fields:
 
 1. `invoices.list.ts`: the columns and which of them show first, the facets (fields of the filter type, `array` for list fields,
-   `values` for those), the tabs and their field, the row and bulk actions.
+   `values` for those), the tabs and their field, the row and bulk actions, what the drawer leads with (`figures`) and
+   says (`facts`), and which of it can be changed there.
 2. `messages.ts`: every key in every language, the words your people use.
-3. `ListPage.vue`: the cells (`#cell-<key>`), the drawer's summary, the create form with its Fields and the draft behind it, `countries`
+3. `ListPage.vue`: the cells (`#cell-<key>`), the create form with its Fields and the draft behind it, `countries`
    and `users` where the records have neither.
 4. `actions.ts`: the calls with their parameters.
 5. No detail page yet: take out `detailRoute`, the row action that opens it and the drawer's link; the drawer then shows everything.
@@ -112,12 +113,12 @@ The other pages of the area go into the same folder; the second recipe's texts a
 | Key | Owner |
 |-----|-------|
 | `tab` | the page (the Tabs are router links; the active tab is read from the route) |
-| `search`, `sort`, `page` | SearchTable |
+| `search`, `sort`, `page`, `size` | SearchTable |
 | `status`, `country`, `owner`, `tags`, `<facet>.not` | FacetFilter |
 | `t` | RangePicker |
 | `item` | DetailDrawer |
 
-No facet may be keyed `tab`, `search`, `sort`, `page`, `t` or `item`.
+No facet may be keyed `tab`, `search`, `sort`, `page`, `size`, `t` or `item`.
 
 ## States
 
@@ -136,7 +137,7 @@ box) the empty state keeps what it showed, and a page emptied by deletes or live
 last page is no first run. The empty state's buttons leave with it once rows arrive, so
 the focus moves on: Clear filters puts it on the filter button at once, a customer created from
 the first run puts it on the header's New customer. Tab counts and the subtitle stay empty until their read answers. The
-drawer shows a skeleton while its record loads and the refusal (a deleted record) as a Banner.
+drawer shows what the row says until its record is read, and says so when it is gone.
 
 ## Agent
 
@@ -169,5 +170,5 @@ page binds them with `useAgentAction` (D48). The URL is the agent's shortcut: a 
   survives.
 - The create Dialog's form is outside the Dialog's footer, so the submit button names it with
   `form="customer-create"`.
-- The drawer's "Open" and the row menu's "Edit" need the `customers.detail` route; without it
+- The drawer's "Open as a page" and the row menu's "Edit" need the `customers.detail` route; without it
   the router throws while resolving the link.

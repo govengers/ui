@@ -1,65 +1,109 @@
 <script setup lang="ts" generic="Item">
-// DetailDrawer: one record of a list, without leaving the list. With the list in its `list` slot the record
-// stands beside it where both have room; else it comes over it in a Sheet, with previous and next
-// through the rows on screen (D34). With `target` it subscribes to the open record while it is open, in an
-// effect scope of its own that closing ends; without, the page passes the record as `item`.
-import { computed, effectScope, nextTick, onBeforeUnmount, onMounted, onScopeDispose, ref, shallowRef, useId, useSlots, watch, type EffectScope } from 'vue'
+// DetailDrawer: one record of a list, looked at and changed without leaving it (D34). With the list in its `list`
+// slot the record stands beside it where both have room (DetailBeside.vue), else it comes over the page in a Sheet. The
+// steps are those of the list (`walk` of SearchTable) or of the ids the page has; what is shown is record.ts.
+import { Comment, computed, Fragment, nextTick, onBeforeUnmount, onMounted, ref, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import type { ApiError, LiveTarget, NetworkError } from '@/api/runtime'
-import { useLive, useLiveConnection, type LiveRead } from '@/api/vue'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
+import type { LiveTarget } from '@/api/runtime'
+import { textIn, useAddress } from '../../address'
+import { useBeyond } from '../../beyond'
 import Button from '../../Button/Button.vue'
+import EmptyState from '../../EmptyState/EmptyState.vue'
+import Figure from '../../Figure/Figure.vue'
+import { formatNumber } from '../../format'
 import Icon from '../../Icon/Icon.vue'
 import Sheet from '../../Sheet/Sheet.vue'
+import { useShortcuts } from '../../shortcuts'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { errorText } from '../../submit'
 import type { TableKey } from '../../Table/Table.vue'
-import { textIn, useAddress } from '../../address'
-import { rememberFocus } from '../../focus'
 import DetailBeside from './DetailBeside.vue'
+import { useRecord } from './record'
+import { walkOf, type Walk } from './walk'
 
 const props = defineProps<{
   /** The open record's id; null is closed. Use v-model. */
   modelValue: TableKey | null
-  /** The ids of the rows on screen, in their order: what previous and next step through. */
-  ids: TableKey[]
-  title?: string | undefined
-  /** The page of the record: the title leads to it. */
-  to?: RouteLocationRaw | undefined
+  /** What names the record: "Saltmarsh Coffee", "Invoice 2025-0412". */
+  title?: string | ((item: Item) => string) | undefined
+  /** The one or two numbers that a person opens it for. */
+  figures?: ((item: Item) => InstanceType<typeof Figure>['$props'][]) | undefined
   /** The item read, e.g. `live['customers.item']`; subscribed while open. */
   target?: LiveTarget<{ id: string }, Item> | undefined
-  /** The record, when the page has it and passes no target. */
+  /** The record as the page has it: all there is without a target, and what stands there until that one has answered. */
   item?: Item | undefined
-  /** The open record stands in the address as `?item=<id>`. */
+  /** The steps through a list, over its pages too: `walk` of a SearchTable. */
+  walk?: Walk | undefined
+  /** Without a SearchTable: the ids of the rows, in their order. */
+  ids?: readonly TableKey[] | undefined
+  /** Said when there is no such record (any more): "There is no order SO-9999". */
+  gone?: string | undefined
+  /** The page of the record, a link in the head. */
+  to?: RouteLocationRaw | ((id: TableKey) => RouteLocationRaw) | undefined
+  /** The open record stands in the address as `item`: a link opens it, the way back closes it. */
   syncQuery?: boolean | undefined
-  /** In the page flow without a backdrop, always open; docs and previews only (Sheet's inline). */
+  /** In the page flow, always open; docs and previews only. */
   inline?: boolean | undefined
 }>()
-
 const emit = defineEmits<{ 'update:modelValue': [id: TableKey | null]; close: [] }>()
-defineSlots<{
-  default?: (props: { item: Item | undefined; loading: boolean; error: ApiError | NetworkError | undefined }) => unknown
-  actions?: () => unknown
-  /** The list. `beside`: a record stands beside it, so a press on a row shows it; else a press may as well lead to its page. */
+const slots = defineSlots<{
+  /** A Badge beside the name. */
+  status?: (props: { item: Item }) => unknown
+  default?: (props: { item: Item }) => unknown
+  /** What is done with it, at the foot. */
+  actions?: (props: { item: Item }) => unknown
+  /** The list, with its toolbar and its pager. `beside`: there is room for a record beside it. */
   list?: (props: { beside: boolean }) => unknown
 }>()
 
-const { t } = useI18n()
-const id = useId()
-const heading = computed(() => props.title ?? t('ui.details'))
-const position = computed(() => (props.modelValue === null ? -1 : props.ids.indexOf(props.modelValue)))
-const previous = computed(() => (position.value > 0 ? props.ids[position.value - 1] : undefined))
-const next = computed(() => (position.value >= 0 ? props.ids[position.value + 1] : undefined))
-const show = (id: TableKey | null) => emit('update:modelValue', id)
+const { t, locale } = useI18n()
+const { shown, error, retry } = useRecord<Item>({ id: () => props.modelValue, target: () => props.target, known: () => props.item })
+const item = computed(() => shown.value?.item)
+const name = computed(() => (typeof props.title !== 'function' ? props.title : item.value === undefined ? undefined : props.title(item.value)))
+/** Live errors have a code and no HTTP status. Only one that can pass gets a Retry. */
+const refused = computed(() => {
+  const code = error.value && 'code' in error.value ? error.value.code : undefined
+  return !error.value ? undefined : code === 'not_found' ? 'not-found' : code === 'forbidden' ? 'no-access' : 'failed'
+})
+const figures = computed(() => (item.value === undefined ? [] : props.figures?.(item.value) ?? []))
+const go = (id: TableKey | null): void => emit('update:modelValue', id)
 
-// ---- beside the list, or over it ----
-/** The least a list and a record need side by side, in rem. */
-const both = 54
+/** For this one there may be nothing to do: then there is no foot. */
+const hasActions = (): boolean => item.value !== undefined && !refused.value && (slots.actions?.({ item: item.value }) as VNode[] | undefined ?? []).some(({ type, children }) => type !== Comment && !(type === Fragment && Array.isArray(children) && children.length === 0))
+
+const steps = computed((): Walk | undefined => props.walk ?? (props.ids && walkOf(props.ids, props.modelValue, go)))
+const whereabouts = computed(() => {
+  const { at, of, left } = steps.value ?? {}
+  if (left) return t('ui.leftList')
+  return at === undefined || of === undefined ? '' : t('ui.positionOf', { n: formatNumber(at + 1, locale.value), total: formatNumber(of, locale.value) })
+})
+
+// Where a press goes on, the next record comes from its side. With a key it stands there at once: who holds J down
+// wants to see names, not ways.
+const turn = ref<'next' | 'back'>()
+function step(way: 'next' | 'previous', event?: Event): void {
+  const move = steps.value?.[way]
+  if (!move) return
+  turn.value = event instanceof MouseEvent && event.detail > 0 ? (way === 'next' ? 'next' : 'back') : undefined
+  move()
+}
+/** The arrows of the head are up and down like the rows in the list. */
+function onArrow(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+  event.preventDefault()
+  step(event.key === 'ArrowDown' ? 'next' : 'previous')
+}
+
+/** The least a list and a record need side by side, in rem: with less than 34 for itself a Table gives each row a second line. */
+const both = 56
 const box = ref<HTMLElement | null>(null)
 /** undefined until it is measured, so that nothing opens in the wrong place first. */
-const beside = ref<boolean | undefined>(useSlots()['list'] ? undefined : false)
+const beside = ref<boolean | undefined>(slots.list ? undefined : false)
 let observer: ResizeObserver | undefined
 onMounted(() => {
   if (beside.value === false) return
-  const measure = () => {
+  const measure = (): void => {
     const width = box.value?.clientWidth ?? 0
     if (width > 0 || beside.value === undefined) beside.value = width >= both * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
   }
@@ -68,103 +112,101 @@ onMounted(() => {
   observer.observe(box.value!)
 })
 onBeforeUnmount(() => observer?.disconnect())
+const link = computed(() => (props.modelValue === null || refused.value ? undefined : typeof props.to === 'function' ? props.to(props.modelValue) : props.to))
 
-const inRecord = (element: Element | null): boolean => !!box.value?.querySelector('.ui-detail-beside')?.contains(element)
-/** Where the person was in the list, to go back there from the record. */
-let from: Element | undefined
-const onListFocus = (event: FocusEvent) => (from = event.target as Element)
-function closeBeside(): void {
-  const back = inRecord(document.activeElement) ? rememberFocus(from) : undefined
-  show(null)
+const heading = ref<HTMLElement | null>(null)
+/** The name has scrolled away: it goes on in the head. */
+const away = useBeyond(heading, 'top', () => 0)
+const isOpen = computed(() => props.modelValue !== null)
+
+/** Beside the list a press leaves the focus in it, so that the arrows lead on. Who opened it with a key wants to go in. */
+watch(isOpen, async (open) => {
+  if (!open) return
+  turn.value = undefined
+  if (!beside.value || document.activeElement?.matches(':focus-visible') !== true) return
+  await nextTick()
+  heading.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
+function close(): void {
+  if (props.syncQuery && goBack()) return
+  go(null)
+}
+/** Back to the row that was open last, not to the one it began with. */
+function closed(held: boolean | undefined): void {
+  if (held !== false) steps.value?.focus?.()
   emit('close')
-  if (!back) return
-  // On its way out it would still hold the focus.
-  ;(document.activeElement as HTMLElement).blur()
-  void nextTick(back)
 }
+// Told once it stands there, not while the keys run through the list.
+const said = ref('')
+let telling: ReturnType<typeof setTimeout> | undefined
+watch(() => [shown.value?.id, name.value, whereabouts.value] as const, ([id], before) => {
+  clearTimeout(telling)
+  if (before !== undefined && isOpen.value && id !== before[0]) telling = setTimeout(() => (said.value = [name.value, whereabouts.value].filter(Boolean).join(', ')), 400)
+})
 
-// ---- the record ----
-const connection = props.target ? useLiveConnection() : undefined
-const live = shallowRef<LiveRead<Item>>()
-let scope: EffectScope | undefined
-watch(() => props.target !== undefined && props.modelValue !== null, (open) => {
-  scope?.stop()
-  scope = undefined
-  live.value = undefined
-  const target = props.target
-  if (!open || target === undefined || connection === undefined) return
-  scope = effectScope()
-  live.value = scope.run(() => useLive(target, () => ({ id: String(props.modelValue ?? '') }), { connection }))
-}, { immediate: true })
-onScopeDispose(() => scope?.stop())
+useShortcuts(() => t('ui.details'), () => (!isOpen.value || props.inline ? [] : [
+  { keys: 'j', label: t('ui.recordAfter'), run: () => step('next'), when: steps.value?.next !== undefined, repeat: true },
+  { keys: 'k', label: t('ui.recordBefore'), run: () => step('previous'), when: steps.value?.previous !== undefined, repeat: true },
+  ...(beside.value ? [{ keys: 'escape' as const, label: t('ui.close'), run: close }] : []),
+]))
 
-const item = computed(() => live.value?.data.value ?? props.item)
-const loading = computed(() => live.value?.loading.value ?? false)
-const error = computed(() => live.value?.error.value)
-
-/** A field and a menu keep their own keys, and what lies over the page. */
-const own = 'input, textarea, select, [contenteditable], [role="menu"]'
-function step(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || (event.target as Element).closest(own)) return
-  const to = event.key === 'ArrowLeft' ? previous.value : event.key === 'ArrowRight' ? next.value : undefined
-  if (to === undefined) return
-  event.preventDefault()
-  show(to)
-}
-/** Beside the list the arrows belong to the rows while the focus is there; Escape closes from both. */
-function onKeydown(event: KeyboardEvent): void {
-  const target = event.target as Element
-  if (event.defaultPrevented || props.modelValue === null || target.closest(`${own}, [popover], dialog`)) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    closeBeside()
-  } else if (inRecord(target)) step(event)
-}
-
+let goBack = (): boolean => false
 if (props.syncQuery) {
-  const { query, moved, write } = useAddress()
-  const follow = () => {
-    const asked = textIn(query.value, 'item')
-    const to = asked === undefined ? null : props.ids.find((id) => String(id) === asked) ?? asked
-    if (String(to) !== String(props.modelValue)) show(to)
+  const { query, write } = useAddress()
+  const router = useRouter()
+  const asked = computed(() => textIn(query.value, 'item') ?? null)
+  watch(asked, (id) => {
+    if (id !== (props.modelValue === null ? null : String(props.modelValue))) go(id)
+  }, { immediate: true })
+  watch(() => props.modelValue, (id, before) => write({ item: id === null ? undefined : String(id) }, id !== null && before === null ? 'push' : 'replace'))
+  // What was opened here is closed with the way back, so that Back does not open it again.
+  goBack = () => {
+    const { item: _, ...rest } = router.currentRoute.value.query
+    const before = (window.history.state as { back?: unknown } | null)?.back
+    if (typeof before !== 'string' || before !== router.resolve({ path: router.currentRoute.value.path, query: rest }).fullPath) return false
+    router.back()
+    return true
   }
-  if (props.modelValue === null) follow()
-  watch(moved, follow)
-  watch(() => props.modelValue, (id) => write({ item: id === null ? undefined : String(id) }))
 }
 </script>
 
 <template>
-  <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined" v-on="beside ? { keydown: onKeydown } : {}">
-    <div v-if="$slots.list" class="ui-detail-drawer__list" @focusin="onListFocus"><slot name="list" :beside="beside === true" /></div>
-    <Transition name="ui-detail-beside">
-      <DetailBeside v-if="beside && modelValue !== null" :id="id" :title="heading" @close="closeBeside">
-        <template #header>
-          <h2 :id="`${id}-title`" class="ui-detail-drawer__title"><RouterLink v-if="to" :to="to">{{ heading }}</RouterLink><template v-else>{{ heading }}</template></h2>
-        </template>
-        <slot :item="item" :loading="loading" :error="error" />
-        <template v-if="$slots.actions" #actions><slot name="actions" /></template>
-      </DetailBeside>
-    </Transition>
-    <Sheet v-if="beside === false" :model-value="modelValue !== null" :title="heading" :inline="inline"
-      @update:model-value="(open) => open || show(null)" @close="emit('close')" @keydown="step">
+  <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined">
+    <div v-if="$slots.list" class="ui-detail-drawer__list"><slot name="list" :beside="beside === true" /></div>
+    <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? {} : { inline }"
+      @update:model-value="(open: boolean) => open || close()" @close="closed">
       <template #header>
-        <div class="ui-detail-drawer__header">
-          <div class="ui-detail-drawer__heading">
-            <h2 class="ui-detail-drawer__title"><RouterLink v-if="to" :to="to">{{ heading }}</RouterLink><template v-else>{{ heading }}</template></h2>
-            <p v-if="position >= 0" class="ui-detail-drawer__position">{{ t('ui.positionOf', { n: position + 1, total: ids.length }) }}</p>
-          </div>
-          <Button variant="ghost" :label="t('ui.previous')" :disabled="previous === undefined" @click="previous !== undefined && show(previous)">
-            <template #icon><Icon name="chevron-left" /></template>
-          </Button>
-          <Button variant="ghost" :label="t('ui.next')" :disabled="next === undefined" @click="next !== undefined && show(next)">
-            <template #icon><Icon name="chevron-right" /></template>
-          </Button>
+        <div class="ui-detail-drawer__tools" @keydown="onArrow">
+          <template v-if="steps && (steps.at !== undefined || steps.previous || steps.next)">
+            <Button variant="ghost" :label="t('ui.recordBefore')" keys="k" :disabled="!steps.previous" @click="step('previous', $event)"><template #icon><Icon name="chevron-up" /></template></Button>
+            <Button variant="ghost" :label="t('ui.recordAfter')" keys="j" :disabled="!steps.next" @click="step('next', $event)"><template #icon><Icon name="chevron-down" /></template></Button>
+          </template>
+          <p class="ui-detail-drawer__line"><Transition name="ui-swap"><strong v-if="away && name" aria-hidden="true">{{ name }}</strong><span v-else>{{ whereabouts }}</span></Transition></p>
+          <Button v-if="link" variant="ghost" :label="t('ui.openAsPage')" :to="link"><template #icon><Icon name="maximize" /></template></Button>
         </div>
       </template>
-      <slot :item="item" :loading="loading" :error="error" />
-      <template v-if="$slots.actions" #actions><slot name="actions" /></template>
-    </Sheet>
+      <template #default>
+        <p class="ui-visually-hidden" role="status">{{ said }}</p>
+        <div class="ui-detail-drawer__way"><div v-if="shown" :key="shown.id" class="ui-detail-drawer__record ui-turn" :data-turn="turn">
+          <header v-if="name || !refused" class="ui-detail-drawer__head">
+            <h2 v-if="name" ref="heading" class="ui-detail-drawer__name" tabindex="-1" :autofocus="(!beside && !inline) || undefined" @keydown="onArrow">{{ name }}</h2>
+            <Skeleton v-else class="ui-detail-drawer__name" width="12ch" />
+            <span v-if="$slots.status && item !== undefined && !refused" class="ui-detail-drawer__status"><slot name="status" :item="item" /></span>
+          </header>
+          <EmptyState v-if="refused" :kind="refused" :title="refused === 'not-found' ? gone : undefined" :description="refused === 'failed' ? errorText(error, t) : undefined">
+            <template v-if="refused === 'failed'" #action><Button @click="retry">{{ t('ui.retry') }}</Button></template>
+          </EmptyState>
+          <template v-else-if="item !== undefined">
+            <div v-if="figures.length > 0" class="ui-detail-drawer__figures">
+              <div v-for="figure in figures" :key="figure.label" class="ui-detail-drawer__figure"><Figure size="sm" still v-bind="figure" /></div>
+            </div>
+            <slot :item="item" />
+          </template>
+          <Skeleton v-else :lines="6" />
+        </div></div>
+      </template>
+      <template v-if="hasActions()" #actions><slot name="actions" :item="item!" /></template>
+    </component>
   </div>
 </template>
 
@@ -172,12 +214,22 @@ if (props.syncQuery) {
 .ui-detail-drawer:not([data-list]) { display: contents; }
 .ui-detail-drawer[data-list] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; column-gap: var(--ui-space-6); min-width: 0; }
 /* The list has its new width at once: what moves is the record alone. */
-.ui-detail-drawer[data-list]:has(> .ui-detail-beside) { grid-template-columns: minmax(0, 1fr) clamp(19rem, 34%, 26rem); }
+.ui-detail-drawer[data-list]:has(> .ui-detail-beside) { grid-template-columns: minmax(0, 1fr) clamp(20rem, 34%, 26rem); }
 .ui-detail-drawer__list { min-width: 0; }
-.ui-detail-drawer__header { display: flex; align-items: center; gap: var(--ui-space-1); }
-.ui-detail-drawer__heading { flex: 1; min-width: 0; }
-.ui-detail-drawer__title { font-size: var(--ui-text-lg); overflow-wrap: anywhere; }
-.ui-detail-drawer__title > a { color: inherit; text-decoration: none; }
-@media (hover: hover) { .ui-detail-drawer__title > a:hover { color: var(--ui-accent); text-decoration: underline; } }
-.ui-detail-drawer__position { color: var(--ui-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
+
+.ui-detail-drawer__tools { display: flex; align-items: center; min-width: 0; }
+/* The signs stand on the edge of the text, not the boxes around them. */
+.ui-detail-drawer__tools > .ui-button:first-child { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
+.ui-detail-drawer__line { flex: 1; min-width: 0; display: grid; align-items: center; margin: 0; padding-inline: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+.ui-detail-drawer__line > * { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-detail-drawer__line > strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+
+/* A record that comes from its side is cut at the edge of the panel, not at that of the text. */
+.ui-detail-drawer__way { margin-inline: calc(-1 * var(--ui-card-p)); padding-inline: var(--ui-card-p); overflow-x: clip; }
+.ui-detail-drawer__record { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
+.ui-detail-drawer__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); }
+.ui-detail-drawer__name { min-width: 0; margin: 0; font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); overflow-wrap: anywhere; text-wrap: balance; border-radius: var(--ui-radius-sm); }
+.ui-detail-drawer__status { display: inline-flex; }
+.ui-detail-drawer__figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--ui-space-3) var(--ui-space-5); }
+.ui-detail-drawer__figure { container-type: inline-size; min-width: 0; }
 </style>

@@ -1,62 +1,107 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { live, type Customer } from '@/fake/api'
+import { computed, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLiveConnection, useLiveList } from '@/api/vue'
+import { calls, live, type Customer } from '@/fake/api'
+import { engine } from '@/fake/live'
 import DetailDrawer from './DetailDrawer.vue'
-import SearchTable from '../SearchTable/SearchTable.vue'
+import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
-import DescriptionList from '../../DescriptionList/DescriptionList.vue'
-import EmptyState from '../../EmptyState/EmptyState.vue'
-import Skeleton from '../../Skeleton/Skeleton.vue'
+import DescriptionList, { type Description } from '../../DescriptionList/DescriptionList.vue'
 import type { TableColumn, TableKey } from '../../Table/Table.vue'
 import { formatCurrency, formatDate } from '../../format'
+import SearchTable from '../SearchTable/SearchTable.vue'
 
-const columns: TableColumn[] = [
-  { key: 'name', label: 'Name', sortable: true },
-  { key: 'city', label: 'City', phone: 'detail' },
-  { key: 'revenue', label: 'Revenue', align: 'end' },
+const { locale } = useI18n()
+const euros = (amount: number): string => formatCurrency(amount, locale.value, 'EUR')
+const day = (date: string | null): string | undefined => (date === null ? undefined : formatDate(date, locale.value))
+
+const connection = useLiveConnection()
+const users = useLiveList(live.users)
+/** What somebody looks up while a customer is on the phone. */
+const facts = (customer: Customer): Description[] => [
+  { key: 'contact', label: 'Contact', value: customer.contact, edit: true },
+  { key: 'email', label: 'E-mail', value: customer.email, href: `mailto:${customer.email}`, copy: true, edit: { type: 'email', required: true } },
+  { key: 'address', label: 'Address', value: `${customer.street}, ${customer.postalCode} ${customer.city}` },
+  { key: 'owner', label: 'Looked after by', value: users.items.value.find(({ id }) => id === customer.owner)?.name },
+  { key: 'lastOrderAt', label: 'Last order', value: day(customer.lastOrderAt), empty: 'None yet' },
+  { key: 'note', label: 'Note', value: customer.note, empty: 'Nothing to know', edit: { multiline: true } },
 ]
-const facts = (customer: Customer) => [
-  { key: 'contact', label: 'Contact', value: customer.contact },
-  { key: 'email', label: 'Email', value: customer.email, copy: true },
-  { key: 'address', label: 'Address', value: `${customer.street}\n${customer.postalCode} ${customer.city}` },
-  { key: 'since', label: 'Customer since', value: formatDate(customer.createdAt, 'en') },
+const change = (customer: Customer, changes: Partial<Customer>) => connection.value.call(calls.updateCustomer, { id: customer.id }, changes)
+const figures = (customer: Customer) => [
+  { label: 'Paid so far', value: customer.revenue, format: euros },
+  { label: 'Still to pay', value: customer.waiting, format: euros, note: customer.late ? 'One order is past its date' : undefined },
 ]
 
+// Who gets nothing at the moment: the one of the preview is among them.
+const waiting = engine.store.tables.customers.filter((row) => row.status === 'onHold').map(({ id }) => id)
+const held = ref<TableKey | null>(waiting[1] ?? null)
+
+const list = useTemplateRef('list')
 const open = ref<TableKey | null>(null)
-const rows = ref<Customer[]>([])
-const ids = computed(() => rows.value.map((row) => row.id))
-const shown = computed(() => rows.value.find((row) => row.id === open.value))
+const columns: TableColumn[] = [
+  { key: 'name', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City', from: 40 },
+  { key: 'waiting', label: 'Still to pay', align: 'end', sortable: 'desc' },
+]
 
-const over = ref<TableKey | null>(null)
-const title = computed(() => rows.value.find((row) => row.id === over.value)?.name)
+// Quotes that are nowhere but in this list: the page has them whole, nothing is read.
+interface Quote { id: string; customer: string; what: string; total: number; until: string }
+const quotes: Quote[] = [
+  { id: 'A-2219', customer: 'Kontor am Fleet', what: 'House blend, 40 kg a month for a year', total: 8736, until: '2027-01-15' },
+  { id: 'A-2221', customer: 'Rösterei-Café Lindenhof', what: 'Two grinders on loan, service twice a year', total: 1290, until: '2027-01-08' },
+  { id: 'A-2224', customer: 'Bäckerei Holm & Töchter', what: 'Filter coffee for six shops, 18 kg a week', total: 13478.4, until: '2027-01-31' },
+]
+const quote = ref<TableKey | null>(null)
+const opened = computed(() => quotes.find(({ id }) => id === quote.value))
+
+const lost = ref<TableKey | null>('customer-nobody')
 </script>
 
 <template>
   <section>
-    <h2>Beside the list</h2>
-    <DetailDrawer v-model="open" :ids="ids" :item="shown" :title="shown?.name" :to="`/customers/${open}`">
-      <template #list="{ beside }">
-        <SearchTable :target="live.customers" row-key="id" :columns="columns" :page-size="8" :default-sort="{ key: 'name', direction: 'asc' }" caption="Customers"
-          :current="beside ? open : undefined" :row-to="(row: Customer) => `/customers/${row.id}`" @update:current="(id) => (open = id ?? null)" @rows="(now) => (rows = now)">
-          <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, 'en', 'EUR', { maximumFractionDigits: 0 }) }}</template>
-        </SearchTable>
+    <h2>A customer, as they stand beside the list</h2>
+    <DetailDrawer v-model="held" :target="live['customers.item']" :ids="waiting" :title="(customer) => customer.name" :figures="figures" :to="(id: TableKey) => `/customers/${id}`" inline>
+      <template #status="{ item }"><Badge v-if="item.status === 'onHold'" variant="warning">On hold</Badge></template>
+      <template #default="{ item }"><DescriptionList :items="facts(item)" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
+      <template #actions="{ item }">
+        <Button v-if="item.status === 'onHold'" data-action="updateCustomer" @click="change(item, { status: 'active' })">Deliver again</Button>
+        <Button v-else data-action="updateCustomer" @click="change(item, { status: 'onHold' })">Put on hold</Button>
       </template>
-      <template #default="{ item }">
-        <DescriptionList v-if="item" stacked :columns="1" :items="facts(item)" />
-      </template>
-      <template #actions><Button :to="`/customers/${open}`">Open the customer</Button></template>
     </DetailDrawer>
   </section>
   <section>
-    <h2>Over the page</h2>
-    <Button @click="over = ids[0] ?? null">Go through the customers</Button>
-    <DetailDrawer v-model="over" :ids="ids" :target="live['customers.item']" :title="title">
-      <template #default="{ item, error }">
-        <EmptyState v-if="error" kind="not-found" />
-        <DescriptionList v-else-if="item" stacked :columns="1" :items="facts(item)" />
-        <Skeleton v-else :lines="5" />
+    <h2>Going through a list, over its pages too</h2>
+    <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="(customer) => customer.name" :figures="figures" :to="(id: TableKey) => `/customers/${id}`">
+      <template #list>
+        <SearchTable ref="list" v-model:open="open" :target="live.customers" :columns="columns" row-key="id" :page-size="6" :default-sort="{ key: 'waiting', direction: 'desc' }" searchable search-label="Search customers" caption="Customers" :noun="(n) => (n === 1 ? 'customer' : 'customers')">
+          <template #cell-waiting="{ row }">{{ euros(row.waiting) }}</template>
+        </SearchTable>
       </template>
-      <template #actions><Button data-action="updateCustomer">Edit</Button></template>
+      <template #status="{ item }"><Badge v-if="item.status === 'onHold'" variant="warning">On hold</Badge></template>
+      <template #default="{ item }"><DescriptionList :items="facts(item)" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
+      <template #actions="{ item }">
+        <Button v-if="item.status === 'onHold'" data-action="updateCustomer" @click="change(item, { status: 'active' })">Deliver again</Button>
+        <Button v-else data-action="updateCustomer" @click="change(item, { status: 'onHold' })">Put on hold</Button>
+      </template>
     </DetailDrawer>
   </section>
+  <section>
+    <h2>Records the page has already</h2>
+    <ul class="quotes">
+      <li v-for="each in quotes" :key="each.id"><Button variant="ghost" @click="quote = each.id">{{ each.id }}, {{ each.customer }}</Button></li>
+    </ul>
+    <DetailDrawer v-model="quote" :ids="quotes.map(({ id }) => id)" :item="opened" :title="({ id, customer }) => `${customer}, quote ${id}`" :figures="({ total, until }) => [{ label: 'Total, net', value: total, format: euros, note: `Holds until ${day(until)}` }]">
+      <template #default="{ item }"><p class="what">{{ item.what }}</p></template>
+    </DetailDrawer>
+  </section>
+  <section>
+    <h2>One that somebody deleted</h2>
+    <DetailDrawer v-model="lost" :target="live['customers.item']" :title="(customer) => customer.name" inline />
+  </section>
 </template>
+
+<style scoped>
+.quotes { margin: 0; padding: 0; list-style: none; }
+.what { margin: 0; }
+</style>

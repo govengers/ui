@@ -1092,6 +1092,11 @@ export const messages = {
       countOf: '{n} of {total}',
       moveFirst: 'To the start',
       moveLast: 'To the end',
+      // DetailDrawer
+      recordBefore: 'Previous one',
+      recordAfter: 'Next one',
+      openAsPage: 'Open as a page',
+      leftList: 'No longer in the list',
       // Tree
       treeNew: 'Name of the new one',
       treeRename: 'New name of {name}',
@@ -2201,6 +2206,11 @@ export const messages = {
       countOf: '{n} von {total}',
       moveFirst: 'An den Anfang',
       moveLast: 'Ans Ende',
+      // DetailDrawer
+      recordBefore: 'Vorheriger Eintrag',
+      recordAfter: 'Nächster Eintrag',
+      openAsPage: 'Als Seite öffnen',
+      leftList: 'Nicht mehr in der Liste',
       // Tree
       treeNew: 'Name des Neuen',
       treeRename: 'Neuer Name von {name}',

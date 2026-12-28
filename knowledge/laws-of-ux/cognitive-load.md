@@ -18,7 +18,7 @@ ours to remove. When the sum exceeds what a person can hold, details get missed.
 
 - One way per job (P2, D22): one Button, one Table, one pager, one way to show an error; each is
   learned once and recognised everywhere.
-- DetailDrawer opens a record in a Sheet over the list, so the list, its filters and the position
+- DetailDrawer opens a record beside the list, so the list, its filters and the position
   stay where they were.
 - One failure and one retry per screen: a refused read is one danger Banner with Retry instead of
   the table (SearchTable gotchas, checked by the `ui-review` skill).

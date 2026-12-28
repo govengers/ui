@@ -6,6 +6,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { Customer, CustomerStatus } from '@/fake/api'
 import type { ColumnOption } from '../../ui/blocks/ColumnsPicker/columns'
 import type { FacetDefinition } from '../../ui/blocks/FacetFilter/facets'
+import type { Description } from '../../ui/DescriptionList/DescriptionList.vue'
 import type { IconName } from '../../ui/Icon/icons'
 import type { MenuItem } from '../../ui/Menu/Menu.vue'
 import type { TableColumn, TableKey, TableSort } from '../../ui/Table/Table.vue'
@@ -34,11 +35,11 @@ export function columns(t: Translate): CustomerColumn[] {
   return [
     { key: 'name', label: t('customers.list.fields.name'), sortable: true, required: true },
     { key: 'email', label: t('customers.list.fields.email'), sortable: true, optional: true },
-    { key: 'status', label: t('customers.list.fields.status'), sortable: true, width: '9rem' },
+    { key: 'status', label: t('customers.list.fields.status'), sortable: true, width: '7rem' },
     { key: 'country', label: t('customers.list.fields.country'), sortable: true, from: 48 },
     { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, optional: true },
     { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: true, align: 'end' },
-    { key: 'createdAt', label: t('customers.list.fields.createdAt'), sortable: true, hideOnPhone: true },
+    { key: 'createdAt', label: t('customers.list.fields.createdAt'), sortable: true, from: 40 },
   ]
 }
 
@@ -59,6 +60,28 @@ export function facets(t: Translate, names: Names): FacetDefinition[] {
     { key: 'tags', label: t('customers.list.fields.tags'), array: true, values: tags.map(tag => ({ value: tag, label: tag })) },
   ]
 }
+
+/** How a value is written, in the reader's language. */
+export interface Written {
+  money: (amount: number) => string
+  day: (date: string) => string
+}
+
+/** What the drawer leads with: at most two numbers. */
+export const figures = (t: Translate, { money }: Written) => (row: Customer) => [
+  { label: t('customers.list.fields.revenue'), value: row.revenue, format: money },
+  { label: t('customers.list.fields.waiting'), value: row.waiting, format: money, note: row.late ? t('customers.list.late') : undefined },
+]
+
+/** What the drawer says about one, and what of it can be changed there. */
+export const facts = (t: Translate, names: Names, { day }: Written) => (row: Customer): Description[] => [
+  { key: 'contact', label: t('customers.list.fields.contact'), value: row.contact, edit: true },
+  { key: 'email', label: t('customers.list.fields.email'), value: row.email, href: `mailto:${row.email}`, copy: true, edit: { type: 'email', required: true } },
+  { key: 'address', label: t('customers.list.fields.address'), value: `${row.street}, ${row.postalCode} ${row.city}, ${names.country(row.country)}` },
+  { key: 'owner', label: t('customers.list.fields.owner'), value: names.owner(row.owner) },
+  { key: 'createdAt', label: t('customers.list.fields.createdAt'), value: day(row.createdAt) },
+  { key: 'note', label: t('customers.list.fields.note'), value: row.note, edit: { multiline: true } },
+]
 
 export interface ListTab {
   value: string

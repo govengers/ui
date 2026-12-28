@@ -23,7 +23,8 @@ canonical composition (D32); this guide says what goes where and why.
 3. The toolbar inside `SearchTable`: the search box (built in), then `FacetFilter`,
    `RangePicker` and `ColumnsPicker` through the `toolbar` slot; the chip bar through `chips`.
 4. `SearchTable` with the entity's `columns`, `rowKey`, `rowActions` and the `bulk` slot.
-5. `DetailDrawer` opened by `row-click`, stepping through the visible ids.
+5. `DetailDrawer` with the same `open` as the list and its `walk`: a press opens a record beside the list, previous
+   and next go over its pages, Back closes it.
 6. `Dialog` for create, opened by the primary action.
 
 ## One config file per entity

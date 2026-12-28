@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Every sales order, for the question "where is my order?": the row within two seconds and the honest
 // date in the same glance. Tab, search, filters, sort and the open order stand in the address.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useLive, useLivePair } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -30,7 +30,6 @@ import { useOrders } from './useOrders'
 
 const { t, locale } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const words = useWords()
 const pair = useLivePair()
 
@@ -77,6 +76,7 @@ const columns = computed<TableColumn[]>(() => [
 ])
 
 // ---- what to do with them ----
+const list = useTemplateRef('list')
 const shown = ref<SalesRow[]>([])
 const selected = ref<TableKey[]>([])
 watch(tab, () => { selected.value = [] })
@@ -99,16 +99,9 @@ async function exportRows(): Promise<void> {
   }
 }
 
-/** The open order stands in the address: a link and the search open it, Back closes it. */
-const open = computed<TableKey | null>({
-  get: () => (typeof route.query['item'] === 'string' ? route.query['item'] : null),
-  set: (id) => void router[open.value === null ? 'push' : 'replace']({ query: { ...route.query, item: id === null ? undefined : String(id) } }),
-})
-const looked = computed(() => shown.value.find((order) => order.id === open.value))
-/** An order that has just been shipped leaves the list, not the screen: it keeps its name there. */
-const title = computed<string>((before) => (looked.value !== undefined ? `${looked.value.id}, ${looked.value.customerName}` : before?.startsWith(String(open.value)) ? before : String(open.value ?? '')))
+const open = ref<TableKey | null>(null)
 /** At its foot the same steps as in the menu of its row, the main one at the end. */
-const steps = computed(() => (looked.value === undefined ? [] : [...menu.value(looked.value)].reverse()))
+const steps = (order: SalesRow) => [...menu.value(order)].reverse()
 
 useShortcuts(() => t('erp.order.title'), () => [
   { keys: '/', label: t('erp.order.keySearch'), run: () => document.querySelector<HTMLInputElement>('[data-page="sales.list"] input[type="search"]')?.focus() },
@@ -122,32 +115,29 @@ useShortcuts(() => t('erp.order.title'), () => [
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.order.title')" /></template>
     </PageHeader>
 
-    <SearchTable :key="tab" v-model:selected="selected" v-model:search="search" :target="live.sales" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: tab === 'drafts' ? 'wanted' : 'promised', direction: tab === 'shipped' ? 'desc' : 'asc' }"
-      :selectable="tab === 'late'" :row-actions="menu" searchable :search-label="t('erp.order.search')" :caption="t('erp.order.title')" sync-query @rows="shown = $event" @row-click="open = $event.id">
-      <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['sales.distinct']" :base-filter="base" :search="search" sync-query /></template>
-      <template #cell-customerName="{ row }"><span class="who">{{ row.customerName }}<span class="short">{{ row.id }}</span></span></template>
-      <template #cell-contents="{ row }"><span class="contents">{{ row.contents }}</span></template>
-      <template #cell-promised="{ row }">{{ row.promised && words.day(row.promised) }}</template>
-      <template #cell-wanted="{ row }">{{ row.wanted && words.day(row.wanted) }}</template>
-      <template #cell-ships="{ row }"><ShipDate :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template>
-      <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
-      <template #bulk="{ selected: ids }"><Button size="sm" variant="primary" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
-      <template #empty>
-        <EmptyState v-if="narrowed" :query="search" :filters="clauses.map((clause) => chipText(facets.find((facet) => facet.key === clause.key)!, clause, t, locale))">
-          <template #action><Button :to="{ query: tab === 'open' ? {} : { tab } }" @click="search = ''">{{ t('ui.clearFilters') }}</Button></template>
-        </EmptyState>
-        <EmptyState v-else kind="first-use" :icon="tab === 'late' ? 'circle-check' : undefined" :title="t(`erp.order.empty.${tab}`)" />
+    <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['sales.item']" :title="(order) => `${order.id}, ${order.customerName}`" :gone="t('erp.order.gone', { order: open })" sync-query>
+      <template #list>
+        <SearchTable :key="tab" ref="list" v-model:open="open" v-model:selected="selected" v-model:search="search" :target="live.sales" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: tab === 'drafts' ? 'wanted' : 'promised', direction: tab === 'shipped' ? 'desc' : 'asc' }"
+          :selectable="tab === 'late'" :row-actions="menu" searchable :search-label="t('erp.order.search')" :caption="t('erp.order.title')" sync-query @rows="shown = $event">
+          <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['sales.distinct']" :base-filter="base" :search="search" sync-query /></template>
+          <template #cell-customerName="{ row }"><span class="who">{{ row.customerName }}<span class="short">{{ row.id }}</span></span></template>
+          <template #cell-contents="{ row }"><span class="contents">{{ row.contents }}</span></template>
+          <template #cell-promised="{ row }">{{ row.promised && words.day(row.promised) }}</template>
+          <template #cell-wanted="{ row }">{{ row.wanted && words.day(row.wanted) }}</template>
+          <template #cell-ships="{ row }"><ShipDate :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template>
+          <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
+          <template #bulk="{ selected: ids }"><Button size="sm" variant="primary" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
+          <template #empty>
+            <EmptyState v-if="narrowed" :query="search" :filters="clauses.map((clause) => chipText(facets.find((facet) => facet.key === clause.key)!, clause, t, locale))">
+              <template #action><Button :to="{ query: tab === 'open' ? {} : { tab } }" @click="search = ''">{{ t('ui.clearFilters') }}</Button></template>
+            </EmptyState>
+            <EmptyState v-else kind="first-use" :icon="tab === 'late' ? 'circle-check' : undefined" :title="t(`erp.order.empty.${tab}`)" />
+          </template>
+        </SearchTable>
       </template>
-    </SearchTable>
-
-    <DetailDrawer v-model="open" :ids="shown.map((order) => order.id)" :target="live['sales.item']" :title="title">
-      <template #default="{ item, error }">
-        <EmptyState v-if="error" kind="not-found" :title="t('erp.order.gone', { order: open })" :description="t('erp.order.goneText')" />
-        <OrderLook v-else-if="item" :order="item" />
-        <Skeleton v-else :lines="6" />
-      </template>
-      <template v-if="steps.length > 0" #actions>
-        <Button v-for="step in steps" :key="step.label" :variant="step.danger ? 'secondary' : 'primary'" :data-action="step.action" @click="step.run?.()">{{ step.label }}</Button>
+      <template #default="{ item }"><OrderLook :order="item" /></template>
+      <template #actions="{ item }">
+        <Button v-for="step in steps(item)" :key="step.label" :variant="step.danger ? 'secondary' : 'primary'" :data-action="step.action" @click="step.run?.()">{{ step.label }}</Button>
       </template>
     </DetailDrawer>
     <PromiseDates v-model="promising" :orders="promised.map((order) => ({ id: order.id, customer: order.customerName, promised: order.promised!, ships: order.ships! }))" @done="selected = []" />

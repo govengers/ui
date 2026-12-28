@@ -113,7 +113,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/ApprovalRoute: Who has to agree, in which order, whose turn it is and since when (approval chain)
 - ui/blocks/Checklist: What has to be so before one can go on, or the plan of somebody at work (checks, readiness)
 - ui/blocks/DecisionCard: A question one person answers: values, until when, what follows, the answer (approve, decline)
-- ui/blocks/DetailDrawer*: One record beside its list, or over it (quick view, preview)
+- ui/blocks/DetailDrawer*: One record beside its list, or over it (quick view, peek)
 - ui/blocks/Diff: Compares two versions: text, code or fields (compare versions)
 - ui/blocks/RecordNav*: Previous and next record, in the order of the list (previous next record)
 - ui/blocks/WorkflowStatus*: Where a record stands on its way, and the transitions that may follow (state machine)

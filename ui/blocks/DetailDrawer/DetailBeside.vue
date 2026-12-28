@@ -1,22 +1,45 @@
 <script setup lang="ts">
 // DetailBeside: how DetailDrawer looks where there is room beside the list. It stands there as a part of the
 // page: nothing is covered and the focus stays where it is, so that the arrow keys go on through the
-// rows. It keeps its place while the list scrolls, and scrolls for itself.
+// rows. It keeps its place while the list scrolls, and scrolls for itself. The other look is a Sheet, with the
+// same model, slots and events.
+import { nextTick, ref, useId, watch } from 'vue'
 import DialogFrame from '../../Dialog/DialogFrame.vue'
+import { rememberFocus } from '../../focus'
 
-defineProps<{ id: string; title: string }>()
-const emit = defineEmits<{ close: [] }>()
+defineProps<{ title: string }>()
+const open = defineModel<boolean>({ required: true })
+/** It closed; true: with the focus in it. */
+const emit = defineEmits<{ close: [held: boolean] }>()
 defineSlots<{ default?: () => unknown; header?: () => unknown; actions?: () => unknown }>()
+
+const id = useId()
+const panel = ref<HTMLElement | null>(null)
+/** The way back to what had the focus when it opened. */
+let back = (): void => undefined
+watch(open, async (now, before) => {
+  if (now) return void (back = rememberFocus())
+  // Closed from the start.
+  if (before === undefined) return
+  const held = panel.value?.contains(document.activeElement) ?? false
+  // On its way out it would still hold the focus.
+  if (held) (document.activeElement as HTMLElement).blur()
+  await nextTick()
+  if (held) back()
+  emit('close', held)
+}, { immediate: true })
 </script>
 
 <template>
-  <aside class="ui-detail-beside" :aria-labelledby="`${id}-title`">
-    <DialogFrame :id="id" :asking="false" :title="title" :typed="{}" @close="emit('close')">
-      <template #header><slot name="header" /></template>
-      <template #default><slot /></template>
-      <template v-if="$slots.actions" #actions><slot name="actions" /></template>
-    </DialogFrame>
-  </aside>
+  <Transition name="ui-detail-beside">
+    <aside v-if="open" ref="panel" class="ui-detail-beside" :aria-label="title">
+      <DialogFrame :id="id" :asking="false" :title="title" :typed="{}" @close="open = false">
+        <template #header><slot name="header" /></template>
+        <template #default><slot /></template>
+        <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+      </DialogFrame>
+    </aside>
+  </Transition>
 </template>
 
 <style scoped>
@@ -38,7 +61,7 @@ defineSlots<{ default?: () => unknown; header?: () => unknown; actions?: () => u
 }
 .ui-detail-beside-enter-from { opacity: 0; translate: var(--ui-travel-lg) 0; }
 [dir="rtl"] .ui-detail-beside-enter-from { translate: calc(-1 * var(--ui-travel-lg)) 0; }
-.ui-detail-beside-leave-active { transition-duration: var(--ui-duration-fast); }
+.ui-detail-beside-leave-active { transition-duration: var(--ui-duration-fast); pointer-events: none; }
 .ui-detail-beside-leave-to { opacity: 0; }
 /* A short window: the whole page scrolls, not a slit in it. */
 @media (max-height: 30rem) { .ui-detail-beside { position: static; max-height: none; } }

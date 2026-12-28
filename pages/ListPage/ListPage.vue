@@ -10,8 +10,8 @@ import { useLive, useLiveConnection, useLiveList, useLivePair } from '@/api/vue'
 // In a project: import { calls, downloads, live, type CreateCustomer, type CustomersFilter, type CustomerStatus } from '@/api/api'
 import { calls, downloads, live, type CreateCustomer, type CustomersFilter, type CustomerStatus } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
-import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
+import DescriptionList from '../../ui/DescriptionList/DescriptionList.vue'
 import Dialog from '../../ui/Dialog/Dialog.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Field from '../../ui/Field/Field.vue'
@@ -20,7 +20,6 @@ import Input from '../../ui/Input/Input.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Select from '../../ui/Select/Select.vue'
-import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../ui/Tabs/Tabs.vue'
 import type { TableKey } from '../../ui/Table/Table.vue'
 import { toast } from '../../ui/Toast/toast'
@@ -35,7 +34,7 @@ import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../ui/
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
 import { countryOptions, formatCountry, formatCurrency, formatDate } from '../../ui/format'
 import { createCustomer, deleteCustomer } from './actions'
-import { bulkActions, columns, defaultSort, detailRoute, facets, rowActions, statuses, statusKeys, statusTone, tabs, type Names } from './customers.list'
+import { bulkActions, columns, defaultSort, detailRoute, facets, facts, figures, rowActions, statuses, statusKeys, statusTone, tabs, type Names, type Written } from './customers.list'
 import { messages } from './messages'
 
 // Global scope merges the folder's messages into the app's, so one t resolves page and ui.* keys.
@@ -82,7 +81,8 @@ function emptyCase(stale: boolean): typeof shownCase {
 // last writer restore the others. The page writes only the keys of the two blocks that follow the URL,
 // in one awaited write; their models then match the route and write nothing. The search goes last:
 // SearchTable is the only writer left, of its own keys (search, page). `t` is RangePicker's key.
-const list = useTemplateRef<ComponentPublicInstance & { clearSearch(): void }>('list')
+const list = useTemplateRef('list')
+const listElement = (): HTMLElement | undefined => (list.value as unknown as ComponentPublicInstance | null)?.$el
 // One run at a time: a second press would cancel the first navigation and let a block write back.
 let clearing = false
 async function clearFilters(): Promise<void> {
@@ -90,7 +90,7 @@ async function clearFilters(): Promise<void> {
   clearing = true
   try {
     // The button leaves with the empty state; focus goes to the filter button, not the body.
-    list.value?.$el.querySelector('[data-action="filter"]')?.focus()
+    listElement()?.querySelector<HTMLElement>('[data-action="filter"]')?.focus()
     const { t: _, ...query } = withQuery(route.query, [], facetList)
     const failure = await router.replace({ path: route.path, hash: route.hash, query })
     // Refused by a guard or superseded: the URL kept its keys, so the models keep theirs. A duplicated
@@ -133,6 +133,10 @@ async function exportCsv(scope: FilterDocument): Promise<void> {
 }
 
 const open = ref<TableKey | null>(null)
+const written: Written = { money: amount => formatCurrency(amount, locale.value, 'EUR'), day: date => formatDate(date, locale.value) }
+const figuresOf = figures(t, written)
+const factsOf = facts(t, names, written)
+const change = (id: string, key: string, value: string) => connection.value.call(calls.updateCustomer, { id }, { [key]: value })
 const ids = ref<TableKey[]>([])
 const selected = ref<TableKey[]>([])
 
@@ -184,7 +188,7 @@ function placeFocus(): void {
   if (!wanted || ids.value.some(id => wanted.gone.includes(String(id)))) return
   refocus = undefined
   if (document.activeElement !== wanted.opener && document.activeElement !== document.body) return
-  const root = list.value?.$el as HTMLElement | undefined
+  const root = listElement()
   const rows = [...(root?.querySelectorAll<HTMLElement>('.ui-table__row') ?? [])]
   const target = rows[ids.value.map(String).indexOf(wanted.after ?? '')] ?? nearest(rows, wanted.at) ?? root
   target?.focus()
@@ -240,57 +244,45 @@ useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCusto
     </PageHeader>
 
     <!-- tabindex -1, a group named like the page: the list takes the focus when a delete leaves no row. -->
-    <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" :filter="filter" :columns="columnChoice.shown.value" row-key="id"
-      :default-sort="defaultSort" :row-actions="rowMenu" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')"
-      searchable selectable sync-query tabindex="-1" role="group" :aria-label="t('customers.list.title')" @row-click="(row) => (open = row.id)" @rows="(rows) => (ids = rows.map((row) => row.id))"
-      @total="(value) => (listTotal = value)">
-      <template #toolbar>
-        <FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query />
-        <RangePicker v-model="range" sync-query />
-      </template>
-      <template #tools><ColumnsPicker :choice="columnChoice" /></template>
-      <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" :plain="!statusTone[row.status]">{{ t(statusKeys[row.status]) }}</Badge></template>
-      <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
-      <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
-      <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, locale, 'EUR') }}</template>
-      <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
-      <template #bulk="{ selected: keys }">
-        <Button v-for="item in bulk" :key="item.label" size="sm" :variant="item.danger ? 'danger' : 'secondary'" :data-action="item.action" @click="item.run(keys)">
-          <template #icon><Icon :name="item.icon" /></template>{{ item.label }}
-        </Button>
-      </template>
-      <template #empty="{ stale }">
-        <EmptyState v-if="emptyCase(stale) === 'narrowed'" :title="t('customers.list.empty')">
-          <template #action><Button @click="clearFilters">{{ t('ui.clearFilters') }}</Button></template>
-        </EmptyState>
-        <EmptyState v-else-if="emptyCase(stale) === 'firstRun'" icon="users" :title="t('customers.list.emptyFirst')" :description="t('customers.list.emptyFirstHint')">
-          <template #action>
-            <Button variant="primary" data-action="createCustomer" @click="creating = true">
-              <template #icon><Icon name="plus" /></template>{{ t('customers.list.create') }}
+    <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="customer => customer.name" :figures="figuresOf"
+      :to="(id: TableKey) => detailRoute(String(id))" sync-query>
+      <template #list>
+        <SearchTable ref="list" v-model:selected="selected" v-model:open="open" v-model:search="search" :target="live.customers" :filter="filter" :columns="columnChoice.shown.value" row-key="id"
+          :default-sort="defaultSort" :row-actions="rowMenu" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')"
+          searchable selectable sync-query tabindex="-1" role="group" :aria-label="t('customers.list.title')" @rows="(rows) => (ids = rows.map((row) => row.id))"
+          @total="(value) => (listTotal = value)">
+          <template #toolbar>
+            <FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query />
+            <RangePicker v-model="range" sync-query />
+          </template>
+          <template #tools><ColumnsPicker :choice="columnChoice" /></template>
+          <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" :plain="!statusTone[row.status]">{{ t(statusKeys[row.status]) }}</Badge></template>
+          <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
+          <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
+          <template #cell-revenue="{ row }">{{ written.money(row.revenue) }}</template>
+          <template #cell-createdAt="{ row }">{{ written.day(row.createdAt) }}</template>
+          <template #bulk="{ selected: keys }">
+            <Button v-for="item in bulk" :key="item.label" size="sm" :variant="item.danger ? 'danger' : 'secondary'" :data-action="item.action" @click="item.run(keys)">
+              <template #icon><Icon :name="item.icon" /></template>{{ item.label }}
             </Button>
           </template>
-        </EmptyState>
-        <EmptyState v-else :title="t('customers.list.empty')" />
+          <template #empty="{ stale }">
+            <EmptyState v-if="emptyCase(stale) === 'narrowed'" :title="t('customers.list.empty')">
+              <template #action><Button @click="clearFilters">{{ t('ui.clearFilters') }}</Button></template>
+            </EmptyState>
+            <EmptyState v-else-if="emptyCase(stale) === 'firstRun'" icon="users" :title="t('customers.list.emptyFirst')" :description="t('customers.list.emptyFirstHint')">
+              <template #action>
+                <Button variant="primary" data-action="createCustomer" @click="creating = true">
+                  <template #icon><Icon name="plus" /></template>{{ t('customers.list.create') }}
+                </Button>
+              </template>
+            </EmptyState>
+            <EmptyState v-else :title="t('customers.list.empty')" />
+          </template>
+        </SearchTable>
       </template>
-    </SearchTable>
-
-    <DetailDrawer v-model="open" :ids="ids" :target="live['customers.item']" :title="t('customers.list.drawerTitle')" sync-query>
-      <template #default="{ item, loading, error }">
-        <Banner v-if="error" variant="danger">{{ error.message }}</Banner>
-        <Skeleton v-else-if="loading" :lines="6" />
-        <dl v-else-if="item" class="summary">
-          <dt>{{ t('customers.list.fields.name') }}</dt><dd>{{ item.name }}</dd>
-          <dt>{{ t('customers.list.fields.email') }}</dt><dd>{{ item.email }}</dd>
-          <dt>{{ t('customers.list.fields.status') }}</dt><dd><Badge :variant="statusTone[item.status]" :plain="!statusTone[item.status]">{{ t(statusKeys[item.status]) }}</Badge></dd>
-          <dt>{{ t('customers.list.fields.country') }}</dt><dd>{{ names.country(item.country) }}</dd>
-          <dt>{{ t('customers.list.fields.owner') }}</dt><dd>{{ names.owner(item.owner) }}</dd>
-          <dt>{{ t('customers.list.fields.revenue') }}</dt><dd>{{ formatCurrency(item.revenue, locale, 'EUR') }}</dd>
-          <dt>{{ t('customers.list.fields.createdAt') }}</dt><dd>{{ formatDate(item.createdAt, locale) }}</dd>
-        </dl>
-      </template>
-      <template #actions>
-        <Button v-if="open !== null" variant="primary" :to="detailRoute(String(open))">{{ t('customers.list.actions.open') }}</Button>
-      </template>
+      <template #status="{ item }"><Badge v-if="statusTone[item.status]" :variant="statusTone[item.status]">{{ t(statusKeys[item.status]) }}</Badge></template>
+      <template #default="{ item }"><DescriptionList :items="factsOf(item)" :columns="1" :save="(key, value) => change(item.id, key, value)" /></template>
     </DetailDrawer>
 
     <Dialog v-model="creating" :title="t('customers.list.create')">
@@ -327,6 +319,4 @@ useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCusto
 
 <style scoped>
 .form { display: grid; gap: var(--ui-space-4); }
-.summary { display: grid; grid-template-columns: max-content 1fr; gap: var(--ui-space-3) var(--ui-space-6); }
-.summary dd { margin: 0; }
 </style>

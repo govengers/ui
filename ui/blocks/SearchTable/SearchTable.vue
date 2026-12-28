@@ -17,6 +17,7 @@ import Table, { type TableColumn, type TableGroup, type TableKey, type TableSort
 import { keepWay } from '../../way'
 import { composeFilter, cursorWindow, errorKey, needsMore, sortTerms } from './searchTable'
 import { useListAddress } from './useListAddress'
+import { useWalk } from './useWalk'
 
 const props = withDefaults(defineProps<{
   /** The list read, e.g. `live.customers`. */
@@ -66,6 +67,11 @@ const search = defineModel<string>('search', { default: '' })
 const allMatching = defineModel<boolean>('allMatching', { default: false })
 /** The row in the pane beside the list; bound, with null for none yet. */
 const current = defineModel<TableKey | null | undefined>('current')
+/**
+ * The record that is open over the list or beside it, null for none: a press on a row or Enter opens one, and while one is
+ * open the arrow keys and a press go to another.
+ */
+const open = defineModel<TableKey | null>('open')
 
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Item; value: unknown }) => unknown
@@ -117,7 +123,6 @@ function clearFilters() {
   if (bar.value) bar.value.clear()
   else emit('clear')
 }
-defineExpose({ clearSearch, clearFilters })
 
 const list = useLiveList(props.target, {
   filter: composeFilter(props.filter, search.value) as Query['filter'],
@@ -232,16 +237,48 @@ watch([search, () => bar.value?.words, () => list.stale.value], () => {
 }, { flush: 'post' })
 const narrowed = computed(() => asked.value.search !== '' || asked.value.filters.length > 0)
 
+const root = ref<HTMLElement | null>(null)
+const walk = useWalk<Item>({
+  open, keyOf,
+  rows: () => rows.value,
+  settled: () => !list.stale.value,
+  query: () => JSON.stringify([list.filter.value, list.sort.value]),
+  start: () => (cursor ? index.value : page.value - 1) * size.value,
+  size: () => size.value,
+  total: () => shownTotal.value ?? undefined,
+  more: () => cursor && window.value.hasNext,
+  turnTo: (to) => {
+    if (!cursor) page.value = to + 1
+    else if (to > index.value) next()
+    else index.value = to
+  },
+  failed: () => error.value !== undefined,
+  line: (key) => root.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(key))}"]`) ?? null,
+})
+defineExpose({ clearSearch, clearFilters, walk })
+/**
+ * With `open` a press opens; the open row is the current one, and with it the arrow keys lead from one to the next. Where the
+ * name of a row is a link to its page, a press on the rest of the row still opens it here, and Enter follows the link.
+ */
+const marked = computed({
+  get: () => (open.value === undefined ? current.value : open.value ?? (props.rowTo ? null : undefined)),
+  set: (key) => (open.value === undefined ? (current.value = key) : (open.value = key ?? null)),
+})
+const pressed = computed(() => (open.value === undefined || props.rowTo ? props.onRowClick : (row: Item) => {
+  open.value = keyOf(row)
+  props.onRowClick?.(row)
+}))
+
 const cellSlots = () => Object.keys(slots).filter((name): name is `cell-${string}` => /^(cell|total)-/.test(name))
 const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.columns[0]?.key ?? ''] ?? '')
 </script>
 
 <template>
-  <div class="ui-search-table">
+  <div ref="root" class="ui-search-table">
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
-    <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="current" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
-      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="errorText" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="onRowClick" :row-to="rowTo"
+    <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
+      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="errorText" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
       :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
         <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="columns.filter((column) => column.sortable)" :total="shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">

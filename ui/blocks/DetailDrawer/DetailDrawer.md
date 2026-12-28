@@ -3,8 +3,8 @@ name: DetailDrawer
 tier: block
 group: Records
 line: One record beside its list, or over it
-intent: [quick view, preview, preview pane, row detail, detail drawer, record drawer, detail panel, side panel for a row, peek, previous next record]
-uses: [Sheet, Dialog, Button, Icon, Table, address, focus]
+intent: [quick view, peek, preview, preview pane, row detail, detail drawer, record drawer, detail panel, side panel for a row, previous next record, master detail, edit in the drawer]
+uses: [address, beyond, Button, Dialog, EmptyState, Figure, focus, format, Icon, Sheet, shortcuts, Skeleton, submit, Table]
 livewire: true
 status: ready
 laws: [cognitive-load, flow, goal-gradient-effect, working-memory]
@@ -12,29 +12,53 @@ laws: [cognitive-load, flow, goal-gradient-effect, working-memory]
 
 # DetailDrawer
 
-What a row cannot say, without leaving the list. With the list in its slot the record stands beside it as a
-part of the page: nothing is covered, and the arrow keys go on through the rows. Where both have no room,
-or without that slot, the record comes over the page in a [Sheet](../../Sheet/Sheet.md) with
-"3 of 25", previous and next.
+One record of a list, looked at and changed without leaving the list: its name with the status beside it, the one
+or two numbers that count, then what else is known. With the list in its slot the record stands beside it as a
+part of the page: nothing is covered, a press on another row or an arrow key shows that one, and the open row is
+marked. Where both have no room, or without that slot, it comes over the page in a
+[Sheet](../../Sheet/Sheet.md). Previous and next go through the whole list, over its pages too.
 
 ## When to use it
 
-- Going through the rows of a list one after the other: who is this, what do they owe.
-- The page of the record is one press away, in the title.
+- Records are compared, or gone through one after the other: who is on hold, which orders are late.
+- A question on the phone: what one record says, and one value of it put right.
+
+```vue
+<script setup lang="ts">
+const list = useTemplateRef('list')
+const open = ref<TableKey | null>(null)
+</script>
+<template>
+  <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" sync-query
+    :title="(customer) => customer.name" :to="(id: TableKey) => ({ name: 'customers.detail', params: { id } })"
+    :figures="(customer) => [{ label: 'Still to pay', value: customer.waiting, format: euros }]">
+    <template #list>
+      <SearchTable ref="list" v-model:open="open" :target="live.customers" :columns="columns" row-key="id" sync-query />
+    </template>
+    <template #status="{ item }"><Badge v-if="item.status === 'onHold'" variant="warning">On hold</Badge></template>
+    <template #default="{ item }"><DescriptionList :items="facts(item)" :columns="1" :save="(key, value) => change(item.id, key, value)" /></template>
+    <template #actions="{ item }"><Button data-action="holdCustomer" @click="hold(item)">Put on hold</Button></template>
+  </DetailDrawer>
+</template>
+```
 
 ## Use something else when
 
 - Everything about a record, with its related lists: [DetailPage](../../../pages/DetailPage/DetailPage.md).
 - Work that goes on in both at once, a mailbox, a desk for approvals: [Panes](../../Panes/Panes.md).
+- From the page of one record to that of the next: [RecordNav](../RecordNav/RecordNav.md).
 - A panel that shows no record: [Sheet](../../Sheet/Sheet.md).
+- Many values are filled in together, with Cancel and Save: [DetailForm](../DetailForm/DetailForm.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `DetailDrawer.vue` | to use it: skim; to change it: read | the behaviour |
+| `DetailDrawer.vue`, `walk.ts` | to use it: skim; to change it: read | head, keys, address; the steps |
 | `DetailBeside.vue` | only when changing how it stands beside the list | its place and its motion |
+| `record.ts` | to change what is shown while something is on its way | the read, the row, the one before |
+| the cards of `DescriptionList`, `Figure`, `SearchTable` | when filling it | what stands in it, and where the steps come from |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -42,84 +66,85 @@ Do not load:
 | Skip | Why |
 |------|-----|
 | `DetailDrawer.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `string \| number \| null` | required | the open record's id, `null` is closed; use `v-model` |
-| `ids` | `(string \| number)[]` | required | the rows on screen in order (SearchTable's `rows` event) |
-| `title` | `string` | "Details" | heading and accessible name: the name of the record |
-| `to` | `RouteLocationRaw` | none | the page of the record; the title is a link to it |
-| `item` | `Item` | none | the record, when the list has all that is shown |
+| `modelValue` | `string \| number \| null` | required | the open record's id, `null` is closed; `v-model`, the same ref as `v-model:open` of the list |
+| `title` | `string \| ((item) => string)` | `ui.details` | what names the record: heading and accessible name |
+| `figures` | `(item) => FigureProps[]` | none | at most two, props of [Figure](../../Figure/Figure.md); a number nobody can judge gets a `note` |
 | `target` | `LiveTarget<{ id: string }, Item>` | none | the item read, e.g. `live['customers.item']`; read at mount |
-| `syncQuery` | `boolean` | `false` | the open record stands in the address as `?item=<id>`, both ways |
-| `inline` | `boolean` | `false` | always open in the page flow, no backdrop; docs and previews only |
+| `item` | `Item` | none | the open record as the page has it: all there is without a `target`, and with one what stands there until it has answered. Only if the row has all that the drawer shows |
+| `walk` | `Walk` | none | the steps through a list: `walk` of a [SearchTable](../SearchTable/SearchTable.md) |
+| `ids` | `(string \| number)[]` | none | in place of `walk`: the rows of a list that is no SearchTable, in their order |
+| `gone` | `string` | "Not found" | said when there is no such record: "There is no order SO-9999" |
+| `to` | `RouteLocationRaw \| ((id) => RouteLocationRaw)` | none | the page of the record, a link in the head |
+| `syncQuery` | `boolean` | `false` | the open record stands in the address as `item`; read once |
+| `inline` | `boolean` | `false` | always open in the page flow; docs and previews only |
+
+`Walk` (in `walk.ts`): `{ at, of, left?, previous, next, focus? }`. `at` counts from 0 in the whole list, `previous` and `next`
+are functions or undefined, `focus` gives the focus to the row. `walkOf(ids, open, go)` makes one from ids.
 
 ## Slots
 
 | Slot | Scope | Content |
 |------|-------|---------|
-| default | `{ item, loading, error }` | the record's fields; `error` is the refusal of the live read |
-| `list` | `{ beside }` | the list, with its toolbar and its pager. `beside` is true while a record stands beside it, from 54rem of its own width |
-| `actions` | | the foot: one or two Buttons |
+| `status` | `{ item }` | a `Badge` beside the name; only for what is not the normal case |
+| default | `{ item }` | what is known: a [DescriptionList](../../DescriptionList/DescriptionList.md) with `:columns="1"`, whose `edit` and `save` change a value where it stands |
+| `actions` | `{ item }` | the foot. With nothing in it for this record there is no foot |
+| `list` | `{ beside }` | the list, with its toolbar and its pager. `beside`: from 56rem of its own width a record stands beside it |
+
+The slots of the record are asked only while there is a record: loading, failed, refused and gone are the drawer's.
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:modelValue` | `string \| number \| null` | previous, next, the arrow keys, or `null` on close |
-| `close` | none | X, Escape, and over the page a press beside it |
-
-## Recipes
-
-A row is the current one where the record stands beside the list; where it does not, a press leads to its page:
-
-```vue
-<DetailDrawer v-model="open" :ids="rows.map((row) => row.id)" :item="shown" :title="shown?.name" :to="`/customers/${open}`" sync-query>
-  <template #list="{ beside }">
-    <SearchTable :current="beside ? open : undefined" :row-to="(row) => `/customers/${row.id}`"
-      @update:current="(id) => (open = id ?? null)" @rows="(now) => (rows = now)" … />
-  </template>
-  <template #default="{ item }"><CustomerPreview v-if="item" :customer="item" /></template>
-</DetailDrawer>
-```
+| `update:modelValue` | `string \| number \| null` | a step, the address, or `null` on close |
+| `close` | none | it is closed, the focus is back |
 
 ## Keys
 
 | Key | What |
 |-----|------|
-| Up, Down on a row | the record of the next row; that is Table's `current` |
-| Enter, a double press on a row | its page, by `rowTo` |
-| Left, Right with the focus in the record | previous and next, also over the page |
-| Escape | closes it, from the row as well; from inside the focus goes back to the row |
+| <kbd>J</kbd>, <kbd>K</kbd> | the next and the previous one, from anywhere on the page but a field |
+| <kbd>Down</kbd>, <kbd>Up</kbd> | the same, with the focus on the name or in the head; in the list as always, and the drawer goes along |
+| <kbd>Escape</kbd> | closes it, an open menu or field first |
 
-A field, a menu and a dialog keep their own keys.
+Opened with a press the focus stays in the list. Opened with <kbd>Enter</kbd> it goes to the name of the record. Closing
+gives it back to the row that was open last, not to the one it began with.
 
 ## Motion
 
 Beside the list it slides in from the end in 200 ms and fades out in 120; the list has its new width at once.
-Another record is there without a way. Over the page it moves as a Sheet does. Reduced motion fades.
+A step with the mouse lets the next record come from its side; with a key it stands there at once.
 
 ## With livewire
 
-With `target` it runs `useLive(target, { id })` in an effect scope that starts when it opens and stops when
-it closes, so a closed drawer holds no subscription. Stepping changes the parameters: `useLive` keeps the
-record before until the next one arrives, so the body never flashes. A record deleted while open answers
-`not_found` in `error`. With `item` alone there is no read at all: the row is live already.
+`useLive(target, { id })` runs while the drawer is open, so a closed one holds no subscription. Until the answer for
+the next record is there, `item` stands in its place; without `item` the one before stays, for 300 ms at most, then bars.
+A change by somebody else shows at once. One that is deleted keeps its name and says that it is gone, and
+"next" leads to the one that has come up to its place.
 
 ## Agent
 
-Beside the list an `<aside>`, over it a `<dialog>`, both named by the title. Previous and Next are
-disabled at the ends. Put `data-action` on Buttons in the `actions` slot.
+Beside the list an `<aside>`, over it a `<dialog>`, both named by the record. "Previous one", "Next one", "Open as a
+page" and "Close" are the names of its buttons, a `role="status"` says name and place after a step. Put `data-action` on what is
+in `actions`. With `sync-query` a link with `?item=<id>` opens a record over its list.
 
 ## Gotchas
 
-- Without the plugin's pair and with a `target`, the drawer throws at mount (`useLiveConnection`).
-- `ids` hold the same type as `modelValue`; livewire ids are strings. An id from the address is matched
-  by its text.
-- An id that left the screen keeps the drawer open; the position and the arrows are off until `ids` hold it
-  again. Set the model to `null` when the page has no record for it.
 - The list gets narrower when a record opens. Give its columns a `from`, so that the least important ones
-  go and no row gets a second line.
-- The slot is looked at once, when the piece is made: a list does not come later.
+  go and no row gets a second line. The slot is looked at once, when the piece is made: a list does not come later.
+- Rows whose name is a link (`rowTo` of the list): a press on the rest of the row opens it here, Enter and a press on the name
+  lead to its page, and the arrow keys open as they go.
+- Opening is a step in the history, going on is none: Back closes it, wherever one has gone. The X takes the same step back.
+- A step over the edge of a page turns the list's page. In the list the open row stays in sight.
+- "3 of 90" is missing while nobody knows the place: opened by a link while the list shows another page.
+- A list that a change takes the record out of (it is no longer "On hold") keeps it open: "No longer in the list".
+- A value that is still in its field when somebody goes on is saved; refused then, nobody hears of it. What must not be
+  lost belongs into a form.
+- J and K stop where a page has them for something else: the later one wins.
+- Without the plugin's pair and with a `target`, it throws at mount (`useLiveConnection`).

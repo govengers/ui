@@ -50,7 +50,7 @@ describe('an open order', () => {
     const { go } = await open('/sales?item=SO-4124')
     expect(read(document.querySelector('.look'))).toContain('It waits for Castor 125 mm, with brake')
     await go('/sales?item=SO-9999')
-    expect(read(document.querySelector('dialog[open]'))).toContain('There is no order SO-9999')
+    expect(read(document.querySelector('.ui-detail-drawer__panel'))).toContain('There is no order SO-9999')
   })
 })
 
@@ -60,7 +60,7 @@ describe('what is done with an order', () => {
     const stock = (item: string): number => engine.context.shown('items', item).hall
     const before = [stock('DR-4'), stock('LL-12')]
     await press(rowOf(root, 'SO-4141'))
-    await press(document.querySelector<HTMLElement>('dialog [data-action="shipSalesOrder"]'))
+    await press(document.querySelector<HTMLElement>('.ui-detail-drawer__panel [data-action="shipSalesOrder"]'))
     expect([stock('DR-4'), stock('LL-12')]).toEqual([before[0]! - 4, before[1]! - 6])
     expect(tabs(root)).toEqual(['Open 12', 'Late 5', 'Ready to ship 0', 'Drafts 1', 'Shipped 2'])
     expect(read(document.querySelector('.ui-toast'))).toContain('SO-4141 shipped.')
@@ -69,7 +69,7 @@ describe('what is done with an order', () => {
   test('calling one off gives its parts to the next, and Undo takes them back', async () => {
     const { root } = await open('/sales?tab=late')
     await press(rowOf(root, 'SO-4121'))
-    await press(document.querySelector<HTMLElement>('dialog [data-action="cancelSalesOrder"]'))
+    await press(document.querySelector<HTMLElement>('.ui-detail-drawer__panel [data-action="cancelSalesOrder"]'))
     expect(read(document.querySelector('.ui-toast'))).toContain('SO-4121 cancelled. SO-4127 ships as promised again.')
     expect(tabs(root)).toContain('Cancelled 1')
     expect(tabs(root)).toContain('Late 3')

@@ -1,99 +1,237 @@
-// DetailDrawer mounted: beside the list where both have room and over it where they have not, the keys in
-// both, where the focus goes when the record is closed, and the open record in the address. jsdom lays
-// nothing out, so the width comes from here.
+// The drawer with its list (D69): which record it shows, how it goes from one to the next over the pages of the list,
+// what stands there when one is gone, beside the list where both have room and over it where they have not, the address
+// both ways, and where the focus is afterwards. jsdom lays nothing out, so the width comes from here.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, reactive, type Component } from 'vue'
+import { defineComponent, h, ref, useTemplateRef, type Component, type Ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
-import { key, mount, settle } from '../../../scripts/test/mount'
+import { live, type Customer } from '../../../demo/src/fake/api'
+import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
+import type { TableKey } from '../../Table/Table.vue'
+import type { Walk } from '../SearchTable/useWalk'
+import SearchTable from '../SearchTable/SearchTable.vue'
 import DetailDrawer from './DetailDrawer.vue'
+import { walkOf } from './walk'
 
+let page: Mounted | undefined
+let router: Router
+let open: Ref<TableKey | null>
+let list: Readonly<Ref<{ walk: Walk<Customer> } | null>>
 const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
 let width = 1100
 beforeEach(() => {
   width = 1100
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
 })
-afterEach(() => { Object.defineProperty(Element.prototype, 'clientWidth', own) })
+afterEach(() => {
+  page?.unmount()
+  Object.defineProperty(Element.prototype, 'clientWidth', own)
+})
 
-async function drawer(props: Record<string, unknown> = {}, open: string | null = null) {
-  const now = reactive({ open, closed: 0, beside: undefined as boolean | undefined })
-  let router!: Router
-  const { root } = mount(defineComponent(() => {
-    router = useRouter()
-    return () => h(DetailDrawer as Component, {
-      'ids': ['a', 'b', 'c'], 'title': `Record ${now.open ?? ''}`, 'item': { name: now.open }, ...props,
-      'modelValue': now.open, 'onUpdate:modelValue': (id: string | null) => { now.open = id }, 'onClose': () => { now.closed++ },
-    }, {
-      list: ({ beside }: { beside: boolean }) => {
-        now.beside = beside
-        return [h('input', { id: 'search' }), h('button', { id: 'row' }, 'Row')]
-      },
-      default: ({ item }: { item: { name: string } }) => h('button', { id: 'copy' }, `Copy ${item.name}`),
-    })
-  }))
+/** Three to a page: customers by name, or orders by number, which are read with a cursor. */
+async function show(options: { row?: boolean; sync?: boolean; mode?: 'offset' | 'cursor'; rowTo?: (row: Customer) => string } = {}): Promise<Mounted> {
+  const [target, one, key] = options.mode === 'cursor' ? [live.orders, live['orders.item'], 'number'] : [live.customers, live['customers.item'], 'name']
+  open = ref(null)
+  const View = defineComponent({
+    setup() {
+      router = useRouter()
+      list = useTemplateRef<{ walk: Walk<Customer> }>('list')
+      return () => h(DetailDrawer as Component, {
+        'modelValue': open.value, 'onUpdate:modelValue': (id: TableKey | null) => { open.value = id }, 'target': one, 'walk': list.value?.walk,
+        'item': options.row === false ? undefined : list.value?.walk.row, 'title': (item: Record<string, unknown>) => item[key], 'syncQuery': options.sync,
+      }, {
+        list: () => h(SearchTable as Component, { 'ref': 'list', target, 'columns': [{ key, label: 'Name' }], 'rowKey': 'id', 'pageSize': 3, 'mode': options.mode, 'rowTo': options.rowTo, 'defaultSort': { key, direction: 'asc' }, 'open': open.value, 'onUpdate:open': (id: TableKey | null) => { open.value = id } }),
+        default: ({ item }: { item: Customer }) => h('p', { class: 'mail' }, item.email),
+      })
+    },
+  })
+  page = mount(View)
   await settle()
-  const at = <Kind extends HTMLElement = HTMLElement>(selector: string): Kind => root.querySelector<Kind>(selector)!
-  return { root, now, router, at, record: () => root.querySelector<HTMLElement>('aside'), sheet: () => root.querySelector<HTMLDialogElement>('dialog') }
+  return page
+}
+const rows = (): HTMLElement[] => [...page!.root.querySelectorAll<HTMLElement>('.ui-table__row')]
+const names = (): string[] => rows().map((row) => row.querySelector('th')!.textContent!.trim())
+const drawer = (): HTMLElement | null => page!.root.querySelector('.ui-detail-beside:not(.ui-detail-beside-leave-active), dialog[open]')
+const name = (): string | undefined => drawer()?.querySelector('h2')?.textContent
+const place = (): string | undefined => drawer()?.querySelector('.ui-detail-drawer__line')?.textContent
+const button = (label: string): HTMLButtonElement => drawer()!.querySelector(`button[aria-label="${label}"]`)!
+const sorted = (): string[] => page!.engine.store.tables.customers.map((row) => row.name).sort((a, b) => (a < b ? -1 : 1))
+
+test('a press on a row opens it beside the list, by its name, and the next press goes to another', async () => {
+  await show()
+  const [first, second] = names()
+  rows()[0]!.click()
+  await settle()
+  expect([drawer()!.tagName, name(), place()]).toEqual(['ASIDE', first, `1 of ${sorted().length}`])
+  expect(rows()[0]!.getAttribute('aria-current')).toBe('true')
+  rows()[1]!.click()
+  await settle()
+  expect([name(), rows()[1]!.getAttribute('aria-current'), rows()[0]!.getAttribute('aria-current')]).toEqual([second, 'true', null])
+})
+
+test('the arrows of the list lead the drawer along, but do not open it', async () => {
+  await show()
+  rows()[0]!.focus()
+  key(document.activeElement!, 'ArrowDown')
+  await settle()
+  expect(drawer()).toBeNull()
+  key(document.activeElement!, 'Enter')
+  await settle()
+  expect(name()).toBe(names()[1])
+  rows()[1]!.focus()
+  key(document.activeElement!, 'ArrowDown')
+  await settle()
+  expect(name()).toBe(names()[2])
+})
+
+for (const mode of ['offset', 'cursor'] as const) {
+  test(`previous and next go over the edge of a page (${mode})`, async () => {
+    await show({ mode })
+    const all = mode === 'cursor' ? page!.engine.store.tables.orders.map((row) => row.number).sort() : sorted()
+    rows()[2]!.click()
+    await settle()
+    button('Next one').click()
+    await settle(8)
+    expect([name(), names()[0], open.value]).toEqual([all[3], all[3]!, rows()[0]!.dataset['key']!])
+    button('Previous one').click()
+    await settle(8)
+    expect([name(), names()[2]]).toEqual([all[2], all[2]!])
+  })
 }
 
-test('with room it stands beside the list, takes no focus and has a name; without, it is a dialog over it', async () => {
-  const { now, at, record, sheet } = await drawer()
-  expect([now.beside, record(), sheet()]).toEqual([true, null, null])
-  at('#row').focus()
-  now.open = 'b'
-  await settle()
-  expect(document.activeElement?.id).toBe('row')
-  expect(document.getElementById(record()!.getAttribute('aria-labelledby')!)?.textContent).toBe('Record b')
+test('without room for both it comes over the list, and goes beside it when there is some', async () => {
   width = 700
+  await show()
+  rows()[1]!.click()
+  await settle()
+  expect([drawer()!.tagName, name()]).toEqual(['DIALOG', names()[1]])
+  width = 1100
   TestResizeObserver.last!.report()
   await settle()
-  await Bun.sleep(40) // it fades
-  expect(now.beside).toBe(false)
-  expect(record()).toBeNull()
-  expect(sheet()!.open).toBe(true)
+  expect([drawer()!.tagName, name(), page!.root.querySelector('dialog')]).toEqual(['ASIDE', names()[1], null])
 })
 
-test('beside the list the arrows step from inside the record only, and Escape closes from the list too', async () => {
-  const { now, at } = await drawer({}, 'a')
-  key(at('#row'), 'ArrowRight')
-  expect(now.open).toBe('a')
-  key(at('#copy'), 'ArrowRight')
+test('where the name of a row is a link, a press on the rest of it opens it here', async () => {
+  await show({ rowTo: (row) => `/customers/${row.id}` })
+  const [, second] = rows()
+  second!.querySelector('td, th')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   await settle()
-  expect(now.open).toBe('b')
-  key(at('#search'), 'Escape')
-  expect(now.open).toBe('b')
-  at('#row').focus()
-  expect(key(at('#row'), 'Escape').defaultPrevented).toBe(true)
+  expect([name(), router.currentRoute.value.path]).toEqual([names()[1], '/'])
+  second!.querySelector('a')!.click()
   await settle()
-  expect([now.open, now.closed]).toEqual([null, 1])
-  expect(document.activeElement?.id).toBe('row')
+  expect(router.currentRoute.value.path).toBe(`/customers/${open.value}`)
 })
 
-test('closed from inside, the focus goes back to where it was in the list', async () => {
-  const { now, at, record } = await drawer({}, 'a')
-  at('#row').focus()
-  record()!.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.focus()
-  record()!.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click()
+test('J and K step from anywhere, not out of a field', async () => {
+  const { root } = await show()
+  rows()[0]!.click()
   await settle()
-  expect(now.open).toBeNull()
-  expect(document.activeElement?.id).toBe('row')
+  key(document.body, 'j')
+  await settle()
+  expect(name()).toBe(names()[1])
+  key(document.body, 'k')
+  await settle()
+  expect(name()).toBe(names()[0])
+  const field = root.appendChild(document.createElement('input'))
+  key(field, 'j')
+  await settle()
+  expect(name()).toBe(names()[0])
 })
 
-test('the open record stands in the address, and the address opens and closes it', async () => {
-  const { now, router } = await drawer({ syncQuery: true })
-  now.open = 'c'
-  await settle(8)
-  expect(router.currentRoute.value.query['item']).toBe('c')
-  await router.push('/list?item=b')
-  await settle(8)
-  expect(now.open).toBe('b')
-  await router.push('/list')
-  await settle(8)
-  expect(now.open).toBeNull()
+test('at the end of the list there is no next one', async () => {
+  await show()
+  rows()[0]!.click()
+  await settle()
+  expect([button('Previous one').disabled, button('Next one').disabled]).toEqual([true, false])
 })
 
-test('the title leads to the page of the record', async () => {
-  const { at } = await drawer({ to: '/customers/a' }, 'a')
-  expect(at<HTMLAnchorElement>('h2 a').getAttribute('href')).toBe('/customers/a')
+test('one that is deleted while it is open says so, keeps its name, and the next one has come up to its place', async () => {
+  const { engine } = await show()
+  const [, second, third] = names()
+  rows()[1]!.click()
+  await settle()
+  engine.store.remove('customers', String(open.value))
+  await settle(8)
+  expect([name(), place()]).toEqual([second, 'No longer in the list'])
+  expect(drawer()!.textContent).toContain('Not found')
+  expect(drawer()!.querySelector('.mail')).toBeNull()
+  button('Next one').click()
+  await settle()
+  expect([name(), place()]).toEqual([third, `2 of ${sorted().length}`])
+})
+
+test('the row stands there until the read has answered, and without one the record before', async () => {
+  await show()
+  rows()[0]!.click()
+  await Bun.sleep(0)
+  expect(name()).toBe(names()[0])
+  page!.unmount()
+  await show({ row: false })
+  rows()[0]!.click()
+  await settle()
+  const first = name()
+  open.value = rows()[1]!.dataset['key']!
+  await Promise.resolve()
+  expect(name()).toBe(first)
+  await settle()
+  expect(name()).toBe(names()[1])
+})
+
+test('Escape closes it, and the focus goes to the row that was open last', async () => {
+  await show()
+  rows()[0]!.click()
+  await settle()
+  drawer()!.querySelector('h2')!.focus()
+  key(document.activeElement!, 'ArrowDown')
+  await settle()
+  expect(name()).toBe(names()[1])
+  drawer()!.querySelector('h2')!.focus()
+  key(document.activeElement!, 'Escape')
+  await settle()
+  expect([open.value, document.activeElement]).toEqual([null, rows()[1]!])
+})
+
+test('opening is a step the way back takes back, going on is none, and a link opens it', async () => {
+  await show({ sync: true })
+  const [first, second] = rows().map((row) => row.dataset['key']!)
+  await router.push('/?sort=-name&page=1')
+  await settle()
+  await router.push('/')
+  await settle()
+  rows()[0]!.click()
+  await settle(6)
+  expect(router.currentRoute.value.query['item']).toBe(first)
+  button('Next one').click()
+  await settle(6)
+  expect(router.currentRoute.value.query['item']).toBe(second)
+  router.back()
+  await settle(6)
+  expect([router.currentRoute.value.query['item'], open.value, router.currentRoute.value.fullPath]).toEqual([undefined, null, '/'])
+  await router.push(`/?item=${second}`)
+  await settle(6)
+  expect([open.value, name()]).toEqual([second!, names()[1]])
+})
+
+test('closed from the start it says nothing; with nothing to do there is no foot', async () => {
+  const said: string[] = []
+  const id = ref<string | null>(null)
+  page = mount(DetailDrawer as Component, () => ({ modelValue: id.value, item: { name: 'Hostel Gleis 4', held: false }, title: 'Hostel Gleis 4', onClose: () => said.push('close') }), { actions: ({ item }: { item: { held: boolean } }) => (item.held ? [h('button', 'Deliver again')] : []) })
+  await settle()
+  expect(said).toEqual([])
+  id.value = 'c-4'
+  await settle()
+  expect([name(), drawer()!.querySelector('footer')]).toEqual(['Hostel Gleis 4', null])
+  id.value = null
+  await settle()
+  expect(said).toEqual(['close'])
+})
+
+test('walkOf: the steps for a page that has only ids', () => {
+  const to: TableKey[] = []
+  const at = (id: TableKey | null) => walkOf([4, 5, 6], id, (next) => to.push(next))
+  expect([at(4).previous, at(6).next, at(null).next, at(9).at]).toEqual([undefined, undefined, undefined, undefined])
+  // An address has texts only.
+  at('5').next!()
+  at(5).previous!()
+  expect([to, at(5).at, at(5).of]).toEqual([[6, 4], 1, 3])
 })
