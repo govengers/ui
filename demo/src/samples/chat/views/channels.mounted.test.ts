@@ -79,6 +79,15 @@ describe('the search', () => {
   })
 })
 
+test('the search over everything finds an open channel one is not in, and says so', async () => {
+  const { root } = await open('/catch-up')
+  await press([...root.querySelectorAll<HTMLElement>('header button, .ui-app-shell__side button')].find((button) => said(button).startsWith('Search')))
+  await type(document.querySelector<HTMLInputElement>('dialog[open] input')!, 'glass')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  await answered()
+  expect([...document.querySelectorAll('dialog[open] [role="option"]')].map(said)[0]).toBe('#glass-and-lightNot joined. Anti-reflective glass, seals, lamps, lux levels')
+})
+
 describe('a new channel', () => {
   const field = (name: string): HTMLInputElement => document.querySelector<HTMLInputElement>(`dialog[open] input[name="${name}"]`)!
   const submit = async (): Promise<void> => { document.querySelector<HTMLFormElement>('dialog[open] form')!.requestSubmit(); await answered() }

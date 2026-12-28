@@ -2,19 +2,23 @@
 import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
 import { postedIn, replacedBy, revisionOf } from './derive/files'
 import { labelOf, passageOf, searchFiles, searchMessages, searchPeople } from './derive/search'
-import { mine } from './derive/places'
+import { roomsOf } from './derive/channels'
+import { isMine, mine } from './derive/places'
 import { holds } from './derive/text'
 import { state } from './state'
-import type { Place } from './types'
+import type { Channel, Place } from './types'
 import type { Words } from './words'
 
 export type Found = 'conversations' | 'people' | 'files' | 'messages' | 'all'
+
+/** Open channels one is not in: read before one joins. */
+const others = (): Channel[] => roomsOf(state).filter(({ joined, channel }) => !joined && channel.archivedAt === undefined).map(({ channel }) => channel)
 
 /** The groups in the order they stand. `t` is vue-i18n's. */
 export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words): PaletteGroup[] {
   const group = (key: Found, find: (text: string) => PaletteResult[]): PaletteGroup => ({ key, label: t(`chat.search.${key}`), search: async (_, text) => find(text).slice(0, key === 'messages' ? 6 : 4) })
   return [
-    group('conversations', (text) => mine(state).filter(({ id }) => holds(text, labelOf(state, id))).map((each) => ({ id: each.id, label: labelOf(state, each.id), hint: each.kind === 'channel' ? each.purpose : undefined }))),
+    group('conversations', (text) => [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id))).map((each) => ({ id: each.id, label: labelOf(state, each.id), hint: each.kind !== 'channel' ? undefined : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) }))),
     group('people', (text) => searchPeople(state, text).filter(({ id }) => id !== state.me).map((person) => ({ id: person.id, label: person.name, hint: person.role }))),
     group('files', (text) => searchFiles(state, text).map((file) => {
       const newer = replacedBy(state, file.id)
