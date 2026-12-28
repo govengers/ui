@@ -203,7 +203,7 @@ function onKeydown(event: KeyboardEvent) {
   box-shadow: inset 0 calc(-1 * var(--ui-tab-rule)) 0 var(--ui-border);
 }
 .ui-tabs-row[data-size="sm"] { --_around: var(--ui-space-2); }
-@media (forced-colors: active) { .ui-tabs-row { --_mark: max(2px, var(--ui-tab-line)); border-block-end: var(--ui-border-width) solid; } }
+@media (forced-colors: active) { .ui-tabs-row { --_mark: max(2px, var(--ui-tab-line)); --ui-tab-radius: 0px; border-block-end: var(--ui-border-width) solid; } }
 .ui-tabs {
   position: relative;
   isolation: isolate;
