@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../Button/Button.vue'
+import Table, { type TableColumn } from '../Table/Table.vue'
+import { own } from '../changed'
+import { formatNumber } from '../format'
+import Distribution, { type Bin, type OpenItem } from './Distribution.vue'
+
+const { locale } = useI18n()
+const here = { query: {} }
+
+const finished = ref([5, 17, 12, 12, 5, 2, 1, 0, 2, 0])
+const days = computed<Bin[]>(() => finished.value.map((count, index) => ({ key: String(index + 1), to: index + 1, label: index === 0 ? '1 day' : `${index + 1} days`, short: String(index + 1), count })))
+const open = ref([
+  { key: 'APP-137', what: 'Export of the room plan as a drawing', days: 1, who: 'Bo Li' },
+  { key: 'FW-211', what: 'Clock drifts after a week without a network', days: 2, who: 'Ingrid Kolstad' },
+  { key: 'FW-212', what: 'Log the last twenty restarts', days: 2, who: 'Tomasz Wieczorek' },
+  { key: 'APP-134', what: 'Rooms in the order they stand in the house', days: 2, who: 'Priya Raman' },
+  { key: 'HW-89', what: 'Second source for the relay', days: 3, who: 'Henrike Vogt' },
+  { key: 'HW-92', what: 'Label for the new housing', days: 3, who: 'Henrike Vogt' },
+  { key: 'FW-209', what: 'Quieter fan curve at night', days: 4, who: 'Ingrid Kolstad' },
+  { key: 'FW-206', what: 'Setting the time zone fails in Lisbon', days: 5, who: 'Tomasz Wieczorek' },
+  { key: 'APP-131', what: 'Pair a controller by scanning its code', days: 6, who: 'Daniel Osei' },
+  { key: 'HW-88', what: 'Rework the antenna match on board C', days: 6, who: 'Matteo Ferrante' },
+  { key: 'FW-214', what: 'Radio drops off the mesh after a brown-out', days: 10, who: 'Tomasz Wieczorek' },
+])
+const waiting = computed<OpenItem[]>(() => open.value.map(({ key, days: value }) => ({ key, label: key, value, to: here })))
+const total = computed(() => finished.value.reduce((sum, count) => sum + count, 0))
+const chosen = ref<string | null>(null)
+const old = computed(() => open.value.filter(issue => (chosen.value === null ? issue.days > 5 : issue.days === Number(chosen.value))).sort((a, b) => b.days - a.days))
+const columns: TableColumn[] = [{ key: 'key', label: 'Issue' }, { key: 'what', label: 'What' }, { key: 'who', label: 'Who' }, { key: 'days', label: 'Days', align: 'end' }]
+const finish = (key: string) => own(() => {
+  const issue = open.value.find(each => each.key === key)!
+  open.value = open.value.filter(each => each !== issue)
+  finished.value = finished.value.map((count, index) => (index + 1 === issue.days ? count + 1 : count))
+})
+
+/** How long a customer takes to pay, in ranges, the last one without an end. */
+const payment: Bin[] = [
+  { key: 'w1', to: 7, label: 'Up to 7 days', short: 'to 7', count: 38 }, { key: 'w2', to: 14, label: '8 to 14 days', short: '14', count: 121 },
+  { key: 'w3', to: 21, label: '15 to 21 days', short: '21', count: 64 }, { key: 'w4', to: 30, label: '22 to 30 days', short: '30', count: 29 },
+  { key: 'w6', to: 45, label: '31 to 45 days', short: '45', count: 11 }, { key: 'more', to: null, label: 'More than 45 days', short: 'more', count: 6 },
+]
+const invoices: OpenItem[] = [['0202', 6], ['0199', 9], ['0197', 12], ['0190', 13], ['0189', 13], ['0188', 14], ['0185', 25], ['0174', 57]].map(([key, value]) => ({ key: String(key), label: String(key), value: Number(value) }))
+</script>
+
+<template>
+  <section>
+    <h2>How long does an issue take?</h2>
+    <div class="stack">
+      <p>Half of {{ formatNumber(total, locale) }} issues were done within 3 working days, 85 of 100 within 5.</p>
+      <Distribution
+        v-model="chosen" label="Working days until an issue is done, since 18 January" :bins="days" axis="Working days" counted="Finished" :open="waiting" open-label="Open now"
+        :marks="[{ value: 3, label: 'Half within 3 days' }, { value: 5, label: '85 of 100 within 5 days' }]"
+      />
+      <Table :columns="columns" :rows="old" row-key="key" :caption="chosen ? `Open for ${chosen} days` : 'Older than 85 of 100 finished issues'">
+        <template #actions="{ row }"><Button size="sm" @click="finish(row.key)">Done</Button></template>
+        <template #empty>Nothing is open for {{ chosen === '1' ? '1 day' : `${chosen} days` }}.</template>
+      </Table>
+    </div>
+  </section>
+  <section>
+    <h2>When customers pay, and who has not yet</h2>
+    <Distribution
+      label="Days until an invoice is paid, this year" :bins="payment" axis="Days after the invoice" counted="Paid" :open="invoices" open-label="Not paid yet"
+      :marks="[{ value: 14, label: 'Due after 14 days' }, { value: 27, label: '9 of 10 within 27 days' }]"
+    />
+  </section>
+  <section>
+    <h2>Too few for a line, all in one bar</h2>
+    <div class="grid">
+      <Distribution label="Working days until an issue is done" height="6rem" :bins="days.slice(0, 5).map((bin, index) => ({ ...bin, count: [0, 2, 1, 0, 1][index]! }))" axis="Working days" counted="Finished" note="Too few finished issues for a statement (4 of 10)." />
+      <Distribution label="Minutes per run" height="6rem" :bins="[1, 2, 3, 4, 5].map(to => ({ key: String(to), to, label: `${to} min`, short: String(to), count: to === 2 ? 1284 : 0 }))" axis="Minutes" counted="Runs" :open="[{ key: 'a', label: 'R-2419', value: 24 }]" open-label="Running" />
+    </div>
+  </section>
+  <section>
+    <h2>Loading, nothing there, not answered</h2>
+    <div class="grid">
+      <Distribution label="Days until paid" :bins="[]" axis="Days" counted="Paid" loading height="6rem" />
+      <Distribution label="Days until paid" :bins="[]" axis="Days" counted="Paid"><template #empty>No invoice has been paid yet.</template></Distribution>
+      <Distribution label="Days until paid" :bins="[]" axis="Days" counted="Paid" error="The server did not answer." />
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.stack { display: grid; gap: var(--ui-space-5); }
+.stack p { margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-8); }
+</style>

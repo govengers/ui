@@ -53,6 +53,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 ## Figures
 - ui/BarList: Ranked values as rows, each with a bar for its size (leaderboard, top list)
 - ui/Chart: Lines, areas, steps or bars over time, above and below zero, with a reading and a table (graph, time series, diagram)
+- ui/Distribution: How long things took, one bar per length, with the lines most stay under and what is still open (histogram, percentile)
 - ui/Figure: One number with its name and comparison, which says by how much your own action changed it (key figure, kpi, big number)
 - ui/Meter: An amount against its limit as a bar, with what is too much and what a change would do (budget, quota, capacity)
 - ui/ProgressRing: One share of a whole as a ring with its percentage (donut, gauge, quota)

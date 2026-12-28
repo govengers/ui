@@ -1,0 +1,78 @@
+.ui-distribution { container-type: inline-size; width: 100%; min-width: 0; font-size: var(--ui-text-xs); line-height: var(--ui-leading); color: var(--ui-muted); }
+
+/* Rows: the words of the lines, the bars, the axis, its name (narrow), the name of what is open
+   (narrow), what is open. The bins take the last five and hand them on to every column. */
+.ui-distribution__frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: calc(var(--lines) * 2lh) auto auto auto auto auto; column-gap: var(--ui-space-4); }
+.ui-distribution__bins { grid-column: 2; grid-row: 2 / 7; display: grid; grid-template-columns: repeat(var(--bins), minmax(0, 1fr)); grid-template-rows: subgrid; column-gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ui-distribution__column { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; min-width: 0; }
+.ui-distribution__bin { grid-row: 1 / 3; display: grid; grid-template-rows: subgrid; margin: 0; padding: 0; border: 0; border-radius: min(var(--ui-radius-control), var(--ui-space-2)); background: none; color: inherit; font-size: inherit; line-height: inherit; text-align: center; }
+
+.ui-distribution__head { grid-column: 1; align-self: start; white-space: nowrap; }
+.ui-distribution__head[data-of="bars"] { grid-row: 2; align-self: end; padding-block-end: var(--ui-space-1); }
+.ui-distribution__head[data-of="axis"] { grid-row: 3; padding-block-start: var(--ui-space-1); }
+.ui-distribution__head[data-of="open"] { grid-row: 6; margin-block-start: var(--ui-space-2); padding-block-start: 0.1875rem; }
+
+/* The bar is as high as the room and stands lower in it by what it is short of: only that moves. */
+.ui-distribution__room { position: relative; height: var(--high); margin-block-start: 1.75lh; border-block-end: 1px solid var(--ui-border-strong); clip-path: inset(-2lh 0 0 0); }
+.ui-distribution__bar { position: absolute; inset: 0; translate: 0 calc(100% - var(--up)); border-block-start: 2px solid var(--ui-chart); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)) min(var(--ui-radius-sm), var(--ui-space-1)) 0 0; background: color-mix(in srgb, var(--ui-chart) 20%, transparent); transition: translate calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-distribution__bar[data-none] { border-color: transparent; background: none; }
+.ui-distribution__count { position: absolute; inset-inline: 0; inset-block-end: calc(100% + 2px); padding-block-end: 1px; text-align: center; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); color: var(--ui-ink); }
+.ui-distribution__bar[data-none] .ui-distribution__count { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
+.ui-distribution__tick { padding-block: var(--ui-space-1); color: var(--ui-ink-2); overflow-wrap: anywhere; }
+
+button.ui-distribution__bin:focus-visible { outline-offset: 1px; }
+@media (hover: hover) { button.ui-distribution__bin:hover .ui-distribution__bar:not([data-none]) { background: color-mix(in srgb, var(--ui-chart) 38%, transparent); } }
+button.ui-distribution__bin[aria-pressed="true"] { background: var(--ui-selected); }
+button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data-none]) { background: var(--ui-chart); }
+
+/* The words stand on top of their line, each in a row of its own. Near the end they move back by what
+   is missing, so they never leave the axis; the lines are placed in percent of this box. */
+.ui-distribution__marks { container-type: inline-size; grid-column: 2; grid-row: 1 / 3; position: relative; z-index: 1; margin: 0; padding: 0; list-style: none; color: var(--ui-ink-2); pointer-events: none; }
+.ui-distribution__mark { position: absolute; inset-block: calc(var(--row) * 2lh) 0; inset-inline-start: calc(var(--at) * 1cqi); }
+.ui-distribution__mark::before { content: ""; position: absolute; inset-block: 1.75lh 0; inset-inline-start: -1px; width: 1px; background: var(--ui-ink-2); }
+.ui-distribution__mark span { display: block; width: max-content; font-size: var(--ui-text-sm); transform: translateX(min(0px, 100cqi - var(--at) * 1cqi - 100%)); }
+[dir="rtl"] .ui-distribution__mark span { transform: translateX(max(0px, 100% - 100cqi + var(--at) * 1cqi)); }
+
+.ui-distribution__open { grid-row: 5; margin-block-start: var(--ui-space-2); }
+.ui-distribution__open ul { position: relative; display: grid; margin: 0; padding: 0; list-style: none; }
+.ui-distribution__many { display: none; }
+.ui-distribution__item { width: 100%; min-width: 0; text-align: center; }
+.ui-distribution__item > * { display: inline-block; max-width: 100%; padding: 0.1875rem var(--ui-space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink-2); }
+.ui-distribution__item[data-more] { padding-block: 0.1875rem; }
+/* A ring is on its way like the others were, a full dot takes longer than nearly all of them. */
+.ui-distribution__item:not([data-more]) > *::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem; border: 2px solid var(--ui-border-strong); border-radius: var(--ui-radius-pill); }
+.ui-distribution__item[data-late] > * { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-distribution__item[data-late] > *::before { border-color: var(--ui-warning); background: var(--ui-warning); }
+@media (hover: hover) { .ui-distribution__item > a:not(:hover) { text-decoration-color: var(--ui-border-strong); } }
+/* What was finished goes up into its bar. */
+.ui-distribution-leave-active { position: absolute; transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration) var(--ui-ease-out); }
+.ui-distribution-leave-to { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-lg)); }
+.ui-distribution-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
+.ui-distribution-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out); }
+.ui-distribution-enter-from { opacity: 0; }
+
+.ui-distribution__note { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
+.ui-distribution__waiting { display: flex; align-items: flex-end; gap: 2px; height: var(--high); }
+.ui-distribution__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); }
+
+/* Narrow: the names stand over what they name, and what is open is a number per bin. */
+@container (max-width: 40rem) {
+  .ui-distribution__frame { grid-template-columns: minmax(0, 1fr); }
+  .ui-distribution__bins, .ui-distribution__marks, .ui-distribution__head { grid-column: 1; }
+  .ui-distribution__head[data-of="bars"] { display: none; }
+  .ui-distribution__head[data-of="axis"] { grid-row: 4; padding: 0; }
+  .ui-distribution__head[data-of="open"] { grid-row: 5; padding: 0; }
+  .ui-distribution__open { margin-block-start: 0; }
+  .ui-distribution__open ul { display: none; }
+  .ui-distribution__many { display: block; text-align: center; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
+  .ui-distribution__many[data-late] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+}
+@media (pointer: coarse) { .ui-distribution__item > a { min-width: var(--ui-touch-min); padding-block: calc((var(--ui-touch-min) - 1lh) / 2); } }
+
+@media print { .ui-distribution__bar { print-color-adjust: exact; } }
+@media (forced-colors: active) {
+  .ui-distribution__bar:not([data-none]) { border: 1px solid CanvasText; }
+  button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar { forced-color-adjust: none; background: Highlight; }
+  .ui-distribution__mark::before { forced-color-adjust: none; background: CanvasText; }
+  .ui-distribution__item[data-late] > *::before { forced-color-adjust: none; border-color: CanvasText; background: CanvasText; }
+}

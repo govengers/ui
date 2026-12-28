@@ -1,0 +1,29 @@
+// Where a value stands among bins of equal width on the screen: a line on the axis, an open item in
+// its bin. A bin holds what is more than the end of the one before, up to and including its own end.
+
+export interface Bin {
+  key: string
+  /** Its end, included. `null` for the last one: everything beyond. */
+  to: number | null
+  /** "3 days", "21 to 30 days": what is said. */
+  label: string
+  /** What stands on the axis, "3"; the label when left out. */
+  short?: string | undefined
+  count: number
+}
+
+/** The index of the bin a value falls into; -1 beyond the last one that has an end. */
+export function binOf(value: number, bins: readonly Pick<Bin, 'to'>[]): number {
+  return bins.findIndex(({ to }) => to === null || value <= to)
+}
+
+/** Percent of the axis, from its start. Undefined beyond the end: then there is no true place. */
+export function placeOf(value: number, bins: readonly Pick<Bin, 'to'>[], from = 0): number | undefined {
+  const index = binOf(value, bins)
+  if (index < 0) return undefined
+  const start = index === 0 ? from : bins[index - 1]!.to!
+  const end = bins[index]!.to
+  // A bin without an end has no scale: its middle.
+  const within = end === null ? 0.5 : end === start ? 1 : Math.max(0, (value - start) / (end - start))
+  return ((index + within) / bins.length) * 100
+}
