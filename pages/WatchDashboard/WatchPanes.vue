@@ -97,6 +97,8 @@ time { display: inline-block; min-width: 4.75rem; text-align: end; }
 [data-late] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 /* Why it stands here is what the page is read for: it is whole, on two lines if it has to be. */
 .pane :deep(.ui-item__text) { white-space: normal; text-wrap: pretty; }
+/* And so is what it is about: who asks for what is a sentence, and on a phone its last word was the one that is missing. */
+.pane :deep(.ui-item__title) { -webkit-line-clamp: none; }
 .stale { padding: var(--ui-space-2) var(--ui-list-p); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
 /* On a screen with the room for both, each scrolls for itself: the heads with their numbers stay in sight. */
