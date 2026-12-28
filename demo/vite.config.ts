@@ -28,5 +28,5 @@ export default defineConfig({
   },
   server: { fs: { allow: [root] } },
   // Without it the build takes light-dark() apart for older browsers, at the root: see templates/project/vite.config.ts.
-  build: { outDir: 'dist', emptyOutDir: true, cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'] },
+  build: { outDir: 'dist', emptyOutDir: true, cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5', 'ios17.5'] },
 })

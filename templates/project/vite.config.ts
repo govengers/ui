@@ -12,10 +12,11 @@ const backend = process.env['BACKEND_URL'] ?? 'http://localhost:8080'
 export default defineConfig({
   plugins: [vue()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  // The first browsers that know light-dark(), which every colour token is made of (ui/tokens.css). For older ones the
+  // The first browsers that know light-dark(), which every colour token is made of (ui/tokens.css), and the popover every
+  // panel is; the ones the pieces are made for. For older ones the
   // build would write a stand-in that is settled once, on <html>: a part with a color-scheme of its own (a toast on a
   // black board, a sheet of paper at night) would get dark words on a dark ground, and only in production.
-  build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'] },
+  build: { cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5', 'ios17.5'] },
   server: {
     proxy: {
       // Regex keys ("^/api/"): a plain '/api' is a prefix match and would proxy SPA routes such as /api-keys.
