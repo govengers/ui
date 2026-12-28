@@ -214,7 +214,11 @@ describe('the order record', () => {
     await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
     expect(text(root, '[aria-current="step"]')).toStartWith('To ship')
     expect(Math.round((revenue() - before) * 100) / 100).toBe(order.total)
-    await press(root.querySelector<HTMLButtonElement>('[data-action="shipOrders"]'))
+    // The second half of a double press is not meant for the next step, on the bar that stays no more than on the header.
+    await press(root.querySelector<HTMLButtonElement>('.ui-page-bar [data-action="shipOrders"]'))
+    expect(text(root, '[aria-current="step"]')).toStartWith('To ship')
+    await new Promise((resolve) => setTimeout(resolve, 550))
+    await press(root.querySelector<HTMLButtonElement>('.ui-page-header [data-action="shipOrders"]'))
     expect(root.querySelector('[aria-current="step"]')).toBeNull()
     expect(root.querySelector('.ui-page-header [data-action]')).toBeNull()
   })

@@ -32,16 +32,18 @@ const { next, remind, cancel } = useOrderActions('throw')
 
 // On the way to the next order the one before stays until the other is there: nothing flashes.
 const { data: order, error, retry } = useLive(live['orders.item'], () => ({ id: props.id }))
-const missing = computed(() => (error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value !== undefined && order.value === undefined ? 'failed' : undefined))
+const missing = computed(() => (error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value !== undefined && order.value?.id !== props.id ? 'failed' : undefined))
 const back = computed(() => backTo('orders', router.resolve({ name: 'orders.list' }).path, props.id))
 
+/** The next order was asked for and the one before still stands there: it can be read, but nothing is done with it any more. */
+const passing = computed(() => order.value !== undefined && order.value.id !== props.id)
 const step = computed(() => (order.value && !missing.value ? next(order.value) : undefined))
 const { submit: goOn, busy, error: refusal, clear } = useSubmit(() => step.value!.run())
 const cancelling = ref(false)
 const actions = computed((): PageAction[] => (step.value === undefined ? [] : [
-  { label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: busy.value, run: () => void goOn() },
-  ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, run: () => void remind(order.value!) }] : []),
-  { label: t('starter.order.cancel'), icon: 'x', danger: true, action: 'cancelOrder', run: () => { clear(); cancelling.value = true } },
+  { label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: busy.value, disabled: passing.value, run: () => void goOn() },
+  ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, disabled: passing.value, run: () => void remind(order.value!) }] : []),
+  { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: passing.value, action: 'cancelOrder', run: () => { clear(); cancelling.value = true } },
 ]))
 // "Mark as shipped" stands where "Mark as paid" stood: a second press is not meant for it.
 const steady = useSteady(() => step.value?.label)
