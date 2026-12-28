@@ -15,7 +15,8 @@ const opposite: Readonly<Record<Way, Way>> = { left: 'right', right: 'left', up:
  * `data-swiping`, a `translate` of its own and `--ui-swiped`, how much of it is gone, from 0 to 1.
  * `away` is called with the way it was pushed; all three are taken off in the same moment, so the transition of the element takes over from where the finger was.
  * `pulled` hears the way it goes and whether it is far enough to leave, on every change of either; at
- * the end `undefined`, before `away`.
+ * the end `undefined`, before `away`. With it only the way counts: what was said last is what happens, and
+ * a quick flick does nothing that was not announced.
  */
 export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly Way[], away: (way: Way) => void, pulled?: (way: Way | undefined, far: boolean) => void): void {
   if (event.button !== 0 || !event.isPrimary || ways.length === 0) return
@@ -63,7 +64,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     // A quick flick can be a single step: then from where it began.
     const first = recent.length > 1 ? recent[0]! : { at: event.timeStamp, by: 0 }
     const speed = recent.length > 0 ? (by - first.by) / Math.max(1, now.timeStamp - first.at) : 0
-    const leaves = way !== undefined && by > 0 && (by > size() * enough.share || speed > enough.speed)
+    const leaves = way !== undefined && by > 0 && (by > size() * enough.share || (!pulled && speed > enough.speed))
     // A mouse sends a click after it, on whatever it was let go over.
     if (way) {
       const swallow = (click: Event): void => { click.preventDefault(); click.stopPropagation() }

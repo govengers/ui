@@ -14,7 +14,7 @@ laws: [fittss-law, jakobs-law, doherty-threshold]
 
 A row of a list that waits for one of two answers. A finger pulls it to the right to be done with it and to
 the left to keep it for later. The ground behind it shows the sign of the action, and its colour and its word once letting go is
-enough. Under a mouse and for the keys the same two are Buttons at the end of the row, on a phone they lie behind "...".
+enough. Under a mouse and for the keys the same two are Buttons at the end of the row; on a phone "..." brings them out there.
 
 ## When to use it
 
@@ -69,37 +69,43 @@ right), `neutral` (default on the left) or `danger`, and the livewire call name.
 
 ## Events
 
-None: `run` is a function, so that the row knows when it was answered.
+| Event | Payload | When |
+|-------|---------|------|
+| `refused` | `(failure, side)` | `run` threw or its promise was rejected; the row is back. Say why, in a Toast or below the list |
+
+There is none for what was done: `run` is a function, so that the row knows when it was answered.
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
 | `default` | the row. A link in it is not followed by a pull |
-| `end` | a time or a count; under a mouse the Buttons take its place |
+| `end` | a time or a count; under a mouse the Buttons take its place, with their words where the row is 30rem wide or more |
 
 `--ui-swipe-row-ground` (`--ui-surface`) is the ground of the row while it is aside; at rest it has none.
 
 ## Keys
 
-Tab reaches both Buttons; on a phone with a keyboard or a screen reader the row moves aside for them. Escape puts it back.
-After either the focus goes to the same Button of the next row.
+Tab reaches both Buttons; on a phone with a keyboard or a screen reader they come out for it. Escape puts them away.
+After either the focus goes to the same action of the next row.
 
 ## Motion
 
 It goes with the finger, leaves on from where it was let go (`--ui-duration-move`), and the rows below close up when the list is
 a `TransitionGroup` named `ui-list`. With reduced motion it is out at once
 and the list closes up without sliding. A Button only takes the row away: no ground, no slide. While a server is asked, a ring
-turns in place of the sign once that takes longer than `--ui-loading-delay`.
+turns in place of the sign, or in the Button, once that takes longer than `--ui-loading-delay`; the other action is off meanwhile.
+A flick does nothing that the ground has not said before: only the way counts, not the speed.
 
 ## Agent
 
-Every action is a Button with its `data-action`, also while it is out of sight.
+Every action is a Button, also while it is out of sight, with the `data-action` you name in `action`: the call it makes. One that
+only changes the page has none.
 
 ## Gotchas
 
 - `run` takes the item out of the list at once (`useUndo().change`, or an optimistic call), so that nothing waits for
-  the server. A row still in the list when `run` is answered, or refused, comes back; say why beside it or in a Toast.
+  the server. A row still in the list when `run` is answered, or refused, comes back; `refused` is where you say why.
 - "Later" may ask until when: `run` opens a [Dialog](../Dialog/Dialog.md) and answers when it is closed. The row waits aside, and
   comes back when nothing was chosen; `Later, and until when` in the demo.
 - The second half of a double click does nothing: the next row has come up under the pointer by then.

@@ -5,6 +5,12 @@ import Avatar from '../Avatar/Avatar.vue'
 import Button from '../Button/Button.vue'
 import Dialog from '../Dialog/Dialog.vue'
 import EmptyState from '../EmptyState/EmptyState.vue'
+import Toast from '../Toast/Toast.vue'
+import { provideUndo } from '../undo'
+
+// What is answered is gone at once and can be taken back, each for itself. The site has a host for toasts already.
+const { change } = provideUndo()
+const alone = !new URLSearchParams(location.search).has('example')
 
 // A small theatre, two hours before the doors open: what waits for the stage manager.
 interface Note { id: string; from: string; text: string; time: string }
@@ -18,7 +24,13 @@ const notes: Note[] = [
 const state = ref<Record<string, 'done' | 'later'>>({})
 const waiting = computed(() => notes.filter(({ id }) => !state.value[id]))
 const count = (what: 'done' | 'later') => Object.values(state.value).filter((now) => now === what).length
-const set = (id: string, now: 'done' | 'later') => (state.value = { ...state.value, [id]: now })
+function set({ id, from }: Note, now: 'done' | 'later') {
+  return change({
+    text: now === 'done' ? `${from}: done` : `${from}: later`,
+    do: () => void (state.value = { ...state.value, [id]: now }),
+    undo: () => void delete state.value[id],
+  })
+}
 
 // One way only, and the answer of a server that is waited for.
 const parcels = ref([
@@ -31,7 +43,7 @@ const pause = () => new Promise((done) => setTimeout(done, 700))
 async function book(parcel: string) {
   refused.value = ''
   await pause()
-  if (parcel.startsWith('Fog')) return void (refused.value = 'Fog fluid is signed for by the fire officer, not here.')
+  if (parcel.startsWith('Fog')) throw new Error('Fog fluid is signed for by the fire officer, not here.')
   parcels.value = parcels.value.filter(({ what }) => what !== parcel)
 }
 
@@ -39,7 +51,11 @@ const requests = ref([
   { id: 'a', who: 'Ilse Marwede', what: 'Overtime on Friday, 3 h' },
   { id: 'b', who: 'Joon Pak', what: 'A day off, Mon 18.01.' },
 ])
-const answered = (id: string) => (requests.value = requests.value.filter((request) => request.id !== id))
+function answer(id: string, word: string) {
+  const before = requests.value
+  const { who, what } = before.find((request) => request.id === id)!
+  return change({ text: `${word}: ${who}, ${what}`, do: () => void (requests.value = before.filter((request) => request.id !== id)), undo: () => void (requests.value = before) })
+}
 
 // Later, and until when: the row stays aside while it is asked, and comes back when nothing is chosen.
 interface Call { who: string; what: string }
@@ -80,14 +96,14 @@ onMounted(() => {
       <TransitionGroup v-if="waiting.length > 0" tag="ul" name="ui-list" class="rows" aria-label="Waits for you" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow
           v-for="note in waiting" :key="note.id" :label="note.from"
-          :right="{ label: 'Done', icon: 'check', run: () => set(note.id, 'done') }" :left="{ label: 'Later', icon: 'clock', run: () => set(note.id, 'later') }"
+          :right="{ label: 'Done', icon: 'check', run: () => set(note, 'done') }" :left="{ label: 'Later', icon: 'clock', run: () => set(note, 'later') }"
         >
           <div class="note"><Avatar :name="note.from" /><div><strong>{{ note.from }}</strong><p>{{ note.text }}</p></div></div>
           <template #end><time>{{ note.time }}</time></template>
         </SwipeRow>
       </TransitionGroup>
       <EmptyState v-else kind="all-clear" title="Nothing waits for you" description="The doors open at 19:00." />
-      <p v-if="waiting.length < notes.length" class="after">{{ count('done') }} done, {{ count('later') }} for later <Button size="sm" variant="ghost" @click="state = {}">Bring them back</Button></p>
+      <p v-if="waiting.length < notes.length" class="after">{{ count('done') }} done, {{ count('later') }} for later</p>
     </div>
   </section>
   <section>
@@ -103,7 +119,7 @@ onMounted(() => {
     <h2>One action, and a server that may say no</h2>
     <div class="list">
       <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Parcels at the stage door" @before-leave="($event as HTMLElement).inert = true">
-        <SwipeRow v-for="{ what, from } in parcels" :key="what" :label="what" :right="{ label: 'Received', icon: 'package', run: () => book(what) }"><strong>{{ what }}</strong><p>{{ from }}</p></SwipeRow>
+        <SwipeRow v-for="{ what, from } in parcels" :key="what" :label="what" :right="{ label: 'Received', icon: 'package', run: () => book(what) }" @refused="refused = ($event as Error).message"><strong>{{ what }}</strong><p>{{ from }}</p></SwipeRow>
       </TransitionGroup>
       <p v-if="refused" class="after" role="status">{{ refused }}</p>
     </div>
@@ -129,11 +145,12 @@ onMounted(() => {
       <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Requests" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow
           v-for="{ id, who, what } in requests" :key="id" :label="who"
-          :right="{ label: 'Approve', icon: 'check', run: () => answered(id) }" :left="{ label: 'Decline', icon: 'x', tone: 'danger', run: () => answered(id) }"
+          :right="{ label: 'Approve', icon: 'check', run: () => answer(id, 'Approved') }" :left="{ label: 'Decline', icon: 'x', tone: 'danger', run: () => answer(id, 'Declined') }"
         ><strong>{{ who }}</strong><p>{{ what }}</p></SwipeRow>
       </TransitionGroup>
     </div>
   </section>
+  <Toast v-if="alone" />
 </template>
 
 <style scoped>

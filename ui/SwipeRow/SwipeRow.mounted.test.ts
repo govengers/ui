@@ -7,10 +7,12 @@ import SwipeRow from './SwipeRow.vue'
 
 let view: Mounted
 let did: string[]
+let told: string[]
 const people = ref<string[]>([])
 let answer: Promise<unknown> | undefined
 beforeEach(() => {
   did = []
+  told = []
   answer = undefined
   people.value = ['Ada', 'Ben', 'Cleo']
 })
@@ -23,6 +25,7 @@ function open(only?: 'right'): void {
   view = mount(defineComponent(() => () => h(TransitionGroup, { tag: 'ul', css: false }, () => people.value.map((name) => h(SwipeRow, {
     key: name, label: name, right: { label: 'Done', icon: 'check', action: 'finishItem', run: take('done', name) },
     left: only ? undefined : { label: 'Later', icon: 'clock', run: take('later', name) },
+    onRefused: (failure: unknown, side: string) => told.push(`${name} ${side} ${String(failure)}`),
   }, { default: () => h('a', { href: '#', onClick: () => did.push(`open ${name}`) }, name), end: () => '17:42' })))))
   for (const face of view.root.querySelectorAll('.ui-swipe-row__face')) Object.defineProperty(face, 'offsetWidth', { value: 300 })
 }
@@ -101,6 +104,34 @@ describe('by finger', () => {
   })
 })
 
+test('a refusal is told, and nothing is thrown at the page', async () => {
+  open()
+  answer = Promise.reject(new Error('no'))
+  button('Ada', 'Done').click()
+  await settle(1)
+  expect([told, people.value]).toEqual([['Ada right Error: no'], ['Ada', 'Ben', 'Cleo']])
+})
+test('somebody else takes the row away under the finger: nothing is done, nothing is thrown', async () => {
+  open()
+  pull('Ada', 60)
+  people.value = ['Ben', 'Cleo']
+  await settle(1)
+  send(window, 'pointermove', 260)
+  send(window, 'pointerup', 260)
+  await settle(1)
+  expect([did, people.value]).toEqual([[], ['Ben', 'Cleo']])
+})
+test('a quick flick that is not far enough does nothing: the ground had not said it', async () => {
+  open()
+  at += 1000
+  for (const [type, x] of [['pointerdown', 100], ['pointermove', 160], ['pointerup', 160]] as const) {
+    at -= 90
+    send(type === 'pointerdown' ? face('Ada') : window, type, x)
+  }
+  await settle(1)
+  expect(did).toEqual([])
+})
+
 describe('by Button', () => {
   test('the same two, in a group that names the row, and the focus goes to the same one of the next row', async () => {
     open()
@@ -112,6 +143,21 @@ describe('by Button', () => {
     expect(did).toEqual(['done Ada'])
     expect(document.activeElement?.closest('[role="group"]')?.getAttribute('aria-label')).toBe('Actions for Ben')
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Done')
+  })
+  test('the focus finds the same action in a row with more links, also when the answer took its time', async () => {
+    let say!: () => void
+    answer = new Promise<void>((done) => { say = done })
+    open()
+    const more = row('Ben').querySelector('.ui-swipe-row__content')!
+    more.append(...[1, 2].map(() => Object.assign(document.createElement('a'), { href: '#' })))
+    button('Ada', 'Done').focus()
+    button('Ada', 'Done').click()
+    await settle(1)
+    expect(document.activeElement === button('Ada', 'Done')).toBe(true)
+    people.value = ['Ben', 'Cleo']
+    say()
+    await settle(1)
+    expect(document.activeElement === button('Ben', 'Done')).toBe(true)
   })
   test('the second half of a double click is not for the row that came up', async () => {
     open()
@@ -125,23 +171,45 @@ describe('by Button', () => {
 
 describe('behind the three dots', () => {
   const more = (name: string) => button(name, `Actions for ${name}`)
-  test('they come out, a press on the row brings it back and opens nothing, a press elsewhere, too', async () => {
+  test('they come out, a press on the row puts them away and opens nothing, a press elsewhere, too; by key the link is meant', async () => {
     open()
     more('Ada').click()
     await nextTick()
     expect([row('Ada').dataset['open'], more('Ada').getAttribute('aria-expanded')]).toEqual(['true', 'true'])
-    row('Ada').querySelector('a')!.click()
+    const press = (detail: number) => row('Ada').querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
+    press(1)
     await nextTick()
     expect([row('Ada').dataset['open'], did]).toEqual([undefined, []])
-    row('Ada').querySelector('a')!.click()
+    press(1)
     expect(did).toEqual(['open Ada'])
+    more('Ada').click()
+    await nextTick()
+    // Enter on the link, or a screen reader: a click without a pointer.
+    press(0)
+    await nextTick()
+    expect([row('Ada').dataset['open'], did]).toEqual([undefined, ['open Ada', 'open Ada']])
     more('Ada').click()
     await nextTick()
     send(face('Ben'), 'pointerdown', 10)
     await nextTick()
     expect(row('Ada').dataset['open']).toBeUndefined()
   })
-  test('Escape brings the row back, with the focus on the dots', async () => {
+  test('they stay out until the server answered: which one is asked for is seen, the other one is off', async () => {
+    let say!: () => void
+    answer = new Promise<void>((done) => { say = done })
+    open()
+    more('Ada').click()
+    await nextTick()
+    button('Ada', 'Done').click()
+    await nextTick()
+    send(face('Ben'), 'pointerdown', 10)
+    await nextTick()
+    expect([row('Ada').dataset['open'], button('Ada', 'Done').getAttribute('aria-busy'), (button('Ada', 'Later') as HTMLButtonElement).disabled]).toEqual(['true', 'true', true])
+    say()
+    await settle(1)
+    expect([row('Ada').dataset['open'], button('Ada', 'Done').getAttribute('aria-busy'), (button('Ada', 'Later') as HTMLButtonElement).disabled]).toEqual([undefined, null, false])
+  })
+  test('Escape puts them away, with the focus on the dots', async () => {
     open()
     more('Ada').click()
     await nextTick()

@@ -48,7 +48,7 @@ Do not load:
 | `element` | what goes along; the pressed part can be a smaller one, its head |
 | `ways` | `['left', 'right']`: where it can go. Every other direction is left to the page: it scrolls |
 | `away(way)` | it was pushed out: close it |
-| `pulled(way, far)` | optional: on every change of the way or of whether letting go now would push it out; at the end `undefined`, before `away` |
+| `pulled(way, far)` | optional: on every change of the way or of whether letting go now would push it out; at the end `undefined`, before `away`. With it speed does not count: a flick does nothing that was not said before |
 
 ```vue
 <li @pointerdown="$event.pointerType !== 'mouse' && swipe($event, $event.currentTarget as HTMLElement, ['left', 'right'], () => dismiss(id))">
