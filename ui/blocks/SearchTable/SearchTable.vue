@@ -261,7 +261,7 @@ const walk = useWalk<Item>({
   failed: () => error.value !== undefined,
   line: (key) => root.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(key))}"]`) ?? null,
 })
-defineExpose({ clearSearch, clearFilters, walk })
+defineExpose({ clearSearch, clearFilters, walk, loading })
 /**
  * With `open` a press opens; the open row is the current one, and with it the arrow keys lead from one to the next. Where the
  * name of a row is a link to its page, a press on the rest of the row still opens it here, and Enter follows the link.

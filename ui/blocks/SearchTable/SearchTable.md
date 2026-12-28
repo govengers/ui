@@ -103,7 +103,8 @@ Models: `v-model:selected` (row keys, optional: unbound it is internal) and `v-m
 Exposed through a template ref: `clearSearch()`, which empties the box and the search at once, a
 text still in the 200 ms debounce included; `clearFilters()`, which takes the filters in the bar as well and emits `clear`;
 `walk`, the way through the list for the record that is `open`, over its pages: `:walk="list?.walk"` on a DetailDrawer, and
-`walk.row` is that record as the list has it.
+`walk.row` is that record as the list has it; `loading`, true until there are rows or the word that there are none, for
+what stands beside the list and waits with it.
 
 ## Events
 
