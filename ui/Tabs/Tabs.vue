@@ -271,6 +271,8 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs__tab:disabled,
 .ui-tabs__tab[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
 
+@media print { .ui-tabs-row { border-block-end: var(--ui-tab-rule) solid var(--ui-border); box-shadow: none; } .ui-tabs { overflow: visible; animation: none; mask: none; } }
+
 /* The mark, a line or a plate as high as the ground of a tab. `left` and not a logical side, because offsetLeft counts from the left in both writing
    directions; a border and not a background, because forced colours draw it. */
 .ui-tabs::after {

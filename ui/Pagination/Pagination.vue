@@ -169,4 +169,5 @@ function go(page: number): void {
   .ui-pagination__row { flex-wrap: wrap; }
   .ui-pagination__range { flex-basis: 5.5rem; }
 }
+@media print { .ui-pagination__row > :not(.ui-pagination__range) { display: none; } }
 </style>

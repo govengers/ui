@@ -142,6 +142,8 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
 :is(.ui-card__actions, .ui-card__footer):has(> :last-child[data-icon-only], > :last-child > [data-icon-only]) { --_out: calc((var(--ui-control-h-sm) - var(--ui-icon-md)) / 2); }
 .ui-card__actions:has(> :last-child[data-variant="ghost"], > :last-child > [data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--_out)); }
 
+@media print { .ui-card__actions > :deep(.ui-button) { display: none; } }
+
 /* The title belongs to what follows: nearer to it than to the edge. */
 /* A number without a space goes on in the next line. break-word: it leaves the columns of a table as wide as their words. */
 .ui-card__body { flex: 1; min-width: 0; padding: var(--_lead) var(--_inset) var(--ui-card-p); overflow-wrap: break-word; }
