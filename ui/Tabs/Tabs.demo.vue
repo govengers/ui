@@ -12,7 +12,7 @@ const customer: TabItem[] = [
   { value: 'files', label: 'Files', count: 0 },
 ]
 const tab = useTab('tab', ['orders', 'profile', 'invoices', 'files'])
-const orders = [['2026-0418', '36 desk lamps', 'Packed'], ['2026-0417', '12 shelf ends', 'Sent'], ['2026-0409', '4 reading chairs', 'Sent']]
+const orders = [['2026-0418', '36 desk lamps', 'Packed'], ['2026-0417', '12 shelf ends', 'Sent'], ['2026-0409', '4 reading chairs', 'Sent'], ['2026-0388', '20 desk lamps', 'Sent'], ['2026-0371', '6 shelf ends', 'Sent back'], ['2026-0355', '2 ladders', 'Sent']]
 const invoices = [['2026-0418', 'due 14.01.2027'], ['2026-0391', 'due 29.12.2026']]
 
 const route = useRoute()

@@ -18,6 +18,8 @@ const messages = [
   { from: nele, at: '10:31', text: 'Harbour Books paid the December invoice. I closed the reminder.' },
   { from: kofi, at: '10:36', text: 'Good. Their next order can go out on Tuesday then.' },
   { from: mara, at: '10:40', text: 'I tell them this afternoon.' },
+  { from: nele, at: '10:41', text: 'Then ask who signs for them now. The last note came back without a name.' },
+  { from: kofi, at: '10:42', text: 'It was the driver. I have the picture of it.' },
 ]
 
 // What a customer's card shows is loaded when it opens, and kept.
@@ -38,7 +40,7 @@ const wrote = ref('')
 </script>
 
 <template>
-  <section class="first">
+  <section>
     <h2>Who wrote this</h2>
     <ol class="messages">
       <li v-for="message in messages" :key="message.at">
@@ -95,7 +97,6 @@ const wrote = ref('')
 </template>
 
 <style scoped>
-.first { min-height: 24rem; }
 .messages { display: grid; gap: var(--ui-space-5); max-width: 40rem; margin: 0; padding: 0; list-style: none; }
 .messages li { display: flex; gap: var(--ui-space-3); }
 .messages p, .person p, .text { margin: 0; }

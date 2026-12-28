@@ -1,25 +1,37 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
+import { formatCurrency } from '../format'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 import ContextMenu from './ContextMenu.vue'
 import Menu, { type MenuEntry } from './Menu.vue'
 
+const { locale } = useI18n()
 const said = ref('')
 
-// An invoice that was sent. The menu stands open from the start, so the page shows it.
+// Invoices that were sent. The menu of one stands open from the start, so the page shows it.
 const open = ref(true)
-const state = ref('Waiting')
 const states = ['Waiting', 'Disputed', 'Written off']
-const invoice = computed<MenuEntry[]>(() => [
-  { label: 'Open', icon: 'external-link', to: { query: {} } },
-  { label: 'Send a reminder', icon: 'send', hint: 'The last one went out on 9 December', action: 'remindInvoice', run: () => { said.value = 'Reminder sent' } },
-  { label: 'Edit', icon: 'pencil', disabled: true, hint: 'A sent invoice is corrected by a credit note' },
-  { label: 'Duplicate', icon: 'copy', keys: 'mod+d', action: 'duplicateInvoice', run: () => { said.value = 'Copy 2026-0418 is a draft' } },
-  { label: 'State', icon: 'flag', detail: state.value, items: [{ single: true, items: states.map((label) => ({ label, checked: label === state.value, action: 'setInvoiceState', run: () => { state.value = label } })) }] },
-  { label: 'Void', icon: 'ban', danger: true, action: 'voidInvoice', run: () => { said.value = 'Voided' } },
+interface Invoice { number: string; customer: string; amount: number; state: string }
+const invoices = reactive<Invoice[]>([
+  { number: '2026-0418', customer: 'Harbour Books', amount: 5703.67, state: 'Waiting' },
+  { number: '2026-0417', customer: 'Lindqvist Boats', amount: 4218.6, state: 'Waiting' },
+  { number: '2026-0415', customer: 'Café Lindgrün', amount: 312.4, state: 'Waiting' },
+  { number: '2026-0412', customer: 'Osteria Quattro Mani', amount: 1880.15, state: 'Disputed' },
+  { number: '2026-0409', customer: 'Tidewater Tools', amount: 96.9, state: 'Waiting' },
+  { number: '2026-0406', customer: 'Studio Marlow', amount: 2450.35, state: 'Waiting' },
+  { number: '2026-0402', customer: 'Kletterhalle Überhang', amount: 740.8, state: 'Waiting' },
 ])
+const invoiceMenu = (invoice: Invoice): MenuEntry[] => [
+  { label: 'Open', icon: 'external-link', to: { query: {} } },
+  { label: 'Send a reminder', icon: 'send', hint: 'The last one went out on 9 December', action: 'remindInvoice', run: () => { said.value = `Reminder for ${invoice.number} sent` } },
+  { label: 'Edit', icon: 'pencil', disabled: true, hint: 'A sent invoice is corrected by a credit note' },
+  { label: 'Duplicate', icon: 'copy', keys: 'mod+d', action: 'duplicateInvoice', run: () => { said.value = `A copy of ${invoice.number} is a draft` } },
+  { label: 'State', icon: 'flag', detail: invoice.state, items: [{ single: true, items: states.map((label) => ({ label, checked: label === invoice.state, action: 'setInvoiceState', run: () => { invoice.state = label } })) }] },
+  { label: 'Void', icon: 'ban', danger: true, action: 'voidInvoice', run: () => { said.value = `${invoice.number} is void` } },
+]
 
 // What a list shows.
 const sort = ref('Due date')
@@ -51,13 +63,16 @@ const fileMenu = (name: string): MenuEntry[] => [
 </script>
 
 <template>
-  <section class="first">
+  <section>
     <h2>What can be done with an invoice</h2>
-    <div class="row">
-      <span class="grow"><strong>2026-0417</strong> Lindqvist Boats</span>
-      <span class="quiet">4,218.60</span>
-      <Menu v-model="open" :items="invoice" label="Actions for invoice 2026-0417" />
-    </div>
+    <ul class="list">
+      <li v-for="(invoice, nth) in invoices" :key="invoice.number" class="row">
+        <span class="grow"><strong>{{ invoice.number }}</strong> {{ invoice.customer }}</span>
+        <span class="quiet figure">{{ formatCurrency(invoice.amount, locale, 'EUR') }}</span>
+        <Menu v-if="nth === 1" v-model="open" :items="invoiceMenu(invoice)" :label="`Actions for invoice ${invoice.number}`" />
+        <Menu v-else :items="invoiceMenu(invoice)" :label="`Actions for invoice ${invoice.number}`" />
+      </li>
+    </ul>
     <p class="quiet" role="status">{{ said }}</p>
   </section>
   <section>
@@ -75,7 +90,7 @@ const fileMenu = (name: string): MenuEntry[] => [
   </section>
   <section>
     <h2>On the thing itself: the right button, or a finger that rests</h2>
-    <ul class="files">
+    <ul class="list">
       <ContextMenu v-for="{ name, size, icon } in files" :key="name" v-slot="{ open: marked }" :items="fileMenu(name)" :label="`Actions for ${name}`">
         <li class="row" :data-marked="marked || undefined">
           <Icon :name="icon" /><span class="grow">{{ name }}</span><span class="quiet">{{ size }}</span>
@@ -87,10 +102,10 @@ const fileMenu = (name: string): MenuEntry[] => [
 </template>
 
 <style scoped>
-.first { min-height: 25rem; }
 .row { display: flex; align-items: center; gap: var(--ui-space-3); max-width: 34rem; padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .row[data-marked] { background: var(--ui-surface-2); }
-.files { margin: 0; padding: 0; list-style: none; }
+.figure { font-variant-numeric: tabular-nums; }
+.list { margin: 0; padding: 0; list-style: none; }
 .grow { flex: 1; min-width: 0; }
 .quiet { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .row > .quiet { margin: 0; }

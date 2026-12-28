@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { onMounted, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import Dialog from '../Dialog/Dialog.vue'
 import { useCut } from '../fit'
+import { formatCurrency, formatDate } from '../format'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 import type { Keys } from '../shortcuts'
 import Tooltip from './Tooltip.vue'
+
+const { locale } = useI18n()
+const lines: [string, number][] = [['36 desk lamps, brass', 3034.8], ['12 shelf ends', 178.2], ['4 reading chairs, oak', 1516], ['Delivery to Hamburg', 64]]
+const net = lines.reduce((sum, [, amount]) => sum + amount, 0)
+const euro = (amount: number): string => formatCurrency(amount, locale.value, 'EUR')
 
 const tools: { icon: IconName; label: string; keys: Keys }[] = [
   { icon: 'letter-b', label: 'Bold', keys: 'mod+b' },
@@ -25,15 +32,20 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
 </script>
 
 <template>
-  <section class="first">
+  <section>
     <h2>What a button does beyond its name</h2>
     <div ref="invoice" class="invoice">
-      <p class="who"><strong>Invoice 2026-0418</strong> Harbour Books, due 14.01.2027 <Badge tone="warn">Open</Badge></p>
+      <p class="who"><strong>Invoice 2026-0418</strong> Harbour Books, due {{ formatDate('2027-01-14', locale) }} <Badge tone="warn">Open</Badge></p>
       <div class="row">
         <Tooltip text="A copy with a new number. This invoice stays as it is." keys="d"><Button>Duplicate</Button></Tooltip>
         <Tooltip text="Goes to Harbour Books by email once more. The due date stays as it is." keys="r"><Button variant="primary">Send again</Button></Tooltip>
       </div>
     </div>
+    <dl class="lines">
+      <div v-for="[what, amount] in lines" :key="what"><dt>{{ what }}</dt><dd>{{ euro(amount) }}</dd></div>
+      <div><dt>VAT 19 %</dt><dd>{{ euro(net * 0.19) }}</dd></div>
+      <div class="sum"><dt>To pay</dt><dd>{{ euro(net * 1.19) }}</dd></div>
+    </dl>
   </section>
   <section>
     <h2>The names of icons, with their keys</h2>
@@ -71,9 +83,12 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
 </template>
 
 <style scoped>
-.first { min-height: 20rem; }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
 .invoice { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-6); align-items: center; justify-content: space-between; max-width: 40rem; padding-block: var(--ui-space-2); }
+.lines { max-width: 40rem; margin: var(--ui-space-4) 0 0; }
+.lines div { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.lines .sum { font-weight: var(--ui-weight-semibold); }
 .who { margin: 0; color: var(--ui-ink-2); }
 .who strong { display: block; color: var(--ui-ink); }
 .toolbar { gap: var(--ui-space-1); }
