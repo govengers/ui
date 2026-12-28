@@ -17,11 +17,11 @@ export function useInvoiceActs() {
   const customer = (id: string): string => customerOf(books.invoices[id]?.customer ?? '')?.name ?? ''
 
   return {
-    /** One letter per customer; the toast names the one, or counts them. */
-    sendReminder(ids: readonly string[], onFailure: 'toast' | 'throw' = 'throw') {
+    /** One letter per customer, `texts` by customer; the toast names the one, or counts them. */
+    sendReminder(ids: readonly string[], texts: Readonly<Record<string, string>> = {}) {
       const customers = [...new Set(ids.map(customer))]
       const text = customers.length === 1 ? say('reminded', { customer: customers[0]! }) : t('accounting.invoices.done.remindedMany', { n: customers.length })
-      return change(text, () => command.sendReminder(ids), onFailure)
+      return change(text, () => command.sendReminder(ids, texts), 'throw')
     },
     /** Paid at the counter: all that is open, or `amount` of it, and what the rest is. */
     payCash(id: string, amount = openOf({ id }), rest: 'open' | 'discount' = 'open') {

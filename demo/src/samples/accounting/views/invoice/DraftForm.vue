@@ -154,8 +154,9 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
 .draft { display: grid; gap: var(--ui-space-6); container-type: inline-size; }
 .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); align-items: start; }
 .lines { display: grid; gap: var(--ui-space-2); }
-.edit { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
+.edit { all: unset; position: relative; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .edit:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .edit::after { content: ''; position: absolute; inset: 0 calc(var(--ui-space-3) * -1); } }
 .error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .note { max-width: var(--ui-content-max); }
 @container (min-width: 20rem) {

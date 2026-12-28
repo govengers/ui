@@ -16,7 +16,7 @@ import { useLetters, type Letter } from './letter'
 const emit = defineEmits<{ sent: [] }>()
 const { t } = useI18n()
 const { sendReminder } = useInvoiceActs()
-const lettersFor = useLetters()
+const { lettersFor } = useLetters()
 
 const open = ref(false)
 const letters = ref<Letter[]>([])
@@ -26,7 +26,7 @@ const shown = ref<string | number | null>(null)
 const letter = computed(() => letters.value.find(({ customer }) => customer === shown.value))
 const options = computed(() => letters.value.map(({ customer, name, level }) => ({ value: customer, label: t('accounting.invoices.letter.option', { customer: name, level }) })))
 const { form, busy, error, clear } = useSubmit(async () => {
-  await sendReminder(letters.value.flatMap(({ invoices }) => invoices.map(({ id }) => id)))
+  await sendReminder(letters.value.flatMap(({ invoices }) => invoices.map(({ id }) => id)), Object.fromEntries(letters.value.map(({ customer, text }) => [customer, text])))
   open.value = false
   emit('sent')
 })

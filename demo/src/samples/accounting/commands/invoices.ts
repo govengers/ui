@@ -109,15 +109,16 @@ export function cancelInvoice(id: string): Back {
   })
 }
 
-/** The next letter for each: a payment reminder, then a second one. Invoices of one customer share a letter, that is the page's part. */
-export function sendReminder(ids: readonly string[]): Back {
+/** The next letter for each: a payment reminder, then a second one. Invoices of one customer share a letter: `texts` has it by customer, and it is kept as it went out. */
+export function sendReminder(ids: readonly string[], texts: Readonly<Record<string, string>> = {}): Back {
   if (ids.length === 0) throw new Refused('nothingChosen')
   return write((to) => {
     for (const id of ids) {
       const invoice = need('invoices', id)
       if (invoiceState(invoice) !== 'overdue') throw new Refused('notOverdue', { number: invoice.no })
       if (invoice.reminders?.includes(today())) throw new Refused('remindedToday', { number: invoice.no })
-      to.patch('invoices', id, { reminders: [...(invoice.reminders ?? []), today()] })
+      const text = texts[invoice.customer]
+      to.patch('invoices', id, { reminders: [...(invoice.reminders ?? []), today()], ...(text ? { letters: { ...invoice.letters, [today()]: text } } : {}) })
     }
   })
 }

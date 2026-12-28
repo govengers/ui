@@ -38,7 +38,7 @@ const en = {
   happened: { issued: 'Issued', sent: 'Sent', issuedSent: 'Issued and sent', reminded: 'Reminder {level} sent', paid: '{amount} paid', discount: '{amount} discount granted', cancelled: 'Cancelled with {number}', fromBank: 'bank line' },
   letter: {
     title: 'Send a reminder | Send {n} reminders',
-    to: 'Letter to', option: '{customer}, reminder {level}', text: 'Text', send: 'Send | Send {n} letters',
+    to: 'Letter to', option: '{customer}, reminder {level}', text: 'Text', send: 'Send | Send {n} letters', sent: 'Reminder {level} of {date}',
     greeting: 'Dear {customer},',
     first: 'you will have overlooked it: this is still open.',
     again: 'we wrote to you on {date}, and this is still open.',
@@ -104,7 +104,7 @@ const de: typeof en = {
   happened: { issued: 'Ausgestellt', sent: 'Versendet', issuedSent: 'Ausgestellt und versendet', reminded: '{level}. Mahnung versendet', paid: '{amount} bezahlt', discount: '{amount} Skonto gewährt', cancelled: 'Storniert mit {number}', fromBank: 'Bankzeile' },
   letter: {
     title: 'Mahnung senden | {n} Mahnungen senden',
-    to: 'Brief an', option: '{customer}, {level}. Mahnung', text: 'Text', send: 'Senden | {n} Briefe senden',
+    to: 'Brief an', option: '{customer}, {level}. Mahnung', text: 'Text', send: 'Senden | {n} Briefe senden', sent: '{level}. Mahnung vom {date}',
     greeting: 'Guten Tag {customer},',
     first: 'sicher ist es nur untergegangen: Dies ist noch offen.',
     again: 'wir haben am {date} geschrieben, und dies ist noch offen.',

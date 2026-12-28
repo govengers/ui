@@ -97,6 +97,26 @@ describe('reminders', () => {
   })
 })
 
+describe('what a letter said', () => {
+  const letter = async (index: number): Promise<string> => {
+    const said = button(drawer(), `Reminder ${index} sent`)
+    await press(said)
+    return said.closest('li')!.querySelector('.letter')!.textContent!
+  }
+  test('stands in the history as it went out, also when somebody changed it', async () => {
+    await open('/invoices?id=RE-2026-0169')
+    const second = await letter(2)
+    expect(second).toContain('we wrote to you on 13.10.2026, and this is still open.\n\nInvoice RE-2026-0169, due 02.10.2026: 318.92 EUR')
+    expect(second).toContain('by 24.11.2026.')
+    await press(button(drawer(), 'Send reminder'))
+    const text = dialog('Send a reminder').querySelector('textarea')!
+    text.value = 'As agreed on the telephone.'
+    text.dispatchEvent(new Event('input', { bubbles: true }))
+    await press(button(dialog('Send a reminder'), 'Send'))
+    expect(await letter(3)).toBe('As agreed on the telephone.')
+  })
+})
+
 describe('letters that are due', () => {
   test('more than a week late and none in two weeks: one press asks for exactly those', async () => {
     const { root } = await open('/invoices')

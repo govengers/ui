@@ -30,7 +30,9 @@ const entry = computed(() => books.entries[`e-${props.invoice.id}`])
 </template>
 
 <style scoped>
-.detail { display: grid; gap: var(--ui-space-6); }
+.detail { display: grid; gap: var(--ui-space-6); container-type: inline-size; }
 .what { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--ui-space-5); align-items: start; }
-.paper { display: block; outline-offset: 3px; box-shadow: var(--ui-shadow-sm); }
+.paper { display: block; outline-offset: var(--ui-space-1); box-shadow: var(--ui-shadow-sm); }
+/* Beside a list in the narrowest drawer a day and what happened need the room more than the paper does. */
+@container (max-width: 20rem) { .what { grid-template-columns: 5rem minmax(0, 1fr); gap: var(--ui-space-4); } }
 </style>

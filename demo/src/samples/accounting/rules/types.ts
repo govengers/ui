@@ -50,6 +50,8 @@ export interface Invoice extends Omit<seed.Invoice, 'no' | 'draft'> {
   note?: string
   /** Who got it, as it was on the day it was issued: a customer who moves changes no paper that is out. */
   to?: Customer
+  /** What the reminder of a day said, when it was sent from here. */
+  letters?: Record<string, string>
   /** The due date was set by hand: a new date does not move it. */
   dueByHand?: true
   /** This is a cancellation: the invoice it takes back. */
