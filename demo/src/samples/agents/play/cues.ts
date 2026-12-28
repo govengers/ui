@@ -1,6 +1,5 @@
 // What happens by itself. A cue is a row with a moment; play/advance.ts takes the ones that are due. Each
 // handler below is a pure function of the state and may put the next cue in line. Nothing repeats for ever.
-import { batteryAnswer } from '../data/threads'
 import { changedFiles } from '../data/today'
 import { paymentFiles } from '../data/files'
 import { paymentReview, restart } from '../data/requests'
@@ -13,12 +12,8 @@ import { add, find, get, nextId, set } from '../rules/tables'
 import { minute, second } from '../rules/time'
 import { count, euros, refunds } from '../rules/words'
 import { caseCount } from '../rules/tests'
-
-/** Puts something in line. */
-export function plan(state: State, at: Moment, kind: string, run: string | null = null, given: Cue['given'] = {}): State {
-  // Ids of the clock and the kind: the same cue twice at one moment would be a mistake.
-  return add(state, 'cues', { id: `${kind}:${run ?? ''}:${Object.values(given).join(':')}:${at}`, at, kind, run, given })
-}
+import { plan } from './plan'
+import { look, looked, takes, wrote } from './talk'
 
 /** A run of a schedule begins: by the clock, or by hand when there is a `by`. */
 export function scheduled(state: State, { agent: id, title }: Schedule, at: Moment, by: Id | null): { state: State; run: Id } {
@@ -34,13 +29,6 @@ type Handler = (state: State, cue: Cue) => State
 const say = (state: State, run: string, line: string, done: number, of: number): State => set(state, 'runs', run, { line, progress: { done, of } })
 
 export const handlers: Record<string, Handler> = {
-  /** Handbook answers Hanne, in her conversation and in its run. */
-  answerHanne(state, { at }) {
-    const told = set(state, 'messages', 'M-9', { ...batteryAnswer, state: 'done', words: batteryAnswer.text.split(' ').length, at })
-    const written = nextStep(told, 'R-2423', { at: at - 2 * second, seconds: 2, cents: 5, kind: 'answer', doing: 'Answering Hanne Birk', done: 'Answered Hanne Birk', back: batteryAnswer.text })
-    return finish(written, 'R-2423', 'Answered Hanne Birk in 47 s', at, 1)
-  },
-
   /** Invoice matcher takes the next of its 31 invoices. */
   match(state, { at, given }) {
     const done = Number(given['done'])
@@ -153,15 +141,9 @@ export const handlers: Record<string, Handler> = {
     return waits && state.fleet[0]!.paused === null && get(state, 'agents', schedule.agent).paused === null ? scheduled(state, schedule, at, null).state : state
   },
 
-  /** An answer in the chat: it reads for a moment, then its words come in. */
-  write(state, { at, given }) {
-    const message = find(state, 'messages', String(given['message']))
-    if (message === undefined || message.state === 'stopped') return state
-    const all = message.text.split(' ').length
-    const words = Math.min(all, message.words + 3)
-    const next = set(state, 'messages', message.id, { words, state: words < all ? 'writing' : 'done' })
-    return words < all ? plan(next, at + 120, 'write', null, given) : next
-  },
+  /** An answer in the chat (talk.ts). Somebody may have deleted the conversation while its run had stopped. */
+  look: (state, { at, run, given }) => (find(state, 'messages', String(given['message'])) === undefined && run !== null ? finish(state, run, 'The conversation is gone', at) : looked(state, String(given['message']), at)),
+  write: (state, { at, run, given }) => (find(state, 'messages', String(given['message'])) === undefined && run !== null ? finish(state, run, 'The conversation is gone', at) : wrote(state, String(given['message']), at)),
 
   /** The cases of a test come back one after the other, four seconds in all. */
   caseBack(state, { at, given }) {
@@ -182,7 +164,8 @@ function testFails(state: State, at: Moment): State {
 
 /** Everything that happens by itself after the application has opened. */
 export function openingScript(state: State, opened: Moment): State {
-  let next = plan(state, opened + 5 * second, 'answerHanne', 'R-2423')
+  // Handbook has answered Hanne after five seconds.
+  let next = plan(state, opened + 5 * second - takes(get(state, 'messages', 'M-9')) + look, 'look', 'R-2423', { message: 'M-9' })
   next = plan(next, opened + 4 * second, 'match', 'R-2420', { done: 23 })
   next = plan(next, opened + 2 * second, 'test', 'R-2419', { round: 1, done: 135 })
   next = plan(next, opened + 45 * second, 'findCause', 'R-2421')

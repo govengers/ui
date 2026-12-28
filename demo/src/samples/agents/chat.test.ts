@@ -1,0 +1,177 @@
+// The conversations: what is answered and from what, other tries, documents and their versions.
+import { describe, expect, test } from 'bun:test'
+import { commands, perform, type CommandName, type InputOf } from './commands'
+import { answers, saidOf } from './data/answers'
+import { startState } from './data/start'
+import type { Message, State } from './model'
+import { advance } from './play/advance'
+import { claimOf, doingOf, headingOf, isAnswering, isUnread, passageOf, pathOf, shownOf, stateOf, threadRows } from './rules/chat'
+import { deskOf } from './rules/desk'
+import { blocksOf } from './rules/documents'
+import { answerTo } from './rules/reply'
+import { soundsLikeAWish } from './rules/revise'
+import { find, get } from './rules/tables'
+import { nov, opening, second } from './rules/time'
+
+const start = startState(opening)
+/** Runs a command `seconds` after the opening, and lets everything happen that was due before. */
+function run<Name extends CommandName>(state: State, name: Name, input: InputOf<Name>, seconds = 0): State {
+  const outcome = perform(commands[name] as never, wait(state, seconds), input, opening + seconds * second)
+  if ('refused' in outcome) throw new Error(`${name}: ${outcome.refused.key}`)
+  return outcome.state
+}
+const refused = <Name extends CommandName>(state: State, name: Name, input: InputOf<Name>): string | undefined => {
+  const outcome = perform(commands[name] as never, state, input, opening)
+  return 'refused' in outcome ? outcome.refused.key.replace('agents.refused.', '') : undefined
+}
+const wait = (state: State, seconds: number): State => advance(state, opening + seconds * second)
+const last = (state: State, thread: string): Message => pathOf(state, thread).at(-1)!.message
+const ask = (thread: string, text: string, seconds = 0, state = start): State => run(state, 'sendMessage', { thread, text }, seconds)
+
+describe('what the agents know', () => {
+  const open = (agent: string): State => ({ ...start, threads: [...start.threads, { ...start.threads[0]!, id: 'T-9', agent }] })
+  const working = start.agents.filter((agent) => agent.paused === null)
+
+  test('every question they suggest is answered by the agent itself, and leads on to nothing unanswered', () => {
+    for (const { id, questions } of working) for (const question of questions) {
+      const { text } = answerTo(open(id), 'T-9', { text: question, about: [] })
+      expect([id, question, /found nothing|not in what I read/.test(text)]).toEqual([id, question, false])
+    }
+    for (const { by, next = [] } of answers) for (const question of next.filter((each) => !soundsLikeAWish(each))) {
+      const { text } = answerTo(open(by[0]!), 'T-9', { text: question, about: [] })
+      expect([question, /found nothing|not in what I read/.test(text)]).toEqual([question, false])
+    }
+  })
+  test('every quote stands in its source, every mark has its source, and nothing is listed that is not used', () => {
+    for (const { text, cites = [], steps, without } of answers) {
+      const marks = [...new Set(`${saidOf(text, start)}`.match(/\[\d+\]/g) ?? [])].sort()
+      expect([saidOf(text, start), marks]).toEqual([saidOf(text, start), cites.map(({ n }) => `[${n}]`)])
+      for (const { source, quote } of cites) expect(get(start, 'sources', source).text).toContain(quote)
+      for (const step of steps) expect(doingOf(step)).not.toBe(step)
+      if (without !== undefined) expect(without.match(/\[\d+\]/g)).toEqual(['[1]'])
+    }
+    expect(JSON.stringify(answers)).not.toContain('\u2014')
+  })
+  test('numbers come from the rows: the cars of Saturday do not fit, an extra sailing takes 40 guests', () => {
+    const said = (question: string, state = wait(start, 300)): string => answerTo(state, 'T-1', { text: question, about: [] }).text
+    expect(said('Do they fit on the 07:05 and the 19:40?')).toContain('70 places for 88 cars')
+    expect(said('What does an extra sailing on Sunday cost?')).toContain('€1,654.64')
+    expect(said('How full was the 07:05 in October?')).toStartWith('58 %')
+  })
+  test('what another agent knows is handed to it, and what nobody knows is said', () => {
+    const { text, next } = answerTo(start, 'T-1', { text: 'What is with booking 58213?', about: [] })
+    expect([text, next]).toEqual(['That is not in what I read. Refund clerk knows it.', ['@Refund clerk What is with booking 58213?']])
+    const handed = ask('T-1', next![0]!)
+    expect(get(handed, 'threads', 'T-1').agent).toBe('refunds')
+    expect(last(wait(handed, 10), 'T-1').text).toStartWith('Erik Sand moved to the 07:05')
+    expect(answerTo(start, 'T-1', { text: 'Who won the match?', about: [] }).text).toStartWith('I found nothing about that. I read the operations manual, the wind forecast,')
+    expect(refused(start, 'startThread', { agent: 'reviews', text: 'What do guests say about the new café?' })).toBe('paused')
+  })
+})
+
+describe('an answer', () => {
+  test('looks at its sources one after the other, then comes in word by word', () => {
+    const state = ask('T-1', 'Write to the guests')
+    expect(last(state, 'T-1')).toMatchObject({ from: 'timetable', state: 'thinking', step: 0, words: 0 })
+    expect(refused(state, 'sendMessage', { thread: 'T-1', text: 'And?' })).toBe('answering')
+    expect(last(wait(state, 1), 'T-1')).toMatchObject({ state: 'thinking', step: 1 })
+    expect(shownOf(last(wait(state, 2), 'T-1'))).toStartWith('The notice is')
+    expect(last(wait(state, 6), 'T-1')).toMatchObject({ state: 'done', opens: 'D-3', version: 1, writes: null })
+  })
+  test('stops with what is there, is tried again, and both tries stay', () => {
+    const cut = run(ask('T-1', 'Which sailings are at risk on Saturday?'), 'cancelAnswer', { thread: 'T-1' }, 3.2)
+    expect(last(cut, 'T-1').state).toBe('stopped')
+    expect(wait(cut, 60).messages).toEqual(wait(cut, 3.2).messages.map((each) => find(wait(cut, 60), 'messages', each.id)!))
+    const again = wait(run(cut, 'retryAnswer', { message: last(cut, 'T-1').id }, 4), 20)
+    expect(pathOf(again, 'T-1').at(-1)!.tries.map(({ state }) => state)).toEqual(['stopped', 'done'])
+  })
+  test('breaks off while the booking system is busy, and goes through once it is back', () => {
+    const broken = wait(ask('T-1', 'Do they fit on the 07:05 and the 19:40?'), 10)
+    expect(last(broken, 'T-1')).toMatchObject({ state: 'broken', breaks: 'The booking system does not answer. It is back at 09:46.' })
+    const again = run(broken, 'retryAnswer', { message: last(broken, 'T-1').id }, 241)
+    expect(last(wait(again, 250), 'T-1')).toMatchObject({ state: 'done', breaks: null })
+  })
+  test('of the Handbook is a run: it is on the Desk, costs what its steps cost, and stops and goes on with it', () => {
+    const asked = run(start, 'startThread', { agent: 'handbook', text: 'Who may board without a ticket?' }, 1)
+    expect(deskOf(asked, opening).working.map(({ id }) => id)).toContain('R-2424')
+    expect(get(wait(asked, 20), 'runs', 'R-2424')).toMatchObject({ state: 'done', results: 1, cost: 6, line: 'Answered Maren Toft in 2 s' })
+    const stopped = run(asked, 'cancelAnswer', { thread: 'T-4' }, 1.5)
+    expect([stateOf(stopped, last(stopped, 'T-4')), get(stopped, 'runs', 'R-2424').state]).toEqual(['stopped', 'stopped'])
+    const on = run(stopped, 'continueRun', { run: 'R-2424' }, 60)
+    expect([isAnswering(on, 'T-4'), last(wait(on, 70), 'T-4').state]).toEqual([true, 'done'])
+    const gone = run(run(stopped, 'deleteThread', { thread: 'T-4' }, 60), 'continueRun', { run: 'R-2424' }, 61)
+    expect(get(wait(gone, 80), 'runs', 'R-2424').state).toBe('done')
+  })
+  test('of somebody else is unread until it was looked at', () => {
+    expect(start.threads.filter((thread) => isUnread(start, thread)).map(({ id }) => id)).toEqual(['T-3'])
+    const answered = wait(start, 5)
+    expect(isUnread(answered, get(answered, 'threads', 'T-2'))).toBeTrue()
+    const read = run(answered, 'readThread', { thread: 'T-2' }, 6)
+    expect(isUnread(read, get(read, 'threads', 'T-2'))).toBeFalse()
+  })
+})
+
+describe('other tries', () => {
+  test('an edited message goes on beside what was said before, and one can go back', () => {
+    const edited = wait(run(start, 'editMessage', { message: 'M-4', text: 'How full was the 07:05 in October?' }), 20)
+    expect(pathOf(edited, 'T-1').map(({ message }) => message.id)).toEqual(['M-10', 'M-11'])
+    expect(pathOf(edited, 'T-1')[0]!.tries.map(({ id }) => id)).toEqual(['M-4', 'M-10'])
+    const back = run(edited, 'chooseTry', { message: 'M-4' }, 21)
+    expect(pathOf(back, 'T-1').map(({ message }) => message.id)).toEqual(['M-4', 'M-5', 'M-6', 'M-7'])
+    // Whatever is said now follows what is shown.
+    expect(find(ask('T-1', 'Write to the guests', 22, back), 'messages', 'M-12')!.after).toBe('M-7')
+    expect(refused(start, 'editMessage', { message: 'M-6', text: 'Add the cars, please.' })).toBe('sameWords')
+  })
+})
+
+describe('documents', () => {
+  const written = wait(ask('T-1', 'Write to the guests'), 12)
+  const revise = (state: State, document: string, wish: string, seconds: number, passage?: string): State => wait(run(state, 'reviseDocument', { document, wish, ...(passage ? { passage } : {}) }, seconds), seconds + 10)
+
+  test('a wish makes the next version and says what is new; the one before stays', () => {
+    const state = revise(start, 'D-1', 'Add the ship', 1)
+    expect(get(state, 'docs', 'D-1').versions.map(({ n, what }) => [n, what])).toEqual([[1, 'The first one'], [2, 'With the cars'], [3, 'With the ship']])
+    expect(last(state, 'T-1')).toMatchObject({ text: 'Version 3 has the ship.', opens: 'D-1', version: 3 })
+    const back = run(state, 'takeVersion', { document: 'D-1', version: 1 }, 20)
+    expect(get(back, 'docs', 'D-1').versions.at(-1)).toMatchObject({ n: 4, by: 'maren', what: 'As version 1' })
+  })
+  test('one passage is changed alone, and what cannot be done says what can', () => {
+    const passage = 'You can move to the 07:05 or the 19:40 now, free of charge'
+    const [before, after] = [get(written, 'docs', 'D-3'), get(revise(written, 'D-3', 'Shorter', 13, passage), 'docs', 'D-3')].map((doc) => doc.versions.at(-1)!.markdown.split('\n\n')) as [string[], string[]]
+    expect(after.filter((part, at) => part !== before[at])).toEqual(['Move to the 07:05 or the 19:40 for free, or get your money back.'])
+    expect(last(revise(written, 'D-3', 'Paint it blue', 13), 'T-1')).toMatchObject({ opens: null, text: 'I left it as it is. I can make all of it or one passage shorter, take a passage out, or add the number of the counter.' })
+    // Said in the conversation, without naming it, a wish is about the last document.
+    expect(last(wait(ask('T-1', 'Make it shorter', 13, written), 30), 'T-1')).toMatchObject({ opens: 'D-3', version: 2 })
+  })
+  test('sending it is a request on the Desk, said in the conversation, once', () => {
+    const asked = run(written, 'requestSend', { document: 'D-3' }, 12)
+    expect(deskOf(asked, opening).yours.at(-1)!.title).toBe('Send a notice to 126 bookings')
+    expect(get(asked, 'requests', last(asked, 'T-1').request!).state).toBe('pending')
+    expect([refused(asked, 'requestSend', { document: 'D-3' }), refused(asked, 'deleteThread', { thread: 'T-1' }), refused(asked, 'requestSend', { document: 'D-1' })]).toEqual(['asked', 'sendWaits', 'noNotice'])
+  })
+  test('asked for a second time it is written again only when it says something else', () => {
+    const twice = wait(ask('T-1', 'Write to the guests', 13, written), 30)
+    expect(get(twice, 'docs', 'D-3').versions).toHaveLength(1)
+    const shorter = revise(twice, 'D-3', 'Shorter', 31)
+    expect(get(wait(ask('T-1', 'Write to the guests', 50, shorter), 60), 'docs', 'D-3').versions.map(({ what }) => what)).toEqual(['The first one', 'Shorter', 'Written again'])
+  })
+  test('of two versions a table says row by row what changed', () => {
+    const [one, two] = get(start, 'docs', 'D-1').versions.map(({ markdown }) => blocksOf(markdown))
+    expect([one![1]!.text, two![1]!.text]).toEqual(['10:10, Wind 17 m/s, Bookings 41', '10:10, Wind 17 m/s, Bookings 41, Cars 29'])
+  })
+})
+
+describe('a citation', () => {
+  const { text, cites } = get(start, 'messages', 'M-5')
+  test('knows the sentence it carries, its heading, and a table as words', () => {
+    expect(claimOf(text, 2)).toBe('Ships do not berth at Tarnholm from 17 m/s between west and north.')
+    expect(headingOf(get(start, 'sources', 'manual'), cites[1]!.quote)).toBe('4.2 Wind at the quays')
+    expect(passageOf(get(start, 'sources', 'bookings'), cites[2]!.quote)).toStartWith('10:10, bookings 41, guests 96, cars 29; 13:20')
+  })
+})
+
+test('the list: by day, newest first, found by what was written in it', () => {
+  expect(threadRows(start, opening, '').map(({ key, rows }) => [key, rows.map(({ thread }) => thread.id)])).toEqual([['today', ['T-2', 'T-1']], ['yesterday', ['T-3']]])
+  expect(threadRows(start, opening, 'north-west').flatMap(({ rows }) => rows.map(({ thread }) => thread.id))).toEqual(['T-1'])
+  expect(threadRows(start, nov(23, '08:00'), '')[0]!.key).toBe('before')
+})

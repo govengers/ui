@@ -8,6 +8,7 @@ export const answers = {
       skipped: '{name} leaves this run out', unskipped: '{name} runs again', moved: '{name} moved to {at}', movedOverlap: '{name} moved to {at}. {other} runs then, too, and both use the booking system', ruleMoved: '{name} runs at {time} from now on', rule: '{name} has a new rule', ruleOn: '{name} runs by itself again', ruleOff: '{name} no longer runs by itself',
       fleetPaused: 'The fleet is paused', fleetResumed: 'The fleet works again', sendAsked: 'The request is on the Desk', draftGone: 'Draft {n} discarded', restored: 'Version {n} is a draft now', live: '{name}: version {n} is live', budget: 'New budget for {name}', limit: 'New limit for {name}', agentPaused: '{name} is paused', agentResumed: '{name} works again',
       testStopped: 'Test stopped after {n} case | Test stopped after {n} cases', caseCorrected: 'Case {n} corrected', caseOut: 'Case {n} left out', caseBack: 'Case {n} counts again', caseKept: 'Kept as case {n}',
+      renamed: 'Name changed', deleted: 'Deleted: {title}', versionBack: 'Version {n} is the newest again', kept: 'Kept as a document: {title}',
     },
     refused: {
       gone: 'This request is no longer there.', decided: '{name} has decided this already.', noLine: 'One booking has to stay in. Decline the request if nothing is to be paid.', line: 'Decide on booking {booking} first.', reason: 'Say why, the agent learns from it.',
@@ -16,6 +17,7 @@ export const answers = {
       task: 'Say what is to be done.', agent: 'Choose an agent.', paused: '{name} is paused.', fleetPaused: 'The fleet is paused.', running: 'The fleet is not paused.', begun: 'This step has begun.', past: 'This time has passed.', rule: 'Choose at least one day and one time.',
       answering: 'Wait for the answer, or stop it.', answered: 'The answer is there already.', asked: 'This is on the Desk already.', limit: 'A limit is more than zero.', budget: 'A budget is more than zero.', noDraft: 'There is no draft.', untested: 'Draft {n} has not been tested as it is now.', testing: 'The test is still running.',
       worse: '{n} case is newly wrong. Say why it goes live all the same. | {n} cases are newly wrong. Say why it goes live all the same.', noCases: 'There are no cases yet.', there: 'The sentence is in the draft already.', amount: 'An amount in euros, zero or more.', noSet: 'This agent has no cases to test with.',
+      sameWords: 'These are the words it has answered already.', newest: 'This is the newest version already.', kept: 'This is a document already.', noNotice: 'Only a notice to guests can be sent.', sendWaits: 'Its notice waits for a decision on the Desk. Decide that first.',
     },
   },
   de: {
@@ -26,6 +28,7 @@ export const answers = {
       skipped: '{name} lässt diesen Lauf aus', unskipped: '{name} läuft wieder', moved: '{name} verschoben auf {at}', movedOverlap: '{name} verschoben auf {at}. Dann läuft auch {other}, und beide nutzen das Buchungssystem', ruleMoved: '{name} läuft ab jetzt um {time}', rule: '{name} hat eine neue Regel', ruleOn: '{name} läuft wieder von selbst', ruleOff: '{name} läuft nicht mehr von selbst',
       fleetPaused: 'Die Flotte pausiert', fleetResumed: 'Die Flotte arbeitet wieder', sendAsked: 'Die Anfrage liegt auf dem Tisch', draftGone: 'Entwurf {n} verworfen', restored: 'Version {n} ist jetzt ein Entwurf', live: '{name}: Version {n} ist live', budget: 'Neues Budget für {name}', limit: 'Neue Grenze für {name}', agentPaused: '{name} pausiert', agentResumed: '{name} arbeitet wieder',
       testStopped: 'Test nach {n} Fall angehalten | Test nach {n} Fällen angehalten', caseCorrected: 'Fall {n} berichtigt', caseOut: 'Fall {n} ausgelassen', caseBack: 'Fall {n} zählt wieder', caseKept: 'Als Fall {n} behalten',
+      renamed: 'Name geändert', deleted: 'Gelöscht: {title}', versionBack: 'Version {n} ist wieder die neueste', kept: 'Als Dokument behalten: {title}',
     },
     refused: {
       gone: 'Diese Anfrage gibt es nicht mehr.', decided: '{name} hat das schon entschieden.', noLine: 'Eine Buchung muss bleiben. Lehne ab, wenn nichts gezahlt werden soll.', line: 'Entscheide zuerst über Buchung {booking}.', reason: 'Sag warum, der Agent lernt daraus.',
@@ -34,6 +37,7 @@ export const answers = {
       task: 'Sag, was zu tun ist.', agent: 'Wähle einen Agenten.', paused: '{name} pausiert.', fleetPaused: 'Die Flotte pausiert.', running: 'Die Flotte pausiert nicht.', begun: 'Dieser Schritt hat begonnen.', past: 'Diese Zeit ist vorbei.', rule: 'Wähle mindestens einen Tag und eine Uhrzeit.',
       answering: 'Warte auf die Antwort oder halte sie an.', answered: 'Die Antwort ist schon da.', asked: 'Das liegt schon auf dem Tisch.', limit: 'Eine Grenze ist größer als null.', budget: 'Ein Budget ist größer als null.', noDraft: 'Es gibt keinen Entwurf.', untested: 'Entwurf {n} wurde so noch nicht getestet.', testing: 'Der Test läuft noch.',
       worse: '{n} Fall ist neu falsch. Sag, warum es trotzdem live geht. | {n} Fälle sind neu falsch. Sag, warum es trotzdem live geht.', noCases: 'Es gibt noch keine Fälle.', there: 'Der Satz steht schon im Entwurf.', amount: 'Ein Betrag in Euro, null oder mehr.', noSet: 'Dieser Agent hat keine Fälle zum Testen.',
+      sameWords: 'Auf diese Worte hat er schon geantwortet.', newest: 'Das ist schon die neueste Version.', kept: 'Das ist schon ein Dokument.', noNotice: 'Nur eine Nachricht an Gäste lässt sich senden.', sendWaits: 'Ihre Nachricht wartet auf dem Tisch auf eine Entscheidung. Entscheide das zuerst.',
     },
   },
 }

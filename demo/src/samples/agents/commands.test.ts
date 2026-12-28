@@ -208,32 +208,19 @@ describe('teaching the Refund clerk', () => {
   })
 })
 
-describe('the chat', () => {
-  test('an answer thinks, comes in word by word, and names its sources', () => {
-    const { state } = run(start, 'sendMessage', { thread: 'T-1', text: 'What is with booking 58213?' })
-    expect(state.messages.at(-1)).toMatchObject({ from: 'timetable', state: 'thinking' })
-    expect(refused(state, 'sendMessage', { thread: 'T-1', text: 'And?' })).toMatchObject({ key: 'agents.refused.answering' })
-    expect(wait(state, 4).messages.at(-1)).toMatchObject({ state: 'writing' })
-    expect(wait(state, 10).messages.at(-1)).toMatchObject({ state: 'done' })
-  })
-  test('a notice is written, and sending it is a request on the Desk', () => {
-    const written = wait(run(start, 'sendMessage', { thread: 'T-1', text: 'Write to the guests' }).state, 12)
-    expect(written.docs).toHaveLength(3)
-    const asked = run(written, 'requestSend', { document: 'D-3' }, opening + 12 * second).state
-    expect(deskOf(asked, opening).yours.at(-1)!.title).toBe('Send a notice to 126 bookings')
-    expect(refused(asked, 'requestSend', { document: 'D-3' })).toMatchObject({ key: 'agents.refused.asked' })
-  })
-})
-
 test('taking everything back restores the start, whatever was done in between', () => {
-  const at = (seconds: number): Moment => opening + seconds
+  // With the notice to the guests written, which is the only document that can be sent.
+  const start = wait(run(startState(opening), 'sendMessage', { thread: 'T-1', text: 'Write to the guests' }).state, 12)
+  const at = (step: number): Moment => opening + 12 * second + step
   const loop = start.steps.find((step) => step.run === 'R-2334')!.id
   const inputs: { [Name in CommandName]?: InputOf<Name>[] } = {
     setRefundLine: [{ request: 'A-322', line: '58213', pay: false }, { request: 'A-322', line: '58201', pay: false }], decideRequest: [{ request: 'A-322', answer: 'approve' }, { request: 'A-317', answer: 'ask', text: 'Why?' }, { request: 'A-320', answer: 'decline', reason: 'later' }],
     steerRun: [{ run: 'R-2419', text: 'Hurry', now: true }], takeBackMessage: [{ run: 'R-2419' }], editPlan: [{ run: 'R-2419', add: 'Tell Oskar' }], stopRun: [{ run: 'R-2419' }], discardChanges: [{ run: 'R-2419' }], continueRun: [{ run: 'R-2419' }],
     retryFrom: [{ run: 'R-2334', step: loop }], startTask: [{ agent: 'site', text: 'Check the van fares' }], runNow: [{ schedule: 'S-5' }], skipOnce: [{ schedule: 'S-4', at: nov(19, '15:10') }], moveRun: [{ schedule: 'S-3', from: nov(24, '02:00'), to: nov(24, '04:00') }], updateSchedule: [{ schedule: 'S-8', on: true }],
-    pauseFleet: [{}], resumeFleet: [{}], startThread: [{ agent: 'handbook', text: 'Wind limit?' }], askRun: [{ run: 'R-2418', text: 'Why not 58213?' }], sendMessage: [{ thread: 'T-1', text: 'Write to the guests' }], cancelAnswer: [{ thread: 'T-1' }], editMessage: [{ message: 'M-6', text: 'Add the cars and the ships' }], rateAnswer: [{ message: 'M-2', liked: false }],
-    reviseDocument: [{ document: 'D-1', wish: 'Name the ships' }], requestSend: [{ document: 'D-1' }], setTool: [{ agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 }], editDraft: [{ agent: 'site', changes: { perRun: 800 } }], runTest: [{ set: 'refund-cases' }], stopTest: [{ test: 'TR-1' }], addSuggestion: [{ set: 'refund-cases', test: false }],
+    pauseFleet: [{}], resumeFleet: [{}], startThread: [{ agent: 'handbook', text: 'Wind limit?' }], askRun: [{ run: 'R-2418', text: 'Why not 58213?' }],
+    sendMessage: [{ thread: 'T-1', text: 'Add the ship' }], cancelAnswer: [{ thread: 'T-1' }, { thread: 'T-5' }], deleteThread: [{ thread: 'T-5' }], renameThread: [{ thread: 'T-1', title: 'Wind on Saturday' }], readThread: [{ thread: 'T-2' }], rateAnswer: [{ message: 'M-2', liked: false, why: 'The tax is missing' }],
+    keepAnswer: [{ message: 'M-9' }], takeVersion: [{ document: 'D-1', version: 1 }], requestSend: [{ document: 'D-3' }], chooseTry: [{ message: 'M-4' }], editMessage: [{ message: 'M-4', text: 'And on Sunday?' }], retryAnswer: [{ message: 'M-9' }], reviseDocument: [{ document: 'D-2', wish: 'Add the change in percent' }],
+    setTool: [{ agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 }], editDraft: [{ agent: 'site', changes: { perRun: 800 } }], runTest: [{ set: 'refund-cases' }], stopTest: [{ test: 'TR-1' }], addSuggestion: [{ set: 'refund-cases', test: false }],
     publishDraft: [{ agent: 'site' }], discardDraft: [{ agent: 'refunds' }], restoreVersion: [{ agent: 'refunds', version: 'refunds/13' }], setBudget: [{ agent: 'site', budget: 18000 }], setLimit: [{ agent: 'site', sameStep: 12 }], pauseAgent: [{ agent: 'night', paused: true }], correctCase: [{ case: 'refund-cases/7', right: 1480 }], leaveOutCase: [{ case: 'refund-cases/30', reason: 'Not a guest' }], keepAsCase: [{ run: 'R-2422', title: 'Nineteen bookings', right: 0 }],
   }
   expect(Object.keys(inputs).sort()).toEqual(Object.keys(commands).sort())

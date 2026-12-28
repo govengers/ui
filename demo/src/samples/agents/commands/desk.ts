@@ -1,7 +1,7 @@
 // The answers to what waits on the Desk. Every yes leaves ten seconds to take it back before the agent
 // goes on; what follows is put in line as cues (play/cues.ts).
 import type { Id, Moment, Request, RequestState, State } from '../model'
-import { plan } from '../play/cues'
+import { plan } from '../play/plan'
 import { invoiced, isPending, openLines } from '../rules/desk'
 import { fareOf, kept, sumOf } from '../rules/fares'
 import { planTo, turn, you } from '../rules/runs'

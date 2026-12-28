@@ -10,7 +10,8 @@ export const commands = {
   setRefundLine: desk.setRefundLine, decideRequest: desk.decideRequest,
   steerRun: run.steerRun, takeBackMessage: run.takeBackMessage, stopRun: run.stopRun, continueRun: run.continueRun, discardChanges: run.discardChanges, retryFrom: run.retryFrom, editPlan: run.editPlan, startTask: run.startTask,
   runNow: fleet.runNow, skipOnce: fleet.skipOnce, moveRun: fleet.moveRun, updateSchedule: fleet.updateSchedule, pauseFleet: fleet.pauseFleet, resumeFleet: fleet.resumeFleet,
-  sendMessage: chat.sendMessage, startThread: chat.startThread, askRun: chat.askRun, cancelAnswer: chat.cancelAnswer, editMessage: chat.editMessage, rateAnswer: chat.rateAnswer, reviseDocument: chat.reviseDocument, requestSend: chat.requestSend,
+  sendMessage: chat.sendMessage, startThread: chat.startThread, askRun: chat.askRun, cancelAnswer: chat.cancelAnswer, retryAnswer: chat.retryAnswer, editMessage: chat.editMessage, chooseTry: chat.chooseTry, rateAnswer: chat.rateAnswer,
+  readThread: chat.readThread, renameThread: chat.renameThread, deleteThread: chat.deleteThread, reviseDocument: chat.reviseDocument, takeVersion: chat.takeVersion, keepAnswer: chat.keepAnswer, requestSend: chat.requestSend,
   editDraft: agent.editDraft, setTool: agent.setTool, discardDraft: agent.discardDraft, restoreVersion: agent.restoreVersion, publishDraft: agent.publishDraft, setBudget: agent.setBudget, setLimit: agent.setLimit, pauseAgent: agent.pauseAgent,
   runTest: test.runTest, stopTest: test.stopTest, addSuggestion: test.addSuggestion, correctCase: test.correctCase, leaveOutCase: test.leaveOutCase, keepAsCase: test.keepAsCase,
 } as const

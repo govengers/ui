@@ -2,7 +2,7 @@
 import { testCost, testTakes } from '../data/cases'
 import { lookFirst } from '../data/people'
 import type { Cents, Id, State } from '../model'
-import { plan as cue } from '../play/cues'
+import { plan as cue } from '../play/plan'
 import { add, find, get, nextId, set } from '../rules/tables'
 import { caseCount, habitOf, liveSetup, setupOf } from '../rules/tests'
 import { second } from '../rules/time'

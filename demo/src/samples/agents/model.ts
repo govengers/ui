@@ -203,27 +203,66 @@ export interface Schedule {
   bookings: boolean
 }
 
-export interface Thread { id: Id; title: string; agent: Id; people: Id[]; at: Moment }
+/** What a message is about besides its words: a run, a source or a document, or one passage of that. */
+export interface About { kind: 'run' | 'source' | 'document'; id: Id; passage?: string }
+export interface Thread {
+  id: Id
+  title: string
+  agent: Id
+  people: Id[]
+  /** The last time somebody wrote in it. */
+  at: Moment
+  /** Everything in it until then has been read by whoever sits here. */
+  seen: Moment
+  /** Which of several messages after the same one is shown; the newest one without an entry. */
+  chosen: Record<Id, Id>
+  /** The run it is about, when it was asked on the Desk. */
+  run: Id | null
+}
 export interface Message {
   id: Id
   thread: Id
+  /** The message it follows; null for the first. Several that follow the same one are other tries. */
+  after: Id | null
   /** A person or an agent. */
   from: Id
   at: Moment
   text: string
-  /** What the agent did for it, one line each. */
+  about: About[]
+  /** What the agent does for it, one line each, as it says it afterwards: "Read the wind forecast". */
   steps: string[]
+  /** How many of the steps are done. */
+  step: number
   cites: Cite[]
-  /** The document it opens. */
+  /** What it found no source for. */
+  gap: string | null
+  /** The document it opens, and the version it wrote. */
   opens: Id | null
+  version: number | null
+  /** What it is going to write: a new document, or the next version of one. Gone once it stands there. */
+  writes: Writing | null
+  /** The request on the Desk it leads to. */
+  request: Id | null
+  /** The run in which it was answered, for an agent whose work is answering. */
+  run: Id | null
   state: 'thinking' | 'writing' | 'done' | 'stopped' | 'broken'
   /** How much of the text has arrived, in words, while it is written. */
   words: number
+  /** When it was over. */
+  ended: Moment | null
+  /** It cannot go on after its words: why, as a sentence. */
+  breaks: string | null
   /** Questions that lead on. */
   next: string[]
   liked: boolean | null
+  /** What was wrong with it, in the words of whoever did not like it. */
+  why: string | null
 }
-export interface Doc { id: Id; thread: Id; title: string; versions: { n: number; at: Moment; by: Id; markdown: string }[] }
+/** What a document is, which decides what can be done to it (rules/revise.ts). */
+export type DocKind = 'risk' | 'notice' | 'fuel' | 'text'
+export interface DocVersion { n: number; at: Moment; by: Id; markdown: string; /** What is new in it, for the list of versions. */ what: string }
+export interface Doc { id: Id; thread: Id; title: string; kind: DocKind; versions: DocVersion[] }
+export interface Writing { document: Id | null; title: string; kind: DocKind; markdown: string; what: string }
 export interface Source { id: Id; name: string; place: string; valid: string; text: string }
 
 export interface TestSet { id: Id; agent: Id; name: string; unit: string }

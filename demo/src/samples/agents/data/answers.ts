@@ -1,54 +1,155 @@
-// What the agents say in the chat. A question is matched by its words; the first entry whose words all
-// occur wins. `opens` names a document that comes with the answer.
-import type { Cite, Id } from '../model'
-import { atRisk, riskSum } from './threads'
+// What the agents know, one entry per question. A question is matched by its words, the first entry whose
+// words all occur wins; `by` says whose answer it is. Whatever moves while the application runs is asked of
+// the state, so an answer never says what is no longer true.
+import type { Cents, Cite, Id, Run, State, Writing } from '../model'
+import { brandtTable, wordsIn } from '../rules/documents'
+import { fareOf } from '../rules/fares'
+import { isWorking } from '../rules/runs'
+import { get } from '../rules/tables'
+import { count, euros, refunds } from '../rules/words'
+import { notice, noticeTitle } from './notice'
+import { atRisk, averageFull, brandt, extraSailing, free, fuel, october0705, riskSum, room, safe, windLimit } from './saturday'
+import { batteries, stormCites } from './threads'
+import { cancelled } from './titles'
 
+type Said<T> = T | ((state: State) => T)
 export interface Answer {
+  by: Id[]
   /** Every one of these has to occur; `a|b` is either. */
   words: string[]
   steps: string[]
-  text: string
+  text: Said<string>
   cites?: Cite[]
+  gap?: string
+  /** A document that is there already. */
   opens?: Id
+  /** A document it writes along with the answer. */
+  writes?: Writing
   next?: string[]
+  /** It needs the booking system, which is busy until 09:46: how far it gets without it. */
+  without?: string
 }
+export const saidOf = <T extends string>(said: Said<T>, state: State): T => (typeof said === 'function' ? said(state) : said)
 
-export const notice = {
-  title: 'Notice to guests',
-  markdown: [
-    '**Saturday, 21 Nov 2026: strong wind, sailings at risk**',
-    `We expect wind of up to 19 m/s. The ${atRisk.map(({ sailing }) => sailing).join(', ').replace(/, ([^,]*)$/, ' and $1')} from Ormsund to Tarnholm may not take place. We decide on Friday at 16:00 and write to you again.`,
-    'You can move to the 07:05 or the 19:40 now, free of charge, or get your money back.',
-    '---',
-    '**Samstag, 21.11.2026: starker Wind, Fahrten unsicher**',
-    `Wir erwarten Wind bis 19 m/s. Die Fahrten um ${atRisk.map(({ sailing }) => sailing).join(', ').replace(/, ([^,]*)$/, ' und $1')} Uhr von Ormsund nach Tarnholm fallen möglicherweise aus. Wir entscheiden am Freitag um 16:00 Uhr und schreiben Ihnen erneut.`,
-    'Sie können jetzt kostenlos auf 07:05 oder 19:40 Uhr umbuchen oder Ihr Geld zurückbekommen.',
-  ].join('\n\n'),
-  short: [
-    '**Saturday, 21 Nov: strong wind**',
-    `The ${atRisk.map(({ sailing }) => sailing).join(', ').replace(/, ([^,]*)$/, ' and $1')} to Tarnholm may be cancelled. We decide on Friday at 16:00. Move to the 07:05 or 19:40 for free, or get your money back.`,
-    '---',
-    '**Samstag, 21.11.: starker Wind**',
-    `Die Fahrten um ${atRisk.map(({ sailing }) => sailing).join(', ').replace(/, ([^,]*)$/, ' und $1')} Uhr nach Tarnholm fallen vielleicht aus. Wir entscheiden am Freitag um 16:00 Uhr. Umbuchen auf 07:05 oder 19:40 Uhr ist kostenlos, oder Sie bekommen Ihr Geld zurück.`,
-  ].join('\n\n'),
-}
-
-const terms = (n: number): Cite => ({ n, source: 'terms', quote: 'Guests who take a later sailing within 48 hours get back only a difference in fare.' })
+const terms = (n: number, quote = 'Guests who take a later sailing within 48 hours get back only a difference in fare.'): Cite => ({ n, source: 'terms', quote })
+const manual = (n: number, quote: string): Cite => ({ n, source: 'manual', quote })
+const sailings = atRisk.map(({ sailing }) => sailing)
+const spoken = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
+const paidThisMonth = (state: State): number => state.runs.filter((run) => run.agent === 'refunds').reduce((sum, run) => sum + run.results, 0)
+const costOfSunday = extraSailing.reduce((sum, { cents }) => sum + cents, 0)
+const carAndDriver: Cents = fareOf({ adults: 1, cars: 1 })
+const lastWeek = (state: State): Run[] => state.runs.filter((run) => run.agent === 'site' && run.results > 0 && new Date(run.startedAt).getDate() >= 9 && new Date(run.startedAt).getDate() <= 15)
 
 export const answers: Answer[] = [
-  { words: ['write|notice|tell', 'guest'], steps: ['Read the table', 'Wrote the notice in English and German'], opens: 'notice', text: `The notice is ready, in English and German. I cannot send it: a message to ${riskSum('bookings')} bookings needs your yes. You can ask for that in the menu of the document.`, next: ['Make it shorter'] },
-  { words: ['risk|storm|cancel', 'saturday'], steps: ['Read the wind forecast', 'Read the operations manual, 4.2'], opens: 'D-1', text: 'The 10:10, 13:20 and 16:30. The wind reaches 17 to 19 m/s from the north-west [1], and ships do not berth at Tarnholm from 17 m/s [2].', cites: [{ n: 1, source: 'forecast', quote: 'Wind from the north-west, freshening from the morning on, strongest in the early afternoon.' }, { n: 2, source: 'manual', quote: 'Ships do not berth at Tarnholm quay from 17 m/s mean wind between west and north.' }] },
-  { words: ['18 nov|18.11|yesterday|wednesday'], steps: ['Read the storm notice, R-2412'], text: 'Five sailings were cancelled at 14:38, with 71 bookings. All guests were told by 14:44 and had until this morning, 09:00, to choose. 14 bookings of the 15:10 are now up for a refund.', next: ['Write to the guests'] },
-  { words: ['crew'], steps: ['Searched the operations manual', 'Searched the winter timetable'], text: 'The Alma sails the 10:10 and the 16:30, the Birka the 13:20 [1]. If all three are cancelled, both crews stay at Ormsund. No source for what that does to their hours; Hanne Birk plans them.', cites: [{ n: 1, source: 'timetable', quote: '| 10:10 | 10:55 | Alma |' }] },
-  { words: ['58213|sand'], steps: ['Read booking 58213', 'Read the terms, section 7.3'], text: 'Erik Sand moved to the 07:05 of today at 18:22 yesterday and checked in at 06:51 [1]. By the terms he gets back only a difference in fare [2], and both sailings cost €61.30. So there is nothing to pay.', cites: [{ n: 1, source: 'bookings', quote: '58213, Erik Sand: moved to 19 Nov 07:05 on 18 Nov at 18:22. Checked in 06:51.' }, terms(2)] },
-  { words: ['tarnholm school|school'], steps: ['Read booking 58225'], text: 'Three teachers and eighteen children, €177.60. The school paid by transfer on 3 Nov and has not booked another sailing.' },
-  { words: ['how long|when', 'refund|money|arrive'], steps: ['Read the last 62 payments'], text: 'Two working days by card, one by transfer. That is what the 62 payments of this month took.' },
-  { words: ['agnes|ryd|dog'], steps: ['Read booking 58214'], text: 'Agnes Ryd travels with a dog, one adult €14.80 and one dog €3.50. She gets the full fare back, €18.30.' },
-  { words: ['refund|terms|money back'], steps: ['Read the terms, section 7'], text: 'Guests who do not travel get the full fare back. Who takes a later sailing within 48 hours gets back only a difference in fare [1]. Taxis and hotels are not paid.', cites: [terms(1)] },
-  { words: ['fuel|nordkai|diesel'], steps: ['Read 9 invoices of Nordkai Marine Fuel'], opens: 'D-2', text: 'From €0.742 in August to €0.801 per litre in November, 8.0 % more. The invoice of November waits on the Desk: it is €483.00 over its order.' },
-  { words: ['brandt|account'], steps: ['Read 14 letters of Brandt Lift Service'], text: 'The letter of 17 Nov names a new account that ends in 0926. The signature differs from the 14 letters before. Nobody has called them yet; the request is on the Desk.' },
-  { words: ['invoice'], steps: ['Read the open invoices'], text: 'Of the 27 invoices of 17 Nov two are open: Nordkai, €483.00 over its order, and Brandt Lift Service with a new bank account. The 31 of 18 Nov are being compared now.' },
-  { words: ['batter|lithium|electric'], steps: ['Read chapter 7 of the operations manual'], text: 'At most six vehicles with a lithium battery side by side, on the open part of the car deck, with an empty lane to the next group [1]. A vehicle with a warning light for its battery stays ashore.', cites: [{ n: 1, source: 'manual', quote: 'Vehicles with a lithium battery stand on the open part of the car deck, at most six side by side, with one empty lane to the next group.' }] },
-  { words: ['wind|limit|skerrin'], steps: ['Read the operations manual, 4.2'], text: 'From 17 m/s at Tarnholm, between west and north [1]. At Skerrin the limit is 19 m/s from any direction. Veddo has none of its own.', cites: [{ n: 1, source: 'manual', quote: 'Ships do not berth at Tarnholm quay from 17 m/s mean wind between west and north.' }] },
+  // ---- Timetable planner ----
+  {
+    by: ['timetable'], words: ['write|notice|tell', 'guest'], steps: ['Read the table of the sailings at risk', 'Wrote the notice in English and German'],
+    text: `The notice is ready, ${wordsIn(notice)} words in English and German. I cannot send it: a message to ${riskSum('bookings')} bookings needs your yes.`,
+    writes: { document: null, title: noticeTitle, kind: 'notice', markdown: notice, what: 'The first one' }, next: ['Make it shorter', 'Add a phone number'],
+  },
+  {
+    by: ['timetable'], words: ['fit|room|enough'], steps: ['Read the winter timetable', 'Counted the bookings of the 07:05 and the 19:40'],
+    without: `The two ships of the ${spoken(safe.map(({ sailing }) => sailing))} carry ${room.guests} guests and ${room.cars} cars each [1].`,
+    text: `The guests fit, the cars do not. The two ships of the ${spoken(safe.map(({ sailing }) => sailing))} carry ${room.guests} guests and ${room.cars} cars each [1]. ${free('guests')} seats are free for ${riskSum('guests')} guests, and ${free('cars')} places for ${riskSum('cars')} cars [2]. If everybody moves, ${riskSum('cars') - free('cars')} cars stay on the quay.`,
+    cites: [{ n: 1, source: 'timetable', quote: `The Alma and the Birka carry ${room.guests} guests and ${room.cars} cars each.` }, { n: 2, source: 'bookings', quote: '| 07:05 | 22 | 37 | 14 |' }],
+    next: ['What does an extra sailing on Sunday cost?', 'Write to the guests'],
+  },
+  {
+    by: ['timetable'], words: ['extra|cost', 'sunday|sailing'], steps: ['Read the winter timetable', 'Read the last invoices for fuel, crew and quays'],
+    text: `${euros(costOfSunday)} for one ship there and back:\n\n${extraSailing.map(({ what, cents }) => `- ${what}: ${euros(cents)}`).join('\n')}\n\nA guest with a car pays ${euros(carAndDriver)}, so it takes ${Math.ceil(costOfSunday / carAndDriver)} of them.`,
+  },
+  {
+    by: ['timetable'], words: ['risk|storm|cancel', 'saturday'], steps: ['Read the wind forecast', 'Read the operations manual, 4.2', 'Counted the bookings'], opens: 'D-1',
+    text: `The ${spoken(sailings)}. The wind reaches ${windLimit} to ${Math.max(...atRisk.map(({ wind }) => wind))} m/s from the north-west [1], and ships do not berth at Tarnholm from ${windLimit} m/s [2]. That concerns ${riskSum('bookings')} bookings with ${riskSum('guests')} guests [3].`,
+    cites: stormCites, next: ['Write to the guests', 'Do they fit on the 07:05 and the 19:40?'],
+  },
+  {
+    by: ['timetable', 'refunds'], words: ['18 nov|18.11|yesterday|wednesday'], steps: ['Read the storm notice, R-2412'],
+    text: `We cancelled ${cancelled.length} sailings at 14:38, with ${cancelled.reduce((sum, { bookings }) => sum + bookings, 0)} bookings. All guests were told by 14:44 and had until this morning, 09:00, to choose another sailing or their money.`, next: ['Write to the guests'],
+  },
+  {
+    by: ['timetable'], words: ['full|07:05', 'october|full'], steps: ['Counted the bookings of October'],
+    text: `${averageFull} % of the car deck on average. ${october0705[4]!.day} is the fullest day with ${october0705[4]!.full} %, ${october0705[5]!.day} the emptiest with ${october0705[5]!.full} % [1].`,
+    cites: [{ n: 1, source: 'bookings', quote: `| Friday | ${october0705[4]!.full} % |\n| Saturday | ${october0705[5]!.full} % |` }],
+  },
+  {
+    by: ['timetable'], words: ['crew'], steps: ['Read the winter timetable', 'Searched the operations manual'],
+    text: 'The Alma sails the 10:10 and the 16:30, the Birka the 13:20 [1]. If all three are cancelled, both crews stay at Ormsund until the 19:40.',
+    cites: [{ n: 1, source: 'timetable', quote: '| 10:10 | 10:55 | Alma |\n| 13:20 | 14:05 | Birka |\n| 16:30 | 17:15 | Alma |' }], gap: 'Nothing I read says what that does to their hours. Hanne Birk plans them.',
+  },
+  // ---- Refund clerk ----
+  {
+    by: ['refunds'], words: ['58213|erik|sand'], steps: ['Read booking 58213', 'Read the terms, section 7.3'],
+    text: `Erik Sand moved to the 07:05 of today at 18:22 yesterday and checked in at 06:51 [1]. By the terms he gets back only a difference in fare [2], and both sailings cost ${euros(carAndDriver)}. So there is nothing to pay.`,
+    cites: [{ n: 1, source: 'bookings', quote: '58213, Erik Sand: moved to 19 Nov 07:05 on 18 Nov at 18:22. Checked in 06:51.' }, terms(2)],
+  },
+  { by: ['refunds'], words: ['school|58225'], steps: ['Read booking 58225'], text: `Three teachers and eighteen children, ${euros(fareOf({ adults: 3, children: 18 }))}. The school paid by transfer on 3 Nov and has not booked another sailing.` },
+  {
+    by: ['refunds'], words: ['agnes|ryd|dog'], steps: ['Read booking 58214', 'Read the terms, section 7.3'],
+    text: (state) => {
+      const { body, state: now } = get(state, 'requests', 'A-322')
+      const paid = body.kind === 'payments' && now === 'approved'
+      return `She gets all of it. Agnes Ryd travelled with a dog: ${euros(fareOf({ adults: 1 }))} for her and ${euros(fareOf({ dogs: 1 }))} for the dog, ${euros(fareOf({ adults: 1, dogs: 1 }))} in all [1]. ${paid ? 'You approved it with the refunds of the 15:10.' : 'It waits for your yes with the other refunds of the 15:10.'}`
+    },
+    cites: [terms(1, 'Guests who do not travel get the full fare back.')],
+  },
+  {
+    by: ['refunds'], words: ['refund', 'open|october'], steps: ['Read the payments since 1 Oct'],
+    text: (state) => {
+      const open = state.runs.filter((run) => run.agent === 'refunds' && (run.state === 'yours' || isWorking(run)))
+      return `None from October, the last one was paid on 31 Oct. ${open.length === 0 ? 'Of the storm on Wednesday nothing is open any more.' : `Open are those of the storm on Wednesday:\n\n${open.map((run) => `- ${run.title}: ${run.line.charAt(0).toLowerCase()}${run.line.slice(1)}`).join('\n')}`}`
+    },
+  },
+  { by: ['refunds'], words: ['how long|when|arrive', 'refund|money|arrive'], steps: ['Read the payments of November'], text: (state) => `Two working days by card, one by transfer. That is what the ${count(paidThisMonth(state), refunds)} of this month took.` },
+  { by: ['refunds', 'handbook'], words: ['refund|terms|money back|fare'], steps: ['Read the terms, section 7'], text: 'Who does not travel gets the full fare back [1]. Who takes a later sailing within 48 hours gets back only a difference in fare [2]. Taxis and hotels are not paid.', cites: [terms(1, 'Guests who do not travel get the full fare back.'), terms(2)] },
+  // ---- Invoice matcher ----
+  { by: ['invoices'], words: ['fuel|nordkai|diesel'], steps: ['Read 9 invoices of Nordkai Marine Fuel'], opens: 'D-2', text: `From €${fuel[0]!.price} in August to €${fuel.at(-1)!.price} per litre in November, ${((fuel.at(-1)!.price / fuel[0]!.price - 1) * 100).toFixed(1)} % more. The invoice of November waits on the Desk: it is €483.00 over its order.` },
+  {
+    by: ['invoices'], words: ['brandt', 'pay|paid|year'], steps: ['Read the payments of 2026', 'Wrote the list'],
+    text: `${euros(brandt.reduce((sum, { cents }) => sum + cents, 0))} for ${brandt.length} invoices. The dearest was ${brandt[2]!.what.charAt(0).toLowerCase()}${brandt[2]!.what.slice(1)}, ${euros(brandt[2]!.cents)}. Their next one waits until somebody has confirmed the new bank account.`,
+    writes: { document: null, title: 'Brandt Lift Service, paid in 2026', kind: 'text', markdown: brandtTable(), what: 'The first one' },
+  },
+  { by: ['invoices'], words: ['brandt|account'], steps: ['Compared the letter with the 14 before it'], text: 'The letter of 17 Nov names a new account that ends in 0926. The signature differs from the 14 letters before. Nobody has called them yet; the request is on the Desk.' },
+  { by: ['invoices'], words: ['older|overdue|30 days'], steps: ['Read the open invoices'], text: 'None. The oldest open one is invoice 88417 of Nordkai Marine Fuel, from 17 Nov.' },
+  {
+    by: ['invoices'], words: ['invoice'], steps: ['Read the open invoices'],
+    text: (state) => {
+      const [before, today] = [get(state, 'runs', 'R-2410'), get(state, 'runs', 'R-2420')]
+      return `Of 17 Nov: ${before.line.charAt(0).toLowerCase()}${before.line.slice(1)}. Of 18 Nov: ${isWorking(today) ? `${today.results} of 31 are matched, I am at the others` : 'all 31 are matched and released'}.`
+    },
+  },
+  // ---- Freight checker and Handbook ----
+  {
+    by: ['freight'], words: ['trailer', 'batter'], steps: ['Read 263 declarations of November', 'Read the operations manual, 7.4'],
+    text: 'Three. SK 1182 on 4 Nov with 12 kg, TN 2208 on 11 Nov with 26 kg and TN 3017 on 16 Nov with 9 kg. All had a declaration and were under 30 kg [1].', cites: [manual(1, 'Up to 30 kg per vehicle are allowed with a declaration.')],
+  },
+  { by: ['freight'], words: ['signature'], steps: ['Read 263 declarations of November'], text: 'Lindqvist Haulage: 5 of their 38 came without a signature at first. All others together had 3.' },
+  {
+    by: ['freight'], words: ['13:20|missing|declaration'], steps: ['Read the list of the 13:20'],
+    text: (state) => {
+      const run = get(state, 'runs', 'R-2417')
+      return run.state === 'stuck' ? 'The declaration of trailer TN 4471, Lindqvist Haulage. The scan is cut below the weight, so contents and signature are missing. The other 11 are complete.' : `Of trailer TN 4471: ${run.line.charAt(0).toLowerCase()}${run.line.slice(1)}. The other 11 are complete.`
+    },
+  },
+  { by: ['handbook', 'freight'], words: ['batter|lithium|electric'], ...batteries },
+  { by: ['handbook', 'timetable'], words: ['wind|limit|skerrin'], steps: ['Read the operations manual, 4.2'], text: `From ${windLimit} m/s at Tarnholm, between west and north [1]. At Skerrin the limit is 19 m/s from any direction [2]. Veddo has none of its own.`, cites: [manual(1, 'Ships do not berth at Tarnholm quay from 17 m/s mean wind between west and north.'), manual(2, 'At Skerrin the limit is 19 m/s from any direction.')] },
+  { by: ['handbook'], words: ['ticket|board'], steps: ['Read the operations manual, 5.2'], text: 'Children under four, guide dogs and the crews of our other ships [1]. Everybody else buys a ticket on board, at the same fare [2].', cites: [manual(1, 'Children under four, guide dogs and the crews of our other ships board without a ticket.'), manual(2, 'Everybody else buys one on board, at the same fare.')] },
+  { by: ['handbook'], words: ['ramp|veddo|blocked'], steps: ['Read the operations manual, 4.3'], text: 'Wait up to 20 minutes, then sail on; vehicles leave at the next quay [1]. Foot passengers leave by the side door. Operations calls the harbour master [2].', cites: [manual(1, 'The ship waits up to 20 minutes. After that it sails on, and vehicles leave at the next quay.'), manual(2, 'Operations calls the harbour master and writes to the guests of the next sailing.')] },
+  // ---- Site mechanic and Night watch ----
+  { by: ['site'], words: ['checkout|random'], steps: ['Read R-2334 and the change after it'], text: 'It no longer does. The test pressed Pay before the voucher field had loaded. Since 12 Nov it waits for that field, and it has not failed at random again.' },
+  {
+    by: ['site'], words: ['package|library|out of date'], steps: ['Read the list of packages'],
+    text: (state) => { const run = get(state, 'runs', 'R-2419'); return `One, the payment library. I am bringing it from 7.9 to 8.3 in R-2419: ${run.line.charAt(0).toLowerCase()}${run.line.slice(1)}${run.progress ? `, ${run.progress.done} of ${run.progress.of}` : ''}. The six others came up to date at 02:47 today.` },
+  },
+  { by: ['site'], words: ['last week|changed on the site'], steps: ['Read my runs from 9 to 15 Nov'], text: (state) => `${lastWeek(state).length} changes from 9 to 15 Nov:\n\n${lastWeek(state).map((run) => `- ${run.title}`).join('\n')}` },
+  { by: ['night'], words: ['woke|sunday'], steps: ['Read the log of the night to 15 Nov'], text: 'My call at 03:12 on Sunday. Payments answered late for 22 minutes, a fault at the bank. It ended by itself at 03:34, and Jonas had nothing to repair.' },
+  { by: ['night'], words: ['lost|bookings'], steps: ['Compared the bookings with the payments of last night'], text: 'None. There were 23 alerts with two causes, wind on the mast at Veddo and one long query. Every payment between 20:00 and 06:00 has its booking.' },
+  {
+    by: ['night'], words: ['restart|server'], steps: ['Read the restarts of November'],
+    text: (state) => {
+      const { used } = get(state, 'agents', 'night').tools.find((tool) => tool.id === 'restart')!
+      const asks = state.requests.some((request) => request.body.kind === 'restart' && request.state === 'pending')
+      return `${used} times, always with a yes before it. ${asks ? 'It is slow again right now: a request for the next restart waits on the Desk.' : 'I compare the three servers whenever the site answers slowly.'}`
+    },
+  },
 ]
-export const otherwise: Answer = { words: [], steps: [], text: 'My sources say nothing about that. Ask me about Saturday, refunds, invoices or batteries.', next: ['Which sailings are at risk on Saturday?', 'How long does a refund take to arrive?', 'What is open among the invoices?'] }

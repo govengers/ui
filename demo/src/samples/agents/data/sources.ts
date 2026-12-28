@@ -1,11 +1,12 @@
 // What the agents read and quote: one page of each, so that a quoted sentence can be seen where it stands.
 import type { Source } from '../model'
+import { october0705, room } from './saturday'
 
 const text = (...paragraphs: string[]): string => paragraphs.join('\n\n')
 
 export const sources: Source[] = [
   {
-    id: 'manual', name: 'Operations manual', place: 'Chapters 4 and 7', valid: 'Valid since 1 Oct 2026',
+    id: 'manual', name: 'Operations manual', place: 'Chapters 4, 5 and 7', valid: 'Valid since 1 Oct 2026',
     text: text(
       '## 4 Weather',
       '### 4.1 Who decides',
@@ -13,6 +14,13 @@ export const sources: Source[] = [
       '### 4.2 Wind at the quays',
       'Ships do not berth at Tarnholm quay from 17 m/s mean wind between west and north. At Skerrin the limit is 19 m/s from any direction. Veddo lies sheltered and has no limit of its own; the way there has.',
       'The forecast of 06:00 counts for the day. If the wind is measured 2 m/s or more over the forecast, operations asks for a new one.',
+      '### 4.3 A ramp is blocked',
+      'The ship waits up to 20 minutes. After that it sails on, and vehicles leave at the next quay. Foot passengers leave by the side door. Operations calls the harbour master and writes to the guests of the next sailing.',
+      '## 5 Boarding',
+      '### 5.1 Tickets',
+      'Tickets are checked before boarding, at the ramp for vehicles and at the gangway for foot passengers.',
+      '### 5.2 Without a ticket',
+      'Children under four, guide dogs and the crews of our other ships board without a ticket. Everybody else buys one on board, at the same fare.',
       '## 7 Car deck',
       '### 7.3 Fuel',
       'Fuel in cans is allowed up to 10 litres per vehicle, closed and upright. Gas bottles of motorhomes are shut before boarding.',
@@ -50,6 +58,7 @@ export const sources: Source[] = [
     text: text(
       '## Saturdays, Ormsund to Tarnholm',
       '| Departs | Arrives | Ship |\n|---|---|---|\n| 07:05 | 07:50 | Alma |\n| 10:10 | 10:55 | Alma |\n| 13:20 | 14:05 | Birka |\n| 16:30 | 17:15 | Alma |\n| 19:40 | 20:25 | Birka |',
+      `The Alma and the Birka carry ${room.guests} guests and ${room.cars} cars each.`,
       'Between 24 Dec and 6 Jan the Christmas timetable applies. The 22:40 from Skerrin runs on Fridays and Saturdays.',
     ),
   },
@@ -60,6 +69,8 @@ export const sources: Source[] = [
       '| Sailing | Bookings | Guests | Cars |\n|---|---:|---:|---:|\n| 07:05 | 22 | 37 | 14 |\n| 10:10 | 41 | 96 | 29 |\n| 13:20 | 38 | 88 | 26 |\n| 16:30 | 47 | 117 | 33 |\n| 19:40 | 19 | 41 | 12 |',
       '## Yesterday\'s 15:10 to Tarnholm, moved bookings',
       '58213, Erik Sand: moved to 19 Nov 07:05 on 18 Nov at 18:22. Checked in 06:51.',
+      '## The 07:05 to Tarnholm in October 2026, car deck',
+      ['| Day | Full on average |', '|---|---:|', ...october0705.map(({ day, full }) => `| ${day} | ${full} % |`)].join('\n'),
     ),
   },
 ]

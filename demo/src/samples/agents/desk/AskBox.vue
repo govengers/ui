@@ -7,8 +7,8 @@ import Field from '../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import { useAct, type Refused } from '../act'
-import { isAnswering } from '../commands/chat'
 import type { Agent, Run } from '../model'
+import { isAnswering } from '../rules/chat'
 import { find } from '../rules/tables'
 import { useStore } from '../store'
 
@@ -21,7 +21,7 @@ const text = ref('')
 const error = ref<Refused | null>(null)
 const box = useTemplateRef<HTMLElement>('box')
 
-const thread = computed(() => state.value.threads.find((each) => each.title === `About ${props.run.title}`))
+const thread = computed(() => state.value.threads.find((each) => each.run === props.run.id))
 const messages = computed(() => state.value.messages.filter((each) => each.thread === thread.value?.id))
 const answering = computed(() => thread.value !== undefined && isAnswering(state.value, thread.value.id))
 /** As much of an answer as has come in. */

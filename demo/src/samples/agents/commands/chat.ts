@@ -1,106 +1,139 @@
-// The conversations: a question, its answer, the documents an agent writes, and what it may only ask for.
-import { answers, notice, otherwise, type Answer } from '../data/answers'
+// The conversations: a question and its answer, other tries of both, the documents an agent writes, and
+// what it may only ask for. What an answer says is worked out in rules/reply.ts, how it comes in play/talk.ts.
 import { request } from '../data/requests'
-import { message, riskSum } from '../data/threads'
-import type { Id, Message, Moment, State, Thread } from '../model'
-import { plan as cue } from '../play/cues'
+import { riskSum } from '../data/saturday'
+import { message } from '../data/threads'
+import type { About, Id, Message, Moment, State } from '../model'
+import { hush, reply } from '../play/talk'
+import { answerUnderWay, docsOf, isAnswering, isUnread, pathOf, sendOf } from '../rules/chat'
+import { answerTo, answerToWish, documentFor } from '../rules/reply'
 import { nextStep, turn, you } from '../rules/runs'
-import { add, drop, find, get, nextId, set } from '../rules/tables'
-import { second } from '../rules/time'
-import { done, log, refuse, type Command, type Outcome } from './command'
+import { add, drop, get, nextId, set } from '../rules/tables'
+import { titleOf } from '../rules/words'
+import { done, log, refuse, type Command, type Outcome, type Refused } from './command'
 
-/** The answer whose words all occur in the question; `a|b` is either. */
-export function answerFor(question: string, or: Answer = otherwise): Answer {
-  const text = question.toLowerCase()
-  return answers.find(({ words }) => words.every((each) => each.split('|').some((word) => text.includes(word)))) ?? or
+/** Why an agent does not answer now. */
+function resting(state: State, id: Id): Refused | undefined {
+  const agent = get(state, 'agents', id)
+  if (agent.paused !== null) return refuse('paused', { name: agent.name })
+  return state.fleet[0]!.paused !== null ? refuse('fleetPaused') : undefined
 }
+/** "@Refund clerk ..." hands the conversation to somebody else. */
+const handedTo = (state: State, text: string): Id | undefined => state.agents.find(({ name }) => text.toLowerCase().startsWith(`@${name.toLowerCase()}`))?.id
 
-export const threadOf = (state: State, id: Id): { thread: Thread; messages: Message[] } => ({ thread: get(state, 'threads', id), messages: state.messages.filter((each) => each.thread === id) })
-export const isAnswering = (state: State, thread: Id): boolean => state.messages.some((each) => each.thread === thread && (each.state === 'thinking' || each.state === 'writing'))
-
-function answer(state: State, thread: Id, question: string, at: Moment, or?: Answer): State {
-  const { agent } = get(state, 'threads', thread)
-  const { text, steps, cites = [], opens, next = [] } = answerFor(question, or)
-  const id = nextId(state, 'messages', 'M-')
-  const document = opens === 'notice' ? writeNotice(state, thread, agent, at) : { state, id: opens ?? null }
-  const thinking = add(document.state, 'messages', message({ id, thread, from: agent, at, text, steps, cites, next, opens: document.id, state: 'thinking', words: 0 }))
-  // Two to four seconds of reading, the longer the more it reads.
-  return cue(thinking, at + (1.4 + 0.8 * steps.length) * second, 'write', null, { message: id })
-}
-function writeNotice(state: State, thread: Id, by: Id, at: Moment): { state: State; id: Id } {
-  const there = state.docs.find((doc) => doc.thread === thread && doc.title === notice.title)
-  if (there !== undefined) return { state, id: there.id }
-  const id = nextId(state, 'docs', 'D-')
-  return { state: add(state, 'docs', { id, thread, title: notice.title, versions: [{ n: 1, at, by, markdown: notice.markdown }] }), id }
-}
-
-export const sendMessage: Command<{ thread: Id; text: string }> = (state, { thread, text }, at) => send(state, thread, text, at)
-function send(state: State, thread: Id, text: string, at: Moment, or?: Answer): Outcome {
+interface Said { text: string; about?: About[] }
+/** A message at a place in the conversation, and the answer to it. */
+function say(state: State, thread: Id, after: Id | null, { text, about = [] }: Said, at: Moment): Outcome {
   if (text.trim() === '') return refuse('empty', undefined, 'message')
   if (isAnswering(state, thread)) return refuse('answering')
-  const asked = add(state, 'messages', message({ id: nextId(state, 'messages', 'M-'), thread, from: you(state), at, text: text.trim() }))
-  return done(answer(set(asked, 'threads', thread, { at }), thread, text, at, or))
+  const { agent: before, chosen } = get(state, 'threads', thread)
+  const agent = handedTo(state, text) ?? before
+  const rests = resting(state, agent)
+  if (rests !== undefined) return rests
+  const id = nextId(state, 'messages', 'M-')
+  const asked = add(state, 'messages', message({ id, thread, after, from: you(state), at, text: text.trim(), about }))
+  return done(answer(set(asked, 'threads', thread, { at, seen: at, agent, chosen: { ...chosen, [after ?? '']: id } }), id, at))
 }
-export const startThread: Command<{ agent: Id; text: string }> = (state, { agent, text }, at) => {
-  if (text.trim() === '') return refuse('empty', undefined, 'message')
+/** The answer to a message, or one more try at it. */
+function answer(state: State, id: Id, at: Moment): State {
+  const { thread, text, about } = get(state, 'messages', id)
+  const wish = documentFor(state, thread, { text, about })
+  return reply(state, { thread, after: id, answer: wish === undefined ? answerTo(state, thread, { text, about }) : answerToWish(wish, text, about) }, at)
+}
+const lastOf = (state: State, thread: Id): Message | undefined => pathOf(state, thread).at(-1)?.message
+
+export const sendMessage: Command<{ thread: Id } & Said> = (state, { thread, ...said }, at) => say(state, thread, lastOf(state, thread)?.id ?? null, said, at)
+export const startThread: Command<{ agent: Id } & Said> = (state, { agent, ...said }, at) => {
   const id = nextId(state, 'threads', 'T-')
-  const title = text.trim().replace(/[?.!]$/, '').slice(0, 60)
-  return sendMessage(add(state, 'threads', { id, title, agent, people: [you(state)], at }), { thread: id, text }, at)
+  const to = handedTo(state, said.text) ?? agent
+  const title = titleOf(said.text.replace(/^@[A-Z]\w+( [a-z]+)? /, ''), 60).replace(/[?.!]$/, '')
+  return say(add(state, 'threads', { id, title, agent: to, people: [you(state)], at, seen: at, chosen: {}, run: null }), id, null, said, at)
 }
 /** Ask about it, on the Desk: a conversation of its own about one run; the request stays where it is. */
-export const askRun: Command<{ run: Id; text: string }> = (state, { run: id, text }, at) => {
+export const askRun: Command<{ run: Id } & Said> = (state, { run: id, ...said }, at) => {
+  const there = state.threads.find((thread) => thread.run === id)
+  if (there !== undefined) return sendMessage(state, { thread: there.id, ...said }, at)
   const run = get(state, 'runs', id)
-  const title = `About ${run.title}`
-  const did = state.requests.filter((request) => request.run === id).at(-1)?.did ?? run.line
-  const or: Answer = { words: [], steps: ['Looked through what it read for this run'], text: `Nothing I read for this says so. What I did: ${did}` }
-  const there = state.threads.find((thread) => thread.title === title)
-  if (there !== undefined) return send(state, there.id, text, at, or)
   const thread = nextId(state, 'threads', 'T-')
-  return send(add(state, 'threads', { id: thread, title, agent: run.agent, people: [you(state)], at }), thread, text, at, or)
+  return say(add(state, 'threads', { id: thread, title: run.title, agent: run.agent, people: [you(state)], at, seen: at, chosen: {}, run: id }), thread, null, said, at)
 }
-export const cancelAnswer: Command<{ thread: Id }> = (state, { thread }) => {
-  const running = state.messages.find((each) => each.thread === thread && (each.state === 'thinking' || each.state === 'writing'))
-  if (running === undefined) return refuse('answered')
-  const stopped = set(state, 'messages', running.id, { state: 'stopped' })
-  return done(drop(stopped, 'cues', (each) => each.given['message'] === running.id))
-}
-/** Your last message in other words: the answer to it goes, a new one comes. */
-export const editMessage: Command<{ message: Id; text: string }> = (state, { message: id, text }, at) => {
-  if (text.trim() === '') return refuse('empty', undefined, 'message')
-  const before = get(state, 'messages', id)
-  const place = state.messages.indexOf(before)
-  const kept = drop(state, 'messages', (each) => each.thread === before.thread && state.messages.indexOf(each) >= place)
-  return sendMessage(kept, { thread: before.thread, text }, at)
-}
-export const rateAnswer: Command<{ message: Id; liked: boolean | null }> = (state, { message: id, liked }) => done(set(state, 'messages', id, { liked }))
+export const cancelAnswer: Command<{ thread: Id }> = (state, { thread }, at) => (isAnswering(state, thread) ? done(hush(state, thread, at)) : refuse('answered'))
 
-/** A new version of a document: shorter, or with what was asked for at a passage. */
-export const reviseDocument: Command<{ document: Id; wish: string }> = (state, { document: id, wish }, at) => {
-  if (wish.trim() === '') return refuse('empty', undefined, 'wish')
-  const document = get(state, 'docs', id)
-  const last = document.versions.at(-1)!
-  const { agent } = get(state, 'threads', document.thread)
-  const shorter = document.title === notice.title && last.markdown !== notice.short
-  const markdown = shorter ? notice.short : `${last.markdown}\n\n*${wish.trim()}*`
-  const next = set(state, 'docs', id, { versions: [...document.versions, { n: last.n + 1, at, by: agent, markdown }] })
-  const asked = add(next, 'messages', message({ id: nextId(next, 'messages', 'M-'), thread: document.thread, from: you(state), at, text: wish.trim() }))
-  return done(add(asked, 'messages', message({ id: nextId(asked, 'messages', 'M-'), thread: document.thread, from: agent, at: at + 1, opens: id, text: shorter ? `Version ${last.n + 1} says the same in half the words.` : `Version ${last.n + 1} has it as a note at the end.` })))
+/** Another answer to the same words; the one before stays, one switch away. */
+export const retryAnswer: Command<{ message: Id }> = (state, { message: id }, at) => {
+  const { thread, after } = get(state, 'messages', id)
+  if (after === null) return refuse('gone')
+  if (isAnswering(state, thread)) return refuse('answering')
+  const rests = resting(state, get(state, 'threads', thread).agent)
+  if (rests !== undefined) return rests
+  const { chosen } = get(state, 'threads', thread)
+  return done(answer(set(state, 'threads', thread, { chosen: Object.fromEntries(Object.entries(chosen).filter(([from]) => from !== after)) }), after, at))
 }
+/** A message in other words: the conversation goes on from there, and what was said before is one switch away. */
+export const editMessage: Command<{ message: Id; text: string }> = (state, { message: id, text }, at) => {
+  const { thread, after, about, text: before } = get(state, 'messages', id)
+  if (text.trim() === before) return refuse('sameWords', undefined, 'message')
+  return say(state, thread, after, { text, about }, at)
+}
+export const chooseTry: Command<{ message: Id }> = (state, { message: id }) => {
+  const { thread, after } = get(state, 'messages', id)
+  if (isAnswering(state, thread)) return refuse('answering')
+  return done(set(state, 'threads', thread, { chosen: { ...get(state, 'threads', thread).chosen, [after ?? '']: id } }))
+}
+export const rateAnswer: Command<{ message: Id; liked: boolean | null; why?: string }> = (state, { message: id, liked, why }) => done(set(state, 'messages', id, { liked, why: why?.trim() || null }))
+
+/** What has come in until now has been read. */
+export const readThread: Command<{ thread: Id }> = (state, { thread: id }, at) => done(isUnread(state, get(state, 'threads', id)) ? set(state, 'threads', id, { seen: at }) : state)
+export const renameThread: Command<{ thread: Id; title: string }> = (state, { thread, title }) => (title.trim() === '' ? refuse('empty', undefined, 'title') : done(set(state, 'threads', thread, { title: titleOf(title, 90) }), 'renamed'))
+export const deleteThread: Command<{ thread: Id }> = (state, { thread: id }) => {
+  if (isAnswering(state, id)) return refuse('answering')
+  if (docsOf(state, id).some((doc) => sendOf(state, doc.id)?.state === 'pending')) return refuse('sendWaits')
+  const { title } = get(state, 'threads', id)
+  return done(drop(drop(drop(state, 'docs', (doc) => doc.thread === id), 'messages', (each) => each.thread === id), 'threads', (thread) => thread.id === id), 'deleted', { title })
+}
+
+// ---- documents ----
+/** A change to a document, all of it or one passage, in the words of a person: the answer is the next version. */
+export const reviseDocument: Command<{ document: Id; wish: string; passage?: string }> = (state, { document, wish, passage }, at) => {
+  if (wish.trim() === '') return refuse('empty', undefined, 'wish')
+  return sendMessage(state, { thread: get(state, 'docs', document).thread, text: wish, about: [{ kind: 'document', id: document, ...(passage === undefined ? {} : { passage }) }] }, at)
+}
+/** An older version is the newest again; the ones between stay in the list. */
+export const takeVersion: Command<{ document: Id; version: number }> = (state, { document: id, version }, at) => {
+  const { versions, thread } = get(state, 'docs', id)
+  const old = versions.find(({ n }) => n === version)
+  if (old === undefined || old === versions.at(-1)) return refuse('newest')
+  if (isAnswering(state, thread)) return refuse('answering')
+  return done(set(state, 'docs', id, { versions: [...versions, { n: versions.length + 1, at, by: you(state), markdown: old.markdown, what: `As version ${version}` }] }), 'versionBack', { n: version })
+}
+/** An answer worth keeping becomes a document of its own. */
+export const keepAnswer: Command<{ message: Id }> = (state, { message: id }, at) => {
+  const { thread, after, text, from, opens, state: now } = get(state, 'messages', id)
+  if (now !== 'done' || opens !== null) return refuse('kept')
+  const title = titleOf(get(state, 'messages', after!).text, 60).replace(/[?.!]$/, '')
+  const doc = nextId(state, 'docs', 'D-')
+  const filed = add(state, 'docs', { id: doc, thread, title, kind: 'text', versions: [{ n: 1, at, by: from, markdown: text.replace(/\s*\[\d+\]/g, ''), what: 'The first one' }] })
+  return done(set(filed, 'messages', id, { opens: doc, version: 1 }), 'kept', { title })
+}
+
 /** The agent cannot send by itself: sending is a request on the Desk, in a run of its own. */
 export const requestSend: Command<{ document: Id }> = (state, { document: id }, at) => {
-  const document = get(state, 'docs', id)
-  if (state.requests.some(({ body, state: now }) => body.kind === 'send' && body.document === id && now === 'pending')) return refuse('asked')
-  const { agent } = get(state, 'threads', document.thread)
+  const { thread, kind } = get(state, 'docs', id)
+  if (kind !== 'notice') return refuse('noNotice')
+  if (sendOf(state, id)?.state === 'pending') return refuse('asked')
+  if (answerUnderWay(state, thread) !== undefined) return refuse('answering')
+  const { agent } = get(state, 'threads', thread)
+  const rests = resting(state, agent)
+  if (rests !== undefined) return rests
   const run = nextId(state, 'runs', 'R-')
-  const to = riskSum('bookings')
-  const title = `Notice to ${to} bookings about Saturday`
-  const started = add(state, 'runs', { id: run, agent, version: get(state, 'agents', agent).live, title, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan: ['Write the notice', 'Ask', 'Send it'].map((text, index) => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'done' as const : index === 1 ? 'doing' as const : 'open' as const })), files: [], told: null, continues: null })
+  const [to, asks] = [riskSum('bookings'), nextId(state, 'requests', 'A-')]
+  const started = add(state, 'runs', { id: run, agent, version: get(state, 'agents', agent).live, title: `Notice to ${to} bookings about Saturday`, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan: ['Write the notice', 'Ask', 'Send it'].map((text, index) => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'done' as const : index === 1 ? 'doing' as const : 'open' as const })), files: [], told: null, continues: null })
   const asking = nextStep(started, run, { at, seconds: 2, cents: 3, kind: 'question', doing: 'Asking to send the notice', done: 'Asked to send the notice' })
   const asked = add(asking, 'requests', request({
-    id: nextId(state, 'requests', 'A-'), run, askedAt: at, tool: 'mail', short: `Send a notice to ${to} bookings`, title: `Send the notice about Saturday to ${to} bookings`,
-    lead: `${riskSum('guests')} guests of three sailings get it by e-mail and text message.`, rule: 'It never writes to guests by itself.', did: 'Wrote the notice in English and German and took the addresses from the bookings.',
-    body: { kind: 'send', thread: document.thread, document: id, to: 'Guests of the 10:10, 13:20 and 16:30 on Saturday', count: to },
+    id: asks, run, askedAt: at, tool: 'mail', short: `Send a notice to ${to} bookings`, title: `Send the notice about Saturday to ${to} bookings`,
+    lead: `${riskSum('guests')} guests of three sailings get it by e-mail and text message.`, rule: 'It never writes to guests by itself.', did: 'Wrote the notice and took the addresses from the bookings.',
+    body: { kind: 'send', thread, document: id, to: 'Guests of the 10:10, 13:20 and 16:30 on Saturday', count: to },
   }))
-  return done(log(turn(asked, run, 'yours', 'Waits for your yes to send', at), at, `Asked to send a notice to ${to} bookings`, { run, agent }), 'sendAsked')
+  const told = add(asked, 'messages', message({ id: nextId(state, 'messages', 'M-'), thread, after: lastOf(state, thread)!.id, from: agent, at, text: `I have asked for a yes to send it to ${to} bookings.`, request: asks }))
+  return done(log(turn(set(told, 'threads', thread, { at, seen: at }), run, 'yours', 'Waits for your yes to send', at), at, `Asked to send a notice to ${to} bookings`, { run, agent }), 'sendAsked')
 }
-export const threadExists = (state: State, id: Id): boolean => find(state, 'threads', id) !== undefined

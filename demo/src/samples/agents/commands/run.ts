@@ -1,6 +1,6 @@
 // Steering a run: tell it something, stop it, go on, change its plan, start one.
 import type { Id, Moment, PlanStep, Run, State } from '../model'
-import { plan as cue } from '../play/cues'
+import { plan as cue } from '../play/plan'
 import { delay } from '../play/advance'
 import { endStep, isWorking, lastStep, nextStep, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
