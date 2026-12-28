@@ -228,6 +228,8 @@ onBeforeUnmount(() => parts?.disconnect())
 /* The Tabs strip scrolls sideways inside the header instead of widening the page. */
 .ui-page-header__tabs { min-width: 0; margin-block-start: var(--ui-space-3); }
 
+/* Beside a button there is half a phone for a sentence: it goes on under the button, which is as high as the title's line. */
+@container (max-width: 30rem) { .ui-page-header__subtitle { width: 100cqi; } }
 @container (max-width: 25rem) {
   .ui-page-header__title { font-size: var(--ui-title-narrow); }
   .ui-page-header__subtitle { font-size: min(var(--ui-text-xl), var(--ui-subtitle-text)); }
