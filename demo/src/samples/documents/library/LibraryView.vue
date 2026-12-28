@@ -19,13 +19,14 @@ import { toast } from '../../../../../ui/Toast/toast'
 import DropOverlay from '../../../../../ui/blocks/FileUpload/DropOverlay.vue'
 import { useUploads } from '../../../../../ui/blocks/FileUpload/useUploads'
 import { useLive } from '@/api/vue'
-import { below, pathText } from '../model/folders'
+import { pathText } from '../model/folders'
 import type { Id } from '../model/types'
 import { useWidth } from '../parts/panes'
 import PickFor from '../parts/PickFor.vue'
 import { useStep } from '../parts/step'
 import { accepted } from '../parts/useUpload'
 import { documentAt } from '../document/address'
+import ShareDialog from '../sharing/ShareDialog.vue'
 import { useWords } from '../words'
 import { live, uploads as targets, type ShownDocument } from '../world'
 import { acceptedTypes, largestFile } from '../world/calls/post'
@@ -80,7 +81,10 @@ const list = useTemplateRef<{ loading: boolean }>('list')
 const loading = ref(true)
 watch(() => list.value?.loading ?? true, (now) => { loading.value = now }, { flush: 'post' })
 const waiting = computed(() => wide.value && beside.value === '' && loading.value)
-const known = (document: Id): ShownDocument | undefined => rows.value.find((row) => row.id === document)
+/** What was ticked before the list was narrowed is still ticked, and is no row any more. */
+const seen = new Map<Id, ShownDocument>()
+watch(rows, (all) => { for (const row of all) seen.set(row.id, row) }, { flush: 'sync' })
+const known = (document: Id): ShownDocument | undefined => rows.value.find((row) => row.id === document) ?? seen.get(document)
 watch(id, () => {
   selected.value = []
   pane.value = 'main'
@@ -94,7 +98,7 @@ function left(documents: readonly Id[]): void {
   current.value = wide.value && item.value !== null ? next?.id ?? null : null
   if (!wide.value) pane.value = 'main'
 }
-const shelf = useShelf(() => rows.value, () => folders.value, left)
+const shelf = useShelf(known, () => folders.value, left)
 /** A press on a row, where the preview does not stand beside it already. */
 function onPress(event: MouseEvent): void {
   const target = event.target as Element
@@ -120,6 +124,12 @@ function askWhere(documents: Id[], at: HTMLElement | null = rowOf(documents[0]))
   const [from] = [...new Set(documents.map((each) => known(each)?.folder))]
   mover.value?.show(at, { all: from == null ? [] : [from] })
 }
+const sharing = ref(false)
+const shared = ref<ShownDocument[]>([])
+function share(documents: Id[]): void {
+  shared.value = documents.flatMap((each) => known(each) ?? [])
+  sharing.value = true
+}
 const tags = useLive(live.tags)
 function askTags(documents: Id[], at: HTMLElement | null = rowOf(documents[0])): void {
   about = documents
@@ -137,6 +147,7 @@ function actionsOf(document: ShownDocument): MenuItem[] {
     { label: t('documents.library.open'), icon: 'file-text', run: () => read(document) },
     { label: t('documents.library.moveTo'), icon: 'folder', keys: 'm', action: 'moveDocuments', run: () => askWhere([document.id]) },
     { label: t('documents.library.tag'), icon: 'tag', keys: 't', action: 'tagDocuments', run: () => askTags([document.id]) },
+    { label: t('documents.library.share'), icon: 'link', action: 'createShareLink', run: () => share([document.id]) },
     { label: t('documents.library.toTrash'), icon: 'trash', danger: true, action: 'trashDocuments', disabled: why !== undefined, hint: why, run: () => void shelf.trash([document.id]) },
   ]
 }
@@ -182,7 +193,6 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
   { keys: 'n', label: t('documents.library.keys.newFolder'), run: addFolder, when: takes.value },
   { keys: 'u', label: t('documents.library.keys.upload'), run: pick, when: takes.value },
 ])
-const holds = computed(() => (id.value === null ? undefined : [...below(folders.value, id.value)].length))
 </script>
 
 <template>
@@ -191,6 +201,7 @@ const holds = computed(() => (id.value === null ? undefined : [...below(folders.
       <carry.Words />
       <PickFor ref="mover" :label="t('documents.library.move')" :options="places" shortcut="m" @take="(to) => void shelf.move(about, to)" />
       <PickFor ref="tagger" several :label="t('documents.library.tagWith')" :options="tagOptions" :create="(text) => ({ value: text, label: text })" shortcut="t" @change="(add, remove) => void shelf.tag(about, add, remove)" />
+      <ShareDialog v-model="sharing" :documents="shared" />
       <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" :accept="acceptedTypes" :max-size="largestFile" :disabled="!takes" @files="uploads.add($event)" />
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
@@ -204,7 +215,7 @@ const holds = computed(() => (id.value === null ? undefined : [...below(folders.
           <FolderRows v-if="narrow && inside.length > 0" :folders="inside" />
           <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
           <DocumentList ref="list" v-model:current="current" v-model:selected="selected" v-model:view="view" :library="library" :actions="actionsOf" :row-attrs="rowAttrs" @click="onPress"
-            @rows="rows = $event" @open="read($event)" @move="askWhere" @tag="askTags" @trash="shelf.trash($event)" @restore="shelf.restore($event)" @upload="pick" />
+            @rows="rows = $event" @open="read($event)" @move="askWhere" @tag="askTags" @share="share" @trash="shelf.trash($event)" @restore="shelf.restore($event)" @upload="pick" />
         </template>
       </template>
       <template v-if="(current !== null || waiting) && !folder?.locked && !gone" #side>

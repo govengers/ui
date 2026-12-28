@@ -2,7 +2,7 @@
 // away and brought back, a folder made and named, and one that stays closed.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { all, button, key, openView, press, said as toast, text, type Open } from '../acting'
+import { all, button, key, openView, press, said as toast, submit, text, write as fill, type Open } from '../acting'
 
 const open = (path = '/library', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const rows = (): string[] => all('.ui-table__row .words').map(text)
@@ -124,6 +124,25 @@ describe('putting in order', () => {
     option('Forklifts').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     await settle(8)
     expect(tagged('Forklifts')).toEqual([false, false, false])
+  })
+  test('what is ticked is shared with one link, also what a search has hidden since', async () => {
+    const { engine } = await open('/library/leases')
+    const [first, second] = rows()
+    await press(row(first!).querySelector('input'))
+    document.querySelector<HTMLInputElement>('[data-page="library"] input[type="search"]')!.focus()
+    await write(second!)
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await settle(8)
+    expect(rows()).toEqual([second!])
+    await press(row(second!).querySelector('input'))
+    await press(button('Share'))
+    const dialog = document.querySelector<HTMLElement>('dialog[open]')!
+    expect(text(dialog)).toContain(first!)
+    expect(text(dialog)).toContain(second!)
+    await fill('forWhom', 'Dr. Pauline Hartig', dialog)
+    await submit('dialog[open] form')
+    expect(engine.context.rows('shares').at(-1)!.documents).toHaveLength(2)
+    expect(text(document.querySelector('dialog[open] h2'))).toBe('The link is ready')
   })
   test('what has to be kept does not go to the trash, and the menu says until when', async () => {
     await open('/library/offers')

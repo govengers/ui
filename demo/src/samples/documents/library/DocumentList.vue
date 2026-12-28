@@ -82,6 +82,7 @@ const noun = (n: number): string => t('documents.library.noun', n)
 const model = computed({ get: () => current.value as TableKey | null, set: (key) => { if (key !== null) current.value = String(key) } })
 const ticked = computed({ get: () => selected.value as TableKey[], set: (keys) => { selected.value = keys.map(String) } })
 const more = (documents: Id[]): MenuItem[] => [
+  ...(narrow.value ? [{ label: t('documents.library.share'), icon: 'link', action: 'createShareLink', run: () => emit('share', documents) } satisfies MenuItem] : []),
   { label: t('documents.library.toTrash'), icon: 'trash', danger: true, action: 'trashDocuments', run: () => emit('trash', documents) },
 ]
 const table = useTemplateRef<{ loading: boolean }>('table')
@@ -128,6 +129,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
         <template v-else>
           <Button size="sm" data-action="moveDocuments" @click="emit('move', keys.map(String), at($event))">{{ t('documents.library.moveTo') }}</Button>
           <Button size="sm" data-action="tagDocuments" @click="emit('tag', keys.map(String), at($event))">{{ t('documents.library.tag') }}</Button>
+          <Button v-if="!narrow" size="sm" data-action="createShareLink" @click="emit('share', keys.map(String))">{{ t('documents.library.share') }}</Button>
           <Menu :items="more(keys.map(String))" :label="t('documents.library.more')" />
         </template>
       </template>

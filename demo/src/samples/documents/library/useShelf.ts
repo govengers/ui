@@ -14,11 +14,11 @@ export interface Shelf {
   /** "Service December 2026", or "3 documents". */
   about(documents: readonly Id[]): string
 }
-/** `known`: the rows on the screen, for their names. `left`: these are on their way out of the list. */
-export function useShelf(known: () => readonly ShownDocument[], folders: () => readonly FolderRow[], left: (documents: readonly Id[]) => void = () => undefined): Shelf {
+/** `known`: a document by its id, for its name. `left`: these are on their way out of the list. */
+export function useShelf(known: (id: Id) => ShownDocument | undefined, folders: () => readonly FolderRow[], left: (documents: readonly Id[]) => void = () => undefined): Shelf {
   const { t } = useI18n()
   const { run } = useCommand()
-  const one = (id: Id | undefined): ShownDocument | undefined => known().find((document) => document.id === id)
+  const one = (id: Id | undefined): ShownDocument | undefined => (id === undefined ? undefined : known(id))
   const about = (documents: readonly Id[]): string => (documents.length === 1 && one(documents[0])?.title) || t('documents.library.documents', { n: documents.length }, documents.length)
   const leaves = async (documents: readonly Id[], command: Promise<boolean>): Promise<boolean> => {
     const went = await command
