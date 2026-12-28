@@ -32,7 +32,7 @@ import { toFilterDocument, withQuery, type FacetClause, type FilterDocument } fr
 import RangePicker from '../../ui/blocks/RangePicker/RangePicker.vue'
 import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../ui/blocks/RangePicker/range'
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
-import { formatCurrency, formatDate } from '../../ui/format'
+import { countryOptions, formatCountry, formatCurrency, formatDate } from '../../ui/format'
 import { createCustomer, deleteCustomer } from './actions'
 import { bulkActions, columns, defaultColumns, defaultSort, detailRoute, facets, rowActions, statuses, statusKeys, statusTone, tabs, type Names } from './customers.list'
 import { messages } from './messages'
@@ -46,11 +46,12 @@ const pair = useLivePair()
 
 // Names for owner ids and country codes: the facets, the cells and the drawer show these.
 const users = useLiveList(live.users)
-const regions = computed(() => new Intl.DisplayNames([locale.value], { type: 'region' }))
 const names: Names = {
   owner: id => users.items.value.find(user => user.id === id)?.name ?? id,
-  country: code => regions.value.of(code) ?? code,
+  country: code => formatCountry(code, locale.value),
 }
+// REPLACE: the countries the product deals with.
+const countries = computed(() => countryOptions(['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US'], locale.value))
 const columnList = computed(() => columns(t))
 const visible = ref([...defaultColumns])
 const shown = computed(() => columnList.value.filter(column => visible.value.includes(column.key)))
@@ -305,7 +306,7 @@ useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCusto
           <Select v-model="draft.status" name="status" :options="statusOptions" />
         </Field>
         <Field :label="t('customers.list.fields.country')" :error="createErrors['country']" required>
-          <Input v-model="draft.country" name="country" autocomplete="country" />
+          <Select :model-value="draft.country || null" name="country" autocomplete="country" :options="countries" :placeholder="t('customers.list.chooseCountry')" @update:model-value="value => { draft.country = String(value) }" />
         </Field>
       </form>
       <template #actions>

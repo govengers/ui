@@ -23,9 +23,15 @@ const props = withDefaults(defineProps<{
   nav?: NavItem[] | undefined
   /** Hides the sidebar and the bottom tabs (login, full-screen flows). */
   bare?: boolean | undefined
+  /**
+   * Where the navigation stands on desktop (D128); tablets and phones are the same in all four.
+   * bar: a top bar over a sidebar. sidebar: one column with brand, actions and navigation, no top
+   * bar. top: a row of areas under the top bar. tiles: a column of large icons over their labels.
+   */
+  layout?: 'bar' | 'sidebar' | 'top' | 'tiles' | undefined
   /** On tablets and phones the dock shrinks to a strip so a guide or drive plan can reach the page. */
   dockCollapsed?: boolean | undefined
-}>(), { nav: () => [] })
+}>(), { nav: () => [], layout: 'bar' })
 
 const slots = useSlots()
 const { t } = useI18n()
@@ -51,10 +57,10 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
 </script>
 
 <template>
-  <div class="ui-app-shell" :data-bare="bare || undefined" :data-dock="$slots.dock ? '' : undefined" :data-dock-collapsed="dockCollapsed || undefined">
+  <div class="ui-app-shell" :data-layout="bare ? undefined : layout" :data-bare="bare || undefined" :data-dock="$slots.dock ? '' : undefined" :data-dock-collapsed="dockCollapsed || undefined">
     <a href="#ui-main" class="ui-app-shell__skip">{{ t('ui.skipToContent') }}</a>
     <header class="ui-app-shell__top">
-      <div class="ui-app-shell__brand"><slot name="brand"><span class="ui-app-shell__title">{{ title }}</span></slot></div>
+      <div class="ui-app-shell__brand"><slot name="brand"><span class="ui-app-shell__title ui-display">{{ title }}</span></slot></div>
       <div class="ui-app-shell__actions"><slot name="actions" /></div>
     </header>
     <nav v-if="!bare" ref="navEl" class="ui-app-shell__nav" :aria-label="t('ui.mainNav')" @focusout="onFocusOut">
@@ -124,7 +130,7 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
 }
 .ui-app-shell__brand { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; }
 /* A crowded actions slot keeps its buttons; the title gives way with an ellipsis. */
-.ui-app-shell__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--ui-weight-semibold); }
+.ui-app-shell__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-app-shell__actions { display: flex; align-items: center; gap: var(--ui-space-2); }
 /* Ghost Buttons on the chrome read its ink at rest through the property Button offers for it, so
    nothing else inside them changes; hover keeps --ui-ink on --ui-surface-2. A panel that only
@@ -149,8 +155,25 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
   flex-direction: column;
   gap: var(--ui-space-1);
   padding: var(--ui-space-3);
-  background: var(--ui-surface);
-  border-right: var(--ui-border-width) solid var(--ui-divider);
+  background: var(--ui-nav);
+  border-right: var(--ui-border-width) solid var(--ui-nav-line);
+}
+/* The nav's ground may be dark or coloured (D125): a ring on it and what the footer slot brings read
+   the nav's inks. A panel opened from there, the More sheet included, sits on a surface and gets the
+   page's inks back. */
+.ui-app-shell { --ui-page-muted: var(--ui-muted); }
+.ui-app-shell__nav :deep(:focus-visible:where(:not([popover] *, dialog *))) { outline-color: var(--ui-nav-focus); }
+.ui-app-shell__nav-footer { --ui-button-ghost-ink: var(--ui-on-nav); --ui-muted: var(--ui-nav-muted); color: var(--ui-on-nav); }
+.ui-app-shell__nav :deep(:is([popover], dialog)) {
+  --ui-nav: var(--ui-surface);
+  --ui-on-nav: var(--ui-ink-2);
+  --ui-nav-hover: var(--ui-surface-2);
+  --ui-on-nav-hover: var(--ui-ink);
+  --ui-nav-current: var(--ui-accent-soft);
+  --ui-on-nav-current: var(--ui-on-accent-soft);
+  --ui-nav-muted: var(--ui-page-muted);
+  --ui-muted: var(--ui-page-muted);
+  --ui-button-ghost-ink: initial;
 }
 .ui-app-shell__link {
   display: flex;
@@ -159,7 +182,7 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
   min-height: var(--ui-control-h);
   padding: 0 var(--ui-space-3);
   border-radius: var(--ui-radius-control);
-  color: var(--ui-ink-2);
+  color: var(--ui-on-nav);
   text-decoration: none;
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
@@ -167,9 +190,9 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
 /* Only the phone bar shows More. */
 .ui-app-shell__more { display: none; border: 0; background: transparent; }
 @media (hover: hover) {
-  .ui-app-shell__link:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
+  .ui-app-shell__link:hover { background: var(--ui-nav-hover); color: var(--ui-on-nav-hover); }
 }
-.ui-app-shell__link.router-link-active, .ui-app-shell__more[aria-current] { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
+.ui-app-shell__link.router-link-active, .ui-app-shell__more[aria-current] { background: var(--ui-nav-current); color: var(--ui-on-nav-current); }
 .ui-app-shell__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-app-shell__count { font-size: var(--ui-text-xs); padding: 0 var(--ui-space-2); border-radius: var(--ui-radius-pill); background: var(--ui-surface-2); color: var(--ui-muted); }
 .ui-app-shell__nav-footer { margin-top: auto; }
@@ -177,7 +200,8 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
 .ui-app-shell__more-footer { margin-top: var(--ui-space-3); padding-top: var(--ui-space-3); border-top: var(--ui-border-width) solid var(--ui-divider); }
 
 .ui-app-shell__body { grid-area: body; display: flex; flex-direction: column; min-width: 0; }
-.ui-app-shell__main { flex: 1; min-width: 0; outline: none; }
+/* A PageHeader's band ends at the page's edges, under neither the nav nor the dock. */
+.ui-app-shell__main { flex: 1; min-width: 0; overflow-x: clip; outline: none; }
 .ui-app-shell__dock { --ui-sticky-top: 0px; grid-area: dock; position: sticky; top: var(--ui-topbar-h); height: calc(100dvh - var(--ui-topbar-h)); border-left: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
 
 /* The rail and bar rules reach the nav's own items only, not the links in the More sheet. */
@@ -202,14 +226,14 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
      stacks on it agrees at any text size; below the tabs it pads the bottom safe-area inset, which is
      0 unless the page's viewport meta tag sets viewport-fit=cover. */
   :global(:root:has(.ui-app-shell:not([data-bare]) > .ui-app-shell__nav > .ui-app-shell__link)) { --ui-sticky-bottom: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); }
-  .ui-app-shell__nav { position: sticky; top: auto; bottom: 0; height: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); flex-direction: row; gap: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); border-right: 0; border-top: var(--ui-border-width) solid var(--ui-divider); z-index: var(--ui-z-sticky); }
+  .ui-app-shell__nav { position: sticky; top: auto; bottom: 0; height: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); flex-direction: row; gap: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); border-right: 0; border-top: var(--ui-border-width) solid var(--ui-nav-line); z-index: var(--ui-z-sticky); }
   /* Tabs share the bar whatever their label: a long or enlarged label ends in an ellipsis, so More stays on screen. */
   .ui-app-shell__nav > .ui-app-shell__link { flex: 1; flex-direction: column; gap: var(--ui-space-1); min-width: 0; min-height: var(--ui-touch-min); padding: var(--ui-space-2) 0; border-radius: 0; font-size: var(--ui-text-xs); }
   .ui-app-shell__nav > .ui-app-shell__link > .ui-app-shell__label { flex: none; max-width: 100%; }
   /* The bar scrolls its overflow, which would cut a ring drawn outside the tab; on the current tab
      the ring takes that ground's own ink. */
   .ui-app-shell__nav > .ui-app-shell__link:focus-visible { outline-offset: -2px; }
-  .ui-app-shell__nav > :is(.router-link-active, [aria-current]):focus-visible { outline-color: var(--ui-on-accent-soft); }
+  .ui-app-shell__nav > :is(.router-link-active, [aria-current]):focus-visible { outline-color: var(--ui-on-nav-current); }
   .ui-app-shell__nav > [data-overflow] { display: none; }
   .ui-app-shell__nav:not(:has(> .ui-app-shell__link)) { display: none; }
   .ui-app-shell__nav > .ui-app-shell__more { display: flex; }
@@ -218,3 +242,5 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
   .ui-app-shell[data-dock-collapsed] .ui-app-shell__dock { inset: auto 0 var(--ui-sticky-bottom) 0; height: var(--ui-control-h-lg); }
 }
 </style>
+
+<style scoped src="./AppShell.layouts.css"></style>

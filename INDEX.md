@@ -5,11 +5,11 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 
 | Tier | Count |
 |------|-------|
-| primitive | 34 |
+| primitive | 38 |
 | layout | 5 |
 | block | 26 |
-| page | 6 |
-| pattern | 9 |
+| page | 9 |
+| pattern | 10 |
 
 ## Primitives: props and emits only, no livewire
 
@@ -19,6 +19,8 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [AgentCursor](ui/AgentCursor/AgentCursor.md) | drive mode, agent cursor, visible automation, agent clicks for me, do it for me, autopilot, replay steps | Spotlight, agent | no | cognitive-bias, flow, teslers-law | ready | Drive mode made visible (D25, D27): a pointer moves to each target of a `DrivePlan` at human pace, the Spotlight says what it does, clicks are real `click()`s and values are typed character by character. The submit of a mutating action pauses on its button until the user clicks it or presses Go. Any press or key outside the agent's own UI stops the plan: the user took over. |
 | [Avatar](ui/Avatar/Avatar.md) | avatar, user picture, profile picture, initials, presence, online status, unknown person | Icon | no | law-of-pragnanz | ready | A person's picture, or their initials when there is no picture or it fails to load (a person icon when there is no name either), in three sizes, with an optional presence mark that shape tells apart, not only colour. To assistive technology the whole avatar is one image named after the person and their status. |
 | [Badge](ui/Badge/Badge.md) | badge, status label, count, tag, chip, pill, status dot |  | no | aesthetic-usability-effect, law-of-pragnanz, law-of-similarity, von-restorff-effect | ready | An inline label for a status, a count or a tag. Five soft variants, two sizes, an optional leading dot in the variant's strong colour, square or pill corners. |
+| [BarList](ui/BarList/BarList.md) | bar list, ranking, top list, horizontal bars, leaderboard, breakdown by category, largest customers |  | no | von-restorff-effect | ready | Ranked values as a list, each with a bar as long as its share of the largest. The numbers are text and the bar repeats them. |
+| [BrandPanel](ui/BrandPanel/BrandPanel.md) | brand panel, sign-in artwork, login side panel, hero panel, pattern background, decoration |  | no | aesthetic-usability-effect | ready | A ground in the chrome colours with a drawn pattern, for the free half of a sign-in screen or the lead tile of a dashboard. The pattern comes from tokens: it follows preset and theme without an image. |
 | [Button](ui/Button/Button.md) | button, action, submit, primary action, icon button, link button, loading button, busy button | Icon, Tooltip | no | aesthetic-usability-effect, cognitive-load, doherty-threshold, fittss-law, hicks-law, law-of-similarity, occams-razor, von-restorff-effect | ready | The one button. Four variants, three sizes, a loading state that keeps the focus, and it becomes a router link or an anchor when given `to` or `href`. An icon-only button shows its `label` as a tooltip on hover and keyboard focus. |
 | [Card](ui/Card/Card.md) | card, panel, surface, box, section container, link card, tile |  | no | aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragnanz | ready | One surface: an optional header with a title and actions, a body, an optional footer. `flush` lets a Table fill the body edge to edge; `to` turns the whole card into a router link. |
 | [changelog](ui/changelog.md) | changelog, release notes, version history, parse changelog, whats new decision, show release notes once |  | no | paradox-of-the-active-user, peak-end-rule | ready | The parser for a project's `changelog/<major>.<minor>.md` files and the pure decision "show what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`, `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe render what it returns. A single file, `ui/changelog.ts`; `ui-copy` copies the file. |
@@ -36,6 +38,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Menu](ui/Menu/Menu.md) | menu, dropdown, dropdown menu, row actions, more actions, kebab menu, overflow menu, context menu, action menu | Popover, Button, Icon | no | flow, hicks-law, law-of-similarity, serial-position-effect | ready | A dropdown list of actions on `Popover` (role `menu`): a click outside or Escape closes it and focus returns to the trigger. The default trigger is a ghost "more" button; bring your own through the `trigger` slot. Items are buttons, or router links when they have `to`. |
 | [Pagination](ui/Pagination/Pagination.md) | pagination, pager, page size, rows per page, next page, previous page, cursor pagination, load more | Button, Icon | no | choice-overload | ready | The one pager under a list. Offset mode shows the range, a rows-per-page select and first, previous, next and last; cursor mode shows only previous and next, for lists without a total. |
 | [Popover](ui/Popover/Popover.md) | popover, dropdown panel, anchored panel, flyout, popup, filter panel, picker panel, custom dropdown |  | no | law-of-uniform-connectedness | ready | A panel anchored to its trigger on the native `popover` attribute: a click outside or Escape closes it and focus returns to the trigger. It opens below the trigger, above when only that fits, else on the roomier side with a scrolling panel, and follows the trigger while open. The base of `Menu` and of every block with custom dropdown content (filters, pickers). |
+| [ProgressRing](ui/ProgressRing/ProgressRing.md) | progress ring, donut, percentage, share, quota, completion rate, gauge | format | no | goal-gradient-effect | ready | A share of a whole as a ring with the percentage in it, for one share beside other figures. |
 | [RadioGroup](ui/RadioGroup/RadioGroup.md) | radio buttons, radio group, choose one, single choice, option list, theme choice | Field | no | hicks-law, fittss-law, jakobs-law | ready | Native radios under one `name`, drawn with CSS like `Checkbox`, one labelled row per option with an optional muted description. Emits the chosen option's own value, a number stays a number. The one radio piece (D95): wrap it in `Field group`, which gives the legend, the hint and the error. |
 | [Select](ui/Select/Select.md) | select, dropdown, choose one, picker, page size select, enum field | Icon, Field | no | jakobs-law, occams-razor, postels-law | ready | The native `<select>` with a drawn chevron, no custom listbox. Options carry their own value type: a number option emits a number. Put it inside a `Field` for label, hint and error. More than about 15 options, or options from the server: `Combobox`. |
 | [Sheet](ui/Sheet/Sheet.md) | sheet, side panel, drawer, slide-over, bottom sheet, detail panel, edit panel, filter panel | Button, Icon | no |  | ready | A panel that slides in from the right (or left) edge on desktop and up from the bottom on phones. The native `<dialog>` with `showModal()`, like `Dialog`: focus trap, Escape and focus return come from the platform. Use it for content too long for a dialog: an edit form, a detail view, filters. |
@@ -49,6 +52,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [theme](ui/theme.md) | dark mode, light mode, theme toggle, color scheme |  | no | aesthetic-usability-effect, cognitive-bias, von-restorff-effect | ready | `useTheme()` (D35, D37): `light \| dark \| auto`, `auto` by default, applied as `data-theme` on `<html>`, kept in `localStorage`, optionally mirrored to a user setting through `persist`. A single file, `ui/theme.ts`; `ui-copy` copies the file. The toggle lives in the shell's user menu. |
 | [Toast](ui/Toast/Toast.md) | toast, snackbar, notification, flash message, saved message, undo, transient feedback | Button, Icon | no | peak-end-rule, selective-attention | ready | Short feedback after an action ("Saved", "Invoice sent", "Could not delete"). `toast()` in `toast.ts` queues a message from anywhere; `Toast.vue` is the host that shows it. **Mount the host exactly once, in the app shell** (next to the `RouterView`); a second host shows every toast twice. |
 | [Tooltip](ui/Tooltip/Tooltip.md) | tooltip, hint, hover hint, help on hover, show the name of an icon button, describe a button, hover text | Popover | no | paradox-of-the-active-user, law-of-proximity | ready | One plain sentence next to its trigger: after a short delay when a mouse or pen hovers it, at once on keyboard focus. Shown by focus it stays until blur or Escape; shown by hover it stays while the pointer is on the trigger or the panel and leaves shortly after the pointer left both. Any press on the trigger, by pointer or by key, hides it. It wraps one element, or sits inside its trigger. Touch shows nothing, so a tooltip never carries what the user needs. |
+| [TrendChart](ui/TrendChart/TrendChart.md) | chart, line chart, bar chart, sparkline, trend, time series, graph, revenue per month |  | no | selective-attention | ready | One series over time as a line with its area, or as bars. No chart library: an SVG path and boxes. Pointer, touch and arrow keys read a point; a hidden table carries every value. |
 
 ## Layout: the shell and the page frame
 
@@ -98,8 +102,11 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Changelog](pages/Changelog/Changelog.md) | changelog page, release notes page, version history, what changed, all changes, whats new page | Page, PageHeader, Card, Badge, EmptyState, changelog, format | no | jakobs-law, law-of-common-region | ready | The release notes page: every minor line of the parsed changelog, newest first, one Card per line with its title and intro, then each release with its date and its groups (New, Fixed, Changed, Security). The running release carries a "Current" badge, and every release has an anchor (`#v2-4-1`) that `WhatsNew`'s "All changes" link or a support answer can point at. Static: the notes ship with the bundle, no read (D62). |
 | [Dashboard](pages/Dashboard/Dashboard.md) | dashboard, home page, start page, overview, kpi tiles, metrics, chart on a page, recent activity, landing page after login | Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Skeleton, Sparkline, Table, StatusTile, JobProgress, format | yes | millers-law, pareto-principle | ready | The start page after login: a greeting with today's date, four live tiles (active customers, open orders, running jobs, revenue of the last 30 days with its course), the orders per day as bars, the five newest orders, the running jobs and a billing card that shows the forbidden state. Everything is live; a push moves a tile without a reload. The release notes (`WhatsNew`) belong to the shell, not to this page (D62). |
 | [DetailPage](pages/DetailPage/DetailPage.md) | detail page, record page, entity page, customer page, view and edit, inline edit, status lifecycle, related records, not found page | Page, PageHeader, Badge, Banner, Button, Card, Dialog, EmptyState, Field, Icon, Input, Table, Toast, agent, format, DetailForm, LiveForm, WorkflowStatus, SearchTable | yes | chunking, pareto-principle | ready | One record (D33), written for a customer: the header with the back link, the status Badge, the "customer since" line and Delete; the record's fields as an inline edit form that saves only the touched fields; the status lifecycle with its allowed transitions; the customer's recent orders with a link to the full list. Not found, refused and stale are handled once for the whole page. Width `page`: form and status side by side (stacked below about 50rem), the related list below at full width. |
+| [Directory](pages/Directory/Directory.md) | directory, card grid, gallery, customers as cards, people list, member list, project overview, contact cards | Page, PageHeader, Avatar, Badge, Banner, Button, Card, EmptyState, Icon, Input, Pagination, Skeleton, Tabs, format | yes | law-of-similarity, chunking | ready | Records as cards instead of table rows, with status tabs, a search and pages: for things people recognise by name or face (members, customers, projects). |
+| [FigureDashboard](pages/FigureDashboard/FigureDashboard.md) | dashboard, headline figure, revenue page, single metric, financial overview, editorial dashboard, start page without cards | Page, PageHeader, Badge, Banner, BarList, Button, EmptyState, Skeleton, TrendChart, format | yes | von-restorff-effect, law-of-proximity | ready | A start page built around one number: the headline figure with its year as a line, then two plain columns (the largest customers, the orders waiting for payment). No cards; rules and space group. |
 | [ListPage](pages/ListPage/ListPage.md) | list page, entity list, customers list, table page, search and filter page, overview page, browse records, counted tabs, bulk actions, export list | Page, PageHeader, Tabs, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, Table, Toast, agent, format, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer | yes | choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-principle, working-memory | ready | Every record of one resource (D32), written for customers: counted tabs, search, the facet filter with live counts, a created-at range, a column picker, sort, paging, selection with bulk export and delete, a row menu, the detail drawer with previous and next, and the create dialog. Every part of the state is in the URL. The per-entity parts live in one config file. |
 | [LoginPage](pages/LoginPage/LoginPage.md) | login page, sign in page, logout page, logged out, signed out, change password, sso login, authentication screen, session expired | AppShell, Page, PageHeader, Card, Banner, Badge, Button, Field, Input, LoginForm | no | pareto-principle | ready | The three auth screens of an application in one file, on a bare `AppShell` (no navigation): sign in (`LoginForm` with the redirect providers and "Forgot password?" below), signed out (a sentence and "Sign in again") and change password (three password Fields). A centred column of 26rem with the imprint link and the app's version under the card. Outside livewire (login-and-session). |
+| [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md) | dashboard, bento grid, mosaic, tiles of different sizes, overview, start page, operations overview | Page, PageHeader, Badge, Banner, BarList, BrandPanel, Button, Card, EmptyState, ProgressRing, Skeleton, TrendChart, JobProgress, StatusTile, format | yes | von-restorff-effect, law-of-common-region | ready | A start page of unlike tiles on one grid: a large lead in the chrome colours (a sentence and bars), a share as a ring, a count, a ranking and the running jobs. |
 | [SettingsPage](pages/SettingsPage/SettingsPage.md) | settings page, preferences, configuration page, profile page, account page, notification settings, delete workspace, danger zone, theme setting, language setting | Page, PageHeader, Tabs, Card, Field, Input, Select, RadioGroup, Switch, Button, Avatar, Banner, Skeleton, Dialog, Toast, DetailForm, LiveForm, FileUpload, theme, agent | yes | chunking, law-of-common-region, millers-law, pareto-principle, serial-position-effect, von-restorff-effect | ready | The settings of a workspace in four tabs on `?tab=`: General, Profile, Notifications, Danger zone. Every Card is its own form with its own save, never one Save for the page (building-a-settings-page). Width `content`, the dangerous card last and red only on its button. |
 
 ## Patterns: intent guides
@@ -110,6 +117,7 @@ Find by intent (Ctrl-F a word you would say), open the card, then the code next 
 | [Building a form](patterns/building-a-form.md) | edit form, create form, validation, save changes, inline edit, field errors | DetailForm, LiveForm, Field, Input, Select, RadioGroup, Combobox, Textarea, Checkbox, Switch, ActionBar, Dialog | yes |  | ready | Forms are a stack of `Field`s, one control each, with the actions after the fields. The server validates; the form shows `ApiError.fields` next to the field that failed. |
 | [Building a list page](patterns/building-a-list-page.md) | list page, table of records, search and filter, browse entities, overview page | ListPage, SearchTable, FacetFilter, RangePicker, ColumnsPicker, DetailDrawer, PageHeader, Tabs | yes |  | ready | The most common page of a business application: every record of one resource, searchable, filterable, sortable, paged, with a detail drawer and row actions. The `ListPage` recipe is the canonical composition (D32); this guide says what goes where and why. |
 | [Building a settings page](patterns/building-a-settings-page.md) | settings, preferences, configuration page, profile page, account page | SettingsPage, Card, DetailForm, LiveForm, Tabs, Switch, Select, RadioGroup | yes |  | ready | Settings are one `Card` per concern, each its own small form with its own Save, on a `Page` of width `content`. Many sections: a `SettingsPage` index of link cards, one page per section, or `Tabs` with `?tab=` when the sections are few and short. |
+| [Choosing a look](patterns/choosing-a-look.md) | look, theme, visual style, different design, new project look, preset, brand, avoid the same look, variety between projects | BrandPanel, LoginPage, Dashboard, FigureDashboard, MosaicDashboard, ListPage, Directory, AppShell | no |  | ready | Every project keeps one look on all its pages (P3), and two projects need not share it. A look is a preset plus the recipes that suit it. The demo's Looks page (`/looks`) shows them side by side as live thumbnails, opens each as a whole application (`/app/<preset>/`) and copies the instruction for a coding agent. |
 | [File uploads and background jobs](patterns/file-uploads-and-jobs.md) | upload a file, attachments, import, export, background job, long-running task, progress | FileUpload, JobProgress, Stepper, Toast, Banner | yes |  | ready | Anything that takes longer than a request is a job (`govengers/jobs`, D29); anything that is a file goes through a livewire upload target. |
 | [Login and session](patterns/login-and-session.md) | login, sign in, authentication, session, logout, two-factor, sso, oidc, github login, dev login, impersonation, api keys, redirect after login | session, LoginPage, LoginForm, DevLogin, ImpersonationBanner, ApiKeyManager, AppShell | no |  | ready | Authentication is the one thing outside livewire (D26): govengers/auth's routes set the session cookie, and the livewire pair follows the identity. `ui/session.ts` is the only code that changes who the app acts as (D56); `templates/project/session.ts`, `router.ts`, `main.ts` and `App.vue` wire it. |
 | [Showing a change](patterns/showing-a-change.md) | animation, motion, transition, enter and leave, moving rows, animated list, reduced motion, sliding tabs, hover effect | Table, Tabs, Dialog, Sheet, Toast, Stepper, Button, Skeleton, Spotlight | no |  | ready | Motion answers one question: where did this come from, or where did it go. If a change needs neither answer, it happens in one frame. The pieces below already move; a page rarely adds motion of its own. |
@@ -164,16 +172,22 @@ Every intent keyword and the pieces that answer it.
 - **autopilot**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **autosize textarea**: [Textarea](ui/Textarea/Textarea.md)
 - **avatar**: [Avatar](ui/Avatar/Avatar.md)
+- **avoid the same look**: [Choosing a look](patterns/choosing-a-look.md)
 - **back link**: [PageHeader](ui/PageHeader/PageHeader.md)
 - **background job**: [JobProgress](ui/blocks/JobProgress/JobProgress.md), [File uploads and background jobs](patterns/file-uploads-and-jobs.md)
 - **backup code**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **badge**: [Badge](ui/Badge/Badge.md)
 - **banner**: [Banner](ui/Banner/Banner.md)
-- **bar chart**: [Chart](ui/Chart/Chart.md)
+- **bar chart**: [Chart](ui/Chart/Chart.md), [TrendChart](ui/TrendChart/TrendChart.md)
+- **bar list**: [BarList](ui/BarList/BarList.md)
+- **bento grid**: [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md)
 - **board with columns**: [Board](ui/blocks/Board/Board.md)
 - **bottom sheet**: [Sheet](ui/Sheet/Sheet.md)
 - **bottom tabs**: [AppShell](ui/AppShell/AppShell.md)
 - **box**: [Card](ui/Card/Card.md)
+- **brand**: [Choosing a look](patterns/choosing-a-look.md)
+- **brand panel**: [BrandPanel](ui/BrandPanel/BrandPanel.md)
+- **breakdown by category**: [BarList](ui/BarList/BarList.md)
 - **browse entities**: [Building a list page](patterns/building-a-list-page.md)
 - **browse records**: [ListPage](pages/ListPage/ListPage.md)
 - **bug report**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
@@ -184,12 +198,13 @@ Every intent keyword and the pieces that answer it.
 - **cancel and save**: [ActionBar](ui/ActionBar/ActionBar.md)
 - **cancel job**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
 - **card**: [Card](ui/Card/Card.md)
+- **card grid**: [Directory](pages/Directory/Directory.md)
 - **cards on phone**: [Table](ui/Table/Table.md)
 - **change password**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **changelog**: [changelog](ui/changelog.md)
 - **changelog dialog**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **changelog page**: [Changelog](pages/Changelog/Changelog.md)
-- **chart**: [Chart](ui/Chart/Chart.md)
+- **chart**: [Chart](ui/Chart/Chart.md), [TrendChart](ui/TrendChart/TrendChart.md)
 - **chart on a page**: [Dashboard](pages/Dashboard/Dashboard.md)
 - **chart or table**: [Showing figures](patterns/showing-figures.md)
 - **chat panel**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
@@ -211,6 +226,7 @@ Every intent keyword and the pieces that answer it.
 - **combobox**: [Combobox](ui/Combobox/Combobox.md)
 - **command palette**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **comment box**: [Textarea](ui/Textarea/Textarea.md), [Markdown](ui/blocks/Markdown/Markdown.md)
+- **completion rate**: [ProgressRing](ui/ProgressRing/ProgressRing.md)
 - **configuration page**: [SettingsPage](pages/SettingsPage/SettingsPage.md), [Building a settings page](patterns/building-a-settings-page.md)
 - **confirm**: [Dialog](ui/Dialog/Dialog.md)
 - **confirm a write**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
@@ -218,6 +234,7 @@ Every intent keyword and the pieces that answer it.
 - **connection banner**: [ConnectionBanner](ui/blocks/ConnectionBanner/ConnectionBanner.md)
 - **connection lost**: [Banner](ui/Banner/Banner.md), [ConnectionBanner](ui/blocks/ConnectionBanner/ConnectionBanner.md)
 - **console log capture**: [FeedbackCapture](ui/blocks/FeedbackCapture/FeedbackCapture.md)
+- **contact cards**: [Directory](pages/Directory/Directory.md)
 - **content column**: [Page](ui/Page/Page.md)
 - **content loader**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **context menu**: [Menu](ui/Menu/Menu.md)
@@ -243,15 +260,17 @@ Every intent keyword and the pieces that answer it.
 - **custom dropdown**: [Popover](ui/Popover/Popover.md)
 - **customer page**: [DetailPage](pages/DetailPage/DetailPage.md)
 - **customer picker**: [Combobox](ui/Combobox/Combobox.md)
+- **customers as cards**: [Directory](pages/Directory/Directory.md)
 - **customers list**: [ListPage](pages/ListPage/ListPage.md)
 - **customize table**: [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md)
 - **danger zone**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
 - **dark mode**: [theme](ui/theme.md)
-- **dashboard**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **dashboard**: [Dashboard](pages/Dashboard/Dashboard.md), [FigureDashboard](pages/FigureDashboard/FigureDashboard.md), [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md)
 - **dashboard tile**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **data table**: [Table](ui/Table/Table.md)
 - **date input**: [Input](ui/Input/Input.md)
 - **date range**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
+- **decoration**: [BrandPanel](ui/BrandPanel/BrandPanel.md)
 - **delete confirm**: [Dialog](ui/Dialog/Dialog.md)
 - **delete workspace**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
 - **delta**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
@@ -266,10 +285,13 @@ Every intent keyword and the pieces that answer it.
 - **development login**: [DevLogin](ui/blocks/DevLogin/DevLogin.md)
 - **diagram**: [Chart](ui/Chart/Chart.md)
 - **dialog**: [Dialog](ui/Dialog/Dialog.md)
+- **different design**: [Choosing a look](patterns/choosing-a-look.md)
+- **directory**: [Directory](pages/Directory/Directory.md)
 - **dirty form**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **do it for me**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **dock**: [AppShell](ui/AppShell/AppShell.md)
 - **document upload**: [FileUpload](ui/blocks/FileUpload/FileUpload.md)
+- **donut**: [ProgressRing](ui/ProgressRing/ProgressRing.md)
 - **drag and drop cards**: [Board](ui/blocks/Board/Board.md)
 - **drag and drop upload**: [FileUpload](ui/blocks/FileUpload/FileUpload.md)
 - **drawer**: [Sheet](ui/Sheet/Sheet.md)
@@ -287,6 +309,7 @@ Every intent keyword and the pieces that answer it.
 - **edit form state**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **edit panel**: [Sheet](ui/Sheet/Sheet.md)
 - **edit record**: [DetailForm](ui/blocks/DetailForm/DetailForm.md)
+- **editorial dashboard**: [FigureDashboard](pages/FigureDashboard/FigureDashboard.md)
 - **email**: [Input](ui/Input/Input.md)
 - **empty chat**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **empty list**: [EmptyState](ui/EmptyState/EmptyState.md)
@@ -316,6 +339,7 @@ Every intent keyword and the pieces that answer it.
 - **filter panel**: [Popover](ui/Popover/Popover.md), [Sheet](ui/Sheet/Sheet.md), [FacetFilter](ui/blocks/FacetFilter/FacetFilter.md)
 - **filtered list**: [SearchTable](ui/blocks/SearchTable/SearchTable.md)
 - **filters**: [FacetFilter](ui/blocks/FacetFilter/FacetFilter.md)
+- **financial overview**: [FigureDashboard](pages/FigureDashboard/FigureDashboard.md)
 - **flash message**: [Toast](ui/Toast/Toast.md)
 - **flyout**: [Popover](ui/Popover/Popover.md)
 - **form actions**: [ActionBar](ui/ActionBar/ActionBar.md)
@@ -326,19 +350,24 @@ Every intent keyword and the pieces that answer it.
 - **format date**: [format](ui/format.md)
 - **format number**: [format](ui/format.md)
 - **from to**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
+- **gallery**: [Directory](pages/Directory/Directory.md)
+- **gauge**: [ProgressRing](ui/ProgressRing/ProgressRing.md)
 - **github login**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
 - **global search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **glyph**: [Icon](ui/Icon/Icon.md)
 - **grafana time picker**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
-- **graph**: [Chart](ui/Chart/Chart.md)
+- **graph**: [Chart](ui/Chart/Chart.md), [TrendChart](ui/TrendChart/TrendChart.md)
 - **guide mode**: [Spotlight](ui/Spotlight/Spotlight.md), [AgentDock](ui/blocks/AgentDock/AgentDock.md), [Adding the in-app agent](patterns/adding-the-in-app-agent.md)
 - **heading**: [PageHeader](ui/PageHeader/PageHeader.md)
+- **headline figure**: [FigureDashboard](pages/FigureDashboard/FigureDashboard.md)
 - **help on hover**: [Tooltip](ui/Tooltip/Tooltip.md)
+- **hero panel**: [BrandPanel](ui/BrandPanel/BrandPanel.md)
 - **hide columns**: [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md)
 - **highlight element**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **highlight match**: [listbox](ui/listbox.md)
 - **hint**: [Field](ui/Field/Field.md), [Tooltip](ui/Tooltip/Tooltip.md)
 - **home page**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **horizontal bars**: [BarList](ui/BarList/BarList.md)
 - **hover effect**: [Showing a change](patterns/showing-a-change.md)
 - **hover hint**: [Tooltip](ui/Tooltip/Tooltip.md)
 - **hover text**: [Tooltip](ui/Tooltip/Tooltip.md)
@@ -369,12 +398,14 @@ Every intent keyword and the pieces that answer it.
 - **lamp**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **landing page after login**: [Dashboard](pages/Dashboard/Dashboard.md)
 - **language setting**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
+- **largest customers**: [BarList](ui/BarList/BarList.md)
 - **last 7 days**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
 - **layout**: [AppShell](ui/AppShell/AppShell.md)
+- **leaderboard**: [BarList](ui/BarList/BarList.md)
 - **leave guard**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **lifecycle**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **light mode**: [theme](ui/theme.md)
-- **line chart**: [Chart](ui/Chart/Chart.md)
+- **line chart**: [Chart](ui/Chart/Chart.md), [TrendChart](ui/TrendChart/TrendChart.md)
 - **link button**: [Button](ui/Button/Button.md)
 - **link card**: [Card](ui/Card/Card.md)
 - **list**: [Table](ui/Table/Table.md)
@@ -407,11 +438,13 @@ Every intent keyword and the pieces that answer it.
 - **login as user**: [ImpersonationBanner](ui/blocks/ImpersonationBanner/ImpersonationBanner.md)
 - **login form**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **login page**: [LoginPage](pages/LoginPage/LoginPage.md)
+- **login side panel**: [BrandPanel](ui/BrandPanel/BrandPanel.md)
 - **logout**: [session](ui/session.md), [Login and session](patterns/login-and-session.md)
 - **logout page**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **long list**: [Combobox](ui/Combobox/Combobox.md)
 - **long running task**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
 - **long-running task**: [File uploads and background jobs](patterns/file-uploads-and-jobs.md)
+- **look**: [Choosing a look](patterns/choosing-a-look.md)
 - **machine access**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **main menu**: [AppShell](ui/AppShell/AppShell.md)
 - **maintenance notice**: [Banner](ui/Banner/Banner.md)
@@ -420,6 +453,7 @@ Every intent keyword and the pieces that answer it.
 - **markdown**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **markdown editor**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **match typed text**: [listbox](ui/listbox.md)
+- **member list**: [Directory](pages/Directory/Directory.md)
 - **mention**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **mentions**: [NotificationInbox](ui/blocks/NotificationInbox/NotificationInbox.md)
 - **menu**: [Menu](ui/Menu/Menu.md)
@@ -429,6 +463,7 @@ Every intent keyword and the pieces that answer it.
 - **modal**: [Dialog](ui/Dialog/Dialog.md)
 - **more actions**: [Menu](ui/Menu/Menu.md)
 - **more tab**: [AppShell](ui/AppShell/AppShell.md)
+- **mosaic**: [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md)
 - **motion**: [Showing a change](patterns/showing-a-change.md)
 - **move card**: [Board](ui/blocks/Board/Board.md)
 - **moving rows**: [Showing a change](patterns/showing-a-change.md)
@@ -437,6 +472,7 @@ Every intent keyword and the pieces that answer it.
 - **multi-step form**: [Stepper](ui/blocks/Stepper/Stepper.md)
 - **navigation**: [AppShell](ui/AppShell/AppShell.md)
 - **navigation rail**: [AppShell](ui/AppShell/AppShell.md)
+- **new project look**: [Choosing a look](patterns/choosing-a-look.md)
 - **new version**: [WhatsNew](ui/blocks/WhatsNew/WhatsNew.md)
 - **new version deployed**: [UpdateHint](ui/blocks/UpdateHint/UpdateHint.md)
 - **next page**: [Pagination](ui/Pagination/Pagination.md)
@@ -462,12 +498,13 @@ Every intent keyword and the pieces that answer it.
 - **one click login**: [DevLogin](ui/blocks/DevLogin/DevLogin.md)
 - **one-time code**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **online status**: [Avatar](ui/Avatar/Avatar.md)
+- **operations overview**: [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md)
 - **opt in**: [Checkbox](ui/Checkbox/Checkbox.md)
 - **optimistic update**: [Showing live data](patterns/showing-live-data.md)
 - **option list**: [RadioGroup](ui/RadioGroup/RadioGroup.md)
 - **order status**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **overflow menu**: [Menu](ui/Menu/Menu.md)
-- **overview**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **overview**: [Dashboard](pages/Dashboard/Dashboard.md), [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md)
 - **overview page**: [ListPage](pages/ListPage/ListPage.md), [Building a list page](patterns/building-a-list-page.md)
 - **page**: [Page](ui/Page/Page.md)
 - **page actions**: [PageHeader](ui/PageHeader/PageHeader.md)
@@ -486,8 +523,10 @@ Every intent keyword and the pieces that answer it.
 - **password login**: [LoginForm](ui/blocks/LoginForm/LoginForm.md)
 - **paste image**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **patch form**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
+- **pattern background**: [BrandPanel](ui/BrandPanel/BrandPanel.md)
+- **people list**: [Directory](pages/Directory/Directory.md)
 - **percent**: [format](ui/format.md)
-- **percentage**: [Showing figures](patterns/showing-figures.md)
+- **percentage**: [ProgressRing](ui/ProgressRing/ProgressRing.md), [Showing figures](patterns/showing-figures.md)
 - **personal access tokens**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **picker**: [Select](ui/Select/Select.md)
 - **picker panel**: [Popover](ui/Popover/Popover.md)
@@ -499,6 +538,7 @@ Every intent keyword and the pieces that answer it.
 - **popup**: [Dialog](ui/Dialog/Dialog.md), [Popover](ui/Popover/Popover.md)
 - **preferences**: [SettingsPage](pages/SettingsPage/SettingsPage.md), [Building a settings page](patterns/building-a-settings-page.md)
 - **presence**: [Avatar](ui/Avatar/Avatar.md), [Showing live data](patterns/showing-live-data.md)
+- **preset**: [Choosing a look](patterns/choosing-a-look.md)
 - **preview**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **previous next record**: [DetailDrawer](ui/blocks/DetailDrawer/DetailDrawer.md)
 - **previous page**: [Pagination](ui/Pagination/Pagination.md)
@@ -508,14 +548,18 @@ Every intent keyword and the pieces that answer it.
 - **profile picture**: [Avatar](ui/Avatar/Avatar.md)
 - **progress**: [File uploads and background jobs](patterns/file-uploads-and-jobs.md)
 - **progress bar**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
+- **progress ring**: [ProgressRing](ui/ProgressRing/ProgressRing.md)
+- **project overview**: [Directory](pages/Directory/Directory.md)
 - **project picker**: [Combobox](ui/Combobox/Combobox.md)
 - **quick actions**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **quick ranges**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
 - **quick search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **quick view**: [DetailDrawer](ui/blocks/DetailDrawer/DetailDrawer.md)
+- **quota**: [ProgressRing](ui/ProgressRing/ProgressRing.md)
 - **radio buttons**: [RadioGroup](ui/RadioGroup/RadioGroup.md)
 - **radio group**: [RadioGroup](ui/RadioGroup/RadioGroup.md)
 - **range picker**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
+- **ranking**: [BarList](ui/BarList/BarList.md)
 - **real-time**: [Showing live data](patterns/showing-live-data.md)
 - **recent activity**: [Dashboard](pages/Dashboard/Dashboard.md)
 - **recent items**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
@@ -539,6 +583,8 @@ Every intent keyword and the pieces that answer it.
 - **required**: [Field](ui/Field/Field.md)
 - **responsive table**: [Table](ui/Table/Table.md)
 - **retry job**: [JobProgress](ui/blocks/JobProgress/JobProgress.md)
+- **revenue page**: [FigureDashboard](pages/FigureDashboard/FigureDashboard.md)
+- **revenue per month**: [TrendChart](ui/TrendChart/TrendChart.md)
 - **revoke key**: [ApiKeyManager](ui/blocks/ApiKeyManager/ApiKeyManager.md)
 - **rich text**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **row actions**: [Menu](ui/Menu/Menu.md), [Table](ui/Table/Table.md)
@@ -570,6 +616,7 @@ Every intent keyword and the pieces that answer it.
 - **session expired**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **settings**: [Building a settings page](patterns/building-a-settings-page.md)
 - **settings page**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
+- **share**: [ProgressRing](ui/ProgressRing/ProgressRing.md)
 - **share link**: [CopyButton](ui/CopyButton/CopyButton.md)
 - **sheet**: [Sheet](ui/Sheet/Sheet.md)
 - **shimmer**: [Skeleton](ui/Skeleton/Skeleton.md)
@@ -585,8 +632,10 @@ Every intent keyword and the pieces that answer it.
 - **sign in**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
 - **sign in page**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **sign out**: [session](ui/session.md)
+- **sign-in artwork**: [BrandPanel](ui/BrandPanel/BrandPanel.md)
 - **signed out**: [LoginPage](pages/LoginPage/LoginPage.md)
 - **single choice**: [RadioGroup](ui/RadioGroup/RadioGroup.md)
+- **single metric**: [FigureDashboard](pages/FigureDashboard/FigureDashboard.md)
 - **skeleton**: [Skeleton](ui/Skeleton/Skeleton.md)
 - **slide-over**: [Sheet](ui/Sheet/Sheet.md)
 - **sliding tabs**: [Showing a change](patterns/showing-a-change.md)
@@ -594,7 +643,7 @@ Every intent keyword and the pieces that answer it.
 - **snackbar**: [Toast](ui/Toast/Toast.md)
 - **socket status**: [ConnectionBanner](ui/blocks/ConnectionBanner/ConnectionBanner.md)
 - **sortable columns**: [Table](ui/Table/Table.md)
-- **sparkline**: [Sparkline](ui/Sparkline/Sparkline.md)
+- **sparkline**: [Sparkline](ui/Sparkline/Sparkline.md), [TrendChart](ui/TrendChart/TrendChart.md)
 - **spotlight**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **spotlight search**: [CommandPalette](ui/blocks/CommandPalette/CommandPalette.md)
 - **sso**: [Login and session](patterns/login-and-session.md)
@@ -604,7 +653,8 @@ Every intent keyword and the pieces that answer it.
 - **stacked bars**: [Chart](ui/Chart/Chart.md)
 - **stale bundle**: [UpdateHint](ui/blocks/UpdateHint/UpdateHint.md)
 - **stale data**: [Banner](ui/Banner/Banner.md), [Showing live data](patterns/showing-live-data.md)
-- **start page**: [Dashboard](pages/Dashboard/Dashboard.md)
+- **start page**: [Dashboard](pages/Dashboard/Dashboard.md), [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md)
+- **start page without cards**: [FigureDashboard](pages/FigureDashboard/FigureDashboard.md)
 - **starter questions**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **stat card**: [StatusTile](ui/blocks/StatusTile/StatusTile.md)
 - **state machine**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
@@ -644,26 +694,29 @@ Every intent keyword and the pieces that answer it.
 - **task list**: [Markdown](ui/blocks/Markdown/Markdown.md)
 - **text input**: [Input](ui/Input/Input.md)
 - **textarea**: [Textarea](ui/Textarea/Textarea.md)
+- **theme**: [Choosing a look](patterns/choosing-a-look.md)
 - **theme choice**: [RadioGroup](ui/RadioGroup/RadioGroup.md)
 - **theme setting**: [SettingsPage](pages/SettingsPage/SettingsPage.md)
 - **theme toggle**: [theme](ui/theme.md)
 - **tile**: [Card](ui/Card/Card.md)
+- **tiles of different sizes**: [MosaicDashboard](pages/MosaicDashboard/MosaicDashboard.md)
 - **time filter**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
 - **time input**: [Input](ui/Input/Input.md)
 - **time range**: [RangePicker](ui/blocks/RangePicker/RangePicker.md)
-- **time series**: [Chart](ui/Chart/Chart.md)
+- **time series**: [Chart](ui/Chart/Chart.md), [TrendChart](ui/TrendChart/TrendChart.md)
 - **timeline**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **toast**: [Toast](ui/Toast/Toast.md)
 - **toggle**: [Switch](ui/Switch/Switch.md)
 - **tool calls**: [AgentDock](ui/blocks/AgentDock/AgentDock.md)
 - **tooltip**: [Tooltip](ui/Tooltip/Tooltip.md)
 - **top bar**: [AppShell](ui/AppShell/AppShell.md)
+- **top list**: [BarList](ui/BarList/BarList.md)
 - **touched fields**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **transient feedback**: [Toast](ui/Toast/Toast.md)
 - **transition**: [Showing a change](patterns/showing-a-change.md)
 - **transitions**: [WorkflowStatus](ui/blocks/WorkflowStatus/WorkflowStatus.md)
 - **trello board**: [Board](ui/blocks/Board/Board.md)
-- **trend**: [StatusTile](ui/blocks/StatusTile/StatusTile.md), [Showing figures](patterns/showing-figures.md)
+- **trend**: [TrendChart](ui/TrendChart/TrendChart.md), [StatusTile](ui/blocks/StatusTile/StatusTile.md), [Showing figures](patterns/showing-figures.md)
 - **trend in a tile**: [Sparkline](ui/Sparkline/Sparkline.md)
 - **trend over time**: [Chart](ui/Chart/Chart.md)
 - **two-factor**: [LoginForm](ui/blocks/LoginForm/LoginForm.md), [Login and session](patterns/login-and-session.md)
@@ -683,12 +736,14 @@ Every intent keyword and the pieces that answer it.
 - **user picture**: [Avatar](ui/Avatar/Avatar.md)
 - **validation**: [Building a form](patterns/building-a-form.md)
 - **validation error**: [Field](ui/Field/Field.md)
+- **variety between projects**: [Choosing a look](patterns/choosing-a-look.md)
 - **version check**: [UpdateHint](ui/blocks/UpdateHint/UpdateHint.md)
 - **version history**: [changelog](ui/changelog.md), [Changelog](pages/Changelog/Changelog.md)
 - **view and edit**: [DetailPage](pages/DetailPage/DetailPage.md)
 - **view as**: [ImpersonationBanner](ui/blocks/ImpersonationBanner/ImpersonationBanner.md)
 - **visible automation**: [AgentCursor](ui/AgentCursor/AgentCursor.md)
 - **visible columns**: [ColumnsPicker](ui/blocks/ColumnsPicker/ColumnsPicker.md)
+- **visual style**: [Choosing a look](patterns/choosing-a-look.md)
 - **walkthrough**: [Spotlight](ui/Spotlight/Spotlight.md)
 - **warn before leaving**: [LiveForm](ui/blocks/LiveForm/LiveForm.md)
 - **websocket**: [Showing live data](patterns/showing-live-data.md)

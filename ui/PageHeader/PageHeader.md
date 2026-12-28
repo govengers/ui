@@ -63,6 +63,8 @@ by `[data-page] .ui-page-header [data-action]`.
 
 ## Gotchas
 
+- A preset may make it a band from edge to edge, or rule it off (`--ui-header-*`, D128). It must then
+  be the first thing in a `Page`: the band goes up to the page's top edge.
 - A loading bar holds one line. A long title that wraps on a phone still pushes the header down
   when it arrives; nothing can know its length before the data.
 - The bar is a Skeleton laid absolutely across a no-break space in an inline-block, so the line is

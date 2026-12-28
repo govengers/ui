@@ -1,0 +1,68 @@
+/*
+ * preset: harbour. A nautical chart: a ground near white with a breath of sea, deep navy sidebar, buoy orange for the current
+ * place only, a humanist face with light headings. Calm, for long hours in front of data.
+ * Tokens only (D6). Fonts are system stacks; a project that wants the same letters on every
+ * machine self-hosts one and overrides --ui-font-display (D7).
+ */
+:root {
+  --ui-preset: "harbour";
+
+  --ui-bg: light-dark(#edf4f8, #0b1c28);
+  --ui-surface: light-dark(#ffffff, #12293a);
+  --ui-surface-2: light-dark(#e3eff5, #1b374b);
+  --ui-sunk: light-dark(#dce9f0, #081520);
+  --ui-chrome: light-dark(#0c2f47, #081520);
+  --ui-on-chrome: light-dark(#eff8fc, #e3f0f6);
+  --ui-nav: light-dark(#0c2f47, #081520);
+  --ui-on-nav: light-dark(#cfe3ee, #bcd3df);
+  --ui-nav-muted: light-dark(#a3c1d1, #93afbd);
+  --ui-nav-hover: light-dark(#1a4562, #17303f);
+  --ui-on-nav-hover: light-dark(#ffffff, #ffffff);
+  --ui-nav-current: light-dark(#ffb27a, #ffb27a);
+  --ui-on-nav-current: light-dark(#0c2f47, #081520);
+  --ui-nav-line: light-dark(#0c2f47, #1d3a4c);
+  --ui-nav-focus: light-dark(#ffffff, #ffffff);
+
+  --ui-ink: light-dark(#0b2536, #e3f0f6);
+  --ui-ink-2: light-dark(#26475b, #bcd3df);
+  --ui-muted: light-dark(#416074, #93afbd);
+  --ui-placeholder: light-dark(#4f6d80, #88a5b4);
+
+  --ui-border: light-dark(#b9d2de, #274659);
+  --ui-border-strong: light-dark(#6a8799, #6c8da0);
+  --ui-divider: light-dark(#cfe0e9, #203d50);
+
+  --ui-accent: light-dark(#0a5c86, #7cc6ea);
+  --ui-accent-hover: light-dark(#08496b, #a2d8f2);
+  --ui-on-accent: light-dark(#ffffff, #081520);
+  --ui-accent-soft: light-dark(#c9e4f1, #124a68);
+  --ui-on-accent-soft: light-dark(#08496b, #d0ebf8);
+  --ui-focus: light-dark(#0a5c86, #7cc6ea);
+
+  --ui-danger: light-dark(#b3261e, #ffa196);
+  --ui-danger-hover: light-dark(#931d17, #ffbdb5);
+  --ui-on-danger: light-dark(#ffffff, #081520);
+
+  --ui-font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
+  --ui-weight-display: 500;
+  --ui-tracking-display: -0.01em;
+  --ui-text-2xl: 2rem;
+  --ui-text-3xl: 4rem;
+
+  --ui-radius-sm: 4px;
+  --ui-radius-control: 8px;
+  --ui-radius-card: 8px;
+
+  --ui-shadow-sm: none;
+  --ui-shadow-md: 0 4px 14px rgb(12 47 71 / 0.16);
+  --ui-shadow-lg: 0 14px 40px rgb(12 47 71 / 0.30);
+
+  /* Dense and striped: many rows compared at a glance, all day. */
+  --ui-font-sans: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+  --ui-table-head: var(--ui-surface-2);
+  --ui-on-table-head: var(--ui-ink-2);
+  --ui-table-stripe: light-dark(#f0f6f9, #16303f);
+  --ui-table-head-case: none;
+  --ui-table-row-min: 2.5rem;
+  --ui-row-py: var(--ui-space-2);
+}

@@ -4,6 +4,9 @@
 `templates/project/DESIGN.md`; in full mode the direction block from `design-direction`.
 
 ## Process
+0. A `DESIGN.md` from `derive-brand` exists (it has a "Brand to interface" table): copy it to the
+   project root, its preset to `src/ui/presets/<name>.css` imported in `main.ts` instead of
+   `neutral.css`, and go on with step 3. `design-direction` is not run: the brand is the direction.
 1. Write `DESIGN.md` at the project root from the template.
    - quick: preset `neutral`, light and dark following the system, comfortable density, no
      overrides, shipped recipes listed, no exceptions, today's date in the decisions table. Ten

@@ -60,7 +60,7 @@ describe('contrast', () => {
     const button = await Bun.file(`${import.meta.dir}/../ui/Button/Button.vue`).text()
     const pressed = (variants: string) => new RegExp(`\\.ui-button${variants}:active:not\\(:disabled, \\[aria-disabled\\]\\) \\{ ([^}]*) \\}`).exec(button)?.[1]
     expect(pressed('')).toBe('transition: none;')
-    expect(pressed('\\[data-variant="primary"\\]')).toBe('background: var(--ui-accent-active);')
+    expect(pressed('\\[data-variant="primary"\\]')).toBe('background: var(--ui-primary-active);')
     expect(pressed(':is\\(\\[data-variant="secondary"\\], \\[data-variant="ghost"\\]\\)')).toBe('background: var(--ui-surface-3); color: var(--ui-ink);')
     expect(pressed('\\[data-variant="danger"\\]')).toBe('background: var(--ui-danger-active);')
   })

@@ -1,0 +1,68 @@
+/*
+ * preset: orchard. A fruit stall: plum, leaf and blossom, generous round shapes, a rounded face for headings.
+ * Friendly, for people who use the product a few times a week rather than all day.
+ * Tokens only (D6). Fonts are system stacks; a project that wants the same letters on every
+ * machine self-hosts one and overrides --ui-font-display (D7).
+ */
+:root {
+  --ui-preset: "orchard";
+
+  --ui-bg: light-dark(#fdf9fa, #21121b);
+  --ui-surface: light-dark(#ffffff, #301b28);
+  --ui-surface-2: light-dark(#f7e5ec, #432837);
+  --ui-sunk: light-dark(#f3dbe5, #180c13);
+  --ui-chrome: light-dark(#6d1f49, #180c13);
+  --ui-on-chrome: light-dark(#fff5f9, #fbe9f1);
+  --ui-nav: light-dark(#f7e5ec, #2a1722);
+  --ui-on-nav: light-dark(#5b3a4b, #e3c6d4);
+  --ui-nav-muted: light-dark(#71505f, #c5a2b2);
+  --ui-nav-hover: light-dark(#efd3de, #432837);
+  --ui-nav-current: light-dark(#8c2a60, #f3a6cb);
+  --ui-on-nav-current: light-dark(#ffffff, #2a0d1c);
+  --ui-nav-line: light-dark(#f7e5ec, #2a1722);
+
+  --ui-ink: light-dark(#331623, #fbe9f1);
+  --ui-ink-2: light-dark(#5b3a4b, #e3c6d4);
+  --ui-muted: light-dark(#71505f, #c5a2b2);
+  --ui-placeholder: light-dark(#7a5a69, #b793a4);
+
+  --ui-border: light-dark(#efd5df, #503244);
+  --ui-border-strong: light-dark(#a07488, #a37b8e);
+  --ui-divider: light-dark(#f3dfe7, #452b3a);
+
+  --ui-accent: light-dark(#8c2a60, #f3a6cb);
+  --ui-accent-hover: light-dark(#6d1f49, #f8c3dc);
+  --ui-on-accent: light-dark(#ffffff, #2a0d1c);
+  --ui-accent-soft: light-dark(#dcefcf, #33492a);
+  --ui-on-accent-soft: light-dark(#2c4f1b, #d3edc3);
+  --ui-focus: light-dark(#8c2a60, #f3a6cb);
+
+  --ui-danger: light-dark(#b3261e, #ffa196);
+  --ui-danger-hover: light-dark(#931d17, #ffbdb5);
+  --ui-on-danger: light-dark(#ffffff, #2a0d1c);
+
+  --ui-font-display: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", Quicksand, Nunito, var(--ui-font-sans);
+  --ui-weight-display: 700;
+  --ui-text-2xl: 2rem;
+  --ui-text-3xl: 3.75rem;
+
+  --ui-radius-sm: 10px;
+  --ui-radius-control: 16px;
+  --ui-radius-button: var(--ui-radius-pill);
+  --ui-radius-card: 28px;
+
+  --ui-shadow-sm: none;
+  --ui-shadow-md: 0 6px 18px rgb(109 31 73 / 0.14);
+  --ui-shadow-lg: 0 16px 44px rgb(109 31 73 / 0.26);
+
+  /* In progress is lilac: leaf green already means chosen and paid. */
+  --ui-info: light-dark(#6d4bb0, #c5b0f5);
+  --ui-info-soft: light-dark(#e9e1f8, #3b2d57);
+  --ui-on-info-soft: light-dark(#4b3080, #e2d6fb);
+
+  /* Rows without a box or header ground, on the page itself. */
+  --ui-table-ground: var(--ui-bg);
+  --ui-table-frame: 0px;
+  --ui-table-radius: 0px;
+  --ui-table-head-case: none;
+}

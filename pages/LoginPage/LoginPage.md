@@ -51,6 +51,7 @@ Do not load:
 |------|---------|
 | `logo` | the app's logo in the top bar; the app name (`auth.app`) by default |
 | `after` | under the sign-in form (state `login` only): `DevLogin` in development builds, as `templates/project/LoginRoute.vue` does |
+| `aside` | the half beside the form from 64rem up (a `BrandPanel`, `patterns/choosing-a-look.md`); the top bar goes there, so the panel carries the brand. Narrower screens show the bar and no panel |
 
 ## Agent
 

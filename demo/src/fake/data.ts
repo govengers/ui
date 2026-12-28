@@ -299,7 +299,7 @@ function slug(text: string): string {
 }
 
 /** Fresh tables with the seeded rows: about 120 customers, 300 orders, 8 users and a few of the rest. */
-export function seedTables(seed = 1): Tables {
+export function seedTables(seed = 1, now = seededNow): Tables {
   const random = createRandom(seed)
   const pick = <Value>(values: readonly Value[]): Value => values[Math.floor(random() * values.length)] as Value
   const isoBefore = (latest: number, span: number): string => new Date(Math.floor(latest - random() * span)).toISOString()
@@ -323,7 +323,7 @@ export function seedTables(seed = 1): Tables {
       tags: tagNames.filter(() => random() < 0.2),
       country,
       revenue: Math.round(2000 + random() * random() * 480_000),
-      createdAt: isoBefore(seededNow - 30 * day, 3 * 365 * day),
+      createdAt: isoBefore(now - 30 * day, 3 * 365 * day),
       owner: pick(users).id,
     }
   })
@@ -335,7 +335,7 @@ export function seedTables(seed = 1): Tables {
       id: '', number: '', customerId: customer.id, status: pick(orderStatusWeights),
       total: Math.round((50 + random() * random() * 25_000) * 100) / 100,
       currency: currencyOf(customer.country),
-      createdAt: isoBefore(seededNow, seededNow - since),
+      createdAt: isoBefore(now, now - since),
     }
   })
   orders.sort((left, right) => left.createdAt.localeCompare(right.createdAt))
@@ -344,7 +344,7 @@ export function seedTables(seed = 1): Tables {
     order.number = `SO-${10001 + index}`
   })
 
-  const at = (daysAgo: number): string => new Date(seededNow - daysAgo * day).toISOString()
+  const at = (daysAgo: number): string => new Date(now - daysAgo * day).toISOString()
   const job = (patch: Partial<Job> & Pick<Job, 'id' | 'kind' | 'status' | 'createdAt'>): Job => ({
     queue: 'default', attempt: 1, maximumAttempts: 10, progress: null, progressMessage: '', result: null,
     error: '', errorClass: null, cancelRequested: false, finishedAt: null, ...patch,
@@ -402,7 +402,7 @@ export function seedTables(seed = 1): Tables {
     language: 'en', notifyByEmail: true, weeklyDigest: false,
   }]
   const apiKeys: ApiKey[] = [
-    { id: 'key-1', name: 'CI pipeline', prefix: 'demo_key-1', scopes: ['customers:read', 'orders:read'], expiresAt: new Date(seededNow + 60 * day).toISOString(), lastUsedAt: at(0.1), createdAt: at(40) },
+    { id: 'key-1', name: 'CI pipeline', prefix: 'demo_key-1', scopes: ['customers:read', 'orders:read'], expiresAt: new Date(now + 60 * day).toISOString(), lastUsedAt: at(0.1), createdAt: at(40) },
     { id: 'key-2', name: 'Old import script', prefix: 'demo_key-2', scopes: ['customers:write'], expiresAt: at(3), lastUsedAt: null, createdAt: at(120) },
   ]
   return { customers, orders, users, jobs, files, conversation, tasks, apiKeys, notifications, settings }

@@ -91,7 +91,7 @@ function guard(event: MouseEvent): void {
   min-width: var(--ui-control-h);
   padding: 0 var(--ui-control-px);
   border: var(--ui-border-width) solid transparent;
-  border-radius: var(--ui-radius-control);
+  border-radius: var(--ui-radius-button);
   font-weight: var(--ui-weight-medium);
   font-size: var(--ui-text-sm);
   line-height: 1;
@@ -103,13 +103,13 @@ function guard(event: MouseEvent): void {
 .ui-button[data-size="lg"] { min-height: var(--ui-control-h-lg); min-width: var(--ui-control-h-lg); padding: 0 var(--ui-space-4); font-size: var(--ui-text-md); }
 .ui-button[data-block] { display: flex; width: 100%; }
 
-.ui-button[data-variant="primary"] { background: var(--ui-accent); color: var(--ui-on-accent); }
+.ui-button[data-variant="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); }
 .ui-button[data-variant="secondary"] { background: var(--ui-surface); color: var(--ui-ink); border-color: var(--ui-border-strong); }
 /* A surrounding that changes the ground (AppShell's top bar) sets the ghost ink at rest (D102). */
 .ui-button[data-variant="ghost"] { background: transparent; color: var(--ui-button-ghost-ink, var(--ui-ink-2)); }
 .ui-button[data-variant="danger"] { background: var(--ui-danger); color: var(--ui-on-danger); }
 @media (hover: hover) {
-  .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-accent-hover); }
+  .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
   .ui-button[data-variant="secondary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-surface-2); }
   .ui-button[data-variant="ghost"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-surface-2); color: var(--ui-ink); }
   .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-hover); }
@@ -120,7 +120,7 @@ function guard(event: MouseEvent): void {
    shows in its first frame, without the fade: a fading ground under ink that flips at once would
    hide the label for a frame on the top bar, where the ink turns from light to dark. */
 .ui-button:active:not(:disabled, [aria-disabled]) { transition: none; }
-.ui-button[data-variant="primary"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-accent-active); }
+.ui-button[data-variant="primary"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-primary-active); }
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-surface-3); color: var(--ui-ink); }
 .ui-button[data-variant="danger"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-active); }
 
@@ -132,7 +132,7 @@ function guard(event: MouseEvent): void {
    so over that fill and stays; the content of the others, which sit on the page, dims. */
 .ui-button[aria-disabled]:focus-visible:not([data-state="loading"]) { opacity: 1; }
 .ui-button[aria-disabled]:focus-visible:not([data-state="loading"], [data-variant="primary"], [data-variant="danger"]) > :deep(:not(.ui-tooltip)) { opacity: var(--ui-disabled-opacity); }
-.ui-button[data-variant="primary"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-accent) calc(var(--ui-disabled-opacity) * 100%), transparent); }
+.ui-button[data-variant="primary"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-primary) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 .ui-button[data-variant="secondary"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-surface) calc(var(--ui-disabled-opacity) * 100%), transparent); border-color: color-mix(in srgb, var(--ui-border-strong) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 .ui-button[data-variant="danger"][aria-disabled]:focus-visible:not([data-state="loading"]) { background: color-mix(in srgb, var(--ui-danger) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 

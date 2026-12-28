@@ -2,3 +2,6 @@ node_modules/
 demo/dist/
 test-results/
 .DS_Store
+
+# Brands of projects, read or derived locally: never committed (D82, D127).
+/brands/

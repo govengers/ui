@@ -38,7 +38,7 @@ const icons: Record<string, IconName> = { info: 'info', warning: 'alert-triangle
   font-size: var(--ui-text-sm);
   border-bottom: var(--ui-border-width) solid transparent;
 }
-.ui-banner[data-variant="info"] { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
+.ui-banner[data-variant="info"] { background: var(--ui-info-soft); color: var(--ui-on-info-soft); }
 .ui-banner[data-variant="warning"] { background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); }
 .ui-banner[data-variant="danger"] { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
 .ui-banner[data-variant="success"] { background: var(--ui-success-soft); color: var(--ui-on-success-soft); }

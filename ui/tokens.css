@@ -53,6 +53,16 @@
   --ui-sunk: light-dark(var(--ui-gray-100), var(--ui-gray-950));
   --ui-chrome: light-dark(var(--ui-gray-900), var(--ui-gray-900));
   --ui-on-chrome: light-dark(var(--ui-gray-50), var(--ui-gray-50));
+  /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
+  --ui-nav: var(--ui-surface);
+  --ui-on-nav: var(--ui-ink-2);
+  --ui-nav-muted: var(--ui-muted);
+  --ui-nav-hover: var(--ui-surface-2);
+  --ui-on-nav-hover: var(--ui-ink);
+  --ui-nav-current: var(--ui-accent-soft);
+  --ui-on-nav-current: var(--ui-on-accent-soft);
+  --ui-nav-line: var(--ui-divider);
+  --ui-nav-focus: var(--ui-focus);
   --ui-scrim: light-dark(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.65));
   --ui-skeleton: light-dark(var(--ui-gray-200), var(--ui-gray-800));
   --ui-skeleton-shine: light-dark(var(--ui-gray-100), var(--ui-gray-700));
@@ -80,6 +90,12 @@
   --ui-on-accent-soft: light-dark(var(--ui-blue-900), var(--ui-blue-100));
   --ui-focus: light-dark(var(--ui-blue-500), var(--ui-blue-400));
 
+  /* ---- semantic: the primary Button; the accent unless a preset gives it a colour of its own ---- */
+  --ui-primary: var(--ui-accent);
+  --ui-primary-hover: var(--ui-accent-hover);
+  --ui-primary-active: var(--ui-accent-active);
+  --ui-on-primary: var(--ui-on-accent);
+
   /* ---- semantic: states ---- */
   --ui-danger: light-dark(var(--ui-red-600), var(--ui-red-500));
   --ui-danger-hover: light-dark(#b91c1c, #f87171);
@@ -93,6 +109,38 @@
   --ui-warning: light-dark(var(--ui-amber-600), var(--ui-amber-500));
   --ui-warning-soft: light-dark(var(--ui-amber-100), var(--ui-amber-900));
   --ui-on-warning-soft: light-dark(var(--ui-amber-900), var(--ui-amber-100));
+
+  /* ---- semantic: work in progress ("open", "running"): apart from the accent, which also marks
+     selection and the primary action, so a state never reads as one (D128) ---- */
+  --ui-info: var(--ui-accent);
+  --ui-info-soft: var(--ui-accent-soft);
+  --ui-on-info-soft: var(--ui-on-accent-soft);
+
+  /* ---- structure: how a Table is drawn (D128). Frame: the box around it; edge: a rule in the ink
+     above the header and under the last row, for a table without a box ---- */
+  --ui-table-ground: var(--ui-surface);
+  --ui-table-stripe: var(--ui-table-ground);
+  --ui-table-frame: var(--ui-border-width);
+  --ui-table-edge: 0px;
+  --ui-table-radius: var(--ui-radius-card);
+  --ui-table-head: var(--ui-table-ground);
+  --ui-on-table-head: var(--ui-muted);
+  --ui-on-table-head-active: var(--ui-ink);
+  --ui-table-head-case: uppercase;
+  --ui-table-text: var(--ui-text-sm);
+  /* The least row height with a mouse; touch screens keep --ui-touch-min. */
+  --ui-table-row-min: var(--ui-touch-min);
+
+  /* ---- structure: the PageHeader (D128). A band from edge to edge takes a pad, a bleed
+     of 100vmax and a lift of --ui-page-p, which takes it up to the top of the page ---- */
+  --ui-header-ground: var(--ui-bg);
+  --ui-header-pad: 0px;
+  --ui-header-lift: 0px;
+  --ui-header-bleed: 0px;
+  --ui-header-rule: 0px;
+
+  /* ---- semantic: chart marks (one series; the 3:1 of non-text on surface and bg) ---- */
+  --ui-chart: var(--ui-accent);
 
   /* ---- semantic: chart marks, never text (D115) ---- */
   /* Six slots, taken in order, never cycled, tied to the thing they show. 3:1 on bg and surface in
@@ -112,19 +160,25 @@
   /* ---- typography ---- */
   --ui-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* Headings and headline figures (h1 to h4, .ui-display): the text face unless a preset sets another. */
+  --ui-font-display: var(--ui-font-sans);
+  --ui-weight-display: var(--ui-weight-semibold);
+  --ui-tracking-display: normal;
   /* The steps are hand-tuned, not a ratio. What each one is for:
      xs   metadata: timestamps, counts, file sizes, keyboard keys, hints under a control
      sm   secondary text: small controls, table cells, notes, messages, badges, captions
      md   body text, the size of the page (compact density sets 15px)
      lg   titles of cards, dialogs, sheets and drawers; large controls
      xl   page titles on phones, the sign-in title, markdown h1
-     2xl  page titles, the value of a status tile */
+     2xl  page titles, the value of a status tile
+     3xl  the one headline figure of a page, the sentence on a BrandPanel */
   --ui-text-xs: 0.75rem;
   --ui-text-sm: 0.875rem;
   --ui-text-md: 1rem;
   --ui-text-lg: 1.125rem;
   --ui-text-xl: 1.375rem;
   --ui-text-2xl: 1.75rem;
+  --ui-text-3xl: 3rem;
   --ui-leading: 1.5;
   --ui-leading-tight: 1.25;
   --ui-weight-normal: 400;
@@ -151,6 +205,7 @@
      counting the parent's border width, so the two curves stay concentric. */
   --ui-radius-sm: 4px;
   --ui-radius-control: 6px;
+  --ui-radius-button: var(--ui-radius-control);
   --ui-radius-card: 10px;
   --ui-radius-pill: 999px;
   --ui-border-width: 1px;
@@ -200,6 +255,9 @@
   /* ---- layout ---- */
   --ui-sidebar-w: 16rem;
   --ui-sidebar-rail-w: 4rem;
+  /* AppShell layout="tiles": the column of tiles; layout="top": the row under the top bar. */
+  --ui-tiles-w: 7.5rem;
+  --ui-navrow-h: 3rem;
   --ui-topbar-h: 3.5rem;
   --ui-dock-w: 24rem;
   /* Where a sticky header stops: 0 outside a shell; AppShell sets the top bar's height. */

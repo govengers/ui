@@ -17,6 +17,7 @@ table (ICM, `workbooks/README.md`); procedure lives in the workbooks, facts in t
 | `ui/messages.ts`, `ui/Icon/icons.ts` | the only `ui.*` keys and icon names |
 | `patterns/` | intent guides; `knowledge/laws-of-ux/` the design knowledge base |
 | `workbooks/<task>/` | ICM workbooks: staged instructions (routing below) |
+| `brands/<name>/` | looks derived from a brand by `scripts/brand/`; local, never committed (D127) |
 | `skills/` | thin entry points that name a workbook; installed into `~/.claude/skills` and into projects |
 | `templates/project/` | files `start-project` copies into a target |
 | `demo/` | the demonstrator (`just demo`); `demo/src/fake/` the in-browser livewire engine |
@@ -30,6 +31,7 @@ table (ICM, `workbooks/README.md`); procedure lives in the workbooks, facts in t
 |------------|----------|-------------|
 | "set up the UI in project P", `ui-start` | `workbooks/start-project/` | `01-preflight` |
 | "design direction / brief / brand for P" | `workbooks/design-direction/` | `01-brief` |
+| "match this website", "use our CI", "brand P from <url or document>", `ui-brand` | `workbooks/derive-brand/` | `01-sources` |
 | "copy X into P", "I need a file upload in P", `ui-copy` | `workbooks/copy-piece/` | `01-resolve` |
 | "build the customers list in P", "new page", `ui-page` | `workbooks/build-page/` | `01-recipe` |
 | "review the UI of P", "review this PR's pages", `ui-review` | `workbooks/review-ui/` | `01-scope` |

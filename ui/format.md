@@ -37,3 +37,6 @@ Do not load:
 - `formatAge` takes `now` as a parameter so tests and clock-driven views stay deterministic.
 - `formatCurrency` takes `Intl.NumberFormatOptions` last; `{ signDisplay: 'exceptZero' }` signs a
   change in money (+€12.50); `style` and `currency` in them are ignored.
+- `formatCountry(code, locale)` gives anything that is not a two-letter code back as it is; `Intl.DisplayNames`
+  itself throws on it, and a throw in a render stops the page. `countryOptions(codes, locale, current)` are
+  the matching Select options: a form asks for a country by name, never for its code in a text field.

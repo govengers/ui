@@ -1,0 +1,116 @@
+import { describe, expect, test } from 'bun:test'
+import { looks } from '../../demo/src/looks'
+import { problems, type Brand } from './brand'
+import { run } from './derive'
+import { candidates, draft, face, type Seen } from './measure'
+import { distance, hexToOklch, oklchToHex } from './oklch'
+import { blends, standOff } from './preset'
+
+const sheet = (colours: Brand['colours'], more: Partial<Brand> = {}): string => JSON.stringify({ name: 'test-brand', sources: ['test'], colours, ...more })
+/** Colours that break naive derivations: faint, dark, grey, neon, red. */
+const awkward: Record<string, Brand['colours']> = {
+  red: { primary: '#e30613' }, yellow: { primary: '#ffed00', ink: '#1a1a1a' }, black: { primary: '#000000' }, blackAndGold: { primary: '#111111', secondary: '#c5a253' },
+  white: { primary: '#ffffff', secondary: '#0066b3' }, grey: { primary: '#8c8c8c' }, neon: { primary: '#39ff14', nav: '#000000' }, pastel: { primary: '#f7c6d9', ground: '#fff9fb' },
+  navy: { primary: '#001e50', secondary: '#00b0f0' }, orange: { primary: '#f07d00', nav: '#00525e', ink: '#12303a', ground: '#eef4f4' }, green: { primary: '#00963f' }, violet: { primary: '#5b21b6', secondary: '#f59e0b' },
+  teal: { primary: '#00a3a1' }, twoReds: { primary: '#c8102e', secondary: '#7a0019', ink: '#2b0a10' },
+}
+const light = (css: string, token: string): string => new RegExp(`${token}: light-dark\\((#\\w{6})`).exec(css)![1]!
+
+describe('brand derivation', () => {
+  test('hex to OKLCH and back is the same colour', () => {
+    for (const hex of ['#000000', '#ffffff', '#e30613', '#39ff14', '#8c8c8c', '#001e50']) expect(oklchToHex(hexToOklch(hex))).toBe(hex)
+  })
+
+  // run() throws when one pair misses its minimum.
+  test.each(Object.entries(awkward))('%s passes every pair on every look in every blend', (_, colours) => {
+    for (const look of looks) for (const blend of blends) expect(() => run(sheet(colours), { look: look.preset, blend }), `${look.preset} ${blend}`).not.toThrow()
+  })
+
+  test('the primary Button keeps the brand colour exactly, with readable text', () => {
+    const { css } = run(sheet(awkward['orange']!))
+    expect(light(css, '--ui-primary')).toBe('#f07d00')
+    expect(light(css, '--ui-on-primary')).not.toBe('#ffffff')
+    expect(run(sheet(awkward['navy']!)).css).toContain('--ui-primary: light-dark(#001e50')
+  })
+  test('a faint brand colour is darkened for links and the note says so', () => {
+    const { css, derived } = run(sheet(awkward['yellow']!))
+    expect(hexToOklch(light(css, '--ui-accent')).l).toBeLessThan(0.6)
+    expect(derived.notes.join(' ')).toContain('too faint for text')
+  })
+  test('links take the second brand colour when only that one is readable', () => {
+    const { css, derived } = run(sheet({ ...awkward['orange']!, secondary: '#00525e' }))
+    expect(light(css, '--ui-accent')).toBe('#00525e')
+    expect(light(css, '--ui-primary')).toBe('#f07d00')
+    expect(derived.notes.join(' ')).toContain('use the secondary #00525e')
+  })
+  test('a red brand does not make every Button a Delete, unless a human says so', () => {
+    const { css, derived } = run(sheet(awkward['red']!))
+    expect(light(css, '--ui-primary')).not.toBe('#e30613')
+    expect(derived.notes.join(' ')).toContain('look like Delete')
+    expect(light(run(sheet(awkward['red']!, { redPrimary: true })).css, '--ui-primary')).toBe('#e30613')
+  })
+  test('a red brand gets grey grounds, not pink ones', () => {
+    for (const look of looks) for (const token of ['--ui-bg', '--ui-surface', '--ui-chrome']) expect(hexToOklch(light(run(sheet(awkward['red']!), { look: look.preset }).css, token)).c, `${look.preset} ${token}`).toBeLessThan(0.015)
+  })
+  test('in progress is never red, amber or green, whatever the brand is', () => {
+    for (const name of ['red', 'green', 'yellow']) expect(light(run(sheet(awkward[name]!)).css, '--ui-info-soft'), name).toBe('#dbeafe')
+    expect(light(run(sheet(awkward['violet']!)).css, '--ui-info')).toBe('#5b21b6')
+  })
+  test('the structure of the look comes along: tables and page headers, never its colours', () => {
+    const { css } = run(sheet(awkward['orange']!), { look: 'signal' })
+    expect(css).toContain('--ui-table-row-min: 3.5rem')
+    expect(css).toContain('--ui-table-head: var(--ui-chrome)')
+    expect(css).not.toContain('#ffcf1f')
+  })
+  test('blends differ: accent leaves the look\'s shape and faces, brand takes the sheet\'s', () => {
+    const more: Partial<Brand> = { type: { display: { family: 'Barlow Condensed', category: 'condensed', weight: 700 } }, shape: { button: 999, control: 4, card: 24 } }
+    const css = Object.fromEntries(blends.map(blend => [blend, run(sheet(awkward['teal']!, more), { look: 'neutral', blend }).css]))
+    expect(css['accent']).toContain('--ui-radius-card: 10px')
+    expect(css['accent']).not.toContain('Barlow')
+    expect(css['balanced']).toContain('--ui-radius-card: 17px')
+    expect(css['brand']).toContain('--ui-radius-card: 24px')
+    expect(css['brand']).toContain('--ui-radius-button: var(--ui-radius-pill)')
+    expect(css['brand']).toContain('--ui-font-display: "Barlow Condensed"')
+  })
+  test('the closest look follows shape and type, not hue', () => {
+    expect(run(sheet({ primary: '#0050aa' }, { type: { display: { family: 'Tiempos', category: 'serif' } }, shape: { button: 0, card: 0 } })).look.preset).toBe('ledger')
+    expect(run(sheet({ primary: '#0050aa', ground: '#fdf4f7' }, { type: { display: { family: 'Nunito', category: 'rounded' } }, shape: { button: 999, card: 28 } })).look.preset).toBe('orchard')
+  })
+  test('DESIGN.md carries the decisions, the template\'s rules and the plan', () => {
+    const { design } = run(sheet(awkward['red']!, { words: ['direct', 'warm', 'quick'] }), { date: '28.12.2026' })
+    for (const part of ['direct, warm, quick', '## Rules', 'One primary action per page', '## Implementation plan', 'look like Delete', 'src/ui/presets/test-brand.css', '| 28.12.2026 |']) expect(design).toContain(part)
+    expect(design).not.toContain('undefined')
+  })
+  test('a sheet that cannot work is refused with every reason; a shipped name too', () => {
+    expect(problems({ name: 'Bad Name', colours: { primary: 'orange', extra: '#000000' } })).toHaveLength(4)
+    expect(problems({ name: 'a', sources: ['x'], colours: { primary: '#000000' }, type: { body: { family: 'x"; } body { color: red', category: 'sans' } } })).toHaveLength(1)
+    expect(() => run(JSON.stringify({ name: 'slate', sources: ['x'], colours: { primary: '#000000' } }))).toThrow('shipped preset')
+  })
+  test('standOff keeps the hue and gives up when no lightness fits', () => {
+    const fixed = standOff('#ffed00', ['#ffffff'], 4.5, 'light')!
+    expect(Math.abs(hexToOklch(fixed).h - hexToOklch('#ffed00').h)).toBeLessThan(4)
+    expect(standOff('#808080', ['#000000', '#ffffff'], 7, 'light')).toBeUndefined()
+  })
+})
+
+describe('reading a page', () => {
+  const seen: Seen = {
+    grounds: [{ hex: '#ffffff', area: 900 }, { hex: '#eef4f4', area: 200 }], texts: [{ hex: '#12303a', size: 500 }], links: ['#00525e'], marks: ['#f07d00'], headers: ['#00525e'],
+    buttons: [{ hex: '#f07d00', text: '#ffffff', radius: 26, height: 52, label: 'Go' }, { hex: '#f17e02', text: '#ffffff', radius: 9999, height: 48, label: 'Go' }],
+    headings: [{ stack: '"Barlow Condensed", sans-serif', weight: 700, size: 72 }], bodies: [{ stack: 'Arial, sans-serif', size: 900 }], controls: [4], cards: [{ radius: 6, shadow: false, line: 1 }], variables: { '--brand-petrol': '#00525e' },
+  }
+  test('near colours count as one; Buttons, logo and variables outweigh area', () => {
+    expect(candidates(seen).map(each => each.hex)).toEqual(['#f07d00', '#00525e'])
+  })
+  test('the draft finds roles, a pill by its height and no face in a system stack', () => {
+    expect(draft('x', 'y', seen)).toMatchObject({ colours: { primary: '#f07d00', secondary: '#00525e', nav: '#00525e', ink: '#12303a' }, type: { display: { family: 'Barlow Condensed', category: 'condensed' } }, shape: { button: 999, control: 4, card: 6, shadow: 'none', line: 1 } })
+    expect(draft('x', 'y', seen).type?.body).toBeUndefined()
+    expect(face('"Source Serif 4", Georgia, serif')?.category).toBe('serif')
+    expect(face('"Open Sans", sans-serif')?.category).toBe('sans')
+  })
+  test('an empty page still gives a usable sheet', () => {
+    const empty: Seen = { grounds: [], texts: [], buttons: [], links: [], marks: [], headers: [], headings: [], bodies: [], controls: [], cards: [], variables: {} }
+    expect(problems(draft('x', 'y', empty))).toEqual([])
+    expect(distance('#ffffff', '#ffffff')).toBe(0)
+  })
+})

@@ -15,7 +15,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 LoginPage: the imprint link in the page footer is 24 px tall on touch (touch probe `known`).
 - 18.11.2026 Changelog: the version permalink in a release heading is 40.6 by 20 px on touch (touch probe `known`).
 - 18.11.2026 Table: a sort button is as wide as its header text (37 px for "Name"); on a touch screen wider than 48rem it is under 44 px. The probe does not see it at 390 px, where the header is clipped in card mode.
-- 18.11.2026 JobProgress: the bar (`--ui-accent`) on its track (`--ui-border`) is 2.84:1 in neutral dark, under the 3:1 of WCAG 2.2 SC 1.4.11; `exemptPairs` in `scripts/contrast.ts` waives it until it is fixed.
 - 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
 - 18.11.2026 LoginPage: the comment "ui-lint reads the template up to the first nested </template>" is stale; ui-lint reads the root template to its last closing tag at column 0, so the `#brand` template need not follow the Page.
 - 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
@@ -77,3 +76,11 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 23.12.2026 AgentCursor (owner): a drive `fill` never pauses (D27), so a field that saves on change is written without a confirmation.
 - 23.12.2026 AgentCursor: `resume()` after a take-over starts at the stopped step without going back to its page, so the plan can fail with "target not found".
 - 23.12.2026 CI, tests: pinned to Bun 1.4.4. Under Bun 1.5.0 (18.12.2026) 22 mounted tests fail on main and 26 with this change, mostly those on fake timers (Toast, CommandPalette, JobProgress); cause not found, plain fake intervals and nested timeouts behave the same. Find it, then lift the pin.
+- 28.12.2026 design review, looks: soft, paper and slate still draw tables and headers like neutral; give each its own (D128 has the tokens). Self-hosted faces are open: headings fall back per system.
+- 28.12.2026 design review, demo: the piece pages have no search, no copy button and no summary of the card; the home page shows nothing.
+- 28.12.2026 design review, state colours: success is the same mint in every preset but soft; nothing measures how far two state grounds are apart.
+- 28.12.2026 design review, forms: native validity shows one browser bubble at a time over the next label; put app-language messages into Field's error line (amends D95).
+- 28.12.2026 design review, ListPage on phones: the first record starts 538 px down; one row with search and a filter sheet, and a card led by the name.
+- 28.12.2026 design review, dashboards: figures without a comparison; "Largest customers" is all time beside a twelve-month total.
+- 28.12.2026 design review, DetailPage: two solid red and two solid primary Buttons on one page, against rule 4 of the contract; dark danger is salmon beside a pink primary (orchard).
+- 28.12.2026 design review, small: BrandPanel lines run through the headline, the rail cuts a navFooter Button, compact rows are 44.5 px.

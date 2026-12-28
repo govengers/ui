@@ -13,6 +13,7 @@ mechanical part. Changing it is a decision, recorded below with a date.
 ## Preset and tokens
 
 - Preset: `neutral` (from govengers/ui @ <commit>), file `src/ui/presets/neutral.css`
+- Shell: `AppShell layout="bar"` (`bar`, `sidebar`, `top` or `tiles`), set once in `App.vue`
 - Themes: light and dark, following the system (`useTheme`, toggle in the user menu)
 - Density: comfortable (compact on the monitor pages, if any)
 - Token overrides (in the preset file, tokens only): none

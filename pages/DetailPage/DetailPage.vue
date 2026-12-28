@@ -19,6 +19,7 @@ import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Field from '../../ui/Field/Field.vue'
 import Icon from '../../ui/Icon/Icon.vue'
 import Input from '../../ui/Input/Input.vue'
+import Select from '../../ui/Select/Select.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import type { TableColumn } from '../../ui/Table/Table.vue'
@@ -29,7 +30,7 @@ import { useLiveForm } from '../../ui/blocks/LiveForm/liveForm'
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
 import WorkflowStatus from '../../ui/blocks/WorkflowStatus/WorkflowStatus.vue'
 import type { WorkflowState, WorkflowTransition } from '../../ui/blocks/WorkflowStatus/workflow'
-import { formatCurrency, formatDate } from '../../ui/format'
+import { countryOptions, formatCurrency, formatDate } from '../../ui/format'
 import { deleteCustomer, updateCustomer } from './actions'
 import { messages } from './messages'
 
@@ -37,6 +38,8 @@ import { messages } from './messages'
 const props = defineProps<{ id: string }>()
 // Global scope merges the folder's messages into the app's, so one t resolves page and ui.* keys.
 const { t, locale } = useI18n({ useScope: 'global', messages })
+// REPLACE: the countries the product deals with.
+const countries = ['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US']
 const router = useRouter()
 const connection = useLiveConnection()
 const listRoute: RouteLocationRaw = { name: 'customers.list' }
@@ -141,7 +144,7 @@ useAgentAction(deleteCustomer, () => remove())
               <Input v-model="fields.email" type="email" name="email" autocomplete="email" :disabled="disabled" />
             </Field>
             <Field :label="t('customers.detail.fields.country')" :error="errors['country']" required>
-              <Input v-model="fields.country" name="country" autocomplete="country" :disabled="disabled" />
+              <Select v-model="fields.country" name="country" autocomplete="country" :options="countryOptions(countries, locale, fields.country)" :disabled="disabled" />
             </Field>
           </template>
         </DetailForm>

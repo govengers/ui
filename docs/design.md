@@ -962,3 +962,41 @@ switchable style presets.
   and rows, a misspelt weight token and literal times, and nothing that was in order.
   `copy-piece` stage 02 now brings over every token the copied files read and the project lacks. A
   target project gets the rules with its next copy of `ui-lint.ts`. Amends D47, D89.
+
+- **D125 What a look may change.** Presets that only swapped colours left every project with the same
+  silhouette. New tokens, each defaulting to what was there, so neutral, paper and slate look as
+  before: `--ui-primary*` and `--ui-radius-button` (the primary Button apart from the accent),
+  `--ui-nav*` (sidebar and phone bar on a ground of their own), `--ui-font-display`,
+  `--ui-weight-display`, `--ui-tracking-display` (h1 to h4 and `.ui-display`), `--ui-text-3xl`,
+  `--ui-chart`. Amends D36: a preset may give the primary Button and the current nav item a colour
+  that is not the accent; the accent stays for links, state and focus. Amends D7: five more presets
+  ship, `soft` (adapted from UI Stacks, MIT), `ledger`, `signal`, `harbour`, `orchard`.
+
+- **D126 A look is a preset with its recipes.** `patterns/choosing-a-look.md` pairs each preset with a
+  BrandPanel pattern, a start page and a list; `demo/src/looks.ts` feeds the same pairs to the demo's
+  Looks page and a test keeps the two in step. Start pages differ in composition, not only in
+  colour: `Dashboard` (equal tiles), `FigureDashboard` (one number, no cards), `MosaicDashboard`
+  (unlike tiles with one lead). `Directory` is the list for records known by name. LoginPage gets an
+  `aside` slot instead of a second login recipe (P2, one way per job). One project still has one
+  look (P3). Charts are drawn by hand (`TrendChart`, `BarList`, `ProgressRing`): no dependency (D3).
+
+- **D127 A brand is blended, not copied.** `scripts/brand/` turns a brand sheet (`brand.json`: colours
+  by role, faces, shape) into a preset and a `DESIGN.md`. The closest shipped look keeps the
+  structure (lightness of each ground, distance of text, which parts are dark), the brand gives hue,
+  marks, faces and shape; three blends say how much (`accent`, `balanced`, `brand`). The primary
+  Button carries the brand colour exactly and its text adapts; links use the second brand colour when
+  only that one is readable; a red brand's Button turns near-black, or every action would look like
+  Delete, unless `redPrimary` says otherwise; reds never tint large grounds. The result is refused
+  unless every pair of `contrast.ts` passes in both themes (P7). `extract.ts` drafts the sheet from
+  computed styles; an agent looks, a human confirms (`workbooks/derive-brand/`). `brands/` is ignored
+  by git (D82). Presets stay the only place a brand appears: no component knows one (P4).
+
+- **D128 Looks differ in structure.** A design review found eight colourings of one skeleton. AppShell
+  gets `layout` (`bar`, `sidebar`, `top`, `tiles`), a prop because it is chosen once per application;
+  how a Table is drawn (`--ui-table-*`: box or rules, header ground, stripes, text, least row height)
+  and the PageHeader's band and rule (`--ui-header-*`) are tokens, so a preset carries them (P4) and a
+  derived brand inherits them from its look. Defaults draw what was there. `--ui-info*` separates
+  "in progress" from the accent, which also marks selection: Badge `accent` and Banner `info` read it.
+  `ledger`, `signal`, `harbour` and `orchard` use all of it. Tablets and phones keep one layout. The
+  demo shows every look as a whole application at `/app/<preset>/`, which the Looks page uses as
+  live thumbnails, and seeds its rows up to today (tests keep the fixed date).

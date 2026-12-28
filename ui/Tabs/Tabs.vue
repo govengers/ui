@@ -141,6 +141,8 @@ function onKeydown(event: KeyboardEvent) {
   box-shadow: inset 0 calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
 }
 .ui-tabs__tab {
+  /* Never narrower than its label: the strip scrolls instead. */
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-2);
@@ -159,6 +161,8 @@ function onKeydown(event: KeyboardEvent) {
 /* The list scrolls sideways, which clips an outside ring; draw it inside. */
 .ui-tabs__tab:focus-visible { outline-offset: -0.125rem; }
 
+/* A short label ("All") alone is narrower than the touch floor. */
+@media (pointer: coarse) { .ui-tabs__tab { min-width: var(--ui-touch-min); justify-content: center; } }
 @media (hover: hover) {
   .ui-tabs__tab:hover:not(:disabled, [aria-disabled]) { color: var(--ui-ink); }
 }

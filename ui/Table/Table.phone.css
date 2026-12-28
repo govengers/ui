@@ -1,6 +1,8 @@
 /* Table phone layout, scoped to Table.vue (split out to keep the component one screen long). */
 @container (max-width: 48rem) {
   .ui-table__scroll { overflow: visible; background: none; border: 0; }
+  .ui-table__table { border-block: 0; }
+  .ui-table__row:nth-child(even) > td { background: none; }
   .ui-table__table, .ui-table__table tbody { display: flex; flex-direction: column; gap: var(--ui-space-2); }
   /* Hidden for assistive technology too: each cell names its column (::before below), and its sort
      buttons and checkbox would be invisible tab stops. The list around it offers sort and select-all. */

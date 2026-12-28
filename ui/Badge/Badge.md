@@ -55,3 +55,4 @@ status in words ("Overdue"), so the agent and a screen reader get it without the
 - `min-width` equals the height, so a one-digit count in a `pill` badge is a circle.
 - Not clickable. A removable filter chip is a `Button` or the chip of `FacetFilter`, not a Badge
   with a click handler.
+- `accent` reads `--ui-info*`, work in progress: a preset may give it a colour that is not the accent (D128).

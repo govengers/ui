@@ -55,3 +55,11 @@ screenshots:
 # List every control of every demo under 44 by 44 px on a touch screen, both densities (D87). Local, not in CI.
 touch-probe *args:
     bun scripts/touch-probe.ts {{args}}
+
+# Read a website into brands/<name>/ (a draft sheet, screenshots): just brand-read acme https://acme.example. Local, uses Chrome.
+brand-read name +urls:
+    bun scripts/brand/extract.ts {{name}} {{urls}}
+
+# Blend brands/<name>/brand.json with a look: preset, DESIGN.md. just brand acme --look=ledger --blend=brand
+brand name *args:
+    bun scripts/brand/derive.ts brands/{{name}}/brand.json {{args}}

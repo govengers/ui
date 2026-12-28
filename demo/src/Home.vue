@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import { demos } from './demos'
 </script>
 
@@ -9,6 +10,7 @@ import { demos } from './demos'
     density in the top bar; every piece on the left follows. Nothing here is a package: a coding
     agent copies the directory it needs into the target project's <code>src/ui/</code>.
   </p>
+  <p class="lead">Starting a project? <RouterLink to="/looks">Compare the looks</RouterLink> and copy the one that fits.</p>
   <p class="muted">{{ demos.length }} demos. Start with the card next to each component: <code>ui/&lt;Name&gt;/&lt;Name&gt;.md</code>.</p>
 </template>
 

@@ -40,6 +40,8 @@ defineSlots<{
   logo?(): unknown
   /** Under the sign-in form: DevLogin in development builds (its card shows the guard). */
   after?(): unknown
+  /** Fills the half beside the form on wide screens (a BrandPanel); phones and tablets show the top bar instead. */
+  aside?(): unknown
 }>()
 
 const { t } = useI18n({ useScope: 'global', messages })
@@ -83,7 +85,8 @@ async function submitChange(): Promise<void> {
 </script>
 
 <template>
-  <AppShell bare :title="t('auth.app')" :nav="[]">
+  <AppShell bare :title="t('auth.app')" :nav="[]" :class="{ 'login-page--split': $slots.aside }">
+    <div v-if="$slots.aside" class="login-page__aside"><slot name="aside" /></div>
     <Page :data-page="page" width="content">
       <!-- The h1 for assistive technology; the card's title says the same on screen. -->
       <PageHeader :title="heading" class="ui-visually-hidden" />
@@ -134,6 +137,15 @@ async function submitChange(): Promise<void> {
 
 <style scoped>
 .login-page__column { display: grid; grid-template-columns: minmax(0, 26rem); justify-content: center; gap: var(--ui-space-4); }
+/* With an aside (D126) the panel carries the brand, so the top bar and its row go; below 64rem the
+   panel goes and the bar is back, so the brand shows once at every width. */
+.login-page__aside { display: none; }
+@media (min-width: 64.0625rem) {
+  .login-page--split { --ui-topbar-h: 0rem; }
+  .login-page--split :deep(.ui-app-shell__top) { display: none; }
+  .login-page--split :deep(.ui-app-shell__main) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .login-page__aside { display: block; align-self: stretch; }
+}
 .login-page__stack { display: grid; gap: var(--ui-space-4); }
 .login-page__footer { display: grid; grid-auto-flow: column; justify-content: space-between; align-items: center; gap: var(--ui-space-4); }
 </style>

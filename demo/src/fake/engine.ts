@@ -13,6 +13,8 @@ import { createHandlers, objectBody, type Answer } from './handlers'
 import { Refusal, canonical, distinctValues, listPage, parseFilter, select, type Row } from './query'
 
 export interface FakeEngineOptions {
+  /** The instant the seeded rows end at; a fixed one by default, so tests see the same dates. */
+  now?: number
   /** How long a request takes in ms (default 150), so loading states show; jobs and uploads step in multiples of it. */
   latency?: number
   /** The seed of the data and of the random changes (default 1). */
@@ -80,7 +82,7 @@ const basePath = '/api/v1'
 
 export function createFakeEngine(options: FakeEngineOptions = {}): FakeEngine {
   const latency = options.latency ?? 150
-  const tables = seedTables(options.seed ?? 1)
+  const tables = seedTables(options.seed ?? 1, options.now)
   const random = createRandom((options.seed ?? 1) + 1)
   const actingUser = tables.users[0] as User // the demo identity demo:ada
   const filters = new Map<string, FilterItem>()

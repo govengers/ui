@@ -21,7 +21,8 @@ body {
 }
 
 h1, h2, h3, h4, p { margin: 0; }
-h1, h2, h3, h4 { line-height: var(--ui-leading-tight); font-weight: var(--ui-weight-semibold); text-wrap: balance; }
+h1, h2, h3, h4 { line-height: var(--ui-leading-tight); text-wrap: balance; }
+h1, h2, h3, h4, .ui-display { font-family: var(--ui-font-display); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }

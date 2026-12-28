@@ -4,8 +4,8 @@
 The chosen direction; `ui/tokens.css`; `ui/presets/*.css`.
 
 ## Process
-1. Pick the closest shipped preset (`neutral`, `paper`, `slate`). If the direction fits it
-   unchanged: done, name it.
+1. Pick the closest look in `patterns/choosing-a-look.md` (a shipped preset with its recipes),
+   setting aside those the last projects took. If the direction fits it unchanged: done, name it.
 2. Else copy it to `src/ui/presets/<name>.css` in the project and override tokens only (D6):
    surfaces, ink, accent and its soft pair, radius, shadows, fonts (self-hosted woff2 named in
    the contract, system stack otherwise). A look that no token can express is a request for a

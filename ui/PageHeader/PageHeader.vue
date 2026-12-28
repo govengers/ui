@@ -44,12 +44,31 @@ const { t } = useI18n()
 
 <style scoped>
 .ui-page-header {
+  position: relative;
+  isolation: isolate;
+  margin-top: calc(-1 * var(--ui-header-lift));
+  padding-block: var(--ui-header-pad);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--ui-space-3) var(--ui-space-6);
 }
+/* The band a preset may ask for (D128): a shadow paints it past the page's column to both edges, the
+   clip keeps it to the header's own height. By default it has the page's colour and no bleed, and shows nothing. */
+.ui-page-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ui-header-ground);
+  border-bottom: var(--ui-header-rule) solid var(--ui-ink);
+  box-shadow: 0 0 0 var(--ui-header-bleed) var(--ui-header-ground);
+  clip-path: inset(0 -100vmax);
+}
+/* Tabs bring their own line and close the header. */
+.ui-page-header:has(> .ui-page-header__tabs) { padding-bottom: 0; }
+.ui-page-header:has(> .ui-page-header__tabs)::before { border-bottom: 0; }
 .ui-page-header__lead { display: flex; align-items: flex-start; gap: var(--ui-space-2); min-width: 0; }
 .ui-page-header__back { margin-top: -0.25rem; }
 .ui-page-header__title { font-size: var(--ui-text-2xl); overflow-wrap: anywhere; }

@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ApiError } from '@/api/runtime'
+import { looks } from '@/looks'
+import { brandLooks, preset } from '@/presets'
+import BrandPanel from '../../ui/BrandPanel/BrandPanel.vue'
 import LoginPage from './LoginPage.vue'
 import type { LoginAnswer, LoginCredentials, LoginProvider } from '../../ui/blocks/LoginForm/LoginForm.vue'
 
@@ -30,6 +33,9 @@ async function change(passwords: { currentPassword: string; newPassword: string 
   }
 }
 
+// The pattern that goes with the preset shown (demo/src/looks.ts).
+const pattern = computed(() => [...brandLooks, ...looks].find(look => look.preset === preset.value)?.pattern ?? 'none')
+
 // "Sign in again" stays on this demo page instead of a route the demo does not have.
 const here = { hash: '#login' }
 </script>
@@ -39,6 +45,14 @@ const here = { hash: '#login' }
     <h2>Sign in (ada / secret; bob / secret asks for 123456)</h2>
     <p v-if="signedIn" class="note" role="status">Signed in as {{ signedIn }}.</p>
     <div class="frame"><LoginPage :login="login" :change="change" :providers="providers" :login-route="here" version="1.4.0" /></div>
+  </section>
+  <section>
+    <h2>Split, with a BrandPanel in the aside slot (from 64rem)</h2>
+    <div class="frame split">
+      <LoginPage :login="login" :providers="providers" :login-route="here" version="1.4.0">
+        <template #aside><BrandPanel :pattern="pattern"><strong class="ui-display">Acme</strong><p class="line ui-display">Every order, from quote to delivery.</p></BrandPanel></template>
+      </LoginPage>
+    </div>
   </section>
   <section>
     <h2>Logged out</h2>
@@ -56,5 +70,7 @@ const here = { hash: '#login' }
 .frame { border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: hidden; }
 .frame :deep(.ui-app-shell) { min-height: 0; }
 .frame :deep(.ui-app-shell__top) { position: static; }
+.split :deep(.ui-app-shell) { min-height: 38rem; }
+.line { max-width: 14ch; margin-top: auto; font-size: var(--ui-text-3xl); line-height: 1.05; }
 .note { margin-bottom: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

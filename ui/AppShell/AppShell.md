@@ -21,7 +21,7 @@ a `Sheet` with the rest and the footer, so nothing of the sidebar is out of reac
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `AppShell.vue`, `more.ts` | to use it: skim; to change it: read | the behaviour; `more.ts` holds the More tab's state, guards and focus hand-over |
+| `AppShell.vue`, `AppShell.layouts.css`, `more.ts` | to use it: skim; to change it: read | the behaviour; `more.ts` holds the More tab's state, guards and focus hand-over |
 | the cards of `Icon`, `Sheet`, `Tooltip` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -39,6 +39,7 @@ Do not load:
 |------|------|---------|-------|
 | `title` | `string` | required | shown in the top bar unless the `brand` slot is given; a crowded `actions` slot cuts it with an ellipsis |
 | `nav` | `NavItem[]` | `[]` | `{ label, icon, to, count? }`; on phones up to five are tabs, past five (or with `navFooter`) the first four and More; omit with `bare` |
+| `layout` | `bar \| sidebar \| top \| tiles` | `bar` | desktop only (over 64rem), tablets and phones are the same in all: `bar` top bar over a sidebar; `sidebar` one full-height column with brand, actions and nav, no top bar; `top` the areas in a row under the bar; `tiles` a column of large icons over labels. One per application, `patterns/choosing-a-look.md` |
 | `bare` | `boolean` | `false` | no navigation: login, full-screen flows |
 | `dockCollapsed` | `boolean` | `false` | tablets and phones: the dock becomes a strip at the bottom so a guide or drive plan can reach the page; bind it to `AgentDock`'s `running` event |
 
@@ -87,6 +88,12 @@ carry `data-overflow` in the nav. The nav is named `ui.mainNav`, the skip link `
   the count the same way. No native `title`. Rail links are 47 px wide, 44 high on touch.
 - Phone tabs share the bar equally; a label longer than its tab, or enlarged text, ends in an
   ellipsis (the name stays whole), so More never leaves the screen.
+- `sidebar` gives the actions one row of 16rem: icon-only Buttons with a `label`, four at most. `top`
+  suits up to seven short areas and does not wrap; more areas are a sidebar. `tiles` shows labels on
+  one line of 7rem: one word each.
+- The sidebar and the phone bar read `--ui-nav*` (D125), which a preset may make dark or coloured.
+  In `navFooter`, `--ui-muted` and a ghost `Button` follow it; other inks a footer paints itself do
+  not. The More sheet and panels opened from the nav sit on the surface and keep the page's inks.
 - The top bar is `--ui-chrome` in both themes (chrome is black day and night); put a
   logo with its own plate there, not an inverse variant. A ghost `Button` in `actions` reads
   `--ui-on-chrome` at rest through `--ui-button-ghost-ink`, the property Button offers for it

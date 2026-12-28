@@ -100,6 +100,9 @@ should identify the row (name, number). Bulk action buttons in the `bulk` slot c
   mode), so there the rows shift by the row that came or went, as in a browser without scroll anchoring.
 - The bulk bar comes and goes with the selection without a slide, and so does a bulk delete that
   clears the selection with its rows, or another number of columns.
+- How it is drawn is the preset's (D128): `--ui-table-*` for the box or the rules, the header's ground
+  and case, stripes, text size and least row height; `--ui-row-py` for the padding. A page sets none
+  of them. On touch screens a row keeps 44 px whatever the preset says.
 - The phone layout is a container query on the table's own width, not a media query: a Table in
   a drawer or a narrow column becomes cards too. Its rules live in `Table.phone.css`, copied along.
 - Inside a flex row the Table needs a width (`flex: 1` or `width: 100%`): container queries make

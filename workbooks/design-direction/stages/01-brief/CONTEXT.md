@@ -9,6 +9,7 @@ README, a pitch).
    (one sentence), how using it should feel (one sentence), three adjectives, what the user must
    never feel (lost, rushed, unsure whether it saved), the devices and the light the product is
    used in (desk, shop floor, phone outdoors), an existing brand (colours, fonts, logo).
+   A brand with a website or a CI document: run `workbooks/derive-brand/` instead of stages 02 to 04.
 2. Write the answers down verbatim; do not interpret yet.
 
 ## Output

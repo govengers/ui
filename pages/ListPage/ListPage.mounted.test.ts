@@ -117,11 +117,14 @@ test('no customers: a search shows Clear filters, which leads to the first run, 
 
   // The created row replaces the empty state and its button; the focus goes to the header's twin.
   const form = createDialog.querySelector('form')!
-  for (const [name, value] of [['name', 'First Customer Ltd'], ['email', 'first@example.com'], ['country', 'DE']] as const) {
+  for (const [name, value] of [['name', 'First Customer Ltd'], ['email', 'first@example.com']] as const) {
     const input = form.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
     input.value = value
     input.dispatchEvent(new Event('input', { bubbles: true }))
   }
+  const country = form.querySelector<HTMLSelectElement>('select[name="country"]')!
+  country.value = 'DE'
+  country.dispatchEvent(new Event('change', { bubbles: true }))
   form.dispatchEvent(new Event('submit', { cancelable: true }))
   await settle(8)
   expect([createDialog.hasAttribute('open'), root.querySelectorAll('.ui-table__row').length, emptyState(root) === null]).toEqual([false, 1, true])

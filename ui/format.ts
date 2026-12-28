@@ -68,3 +68,14 @@ export function formatCurrency(value: number, locale: string, currency: string, 
 export function formatPercent(fraction: number, locale: string, digits = 0): string {
   return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: digits }).format(fraction)
 }
+
+/** The country's name for an ISO 3166 code; anything else comes back as it is (`Intl.DisplayNames` throws on it). */
+export function formatCountry(code: string, locale: string): string {
+  if (!/^[A-Z]{2}$/.test(code)) return code
+  return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code
+}
+
+/** Select options for country codes, by name in the reader's language. `current` stays choosable when it is not in the list. */
+export function countryOptions(codes: readonly string[], locale: string, current?: string | null): { value: string; label: string }[] {
+  return [...new Set([...codes, ...(current ? [current] : [])])].map(value => ({ value, label: formatCountry(value, locale) })).sort((a, b) => a.label.localeCompare(b.label, locale))
+}

@@ -175,14 +175,15 @@ function click(row: Row, event: MouseEvent) {
   overflow-x: auto;
   /* A row sliding up starts below the box, which is shorter already: no scrollbar for it. */
   overflow-y: hidden;
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border);
-  border-radius: var(--ui-radius-card);
+  background: var(--ui-table-ground);
+  border: var(--ui-table-frame) solid var(--ui-border);
+  border-radius: var(--ui-table-radius);
 }
+.ui-table__table { border-block: var(--ui-table-edge) solid var(--ui-ink); }
 .ui-table[data-frameless] .ui-table__scroll { border: 0; border-radius: 0; }
 /* A scroll box would capture the sticky header; with stickyHeader the page scrolls instead. */
 .ui-table[data-sticky] .ui-table__scroll { overflow: visible; }
-.ui-table__table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
+.ui-table__table { width: 100%; border-collapse: collapse; font-size: var(--ui-table-text); }
 
 .ui-table__bulk {
   display: flex;
@@ -200,18 +201,18 @@ function click(row: Row, event: MouseEvent) {
 .ui-table__head th {
   height: var(--ui-touch-min);
   padding: 0 var(--ui-space-3);
-  background: var(--ui-surface);
+  background: var(--ui-table-head);
   border-bottom: var(--ui-border-width) solid var(--ui-divider);
-  color: var(--ui-muted);
+  color: var(--ui-on-table-head);
   font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-medium);
   letter-spacing: var(--ui-tracking-caps);
   text-align: start;
-  text-transform: uppercase;
+  text-transform: var(--ui-table-head-case);
   white-space: nowrap;
 }
-.ui-table__head th:first-child { border-start-start-radius: calc(var(--ui-radius-card) - var(--ui-border-width)); }
-.ui-table__head th:last-child { border-start-end-radius: calc(var(--ui-radius-card) - var(--ui-border-width)); }
+.ui-table__head th:first-child { border-start-start-radius: max(0px, calc(var(--ui-table-radius) - var(--ui-table-frame))); }
+.ui-table__head th:last-child { border-start-end-radius: max(0px, calc(var(--ui-table-radius) - var(--ui-table-frame))); }
 .ui-table[data-sticky] .ui-table__head th { position: sticky; top: var(--ui-sticky-top, 0); z-index: var(--ui-z-sticky); }
 .ui-table__sort {
   display: inline-flex;
@@ -225,18 +226,22 @@ function click(row: Row, event: MouseEvent) {
   text-transform: inherit;
 }
 @media (hover: hover) {
-  .ui-table__sort:hover { color: var(--ui-ink); }
+  .ui-table__sort:hover { color: var(--ui-on-table-head-active); }
 }
-[aria-sort] > .ui-table__sort { color: var(--ui-ink); }
+[aria-sort] > .ui-table__sort { color: var(--ui-on-table-head-active); }
+.ui-table__head :focus-visible { outline-color: var(--ui-on-table-head-active); }
 
 .ui-table__table td { padding: var(--ui-row-py) var(--ui-space-3); border-bottom: var(--ui-border-width) solid var(--ui-divider); }
 .ui-table__table tbody tr:last-child td { border-bottom: 0; }
 .ui-table__table [data-align="end"] { text-align: end; }
 .ui-table__table .ui-table__select, .ui-table__table .ui-table__actions { width: 1%; padding-block: 0; white-space: nowrap; }
+/* Before the hover and selected grounds, which win over it by order. */
+.ui-table__row:nth-child(even) > td { background: var(--ui-table-stripe); }
 /* The height holds a placeholder row's select cell as tall as the 44 px checkbox of a data row. */
-.ui-table__table .ui-table__select { height: var(--ui-touch-min); padding-inline: 0; }
+.ui-table__table .ui-table__select { height: var(--ui-table-row-min); padding-inline: 0; }
 .ui-table__table .ui-table__actions { padding-inline-start: 0; text-align: end; }
-.ui-table__check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); cursor: pointer; }
+.ui-table__check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--ui-touch-min); min-height: var(--ui-table-row-min); cursor: pointer; }
+@media (pointer: coarse) { .ui-table { --ui-table-row-min: var(--ui-touch-min); } }
 .ui-table__check input { margin: 0; accent-color: var(--ui-accent); cursor: inherit; }
 
 /* Columns end on pixel fractions; a same-colour shadow fills the anti-aliased seam between cells. */

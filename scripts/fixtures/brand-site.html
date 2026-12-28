@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- An invented company for the brand scripts: a dark header, orange Buttons, a condensed heading face, square-ish cards and a consent layer in another vendor's colours. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kranich Cargo</title>
+<style>
+:root { --brand-primary: #f07d00; --brand-petrol: #00525e; --grey: #dddddd; }
+* { box-sizing: border-box; } body { margin: 0; font: 400 17px/1.6 "Source Sans 3", Arial, sans-serif; color: #12303a; background: #fff; }
+header { background: var(--brand-petrol); color: #fff; padding: 20px 60px; display: flex; gap: 40px; align-items: center; }
+header a { color: #fff; text-decoration: none; } header svg { width: 34px; height: 34px; }
+h1, h2, h3 { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; line-height: 1.1; margin: 0 0 16px; } h1 { font-size: 72px; } h2 { font-size: 40px; } h3 { font-size: 26px; }
+.hero { padding: 120px 60px; background: #eef4f4; } .btn { display: inline-block; background: var(--brand-primary); color: #fff; padding: 14px 28px; border-radius: 4px; font-weight: 600; text-decoration: none; border: 0; font-size: 17px; }
+main section { padding: 70px 60px; } .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; } .card { border: 1px solid #c9d8da; border-radius: 6px; padding: 28px; min-height: 220px; } main a:not(.btn) { color: var(--brand-petrol); }
+input { height: 48px; border: 1px solid #7d979c; border-radius: 4px; padding: 0 14px; width: 320px; }
+#cookie-consent { position: fixed; inset: auto 20px 20px auto; width: 420px; background: #7a00ff; color: #fff; padding: 24px; border-radius: 30px; } #cookie-consent button { background: #00ff66; border-radius: 30px; padding: 12px 30px; border: 0; }
+@media (max-width: 700px) { .cards { grid-template-columns: 1fr; } h1 { font-size: 44px; } }
+</style>
+</head>
+<body>
+<header><svg viewBox="0 0 34 34"><path d="M2 30 17 4l15 26z" fill="#f07d00"/></svg><strong>Kranich Cargo</strong><nav><a href="#s">Services</a> <a href="#t">Tracking</a></nav></header>
+<div class="hero"><h1>Freight that lands on time</h1><p>Road, rail and air from eleven depots, with one number to call.</p><a class="btn" href="#q">Request a quote</a></div>
+<main><section id="s"><h2>What we move</h2><div class="cards"><article class="card"><h3>Pallets</h3><p>Collected today, delivered tomorrow in most of central Europe. <a href="#p">See the timetable</a></p></article><article class="card"><h3>Cold chain</h3><p>Between two and eight degrees, logged every minute. <a href="#c">See the depots</a></p></article><article class="card"><h3>Oversize</h3><p>Permits, escorts and the route survey included. <a href="#o">See past loads</a></p></article></div></section>
+<section id="t"><h2>Track a shipment</h2><input aria-label="Shipment number" placeholder="Shipment number"> <button class="btn">Track shipment</button></section></main>
+<div id="cookie-consent"><p>We use cookies.</p><button>Accept all</button></div>
+</body>
+</html>

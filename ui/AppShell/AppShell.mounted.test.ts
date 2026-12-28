@@ -93,7 +93,7 @@ const footer = () => [
 ]
 
 /** Mounts the shell at `path` with `n` items, a footer when asked; the router is the harness's. */
-async function shell(n: number, options: { footer?: boolean; path?: string } = {}): Promise<HTMLElement> {
+async function shell(n: number, options: { footer?: boolean; path?: string; props?: Record<string, unknown> } = {}): Promise<HTMLElement> {
   state = reactive({ nav: items(n), footer: !!options.footer })
   const Host = defineComponent({
     setup() {
@@ -105,7 +105,7 @@ async function shell(n: number, options: { footer?: boolean; path?: string } = {
         hooks.add(hook)
         return () => { hooks.delete(hook); remove() }
       }
-      return () => h(AppShell as Component, { title: 'Acme', nav: state.nav }, state.footer ? { navFooter: footer } : {})
+      return () => h(AppShell as Component, { title: 'Acme', nav: state.nav, ...options.props }, state.footer ? { navFooter: footer } : {})
     },
   })
   view = mount(Host)
@@ -429,4 +429,13 @@ test('the skip link, the nav and More are named by ui.* keys in the current loca
   expect(root.querySelector('nav')?.getAttribute('aria-label')).toBe(messages.de.ui.mainNav)
   expect(more(root)!.textContent?.trim()).toBe(messages.de.ui.more)
   expect(sheet(root).getAttribute('aria-label') ?? sheet(root).querySelector('h2')?.textContent).toBe(messages.de.ui.more)
+})
+
+test('the layout is an attribute, bar by default, and a bare shell has none (D128)', async () => {
+  const attribute = (root: HTMLElement) => root.querySelector<HTMLElement>('.ui-app-shell')!.dataset['layout']
+  expect(attribute(await shell(3))).toBe('bar')
+  view!.unmount()
+  expect(attribute(await shell(3, { props: { layout: 'top' } }))).toBe('top')
+  view!.unmount()
+  expect(attribute(await shell(3, { props: { layout: 'top', bare: true } }))).toBeUndefined()
 })

@@ -44,5 +44,5 @@ main.ts, router.ts, session.ts, vite.config.ts: wired (livewire: yes|no)
 ```
 
 ## Completion
-Full mode: run `workbooks/design-direction/` now, then proceed to `03-contract` with its
+Full mode: run `workbooks/design-direction/` now (not when `derive-brand` already wrote a `DESIGN.md`), then proceed to `03-contract` with its
 outcome. Quick mode: proceed to `03-contract`.

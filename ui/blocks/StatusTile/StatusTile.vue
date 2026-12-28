@@ -51,7 +51,7 @@ const change = computed(() =>
       {{ label }}
     </div>
     <Skeleton v-if="loading" shape="rect" width="8rem" height="2.25rem" />
-    <div v-else class="ui-status-tile__value">
+    <div v-else class="ui-status-tile__value ui-display">
       {{ shown }}<span v-if="unit" class="ui-status-tile__unit">{{ unit }}</span>
     </div>
     <div v-if="delta !== undefined && !loading" class="ui-status-tile__change">
@@ -70,7 +70,7 @@ const change = computed(() =>
 .ui-status-tile__lamp[data-state="warning"] { background: var(--ui-warning); }
 .ui-status-tile__lamp[data-state="danger"] { background: var(--ui-danger); }
 
-.ui-status-tile__value { font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); color: var(--ui-ink); }
+.ui-status-tile__value { font-size: var(--ui-text-2xl); line-height: var(--ui-leading-tight); color: var(--ui-ink); }
 .ui-status-tile__unit { margin-inline-start: var(--ui-space-1); font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); color: var(--ui-muted); }
 
 .ui-status-tile__change { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }

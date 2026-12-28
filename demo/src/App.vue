@@ -39,6 +39,7 @@ const groupTitle: Record<string, string> = { ui: 'Components', 'ui/blocks': 'Blo
       </div>
     </header>
     <nav class="side" aria-label="Demos">
+      <RouterLink to="/looks">Looks</RouterLink>
       <template v-for="[group, items] in groups" :key="group">
         <h2>{{ groupTitle[group] ?? group }}</h2>
         <RouterLink v-for="demo in items" :key="demo.name" :to="`/${demo.group}/${demo.name}`">{{ demo.name }}</RouterLink>
@@ -89,7 +90,7 @@ const groupTitle: Record<string, string> = { ui: 'Components', 'ui/blocks': 'Blo
 .side a:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
 .side a.router-link-active { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
 /* min-width 0: a demo wider than the column overflows inside it, where it shows, instead of widening the page. */
-.main { padding: var(--ui-page-p); max-width: var(--ui-page-max); width: 100%; min-width: 0; }
+.main { padding: var(--ui-page-p); max-width: var(--ui-page-max); width: 100%; min-width: 0; overflow-x: clip; }
 @media (max-width: 48rem) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .top { flex-wrap: wrap; padding: var(--ui-space-2) var(--ui-space-3); gap: var(--ui-space-2); position: static; }

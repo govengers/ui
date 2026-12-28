@@ -20,6 +20,7 @@ notes and scripts the stage names (per step). Nothing else.
 |----------|---------|------------|
 | `start-project` | a target project | set the project up: tokens, shell, DESIGN.md, lint, skills |
 | `design-direction` | a target project | the full brief to a direction, a preset and a written contract |
+| `derive-brand` | this repository, for a target project | a website or CI document to a blended preset and a filled contract |
 | `copy-piece` | a target project | bring a component, block or recipe (and its closure) into the project |
 | `build-page` | a target project | one new page from a recipe, against the contract |
 | `review-ui` | a target project | review UI changes against the contract, the laws and the gates |

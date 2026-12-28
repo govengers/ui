@@ -47,6 +47,8 @@ const columns: TableColumn[] = [
 ]
 const cities = ['Frankfurt', 'Zürich', 'Munich', 'Hamburg', 'Vienna']
 const rows = Array.from({ length: 30 }, (_, index) => ({ id: index + 1, name: `Customer ${index + 1}`, city: cities[index % cities.length], orders: (index * 7) % 40 }))
+const layouts = ['bar', 'sidebar', 'top', 'tiles'] as const
+const layout = ref<(typeof layouts)[number]>('sidebar')
 const dialogOpen = ref(false)
 const sheetOpen = ref(false)
 </script>
@@ -79,6 +81,20 @@ const sheetOpen = ref(false)
           <div class="box">page content</div>
         </Page>
         <template #navFooter><span class="version">v1.4.0</span></template>
+      </AppShell>
+    </div>
+  </section>
+
+  <section>
+    <h2>Layouts (desktop; the applications on the Looks page show them full size)</h2>
+    <div class="options"><Field label="Layout"><Select v-model="layout" :options="layouts.map(value => ({ value, label: value }))" /></Field></div>
+    <div class="frame">
+      <AppShell title="Acme" :nav="nav" :layout="layout">
+        <template #actions>
+          <Button variant="ghost" label="Search"><template #icon><Icon name="search" /></template></Button>
+          <Button variant="ghost" label="Notifications"><template #icon><Icon name="bell" /></template></Button>
+        </template>
+        <Page data-page="demo.layout"><PageHeader title="Customers" subtitle="248 active" /><div class="box">page content</div></Page>
       </AppShell>
     </div>
   </section>

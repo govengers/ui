@@ -10,6 +10,7 @@ Quick paths:
 - Build a page in a project: `workbooks/build-page/` (skill `ui-page`).
 - Set a project up: `workbooks/start-project/` (skill `ui-start`); its direction step is
   `workbooks/design-direction/`.
+- Derive a look from a website or CI document: `workbooks/derive-brand/` (skill `ui-brand`).
 - Review UI work: `workbooks/review-ui/` (skill `ui-review`).
 - Change this collection: `workbooks/maintain-collection/` (skill `ui-maintain`).
 - Find anything: [INDEX.md](INDEX.md), then the card next to the code.

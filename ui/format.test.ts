@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { formatAge, formatBytes, formatCurrency, formatSpan } from './format'
+import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatSpan } from './format'
 
 describe('format', () => {
   test('formatSpan picks the two leading units', () => {
@@ -28,5 +28,17 @@ describe('format', () => {
     expect(formatAge('2026-11-02T11:57:00Z', 'en', now)).toBe('3 minutes ago')
     expect(formatAge('2026-11-04T12:00:00Z', 'en', now)).toBe('in 2 days')
     expect(formatAge(now, 'en', now)).toBe('now')
+  })
+})
+
+describe('countries', () => {
+  test('a code reads as a name; anything else comes back instead of throwing', () => {
+    expect(formatCountry('DE', 'en')).toBe('Germany')
+    expect(formatCountry('DE', 'de')).toBe('Deutschland')
+    for (const text of ['Germany', '', 'de', 'D']) expect(formatCountry(text, 'en')).toBe(text)
+  })
+  test('options are sorted by name and keep a stored value that is not in the list', () => {
+    expect(countryOptions(['US', 'DE'], 'en', 'Germania').map(option => option.label)).toEqual(['Germania', 'Germany', 'United States'])
+    expect(countryOptions(['DE'], 'en', 'DE')).toHaveLength(1)
   })
 })

@@ -1,0 +1,33 @@
+// Every string MosaicDashboard shows (D21), mounted under home.mosaic.
+export const messages = {
+  en: { home: { mosaic: {
+    title: 'Overview',
+    allOrders: 'All orders',
+    failed: 'Some figures could not be loaded.',
+    lead: '{count} orders came in during {month}',
+    perMonth: 'Orders per month',
+    empty: 'No orders yet',
+    activeShare: 'Active customers',
+    activeOf: '{active} of {all} customers',
+    open: 'Open orders',
+    openNote: 'Waiting for payment',
+    largest: 'Largest customers',
+    jobs: 'Jobs',
+    noJobs: 'No jobs running',
+  } } },
+  de: { home: { mosaic: {
+    title: 'Übersicht',
+    allOrders: 'Alle Bestellungen',
+    failed: 'Einige Zahlen konnten nicht geladen werden.',
+    lead: '{count} Bestellungen gingen im {month} ein',
+    perMonth: 'Bestellungen je Monat',
+    empty: 'Noch keine Bestellungen',
+    activeShare: 'Aktive Kunden',
+    activeOf: '{active} von {all} Kunden',
+    open: 'Offene Bestellungen',
+    openNote: 'Warten auf Zahlung',
+    largest: 'Größte Kunden',
+    jobs: 'Jobs',
+    noJobs: 'Keine laufenden Jobs',
+  } } },
+}
