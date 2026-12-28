@@ -38,6 +38,13 @@
   padding-inline: var(--_pad);
   background: var(--_ground);
 }
+/* The line over its first row is its own as well: it stays when that row has gone under it. */
+.ui-item-list__head:has(+ .ui-item-list__rows > .ui-item:first-child:not([data-current], [data-ticked])) { box-shadow: 0 var(--ui-item-rule) var(--ui-table-rule); }
+/* Without rules, and over a coloured row, it has one only while it sticks, where the browser can tell. */
+@supports (container-type: scroll-state) {
+  .ui-item-list__head { container-type: scroll-state; }
+  @container scroll-state(stuck: top) { .ui-item-list__name::after { content: ""; position: absolute; inset: 100% 0 auto; border-block-start: var(--ui-border-width) solid var(--ui-table-rule); } }
+}
 .ui-item-list__name { min-width: 0; display: flex; align-items: center; gap: var(--ui-space-2); font-family: var(--ui-font-sans); font-size: var(--_text); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
 .ui-item-list__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .ui-item-list__fold { display: flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); margin-inline-start: calc(-1 * var(--ui-space-1)); padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; font-weight: inherit; }

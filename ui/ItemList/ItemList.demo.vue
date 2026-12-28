@@ -185,7 +185,7 @@ function again(): void {
 
 <style scoped>
 .desk { display: grid; grid-template-columns: 22rem minmax(0, 1fr); height: 27rem; max-width: 64rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: hidden; }
-.left { overflow: auto; overscroll-behavior: contain; border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
+.left { --ui-list-p: min(var(--ui-page-p), var(--ui-space-6)); overflow: auto; overscroll-behavior: contain; border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
 .right { display: grid; align-content: start; gap: var(--ui-space-3); padding: var(--ui-page-p); }
 .right h3 { font-size: var(--ui-text-xl); }
 .right p { max-width: 55ch; color: var(--ui-ink-2); }
