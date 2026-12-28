@@ -1,35 +1,23 @@
 # Stage 02: copy
 
 ## Input
-The closure from `01-resolve`.
+The names from `01-resolve`.
 
 ## Process
-1. For each `copy`: copy the files `needs` lists for it, `ui/...` to `src/ui/...` and `pages/...` to
-   `src/pages/...`. The list has no card, demo or test, and nothing a card's "Do not load" says to
-   skip. Add the npm packages it names that the project lacks (`bun add`).
-2. Prepend the header line: `<!-- govengers/ui <Name> @ <commit> -->` as the first line of a
-   `.vue` file, `// govengers/ui <Name> @ <commit>` in a `.ts` file,
-   `/* govengers/ui <Name> @ <commit> */` in a `.css` file (CSS has no `//` comment: the browser
-   drops the rule after it).
-3. Keep the directory structure: relative imports between pieces depend on it (D39). Never
-   flatten.
-4. For each `upgrade`: `git -C <source> diff <old>..HEAD -- <dir>`; apply the hunks by hand onto
-   the project's copy (it may carry local changes); update the header to the new commit. Never
-   overwrite a copy blindly.
-5. Tokens: `needs` lists what the files read. For each name missing from the project's
-   `src/ui/tokens.css`, bring over its declaration from `<source>/ui/tokens.css`, with the comment
-   above it and its lines in the `data-density="compact"` and `(pointer: coarse)` blocks, and then
-   the tokens that declaration reads. Never change a value the project has. CSS drops an unknown
-   token without an error; the project's `ui-lint` reports it as UL-008 once its copy has the rule.
-   A project set up before `ui/motion.css` existed gets that file too, imported after `base.css`, with
-   the motion tokens and the reduced-motion rules of `<source>/ui/base.css`: the pieces rely on them.
-   What a token is for stands in `<source>/ui/tokens.md`. A copied preset brings `ui/fonts/<look>.css` and
-   the directories it names (woff2 and `OFL.txt`), imported before the preset.
+1. `copy <Name...>`. It writes the files of the pieces and of all they need to `src/ui/` and `src/pages/` with their folders, each
+   with the commit in its first line; adds the tokens to `src/ui/tokens.css` and the `ui.*` texts to `src/ui/messages.ts` that are
+   missing there; keeps `src/ui/INDEX.md`. `--dry` shows it first. Keep the folders: the imports rely on them.
+2. It names files it kept, because they are older or were changed here. Nothing broke by that. A newer piece needs the newer
+   version of one it stands on, or the human wants it: `copy <Name...> --update` replaces every copy nobody has changed.
+3. A kept file that was changed here is merged by hand. With a checkout: `git -C <checkout> diff <its commit>..HEAD -- <folder>`,
+   and apply the hunks. Without: the new text is `files[].content` in `r/<Name>.json`. Then put the new commit into its
+   first line. Never overwrite somebody's change.
+4. Never change a value in the project's `tokens.css` or a preset to make a piece fit.
 
 ## Output
 ```
-copied: <Name...>   upgraded: <Name (old -> new, hunks applied)...>
-tokens added: <names|none>
+copied: <Name...>   brought up to date: <Name...|none>   merged by hand: <file...|none>
+tokens and texts added: <n>, <m>
 ```
 
 ## Completion

@@ -1,30 +1,26 @@
-# Stage: learn (shared, mandatory last stage of every workbook)
+# Stage: learn (shared, last stage of every workbook)
 
-The run is not finished until this stage has written its report. It captures the friction of
-every run in one place so `groom` can turn it into better workbooks, cards and skills instead of
-the same guess being made again next time.
+What cost time in this run is written down once, so that `groom` can turn it into a better workbook, card or script and
+nobody makes the same guess again. A run in which nothing was wrong leaves one line, no report.
 
 ## Input
-Everything that happened in this run: wrong or missing instructions, a card that did not say what
-the code does, a gate that failed for an unclear reason, questions you had to ask, detours, the
-things that finally worked.
+What happened: a wrong or missing instruction, a card that did not say what the code does, a gate that failed for an
+unclear reason, a question you had to ask, a detour, and what worked in the end.
 
 ## Process
-1. Write `journal/runs/<yyyy-mm-dd>-<workbook>-<slug>.md` from the template in
-   `journal/runs/README.md` (in a target project: `docs/ui/journal/runs/`). Every section, even
-   when the answer is "none". Name the file and section that was wrong and the exact command
-   that failed and the one that worked.
-2. Fix what is safe to fix now, in the same run: a wrong sentence on a card, a missing gotcha, a
-   missing `ui.*` key. Reference each fix from the report (`fixed now: ...`). Do not restructure
-   workbooks or skills in a run; that is grooming.
-3. Unrelated defects seen on the way go to `TODO.md` (one line each), nothing else goes there.
-4. One line in `journal/<yyyy-mm>.md`: `dd.MM.yyyy <workbook> <slug> - <outcome>; run report <file>`.
-5. Commit this repository's changes (never `git add -A`; name the paths). In a target project
-   the commit follows the project's own rules; never push without a yes.
+1. Fix what is safe to fix now: a wrong sentence on a card, a missing gotcha, a missing `ui.*` text. Do not restructure workbooks or
+   skills in a run; that is grooming.
+2. Something of the Input happened: write `journal/runs/<yyyy-mm-dd>-<workbook>-<slug>.md` from the template in
+   `journal/runs/README.md` (in a project `docs/ui/journal/runs/`), only the sections that have something. Name the file and
+   section that was wrong, the exact command that failed and the one that worked, and what you fixed (`fixed now: ...`).
+3. Always one line in `journal/<yyyy-mm>.md` (in a project `docs/ui/journal/<yyyy-mm>.md`):
+   `dd.MM.yyyy <workbook> <slug>: <outcome>`, with the report's name when there is one.
+4. Defects of something else, seen on the way: one line each in `TODO.md`.
+5. Commit, naming the paths, never `git add -A`. In a project the commit follows its own rules. Never push without a yes.
 
 ## Output
-The run report file, the journal line, any in-run fixes, the commit.
+The line, and a report when there was something to say.
 
 ## Completion
-Name the run report path and the commit in the final answer. If the human aborts early, write the
-report anyway with `outcome: aborted`.
+Name the report in the final answer, or say that there was nothing. The human ends the run early: write what there is, with
+`outcome: aborted`.

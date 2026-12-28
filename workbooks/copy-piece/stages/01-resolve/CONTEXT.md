@@ -1,27 +1,20 @@
 # Stage 01: resolve
 
 ## Input
-Piece names, or a need in the human's words ("I need a file upload").
+Names of pieces, or a need in the human's words ("I need a file upload").
 
 ## Process
-1. Source checkout as in `start-project` 01 (`$GOVENGERS_UI`, `~/github.com/govengers/ui`, or a
-   shallow clone); record the commit.
-2. A need instead of a name: read `<source>/INDEX.md` (one read, 16 KB), else grep the word in the
-   cards' `intent`; "Not here, use this" at its end says what stands in for a piece that does not
-   exist. Check the choice against the card's "Use something else when"; propose the piece, do not
-   copy a second candidate "just in case".
-3. `bun <source>/scripts/needs.ts <Name...>` prints the closure in the order to copy it, with every
-   file, npm package, `ui.*` message and token; keep it for the next stages. Read the cards of the
-   pieces you were asked for, not of all they use.
-4. For each piece in the closure check the project (`src/ui/<Name>/`, `src/ui/blocks/<Name>/`,
-   `src/pages/<Name>/`, `src/ui/<name>.ts`) and read its header line: same commit = skip; older =
-   upgrade candidate (stage 02 step 4); absent = copy.
+1. A need instead of a name: `copy list <word>`, else the finder. Its last list, "Not here, use this", says what stands in for a
+   piece that does not exist; never invent one.
+2. Read the card. "Use something else when" decides between neighbours. Propose one piece, not a second one to be safe.
+3. `src/ui/INDEX.md` says whether the project has it and from which commit. It is there and works: nothing to copy, go to
+   stage 03. Only when the human asks for the newer version, or a newer piece needs it, is it brought up to date.
+4. A whole new page is `build-page`, not this workbook.
 
 ## Output
 ```
-source: <path> @ <commit>
-closure (in order): <Name (copy|skip @ commit|upgrade from commit)> ...
-livewire needed: <yes|no>
+pieces: <Name...>   there already: <Name @ commit...|none>
+live data: <yes|no>
 ```
 
 ## Completion

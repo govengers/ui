@@ -4,18 +4,16 @@
 The project after `03-wire`.
 
 ## Process
-1. `bunx vue-tsc --noEmit` and `just ui-lint`: clean.
-2. A block or page: render its first use in the browser (dev server, Playwright or the `run`
-   skill), light and dark; a block that reads data must show rows or its empty state, never a
-   skeleton forever (loading is `!error && loading`).
-3. A primitive: the type-check is enough.
+1. `bun run check` and `bun run lint`: clean.
+2. A primitive: that is enough. Anything else: look at its first use, light and dark, at 1280 and 390 px. A piece that reads data
+   shows rows or its empty state, never a skeleton for ever.
 
 ## Output
 ```
-vue-tsc: clean   ui-lint: clean
-browser: <piece> shows <rows|empty|n/a>
+check: clean   lint: clean
+seen: <piece shows rows|empty|n/a>
 ```
 
 ## Completion
-Report: pieces copied (with commit), skipped (current), upgraded (hunks), messages added,
-imports rewritten. Then proceed to `05-learn`.
+Report the pieces with their commit, what was brought up to date or merged, and what a server still has to give. Then
+proceed to `05-learn`.
