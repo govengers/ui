@@ -52,7 +52,7 @@ async function put(at: { page: number; x: number; y: number }): Promise<void> {
   fresh.value = id
   words.value = ''
   await nextTick()
-  document.querySelector<HTMLElement>('[name=note]')?.focus({ preventScroll: true })
+  document.querySelector<HTMLElement>('[name=note]')?.focus()
 }
 async function write(): Promise<void> {
   const [label, id] = [words.value.trim(), fresh.value]

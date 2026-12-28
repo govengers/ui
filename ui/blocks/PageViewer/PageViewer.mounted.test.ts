@@ -24,6 +24,7 @@ test('the focus in a field lights its place, a press on the place puts the focus
     return () => h('div', [
       h(PageViewer as Component, { title: 'Offer', pages: 1, marks, link, onMark: (id: string) => pressed.push(id) }, { page: drawn }),
       h('label', { ...link.of('total') }, [h('input', { name: 'total' })]),
+      h('p', { ...link.of('net') }, '5,341.00'),
       h('input', { name: 'other' }),
     ])
   }))
@@ -33,6 +34,15 @@ test('the focus in a field lights its place, a press on the place puts the focus
   expect(link.lit.value).toBe('total')
   expect(find('[data-mark-box=total]').dataset['lit']).toBeDefined()
   expect(find('.ui-marks__ring')).not.toBeNull()
+  // Another place that comes to lie under a pointer at rest takes no light; one that is pointed at does, for as long.
+  const beside = find('[data-mark-of=net]')
+  const move = (by: number): boolean => beside.dispatchEvent(Object.defineProperties(new MouseEvent('pointermove', { bubbles: true }), { movementX: { value: by }, movementY: { value: 0 } }))
+  move(0)
+  expect(link.lit.value).toBe('total')
+  move(3)
+  expect(link.lit.value).toBe('net')
+  beside.dispatchEvent(new Event('pointerleave'))
+  expect(link.lit.value).toBe('total')
   find('[name=other]').focus()
   await settle()
   expect(link.lit.value).toBeUndefined()

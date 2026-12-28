@@ -101,7 +101,8 @@ export function useMarkLink(): MarkLink {
     of: (id) => ({
       'data-mark-of': id,
       'data-lit': lit.value === id ? '' : undefined,
-      onPointerenter: (event: PointerEvent) => { if (event.pointerType !== 'touch') lit.value = id },
+      // With Tab the fields go past under a pointer at rest, which asks for nothing. Safari tells of it as a move by nothing.
+      onPointermove: (event: PointerEvent) => { if (event.pointerType !== 'touch' && !(event.movementX === 0 && event.movementY === 0)) lit.value = id },
       onPointerleave: () => { if (lit.value === id) lit.value = held.value },
       onFocusin: () => { if (held.value !== id || lit.value !== id) show(id) },
       onFocusout: (event: FocusEvent) => {
