@@ -71,6 +71,8 @@ const more = (line: Line) => own(() => { line.quantity += 1 })
 
 ## Gotchas
 
+- What somebody else changes in the moment a call of the person runs counts as theirs, too: a number does not say
+  who moved it. A figure that many people move all day is better left without it.
 - One call per value. In a list the row, or the figure in it, is a component of its own.
 - Several presses in a row count as one change, from the value before the first; the tint plays again with
   each.
