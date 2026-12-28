@@ -130,7 +130,7 @@ describe('moving by keys', () => {
       expect(root.querySelector('[data-lifted]')).toBeNull()
     }
     await press(bar('b3'), ' ', 'PageDown')
-    expect(said()).toContain('Inspection begins')
+    expect(said()).toContain('Inspection cannot wait: Walls ends')
     await press(bar('b3'), 'Escape')
   })
   test('a refusal is said in the words of the page, and the page is not asked to move', async () => {

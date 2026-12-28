@@ -26,7 +26,7 @@ const over = ({ row, items }: Line): string[] => (row.capacity === undefined ? [
   .map((cell) => `${words.dates({ start: axis.value.timeAt(cell.unit), end: axis.value.timeAt(cell.unit) + 1, mark: false, days: axis.value.scale !== 'hours' })}: ${lanes.loadText(cell.load, row.capacity)}`))
 function problems(shown: Shown): string[] {
   const conflict = lanes.conflicts.value.get(shown.id)
-  return [...(shown.item.problem === undefined ? [] : [shown.item.problem]), ...(conflict ? [words.conflict(conflict, lanes.nameOf)] : [])]
+  return [...(shown.item.problem === undefined ? [] : [shown.item.problem]), ...(conflict ? [words.conflict(conflict, lanes)] : [])]
 }
 function notes(shown: Shown): string {
   const after = shown.after.filter((id) => lanes.itemOf(id)).map((id) => lanes.nameOf(id, shown.id))

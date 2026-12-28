@@ -76,6 +76,8 @@ const props = withDefaults(defineProps<{
   height?: string | undefined
   /** The button that shows it as a table; `false` where the page has a list of its own. */
   asTable?: boolean | undefined
+  /** Bars of two lines before the first `detail` is there, so that nothing grows when they come. */
+  tall?: boolean | undefined
   loading?: boolean | undefined
   error?: string | undefined
 }>(), { scale: 'days', links: 'near', resize: true, now: true, asTable: true })
@@ -305,16 +307,18 @@ const note = computed(() => {
   if (ties.now.value) return ties.now.value.id === undefined ? undefined : { item, tie: ties.now.value }
   return { item, draft: draft.value }
 })
+/** Of something nobody can move, and of something that will not begin on its date as it is, there is nothing to spare. */
+const counts = (item: Shown): boolean => item.item.problem === undefined && moving.grips(item) !== 'none'
 /** What is left for the one at the pointer, or in the hand, before it runs into something fixed. */
 const spare = computed(() => {
   const item = near.value === undefined || ties.now.value ? undefined : shownNow.value.get(near.value)
-  const limit = item && moving.grips(item) !== 'none' ? limits.value.get(item.id) : undefined
+  const limit = item && counts(item) ? limits.value.get(item.id) : undefined
   const room = item && roomUntil(item, limit, calendar.value)
   return item && limit && room ? { id: item.id, row: item.row, from: item.end, to: limit.end, before: limit.before, text: words.spare(room, nameOf(limit.before, item.id)) } : undefined
 })
 const spareText = (id: string): string => {
   const [item, limit] = [items.value.get(id), limits.value.get(id)]
-  return item && limit && moving.grips(item) !== 'none' ? words.spare(roomUntil(item, limit, calendar.value), nameOf(limit.before, id)) : ''
+  return item && limit && counts(item) ? words.spare(roomUntil(item, limit, calendar.value), nameOf(limit.before, id)) : ''
 }
 
 const dated = shallowRef<Shown>()
@@ -404,7 +408,7 @@ const marks = computed(() => {
   const series = near.value === undefined || draft.value ? undefined : items.value.get(near.value)?.item.series
   return series === undefined ? undefined : new Set([...items.value.values()].filter((item) => item.item.series === series).map((item) => item.id))
 })
-const tall = computed(() => props.rows.some((row) => row.bars.some((bar) => bar.detail !== undefined)))
+const high = computed(() => props.tall || props.rows.some((row) => row.bars.some((bar) => bar.detail !== undefined)))
 const empty = computed(() => !props.loading && !props.error && props.rows.length === 0)
 const placeholders: LaneRow[] = Array.from({ length: 6 }, (_, index) => ({ id: `ui-lanes-${index}`, label: '', bars: [] }))
 const drawn = computed(() => (props.loading && lines.value.length === 0 ? linesOf(placeholders, [], () => []) : lines.value))
@@ -418,7 +422,7 @@ defineExpose({
 </script>
 
 <template>
-  <section ref="root" class="ui-lanes" :data-view="seen" :data-tall="tall || undefined" :data-state="draft ? 'moving' : ties.now.value ? 'tying' : undefined" :aria-busy="loading || undefined">
+  <section ref="root" class="ui-lanes" :data-view="seen" :data-tall="high || undefined" :data-state="draft ? 'moving' : ties.now.value ? 'tying' : undefined" :aria-busy="loading || undefined">
     <p v-if="error" class="ui-lanes__failed" role="alert"><Icon name="circle-exclamation-point" />{{ error }}<Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></p>
     <slot v-if="empty" name="empty"><EmptyState kind="first-use" :title="t('ui.lanesEmpty')" /></slot>
     <LanesTable

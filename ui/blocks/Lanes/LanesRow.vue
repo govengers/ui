@@ -93,7 +93,7 @@ function sentence({ shown }: Drawn): string {
     ...capacity, ...(item.note === undefined ? [] : [item.note]), ...(item.problem === undefined ? [] : [item.problem]),
     ...(names(shown.after) === '' ? [] : [t('ui.lanesAfter', { names: names(shown.after) })]),
     ...(names(waiting) === '' ? [] : [t('ui.lanesHoldsUp', { names: names(waiting) })]),
-    ...(conflict ? [words.conflict(conflict, lanes.nameOf)] : []),
+    ...(conflict ? [words.conflict(conflict, lanes)] : []),
     ...[lanes.spareText(shown.id)].filter((text) => text !== ''),
     ...(typeof item.fixed === 'string' ? [item.fixed] : []),
   ].join(', ')
@@ -214,7 +214,7 @@ defineExpose({ onMenu })
             :data-back="(marked !== undefined && !marked.has(bar.id)) || undefined" @click="lanes.open(bar.shown.item, line.row)" @contextmenu.prevent="onMenu(bar.id)"
           >
             <span v-if="'progress' in bar.shown.item && bar.shown.item.progress !== undefined" class="ui-lanes__progress" :style="{ '--progress': Math.min(1, Math.max(0, bar.shown.item.progress)) }" />
-            <span v-if="bar.inside || (bar.icon && !bar.iconBeside)" class="ui-lanes__text" :data-stuck="stuck === bar.id ? covered ? 'covered' : '' : undefined" :data-two="bar.detail !== '' || undefined"><Icon v-if="bar.icon && !bar.iconBeside" :name="bar.icon" size="sm" /><span v-if="bar.inside" class="ui-lanes__label">{{ bar.inside }}</span><span v-if="bar.detail" class="ui-lanes__detail">{{ bar.detail }}</span></span>
+            <span v-if="bar.inside || (bar.icon && !bar.iconBeside)" class="ui-lanes__text" :data-stuck="stuck === bar.id ? covered ? 'covered' : '' : undefined" :data-two="bar.detail !== '' || undefined" :data-menu="(menu === bar.id && bar.size * measure.calm.value >= 88) || undefined"><Icon v-if="bar.icon && !bar.iconBeside" :name="bar.icon" size="sm" /><span v-if="bar.inside" class="ui-lanes__label">{{ bar.inside }}</span><span v-if="bar.detail" class="ui-lanes__detail">{{ bar.detail }}</span></span>
             <template v-if="!comes(bar.id) && moving.resizable(bar.shown)">
               <span v-if="moving.grips(bar.shown) === 'all'" class="ui-lanes__edge" data-edge="start" v-bind="moving.bind(bar.id)?.start" />
               <span class="ui-lanes__edge" data-edge="end" v-bind="moving.bind(bar.id)?.end" />

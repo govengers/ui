@@ -85,6 +85,7 @@ Do not load:
 | `now` | `boolean` | `true` | a line at this moment; where every bar is of whole days, today is a column |
 | `height` | `string` | none | a CSS length: the rows scroll in it and the head stays, in the table too; without it they are as high as they are |
 | `asTable` | `boolean` | `true` | the button "Show as a table"; `false` where the page has a list of the same things |
+| `tall` | `boolean` | `false` | bars of two lines before the first `detail` is there: with it nothing grows when a plan arrives |
 | `loading` | `boolean` | `false` | placeholders for the bars, in the rows there are or in six; bars that are there already stay while they are read again |
 | `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
 | `v-model:zoom` | `number` | `1` | how wide the time is; never narrower than the room |

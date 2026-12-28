@@ -9,6 +9,8 @@ import type { IconName } from '../../Icon/icons'
 
 export const stateIcon: Record<string, IconName | undefined> = { waiting: 'hand', failed: 'circle-exclamation-point', skipped: 'ban' }
 
+/** Who is meant by an id, and what is known of it. */
+interface Named { nameOf: (id: string, beside?: string) => string; itemOf: (id: string) => Shown | undefined }
 type Dated = Pick<Placed, 'start' | 'end' | 'mark' | 'days' | 'early'>
 
 export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked: () => boolean) {
@@ -59,11 +61,12 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
     if (item.fixed && !item.state) return t('ui.lanesFixed')
     return { planned: t('ui.lanesPlanned'), running: t('ui.running'), waiting: t('ui.lanesWaiting'), done: t('ui.lanesDone'), failed: t('ui.failed'), skipped: t('ui.lanesSkipped') }[item.state ?? 'planned']
   }
-  /** "Test lab begins 5 working days before Pre-scan has ended". */
-  const conflict = ({ id, after, by, days }: Conflict, nameOf: (id: string, beside?: string) => string): string => t('ui.lanesConflict', { name: nameOf(id), by: days === undefined ? span(by) : dayCount(days), after: nameOf(after, id) })
+  /** "Test lab begins 5 working days before Pre-scan has ended"; for a date that will not move "Inspection cannot wait: Walls ends 2 working days too late". */
+  const conflict = ({ id, after, by, days }: Conflict, { nameOf, itemOf }: Named): string =>
+    t(itemOf(id)?.item.fixed ? 'ui.lanesConflictFixed' : 'ui.lanesConflict', { name: nameOf(id), by: days === undefined ? span(by) : dayCount(days), after: nameOf(after, id) })
 
   /** "Paint and Install the oven move too"; what goes out of the time that is shown takes its new date with it. */
-  function follows(pushed: readonly Shift[], named: { nameOf: (id: string, beside?: string) => string; itemOf: (id: string) => Shown | undefined }, beside: string): string {
+  function follows(pushed: readonly Shift[], named: Named, beside: string): string {
     const names = pushed.slice(0, 3).map(({ id, start }) => (start < axis().to ? named.nameOf(id, beside) : `${named.nameOf(id, beside)} (${short(start, named.itemOf(id)?.days ?? false)})`))
     return t('ui.lanesMovesToo', { names: list([...names, ...(pushed.length > 3 ? [t('ui.andMore', { n: pushed.length - 3 })] : [])]), n: pushed.length }, pushed.length)
   }

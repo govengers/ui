@@ -65,7 +65,7 @@ const length = computed(() => props.item && words.length(props.draft ? { ...prop
     <p v-if="refused !== undefined" class="ui-lanes__note-line" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
     <template v-else>
       <p v-if="draft && draft.pushed.length > 0" class="ui-lanes__note-line">{{ words.follows(draft.pushed, lanes, draft.id) }}</p>
-      <p v-for="conflict in conflicts.slice(0, 3)" :key="`${conflict.id} ${conflict.after}`" class="ui-lanes__note-line" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes.nameOf) }}</p>
+      <p v-for="conflict in conflicts.slice(0, 3)" :key="`${conflict.id} ${conflict.after}`" class="ui-lanes__note-line" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes) }}</p>
       <p v-if="spare && !tie" class="ui-lanes__note-line">{{ spare.text }}</p>
     </template>
   </div>

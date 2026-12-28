@@ -121,7 +121,7 @@ async function save(): Promise<void> {
         <template v-else-if="follows">
           <p v-if="length && !stays">{{ length }}</p>
           <p v-if="follows.pushed.length > 0">{{ words.follows(follows.pushed, lanes, item.id) }}</p>
-          <p v-for="conflict in conflicts" :key="conflict.id + conflict.after" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes.nameOf) }}</p>
+          <p v-for="conflict in conflicts" :key="conflict.id + conflict.after" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes) }}</p>
           <p v-if="spare && conflicts.length === 0">{{ spare }}</p>
         </template>
       </div>

@@ -150,7 +150,7 @@ export function useMoving(options: MovingOptions) {
       words.dates({ ...item, ...spot }),
       ...(refused === undefined ? [
         ...(pushed.length === 0 ? [] : [t('ui.lanesPushed', { n: pushed.length }, pushed.length)]),
-        ...added(conflicts).slice(0, 2).map((each) => words.conflict(each, nameOf)),
+        ...added(conflicts).slice(0, 2).map((each) => words.conflict(each, { nameOf, itemOf: (id) => items().get(id) })),
       ] : [refused]),
     ].reduce((text, next) => `${text}${/\.$/.test(text) ? '' : '.'} ${next}`)
   }
