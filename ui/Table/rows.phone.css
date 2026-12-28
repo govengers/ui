@@ -107,7 +107,7 @@
   .ui-table__foot > tr > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { display: none; }
 
   @container style(--ui-table-rule-out: 0) {
-    tr { --_from: var(--_bleed); --_to: var(--_bleed); border-image: linear-gradient(90deg, transparent var(--_from), var(--_rule) 0 calc(100% - var(--_to)), transparent 0) 1; }
+    tr { --_from: var(--_bleed); --_to: var(--_bleed); border-image: linear-gradient(90deg, transparent var(--_from), var(--_rule) 0 calc(100% - var(--_to)), transparent 0) 1 0; }
     @media (forced-colors: active) { tr { border-image: none; } }
   }
   .ui-table__row[data-open]:has(+ .ui-table__inside) { border-block-end-color: transparent; border-image: none; }

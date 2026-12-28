@@ -115,7 +115,7 @@
 @container style(--ui-table-rule-out: 0) {
   tr > :first-child { --_from: var(--_bleed); }
   tr > :last-child { --_to: var(--_bleed); }
-  tr > :is(:first-child, :last-child) { border-image: linear-gradient(var(--_way), transparent var(--_from), var(--_rule) 0 calc(100% - var(--_to)), transparent 0) 1; }
+  tr > :is(:first-child, :last-child) { border-image: linear-gradient(var(--_way), transparent var(--_from), var(--_rule) 0 calc(100% - var(--_to)), transparent 0) 1 0; }
   .ui-table__foot > tr { --_rule: var(--ui-table-total-ink); }
   [dir="rtl"] tr { --_way: -90deg; }
   @media (forced-colors: active) { tr > :is(:first-child, :last-child) { border-image: none; } }
