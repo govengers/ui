@@ -250,7 +250,13 @@ test('bare has no navigation at any width and no layout, but the person stays', 
   }
 })
 
-const knob = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.ui-app-shell__fold')
+test('on paper the page stands alone, without the areas and the bars', async () => {
+  const css = await Bun.file(`${import.meta.dir}/AppShell.css`).text()
+  const hidden = /@media print \{[^}]*\}\s*([^{]*) \{ display: none/.exec(css)![1]!
+  const root = await shell(areas(3), { at: phone, account })
+  expect([...shellOf(root).children].filter((part) => !part.matches(hidden)).map(({ className }) => className)).toEqual(['ui-app-shell__body'])
+})
+
 test('on a phone the bar with the title of the page lies over the top bar, whose place it takes', async () => {
   // No layout and no layers in jsdom: the two numbers are read where they are written.
   const [shell, header] = await Promise.all(['AppShell.css', '../PageHeader/PageHeader.vue'].map((file) => Bun.file(`${import.meta.dir}/${file}`).text()))
@@ -259,6 +265,7 @@ test('on a phone the bar with the title of the page lies over the top bar, whose
   expect(header).toContain('z-index: var(--ui-pagebar-z,')
 })
 
+const knob = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.ui-app-shell__fold')
 test('the person folds the column by its knob or by Ctrl B; it stays so, and the list of its own makes room', async () => {
   let root = await shell(areas(3), { slots: ['navList', 'dock'], remember: 'orders' })
   expect(knob(root)!.getAttribute('aria-label')).toBe(messages.en.ui.navFold)
