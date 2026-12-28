@@ -34,7 +34,7 @@ const strip = (item: ItemRow) => [{ key: item.id, cells: item.outlook.map((state
 </script>
 
 <template>
-  <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['items.item']" :title="(item) => item.name" :gone="t('erp.stock.noItem', { item: open })" sync-query>
+  <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['items.item']" :title="(item) => `${item.id}, ${item.name}`" :gone="t('erp.stock.noItem', { item: open })" sync-query>
     <template #list>
       <SearchTable ref="list" v-model:open="open" :target="live.items" :columns="columns" row-key="id" :default-sort="{ key: 'name', direction: 'asc' }" :page-size="50" searchable :search-label="t('erp.stock.searchItems')" :caption="t('erp.stock.title')" sync-query>
         <template #cell-name="{ row }"><span class="item">{{ row.name }}<span class="number">{{ row.id }}</span></span></template>
