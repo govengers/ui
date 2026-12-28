@@ -90,6 +90,8 @@
   .ui-board__tools { --ui-control-h-sm: var(--ui-touch-min); inset-block-start: 0; inset-inline-end: 0; border-color: transparent; background: none; opacity: 1; pointer-events: auto; }
   .ui-board__card:has(:focus-visible) .ui-board__tools { background: inherit; }
   .ui-board__room { display: block; float: inline-end; width: calc(var(--ui-touch-min) - var(--ui-space-2)); height: calc(var(--ui-touch-min) - var(--ui-space-3)); }
+  /* Under a name of one line it begins below that room, not beside it: the face stands at the edge on every card. */
+  .ui-board__foot { clear: inline-end; }
 }
 @media (forced-colors: active) {
   .ui-board__card[data-lifted="keyboard"] { outline-color: Highlight; }
