@@ -55,7 +55,7 @@ export const about: Readonly<Record<string, About>> = {
     kind: 'Recipes',
     scene: 'Customers and orders of a coffee roaster: the page recipes of this collection put together, for a project to begin with.',
     attempt: 'Open Customers and filter by a country, then open one and change its address.',
-    pieces: ['ListPage', 'DetailPage', 'SettingsPage', 'SearchTable', 'FacetFilter', 'LoginForm'],
+    pieces: ['ListPage', 'DetailPage', 'SettingsPage', 'LoginPage', 'Changelog', 'SearchTable'],
   },
 }
 
