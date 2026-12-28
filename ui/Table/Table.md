@@ -46,7 +46,7 @@ figure right, the rest muted under them; a matrix keeps its columns.
 |------|------|-----|
 | this card | always | the contract |
 | `table.ts` | to describe columns and groups | the types |
-| `Table.vue`, `TableHead.vue`, `TableRows.vue`, `TableCells.vue`, `SelectionBar.vue`, `TablePhoneBar.vue`, `TableTip.vue` | to change what is drawn | the frame, the head, the rows, the cells of one row, the bars, the tooltip |
+| `Table.vue`, `TableHead.vue`, `TableRows.vue`, `TableCells.vue`, `SelectionBar.vue`, `TablePhoneBar.vue` | to change what is drawn | the frame, the head, the rows, the cells of one row, the bars |
 | `lines.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useRoom.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
 | `Table.css`, `rows.css`, `rows.phone.css`, `tiles.css` | to change the layout | frame, rows, rows in two lines, rows as tiles |
 | the cards of `Checkbox`, `Menu`, `Tooltip`, `focus`, `selection` | when their props show up here | what the composed pieces do |

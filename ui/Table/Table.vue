@@ -19,8 +19,8 @@ import { absentColumns, absentIn, hasRoom, phoneWidth, type TableColumn, type Ta
 import TableHead from './TableHead.vue'
 import TablePhoneBar from './TablePhoneBar.vue'
 import TableRows from './TableRows.vue'
-import TableTip from './TableTip.vue'
 import { useSelection } from '../selection'
+import CutTip from '../Tooltip/CutTip.vue'
 import { useRoom } from './useRoom'
 import { useWidths, type Widths } from './useWidths'
 
@@ -276,7 +276,7 @@ watch([() => props.error, () => lines.value.length > 0], () => {
       <Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button>
     </div>
     <div v-else-if="stale && lines.length > 0" class="ui-table__stale" data-quiet role="status"><Icon name="clock" size="sm" /><p>{{ stale }}</p></div>
-    <TableTip :root="root" />
+    <CutTip :root="root" row="tr" cell="td, th" text=".ui-table__text, .ui-table-head__name" />
   </div>
 </template>
 

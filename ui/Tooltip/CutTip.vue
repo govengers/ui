@@ -1,10 +1,16 @@
 <script setup lang="ts">
-// The whole of a text that a cell had to cut, on hover and when the keyboard is on its row. One
-// Tooltip for the table instead of one per cell: it goes into the cell that needs it.
+// The whole of a text that a table or a list had to cut, on hover and when the keyboard is on its row. One
+// Tooltip for all of them instead of one per cell: it goes into the cell that needs it.
 import { nextTick, onScopeDispose, shallowRef, watch } from 'vue'
-import Tooltip from '../Tooltip/Tooltip.vue'
+import Tooltip from './Tooltip.vue'
 
-const props = defineProps<{ root: HTMLElement | null }>()
+const props = defineProps<{
+  root: HTMLElement | null
+  /** Selectors: a row, what of it a pointer is on, and the texts that may be cut. */
+  row: string
+  cell: string
+  text: string
+}>()
 const cut = shallowRef<{ cell: HTMLElement; text: string }>()
 
 const isCut = (text: Element): boolean => text.scrollWidth > text.clientWidth || text.scrollHeight > text.clientHeight + 1
@@ -14,11 +20,11 @@ async function look(event: Event): Promise<void> {
   const byKey = event.type === 'focusin'
   if (target.closest('[role="tooltip"]') || (byKey && !target.matches(':focus-visible'))) return
   // By key a person is in a row, at its box, its button or its link: then all that is cut in it is said.
-  const within = (byKey && target.closest('tbody > tr')) || (target.closest('td, th') ?? target)
-  const texts = [...within.querySelectorAll('.ui-table__text, .ui-table-head__name')].filter(isCut)
-  const cell = texts[0]?.closest<HTMLElement>('td, th')
+  const within = (byKey && target.closest(props.row)) || (target.closest(props.cell) ?? target)
+  const texts = [...within.querySelectorAll(props.text)].filter(isCut)
+  const cell = texts[0]?.closest<HTMLElement>(props.cell)
   if (cell && cell === cut.value?.cell) return
-  cut.value = cell ? { cell, text: texts.map((text) => text.textContent).join(', ') } : undefined
+  cut.value = cell ? { cell, text: texts.map((each) => each.textContent.trim()).join(', ') } : undefined
   if (!cell) return
   await nextTick()
   // The tooltip came after the event it waits for. For a row it waits like for a pointer: the arrow
@@ -28,7 +34,7 @@ async function look(event: Event): Promise<void> {
 }
 function leave(event: Event): void {
   const next = (event as FocusEvent).relatedTarget as Node | null
-  if (!(event.target as Element).closest('tr')?.contains(next)) cut.value = undefined
+  if (!(event.target as Element).closest(props.row)?.contains(next)) cut.value = undefined
 }
 
 function listen(root: HTMLElement | null, on: boolean): void {
