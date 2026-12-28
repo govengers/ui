@@ -158,8 +158,6 @@ function clear(): void {
 .finder__icon:focus-visible { outline-offset: -2px; background: var(--ui-surface-2); }
 @media (hover: hover) { .finder__icon:hover { background: var(--ui-surface-2); } }
 .finder__icon:active { background: var(--ui-surface-3); transition: none; }
-
-.finder__icon[data-copied] .ui-swap > :first-child { opacity: 0; scale: 0.8; }
 .finder__icon[data-copied] .ui-swap { color: var(--ui-success); }
 
 .finder__none { display: grid; justify-items: start; gap: var(--ui-space-4); padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-6); }
