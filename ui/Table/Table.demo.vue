@@ -44,9 +44,12 @@ const ticked = ref<TableKey[]>([])
 /** Of all that are ticked, the ones a search hides, too: they are paid as well. */
 const chosen = computed(() => sum(owed.value.filter((invoice) => ticked.value.includes(invoice.id)).map((invoice) => invoice.open)))
 const folded = ref<TableKey[]>(['Clinic am Stadtpark'])
-function recordPayment(paid: TableKey[]): void {
+/** A credit alone is no payment: that money goes back. */
+const refund = computed(() => chosen.value < 0)
+function settle(paid: TableKey[]): void {
+  const what = `${refund.value ? 'Refund' : 'Payment'} of EUR ${money(Math.abs(chosen.value))} recorded`
   void change({
-    text: paid.length === 1 ? 'Payment of 1 invoice recorded' : `Payment of ${paid.length} invoices recorded`,
+    text: what,
     do: () => {
       const before = owed.value
       owed.value = before.filter((invoice) => !paid.includes(invoice.id))
@@ -131,13 +134,16 @@ const orderColumns: TableColumn[] = [
   { key: 'price', label: 'Price, EUR', align: 'end' },
   { key: 'total', label: 'Total, EUR', align: 'end', width: '9rem' },
 ]
-/** While nothing stands in the field, or a number nobody can order, the sums keep the last one that was good. */
+/** What stands in a field and cannot be ordered, nothing or a zero: it has no sum. Whoever leaves the field so gets the last good number back. */
 const typed = ref<Record<string, number | null>>({})
 function count(line: Line, quantity: number | null): void {
-  typed.value[line.id] = quantity
-  if (quantity !== null && Number.isInteger(quantity) && quantity >= 1) line.quantity = quantity
+  if (quantity !== null && Number.isInteger(quantity) && quantity >= 1) {
+    line.quantity = quantity
+    delete typed.value[line.id]
+  } else typed.value[line.id] = quantity
 }
-const costOf = (line: Line): number => line.quantity * line.price
+const costOf = (line: Line): number => (line.id in typed.value ? NaN : line.quantity * line.price)
+const cost = (amount: number): string => (Number.isNaN(amount) ? '–' : money(amount))
 const suppliers = ['Chemie Brandt', 'Nordwash Supply', 'Textil Moreno'].map((name) => ({ value: name, label: name }))
 
 // Drawings of a metal workshop, known by their outline sooner than by their number.
@@ -172,17 +178,18 @@ const branches: Branch[] = [
   { name: 'Osnabrück, opened in May', months: [null, null, null, null, 12, 19, 23, 24, 26, 28, 27, 36] },
 ]
 const monthColumns: TableColumn[] = [
-  { key: 'name', label: 'Branch', sortable: true, kind: 'text' },
-  ...months.map((month): TableColumn => ({ key: month, label: month, align: 'end', sortable: 'desc', hideOnPhone: true })),
+  { key: 'name', label: 'Branch', sortable: true, kind: 'text', wrap: true },
   { key: 'year', label: 'Year', align: 'end', sortable: 'desc' },
+  ...months.map((month): TableColumn => ({ key: month, label: month, align: 'end', sortable: 'desc' })),
 ]
 const branchSort = ref<TableSort | null>({ key: 'year', direction: 'desc' })
 const yearOf = (branch: Branch): number => sum(branch.months.map((turnover) => turnover ?? 0))
 const sortedBranches = computed(() => {
   const { key, direction } = branchSort.value ?? { key: 'year', direction: 'desc' }
   const turn = direction === 'asc' ? 1 : -1
-  const figure = (branch: Branch): number => (key === 'year' ? yearOf(branch) : branch.months[months.indexOf(key)] ?? 0)
-  return [...branches].sort((a, b) => turn * (key === 'name' ? a.name.localeCompare(b.name) : figure(a) - figure(b)))
+  // A month before a branch opened is no small turnover: it stands last, whichever way round.
+  const figure = (branch: Branch): number => (key === 'year' ? yearOf(branch) : branch.months[months.indexOf(key)] ?? turn * Infinity)
+  return [...branches].sort((a, b) => (key === 'name' ? turn * a.name.localeCompare(b.name) : figure(a) === figure(b) ? 0 : turn * (figure(a) - figure(b))))
 })
 const cell = (month: string): `cell-${string}` => `cell-${month}`
 const total = (month: string): `total-${string}` => `total-${month}`
@@ -258,13 +265,14 @@ const olderRead = useRead(() => { older.value = undefined })
 <template>
   <section>
     <h2>What customers owe on 15 January 2027</h2>
-    <Table v-model:selected="ticked" v-model:folded="folded" :columns="invoiceColumns" :rows="found" row-key="id" group-by="customer" selectable caption="Open invoices">
+    <Table v-model:selected="ticked" v-model:folded="folded" :columns="invoiceColumns" :rows="found" row-key="id" group-by="customer" :row-name="(row) => `${row.text}, ${row.id}`" selectable caption="Open invoices">
       <template #toolbar><Input v-model="search" class="search" type="search" name="search" placeholder="Search invoices" aria-label="Search invoices"><template #prefix><Icon name="search" /></template></Input></template>
       <template #cell-due="{ row }"><span v-if="row.due"><span class="narrow">Due </span>{{ day(row.due) }}</span><span v-if="row.late" class="late">{{ row.late }} days late</span></template>
       <template #cell-open="{ row }">{{ money(row.open) }}</template>
+      <template #total-text>{{ search ? 'Found, EUR' : 'Total, EUR' }}</template>
       <template #total-open="{ rows }">{{ money(sum(rows.map((row) => row.open))) }}</template>
       <template #selection="{ words }">{{ words }}, EUR {{ money(chosen) }}</template>
-      <template #bulk="{ selected }"><Button size="sm" variant="primary" data-action="recordPayment" @click="recordPayment(selected)"><template #icon><Icon name="check" /></template>Record payment</Button></template>
+      <template #bulk="{ selected }"><Button size="sm" variant="primary" :data-action="refund ? 'recordRefund' : 'recordPayment'" @click="settle(selected)"><template #icon><Icon name="check" /></template>{{ refund ? 'Record refund' : 'Record payment' }}</Button></template>
       <template #empty>
         <EmptyState v-if="search" :query="search"><template #action><Button @click="search = ''">Clear search</Button></template></EmptyState>
         <EmptyState v-else kind="all-clear" title="Everything is paid" description="An invoice stands here until its payment is recorded." />
@@ -295,6 +303,7 @@ const olderRead = useRead(() => { older.value = undefined })
       <template #cell-date="{ row }">{{ day(row.date) }}</template>
       <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
       <template #cell-balance="{ row }">{{ money(row.balance) }}</template>
+      <template #total-date>Net movement</template>
       <template #total-amount="{ rows }">{{ money(sum(rows.map((row) => row.amount))) }}</template>
       <template #detail="{ row }">
         <dl class="parts"><template v-for="[name, amount] in row.parts" :key="name"><dt>{{ name }}</dt><dd>{{ money(amount) }}</dd></template></dl>
@@ -306,6 +315,7 @@ const olderRead = useRead(() => { older.value = undefined })
     <h2>A parts list, level by level</h2>
     <Table v-model:opened="openParts" :columns="partColumns" :rows="bench" row-key="id" :children="(part) => part.parts" caption="Parts of workbench HD-2000">
       <template #cell-cost="{ row }">{{ money(row.cost) }}</template>
+      <template #total-name>Total, EUR</template>
       <template #total-cost="{ rows }">{{ money(sum(rows.map((row) => row.cost))) }}</template>
     </Table>
   </section>
@@ -314,19 +324,20 @@ const olderRead = useRead(() => { older.value = undefined })
     <h2>Changing an order where it stands</h2>
     <Table :columns="orderColumns" :rows="order" row-key="id" caption="Order 2027-018">
       <template #cell-supplier="{ row }"><Select v-model="row.supplier" :name="`supplier-${row.id}`" :options="suppliers" :aria-label="`Supplier of ${row.name}`" /></template>
-      <template #cell-quantity="{ row }"><NumberField :model-value="typed[row.id] === undefined ? row.quantity : typed[row.id]" :name="`quantity-${row.id}`" :min="1" :buttons="false" block :aria-label="`Quantity of ${row.name}`" @update:model-value="count(row, $event)" /></template>
+      <template #cell-quantity="{ row }"><NumberField :model-value="row.id in typed ? typed[row.id] : row.quantity" :name="`quantity-${row.id}`" :min="1" :buttons="false" block :aria-label="`Quantity of ${row.name}`" @update:model-value="count(row, $event)" @change="delete typed[row.id]" /></template>
       <template #cell-price="{ row }">{{ money(row.price) }}</template>
-      <template #cell-total="{ row }">{{ money(costOf(row)) }}</template>
-      <template #total-total="{ rows }">{{ money(sum(rows.map(costOf))) }}</template>
+      <template #cell-total="{ row }">{{ cost(costOf(row)) }}</template>
+      <template #total-name>Total, EUR</template>
+      <template #total-total="{ rows }">{{ cost(sum(rows.map(costOf))) }}</template>
     </Table>
   </section>
 
   <section>
     <h2>Turnover of eight branches in 2026, in thousands of euros</h2>
     <div class="half">
-      <Table v-model:sort="branchSort" :columns="monthColumns" :rows="sortedBranches" row-key="name" density="compact" height="var(--tall)" resizable caption="Turnover by branch, 2026, thousand EUR">
-        <template v-for="(month, index) in months" :key="month" #[cell(month)]="{ row }">{{ row.months[index] ?? '' }}</template>
+      <Table v-model:sort="branchSort" :columns="monthColumns" :rows="sortedBranches" row-key="name" density="compact" narrow="columns" resizable caption="Turnover by branch, 2026, thousand EUR">
         <template #cell-year="{ row }"><strong>{{ formatNumber(yearOf(row), 'en') }}</strong></template>
+        <template v-for="(month, index) in months" :key="month" #[cell(month)]="{ row }">{{ row.months[index] ?? '' }}</template>
         <template #total-name="{ rows }">All {{ rows.length }} branches</template>
         <template v-for="(month, index) in months" :key="month" #[total(month)]="{ rows }">{{ sum(rows.map((row) => row.months[index] ?? 0)) }}</template>
         <template #total-year="{ rows }">{{ formatNumber(sum(rows.map(yearOf)), 'en') }}</template>
@@ -362,7 +373,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
   <section>
     <h2>Reading again: the rows stay until the new ones are there</h2>
-    <Table :columns="receiptColumns" :rows="receipts" row-key="id" :loading="again.busy.value" caption="Goods received"><template #toolbar><Button @click="again.read"><template #icon><Icon name="refresh-cw" /></template>Read again</Button></template></Table>
+    <Table :columns="receiptColumns" :rows="receipts" row-key="id" :loading="again.busy.value" caption="Goods received"><template #toolbar><Button :loading="again.busy.value" @click="again.read"><template #icon><Icon name="refresh-cw" /></template>Refresh</Button></template></Table>
   </section>
   <section>
     <h2>Nothing there yet</h2>
@@ -384,16 +395,17 @@ const olderRead = useRead(() => { older.value = undefined })
 .search { max-width: 20rem; }
 .late { display: inline-block; margin-inline-start: var(--ui-space-2); color: var(--ui-danger); white-space: nowrap; }
 .warn { color: var(--ui-danger); }
-.frame { height: 18rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
+.frame { height: 20rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .words { max-width: 36rem; }
 .parts { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; }
 .parts dd { margin: 0; text-align: end; }
-.half { max-width: 52rem; --tall: 15rem; }
-@media (max-width: 40rem) { .half { --tall: none; } .frame { height: 24rem; } }
+.half { max-width: 52rem; }
+@media (max-width: 40rem) { .frame { height: 24rem; } }
 .phone { max-width: 24rem; }
 .drawing { display: block; width: 100%; border: var(--ui-border-width) solid var(--ui-divider); border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-ink-2); }
 .drawing path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stack { display: grid; gap: var(--ui-space-6); }
+@container (max-width: 34rem) { .search { max-width: none; } }
 /* The parts stand in the columns of the text and of the amount; a word that a narrow row needs in place of the name of its column. */
 @container (min-width: 34.01rem) { .parts { margin-inline: calc(8rem + var(--ui-space-2)) 9rem; } .narrow { display: none; } }
 </style>
