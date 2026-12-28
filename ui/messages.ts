@@ -332,6 +332,8 @@ export const messages = {
       undone: 'Undone: {change}',
       undoFailed: 'Not undone: {change}. {reason}',
       redoFailed: 'Not done again: {change}. {reason}',
+      breadcrumb: 'Breadcrumb',
+      breadcrumbMore: 'Levels in between',
     },
   },
   de: {
@@ -664,6 +666,8 @@ export const messages = {
       undone: 'Rückgängig gemacht: {change}',
       undoFailed: 'Nicht rückgängig gemacht: {change}. {reason}',
       redoFailed: 'Nicht wiederholt: {change}. {reason}',
+      breadcrumb: 'Pfad',
+      breadcrumbMore: 'Ebenen dazwischen',
     },
   },
 } as const

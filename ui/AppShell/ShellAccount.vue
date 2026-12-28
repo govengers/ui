@@ -44,7 +44,7 @@ const { t } = useI18n()
   align-items: center;
   gap: var(--ui-space-3);
   width: 100%;
-  min-height: max(3rem, var(--ui-touch-min));
+  min-height: 3rem;
   padding: var(--ui-space-1) var(--ui-nav-list-pad, var(--ui-space-3));
   border: 0;
   border-radius: var(--ui-nav-radius);
@@ -53,7 +53,7 @@ const { t } = useI18n()
   text-align: start;
   transition: background-color var(--ui-duration-fast) var(--ui-ease);
 }
-.ui-shell-account[data-compact] { justify-content: center; width: auto; min-width: max(var(--ui-control-h), var(--ui-touch-min)); min-height: max(var(--ui-control-h), var(--ui-touch-min)); padding: 0; border-radius: var(--ui-radius-button); }
+.ui-shell-account[data-compact] { justify-content: center; width: auto; min-width: var(--ui-control-h); min-height: var(--ui-control-h); padding: 0; border-radius: var(--ui-radius-button); }
 @media (hover: hover) { .ui-shell-account:hover { background: var(--ui-nav-list-hover, var(--ui-surface-2)); color: var(--ui-nav-list-on-hover, var(--ui-ink)); } }
 .ui-shell-account:is(:active, [aria-expanded="true"]) { background: var(--ui-nav-list-hover, var(--ui-surface-2)); color: var(--ui-nav-list-on-hover, var(--ui-ink)); transition: none; }
 .ui-shell-account__who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: var(--ui-leading-tight); }

@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels
 intent: [navigation, side navigation, nav list, chat history, conversations, folders, projects, settings sections, collapsible groups, unread, sidebar items]
-uses: [Icon, Popover, Tooltip]
+uses: [fit, Icon, Popover, Tooltip]
 livewire: false
 status: ready
 laws: [millers-law, law-of-proximity]

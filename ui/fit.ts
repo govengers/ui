@@ -63,3 +63,16 @@ export function useFit(box: Readonly<Ref<HTMLElement | null>>, measure: (box: HT
   onBeforeUnmount(() => observer?.disconnect())
   return count
 }
+
+/** Whether a text of one line is cut: then a Tooltip says the whole of it. */
+export function useCut(text: Readonly<Ref<HTMLElement | null>>): Ref<boolean> {
+  const cut = ref(false)
+  let observer: ResizeObserver | undefined
+  onMounted(() => {
+    if (!text.value || typeof ResizeObserver === 'undefined') return
+    observer = new ResizeObserver(() => { cut.value = !!text.value && text.value.scrollWidth > text.value.clientWidth })
+    observer.observe(text.value)
+  })
+  onBeforeUnmount(() => observer?.disconnect())
+  return cut
+}

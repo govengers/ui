@@ -2,8 +2,9 @@
 // NavEntry: one line of a navigation, a link, or a button when it opens something (a group on the
 // rail, "More"). NavList and AppShell draw every entry with it, in three shapes: `row` in a list,
 // `stack` (icon over name) on the rail and in the phone's tabs, `tile` for hands with gloves.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { useCut } from '../fit'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 import Tooltip from '../Tooltip/Tooltip.vue'
@@ -26,14 +27,7 @@ const tag = computed(() => props.to === undefined ? 'button' : RouterLink)
 
 // A name that is cut says the whole of itself in a tooltip.
 const name = ref<HTMLElement | null>(null)
-const cut = ref(false)
-let observer: ResizeObserver | undefined
-onMounted(() => {
-  if (props.shape !== 'row' || typeof ResizeObserver === 'undefined') return
-  observer = new ResizeObserver(() => { cut.value = !!name.value && name.value.scrollWidth > name.value.clientWidth })
-  observer.observe(name.value!)
-})
-onBeforeUnmount(() => observer?.disconnect())
+const cut = useCut(name)
 </script>
 
 <template>
@@ -49,7 +43,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <span v-if="current" class="ui-nav-entry__mark" data-nav-mark aria-hidden="true" />
     <span v-if="icon || $slots.lead" class="ui-nav-entry__lead"><slot name="lead"><Icon :name="icon!" /></slot></span>
     <span ref="name" class="ui-nav-entry__label" :data-text="label">{{ label }}</span>
-    <Tooltip v-if="cut" :text="label" kind="label" placement="end" />
+    <Tooltip v-if="cut && shape === 'row'" :text="label" kind="label" placement="end" />
     <slot name="trail">
       <Tooltip v-if="mark" :text="mark.label" kind="label"><span class="ui-nav-entry__sign" :data-tone="mark.tone"><Icon :name="mark.icon" size="sm" /><span class="ui-visually-hidden">{{ mark.label }}</span></span></Tooltip>
       <span v-if="count" class="ui-nav-entry__count">{{ countText(count, shape === 'row' ? 999 : 99) }}</span>

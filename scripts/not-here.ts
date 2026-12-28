@@ -13,7 +13,6 @@ export interface Missing {
 }
 
 export const notHere: readonly Missing[] = [
-  { words: ['breadcrumb'], use: 'one level up is the `back` of `PageHeader`' },
   { words: ['accordion', 'collapsible', 'disclosure'], use: 'the native `<details>` and `<summary>`' },
   { words: ['segmented control', 'button group', 'toggle group'], use: '`Tabs` for views, `RadioGroup` for a value' },
   { words: ['split button'], use: 'a `Button` beside a `Menu`' },

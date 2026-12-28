@@ -13,7 +13,8 @@ laws: [hicks-law]
 # fit
 
 Counts how many things of a row fit beside each other. What does not fit goes behind a "More" that the
-piece itself draws. `AppShell` folds the areas of its top bar with it. A single file, `ui/fit.ts`.
+piece itself draws. `AppShell` folds the areas of its top bar with it, `PageHeader` its actions,
+`Breadcrumb` the middle of a path. A single file, `ui/fit.ts`.
 
 ## When to use it
 
@@ -45,6 +46,7 @@ Do not load:
 | `useFit(box, measure)` | a ref of the number that fits, measured again when the box or a thing in it changes its size; `Infinity` before the first measure |
 | `howManyFit({ widths, room, gap, more })` | the sum alone: all of them without the More, else as many as fit beside it |
 | `widthOf(element)` | the width it takes, also while it is hidden |
+| `useCut(text)` | whether a text of one line is cut, so that a `Tooltip` says the whole of it |
 
 ```vue
 <script setup lang="ts">
