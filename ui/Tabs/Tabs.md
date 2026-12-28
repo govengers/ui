@@ -105,7 +105,8 @@ With Alt, Ctrl or Cmd the arrows are the browser's.
 ## Motion
 
 The line under the words slides to the tab a person chose, `--ui-duration-move`. The content, counts that arrive and the
-first render do not move. A strip that has to scroll for the new tab glides there, not under reduced motion.
+first render do not move. A strip that has to scroll for a tab that was pressed glides there, not under reduced motion; by key it jumps, so that
+the focus is always seen.
 
 ## Agent
 
@@ -133,7 +134,8 @@ sight; the menu of all tabs is a second way to them, with the `mark` in words.
   without a size change, so remount it (`:key="locale"`).
 - What is typed in a tab lives in the page, above the `TabPanel`: with `v-if` the content of the tab before is gone at
   the press, before a guard of the router could refuse the new address.
-- A tab that goes or is shut while it has the focus gives it to the active one. Which one is active then is the page's.
+- A tab that goes or is shut while it has the focus gives it to the active one, else to the first that can be used. Which
+  one is active then is the page's.
 - Tabs are not steps: whoever can only go on in one direction needs a Stepper, and nobody has to visit every
   tab to find what is missing. An error in a form over several tabs belongs above them, with a link to its field.
 - In the routed form `modelValue` decides the active tab, not the router: vue-router ignores the

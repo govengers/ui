@@ -24,12 +24,12 @@ const invoices = [['2026-1269', '2027-01-14'], ['2026-1240', '2026-12-29']]
 
 // The views of a list: each has an address of its own.
 const route = useRoute()
+const state = useTab('status', ['all', 'open', 'paid'])
 const bills = [
   { number: '2026-1269', customer: 'Harbour Books', open: true }, { number: '2026-1268', customer: 'Tidewater Tools', open: true },
   { number: '2026-1261', customer: 'Café Lindgrün', open: false }, { number: '2026-1254', customer: 'Studio Marlow', open: true },
   { number: '2026-1240', customer: 'Harbour Books', open: true }, { number: '2026-1233', customer: 'Osteria Quattro Mani', open: false },
 ]
-const state = computed(() => (typeof route.query['status'] === 'string' ? route.query['status'] : 'all'))
 const of = (view: string) => bills.filter(({ open }) => view === 'all' || open === (view === 'open'))
 const views = computed<TabItem[]>(() => [['all', 'All'], ['open', 'Open'], ['paid', 'Paid']].map(([value, label]) => {
   const { status: _, ...query } = route.query
@@ -60,11 +60,11 @@ const labels = { address: 'Address', terms: 'Terms of payment', contact: 'Contac
 type Part = keyof typeof labels
 const form = ref<Part>('address')
 const forms = computed<TabItem[]>(() => (Object.keys(labels) as Part[]).map((value) => ({ value, label: labels[value], mark: typed.value[value] === saved.value[value] ? undefined : 'not saved yet' })))
-const changed = computed(() => forms.value.some(({ mark }) => mark))
+const changed = computed(() => forms.value.filter(({ mark }) => mark).map(({ label }) => label.toLowerCase()))
 </script>
 
 <template>
-  <section class="first">
+  <section>
     <h2>Harbour Books</h2>
     <Tabs id="customer" v-model="tab" :items="customer" label="Harbour Books" />
     <TabPanel tabs="customer" :value="tab" class="panel">
@@ -82,7 +82,7 @@ const changed = computed(() => forms.value.some(({ mark }) => mark))
   <section>
     <h2>Invoices by month</h2>
     <Tabs id="month" v-model="month" :items="months" label="Month" />
-    <TabPanel tabs="month" :value="month" class="panel"><p>{{ chosen.count }} invoices in {{ chosen.label }}, {{ formatCurrency(chosen.count! * 613.7, locale, 'EUR') }} together.</p></TabPanel>
+    <TabPanel tabs="month" :value="month" class="panel"><p><strong class="sum">{{ formatCurrency(chosen.count! * 613.7, locale, 'EUR') }}</strong> invoiced</p></TabPanel>
   </section>
   <section>
     <h2>Delivery note 2026-1187</h2>
@@ -90,21 +90,23 @@ const changed = computed(() => forms.value.some(({ mark }) => mark))
     <TabPanel tabs="note" :value="part" class="panel"><p v-for="line in noteOf[part]" :key="line">{{ line }}</p></TabPanel>
   </section>
   <section>
-    <h2>A customer's details, one part not saved yet</h2>
+    <h2>A customer's details, in parts</h2>
     <Tabs id="details" v-model="form" :items="forms" label="Customer" />
     <TabPanel tabs="details" :value="form" class="panel details">
       <Field :label="labels[form]"><Input v-model="typed[form]" :name="form" /></Field>
-      <Button variant="primary" :disabled="!changed" @click="saved = { ...typed }">Save changes</Button>
+      <Button variant="primary" :disabled="changed.length === 0" @click="saved = { ...typed }">Save changes</Button>
+      <p class="quiet" role="status">{{ changed.length > 0 ? `Not saved yet: ${changed.join(', ')}` : 'All saved' }}</p>
     </TabPanel>
   </section>
 </template>
 
 <style scoped>
-.first { min-height: 20rem; }
 .panel { max-width: 40rem; padding-block: var(--ui-space-4); }
 .panel p { margin: 0; }
 .details { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ui-space-3); }
 .details > :first-child { flex: 1 1 18rem; }
+.details .quiet { flex-basis: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.sum { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; }
 .rows { display: grid; margin: 0; padding: 0; list-style: none; }
 .rows.panel { padding-block: 0; }
 .rows li { display: flex; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }

@@ -3,6 +3,9 @@
 import { computed, toValue, type MaybeRefOrGetter, type WritableComputedRef } from 'vue'
 import { useAddress } from '../address'
 
+/** What ties a tab to its panel. A value may have a space in it, an id may not: `aria-labelledby` would take it for two. */
+export const tabId = (tabs: string, value: string): string => `${tabs}-tab-${encodeURIComponent(value)}`
+
 /**
  * `name` is the key in the query, `values` the tabs in their order; what the address holds beyond them
  * counts as the first. Choosing one replaces the address: the way back leaves the page and does not go

@@ -13,6 +13,7 @@ import { formatNumber } from '../format'
 import Icon from '../Icon/Icon.vue'
 import type { IconName } from '../Icon/icons'
 import Menu from '../Menu/Menu.vue'
+import { tabId } from './tabs'
 
 export interface TabItem {
   value: string
@@ -119,7 +120,9 @@ function point(): void {
 const markStyle = computed(() => mark.value && { '--ui-tabs-x': `${mark.value.x}px`, '--ui-tabs-w': `${mark.value.w}px` })
 
 const follow = (): void => { measure(); point(); if (!moved) reveal(false) }
-watch(() => props.modelValue, () => { moved = false; point(); reveal(true) }, { flush: 'post' })
+/** By key the strip jumps: a focus on its way in is seen nowhere. */
+let keyed = false
+watch(() => props.modelValue, () => { moved = false; point(); reveal(!keyed); keyed = false }, { flush: 'post' })
 // The menu came or went, and the strip with it.
 watch(overflows, () => { if (!moved) reveal(false) }, { flush: 'post' })
 watch(() => props.items, follow, { flush: 'post', deep: true })
@@ -135,8 +138,8 @@ watch(strip, (element, _, onCleanup) => {
   reveal(false)
 }, { flush: 'post' })
 
-// A tab that goes or is shut while it has the focus gives it to the active one.
-useKeptFocus(strip, () => activeTab() ?? strip.value?.querySelector<HTMLElement>('.ui-tabs__tab:not(:disabled, [aria-disabled])'))
+// A tab that goes or is shut while it has the focus gives it to the active one, else to the first that can be used.
+useKeptFocus(strip, () => [activeTab(), ...strip.value?.querySelectorAll<HTMLElement>('.ui-tabs__tab') ?? []].find((tab) => tab && !tab.matches(':disabled, [aria-disabled]')))
 
 function onKeydown(event: KeyboardEvent) {
   // With Alt or Cmd the arrows are the browser's: back and forth.
@@ -152,6 +155,7 @@ function onKeydown(event: KeyboardEvent) {
   const tab = tabs[(next + tabs.length) % tabs.length]!
   // Scrolled by `reveal`, with its neighbour.
   tab.focus({ preventScroll: true })
+  keyed = true
   tab.click()
 }
 </script>
@@ -177,7 +181,7 @@ function onKeydown(event: KeyboardEvent) {
       @pointerdown.self="touched" @keydown="onKeydown">
       <button
         v-for="item in items"
-        :id="id && `${id}-tab-${item.value}`"
+        :id="id && tabId(id, item.value)"
         :key="item.value"
         type="button"
         role="tab"
