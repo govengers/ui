@@ -33,6 +33,10 @@ around nothing else, only headings and what can be pressed are set in the conden
 or "press this", never "attention" (that is orange). Its rows are high and its letters large; in
 `data-density="compact"` it holds as many rows as the others and still reads as a sign.
 
+`harbour` keeps orange for one message, somebody is needed: the number at an area, a Badge of the tone `warning`.
+Give it to no chart, no Button and no decoration; a brand that is orange itself takes another look. Start with the
+`WatchDashboard` and with clock times, not with a figure.
+
 ## Not when
 
 | Preset | It is the wrong one when | Take |
