@@ -96,7 +96,7 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
   }
   const row = (...cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
   /** What is pressed and what is chosen are two colours in it. */
-  const apart = data.colours['--ui-link']?.light !== data.colours['--ui-accent']?.light
+  const apart = colourOf(data, '--ui-link').light !== colourOf(data, '--ui-accent').light
   const { text, headings, code } = data.letters
   return `${[
     `# The look ${look.preset}`,
