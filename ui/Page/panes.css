@@ -81,7 +81,7 @@
     & > .ui-detail-drawer__list > :not(.ui-search-table, .ui-table) { padding: 0 var(--ui-page-p) var(--ui-page-p); }
     &:has(> .ui-detail-beside) > .ui-detail-drawer__list { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
     & > .ui-detail-beside {
-      --_top: calc(var(--ui-sticky-top) + var(--ui-pagebar, 0px));
+      --_top: var(--ui-sticky-top);
       max-height: calc(100dvh - var(--_top) - var(--ui-sticky-bottom));
       border: 0;
       border-radius: 0;

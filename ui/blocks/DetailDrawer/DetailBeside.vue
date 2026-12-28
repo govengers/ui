@@ -45,7 +45,7 @@ watch(open, async (now, before) => {
 <style scoped>
 .ui-detail-beside {
   /* One gap below the bar of the shell and above the bar of the phone, wherever the page has scrolled to. */
-  --_top: calc(var(--ui-sticky-top) + var(--ui-pagebar, 0px) + var(--ui-space-4));
+  --_top: calc(var(--ui-sticky-top) + var(--ui-space-4));
   position: sticky;
   inset-block-start: var(--_top);
   display: flex;

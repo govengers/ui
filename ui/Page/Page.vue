@@ -49,6 +49,11 @@ onMounted(() => setTimeout(() => { seen = true }))
    as what it stands in: a column gives it the room that is left, a box its height. */
 .ui-page[data-width="fill"] { --_page-top: 0px; --ui-sticky-bottom: 0px; flex: 1; height: 100%; min-height: 0; }
 .ui-page[data-width="fill"] > :nth-last-child(1 of :not(dialog, [popover], [hidden])) { flex: 1; min-height: 0; }
+/* A phone on its side, a page at 300 percent: under its head nothing would be left for it. There the page scrolls after all. */
+@media (max-height: 36rem) {
+  .ui-page[data-width="fill"] { overflow-y: auto; }
+  .ui-page[data-width="fill"] > :nth-last-child(1 of :not(dialog, [popover], [hidden])) { min-height: min(14rem, 100%); }
+}
 
 /* What sticks in the page stops under PageHeader's bar. */
 .ui-page > * { --ui-sticky-top: var(--_page-top); }

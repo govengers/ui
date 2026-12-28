@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppShell, { type NavItem } from '../AppShell/AppShell.vue'
 import Avatar from '../Avatar/Avatar.vue'
@@ -23,7 +23,7 @@ interface Line { from: string; at: string; text: string }
 interface Thread { with: string; about: string; unread: number; lines: Line[] }
 const me = 'Jana Behrens'
 const threads: Thread[] = [
-  { with: 'Bo Lindqvist', about: 'Fenders for the new pier', unread: 2, lines: [
+  { with: 'Bo Lindqvist', about: 'Fenders for the new pier', unread: 0, lines: [
     { from: 'Bo Lindqvist', at: '07:12', text: 'Morning Jana. We start on the pier on Monday. Can the eight fenders come together with the ropes?' },
     { from: me, at: '07:31', text: 'The ropes are packed. Of the fenders six are here, the last two come with the truck on Saturday.' },
     { from: 'Bo Lindqvist', at: '07:34', text: 'Then all of it on Monday, one trip. The crane is free from seven, after nine it belongs to the shipyard.' },
@@ -43,7 +43,7 @@ const threads: Thread[] = [
     { from: me, at: 'yesterday', text: 'No, keep them for spare parts. Two new ones left with today\'s parcel.' },
   ] },
   { with: 'Kestrel Coffee', about: 'Next delivery', unread: 0, lines: [{ from: 'Kestrel Coffee', at: '23 Dec', text: 'We are closed until 6 January. Please keep our order until then.' }] },
-  { with: 'Lotte Vermeer', about: 'Stock count on 30 December', unread: 0, lines: [{ from: 'Lotte Vermeer', at: '22 Dec', text: 'Hall 3 first, the scanners are charged. We need four people from eight.' }] },
+  { with: 'Lotte Vermeer', about: 'Stock count on 30 December', unread: 1, lines: [{ from: 'Lotte Vermeer', at: '22 Dec', text: 'Hall 3 first, the scanners are charged. We need four people from eight.' }] },
   { with: 'Nordkai Shipping', about: 'Pallets owed to us', unread: 0, lines: [{ from: 'Nordkai Shipping', at: '21 Dec', text: 'By our list it is 126, by yours 131. I will send ours on Tuesday.' }] },
   { with: 'Ruben Castell', about: 'Price list for spring', unread: 0, lines: [{ from: 'Ruben Castell', at: '18 Dec', text: 'Rope goes up by 3 %, everything else stays. The new list holds from 1 March.' }] },
 ]
@@ -51,20 +51,19 @@ const unread = ref(Object.fromEntries(threads.map(thread => [thread.with, thread
 const inbox = computed<ListItem[]>(() => threads.map(thread => ({ id: thread.with, title: thread.with, end: thread.lines.at(-1)!.at, text: thread.about, unread: unread.value[thread.with]! > 0 })))
 const chosen = ref(threads[0]!.with)
 const thread = computed(() => threads.find(each => each.with === chosen.value)!)
-/** Where the person is: on a phone one pane is on the screen. What is opened counts as read. */
+/** Where the person is: on a phone one pane is on the screen. What is chosen, with a press or by keys, counts as read. */
 const pane = ref<PaneName>('list')
-function read(): void {
-  pane.value = 'main'
-  unread.value = { ...unread.value, [chosen.value]: 0 }
-}
+watch(chosen, (now) => { unread.value = { ...unread.value, [now]: 0 } })
 const areas = computed<NavItem[]>(() => [{ label: 'Orders', icon: 'list', to: { query: { area: 'orders' } } }, { label: 'Messages', icon: 'mail', to: { query: {} }, count: Object.values(unread.value).reduce((sum, count) => sum + count, 0) }])
 
 const nav: NavItem[] = [{ label: 'Orders', icon: 'list', to: { query: { area: 'orders' } } }, { label: 'Customers', icon: 'users', to: { query: {} } }]
 const stored = ref({ name: 'Lindqvist Boats', city: 'Bremen' })
 const draft = ref({ ...stored.value })
 const { form, busy, done } = useSubmit(async () => {
+  // What is typed while it is on its way was not sent.
+  const sent = { ...draft.value }
   await new Promise(resolve => setTimeout(resolve, 600))
-  stored.value = { ...draft.value }
+  stored.value = sent
 })
 
 // What left the house, month by month: twelve columns want the whole screen.
@@ -75,8 +74,8 @@ const sales = [
   { group: 'Fittings', sums: [2635, 2710, 3340, 4175, 4820, 4390, 3985, 3610, 3155, 2840, 2475, 2930] },
   { group: 'Paint', sums: [890, 1465, 4730, 6920, 5385, 3150, 2240, 1795, 1320, 980, 745, 610] },
 ]
-// On a phone the sum stands in the row, and the order the person asks for brings its month beside it.
-const columns: TableColumn[] = [{ key: 'group', label: 'Group', sortable: true }, ...months.map(month => ({ key: month, label: month, align: 'end' as const, sortable: 'desc' as const, hideOnPhone: true })), { key: 'year', label: '2026', align: 'end', sortable: 'desc' }]
+// On a phone the group stays, and the months go by under the thumb.
+const columns: TableColumn[] = [{ key: 'group', label: 'Group', sortable: true }, ...months.map(month => ({ key: month, label: month, align: 'end' as const, sortable: 'desc' as const })), { key: 'year', label: '2026', align: 'end', sortable: 'desc' }]
 const sort = ref<TableSort | null>({ key: 'Dec', direction: 'desc' })
 const sum = (sums: readonly number[]): number => sums.reduce((all, each) => all + each, 0)
 const ordered = computed(() => {
@@ -103,7 +102,7 @@ const reports: NavItem[] = [...nav.map(entry => ({ ...entry, to: { query: { area
             <Panes v-model="pane" :list="{ label: 'Messages', size: 19 }" :main="{ label: 'Conversation', of: chosen, min: 24 }">
               <template #list>
                 <PaneHead title="Messages" :level="1" />
-                <ItemList v-model="chosen" label="Messages" :items="inbox" @open="read">
+                <ItemList v-model="chosen" label="Messages" :items="inbox" @open="pane = 'main'">
                   <template #lead="{ item }"><Avatar :name="item.title" size="sm" aria-hidden="true" /></template>
                 </ItemList>
               </template>
@@ -150,7 +149,7 @@ const reports: NavItem[] = [...nav.map(entry => ({ ...entry, to: { query: { area
         <AppShell title="Harlow Supplies" :nav="reports" layout="top">
           <Page width="full" data-page="reports.sales">
             <PageHeader title="Sales by month" subtitle="EUR, net, without returns" />
-            <Table v-model:sort="sort" :columns="columns" :rows="rows" row-key="group" />
+            <Table v-model:sort="sort" :columns="columns" :rows="rows" row-key="group" narrow="columns" />
           </Page>
         </AppShell>
       </div>
