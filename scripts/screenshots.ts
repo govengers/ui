@@ -47,7 +47,8 @@ async function waitFor(url: string, tries = 50): Promise<void> {
 /** Starts the demo's Vite dev server, hands its base URL to `use` and stops it again. */
 export async function withDemoServer<T>(use: (base: string) => Promise<T>): Promise<T> {
   // A random port so several runs (parallel maintainers) do not collide; the dev server needs no build.
-  const port = 5200 + Math.floor(Math.random() * 500)
+  // High up, away from the ports people start their own servers on.
+  const port = 20000 + Math.floor(Math.random() * 10000)
   const server = spawn('bunx', ['vite', '--config', 'demo/vite.config.ts', '--port', String(port), '--strictPort'], { cwd: root, stdio: 'ignore' })
   try {
     await waitFor(`http://localhost:${port}/`)
