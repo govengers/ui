@@ -96,7 +96,7 @@ It exposes `focus()`, `select()` and `status`, the sentence for a `role="status"
 | `anchor` | `() => HTMLElement \| null` | required | the field it grows from |
 | `title` | `string` | required | of the sheet; the name of the panel |
 | `sheet` | `boolean` | `false` | from the bottom instead; `usePhone()` of `phone.ts` answers where |
-| `matchWidth` | `boolean` | `false` | at least as wide as the field |
+| `matchWidth` | `boolean` | `false` | as wide as the field. Without it, and under a field narrower than 16rem: as wide as the longest row, up to 24rem |
 | `align` | `start \| end` | `start` | |
 | `role` | `dialog` | none | when the focus moves into it |
 | `done` | `boolean` | `false` | a Done button under the sheet, when it stays open while several are chosen |

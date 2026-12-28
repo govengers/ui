@@ -38,16 +38,19 @@ const asSheet = ref(false)
 let leave = (): void => undefined
 /** The side is chosen by the tallest it has been: rows that narrow down to one must not make it jump over the field. */
 let tallest = 0
-/** And as wide as its longest row has been, so that it stands still while rows come and go. */
+/** And as wide as its longest row has been, so that it stands still while rows come and go; under a field, as wide as that. */
 let widest = 0
+let fits = true
 let sizes: ResizeObserver | undefined
 function measure(): void {
   const { value: element } = panel
   if (!element) return
-  element.style.width = 'fit-content'
-  // offsetWidth is rounded: one more, or the longest row wraps.
-  widest = Math.max(widest, element.offsetWidth + 1)
-  element.style.width = `${widest}px`
+  if (fits) {
+    element.style.width = 'fit-content'
+    // offsetWidth is rounded: one more, or the longest row wraps.
+    widest = Math.max(widest, element.offsetWidth + 1)
+    element.style.width = `${widest}px`
+  }
   element.style.maxHeight = ''
   tallest = Math.max(tallest, element.offsetHeight)
 }
@@ -64,6 +67,8 @@ async function enter(): Promise<void> {
     const anchor = props.anchor()
     // The final width first: narrower rows wrap and count too high.
     if (props.matchWidth && anchor) element.style.minWidth = `${anchor.offsetWidth}px`
+    fits = !props.matchWidth || !anchor || anchor.offsetWidth < 16 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+    if (!fits) element.style.width = '0'
     measure()
     if (typeof ResizeObserver !== 'undefined' && content.value) (sizes = new ResizeObserver(measure)).observe(content.value)
     leave = follow(props.anchor, element, () => ({ align: props.align, matchWidth: props.matchWidth, height: tallest }), () => emit('close', 'lost'))
