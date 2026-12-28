@@ -54,7 +54,7 @@ onUnmounted(() => {
     @close="answer(went)"
   >
     <template v-if="word !== undefined" #default>
-      <Field :label="t('ui.confirmType', { word })" :error="errors['confirm'] && wrong" required>
+      <Field :label="t('ui.confirmType', { word })" :error="errors['confirm'] && (typed === word ? errors['confirm'] : wrong)" required>
         <Input v-model="typed" name="confirm" autocomplete="off" autocapitalize="off" spellcheck="false" :pattern="pattern" />
       </Field>
     </template>

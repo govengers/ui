@@ -84,7 +84,7 @@ function useTyped() {
     const now = new Map<string, string>()
     for (const field of form?.elements ?? []) {
       const { name, type, value, checked } = field as HTMLInputElement
-      if (!name || type === 'submit' || type === 'button') continue
+      if (!name || type === 'submit' || type === 'button' || field.closest('dialog') !== form!.closest('dialog')) continue
       // Two of the same name are two fields: the rows of a list, the choices of a group.
       let key = name
       while (now.has(key)) key += ' '
@@ -110,7 +110,8 @@ function useTyped() {
     } else touched ||= differs(now)
   }
   return {
-    on: { onPointerdownCapture: begin, onKeydownCapture: begin, onBeforeinputCapture: begin, onInput: end, onChange: end, onClick: end, onKeyup: end },
+    // Speech input and a screen reader press without a pointer: they focus, or send a mouse.
+    on: { onFocusinCapture: begin, onPointerdownCapture: begin, onMousedownCapture: begin, onKeydownCapture: begin, onBeforeinputCapture: begin, onInput: end, onChange: end, onClick: end, onKeyup: end },
     lost: () => earlier || (touched && differs(held())),
     forget: () => {
       touched = earlier = false

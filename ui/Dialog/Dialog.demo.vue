@@ -126,7 +126,7 @@ const size = ref<keyof typeof sizes>()
 <template>
   <section>
     <h2>Changing the bank details of a supplier</h2>
-    <Dialog inline title="Bank details" :description="`Payments to ${other.name} go to this account from ${day('2027-01-02')} on.`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
+    <Dialog inline title="Bank details" :description="`Valid from ${day('2027-01-02')} for every payment to ${other.name}.`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
       <div class="fields">
         <Field label="Account holder" :error="shown.job.errors['holder']" required><Input v-model="shown.draft.holder" name="holder" autocomplete="off" /></Field>
         <Field label="IBAN" :error="shown.job.errors['iban']" required><Input v-model="shown.draft.iban" name="iban" autocomplete="off" spellcheck="false" /></Field>
@@ -148,7 +148,7 @@ const size = ref<keyof typeof sizes>()
       </dl>
       <Button @click="edit"><template #icon><Icon name="pencil" /></template>Change account</Button>
     </div>
-    <Dialog v-model="editing" title="Bank details" :description="`Payments to ${supplier.name} go to this account from ${day('2027-01-02')} on.`" :form="bank.form" :busy="bank.busy.value" :error="bank.error.value">
+    <Dialog v-model="editing" title="Bank details" :description="`Valid from ${day('2027-01-02')} for every payment to ${supplier.name}.`" :form="bank.form" :busy="bank.busy.value" :error="bank.error.value">
       <div class="fields">
         <Field label="Account holder" :error="bank.errors['holder']" required><Input v-model="draft.holder" name="holder" autocomplete="off" /></Field>
         <Field label="IBAN" :error="bank.errors['iban']" required><Input v-model="draft.iban" name="iban" autocomplete="off" spellcheck="false" /></Field>
@@ -252,9 +252,9 @@ const size = ref<keyof typeof sizes>()
 .card dt { font-weight: var(--ui-weight-semibold); }
 .card dd { margin: 0; }
 .rows { max-width: 36rem; margin: 0; padding: 0; list-style: none; }
-.rows li { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-space-2); }
+.rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: var(--ui-space-1) var(--ui-space-3); padding-block: var(--ui-space-2); }
 .rows li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.what { flex: 1; display: grid; min-width: 0; }
+.what { flex: 1 1 8rem; display: grid; min-width: 0; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .clauses { display: grid; gap: var(--ui-space-5); max-width: var(--ui-measure); }
 .clauses h3 { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-md); }

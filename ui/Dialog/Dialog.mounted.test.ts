@@ -122,6 +122,28 @@ for (const [name, panel] of [['Dialog', Dialog], ['Sheet', Sheet]] as const) {
       await rest()
       expect([asks(), document.activeElement === other, dialog.querySelector('.ui-dialog__actions')!.hasAttribute('inert')]).toEqual([false, true, false])
     })
+    test('a switch pressed without a pointer or a key, as a screen reader does it, counts, too', async () => {
+      const { dialog, open, asks } = await rename(panel)
+      const late = dialog.querySelector<HTMLInputElement>('[role="switch"]')!
+      late.focus()
+      late.click()
+      await rest()
+      await escape(dialog)
+      expect([open.value, asks()]).toEqual([true, true])
+    })
+    test('discarded and opened again: the focus begins at the first field, not where it was left', async () => {
+      const { dialog, open, field } = await rename(panel)
+      const late = dialog.querySelector<HTMLInputElement>('[role="switch"]')!
+      late.focus()
+      late.click()
+      await rest()
+      await escape(dialog)
+      click(button(dialog, 'Discard'))
+      await rest()
+      open.value = true
+      await rest()
+      expect(document.activeElement).toBe(field)
+    })
     test('typed and taken out again, or put in by the page: nothing to lose', async () => {
       const { dialog, open, name: text, field } = await rename(panel)
       await type(field, 'Brandhorst X')
@@ -288,6 +310,18 @@ test('a sheet with a form that stands inside another one: sending it sends its o
   expect(sent).toEqual(['inner'])
 })
 
+test('a required field in a closed panel that stands inside does not keep the form from being sent', async () => {
+  const sent: string[] = []
+  const view = mount(defineComponent(() => {
+    const { form } = useSubmit(async () => { sent.push('repair') })
+    return () => h(Sheet, { modelValue: true, title: 'Repair', form }, { default: () => [h(Input, { name: 'work', modelValue: 'Brakes' }), h(Sheet, { modelValue: false, title: 'Parts' }, () => h('input', { name: 'part', required: true }))] })
+  }))
+  await rest()
+  view.root.querySelector('form')!.requestSubmit()
+  await rest()
+  expect(sent).toEqual(['repair'])
+})
+
 test('a date changed by an arrow key counts as typed, though no field says so with an event', async () => {
   const [open, day] = [ref(true), ref<string | null>('2027-01-08')]
   const view = mount(defineComponent(() => {
@@ -386,6 +420,15 @@ describe('useConfirm', () => {
     dialog().querySelector('form')!.requestSubmit(button(dialog(), 'Delete project'))
     await rest()
     expect(ran).toBe(1)
+  })
+  test('a refusal of the server at the field is not taken for a wrong word', async () => {
+    const { confirm, dialog } = page()
+    void confirm({ title: 'Destroy the books of 2016?', action: 'Destroy 2016', type: 'Books 2016', run: () => Promise.reject(Object.assign(new Error('no'), { status: 422, fields: { confirm: 'The audit still needs them.' } })) })
+    await rest()
+    await type(dialog().querySelector('input')!, 'Books 2016')
+    dialog().querySelector('form')!.requestSubmit(button(dialog(), 'Destroy 2016'))
+    await rest()
+    expect(dialog().querySelector('.ui-field__error')?.textContent).toContain('The audit still needs them.')
   })
   test('a second question while the first one runs lies over it, and each gets its own answer', async () => {
     const { confirm, dialog } = page()

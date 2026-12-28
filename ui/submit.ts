@@ -188,7 +188,9 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
 
 /** The named controls of a form that take part in it, in the order of the page. */
 function controlsOf(form: HTMLFormElement): Control[] {
-  return ([...form.elements] as Control[]).filter((element) => element.name && element.willValidate && element.type !== 'submit' && element.type !== 'button')
+  // Not those of a dialog that stands inside: closed, nobody could correct what is wrong there.
+  const dialog = form.closest('dialog')
+  return ([...form.elements] as Control[]).filter((element) => element.name && element.willValidate && element.type !== 'submit' && element.type !== 'button' && element.closest('dialog') === dialog)
 }
 
 /** The refused fields of a failure (`fields` of livewire's ApiError, or of any error shaped like it). */

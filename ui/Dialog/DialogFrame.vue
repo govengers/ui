@@ -53,9 +53,11 @@ function onFocusin(event: FocusEvent): void {
   asking.value = false
 }
 watch(asking, async (now) => {
+  // Discarded, it is asked no more only when the panel opens again, for another record maybe.
+  const goesOn = question.value?.closest('dialog')?.open
   await nextTick()
   if (now) question.value?.querySelector<HTMLElement>('button')?.focus()
-  else field?.focus()
+  else if (goesOn) field?.focus()
 })
 // Where the panel itself scrolls, the reason could lie below the button that was pressed. The page
 // around a preview does not scroll to it.
@@ -128,8 +130,11 @@ function onEscape(event: KeyboardEvent): void {
 .ui-dialog__title { font-size: var(--_title); }
 .ui-dialog__icon { grid-column: 1; margin-block-start: calc((var(--_title) * var(--ui-leading-tight) - var(--ui-icon-md)) / 2); margin-inline-end: var(--ui-space-3); color: var(--ui-danger); }
 .ui-dialog__description { grid-column: 2 / -1; margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
-/* Large text on a phone: no column of its own for the mark beside every line. */
-@container (max-width: 16rem) { .ui-dialog__description { grid-column: 1 / -1; } }
+/* Large text on a phone: every letter of the title has the room of the mark, or one word stands on each line. */
+@container (max-width: 16rem) {
+  .ui-dialog__icon { display: none; }
+  .ui-dialog__description { grid-column: 1 / -1; }
+}
 /* On the line of the title and with its cross on the edge of the text; its box reaches beyond both. */
 .ui-dialog__close { grid-column: 3; margin-block: calc((var(--_title) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); margin-inline: var(--ui-space-2) calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); }
 

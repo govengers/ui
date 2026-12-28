@@ -50,20 +50,21 @@ Do not load:
 ```ts
 const confirm = useConfirm()
 
-const voidInvoice = (invoice: Invoice) => confirm({
-  title: t('invoices.voidTitle', { number: invoice.number }),   // Void invoice 2026-0417?
-  text: t('invoices.voidText', { customer: invoice.customer }), // Bo Li gets a cancellation by mail.
-  action: t('invoices.void'),                                   // Void invoice
+// Taken out here: what is asked about is what is voided, whatever comes into the row meanwhile.
+const voidInvoice = ({ id, number, customer }: Invoice) => confirm({
+  title: t('invoices.voidTitle', { number }),   // Void invoice 2026-0417?
+  text: t('invoices.voidText', { customer }),   // Bo Li gets a cancellation by mail.
+  action: t('invoices.void'),                   // Void invoice
   danger: true,
   call: 'voidInvoice',
-  run: () => calls.voidInvoice(invoice.id),
+  run: () => calls.voidInvoice(id),
 })
 ```
 
 It answers `true` once `run` went through, `false` when the person did not want to. While `run` is on its way
 nothing closes the dialog; when it is refused, the reason stands above the buttons and the same button tries again. The
-reason is the server's own sentence where the rejection carries a `status` below 500 and a `message` that is one: it
-begins with a capital or a number and ends with a full stop ("Bo Li has paid it already."), else a general one for its status ([errorText](../submit.md)). A second question, asked while the first
+reason is the server's own sentence where the rejection carries a `status` below 500 and a `message` that is one: two
+words or more, a capital or a number at the start and a full stop at the end ("Bo Li has paid it already."), else a general one for its status ([errorText](../submit.md)). A second question, asked while the first
 still runs, lies over it.
 
 | Field | What |
@@ -90,7 +91,7 @@ const { form, busy, error, errors } = useSubmit(async () => {
   <Dialog v-model="open" title="Rename supplier" :form="form" :busy="busy" :error="error">
     <Field label="Name" :error="errors.name" required><Input v-model="name" name="name" /></Field>
     <template #actions="{ close }">
-      <Button @click="close">Cancel</Button>
+      <Button :disabled="busy" @click="close">Cancel</Button>
       <Button type="submit" variant="primary" data-action="renameSupplier" :loading="busy">Rename</Button>
     </template>
   </Dialog>
@@ -102,8 +103,18 @@ else than before the person touched it. Going back into a field, by press or wit
 
 **In steps**: a [Stepper](../blocks/Stepper/Stepper.md) as the body, without `form` and without the `actions` slot. It brings its own form
 and its own buttons, so say with `dirty` when something would be lost, and hand on its `busy`, or the dialog closes while the
-last step is being sent: `<Stepper ref="stepper" ... />` and `:busy="stepper?.busy"`. Its step and what was typed live as long as the page's
-component does: give it a `:key` that is new with every opening, or it opens again at the last step.
+last step is being sent: `<Stepper ref="stepper" ... />` and `:busy="stepper?.busy"`. Its step and what was typed are
+the page's and outlive the dialog, also after Discard. The function that opens it sets all three back, or the next person is
+invited with the address of the last one:
+
+```ts
+function invite() {
+  Object.assign(guest, { mail: '', role: 'receipts' })
+  step.value = 'who' // v-model of the Stepper
+  round.value += 1   // :key of the Stepper: its errors go
+  open.value = true
+}
+```
 
 ## Props
 
