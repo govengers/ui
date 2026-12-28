@@ -11,6 +11,7 @@ import type { ComposerChip, ComposerMessage, ComposerTrigger } from './composer'
 const timers = new Set<ReturnType<typeof setTimeout>>()
 const later = (ms: number, act: () => void) => void timers.add(setTimeout(act, ms))
 onBeforeUnmount(() => timers.forEach(clearTimeout))
+// In place of your server: what takes `ms` here is the call there, what rejects here is its refusal.
 const answer = (ms: number, failure?: Error) => new Promise<void>((resolve, reject) => later(ms, () => (failure ? reject(failure) : resolve())))
 
 // To the drivers of a bakery: people, conversations, files.
@@ -25,6 +26,7 @@ const text = ref('')
 const chips = ref<readonly ComposerChip[]>([{ id: 'note', label: 'Delivery note 88417.pdf', icon: 'file-text', hint: '182 KB' }, { id: 'photo', label: 'Cooling van 3, display.jpg', icon: 'image', progress: 0.62 }])
 later(2600, () => { chips.value = chips.value.map((chip) => (chip.id === 'photo' ? { ...chip, progress: 1, hint: '1.4 MB' } : chip)) })
 let count = 0
+/** Your upload: `progress` while it runs, `hint` when it is there, `error` when it was refused. */
 function upload(files: File[]) {
   for (const file of files) {
     const id = `file-${++count}`
@@ -39,6 +41,7 @@ const line = (message: ComposerMessage) => [message.text, ...message.chips.map((
 const channel = ref(false)
 /** Where a message goes, as it was ticked when Send was pressed. */
 const where = ({ stamp }: ComposerMessage) => (stamp ? 'Morning round and Drivers' : 'Morning round')
+/** Your call goes here: give its promise back, and the text goes when it is answered. */
 function send(message: ComposerMessage) {
   sent.value = [`Sent to ${where(message)}: ${line(message)}`, ...sent.value].slice(0, 3)
 }
@@ -61,6 +64,7 @@ const question = ref('')
 let end: ReturnType<typeof setTimeout> | undefined
 async function ask(message: ComposerMessage) {
   await answer(300)
+  stopped.value = false
   answering.value = true
   asked.value = message.text
   how.value = String(message.stamp)
@@ -68,11 +72,13 @@ async function ask(message: ComposerMessage) {
   timers.add(end)
 }
 const asked = ref('')
+const stopped = ref(false)
 /** How the question on its way was asked: the mode may have changed since. */
 const how = ref('')
 async function halt() {
   await answer(200)
   clearTimeout(end)
+  stopped.value = true
   answering.value = false
 }
 const about = ref<readonly ComposerChip[]>([{ id: 'customer', label: 'Café Morgenrot', icon: 'users', hint: '14 orders' }])
@@ -93,7 +99,8 @@ const offline = ref(true)
 const away = ref('Stop 12 is done, the crates are back in the van.')
 const tunnel = ref<InstanceType<typeof Composer> | null>(null)
 onMounted(() => { void tunnel.value?.submit() })
-const edited = ref('The invoice for the hospital goes out today, 1,284.60 EUR.')
+const kept = ref('The invoice for the hospital goes out today, 1,284.60 EUR.')
+const edited = ref(kept.value)
 const modeItems = computed(() => [
   { label: 'Answers', icon: 'message-square' as const, run: () => { mode.value = 'Answers' } },
   { label: 'Shows me where', icon: 'mouse-pointer' as const, run: () => { mode.value = 'Shows me where' } },
@@ -115,7 +122,7 @@ const modeItems = computed(() => [
   <section>
     <h2>To an agent: Stop while it answers, and the next question waits</h2>
     <div class="place narrow">
-      <p class="state" role="status">{{ answering ? `${how}, working on "${asked}"` : asked ? 'Done.' : 'Type / for commands.' }}</p>
+      <p class="state" role="status">{{ answering ? `${how}, working on "${asked}"` : asked ? (stopped ? 'Stopped. What it had written stays.' : 'Done.') : 'Type / for commands.' }}</p>
       <Composer v-model="question" v-model:chips="about" label="Ask the order assistant" :send="ask" :stamp="mode" require-text :unfolded="mode !== 'Answers'" action="askAgent" :answering="answering" :stop="halt" stop-action="cancelAnswer" :triggers="commands">
         <template #tools>
           <Menu :items="modeItems" align="start" label="What the assistant does"><template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" v-bind="expanded" @click="toggle">{{ mode }}<template #trailing><Icon name="chevron-down" /></template></Button></template></Menu>
@@ -143,7 +150,8 @@ const modeItems = computed(() => [
   <section>
     <h2>Changing a message, and where nobody can write</h2>
     <div class="place">
-      <Composer v-model="edited" label="Change the message" name="change" editing :send="() => undefined" @cancel="edited = 'The invoice for the hospital goes out today, 1,284.60 EUR.'" />
+      <Composer v-model="edited" label="Change the message" name="change" editing :send="({ text }) => { kept = text; edited = text }" @cancel="edited = kept" />
+      <p class="state" role="status">It says: {{ kept }}</p>
       <Composer label="Message Announcements" :send="send" closed="Leyla Sandkamp posts here. You can react and reply." />
       <Composer ref="night" label="Message Night shift" :send="() => undefined" :closed="joined ? undefined : 'Join this channel to write in it.'"><template #closed><Button size="sm" variant="primary" @click="join">Join</Button></template></Composer>
     </div>
