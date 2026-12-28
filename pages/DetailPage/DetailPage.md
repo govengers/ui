@@ -73,7 +73,7 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 5. The history: the kinds your server tells, each with its sentence. Without one, the part goes.
 6. `NewOrder` goes, or becomes the thing that is made from here.
 7. The route with `props: true`: `{ path: '/invoices/:id', name: 'invoices.detail', component: () => import('./pages/Invoices/DetailPage.vue'), props:
-   true, meta: { page: 'invoices.detail', title, intent } }`. The names `invoices.list`, `orders.list` and `orders.detail` are linked to, and
+   true, meta: { page: 'invoices.detail', title: 'Invoice', intent: 'Read one invoice, change it, take the next step' } }`. The names `invoices.list`, `orders.list` and `orders.detail` are linked to, and
    `provideUndo()` stands in `App.vue`.
 
 ## Props

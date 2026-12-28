@@ -113,7 +113,8 @@ button of each row carries the same name as `data-action`, the row its need as `
 4. In `WatchDashboard.vue` what `whyOf` says for the normal case, and how many rows a group begins with (`each`).
 5. The hours in which people work: `:hours="[7, 16]"` on `DayStrip`.
 6. Route: `/` in `src/router.ts` leads here and keeps `name: 'home'`, by which the frame finds it: `{ path: '/', name: 'home', component: () =>
-   import('./pages/WatchDashboard/WatchDashboard.vue'), meta: { page: 'home.dashboard', title, intent } }`.
+   import('./pages/WatchDashboard/WatchDashboard.vue'), meta: { page: 'home.dashboard', title: 'Overview',
+   intent: 'See what waits for somebody' } }`.
 
 ## Gotchas
 

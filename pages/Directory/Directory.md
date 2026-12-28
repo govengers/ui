@@ -119,7 +119,7 @@ A new card shines once in the colour of a selection; the page goes to it without
 4. In `NewMember.vue` the fields; keep `created`.
 5. `messages.ts`: only the English word is renamed. The sentences and the German texts are a customer's still.
 6. Route: `{ path: '/members', name: 'members.directory', component: () => import('./pages/Members/Directory.vue'), meta: { page:
-   'members.directory', title, intent } }`, and the area in `nav` of `src/App.vue`.
+   'members.directory', title: 'Members', intent: 'Find somebody by face or name' } }`, and the area in `nav` of `src/App.vue`.
 
 ## Gotchas
 

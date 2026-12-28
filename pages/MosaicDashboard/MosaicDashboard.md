@@ -108,7 +108,8 @@ the registered action takes several ids at once.
 3. The application's root calls `provideUndo()` once ([undo](../../ui/undo.md)). `calls.undo` is the demo's: name the call that
    takes a shipment back, or leave `undo` out and use [submit](../../ui/submit.md).
 4. Route: `/` in `src/router.ts` leads here and keeps `name: 'home'`, by which the frame finds it: `{ path: '/', name: 'home', component: () =>
-   import('./pages/MosaicDashboard/MosaicDashboard.vue'), meta: { page: 'home.dashboard', title, intent } }`.
+   import('./pages/MosaicDashboard/MosaicDashboard.vue'), meta: { page: 'home.dashboard', title: 'Overview',
+   intent: 'See what waits for somebody' } }`.
 
 ## Gotchas
 

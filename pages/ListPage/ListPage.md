@@ -65,14 +65,14 @@ keys, `data-page`, routes, calls, the storage key, the export's file name. `NewC
    menu of a row, and what the preview leads with (`figures`, at most two) and says (`facts`, with `edit` where it may be changed).
 2. `messages.ts`: every key in every language, the words your people use. Only the English word is renamed. The sentences still tell of a
    customer ("Who orders, whom to call", "The orders and the history go with it"), and the German texts say "Kunden".
-3. `ListPage.vue`: the cells (`#cell-<key>`), the sums (`#total-<key>` and their read; a list of what does not add up has none), `users` where a record has no owner: then `handOver` and its Menu go, too. Its way back is `calls.undo`, which takes back what the change did and leaves
+3. `ListPage.vue`: the currency and its digits in `names.money` (whole euros in the rows) and `names.exact` (cents where there are some), the cells (`#cell-<key>`), the sums (`#total-<key>` and their read; a list of what does not add up has none), `users` where a record has no owner: then `handOver` and its Menu go, too. Its way back is `calls.undo`, which takes back what the change did and leaves
    what a colleague has done since; a server without one gives the owner back only where it is still the new one.
 4. `NewInvoice.vue`: the fields, only what is needed to begin, and the status it begins with (`status: 'active'` in the call); the rest is
    filled in on the page of the record. `FirstInvoice.vue`: the three examples.
-5. `actions.ts`: the calls with their parameters.
+5. `actions.ts`: the calls with their parameters, and the sentences an agent reads: an invoice is no "account".
 6. No detail page yet: `hasDetail = false` in `invoices.list.ts`. A press then opens the preview, on a phone in a Sheet, and nothing leads to a route that is not there.
 7. The route: `{ path: '/invoices', name: 'invoices.list', component: () => import('./pages/Invoices/ListPage.vue'), meta: { page: 'invoices.list',
-   title, intent } }`, and the area in `nav` of `src/App.vue`. `provideUndo()` stands in `App.vue` already.
+   title: 'Invoices', intent: 'Find an invoice, see what is open' } }`, and the area in `nav` of `src/App.vue`. `provideUndo()` stands in `App.vue` already.
 
 The other pages of the area go into the same folder; the second recipe's texts and actions come as `<Recipe>.messages.ts` and
 `<Recipe>.actions.ts`.

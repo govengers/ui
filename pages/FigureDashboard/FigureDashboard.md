@@ -91,7 +91,8 @@ that follows one stands before the same rows as a person.
 3. In `behind()` name the list and the filters that hold exactly the rows a figure counts. Then compare: the sum at the foot of
    that list has to be the figure.
 4. Route: `/` in `src/router.ts` leads here and keeps `name: 'home'`, by which the frame finds it: `{ path: '/', name: 'home', component: () =>
-   import('./pages/FigureDashboard/FigureDashboard.vue'), meta: { page: 'home.dashboard', title, intent } }`.
+   import('./pages/FigureDashboard/FigureDashboard.vue'), meta: { page: 'home.dashboard', title: 'Overview',
+   intent: 'See what waits for somebody' } }`.
 
 ## Layout
 
