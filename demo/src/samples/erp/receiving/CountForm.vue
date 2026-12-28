@@ -34,7 +34,7 @@ const taken = computed(() => lines.value.flatMap(({ laid }) => [...laid.good, ..
 const counted = computed(() => inAll((line) => line.count.quantity ?? 0))
 const label = computed(() => {
   if (next.value !== undefined) return t('erp.receive.next', { name: next.value.name })
-  return counted.value === undefined ? t('erp.receive.bookItems', { n: lines.value.length }) : t('erp.act.bookIn', { quantity: counted.value })
+  return counted.value === undefined ? t('erp.receive.bookItems', { n: lines.value.length }, lines.value.length) : t('erp.act.bookIn', { quantity: counted.value })
 })
 const short = computed(() => missing.value.length > 0 && next.value === undefined)
 const lost = computed(() => inAll((line) => Math.max(0, line.open - (line.count.quantity ?? 0))) ?? t('erp.receive.some'))

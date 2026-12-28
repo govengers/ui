@@ -2,7 +2,7 @@
 // The dock: which trucks are here, which come today, which should have been here, and beside them the
 // one that is open, to be counted and booked in. Made for a phone in a glove; on a wide screen the list
 // stays beside it. The address says which one is open.
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
@@ -10,10 +10,10 @@ import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
-import type { PaneName } from '../../../../../ui/Panes/panes'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { recordRoute } from '../records'
+import { useBeside } from '../useBeside'
 import { live } from '../world'
 import type { Stage } from '../world/incoming'
 import { countOf, useCounts } from './counts'
@@ -37,22 +37,13 @@ const line = computed(() => {
 })
 
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
-const narrow = computed(() => panes.value?.room === 'narrow')
-/** The one in the address. Without one it is the last one looked at, at first the truck that has stood longest. */
 const asked = computed(() => String(route.params['id'] ?? '') || undefined)
-const last = ref<string>()
-watch(asked, (id) => { last.value = id ?? last.value }, { immediate: true })
-watch(all, (rows) => { last.value ??= rows[0]?.id }, { immediate: true })
-const current = computed(() => asked.value ?? (all.value.some((each) => each.id === last.value) ? last.value : all.value[0]?.id))
+const { current, narrow, pane, go } = useBeside({ asked: () => asked.value, ids: () => all.value.map((each) => each.id), to: (id) => `/receiving${id === undefined ? '' : `/${id}`}`, panes: () => panes.value })
 const delivery = computed(() => all.value.find((each) => each.id === current.value))
 
 /** A number that is not on its way may still be an order: with its own page. */
 const order = computed(() => (current.value?.startsWith('PO-') ? recordRoute(current.value, (name) => router.hasRoute(name)) : undefined))
 
-const list = '/receiving'
-function go(id: string): void {
-  if (id !== asked.value) void router[narrow.value ? 'push' : 'replace'](`${list}/${id}`)
-}
 /** A number that was scanned while another delivery is open. */
 function find(number: string): boolean {
   const known = all.value.some((each) => each.id === number)
@@ -65,19 +56,6 @@ function openAt(id: string, item?: string): void {
   if (found !== undefined && item !== undefined) countOf(store, found).open = item
   go(id)
 }
-
-/** On a phone the address says which pane is seen, so the way back of the browser closes the open one. */
-const beside = ref<PaneName>('list')
-const pane = computed<PaneName>({
-  get: () => (narrow.value ? (asked.value === undefined ? 'list' : 'main') : beside.value),
-  set(name) {
-    beside.value = name
-    if (!narrow.value) return
-    if (name === 'main') { if (current.value !== undefined) go(current.value) }
-    else if (String(history.state?.back ?? '').split('?')[0] === list) router.back()
-    else void router.replace(list)
-  },
-})
 
 // A scanner types wherever the focus is, in capitals and digits: that goes into the field for it.
 const trucks = useTemplateRef('trucks')
@@ -112,7 +90,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
         <div v-if="loading" class="coming"><Skeleton width="50%" /><Skeleton width="70%" /><Skeleton v-for="field in 3" :key="field" shape="rect" height="3.5rem" /></div>
         <DeliveryView v-else-if="delivery" ref="view" :key="delivery.id" :delivery="delivery" :all="all" :bins="bins.items.value" :find="find" @go="go" />
         <EmptyState v-else kind="not-found" :title="t('erp.receive.gone', { order: current })" :description="t('erp.receive.goneText')">
-          <template #action><Button :to="list">{{ t('erp.receive.back') }}</Button><Button v-if="order" variant="ghost" :to="order">{{ t('erp.receive.openOrder', { order: current }) }}</Button></template>
+          <template #action><Button to="/receiving">{{ t('erp.receive.back') }}</Button><Button v-if="order" variant="ghost" :to="order">{{ t('erp.receive.openOrder', { order: current }) }}</Button></template>
         </EmptyState>
       </template>
     </Panes>
