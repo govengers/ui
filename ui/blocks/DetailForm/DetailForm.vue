@@ -52,7 +52,9 @@ const wrong = ref<string[]>([])
 function look(): void {
   const before = wrong.value.length
   const fields = refused.value ? [...element.value?.querySelectorAll('.ui-field[data-invalid]') ?? []] : []
-  wrong.value = fields.map((field) => field.querySelector('[name], [data-field]')).map((control) => control?.getAttribute('name') ?? control?.getAttribute('data-field') ?? '').filter(Boolean)
+  // Of a group the one that is wrong: "to", where "from" is right.
+  const controls = fields.map((field) => field.querySelector('[aria-invalid="true"]:is([name], [data-field])') ?? field.querySelector('[name], [data-field]'))
+  wrong.value = [...new Set(controls.map((control) => control?.getAttribute('name') ?? control?.getAttribute('data-field') ?? '').filter(Boolean))]
   if (before > 0 && wrong.value.length === 0) refused.value = false
 }
 /** By the browser before it was sent, or by the server. The Fields say it with the next drawing, which the observer sees; some said it before. */
@@ -186,6 +188,8 @@ const failure = computed(() => {
 <style scoped>
 /* A form in parts has their names beside the fields: its own title stands above them, not in a third column. */
 .ui-detail-form:has(.ui-form-section) { --ui-card-title: above; }
+/* The bar says that nothing was saved. */
+.ui-detail-form :deep(.ui-live-changes__stopped) { display: none; }
 .ui-detail-form__changes { margin-block-start: var(--ui-space-4); }
 /* The bar is the end of the card, whose padding it brings itself: over the fields it reaches from edge to edge. */
 .ui-detail-form__bar { margin-block-start: var(--ui-space-1); }

@@ -9,7 +9,7 @@ import { calls, live, type Customer, type UpdateCustomer } from '../../../demo/s
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
-import { useLiveForm } from '../LiveForm/liveForm'
+import { useLiveForm, type LiveFormState } from '../LiveForm/liveForm'
 import DetailForm from './DetailForm.vue'
 
 let view: Mounted | undefined
@@ -182,11 +182,13 @@ test('more than three names are a press away', async () => {
   expect([lead(root), document.activeElement?.textContent]).toEqual(['Changed: name, contact, email, street, and city', 'street'])
 })
 
-test('another form in its place is the one that is saved', async () => {
+test('another form in its place is the one that is saved, and the one that asks before leaving', async () => {
   const second = ref(false)
+  let states: LiveFormState<Customer, UpdateCustomer>[] = []
   view = mount(defineComponent({
     setup() {
       const forms = ['cus-001', 'cus-002'].map((id) => useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer, pick: ({ name }: Customer): UpdateCustomer => ({ name }) }))
+      states = forms
       return () => {
         const form = forms[second.value ? 1 : 0]!
         const fields = form.fields as Fields
@@ -196,8 +198,11 @@ test('another form in its place is the one that is saved', async () => {
   }))
   await settle()
   const { root, engine } = view
+  expect([typeof states[0]!.leave.value, states[1]!.leave.value]).toEqual(['function', undefined])
   second.value = true
   await settle()
+  // "Save and leave" would save the one on the page, and leave the other one's edits behind.
+  expect([states[0]!.leave.value, typeof states[1]!.leave.value]).toEqual([undefined, 'function'])
   type(input(root, 'name'), 'Second')
   await settle(1)
   expect(lead(root)).toBe('Changed: Name')
@@ -244,6 +249,37 @@ test('Discard can be taken back, and the keyboard finds the way', async () => {
   button(root, 'Undo')?.click()
   await settle()
   expect([input(root, 'name').value, lead(root)]).toEqual(['Something else', 'Changed: Name'])
+})
+
+test('Undo stands there also when somebody has deleted the record: it holds the only copy', async () => {
+  const root = await open()
+  type(input(root, 'name'), 'An hour of work')
+  view!.engine.store.remove('customers', 'cus-001')
+  await settle()
+  button(root, 'Discard')?.click()
+  await settle()
+  expect(lead(root)).toBe('This is no longer there. Somebody may have deleted it. 1 change discarded Undo')
+  await drawn()
+  button(root, 'Undo')?.click()
+  await settle()
+  expect(input(root, 'name').value).toBe('An hour of work')
+})
+
+test('of a group the bar leads to the one that is wrong', async () => {
+  view = mount(defineComponent({
+    setup() {
+      const form = useLiveForm({ target: live['customers.item'], params: { id: 'cus-001' }, call: calls.updateCustomer, pick: ({ name, country }: Customer): UpdateCustomer => ({ name, country }) })
+      const fields = form.fields as Fields
+      const control = (name: string) => h(Input, { name, 'aria-label': name, required: true, modelValue: fields[name], 'onUpdate:modelValue': (value: string) => (fields[name] = value) })
+      return () => h(DetailForm as Component, { form, action: 'updateCustomer' }, { default: () => h(Field, { label: 'Both', group: true }, () => [control('name'), control('country')]) })
+    },
+  }))
+  await settle()
+  type(input(view.root, 'country'), '')
+  await settle(1)
+  view.root.querySelector('form')!.checkValidity()
+  await settle()
+  expect(document.activeElement).toBe(input(view.root, 'country'))
 })
 
 test('Ctrl and S saves from inside a field', async () => {

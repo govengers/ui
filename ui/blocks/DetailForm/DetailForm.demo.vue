@@ -36,7 +36,13 @@ const address = edit('cus-004', ({ name, street, postalCode, city, country }) =>
 
 const refused = edit('cus-007', ({ name, contact, email }) => ({ name, contact, email }), (fields) => {
   Object.assign(fields, { name: '', email: 'bestellung@' })
-  setTimeout(() => document.querySelector<HTMLFormElement>('.refused form')?.checkValidity(), 100)
+  setTimeout(() => {
+    // As after a press on Save, but the focus stays with whoever is somewhere else on the page.
+    const part = document.querySelector<HTMLElement>('.refused')
+    if (part) part.inert = true
+    part?.querySelector('form')?.checkValidity()
+    setTimeout(() => { if (part) part.inert = false }, 100)
+  }, 100)
 })
 
 const both = edit('cus-010', ({ contact, country }) => ({ contact, country }), (fields) => {
@@ -47,13 +53,16 @@ const both = edit('cus-010', ({ contact, country }) => ({ contact, country }), (
 const whole = edit('cus-005', ({ name, contact, email, street, postalCode, city, country, note }) => ({ name, contact, email, street, postalCode, city, country, note }))
 const since = computed(() => (whole.item.value ? `Customer since ${formatDate(whole.item.value.createdAt, locale.value)}` : undefined))
 
+/** What it is called on the server, not what stands in the field. */
+const called = computed(() => whole.item.value?.name)
 const connection = useLiveConnection()
 const asking = ref(false)
-const deleted = ref(false)
+const deleted = ref<string>()
 const remove = useSubmit(async () => {
+  const name = called.value
   await connection.value.call(calls.deleteCustomer, { id: 'cus-005' }, undefined)
   asking.value = false
-  deleted.value = true
+  deleted.value = name
 })
 
 const slow = { ...edit('cus-002', ({ name, email }) => ({ name, email })), loading: computed(() => true), item: shallowRef(undefined) }
@@ -99,8 +108,8 @@ const missing = edit('cus-missing', ({ name }) => ({ name }))
 
   <section class="wide">
     <h2>A longer form in parts</h2>
-    <p v-if="deleted" role="status">Brouwer &amp; Zoon Koffiehuis is deleted, with its orders.</p>
-    <DetailForm v-else :form="whole" title="Brouwer & Zoon Koffiehuis" :description="since" action="updateCustomer">
+    <p v-if="deleted" role="status">{{ deleted }} is deleted, with its orders.</p>
+    <DetailForm v-else :form="whole" :title="called ?? 'Customer'" :description="since" action="updateCustomer">
       <template #default="{ fields, errors }">
         <FormSection title="Contact" description="Who we call when an order cannot leave.">
           <Field label="Name" :error="errors['name']" required><Input v-model="fields.name" name="name" autocomplete="organization" /></Field>
@@ -116,13 +125,12 @@ const missing = edit('cus-missing', ({ name }) => ({ name }))
           <Field label="Country" :error="errors['country']" required><Select v-model="fields.country" name="country" autocomplete="country" :options="countryOptions(countries, locale, fields.country)" /></Field>
         </FormSection>
         <FormSection title="Note" description="Only the team reads it.">
-          <Field label="Note for the team" hide-label :error="errors['note']"><Textarea v-model="fields.note" name="note" :rows="3" :limit="200" placeholder="Rings at the back door, opens at seven" /></Field>
+          <Field label="Note for the team" hide-label :error="errors['note']"><Textarea v-model="fields.note" name="note" :rows="3" :limit="200" placeholder="What the team should know" /></Field>
         </FormSection>
       </template>
       <template #danger><Button variant="danger-quiet" @click="asking = true">Delete</Button></template>
     </DetailForm>
-    <Dialog v-model="asking" variant="danger" size="sm" title="Delete Brouwer &amp; Zoon Koffiehuis?" :busy="remove.busy.value" :error="remove.error.value">
-      <p>Their orders go with them. This cannot be undone.</p>
+    <Dialog v-model="asking" variant="danger" size="sm" :title="`Delete ${called}?`" description="Their orders go with them. This cannot be undone." :busy="remove.busy.value" :error="remove.error.value">
       <template #actions="{ close }">
         <Button @click="close">Cancel</Button>
         <Button variant="danger" data-action="deleteCustomer" :loading="remove.busy.value" @click="remove.submit">Delete customer</Button>

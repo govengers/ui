@@ -38,12 +38,13 @@ interface Say { kind: string; text: string; sign?: IconName; names?: readonly st
 const say = computed((): Say => {
   const { form, wrong, discarded, nothing, undecided } = props
   if (form.saving.value) return { kind: 'saving', text: t('ui.barSaving') }
+  // First of all: what was discarded can only be brought back while this stands here, also of a record that is gone.
+  if (discarded > 0) return { kind: 'discarded', text: [form.error.value && errorText(form.error.value, t), t('ui.formDiscarded', { n: discarded }, discarded)].filter(Boolean).join(' ') }
   // It was deleted, or is no longer ours to see, while somebody is still typing.
   if (form.error.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.error.value, t) }
   if (form.saveError.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.saveError.value, t) }
   if (wrong.length > 0) return { kind: 'error', sign: 'circle-exclamation-point', text: t('ui.formCheck'), names: wrong }
   if (form.conflicts.value.length > 0) return { kind: 'both', sign: 'users', text: t(undecided ? 'ui.formDecide' : 'ui.formBoth'), names: form.conflicts.value.map(({ name }) => name) }
-  if (discarded > 0) return { kind: 'discarded', text: t('ui.formDiscarded', { n: discarded }, discarded) }
   if (form.dirty.value) return { kind: 'dirty', text: t('ui.formChanged'), names: form.touched.value }
   if (nothing) return { kind: 'nothing', text: t('ui.formNothing') }
   if (form.savedAt.value !== undefined) return { kind: 'saved', sign: 'check', text: t('ui.formSavedAt', { time: formatTime(form.savedAt.value, locale.value) }) }

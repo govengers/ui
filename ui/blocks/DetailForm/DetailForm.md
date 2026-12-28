@@ -102,7 +102,7 @@ columns (`7rem 1fr`); under 14rem of its own width one stands below the other.
 | deleted meanwhile | "This is no longer there." and what was typed stays on the page | Discard, Save |
 | not sent | why, in a sentence | Discard, Save |
 | saved | "Saved at 14:02", until the next change | Save, quiet |
-| discarded | "2 changes discarded" with Undo | Save, quiet |
+| discarded | "2 changes discarded" with Undo, also where the record is gone | Save, quiet |
 
 ## Keys
 
@@ -137,4 +137,5 @@ there (D27). Discard has no `data-action`: it changes nothing on the server. The
 - The bar is the end of the card and brings its padding: over the fields it reaches from edge to edge. With a
   FormSection inside, the title stands above the parts, whatever the look does with card titles.
 - What is typed while "Save and leave" runs is not lost: the page stays until that is saved, too.
-- `form` may become another one while the form stands: nothing of the last one is kept.
+- `form` may become another one while the form stands: nothing of the last one is kept, and the question before
+  leaving is about the one on the page.
