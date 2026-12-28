@@ -31,7 +31,7 @@ import MailSheet from './MailSheet.vue'
 
 /** `decided`: this one is done, the next one may come. A prop, not an emit: by then the list may show another
  *  request already, and what is unmounted emits nothing. */
-const props = defineProps<{ row: DeskRow & { request: Request }; onDecided: (request: Request) => void }>()
+const props = defineProps<{ row: DeskRow & { request: Request }; heading: 'h1' | 'h2'; onDecided: (request: Request) => void }>()
 const { t } = useI18n()
 const route = useRoute()
 const { act, busy } = useAct()
@@ -76,9 +76,10 @@ const change = computed(() => linkTo('agents.detail', { id: props.row.agent.id }
         <div class="who">
           <AgentMark :agent="row.agent" framed />
           <div><strong>{{ row.agent.name }}</strong><span class="muted">{{ t('agents.desk.askedOn', { time: when(request.askedAt) }) }}</span></div>
+          <Button v-if="!closed" class="to-ask" variant="ghost" :label="t('agents.desk.act.ask')" @click="asking = true"><template #icon><Icon name="message-square" /></template></Button>
           <Button v-if="openRun" class="open" size="sm" :to="openRun">{{ t('agents.desk.openRun') }}</Button>
         </div>
-        <h2>{{ wordsOf(request, request.title) }}</h2>
+        <component :is="heading" class="title">{{ wordsOf(request, request.title) }}</component>
         <p class="lead">
           <strong v-if="amount !== null" class="amount">{{ euro(amount) }}</strong>
           <span>{{ request.lead }}</span>
@@ -119,8 +120,11 @@ const change = computed(() => linkTo('agents.detail', { id: props.row.agent.id }
 .who { display: flex; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .who > div { display: grid; }
 .open { margin-inline-start: auto; }
+/* In the bar where there is room for it, here on a phone. */
+.to-ask { display: none; }
+@container (max-width: 34rem) { .to-ask { display: inline-flex; margin-inline-start: auto; } .to-ask + .open { margin-inline-start: 0; } }
 .muted { color: var(--ui-muted); }
-h2 { margin: var(--ui-space-4) 0 0; font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); line-height: var(--ui-leading-tight); text-wrap: balance; }
+.title { margin: var(--ui-space-4) 0 0; font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); line-height: var(--ui-leading-tight); text-wrap: balance; }
 .lead { margin: var(--ui-space-2) 0 var(--ui-space-5); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); color: var(--ui-ink-2); }
 .amount { font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); color: var(--ui-ink); }
 .decided { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); margin: 0; color: var(--ui-ink-2); }

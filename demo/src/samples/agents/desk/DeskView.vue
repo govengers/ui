@@ -88,8 +88,8 @@ useShortcuts(() => t('agents.nav.desk'), () => [
         <EmptyState v-else-if="desk.yours.length === 0 && route.query['item'] === undefined && rows.length > 0 && !search" class="clear" kind="all-clear" :title="paused ? t('agents.desk.empty.paused', { time: time(paused.at) }) : t('agents.desk.empty.yours')" :description="paused ? undefined : t('agents.desk.empty.yoursText', { n: desk.working.length }, desk.working.length)">
           <template v-if="paused" #action><Button data-action="resumeFleet" @click="act('resumeFleet', {})">{{ t('agents.desk.empty.resume') }}</Button></template>
         </EmptyState>
-        <RequestPane v-else-if="chosen?.request" :key="chosen.id" :row="(chosen as never)" @decided="goOn" />
-        <RunPane v-else-if="chosen" :key="`run-${chosen.id}`" :row="chosen" />
+        <RequestPane v-else-if="chosen?.request" :key="chosen.id" :row="(chosen as never)" :heading="alone ? 'h1' : 'h2'" @decided="goOn" />
+        <RunPane v-else-if="chosen" :key="`run-${chosen.id}`" :row="chosen" :heading="alone ? 'h1' : 'h2'" />
       </div>
     </div>
   </Page>

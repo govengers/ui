@@ -70,7 +70,8 @@ defineExpose({ focus })
 h2 { position: sticky; inset-block-start: 0; z-index: 1; margin: 0; padding: var(--ui-space-4) var(--ui-space-4) var(--ui-space-1); display: flex; align-items: center; gap: var(--ui-space-2); background: var(--ui-bg); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 .count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 h2 .ui-button { margin-inline-start: auto; }
-.row { display: block; inline-size: 100%; padding: var(--ui-space-2) var(--ui-space-4); color: inherit; text-decoration: none; }
+/* A ground of its own: a row on its way to another group covers the ones it passes. */
+.row { background: var(--ui-bg); display: block; inline-size: 100%; padding: var(--ui-space-2) var(--ui-space-4); color: inherit; text-decoration: none; }
 @media (hover: hover) { .row:hover { background: var(--ui-surface-2); } }
 .row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .row:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }

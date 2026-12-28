@@ -18,7 +18,7 @@ import { linkTo } from '../routes'
 import { useStore } from '../store'
 import AskBox from './AskBox.vue'
 
-const props = defineProps<{ row: DeskRow }>()
+const props = defineProps<{ row: DeskRow; heading: 'h1' | 'h2' }>()
 const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
@@ -51,7 +51,7 @@ const facts = computed(() => [
           <div><strong>{{ row.agent.name }}</strong><StateMark :mark="runMarks[run.state]" word /></div>
           <Button v-if="openRun" class="open" size="sm" :to="openRun">{{ t('agents.desk.openRun') }}</Button>
         </div>
-        <h2>{{ run.title }}</h2>
+        <component :is="heading" class="title">{{ run.title }}</component>
         <p class="line">{{ run.line }}<span v-if="run.progress" class="figures">{{ t('agents.desk.of', run.progress) }}</span></p>
       </header>
       <dl><div v-for="fact in facts" :key="fact.label"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div></dl>
@@ -84,7 +84,7 @@ const facts = computed(() => [
 .who { display: flex; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .who > div { display: grid; }
 .open { margin-inline-start: auto; }
-h2 { margin: var(--ui-space-4) 0 0; font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); line-height: var(--ui-leading-tight); text-wrap: balance; }
+.title { margin: var(--ui-space-4) 0 0; font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); line-height: var(--ui-leading-tight); text-wrap: balance; }
 .line { margin: var(--ui-space-2) 0 0; color: var(--ui-ink-2); display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
 .figures { font-family: var(--ui-font-figures); color: var(--ui-ink); }
 dl { margin: var(--ui-space-5) 0 0; display: flex; flex-wrap: wrap; gap: var(--ui-space-3) var(--ui-space-8); font-size: var(--ui-text-sm); }

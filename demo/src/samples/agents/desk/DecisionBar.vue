@@ -90,6 +90,7 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
 @container (max-width: 34rem) {
   .buttons > :first-child { flex: 1 1 100%; }
   .buttons > * { flex: 1 1 auto; }
-  .ask { margin-inline-start: 0; }
+  /* On a phone the bar holds the decision alone; the question stands at the top of the request. */
+  .buttons > .ask { display: none; }
 }
 </style>
