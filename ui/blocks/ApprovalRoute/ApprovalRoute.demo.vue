@@ -19,7 +19,7 @@ const on = (days: number): string => {
 }
 
 // A new forklift: checked, agreed by two who both have to, then signed.
-const lena: RoutePerson = { name: 'Lena Ostrowski', answer: 'approved', at: ago(5, '10:31'), comment: 'It is in the budget for hall 2. The dealer takes the old one back for 4,180.00.' }
+const lena: RoutePerson = { name: 'Lena Ostrowski', answer: 'approved', at: ago(5, '10:31'), comment: 'It is in the budget for hall 2. The dealer takes the old one back for 4,180 EUR.' }
 const forklift = ref<RouteStep[]>([
   { title: 'Budget', people: [lena] },
   { people: [{ name: 'Tomasz Wrona', answer: 'approved', at: ago(4, '07:48') }, { name: 'Mira Hoffmann', handedFrom: { name: 'Henrik Falk', reason: 'on holiday until Friday', at: ago(3, '16:05') } }] },
