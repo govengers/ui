@@ -36,7 +36,7 @@ let grace: ReturnType<typeof setTimeout> | undefined
 let leave = () => {}
 /** Shown by keyboard focus or a finger: it stays until blur, a press elsewhere or Escape, wherever the pointer goes (APG). */
 let focused = false
-/** A pointer pressed the trigger: hover shows nothing until it left, so nothing comes back over what the press opened. */
+/** A pointer pressed the trigger, or Escape sent the panel away under it: hover shows nothing until it left. */
 let pressed = false
 
 function onOver(event: PointerEvent) {
@@ -110,6 +110,8 @@ function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
   // Cancelled, so a modal dialog or a popover under the tooltip stays for the next Escape.
   event.preventDefault()
+  // Sent away: the pointer that still rests there does not bring it back.
+  pressed = trigger?.matches(':hover') ?? false
   hide()
 }
 
@@ -229,7 +231,8 @@ onBeforeUnmount(() => {
   inset: auto;
   z-index: var(--ui-z-overlay);
   width: max-content;
-  max-width: var(--ui-tooltip-w);
+  /* With large text that is more than a phone has. */
+  max-width: min(var(--ui-tooltip-w), calc(100% - 2 * var(--ui-space-2)));
   margin: 0;
   padding: var(--ui-space-1) var(--ui-space-2);
   background: var(--ui-ink);

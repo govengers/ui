@@ -109,6 +109,29 @@ test('after Escape, a tooltip the pointer shows again leaves with the pointer', 
   expect(panels()).toHaveLength(0)
 })
 
+test('Escape sends it away for as long as the pointer rests on the trigger', async () => {
+  jest.useFakeTimers()
+  view = wrapped()
+  const trigger = button('Export')
+  const matches = trigger.matches.bind(trigger)
+  trigger.matches = ((selector: string) => selector === ':hover' || matches(selector)) as typeof trigger.matches
+  pointer(trigger, 'pointermove')
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  expect(panels()).toHaveLength(1)
+  key(document.body, 'Escape')
+  await flush()
+  pointer(trigger, 'pointermove')
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  expect(panels()).toHaveLength(0)
+  pointer(trigger, 'pointerout')
+  pointer(trigger, 'pointermove')
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  expect(panels()).toHaveLength(1)
+})
+
 test('a press by key (a click) hides it', async () => {
   view = wrapped()
   button('Export').focus()

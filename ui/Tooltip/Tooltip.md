@@ -90,6 +90,7 @@ reaches it. After a pointer press on the trigger, hover shows nothing until the 
 scrolls or comes to light under a pointer at rest asks for nothing.
 While the trigger's own menu or popover is open (`aria-haspopup` with `aria-expanded="true"`, which
 Popover's `expanded` binds) nothing shows, so no tooltip lies over the open panel.
+Escape sends it away for as long as the pointer rests on the trigger.
 Focus that comes back after Escape, Enter or the space bar, when a menu or a dialog closed, shows
 nothing: the person has just used that button. The next Tab shows it.
 Only one tooltip shows at a time: the one that shows hides the one before.
@@ -106,6 +107,8 @@ keeps its `label` (D23, UL-013). The panel exists only while it shows.
 
 ## Gotchas
 
+- A name that is cut needs a way without a pointer: let it wrap on touch screens (`@media (pointer: coarse)`), or show it
+  whole where it leads.
 - Never put what the user needs into a tooltip: touch shows nothing and the panel exists only
   while shown (NN/g, "Tooltip Guidelines"). A field's help is Field's `hint`, always visible.
 - No interactive content: the panel is plain text and the pointer passes over it on the way out.

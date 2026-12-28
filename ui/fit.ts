@@ -74,18 +74,24 @@ export function useFit(box: Readonly<Ref<HTMLElement | null>>, measure: (box: HT
 export function useCut(text: Readonly<Ref<HTMLElement | null>>, lines = false): Ref<boolean> {
   const cut = ref(false)
   let observer: ResizeObserver | undefined
+  let observed: HTMLElement | null = null
   function measure(): void {
     const box = text.value
     // A quarter: letters may reach a little out of a tight line, a line that is hidden is at least a third.
     cut.value = box !== null && (box.scrollWidth > box.clientWidth || (lines && box.scrollHeight > box.clientHeight * 1.25))
   }
-  onMounted(() => {
-    if (!text.value || typeof ResizeObserver === 'undefined') return
-    observer = new ResizeObserver(measure)
-    observer.observe(text.value)
-  })
-  // Other words in a box as wide as before.
-  onUpdated(measure)
+  // After every render, too: a longer name in a box of the same size tells no observer.
+  function sync(): void {
+    if (text.value !== observed && typeof ResizeObserver !== 'undefined') {
+      observer ??= new ResizeObserver(measure)
+      observer.disconnect()
+      observed = text.value
+      if (observed) observer.observe(observed)
+    }
+    measure()
+  }
+  onMounted(sync)
+  onUpdated(sync)
   onBeforeUnmount(() => observer?.disconnect())
   return cut
 }
