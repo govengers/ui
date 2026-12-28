@@ -169,7 +169,7 @@ defineExpose({ show, step, current, unseen })
 
     <div class="ui-diff__body" :data-listed="listed || undefined">
       <div class="ui-diff__text" :data-split="split || undefined" :data-narrow="narrow || undefined">
-        <div v-if="state === 'ready' || (state !== 'error' && $slots.beforeLabel)" class="ui-diff__labels" :data-split="split || undefined">
+        <div v-if="state === 'ready' || (state !== 'error' && $slots.beforeLabel)" class="ui-diff__labels" :data-split="split || undefined" :data-sticks="(paper && split) || undefined">
           <span><slot name="beforeLabel" :narrow="narrow">{{ beforeLabel ?? t('ui.diffBefore') }}</slot></span><Icon v-if="!split" name="arrow-right" size="sm" class="ui-diff__to" /><span><slot name="afterLabel" :narrow="narrow">{{ afterLabel ?? t('ui.diffAfter') }}</slot></span>
         </div>
         <div v-if="state === 'loading'" class="ui-diff__rows ui-diff__waiting"><Skeleton v-for="side in split ? 2 : 1" :key="side" :lines="7" /></div>

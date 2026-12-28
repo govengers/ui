@@ -133,6 +133,7 @@ the list, counted from 0.
   are there once in both versions are found first and only what is between them is compared; a stretch of more than
   3,000 without one such line counts as rewritten.
 - By lines a line break at the very end counts only where one of the two versions has it: an empty line that came or went.
+- Printed, the list of the changes comes first, and the texts have the whole width under it.
 - A scan or a picture has no text: pass `null`, and show both pages beside each other.
 - Japanese, Chinese and Thai are compared letter by letter, all others word by word.
 - The texts are plain. For Markdown compare the source, or its paragraphs as blocks.

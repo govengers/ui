@@ -129,6 +129,8 @@ test('what stands over the sides in place of the labels stays when nothing chang
   const labels = (): string[] => [...root.querySelectorAll('.ui-diff__labels button')].map((each) => each.textContent!)
   expect(labels()).toEqual(['Version 3, signed', 'V4'])
   expect(root.querySelector('.ui-diff')!.hasAttribute('data-paper')).toBe(true)
+  // They stay in sight, and the focus in them does not move the page.
+  expect(root.querySelector('.ui-diff__labels')!.hasAttribute('data-sticks')).toBe(true)
   same.value = true
   await settle()
   expect(root.textContent).toContain('Nothing changed')

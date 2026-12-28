@@ -77,8 +77,6 @@
 /* Which page is which stays over them while they go past: on the ground they lie on, that of the page. */
 @media not print {
   .ui-diff[data-paper] .ui-diff__labels[data-split] { position: sticky; inset-block-start: max(0px, var(--ui-sticky-top)); z-index: 1; min-height: calc(var(--ui-control-h) + 2 * var(--ui-space-2)); margin-block-start: calc(-1 * var(--ui-space-2)); padding-block-start: var(--ui-space-2); background: var(--ui-bg); }
-  /* It is in sight where it stands: the focus moves nothing. */
-  .ui-diff[data-paper] .ui-diff__labels[data-split] :deep(button) { scroll-margin-block-start: calc(-1 * (var(--ui-pagebar, 0px) + var(--ui-space-3))); }
 }
 .ui-diff[data-paper] .ui-diff__rows {
   --ui-ink: var(--ui-on-paper);
@@ -96,3 +94,12 @@
 .ui-diff[data-paper] .ui-diff__rows::before, .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ui-paper); border: 1px solid var(--ui-paper-line); }
 .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::before { inset-inline-end: calc(50% + var(--_gutter) / 2); }
 .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { inset-inline-start: calc(50% + var(--_gutter) / 2); }
+
+/* On paper nobody goes to the next change: the list of them comes first, then the texts have the width. */
+@media print {
+  .ui-diff__tools, .ui-diff__bar, .ui-diff__foot { display: none; }
+  .ui-diff__body[data-listed] { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .ui-diff__list { position: static; }
+  .ui-diff-line { break-inside: avoid; }
+  .ui-diff__rows { print-color-adjust: exact; }
+}
