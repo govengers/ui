@@ -27,7 +27,9 @@ async function take(value: string | number | null): Promise<void> {
   if (busy.value) return
   while (taken.value !== undefined) {
     const sent: string | number | null = taken.value
-    if (!await send(String(sent ?? '')) || taken.value === sent) taken.value = undefined
+    await send(String(sent ?? ''))
+    // Something else was taken meanwhile: that is what counts, whatever became of this one.
+    if (taken.value === sent) taken.value = undefined
   }
 }
 </script>
@@ -45,7 +47,8 @@ async function take(value: string | number | null): Promise<void> {
 .ui-description-choice { min-width: 0; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); }
 /* As a value that is typed says it: it can be changed. */
 @media (hover: hover) {
-  .ui-description-choice :deep(.ui-value-picker__words) { text-decoration: underline dotted 1px var(--ui-border-strong); text-underline-offset: 0.3em; }
+  /* The words are cut where they are too long, and their line with them: it gets room below. */
+  .ui-description-choice :deep(.ui-value-picker__words) { margin-block-end: -0.2em; padding-block-end: 0.2em; text-decoration: underline dotted 1px var(--ui-border-strong); text-underline-offset: 0.3em; }
 }
 /* It is read as the typed values beside it are: whole, over as many lines as it needs, the first on the
    line of its name. */

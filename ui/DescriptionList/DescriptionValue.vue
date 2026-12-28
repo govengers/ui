@@ -11,9 +11,9 @@ import Icon from '../Icon/Icon.vue'
 import DescriptionChoice from './DescriptionChoice.vue'
 import DescriptionEditor from './DescriptionEditor.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
-import type { Save } from './saving'
+import { drafts, type Save } from './saving'
 
-const props = defineProps<{ item: Description; save?: Save | undefined }>()
+const props = defineProps<{ item: Description; save?: Save | undefined; record?: string | number | undefined }>()
 defineSlots<{
   value?: () => unknown
   edit?: (props: { value: string; update: (value: string) => void }) => unknown
@@ -31,7 +31,9 @@ const { changed } = useChanged(() => props.item.value ?? '')
 const joints = computed(() => String(props.item.value ?? '').split(/(?<=@)|(?=\.)/))
 
 const box = ref<HTMLElement>()
-const editing = ref(false)
+/** Where a draft of this value is kept, when the list says what it is about. */
+const kept = props.record === undefined ? undefined : `${props.record}/${props.item.key}`
+const editing = ref(kept !== undefined && drafts.has(kept))
 
 /** A press on the text means the pencil, unless it marked a piece of it or hit a link. */
 function pick(event: MouseEvent): void {
@@ -46,7 +48,7 @@ async function close(focused: boolean): Promise<void> {
 </script>
 
 <template>
-  <DescriptionEditor v-if="editing && edit && save" :item="item" :edit="edit" :save="save" @close="close">
+  <DescriptionEditor v-if="editing && edit && save" :item="item" :edit="edit" :save="save" :kept="kept" @close="close">
     <template v-if="$slots['edit']" #default="scope"><slot name="edit" v-bind="scope" /></template>
   </DescriptionEditor>
   <div v-else ref="box" class="ui-description" :data-typed="typed || undefined">
@@ -69,10 +71,10 @@ async function close(focused: boolean): Promise<void> {
 <style scoped>
 .ui-description { display: flex; align-items: flex-start; gap: var(--ui-space-2); min-height: 2rem; color: var(--ui-ink); }
 /* A phone number and an IBAN keep the order of their groups in a page that is read from right to left. */
-.ui-description__value { min-width: 0; margin-block: calc((2rem - 1lh) / 2); overflow-wrap: anywhere; white-space: pre-line; }
+.ui-description__value { min-width: 0; max-width: var(--ui-measure); margin-block: calc((2rem - 1lh) / 2); overflow-wrap: anywhere; white-space: pre-line; }
 .ui-description__value, .ui-description__value > a { unicode-bidi: plaintext; }
 /* What is no text stands in the middle of the row and may fill it. */
-.ui-description__value[data-own] { flex: 1; margin-block: 0; min-height: 2rem; display: flex; align-items: center; }
+.ui-description__value[data-own] { flex: 1; max-width: none; margin-block: 0; min-height: 2rem; display: flex; align-items: center; }
 .ui-description__value[data-own] > :slotted(*) { max-width: 100%; }
 .ui-description__value[data-empty] { color: var(--ui-muted); }
 .ui-description[data-typed] > .ui-description__value { cursor: text; }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The field in place of a value: Enter, the tick and leaving it save, Escape and the X put back what was
 // there. A refusal stands under the field, which stays open with what was typed.
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
@@ -9,16 +9,17 @@ import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import Textarea from '../Textarea/Textarea.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
-import { useSaving, type Save } from './saving'
+import { drafts, useSaving, type Save } from './saving'
 
-const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save }>()
+const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save; kept?: string | undefined }>()
 const emit = defineEmits<{ close: [focused: boolean] }>()
 defineSlots<{ default?: (props: { value: string; update: (value: string) => void }) => unknown }>()
 
 const { t } = useI18n()
 const { send, busy, problem, forget } = useSaving(() => props.item, () => props.save)
 const before = String(props.edit.value ?? props.item.value ?? '')
-const draft = ref(before)
+const found = drafts.get(props.kept ?? '')
+const draft = ref(found ?? before)
 const form = ref<HTMLFormElement>()
 /** What was typed when it was sent the last time. */
 let sent: string | undefined
@@ -27,6 +28,7 @@ let closed = false
 
 function close(): void {
   closed = true
+  drafts.delete(props.kept ?? '')
   emit('close', form.value?.contains(document.activeElement) ?? false)
 }
 async function save(): Promise<void> {
@@ -48,15 +50,27 @@ function update(value: string | number | null): void {
   draft.value = String(value ?? '')
   forget()
 }
-/** Ctrl or Cmd with Enter, for several lines. */
-function hurry(event: KeyboardEvent): void {
-  if (!event.ctrlKey && !event.metaKey) return
-  event.preventDefault()
-  void save()
+/** Escape, and Ctrl or Cmd with Enter for several lines. A letter that is still being composed keeps both to itself. */
+function press(event: KeyboardEvent): void {
+  if (event.isComposing) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    if (!busy.value) close()
+  } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault()
+    void save()
+  }
 }
 
+// The record goes and the field with it.
+onBeforeUnmount(() => {
+  if (!closed && props.kept !== undefined && draft.value !== before) drafts.set(props.kept, draft.value)
+})
 onMounted(async () => {
   await nextTick()
+  // Left here before: nobody asked for it just now.
+  if (found !== undefined) return
   const control = form.value?.querySelector<HTMLElement>('input, textarea, button')
   control?.focus()
   if (control instanceof HTMLInputElement) control.select()
@@ -66,7 +80,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <form ref="form" class="ui-description-editor" novalidate @submit.prevent="save" @focusout="leave" @keydown.esc.stop.prevent="!busy && close()" @keydown.enter="hurry">
+  <form ref="form" class="ui-description-editor" novalidate @submit.prevent="save" @focusout="leave" @keydown="press">
     <Field :label="item.label" hide-label :required="edit.required" :error="problem" class="ui-description-editor__field">
       <slot :value="draft" :update="update">
         <Textarea v-if="edit.multiline" size="sm" :rows="2" :name="item.key" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />

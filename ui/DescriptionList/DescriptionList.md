@@ -55,6 +55,7 @@ Do not load:
 | `beside` | `boolean` | `false` | for a side pane: names 6rem wide that stay beside their values down to a width of 17rem, where they would stand above them otherwise |
 | `loading` | `boolean` | `false` | values that are `undefined` are bars; what is known stays |
 | `save` | `(key: string, value: string) => Promise<unknown>` | none | saves one value; without it nothing can be changed |
+| `record` | `string \| number` | none | the id of what this is about. Give it wherever the same list shows one record after the other: a field that is open closes with its record and its text is never saved to the next one; what was refused is there again on the way back |
 
 ### `Description`
 
@@ -98,7 +99,7 @@ const facts = computed((): Description[] => [
 const save = (key: string, value: string) => update(customer.id, { [key]: key === 'limit' ? Number(value) : value })
 </script>
 <template>
-  <DescriptionList :items="facts" :save="save" />
+  <DescriptionList :items="facts" :record="customer.id" :save="save" />
 </template>
 ```
 
@@ -112,12 +113,12 @@ the field; any other is put into a sentence by `errorText` of [submit](../submit
 <kbd>Enter</kbd>. Afterwards the focus is on the pencil again.
 
 Leaving the field saves too, and only when something was changed. A field that was refused stays open and
-says why; it does not take the focus back. A value with `options` has the keys of the ValuePicker: what is
+says why; it does not take the focus back, and it is still there when somebody went to the next `record` and came back. A value with `options` has the keys of the ValuePicker: what is
 taken stands there at once, and the old one is back when it was refused.
 
 ## Motion
 
-Values fade in over bars somebody saw. A value the person changed is tinted for a moment. The field
+A value fades in over the bar somebody saw; what was known already stays. A value the person changed is tinted for a moment. The field
 takes the place of the text without a way: the text in it stands where it stood.
 
 ## Texts
@@ -135,7 +136,11 @@ opens has the `key` as its `name`, and so has the button of a value with `option
   Their room is kept, so nothing moves. At rest a dotted line under the value says that it can be changed; what
   stands in a `value-<key>` slot and a link have none, there the pencil alone says it.
 - A press on the text of a value that can be changed opens it as well. Marking a part of it does not.
-- What was saved arrives through `items`. Until then, 600 ms at most, the field keeps what was typed.
+- What was saved arrives through `items`. Until then, 3 s at most, the field keeps what was typed and turns. A `save` that
+  changes nothing at all in `items` keeps it that long.
+- With a finger rows with something to press are 44px high where the names stand beside the values, 32px elsewhere.
+- Three facts, `stacked` with three `columns`, stand side by side on a phone, too: keep their values short.
+- Its first and last words stand on the edge of its box, as those of a paragraph do.
 - Two columns are read along the row. Facts that belong together go into a list of their own under a heading.
 - In a value that is a link the pencil is the only way to change it.
 - With `href` an address too long for its line goes on after the @ or before a dot, not inside a word.

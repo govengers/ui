@@ -45,7 +45,7 @@ async function save(key: string, value: string): Promise<void> {
 </script>
 
 <template>
-  <DescriptionList :items="facts" :columns="1" :save="save" stacked />
+  <DescriptionList :items="facts" :record="channel.id" :columns="1" :save="save" stacked />
   <div class="ways">
     <Button v-if="mine && open" size="sm" data-action="leaveChannel" @click="leave(channel)">{{ t('chat.channels.leaveAction') }}</Button>
     <Button v-if="channel.createdBy === state.me" size="sm" data-action="archiveChannel" @click="archive(channel.id, open)">{{ t(open ? 'chat.channels.archive' : 'chat.channels.reopen') }}</Button>

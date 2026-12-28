@@ -5,6 +5,12 @@ import type { Description } from './DescriptionList.vue'
 
 export type Save = (key: string, value: string) => Promise<unknown>
 
+/**
+ * What was typed and could not be saved yet, by record and value: somebody who went to the next record with a
+ * refused field open finds it as it was left. Gone with the page.
+ */
+export const drafts = new Map<string, string>()
+
 export interface Saving {
   /** True when it went through and the new value is there. */
   send: (value: string) => Promise<boolean>
@@ -14,8 +20,8 @@ export interface Saving {
   forget: () => void
 }
 
-/** The new value often comes as a push, a moment after the answer: so long the old one would show again, in ms. */
-const onItsWay = 600
+/** The new value often comes as a push after the answer. Shown before, the old one would look as if nothing was saved. So long it is waited for, in ms. */
+const onItsWay = 3000
 
 export function useSaving(item: () => Description, save: () => Save): Saving {
   /** What the server said about this value; anything else is in `error`. */

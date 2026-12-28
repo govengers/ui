@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Meter from '../Meter/Meter.vue'
 import DescriptionList, { type Description } from './DescriptionList.vue'
 
-const here = { query: {} }
-const facts: Description[] = [
+// Who was opened stands in the address, so the way back works.
+const route = useRoute()
+const at = (open?: string) => ({ query: { ...route.query, open } })
+const facts = computed((): Description[] => [
   { key: 'number', label: 'Customer number', value: '10482', copy: true },
-  { key: 'contact', label: 'Contact', value: 'Marit Lindqvist', to: here },
+  { key: 'contact', label: 'Contact', value: 'Marit Lindqvist', to: at('marit') },
   { key: 'vat', label: 'VAT number', value: 'DE 298 104 773', copy: 'DE298104773' },
   { key: 'phone', label: 'Phone', value: '+49 421 5550 142', href: 'tel:+494215550142' },
   { key: 'iban', label: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', copy: 'DE89370400440532013000' },
@@ -17,6 +20,11 @@ const facts: Description[] = [
   { key: 'insurance', label: 'Insurance', empty: 'No certificate yet' },
   { key: 'since', label: 'Customer since', value: 'March 2019' },
   { key: 'note', label: 'Note', value: 'Ring at the gate, the crane is free from 7:00. In winter the second gate stays closed, and lorries over 12 t turn on the quay.', wide: true },
+])
+const marit: Description[] = [
+  { key: 'job', label: 'Job', value: 'Orders and deliveries' },
+  { key: 'phone', label: 'Phone', value: '+49 421 5550 143', href: 'tel:+494215550143' },
+  { key: 'there', label: 'There', value: 'Monday to Thursday, 7:00 to 15:30' },
 ]
 
 // A server in the page: it takes half a second and refuses some of it.
@@ -57,13 +65,17 @@ const names: Description[] = [
 ]
 
 const waiting = ref(true)
-const arriving = () => facts.slice(0, 6).map(fact => (waiting.value ? { ...fact, value: undefined } : fact))
+const arriving = () => facts.value.slice(0, 6).map(fact => (waiting.value ? { ...fact, value: undefined } : fact))
 </script>
 
 <template>
   <section>
     <h2>What we know about a customer</h2>
-    <Card title="Lindqvist Boats"><DescriptionList :items="facts" /></Card>
+    <Card v-if="route.query['open'] === 'marit'" title="Marit Lindqvist" description="Lindqvist Boats">
+      <template #actions><Button size="sm" :to="at()">Back to the customer</Button></template>
+      <DescriptionList :items="marit" />
+    </Card>
+    <Card v-else title="Lindqvist Boats"><DescriptionList :items="facts" /></Card>
   </section>
   <section>
     <h2>Values that are changed where they stand</h2>

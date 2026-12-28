@@ -70,7 +70,7 @@ const lost = ref<TableKey | null>('customer-nobody')
         </SearchTable>
       </template>
       <template #status="{ item }"><Badge v-if="item.status === 'onHold'" variant="warning">On hold</Badge></template>
-      <template #default="{ item }"><DescriptionList :items="facts(item)" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
+      <template #default="{ item }"><DescriptionList :items="facts(item)" :record="item.id" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
       <template #actions="{ item }">
         <Button v-if="item.status === 'onHold'" data-action="updateCustomer" @click="change(item, { status: 'active' })">Deliver again</Button>
         <Button v-else data-action="updateCustomer" @click="change(item, { status: 'onHold' })">Put on hold</Button>

@@ -217,7 +217,7 @@ function onRows(rows: Customer[]): void {
         </SearchTable>
       </template>
       <template #status="{ item }"><Badge v-if="item.status !== 'active'" :variant="statusTone[item.status]">{{ t(statusKeys[item.status]) }}</Badge></template>
-      <template #default="{ item }"><DescriptionList :items="factsOf(item)" :columns="1" :save="(key, value) => save(item.id, key, value)" /></template>
+      <template #default="{ item }"><DescriptionList :items="factsOf(item)" :record="item.id" :columns="1" :save="(key, value) => save(item.id, key, value)" /></template>
     </DetailDrawer>
 
     <NewCustomer v-model="creating" @created="showCreated" />
