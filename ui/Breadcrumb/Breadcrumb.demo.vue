@@ -36,23 +36,23 @@ const rows = computed(() => (folder.value.next ? [[folder.value.next.label, 'Tom
     <h2>A folder seven levels deep, on a page and in a panel</h2>
     <div class="places">
       <div v-for="place in ['page', 'panel']" :key="place">
-        <Breadcrumb :items="folder.items" />
+        <Breadcrumb :items="folder.items" :label="place === 'page' ? 'Where the drawings are' : 'The same in a panel'" />
         <Table :columns="columns" :rows="rows" row-key="name" :row-to="() => folder.next?.to" />
       </div>
     </div>
   </section>
   <section>
     <h2>Two levels, and the page itself</h2>
-    <Breadcrumb :items="order.items" />
+    <Breadcrumb :items="order.items" label="Where the order is" />
   </section>
   <section>
     <h2>The levels above alone, where the title of the page follows</h2>
-    <Breadcrumb :items="contract.items.slice(0, -1)" />
+    <Breadcrumb :items="contract.items.slice(0, -1)" label="Above the contract" />
     <h3>{{ contract.here }}</h3>
   </section>
   <section>
     <h2>A name that is longer than its place</h2>
-    <div class="narrow"><Breadcrumb :items="supplier.items" /></div>
+    <div class="narrow"><Breadcrumb :items="supplier.items" label="Where the contract with a supplier is" /></div>
   </section>
 </template>
 

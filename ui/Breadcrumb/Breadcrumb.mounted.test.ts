@@ -82,6 +82,29 @@ test('"..." opens the levels between, from the top down', async () => {
   expect([...document.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toEqual(['Buildings', 'Hall 3'])
 })
 
+test('a folder that is called "-" is a folder in the menu too, no line', async () => {
+  const root = await show([path[0]!, { label: '-', to: '/folders/dash' }, ...path.slice(2)], 400)
+  root.querySelector<HTMLButtonElement>('.ui-breadcrumb__more')!.click()
+  await settle()
+  expect([...document.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toEqual(['-', 'Hall 3'])
+})
+
+test('under a finger, where no tooltip comes, a level whose name is cut stands in the menu with all of it', async () => {
+  const { matchMedia } = globalThis
+  const scrollWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')!
+  globalThis.matchMedia = ((query: string) => ({ ...matchMedia(query), matches: query.includes('coarse') })) as typeof matchMedia
+  Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get(this: Element) { return this.textContent === 'Approvals' ? 300 : 0 } })
+  try {
+    const root = await show(path, 200)
+    root.querySelector<HTMLButtonElement>('.ui-breadcrumb__more')!.click()
+    await settle()
+    expect([...document.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toEqual(['Documents', 'Buildings', 'Hall 3', 'Approvals'])
+  } finally {
+    globalThis.matchMedia = matchMedia
+    Object.defineProperty(Element.prototype, 'scrollWidth', scrollWidth)
+  }
+})
+
 test('a path of links alone has no current page, and an empty one is nothing', async () => {
   expect((await show(path.slice(0, 2), 1000)).querySelector('[aria-current]')).toBeNull()
   view!.unmount()

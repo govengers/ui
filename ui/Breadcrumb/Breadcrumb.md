@@ -47,6 +47,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `items` | `readonly Crumb[]` | required | `{ label, to? }` from the top down. The last one without `to` is this page. With a `to` on every one the path ends above the page, whose title follows |
+| `label` | `string` | `ui.breadcrumb` | its name for assistive technology, where a page has more than one |
 
 ## Events
 
@@ -77,5 +78,5 @@ A landmark with a list of links; this page carries `aria-current="page"`.
 - This page and the level above it always stand there, in the narrowest place too; then the top, then the others from
   here upwards. What has no room is behind the "...". Where even the two are too wide, the one above gives way first.
 - One level alone is a way back, with an arrow.
-- A name that is cut is said in full by a tooltip; under a finger a link opens its level, whose title is that name.
+- A name that is cut is said in full by a tooltip; under a finger, where none comes, its level stands in the menu too.
 - It is as wide as its place. In a flex row give it `flex: 1; min-width: 0`.
