@@ -25,7 +25,6 @@ const en = {
     paid: { title: 'Nothing is paid yet', text: 'Invoices come here when their money has a place in the books.' },
     all: { title: 'No invoices yet', text: 'The first one you write appears here.' },
   },
-  noMatchFor: 'No invoice with “{text}”', clearSearch: 'Clear search',
   detail: { gross: 'Invoiced', paid: 'Paid', discount: 'Discount', open: 'Still open', settled: 'Paid in full', due: 'due {date}', draft: 'Not issued yet', cancelledBy: 'Cancelled by {number}', cancels: 'Cancels {number}', history: 'History', paper: 'Invoice {number} as the customer has it', entry: 'Entry' },
   happened: { issued: 'Issued', sent: 'Sent', issuedSent: 'Issued and sent', reminded: 'Reminder {level} sent', paid: '{amount} paid', discount: '{amount} discount granted', cancelled: 'Cancelled with {number}', fromBank: 'bank line' },
   letter: {
@@ -76,7 +75,6 @@ const de: typeof en = {
     paid: { title: 'Noch nichts bezahlt', text: 'Rechnungen kommen hierher, wenn ihr Geld gebucht ist.' },
     all: { title: 'Noch keine Rechnungen', text: 'Die erste, die du schreibst, erscheint hier.' },
   },
-  noMatchFor: 'Keine Rechnung mit „{text}“', clearSearch: 'Suche leeren',
   detail: { gross: 'Berechnet', paid: 'Bezahlt', discount: 'Skonto', open: 'Noch offen', settled: 'Vollständig bezahlt', due: 'fällig {date}', draft: 'Noch nicht ausgestellt', cancelledBy: 'Storniert durch {number}', cancels: 'Storniert {number}', history: 'Verlauf', paper: 'Rechnung {number}, wie sie der Kunde hat', entry: 'Buchung' },
   happened: { issued: 'Ausgestellt', sent: 'Versendet', issuedSent: 'Ausgestellt und versendet', reminded: '{level}. Mahnung versendet', paid: '{amount} bezahlt', discount: '{amount} Skonto gewährt', cancelled: 'Storniert mit {number}', fromBank: 'Bankzeile' },
   letter: {

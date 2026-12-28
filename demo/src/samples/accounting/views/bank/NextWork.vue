@@ -33,7 +33,8 @@ defineExpose({ focus: () => (box.value?.querySelector<HTMLElement>('a, button') 
 
 <template>
   <div ref="box" class="next" tabindex="-1">
-    <EmptyState :icon="bank.agrees ? 'check' : 'message-square'" :title="title" :description="next.text">
+    <!-- The weight of a first page: when the books agree, this is the end of the work and not a gap in it. -->
+    <EmptyState :kind="bank.agrees ? 'first-use' : undefined" :title="title" :description="next.text">
       <template v-if="next.to" #action><Button :variant="bank.agrees ? 'primary' : 'secondary'" :to="next.to">{{ next.label }}</Button></template>
     </EmptyState>
   </div>

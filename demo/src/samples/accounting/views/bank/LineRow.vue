@@ -57,7 +57,7 @@ const says = computed(() => {
 /* The whole row opens the line; the button at its end stays its own. */
 .open::after { content: ''; position: absolute; inset: 0; }
 .open:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
-.says { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
+.says { overflow-wrap: anywhere; text-wrap: pretty; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .says[data-unknown] { color: var(--ui-warning-ink); }
 .amount { text-align: end; white-space: nowrap; font-family: var(--ui-font-figures); }
 .act { --ui-button-ghost-ink: var(--ui-accent); position: relative; z-index: 1; display: flex; justify-content: flex-end; }

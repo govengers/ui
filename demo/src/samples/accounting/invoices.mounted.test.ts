@@ -33,7 +33,7 @@ describe('the list', () => {
     expect(rows(root)).toHaveLength(4)
     expect(rows(root)[0]).toContain('5,189.50')
     await type(root.querySelector<HTMLInputElement>('input[name="q"]')!, 'nobody')
-    expect(words(root.querySelector('main .ui-empty-state'))).toContain('No invoice with “nobody”')
+    expect(words(root.querySelector('main .ui-empty-state'))).toContain('Nothing matches “nobody”')
     await press(button(root, 'Clear search'))
     expect(router.currentRoute.value.query).toEqual({ tab: 'all', sort: '-gross' })
   })

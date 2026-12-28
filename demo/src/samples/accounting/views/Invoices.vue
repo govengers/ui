@@ -109,8 +109,9 @@ const nextDue = computed(() => {
 
     <Input v-if="at.q !== '' || counts[tab] > 5" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.invoices.search')" :placeholder="t('accounting.invoices.search')"><template #prefix><Icon name="search" /></template></Input>
 
+    <EmptyState v-if="!loading && Object.keys(books.invoices).length === 0" kind="first-use" :title="t('accounting.invoices.none.all.title')" :description="t('accounting.invoices.none.all.text')" />
     <Table
-      v-model:selected="chosen" v-model:sort="sort" :columns="columns" :rows="rows" row-key="id" :selectable="tab === 'overdue'" :loading="loading" :loading-rows="8" :caption="t('accounting.invoices.title')"
+      v-else v-model:selected="chosen" v-model:sort="sort" :columns="columns" :rows="rows" row-key="id" :selectable="tab === 'overdue'" :loading="loading" :loading-rows="8" :caption="t('accounting.invoices.title')"
       @row-click="at.id = $event.id"
     >
       <template #cell-number="{ row }">{{ row.number || t('accounting.invoices.noNumber') }}</template>
@@ -127,9 +128,8 @@ const nextDue = computed(() => {
         <Button size="sm" variant="primary" @click="remind(selected)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remind', { n: chosenLetters }, chosenLetters) }}</Button>
       </template>
       <template #empty>
-        <EmptyState v-if="at.q !== ''" :title="t('accounting.invoices.noMatchFor', { text: at.q })"><template #action><Button @click="at.q = ''">{{ t('accounting.invoices.clearSearch') }}</Button></template></EmptyState>
-        <EmptyState v-else-if="Object.keys(books.invoices).length === 0" icon="receipt-text" :title="t('accounting.invoices.none.all.title')" :description="t('accounting.invoices.none.all.text')" />
-        <EmptyState v-else :icon="tab === 'draft' ? 'pencil' : 'check'" :title="t(`accounting.invoices.none.${tab}.title`)" :description="tab === 'overdue' ? nextDue : t(`accounting.invoices.none.${tab}.text`)" />
+        <EmptyState v-if="at.q !== ''" :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
+        <EmptyState v-else :title="t(`accounting.invoices.none.${tab}.title`)" :description="tab === 'overdue' ? nextDue : t(`accounting.invoices.none.${tab}.text`)" />
       </template>
     </Table>
 
@@ -139,7 +139,7 @@ const nextDue = computed(() => {
           <div v-if="may(item).pay" class="acts">
             <Button v-if="may(item).remind" variant="primary" @click="remind([item.id])">{{ t('accounting.invoices.remindOne') }}</Button>
             <Button data-action="recordPayment" @click="payCash(item.id)">{{ t('accounting.invoices.paidCash') }}</Button>
-            <Button v-if="may(item).cancel" variant="ghost" @click="cancelling?.show(item)">{{ t('accounting.invoices.cancel') }}</Button>
+            <Button v-if="may(item).cancel" variant="danger-quiet" @click="cancelling?.show(item)">{{ t('accounting.invoices.cancel') }}</Button>
           </div>
         </InvoiceDetail>
       </template>
@@ -150,7 +150,7 @@ const nextDue = computed(() => {
 </template>
 
 <style scoped>
-.search { max-width: 20rem; }
+.search { max-width: 24rem; }
 .late { color: var(--ui-danger); }
 .quiet { color: var(--ui-muted); }
 /* Beside a small Button. */

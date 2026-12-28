@@ -52,8 +52,14 @@ const box = ref<InstanceType<typeof Page> | null>(null)
 const room = ref(1280)
 const wide = computed(() => room.value >= 880)
 const narrow = computed(() => room.value < 640)
-const observer = new ResizeObserver(([entry]) => { if (entry) room.value = entry.contentRect.width })
-onMounted(() => { if (box.value) observer.observe(box.value.$el as Element) })
+const observer = new ResizeObserver(([entry]) => { if (entry) room.value = entry.contentRect.width || room.value })
+onMounted(() => {
+  const page = box.value?.$el as HTMLElement | undefined
+  if (!page) return
+  // Measured at once: a phone never sees the wide layout first. A test without layout keeps the wide one.
+  room.value = page.clientWidth || room.value
+  observer.observe(page)
+})
 onBeforeUnmount(() => observer.disconnect())
 const drawer = ref<string | null>(null)
 
@@ -143,8 +149,8 @@ async function placeClear(): Promise<void> {
           v-else-if="shown.length > 0" ref="list" :groups="groups" :current="current?.id" :marked="wide" :still="still" :beside="beside"
           @go="at.line = $event" @open="open" @confirm="confirm" @choose="choose" @into="detail?.focus()"
         />
-        <EmptyState v-else-if="at.q !== ''" :title="t('accounting.bank.noMatchFor', { text: at.q })"><template #action><Button @click="at.q = ''">{{ t('accounting.bank.clearSearch') }}</Button></template></EmptyState>
-        <EmptyState v-else-if="Object.keys(books.lines).length === 0" icon="landmark" :title="t('accounting.bank.noLines.title')" :description="t('accounting.bank.noLines.text')" />
+        <EmptyState v-else-if="at.q !== ''" :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
+        <EmptyState v-else-if="Object.keys(books.lines).length === 0" kind="first-use" :title="t('accounting.bank.noLines.title')" :description="t('accounting.bank.noLines.text')" />
         <NextWork v-else-if="tab === 'toPlace'" ref="next" />
         <EmptyState v-else :icon="tab === 'waiting' ? 'message-square' : 'inbox'" :title="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
       </div>
