@@ -140,7 +140,7 @@ A good or bad value takes a state, not a chart colour.
 | `--ui-text-sm` (14 px) | table cells, notes, messages, small controls |
 | `--ui-text-md` (16 px) | the page; 15 px in compact density |
 | `--ui-text-lg` (18 px) | the title of a card, a dialog, a sheet |
-| `--ui-text-xl` (22 px) | a page title on a phone, the sign-in title |
+| `--ui-text-xl` (22 px) | the name of a record beside its list, the sign-in title, in most looks the title of a page on a phone |
 | `--ui-text-2xl` (28 px) | a page title, the value of a status tile |
 | `--ui-text-3xl` (48 px) | the one headline figure of a page |
 | `--ui-weight-normal`, `--ui-weight-medium`, `--ui-weight-semibold` | text; labels and controls; titles |

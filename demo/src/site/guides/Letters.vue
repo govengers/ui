@@ -7,7 +7,7 @@ const props = defineProps<{ tokens: Map<string, string> }>()
 const steps = [
   { token: '--ui-text-3xl', use: 'the one headline figure', words: '€441,875', display: true },
   { token: '--ui-text-2xl', use: 'the title of a page', words: 'Orders waiting for payment', display: true },
-  { token: '--ui-text-xl', use: 'a page title on a phone', words: 'Sign in to Ostermoor Coffee', display: true },
+  { token: '--ui-text-xl', use: 'the name of a record, the sign-in', words: 'Sign in to Ostermoor Coffee', display: true },
   { token: '--ui-text-lg', use: 'a card, a dialog, a sheet', words: 'Delivery address', display: true },
   { token: '--ui-text-md', use: 'the text of a page', words: 'The roastery delivers on Tuesdays and Fridays. What is ordered before 14:00 leaves the same day; for more than 30 kg the driver calls first.' },
   { token: '--ui-text-sm', use: 'table cells, notes, messages', words: 'Hotel Seeblick, Überlingen, 12 × Sierra Nevada 1 kg, €418.80' },
