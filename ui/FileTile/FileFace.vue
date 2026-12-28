@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import { formatBytes } from '../format'
-import { kindIcon, kindOf } from './file'
+import FileSheet from './FileSheet.vue'
 
 defineProps<{
   name: string
@@ -23,7 +23,7 @@ const { t, locale } = useI18n()
 
 <template>
   <div class="ui-file-face">
-    <Icon :name="kindIcon[kindOf(name, type)]" class="ui-file-face__sign" />
+    <FileSheet :name="name" :type="type" class="ui-file-face__sheet" />
     <p class="ui-file-face__name">{{ name }}</p>
     <p class="ui-file-face__why"><template v-if="size !== undefined">{{ formatBytes(size, locale) }}<br></template>{{ why ?? t('ui.noPreview') }}</p>
     <div v-if="href || $slots.default" class="ui-file-face__steps">
@@ -35,7 +35,7 @@ const { t, locale } = useI18n()
 
 <style scoped>
 .ui-file-face { display: grid; justify-items: center; gap: var(--ui-space-1); max-inline-size: 24rem; color: var(--ui-ink); font-size: var(--ui-text-sm); text-align: center; }
-.ui-file-face__sign { inline-size: 2.5rem; block-size: 2.5rem; margin-block-end: var(--ui-space-2); color: var(--ui-muted); }
+.ui-file-face__sheet { inline-size: 4.5rem; margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .ui-file-face__name { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .ui-file-face__why { color: var(--ui-ink-2); }
 .ui-file-face__steps { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }

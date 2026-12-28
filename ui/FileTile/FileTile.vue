@@ -8,6 +8,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
 import ProgressBar from '../ProgressBar/ProgressBar.vue'
 import { formatBytes } from '../format'
+import FileSheet from './FileSheet.vue'
 import { drawable, extensionOf, kindIcon, kindOf, splitName } from './file'
 
 const props = withDefaults(defineProps<{
@@ -82,7 +83,7 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
     <span class="ui-file__picture" :data-shows="$slots.picture || picture ? 'picture' : 'type'" :style="shape === 'tile' && ratio !== 'auto' ? { aspectRatio: ratio } : undefined">
       <slot v-if="$slots.picture" name="picture" />
       <img v-else-if="picture" :src="picture" alt="" loading="lazy" decoding="async" draggable="false" @error="broken = true">
-      <span v-else-if="shape === 'tile' && extension" class="ui-file__sheet" aria-hidden="true">{{ extension }}</span>
+      <FileSheet v-else-if="shape === 'tile'" :name="name" :type="type" />
       <Icon v-else :name="kindIcon[kind]" />
     </span>
     <span class="ui-file__words">
@@ -164,20 +165,6 @@ const press = computed(() => (props.to ? { to: props.to } : props.href ? { href:
 .ui-file[data-shape="tile"] .ui-file__lane { order: -1; margin-block: 0 calc(-1 * var(--_gap)); }
 .ui-file[data-shape="tile"] .ui-file__bar { position: absolute; inset-inline: var(--ui-space-2); inset-block-end: calc(2 * var(--ui-space-2)); box-shadow: 0 0 0 0.1875rem var(--ui-surface); background: linear-gradient(var(--ui-track), var(--ui-track)), var(--ui-surface); }
 .ui-file[data-shape="tile"] > .ui-file__actions { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); }
-/* The type of a file that has no picture, on a small sheet of paper, in forced colours too. */
-.ui-file__sheet {
-  forced-color-adjust: none;
-  display: grid;
-  place-items: center;
-  width: 3.5rem;
-  aspect-ratio: 210 / 297;
-  background: var(--ui-paper);
-  box-shadow: 0 0 0 1px var(--ui-paper-line);
-  color: var(--ui-on-paper);
-  font-size: var(--ui-text-xs);
-  font-weight: var(--ui-weight-semibold);
-}
-
 .ui-file[data-state="waiting"] > .ui-file__picture, .ui-file[data-state="failed"] > .ui-file__picture { opacity: 0.6; }
 .ui-file[aria-current][data-shape="row"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-file[aria-current][data-shape="tile"] > .ui-file__picture { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
