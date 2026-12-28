@@ -84,7 +84,7 @@
   --ui-on-bare: var(--ui-on-chrome);
   --ui-on-chrome: light-dark(var(--ui-gray-50), var(--ui-gray-50));
   /* The drawing on a BrandPanel: a tile as the layers of `mask` (image, position / size, repeat), and
-     what it is painted with. `none`: the name stands at the head like a letterhead, the sentence at the foot. */
+     what it is painted with. `none`: the words stand at half the height of the ground. */
   --ui-brand-pattern: none;
   --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 50%, var(--ui-chrome));
   /* Picture and words of a BrandPanel: `one` ground, or two tiles `apart`, as far from each other as from the edge of the screen. */

@@ -12,16 +12,16 @@ import BrandPanel from './BrandPanel.vue'
 
 const { locale } = useI18n()
 const help = 'Trouble signing in? The office is there from 7:30, extension\u00a012.'
-/** Its form signs in whoever writes an address, and says so. */
-const signIns = reactive(['wide', 'phone'].map(width => ({ width, email: '', password: '', missing: false, who: '' })))
+/** Its form signs in whoever writes an address and a password, and says so. */
+const signIns = reactive(['wide', 'phone'].map(width => ({ width, email: '', password: '', sent: false, who: '' })))
 type SignIn = (typeof signIns)[number]
 async function change(form: SignIn, to: Partial<SignIn>, event: Event) {
   const screen = (event.target as HTMLElement).closest('.screen')
   Object.assign(form, to)
   await nextTick()
-  screen?.querySelector<HTMLElement>(form.who ? 'button' : 'input')?.focus()
+  screen?.querySelector<HTMLElement>(form.who ? 'button' : `input[name="${form.sent && form.email.trim() ? 'password' : 'email'}"]`)?.focus()
 }
-const signIn = (form: SignIn, event: Event) => change(form, { missing: !form.email.trim(), who: form.email.trim() }, event)
+const signIn = (form: SignIn, event: Event) => change(form, { sent: true, who: form.password ? form.email.trim() : '' }, event)
 
 const months = [['7', 'July', 212], ['8', 'August', 206], ['9', 'September', 221], ['10', 'October', 238], ['11', 'November', 259], ['12', 'December', 303]] as const
 const categories = months.map(([key, label]) => ({ key, label, short: label.slice(0, 3) }))
@@ -38,15 +38,15 @@ const count = (value: number) => formatNumber(value, locale.value)
           <BrandPanel class="beside" name="Kranich Rösterei" line="Orders, roasts and deliveries" :note="help" />
           <form v-if="!form.who" class="form" novalidate @submit.prevent="signIn(form, $event)">
             <h3>Sign in</h3>
-            <Field label="E-mail" :error="form.missing ? 'Write your address, for example mara@kranich.example.' : undefined"><Input v-model="form.email" type="email" name="email" autocomplete="username" /></Field>
-            <Field label="Password"><Input v-model="form.password" type="password" name="password" autocomplete="current-password" /></Field>
+            <Field label="E-mail" :error="form.sent && !form.email.trim() ? 'Write your address, for example mara@kranich.example.' : undefined"><Input v-model="form.email" type="email" name="email" autocomplete="username" /></Field>
+            <Field label="Password" :error="form.sent && !form.password ? 'Write your password. Here any will do.' : undefined"><Input v-model="form.password" type="password" name="password" autocomplete="current-password" /></Field>
             <Button type="submit" variant="primary" data-action="login">Sign in</Button>
             <p class="help">{{ help }}</p>
           </form>
           <div v-else class="form" role="status">
             <h3>Signed in</h3>
             <p>As {{ form.who }}. Your application goes on to its first page here.</p>
-            <Button data-action="logout" @click="change(form, { who: '', password: '' }, $event)">Sign out</Button>
+            <Button data-action="logout" @click="change(form, { who: '', password: '', sent: false }, $event)">Sign out</Button>
           </div>
         </div>
       </div>

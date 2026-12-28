@@ -33,6 +33,13 @@ test('the name leads and the sentence is text under it; alone the sentence leads
   expect(show({ line: 'Orders and roasts' }, { logo: () => h('i', 'logo') }).querySelector('.ui-brand-panel__line')!.classList.contains('ui-display')).toBe(false)
 })
 
+test('the name of a company with its legal form is a size smaller, a logo never', () => {
+  const size = (props: object, slots = {}) => show(props as Record<string, unknown>, slots).querySelector('.ui-brand-panel__name')!.hasAttribute('data-long')
+  expect(size({ name: 'Kranich Rösterei' })).toBe(false)
+  expect(size({ name: 'Kranich Kaffeerösterei und Feinkosthandel' })).toBe(true)
+  expect(size({ name: 'Kranich Kaffeerösterei und Feinkosthandel' }, { logo: () => h('i', 'logo') })).toBe(false)
+})
+
 test('a logo stands for the name, and a plain one is only the ground for its slot', () => {
   expect(show({ name: 'Kranich' }, { logo: () => h('i', 'logo') }).textContent).toBe('logo')
   const plain = show({ plain: true, image: '/hall.webp' }, { default: () => h('i', 'chart') })

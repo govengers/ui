@@ -24,13 +24,15 @@ const slots = defineSlots<{ logo?: () => unknown; default?: () => unknown }>()
 const leads = computed(() => !props.name && !slots.logo)
 /** More than two lines of a headline, three on a phone. */
 const long = computed(() => (props.line?.length ?? 0) > 60)
+/** The name of a company with its legal form: a size smaller it breaks once and not in the middle of each word. */
+const wordy = computed(() => (props.name?.length ?? 0) > 24)
 </script>
 
 <template>
   <div class="ui-brand-panel" :data-shape="shape" :data-plain="plain || undefined">
     <div v-if="!plain" class="ui-brand-panel__art" aria-hidden="true"><img v-if="image" :src="image" alt="" :style="{ objectPosition: imageAt }"><div v-else class="ui-brand-panel__drawing" /></div>
     <div class="ui-brand-panel__words">
-      <div v-if="name || $slots.logo" class="ui-brand-panel__name ui-display" :data-logo="$slots.logo ? '' : undefined"><slot name="logo">{{ name }}</slot></div>
+      <div v-if="name || $slots.logo" class="ui-brand-panel__name ui-display" :data-logo="$slots.logo ? '' : undefined" :data-long="(wordy && !$slots.logo) || undefined"><slot name="logo">{{ name }}</slot></div>
       <p v-if="line" class="ui-brand-panel__line" :class="{ 'ui-display': leads && !long }" :data-long="(leads && long) || undefined">{{ line }}</p>
       <slot />
       <p v-if="note" class="ui-brand-panel__note">{{ note }}</p>
@@ -103,6 +105,7 @@ const long = computed(() => (props.line?.length ?? 0) > 60)
 }
 /* Whose product it is leads; what it is stands under it as text. */
 .ui-brand-panel__name { font-size: clamp(var(--ui-text-xl), 9cqi, var(--ui-text-3xl)); line-height: 1.1; text-wrap: balance; }
+.ui-brand-panel__name[data-long] { font-size: clamp(var(--ui-text-xl), 5cqi, var(--ui-text-2xl)); line-height: var(--ui-leading-tight); }
 @supports (hyphenate-limit-chars: 14 5 5) { .ui-brand-panel__name { hyphens: auto; hyphenate-limit-chars: 14 5 5; } }
 .ui-brand-panel__line { max-width: 34ch; font-size: var(--ui-text-lg); line-height: var(--ui-leading); text-wrap: balance; }
 /* A logo has a size of its own; what is set in type beside it is no headline. */
@@ -117,6 +120,8 @@ const long = computed(() => (props.line?.length ?? 0) > 60)
 /* Wider than high: the words at the start, the drawing beside them. */
 .ui-brand-panel[data-shape="band"] { grid-template: minmax(5rem, auto) / auto minmax(0, 1fr); min-height: 0; }
 .ui-brand-panel[data-shape="band"] > .ui-brand-panel__art { grid-area: 1 / 2; }
+/* A picture is no wider than one is that shows something: cut to a strip it has neither heads nor feet. */
+.ui-brand-panel[data-shape="band"] > .ui-brand-panel__art:has(> img) { justify-self: end; height: 100%; max-width: 100%; aspect-ratio: 5 / 2; }
 .ui-brand-panel[data-shape="band"] > .ui-brand-panel__words { grid-area: 1 / 1; justify-content: center; }
 /* On a phone it is a strip, and the sentence is a line under the name. */
 @container (max-width: 40rem) {
@@ -130,14 +135,13 @@ const long = computed(() => (props.line?.length ?? 0) > 60)
   .ui-brand-panel[data-shape="band"] .ui-brand-panel__name:not([data-logo]) { font-size: clamp(var(--ui-text-xl), 4cqi, var(--ui-text-3xl)); }
 }
 
-/* A look without a drawing: its words have the whole ground, who it is and what it does at the head like a letterhead,
-   the note at the foot. */
+/* A look without a drawing: its words have the whole ground and stand together at half its height, beside the middle of the form. */
 @container style(--ui-brand-pattern: none) {
   .ui-brand-panel:has(> .ui-brand-panel__art > .ui-brand-panel__drawing) {
     grid-template: auto / 100%;
     & > .ui-brand-panel__art { display: none; }
     & > .ui-brand-panel__words { grid-area: 1 / 1; }
-    &:not([data-shape="band"]) .ui-brand-panel__note { margin-block-start: auto; padding-block-start: var(--ui-space-5); }
+    &:not([data-shape="band"]) > .ui-brand-panel__words { justify-content: center; }
   }
 }
 /* In a band across the page there is no height for that, but width. */

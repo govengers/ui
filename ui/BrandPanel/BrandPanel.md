@@ -49,19 +49,23 @@ Do not load:
 ```vue
 <LoginPage v-bind="page">
   <template #aside="{ shape }"><BrandPanel :shape="shape" :name="t('auth.app')" :line="t('auth.line')" :note="shape === 'panel' ? t('auth.help') : undefined" /></template>
-  <!-- Under the form as long as the brand is a strip over it: `@container login-page (min-width: 56rem) { .help { display: none; } }` -->
   <template #after><p class="help">{{ t('auth.help') }}</p></template>
 </LoginPage>
+
+<style scoped>
+/* Under the form as long as the brand is a strip over it. */
+@container login-page (min-width: 56rem) { .help { display: none; } }
+</style>
 ```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `name` | `string` | none | the product or the company, where there is no logo; it leads, and grows and shrinks with the panel's width |
+| `name` | `string` | none | the product or the company, where there is no logo; it leads, and grows and shrinks with the panel's width, a size smaller from 25 characters on |
 | `line` | `string` | none | under it, one sentence that says what it is: "Orders, stock and invoices of the roastery". Without a name or a logo it leads itself: a notice, large up to 60 characters, as text beyond |
 | `note` | `string` | none | small, under it: who helps, where you are, a version |
-| `image` | `string` | none | the address of a picture in place of the drawing; it fills the room above the words and is not read out |
+| `image` | `string` | none | the address of a picture in place of the drawing; it fills the room above the words, in a `band` a piece of 5 to 2 at its end, and is not read out |
 | `imageAt` | `string` | the middle | what of the picture has to be seen when it is cut, as in `object-position`: `50% 75%` |
 | `shape` | `panel \| band` | `panel` | `band`: wider than high, the words at the start and the drawing beside them. On a phone a strip over the form, where the note has no room: help for somebody who cannot get in stands under the form then; from 40rem on a notice across the page |
 | `plain` | `boolean` | `false` | no drawing: a ground for what stands in the slot |
@@ -79,8 +83,8 @@ Each preset brings its own in `--ui-brand-pattern`, a value for `mask`: an SVG t
 its repeat. Black is painted in `--ui-brand-mark`, and its opacity is how strong. `paper` has a floor in herringbone, `slate`
 twelve signals over time, `ledger` a page of an account book, `signal` the loading bays of a hall, `harbour` the depth
 lines of a sea chart, `orchard` a planting plan, `soft` big and small
-round tiles. `neutral` has `none`: name and sentence stand at the head of the ground like a letterhead and the note at its foot,
-in a band beside them. In soft the drawing (or the picture) and the words are two tiles
+round tiles. `neutral` has `none`: name, sentence and note stand together at half the height of the ground, beside the form,
+in a band the note beside them. In soft the drawing (or the picture) and the words are two tiles
 themselves, `--ui-brand-parts: apart`, and what is around the panel shows between them.
 
 For a brand of your own: one tile, seamless, lines of 1px, drawn from the bottom up (`0 100%`), for a thing the
