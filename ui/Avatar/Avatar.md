@@ -2,8 +2,8 @@
 name: Avatar
 tier: primitive
 group: Surfaces
-line: Picture or initials of a person, with presence
-intent: [profile picture, online status, user picture, avatar, initials, presence, unknown person]
+line: Who is meant, small: picture or initials of a person, a company or an agent, with presence
+intent: [profile picture, online status, user picture, avatar, initials, presence, unknown person, company logo, agent icon]
 uses: [Icon]
 livewire: false
 status: ready
@@ -12,14 +12,15 @@ laws: [law-of-pragnanz]
 
 # Avatar
 
-A person's picture, or their initials when there is no picture or it fails to load (a person icon
-when there is no name either), in three sizes, with an optional presence mark that shape tells
-apart, not only colour. To assistive technology the whole avatar is one image named after the
-person and their status.
+A person is round; a company and an agent are square, so nobody takes one for the other. Without a
+picture the initials stand on a quiet ground that comes from the name: the same person looks the same
+in every list, and two people beside each other can be told apart. The initials are always there and the
+picture fades in over them, so a slow or a broken one leaves no hole.
 
 ## When to use it
 
-- Beside a name in a list, a message or the user menu.
+- Beside a name, in a list, a message or the user menu: the eye finds its row by it.
+- For who is here or away, with `status`.
 
 ## Use something else when
 
@@ -33,7 +34,8 @@ person and their status.
 |------|------|-----|
 | this card | always | the contract |
 | `Avatar.vue` | to use it: skim; to change it: read | the behaviour |
-| the card of `Icon` | when changing the no-name fallback | the person icon |
+| `initials.ts` | only when a name gets the wrong letters or ground | copy it along, the piece needs it |
+| the card of `Icon` | when an agent needs another sign | the names of the icons |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -43,31 +45,49 @@ Do not load:
 | `Avatar.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<Avatar :name="user.name" :src="user.picture" status="online" />
+<Avatar :name="customer.name" kind="company" size="sm" aria-hidden="true" /> {{ customer.name }}
+<Avatar name="Invoice reader" kind="agent" icon="receipt-text" />
+```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `name` | `string` | required | initials are the first letters of the first two words, uppercased; blank: the `user` icon |
-| `src` | `string` | none | the picture; on a load error the initials show instead |
-| `alt` | `string` | `name` | the accessible name; blank falls back to `name`, both blank to `ui.unknownPerson` |
-| `size` | `sm \| md \| lg` | `md` | `1.75rem`, `2.5rem`, `3.5rem` |
-| `status` | `online \| offline \| busy \| none` | `none` | a mark bottom-right, ringed in `--ui-surface`: online a filled dot (`--ui-success`), busy a filled dot with a bar (`--ui-danger`), offline a hollow ring (`--ui-muted`); its word joins the accessible name |
+| `name` | `string` | required | the whole name; initials, ground and accessible name come from it. Blank: a sign on grey |
+| `src` | `string` | none | the picture; loaded when it comes near the screen. If it fails the initials stay |
+| `alt` | `string` | `name` | the accessible name, where it is another one; both blank: `ui.unknownPerson` |
+| `kind` | `person \| company \| agent` | `person` | round, square, square with the `bot` icon |
+| `icon` | `IconName` | none | a sign instead of the initials: the job of an agent, a shared mailbox |
+| `size` | `xs \| sm \| md \| lg` | `md` | 1.25, 1.75, 2.5 and 3.5rem. `xs` goes into a line of text and has one letter |
+| `status` | `online \| offline \| busy \| none` | `none` | a dot, a ring, a dot with a bar; its word joins the accessible name |
+
+## Motion
+
+The picture fades in over the initials (`--ui-duration`), once per `src` and not when it was in the
+cache. A new status takes the place of the old one by `ui-swap`. Presence does not pulse: a dot that
+moves all day in the corner of the eye says nothing more than one that stands still.
+
+## Texts
+
+`ui.online`, `ui.offline`, `ui.busy` and `ui.unknownPerson` in `ui/messages.ts`.
 
 ## Agent
 
 The root is `role="img"` with `aria-label` "<alt>, <status>", e.g. "Ada Lovelace, Online", or
-"Unknown person, Busy" without a name; the inner picture is decorative (`alt=""`). The agent finds
-a person's avatar by that name.
+"Unknown person, Busy" without a name; the picture in it is decorative (`alt=""`).
 
 ## Gotchas
 
-- The status words come from `ui.online`, `ui.offline` and `ui.busy` in `ui/messages.ts`, the
-  no-name label from `ui.unknownPerson`.
-- The three statuses differ by shape, so they read without colour (WCAG 2.2 SC 1.4.1, a greyscale
-  render tells them apart); the word is in the accessible name only, never shown. A new status
-  needs its own shape.
-- The status ring is `--ui-surface`; on another background (a `--ui-bg` page, the chrome) the ring
-  shows as a gap of that surface colour.
+- With the name in text beside it: `aria-hidden="true"`, or a screen reader says it twice. Say a
+  status in words then, for it goes with it.
+- The initials are the first letters of the first and the last word that is a name. Titles, "van" at the front,
+  "GmbH & Co. KG" and what stands in brackets do not count; "Weber, Anna" and a mail address work too.
+- The ground says nothing but "the same one again". It is mixed from `--ui-chart-1` to `-6`, so six
+  people can share three colours; the letters tell them apart, not the colour.
+- The mark stands in a notch cut out of the disc and needs no ring: it is right on a hovered row, on the
+  bar at the side and on a photo. A shadow or an outline of your own on the disc is cut too.
+- A company's picture is shown whole, on `--ui-paper`; a person's is cropped to the disc. Give people square
+  pictures with the face in the middle, twice the size they are shown in.
 - Not a button. An avatar that opens the user menu goes inside a `Button` with a `label`.
-- A new `src` resets the error state, so a list that reuses the component retries the picture.

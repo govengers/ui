@@ -1,76 +1,158 @@
 <script setup lang="ts">
-// Avatar: a person's picture, or their initials when there is none or it fails to load (a person
-// icon without a name), with an optional presence mark told apart by shape, not only by colour.
-// The root is one image to assistive technology: name plus status.
-import { computed, ref, watch } from 'vue'
+// Avatar: who is meant, small. A person is round, a company or an agent square. Its initials always
+// stand there and the picture comes in over them, so a slow or a broken one leaves no hole. The ground
+// comes from the name (initials.ts), the mark of presence is told apart by its shape. The root is one
+// image to assistive technology: name and status.
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
+import type { IconName } from '../Icon/icons'
+import { initialsOf, toneOf } from './initials'
 
 const props = withDefaults(defineProps<{
+  /** Initials, ground and accessible name come from it. */
   name: string
   src?: string | undefined
-  /** The accessible name; defaults to `name`. */
+  /** The accessible name, where it is another one than `name`. */
   alt?: string | undefined
-  size?: 'sm' | 'md' | 'lg' | undefined
+  kind?: 'person' | 'company' | 'agent' | undefined
+  /** Stands there instead of the initials: the job of an agent, a mailbox. */
+  icon?: IconName | undefined
+  size?: 'xs' | 'sm' | 'md' | 'lg' | undefined
   status?: 'online' | 'offline' | 'busy' | 'none' | undefined
-}>(), { size: 'md', status: 'none' })
+}>(), { kind: 'person', size: 'md', status: 'none' })
 
 const { t } = useI18n()
-const failed = ref(false)
-watch(() => props.src, () => { failed.value = false })
 
-const initials = computed(() => props.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0] ?? '').join('').toUpperCase())
+const image = useTemplateRef<HTMLImageElement>('image')
+const picture = ref<'loading' | 'shown' | 'failed'>('loading')
+// One from the cache is there at once and does not fade in.
+const look = (): void => { picture.value = image.value?.complete && image.value.naturalWidth > 0 ? 'shown' : 'loading' }
+watch(() => props.src, look, { flush: 'post' })
+onMounted(look)
+
+const letters = computed(() => [...initialsOf(props.name)].slice(0, props.size === 'xs' ? 1 : 2).join(''))
+const sign = computed<IconName | undefined>(() =>
+  props.icon ?? (props.kind === 'agent' ? 'bot' : letters.value ? undefined : props.kind === 'company' ? 'building-complex' : 'user'))
 const statusLabel = computed(() => ({ online: t('ui.online'), offline: t('ui.offline'), busy: t('ui.busy'), none: '' })[props.status])
 const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.unknownPerson'), statusLabel.value].filter(Boolean).join(', '))
 </script>
 
 <template>
-  <span class="ui-avatar" :data-size="size" role="img" :aria-label="label">
-    <img v-if="src && !failed" class="ui-avatar__image" :src="src" alt="" @error="failed = true">
-    <span v-else class="ui-avatar__initials"><template v-if="initials">{{ initials }}</template><Icon v-else name="user" /></span>
-    <span v-if="status !== 'none'" class="ui-avatar__status" :data-status="status" />
+  <span class="ui-avatar" :data-size="size" :data-kind="kind" :data-status="status === 'none' ? undefined : status" role="img" :aria-label="label">
+    <span class="ui-avatar__disc" :data-tone="sign ? undefined : toneOf(name)" :data-picture="src ? picture : undefined">
+      <span class="ui-avatar__initials"><Icon v-if="sign" :name="sign" /><template v-else>{{ letters }}</template></span>
+      <img v-if="src && picture !== 'failed'" ref="image" :key="src" class="ui-avatar__image" :src="src" alt="" loading="lazy" decoding="async" @load="picture = 'shown'" @error="picture = 'failed'">
+    </span>
+    <Transition name="ui-swap"><span v-if="status !== 'none'" :key="status" class="ui-avatar__status" :data-status="status" /></Transition>
   </span>
 </template>
 
 <style scoped>
 .ui-avatar {
+  --_size: 2.5rem;
+  --_mark: 0.625rem;
+  /* How far the mark stands out of the box: it sits on the edge of a circle, on the corner of a square. */
+  --_out: 0px;
   position: relative;
   display: inline-flex;
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--_size);
+  height: var(--_size);
   font-size: var(--ui-text-sm);
   vertical-align: middle;
 }
-.ui-avatar[data-size="sm"] { width: 1.75rem; height: 1.75rem; font-size: var(--ui-text-xs); }
-.ui-avatar[data-size="lg"] { width: 3.5rem; height: 3.5rem; font-size: var(--ui-text-lg); }
+.ui-avatar[data-size="xs"] { --_size: 1.25rem; --_mark: 0.375rem; --_out: 1px; font-size: var(--ui-text-xs); }
+.ui-avatar[data-size="sm"] { --_size: 1.75rem; --_mark: 0.5rem; font-size: var(--ui-text-xs); }
+.ui-avatar[data-size="lg"] { --_size: 3.5rem; --_mark: 0.875rem; --_out: -1px; font-size: var(--ui-text-lg); }
+.ui-avatar:not([data-kind="person"]) { --_out: 2px; }
 
-.ui-avatar__image,
-.ui-avatar__initials { width: 100%; height: 100%; border-radius: var(--ui-radius-pill); }
-.ui-avatar__image { object-fit: cover; }
+.ui-avatar__disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--ui-ink) 9%, transparent);
+  color: var(--ui-ink-2);
+}
+/* Square in every size, also in a look whose corners are half as wide as the small ones. */
+.ui-avatar:not([data-kind="person"]) .ui-avatar__disc { border-radius: min(var(--ui-radius-control), 26%); }
+
+/* Six grounds from the colours of the charts, so they belong to the look; the ink on them is measured
+   in the test. None of them means anything: that is what the accent and the states are for. */
+.ui-avatar__disc[data-tone] { background: color-mix(in srgb, var(--_tone) 24%, var(--ui-surface)); color: var(--ui-ink); }
+.ui-avatar__disc[data-tone="1"] { --_tone: var(--ui-chart-1); }
+.ui-avatar__disc[data-tone="2"] { --_tone: var(--ui-chart-2); }
+.ui-avatar__disc[data-tone="3"] { --_tone: var(--ui-chart-3); }
+.ui-avatar__disc[data-tone="4"] { --_tone: var(--ui-chart-4); }
+.ui-avatar__disc[data-tone="5"] { --_tone: var(--ui-chart-5); }
+.ui-avatar__disc[data-tone="6"] { --_tone: var(--ui-chart-6); }
+
 .ui-avatar__initials {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--ui-accent-soft);
-  color: var(--ui-on-accent-soft);
-  font-weight: var(--ui-weight-semibold);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  font-weight: var(--ui-weight-medium);
   line-height: 1;
   user-select: none;
 }
+.ui-avatar__initials svg { width: 56%; height: 56%; }
 
+/* The picture lies over the letters, which go once it is there: it may be see-through. */
+.ui-avatar__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--ui-duration) var(--ui-ease-out);
+}
+.ui-avatar[data-kind="company"] .ui-avatar__image { object-fit: contain; background: var(--ui-paper); }
+.ui-avatar__disc[data-picture="shown"] { background: none; transition: background 0s var(--ui-duration); }
+.ui-avatar__disc[data-picture="shown"] .ui-avatar__image { opacity: 1; }
+.ui-avatar__disc[data-picture="shown"] .ui-avatar__initials { visibility: hidden; transition: visibility 0s var(--ui-duration); }
+/* A bright picture on a bright ground has an edge all the same. */
+.ui-avatar__disc[data-picture="shown"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 12%, transparent);
+}
+
+/* The mark stands in a notch cut out of the disc, so it needs no ring in the colour of the ground and
+   is right on a hovered row, a chosen one, a bar and a photo. */
+.ui-avatar[data-status] .ui-avatar__disc {
+  --_at: calc(var(--_mark) / 2 - var(--_out));
+  --_cut: calc(var(--_mark) / 2 + 2px);
+  mask-image: radial-gradient(circle at calc(100% - var(--_at)) calc(100% - var(--_at)), transparent var(--_cut), black calc(var(--_cut) + 0.03rem));
+}
+[dir="rtl"] .ui-avatar[data-status] .ui-avatar__disc { mask-image: radial-gradient(circle at var(--_at) calc(100% - var(--_at)), transparent var(--_cut), black calc(var(--_cut) + 0.03rem)); }
+
+/* Shape carries the status, colour only adds to it (WCAG 2.2 SC 1.4.1): a dot, a ring, a dot with a bar. */
 .ui-avatar__status {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 28%;
-  height: 28%;
+  inset-inline-end: calc(var(--_out) * -1);
+  bottom: calc(var(--_out) * -1);
+  width: var(--_mark);
+  height: var(--_mark);
   border-radius: var(--ui-radius-pill);
-  box-shadow: 0 0 0 2px var(--ui-surface);
+  background: var(--_color);
 }
-/* Shape carries the status, colour only adds to it (WCAG 2.2 SC 1.4.1): a dot, a ring, a dot with a bar. */
-.ui-avatar__status[data-status="online"] { background: var(--ui-success); }
-.ui-avatar__status[data-status="offline"] { border: 2px solid var(--ui-muted); background: var(--ui-surface); }
-.ui-avatar__status[data-status="busy"] { background: var(--ui-danger); }
-.ui-avatar__status[data-status="busy"]::after { content: ""; position: absolute; inset: 38% 20%; border-radius: var(--ui-radius-pill); background: var(--ui-surface); }
+.ui-avatar__status[data-status="online"] { --_color: var(--ui-success); }
+.ui-avatar__status[data-status="busy"] {
+  --_color: var(--ui-danger);
+  mask: linear-gradient(black, black) center / 56% max(2px, 20%) no-repeat, linear-gradient(black, black);
+  mask-composite: exclude;
+}
+.ui-avatar__status[data-status="offline"] { background: none; border: 2px solid var(--ui-muted); }
+
+@media (forced-colors: active) {
+  .ui-avatar__disc { border: var(--ui-border-width) solid CanvasText; }
+  .ui-avatar__status { forced-color-adjust: none; --_color: CanvasText !important; border-color: CanvasText !important; }
+}
 </style>

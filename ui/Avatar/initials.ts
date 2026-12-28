@@ -1,0 +1,30 @@
+// What a name becomes in a small disc: one or two letters, and one of six grounds that stays the
+// same wherever the name shows up.
+
+const letter = /[\p{L}\p{N}]/u
+/** "Dr.", "Prof.", "Dipl.-Ing.", "med.", "Fa.", also without the full stop where nobody is called that. */
+const title = /^(\p{L}{2,}\.\S*|h\.c\.|dr|prof|mr|mrs|ms|herr|frau)$/iu
+const legalForm = /^(&|\+|und|and|co\.?|gmbh|mbh|ag|se|kg|kgaa|ohg|gbr|ug|e\.?\s?k\.?|e\.?v\.?|eg|ltd\.?|llc|inc\.?|plc|corp\.?|b\.?v\.?|n\.?v\.?|s\.?a\.?|sarl|s\.?r\.?l\.?|s\.?p\.?a\.?|oy|ab|as|a\/s|aps)$/iu
+const lower = (word: string): boolean => word === word.toLowerCase()
+
+/** First and last word that is a name: no title, no "van" at the front, no "GmbH & Co. KG", nothing in brackets. */
+export function initialsOf(name: string): string {
+  const [address, domain] = name.trim().split('@')
+  // An address instead of a name, and "Demir, Aylin" as a directory writes it.
+  let words = (domain ? address!.split(/[._-]/) : name.normalize('NFC').replace(/\([^)]*\)/g, ' ').split(/\s+/)).filter(word => letter.test(word) || word === '&')
+  const comma = words.findIndex(word => word.endsWith(','))
+  if (comma >= 0 && comma < words.length - 1 && !legalForm.test(words[comma + 1]!)) words = [...words.slice(comma + 1), ...words.slice(0, comma + 1)]
+  words = words.map(word => word.replace(/,$/, ''))
+  while (words.length > 1 && legalForm.test(words.at(-1)!)) words.pop()
+  while (words.length > 1 && (title.test(words[0]!) || (lower(words[0]!) && !lower(words.at(-1)!)))) words.shift()
+  const picked = words.length > 1 ? [words[0]!, words.at(-1)!] : words
+  // One letter each: "ß" would become two.
+  return picked.map(word => [...(letter.exec(word)?.[0] ?? '').toUpperCase()][0] ?? '').join('')
+}
+
+/** 1 to 6, from the name alone (FNV-1a): the same person has the same ground in every list, today and tomorrow. */
+export function toneOf(name: string): number {
+  let hash = 0x811c9dc5
+  for (const char of name.trim().normalize('NFC').toLowerCase()) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0
+  return hash % 6 + 1
+}

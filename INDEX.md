@@ -83,7 +83,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/WhatsNew: Release notes in a dialog, once per user and version (changelog dialog)
 
 ## Surfaces
-- ui/Avatar: Picture or initials of a person, with presence (profile picture)
+- ui/Avatar: Who is meant, small: picture or initials of a person, a company or an agent, with presence (profile picture)
 - ui/Badge: A word or a number someone has to notice: a state, a count, a tag that can be taken away (chip, pill)
 - ui/BrandPanel: Ground in the brand's colours with a drawn pattern (hero panel)
 - ui/Card: One topic on one surface: title, actions, body, footer; as a whole a link when it has one (panel, box, tile)
