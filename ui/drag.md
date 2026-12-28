@@ -54,16 +54,18 @@ Do not load:
 | `name(ids)`, `where(spot, ids)` | "Wall paint", "3 stops"; "position 2 of 6" |
 | `along(id)` | the whole selection when a selected one is lifted |
 | `ghost` | `copy` (default) hangs a copy at the pointer, `label` only the name, `none` nothing: the thing itself moves |
+| `target(spot)` | where things go into something else: the element of a place; the keys scroll to it |
 
-For a plain list `...inOrder(() => ids)` gives `from`, `at` and `step`; a place is an index then.
+For a plain list `...inOrder(() => ids)` gives `from`, `at` and `step`; a place is an index then. More than 48 px
+beside the list there is none.
 
 | Answer | What |
 |--------|------|
 | `item(id)` | for the element of a thing: `v-bind`. `item(id, { keys: true })` when it has the focus itself and no grip: Space lifts, Enter stays its own. The element may be a `<button>`, and a handle inside one may be a thing of its own (Lanes: a bar and its two ends) |
-| `grip(id)` | for its handle, a `<button type="button">` with an icon; brings its name along |
+| `grip(id)` | for its handle, a `<button type="button">` with an icon; brings its name along. `grip(id, { press })`: a click or a tap calls `press`, which opens the menu with the ways that need no drag; Space and Enter lift all the same |
 | `Words` | a component, once beside the things: the live region and the help for the keys |
 | `lift` | what is in the hand, or null: `ids`, `by` (`pointer`, `keyboard`), `spot`, `moved`, `mod` (Ctrl or Cmd is held), `size` |
-| `move(id, spot)` | the same without a drag: for "Move up" in a menu |
+| `move(id, spot)` | the same without a drag, for "Move up" in a menu; what `along` answers comes along, what `from` holds back stays, one of a selection too |
 | `stop()` | forgets everything without a word: another account |
 
 ```vue
@@ -74,44 +76,70 @@ const drag = useDrag({
   name: ([id]) => stopOf(id).name,
   where: (spot) => t('ui.dragPosition', { n: spot + 1, total: stops.value.length }),
 })
+const lifted = computed(() => stops.value.filter((stop) => drag.lift.value?.ids.includes(stop.id)))
 const shown = computed(() => withGap(stops.value, drag.lift.value, drag.lift.value?.spot, lifted.value))
 </script>
 <template>
-  <li v-for="..." v-bind="drag.item(stop.id)"><button type="button" v-bind="drag.grip(stop.id)"><Icon name="grip-vertical" /></button></li>
+  <template v-for="entry in shown" :key="entry.kind === 'gap' ? 'gap' : entry.item.id">
+    <li v-if="entry.kind === 'gap'" class="gap" aria-hidden="true" />
+    <li v-else v-bind="drag.item(entry.item.id)">
+      <Menu :items="waysOf(entry.item)">
+        <template #trigger="{ toggle, expanded }">
+          <button type="button" v-bind="{ ...drag.grip(entry.item.id, { press: toggle }), ...expanded }"><Icon name="grip-vertical" /></button>
+        </template>
+      </Menu>
+    </li>
+  </template>
   <drag.Words />
 </template>
 ```
 
-`withGap(items, lift, index, lifted)` is the list as it is to be drawn: a gap at the place, the originals hidden.
+`useSent(data, there)` holds what was moved at its new place while it is on its way: lay its `places` over the data
+before drawing, and give `send(places, answer, refused)` the promise in `drop`. They hold until the answer, then until
+`there(id, place)` finds it in `data`, two seconds at most: a push may come after its answer, and bring one thing before another. What was moved again
+meanwhile is left alone.
+
+`withGap(items, lift, index, lifted)` is the list as it is to be drawn: a gap at the place, the originals hidden. Until
+`lift.moved`, and where there is no `spot`, give it null: letting go leaves the list as it is, and so it is drawn, also
+when the things in the hand do not stand beside each other (the demo).
 `indexAmong(elements, at, axis?)` is the index a point falls to, counted where the elements rest, not where they slide.
 
 ## By hand
 
-- Mouse and pen: 4 px anywhere on the thing, except on its buttons and fields. A link in it is not followed.
+- Mouse and pen: after 4 px, on the grip or anywhere on the thing except its buttons and fields. A link in it is not followed.
 - Finger: on the grip at once, on the thing after resting 400 ms; moving earlier scrolls.
 - Within 48 px of an edge whatever lies there scrolls, also while the pointer rests; the scrollers of the
   lifted thing go on up to 48 px past their edge. A box with sticky columns says how much of it they cover
   with `scroll-padding`: the 48 px begin beside them.
-- Escape, or a drop over nothing, puts it back.
+- Escape, or a drop over nothing, puts it back; the button that is still down then opens nothing.
 - The focus stays with a thing that had it when it was pressed, also where it lands; one that had none gets none.
+  When it went into something and is not here any more, the next one has it, or the one before.
 
 ## Keys
 
+- A button or a field in a thing keeps its own Space.
 - On the grip: Space or Enter lifts, the arrows move, Space or Enter puts it down, Escape puts it back. So does
   leaving the grip.
 
 ## Motion
 
 The copy follows the pointer without delay and flies into its place when it is let go (`--ui-ease-spring`). Give the
-list `<TransitionGroup name="ui-list">` and the others make room. Without motion everything stands at its place.
+list `<TransitionGroup name="ui-list">` and the others make room; not while a key moves it (`lift.by`), where the next
+press comes before they have arrived. Without motion everything stands at its place.
+
+What a place means is seen before letting go: compute times, sums and numbers from the list as it is shown. The copy
+follows what stands in the lifted thing.
 
 ## Gotchas
 
+- A place is plain data, a string, a number or an object of these: two are the same when their JSON is.
 - Change the page in `drop` itself, before the server answered: the copy flies to where the thing stands then.
 - While a pointer drags, never move or remove the lifted element: a finger's events end with the element they began
   on. `withGap` hides it (`[data-lifted="pointer"] { display: none }`) and draws a gap.
 - Give the things `user-select: none`: a finger that rests would select a word on iOS.
 - Use `label` where the thing goes into something else: a copy would fly back to its row.
 - A copy keeps its look because it hangs in the same parent. Table rows get a label by themselves.
-- Everything that can be dragged also needs a way without dragging (WCAG 2.5.7): `move` in a menu.
-- The failure is said, not shown: a rejected `drop` needs a toast; [undo](undo.md)'s `change` brings one.
+- Everything that can be dragged also needs a way without dragging (WCAG 2.5.7): `move` in a menu on the grip.
+- With several in the hand make the gap as high as all of them, or the page jumps when they are lifted.
+- The failure is said, not shown: a rejected `drop` needs a toast; [undo](undo.md)'s `change` brings one, with the way
+  back. When the same thing was moved again meanwhile, the failure of the move before it says nothing.

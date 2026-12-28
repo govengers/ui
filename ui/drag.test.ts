@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../scripts/test/mount'
-import { indexAmong, inOrder, useDrag, withGap, type DragOptions, type Lift } from './drag'
+import { indexAmong, inOrder, useDrag, useSent, withGap, type DragOptions, type Lift } from './drag'
 
 let view: Mounted
 let dropped: unknown[] = []
@@ -149,6 +149,23 @@ describe('by pointer', () => {
     row('a').click()
     expect(clicks).toBe(1)
   })
+  test('Escape with the button still down: letting go of it is no click either, the next press is one', async () => {
+    const clicks: string[] = []
+    const { row } = list({ inner: () => h('a', { href: '#x', onClick: (event: Event) => { event.preventDefault(); clicks.push('link') } }) })
+    const link = row('b').querySelector('a')!
+    pointer(link, 'pointerdown', 60)
+    pointer(window, 'pointermove', 100)
+    await nextTick()
+    key(document.body, 'Escape')
+    pointer(link, 'pointerup', 100)
+    link.click()
+    expect(clicks).toEqual([])
+    await settle(1)
+    pointer(link, 'pointerdown', 60)
+    pointer(link, 'pointerup', 60)
+    link.click()
+    expect(clicks).toEqual(['link'])
+  })
   test('controls in it keep their press; a link lets it be dragged, and the browser does not', () => {
     const { row, drag } = list({ inner: () => [h('input'), h('a', { href: '#' }, 'open')] })
     pointer(row('a').querySelector('input')!, 'pointerdown', 20)
@@ -195,8 +212,45 @@ describe('by pointer', () => {
     key(document.body, 'Control', { ctrlKey: false })
     expect(drag.lift.value?.mod).toBe(false)
     pointer(window, 'pointermove', 105, { ctrlKey: true })
+    // The browser takes away the second finger, not the one that holds it.
+    pointer(window, 'pointercancel', 105, { pointerId: 2, isPrimary: false })
     pointer(window, 'pointerup', 105)
     expect(dropped).toEqual([['a', 2, true]])
+  })
+  test('48 px beside a list it is still meant, further away there is no place in it', async () => {
+    const { row, order, drag } = list()
+    view.root.querySelector('ul')!.getBoundingClientRect = () => rect(0, 0, 200, 160)
+    pointer(row('b'), 'pointerdown', 60)
+    const at = (clientX: number, y: number): number | undefined => { pointer(window, 'pointermove', y, { clientX }); return drag.lift.value?.spot }
+    expect([at(240, 5), at(20, 200), at(260, 5), at(20, 220), at(-60, 5)]).toEqual([0, 3, undefined, undefined, undefined])
+    pointer(window, 'pointerup', 5, { clientX: 500 })
+    await settle(1)
+    expect([order(), dropped]).toEqual(['abcd', []])
+  })
+  test('what scrolls away under a resting pointer changes the place, and so does the last px before the release', async () => {
+    let under = 1
+    const { row, drag } = list({ at: () => under })
+    pointer(row('a'), 'pointerdown', 20)
+    pointer(window, 'pointermove', 60)
+    under = 2
+    window.dispatchEvent(new Event('scroll'))
+    expect(drag.lift.value?.spot).toBe(2)
+    under = 3
+    pointer(window, 'pointerup', 60)
+    expect(dropped).toEqual([['a', 3, false]])
+  })
+  test('a piece that throws leaves nothing in the hand', async () => {
+    const reported: unknown[] = []
+    const was = globalThis.reportError
+    globalThis.reportError = (failure) => void reported.push(failure)
+    const { row, drag, said } = list({ drop: () => { throw new Error('a mistake') } })
+    pointer(row('a'), 'pointerdown', 20)
+    pointer(window, 'pointermove', 100)
+    pointer(window, 'pointerup', 100)
+    await settle(2)
+    globalThis.reportError = was
+    expect([drag.lift.value, ghosts().length, said(), reported.map(String)]).toEqual([null, 0, 'Could not move a; it is back in its place.', ['Error: a mistake']])
+    expect(pointer(window, 'pointermove', 120).defaultPrevented).toBe(false)
   })
 })
 
@@ -266,6 +320,25 @@ describe('several at once', () => {
     await settle(1)
     expect(dropped).toEqual([['ca', 2, false]])
   })
+  test('go together by a menu, too', async () => {
+    const { drag, order } = list({ along: (id) => (id === 'd' ? [] : ['a', 'c']) })
+    drag.move('c', 2)
+    await settle(1)
+    drag.move('d', 0)
+    await settle(1)
+    expect([dropped, order()]).toEqual([[['ca', 2, false], ['d', 0, false]], 'dbca'])
+  })
+  test('what is held back stays, also when it is held back while it is in the hand', async () => {
+    const closed = new Set(['d'])
+    const { row, grip } = list({ along: () => ['b', 'c', 'd'], from: (id, ids) => (closed.has(id) ? undefined : inOrder(() => ['a', 'b', 'c', 'd']).from(id, ids)) })
+    expect(grip('b').getAttribute('aria-label')).toContain('b and c')
+    pointer(row('b'), 'pointerdown', 60)
+    pointer(window, 'pointermove', 5)
+    await nextTick()
+    closed.add('c')
+    pointer(window, 'pointerup', 5)
+    expect(dropped).toEqual([['b', 0, false]])
+  })
   test('not moved, they stay, though others stand between them', async () => {
     const { row } = list({ along: () => ['a', 'c'] })
     pointer(row('c'), 'pointerdown', 100)
@@ -281,8 +354,19 @@ describe('what hangs at the pointer', () => {
     pointer(row('a'), 'pointerdown', 20)
     pointer(window, 'pointermove', 100)
     const copy = ghosts()[0]!
-    expect([copy.dataset['dragGhost'], copy.getAttribute('aria-hidden'), copy.querySelectorAll('[id], [name], [data-drag-item]').length]).toEqual(['copy', 'true', 0])
+    expect([copy.dataset['dragGhost'], copy.getAttribute('aria-hidden'), copy.inert, copy.querySelectorAll('[id], [name], [data-drag-item]').length]).toEqual(['copy', 'true', true, 0])
     expect(row('a').querySelector('input')!.checked).toBe(true)
+  })
+  test('what it says changes with the place it is held over', async () => {
+    let place = (): string => ''
+    const { row, drag } = list({ inner: () => h('i', place()) })
+    place = () => `at ${drag.lift.value?.spot}`
+    pointer(row('a'), 'pointerdown', 20)
+    pointer(window, 'pointermove', 30)
+    await nextTick()
+    pointer(window, 'pointermove', 100)
+    await nextTick()
+    expect(ghosts()[0]!.querySelector('i')!.textContent).toBe('at 1')
   })
   test('or only the name, or nothing', () => {
     const { row } = list({ ghost: 'label', along: () => ['a', 'b'] })
@@ -295,6 +379,22 @@ describe('what hangs at the pointer', () => {
     pointer(none.row('a'), 'pointerdown', 20)
     pointer(window, 'pointermove', 100)
     expect([none.drag.lift.value?.ids, ghosts().length]).toEqual([['a'], 0])
+  })
+  test('a name hangs on the other side where the window ends, and above a finger', () => {
+    const sizes = ['offsetWidth', 'offsetHeight'].map((side) => [side, Object.getOwnPropertyDescriptor(HTMLElement.prototype, side)!] as const)
+    for (const [side] of sizes) Object.defineProperty(HTMLElement.prototype, side, { configurable: true, get: () => (side === 'offsetWidth' ? 200 : 40) })
+    const { row } = list({ ghost: 'label' })
+    const [wide, high] = [window.innerWidth, window.innerHeight]
+    const at = (clientX: number, y: number, init: PointerEventInit = {}): string => { pointer(window, 'pointermove', y, { clientX, ...init }); return ghosts()[0]!.style.transform }
+    pointer(row('a'), 'pointerdown', 20)
+    expect([at(100, 100), at(wide - 20, high - 10)]).toEqual(['translate(112px, 112px)', `translate(${wide - 232}px, ${high - 62}px)`])
+    pointer(window, 'pointerup', 900)
+    for (const ghost of ghosts()) ghost.remove()
+    const touch = { pointerType: 'touch' }
+    pointer(row('a').querySelector('[data-drag-grip]')!, 'pointerdown', 20, touch)
+    expect([at(100, 300, touch), at(100, 30, touch)]).toEqual(['translate(124px, 236px)', 'translate(124px, 54px)'])
+    pointer(window, 'pointerup', 900, touch)
+    for (const [side, was] of sizes) Object.defineProperty(HTMLElement.prototype, side, was)
   })
 })
 
@@ -346,6 +446,11 @@ describe('by keyboard', () => {
     grip('a').dispatchEvent(up)
     expect(up.defaultPrevented).toBe(true)
   })
+  test('a button in a thing that is its own grip keeps its Space', () => {
+    const { row, drag } = list({ keys: true, inner: () => h('button', { class: 'more' }) })
+    expect(key(row('b').querySelector('.more')!, ' ').defaultPrevented).toBe(false)
+    expect(drag.lift.value).toBeNull()
+  })
   test('a thing that is its own grip opens with Enter and lifts with Space; other keys go through', () => {
     const { row, drag } = list({ keys: true })
     expect([key(row('a'), 'Enter').defaultPrevented, key(row('a'), 'ArrowDown').defaultPrevented, drag.lift.value]).toEqual([false, false, null])
@@ -375,6 +480,43 @@ describe('what the server says', () => {
     expect(await go()).toBe('Could not move a; it is back in its place.')
     answer = () => Promise.resolve()
     expect(await go()).toBe('a moved to place 2')
+  })
+  test('a refusal that comes after a later move of the same thing says nothing', async () => {
+    const answers: (() => void)[] = []
+    const { grip, said } = list({ drop: () => new Promise((yes, no) => answers.push(answers.length === 0 ? () => no(new Error('late')) : () => yes(true))) })
+    for (let turn = 0; turn < 2; turn += 1) {
+      grip('a').focus()
+      key(grip('a'), ' ')
+      key(grip('a'), 'ArrowDown')
+      key(grip('a'), ' ')
+      await settle(1)
+    }
+    answers[1]!()
+    answers[0]!()
+    await settle(2)
+    expect(said()).toBe('a moved to place 2')
+  })
+  test('what goes into something else hands the focus to the next one, the last one to the one before', async () => {
+    const gone: string[] = []
+    const { grip, items } = list({ drop: ({ ids }) => { gone.push(...ids); items.value = items.value.filter((item) => !ids.includes(item.id)) } })
+    const into = async (id: string): Promise<string | undefined> => {
+      grip(id).focus()
+      key(grip(id), ' ')
+      key(grip(id), id === 'a' ? 'ArrowDown' : 'ArrowUp')
+      key(grip(id), ' ')
+      await settle(3)
+      return document.activeElement?.closest('li')?.id
+    }
+    expect([await into('a'), await into('d')]).toEqual(['b', 'c'])
+    expect(gone).toEqual(['a', 'd'])
+  })
+  test('the keys scroll to the element of the place where there is one', async () => {
+    const seen: string[] = []
+    const { grip } = list({ target: (spot) => ({ scrollIntoView: () => seen.push(`folder ${spot}`) }) as unknown as HTMLElement })
+    key(grip('a'), ' ')
+    key(grip('a'), 'ArrowDown')
+    await settle(1)
+    expect(seen).toEqual(['folder 1'])
   })
   test('what somebody else took away falls out of the hand', async () => {
     const { row, items, drag } = list()
@@ -407,6 +549,97 @@ test('move does the same without a drag, for a menu', async () => {
   drag.move('a', 3)
   await settle(1)
   expect([dropped.length, said()]).toEqual([1, 'Move of a cancelled'])
+})
+
+test('what is held back is not moved from a menu either', async () => {
+  const { drag, said } = list({ from: (id) => (id === 'a' ? undefined : 0) })
+  drag.move('a', 3)
+  await settle(1)
+  expect([dropped, said()]).toEqual([[], ''])
+})
+
+test('a grip with a press of its own opens it with a click, and lifts with the keys', () => {
+  let pressed = 0
+  const { drag, grip } = list()
+  const bound = drag.grip('a', { press: () => (pressed += 1) })
+  expect(bound).not.toHaveProperty('aria-pressed')
+  bound.onClick(new MouseEvent('click'))
+  expect([pressed, drag.lift.value]).toEqual([1, null])
+  key(grip('a'), ' ')
+  expect(drag.lift.value?.ids).toEqual(['a'])
+})
+
+test('beside each other from right to left the arrows and the places go that way', () => {
+  const row = document.createElement('div')
+  row.style.direction = 'rtl'
+  const places = ['a', 'b', 'c'].map((id, at) => {
+    const place = document.createElement('button')
+    place.id = `rtl-${id}`
+    place.getBoundingClientRect = () => rect(200 - at * 100, 0, 100, 40)
+    row.append(place)
+    return place
+  })
+  document.body.append(row)
+  expect([290, 190, 60, 10].map((x) => indexAmong(places, x, 'x'))).toEqual([0, 1, 2, 3])
+  const { step } = inOrder(() => ['a', 'b', 'c'], 'x')
+  const lift: Lift<number> = { ids: ['b'], by: 'keyboard', spot: 1, moved: false, mod: false, size: { width: 0, height: 0 } }
+  places[1]!.focus()
+  expect([step('ArrowLeft', lift, false), step('ArrowRight', lift, false)]).toEqual([2, 0])
+  row.remove()
+})
+
+describe('on its way to the server', () => {
+  const sending = () => {
+    const data = ref<Record<string, string>>({})
+    let sent!: ReturnType<typeof useSent<string>>
+    view = mount(defineComponent(() => { sent = useSent<string>(() => data.value, (id, place) => data.value[id] === place); return () => h('i') }))
+    const refused: unknown[] = []
+    const send = (places: Record<string, string>) => {
+      const answer = Promise.withResolvers<unknown>()
+      sent.send(new Map(Object.entries(places)), answer.promise, (failure) => refused.push(failure))
+      return answer
+    }
+    return { data, refused, send, places: () => Object.fromEntries(sent.places.value) }
+  }
+  test('it stands at its new place until the data says so, also when that comes after the answer', async () => {
+    const { data, send, places } = sending()
+    const answer = send({ a: 'there' })
+    answer.resolve(undefined)
+    await settle(1)
+    // Somebody else moved something meanwhile: that is not yet the data it waits for.
+    data.value = { b: 'here' }
+    expect(places()).toEqual({ a: 'there' })
+    data.value = { a: 'there' }
+    expect(places()).toEqual({})
+  })
+  test('what gave way to it waits for its own word: a push brings one thing now and the other later', async () => {
+    const { data, send, places } = sending()
+    send({ a: 'there', b: 'pushed' }).resolve(undefined)
+    await settle(1)
+    data.value = { a: 'there' }
+    expect(places()).toEqual({ b: 'pushed' })
+    data.value = { a: 'there', b: 'pushed' }
+    expect(places()).toEqual({})
+  })
+  test('the answer to a second move leaves the first one alone, and what was refused falls back', async () => {
+    const { data, send, places, refused } = sending()
+    const [first, second] = [send({ a: 'one', b: 'pushed' }), send({ c: 'two' })]
+    data.value = { c: 'two' }
+    second.resolve(undefined)
+    await settle(1)
+    expect(places()).toEqual({ a: 'one', b: 'pushed' })
+    first.reject('no')
+    await settle(1)
+    expect([places(), refused]).toEqual([{}, ['no']])
+  })
+  test('a late no to a move that was followed by another says nothing', async () => {
+    const { send, places, refused } = sending()
+    const first = send({ a: 'one' })
+    send({ a: 'two' })
+    first.reject('no')
+    await settle(1)
+    expect([places(), refused]).toEqual([{ a: 'two' }, []])
+  })
 })
 
 test('nothing listens on after the piece went, even in the middle of a drag', async () => {
