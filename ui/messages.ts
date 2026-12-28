@@ -381,6 +381,7 @@ export const messages = {
       emptyFailedHint: 'Check the connection and try again.',
       emptyForbiddenHint: 'Whoever manages access here can give it to you.',
       emptyNotFoundHint: 'It may have been moved or deleted.',
+      shareNotDrawn: 'not in the bar',
     },
   },
   de: {
@@ -762,6 +763,7 @@ export const messages = {
       emptyFailedHint: 'Verbindung prüfen und erneut versuchen.',
       emptyForbiddenHint: 'Wer hier die Zugriffe verwaltet, kann ihn dir geben.',
       emptyNotFoundHint: 'Vielleicht wurde es verschoben oder gelöscht.',
+      shareNotDrawn: 'nicht im Balken',
     },
   },
 } as const

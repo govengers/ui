@@ -1,0 +1,33 @@
+// The parts of a whole: how wide each is drawn and what its percentage says.
+
+export interface Share {
+  /** Of the drawn whole, in percent, not rounded. */
+  width: number
+  /** Whole percent; all of them together are 100. Undefined where there is no true one. */
+  percent: number | undefined
+}
+
+/**
+ * Whole percentages are given out by largest remainder, so that they add up to 100. A part below zero
+ * or not known has no width; with one of them no part has a percentage, for the whole is not known.
+ */
+export function sharesOf(values: readonly (number | null)[]): Share[] {
+  const drawn = values.map(value => Math.max(0, value ?? 0))
+  const whole = drawn.reduce((sum, value) => sum + value, 0)
+  if (whole === 0) return values.map(() => ({ width: 0, percent: undefined }))
+  const widths = drawn.map(value => (value / whole) * 100)
+  if (values.some(value => value === null || value < 0)) return widths.map(width => ({ width, percent: undefined }))
+  const percents = widths.map(Math.floor)
+  const rest = 100 - percents.reduce((sum, percent) => sum + percent, 0)
+  const first = widths.map((width, index) => ({ index, left: width - percents[index]! })).sort((a, b) => b.left - a.left)
+  for (const { index } of first.slice(0, rest)) percents[index]! += 1
+  return widths.map((width, index) => ({ width, percent: percents[index] }))
+}
+
+/** Something is never "0%", and not everything is never "100%". */
+export function percentText({ width, percent }: Share, format: (fraction: number) => string): string | undefined {
+  if (percent === undefined) return undefined
+  if (width > 0 && percent === 0) return `<${format(0.01)}`
+  if (width < 100 && percent === 100) return `>${format(0.99)}`
+  return format(percent / 100)
+}

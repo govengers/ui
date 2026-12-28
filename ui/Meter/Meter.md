@@ -25,6 +25,7 @@ hatched before it is done.
 ## Use something else when
 
 - A share without a limit, beside other figures: [ProgressRing](../ProgressRing/ProgressRing.md).
+- What a whole is made of: [ShareBar](../ShareBar/ShareBar.md).
 - A task that is running: [JobProgress](../blocks/JobProgress/JobProgress.md).
 - Which are the largest: [BarList](../BarList/BarList.md).
 
