@@ -54,11 +54,18 @@ function onPointerdown(item: ToastItem, event: PointerEvent): void {
   if (event.pointerType === 'mouse' || props.preview) return
   hold()
   const element = event.currentTarget as HTMLElement
-  swipe(event, element, ['left', 'right'], (way) => {
+  drop()
+  drop = swipe(event, element, ['left', 'right'], (way) => {
     element.dataset['gone'] = way
     dismiss(item.id)
   })
+  dragged = item
 }
+let dragged: ToastItem | undefined
+let drop = (): void => undefined
+// It says something else now, the export is ready: that is not what the finger pushes away.
+watch(queue, (now) => { if (dragged && !now.includes(dragged)) drop() }, { flush: 'sync' })
+onBeforeUnmount(() => drop())
 
 // ---- Pressed: the action, the X, all of them ----
 
@@ -78,7 +85,7 @@ let last = { at: -Infinity, id: 0, x: 0, y: 0 }
 function presses(item: ToastItem, { timeStamp: at, detail, clientX: x, clientY: y }: MouseEvent): boolean {
   const since = at - last.at
   const slid = item.id !== last.id && since < 350 && Math.hypot(x - last.x, y - last.y) < 24
-  const second = detail > 0 && ((detail > 1 ? since < 250 : slid) || (item.since > last.at && since < 500))
+  const second = detail > 0 && ((detail > 1 && since < 250) || slid || (item.since > last.at && since < 500))
   last = { at, id: item.id, x, y }
   return !second
 }
@@ -163,6 +170,7 @@ function pin(element: Element): void {
   display: flex;
   flex-direction: column;
   width: min(24rem, calc(100% - 2 * var(--_gap) - var(--ui-toast-dock, 0px)));
+  container-type: inline-size;
   height: auto;
   /* As high as the screen lets them, less what stands at the bottom. What is higher scrolls: room.ts. */
   max-height: calc(100dvh - 2 * var(--_gap) - var(--_below));
@@ -181,6 +189,7 @@ function pin(element: Element): void {
 }
 .ui-toast[popover]:not(:popover-open) { display: none; }
 .ui-toast[data-preview] { position: static; width: min(24rem, 100%); max-height: none; translate: none; pointer-events: auto; }
+.ui-toast[data-preview] .ui-toast__item { box-shadow: none; }
 
 /* In a dialog: where its panel leaves room, else on the panel above its buttons. */
 .ui-toast[data-modal] { --_below: var(--ui-keyboard, 0px); --ui-toast-dock: 0px; }
@@ -208,6 +217,7 @@ function pin(element: Element): void {
 .ui-toast__more { --_half: calc((var(--ui-icon-md) - var(--ui-icon-sm)) / 2); flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; margin-block-end: var(--ui-space-2); padding-block: var(--ui-space-1); }
 .ui-toast__more > .ui-button { gap: calc(var(--ui-space-3) + var(--_half)); padding-inline: calc(var(--ui-space-3) + var(--_half) - var(--ui-border-width)); font-size: inherit; }
 .ui-toast__more > .ui-button:last-child { padding-inline-end: calc(var(--ui-space-2) + (var(--ui-control-h-sm) - var(--ui-icon-sm)) / 2 - var(--ui-border-width)); }
+@container (max-width: 14rem) { .ui-toast__more > .ui-button { gap: var(--ui-space-1); } }
 .ui-toast__chevron { transition: rotate var(--ui-duration) var(--ui-ease-out); }
 /* It points to where the others appear. */
 .ui-toast[data-spot="top"] .ui-toast__chevron, [aria-expanded="true"] > .ui-toast__chevron { rotate: 180deg; }

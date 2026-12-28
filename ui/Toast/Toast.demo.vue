@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -10,7 +10,7 @@ import { provideUndo } from '../undo'
 import Toast from './Toast.vue'
 import { dismiss, toast, type ToastOptions } from './toast'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const invoices = ref([
@@ -25,7 +25,7 @@ const open = computed(() => invoices.value.filter((invoice) => !invoice.archived
 const down = ref(false)
 function send(invoice: Invoice) {
   const key = `send ${invoice.id}`
-  if (down.value) return void toast({ key, message: `Invoice ${invoice.id} was not sent`, detail: 'The server does not answer.', variant: 'danger', action: { label: 'Try again', run: () => send(invoice) } })
+  if (down.value) return void toast({ key, message: `Invoice ${invoice.id} was not sent`, detail: 'The server does not answer.', variant: 'danger', action: { label: t('ui.retry'), run: () => send(invoice) } })
   invoice.sent = true
   toast({ key, message: `Invoice ${invoice.id} sent to ${invoice.customer}`, variant: 'success' })
 }
@@ -55,13 +55,14 @@ const exporting = ref(false)
 async function exportAll() {
   exporting.value = true
   const key = 'export'
-  const { length } = open.value
-  toast({ key, message: `Exporting ${length} invoices`, busy: true })
+  // As they are now: what is archived while it runs is in the file all the same.
+  const these = open.value.map((invoice) => ({ ...invoice }))
+  toast({ key, message: `Exporting ${these.length} invoices`, busy: true })
   await wait(2500)
   exporting.value = false
-  if (down.value) return void toast({ key, message: 'The invoices were not exported', detail: 'The server does not answer.', variant: 'danger', action: { label: 'Try again', run: () => void exportAll() } })
-  const file = table(open.value)
-  toast({ key, message: 'The export is ready', detail: `${length} invoices, ${formatBytes(file.size, locale.value)}`, variant: 'success', action: { label: 'Download', run: () => save(file) } })
+  if (down.value) return void toast({ key, message: 'The invoices were not exported', detail: 'The server does not answer.', variant: 'danger', action: { label: t('ui.retry'), run: () => void exportAll() } })
+  const file = table(these)
+  toast({ key, message: 'The export is ready', detail: `${these.length} invoices, ${formatBytes(file.size, locale.value)}`, variant: 'success', action: { label: 'Download', run: () => save(file) } })
 }
 
 const shown = ref(false)
@@ -83,10 +84,14 @@ async function upload(name: string, place: number) {
   else toast({ key: name, message: `${name} was not read`, detail: 'Pictures have to be JPG or PNG.', variant: 'danger' })
 }
 
+const unsent = computed(() => open.value.filter(({ sent }) => !sent))
 let reminder: number | undefined
 function closing() {
-  reminder = toast({ key: 'closing', message: 'December closes at 18:00', detail: '2 invoices are not sent yet.', variant: 'warning' })
+  const { length } = unsent.value
+  reminder = toast({ key: 'closing', message: 'December closes at 18:00', detail: length === 1 ? 'One invoice is not sent yet.' : `${length} invoices are not sent yet.`, variant: 'warning' })
 }
+const sendAll = () => [...unsent.value].forEach(send)
+watch(unsent, ({ length }) => { if (length === 0 && reminder !== undefined) dismiss(reminder) })
 </script>
 
 <template>
@@ -132,14 +137,15 @@ function closing() {
   </section>
   <section>
     <h2>A reminder that goes when it is settled</h2>
-    <div class="tools">
-      <Button @click="closing">Remind me</Button>
-      <Button variant="ghost" @click="reminder !== undefined && dismiss(reminder)">Send both</Button>
+    <div class="both">
+      <Button :disabled="unsent.length === 0" @click="closing">Remind me</Button>
+      <Button :disabled="unsent.length === 0" @click="sendAll">Send all</Button>
     </div>
   </section>
 </template>
 
 <style scoped>
+.both { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); max-width: 44rem; margin-block-end: var(--ui-space-3); }
 .invoices { position: relative; max-width: 44rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
 .invoice { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); width: 100%; padding-block: var(--ui-space-2); }

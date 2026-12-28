@@ -66,7 +66,7 @@ export function useReach(host: Readonly<Ref<HTMLElement | null>>, queue: Readonl
     const strip = document.activeElement?.closest<HTMLElement>('[data-toast]')
     if (!strip || !host.value?.contains(strip)) return
     const [is, was] = [now, before].map((list) => list.find(({ id }) => String(id) === strip.dataset['toast']))
-    if (is && was && (is.message !== was.message || is.action !== was.action)) void nextTick(() => takeFocus(strip))
+    if (is && was && (is.message !== was.message || is.detail !== was.detail || is.action !== was.action)) void nextTick(() => takeFocus(strip))
   })
 
   return {

@@ -215,6 +215,16 @@ describe('its action', () => {
     tap(button('Redo'), 900)
     expect(redone).toBe(1)
   })
+  test('is one double click also when it is a slow one and another toast slid under it', async () => {
+    const at = performance.now()
+    const tap = (target: Element, after: number, detail: number) => target.dispatchEvent(Object.defineProperty(new MouseEvent('click', { bubbles: true, detail, clientX: 340, clientY: 700 }), 'timeStamp', { value: at + after }))
+    await said({ message: 'Not sent', variant: 'danger' }, { message: 'Not read', variant: 'danger' })
+    tap(closeOf('Not read'), 1000, 1)
+    await pass()
+    tap(closeOf('Not sent'), 1300, 2)
+    await pass()
+    expect(messages()).toEqual(['Not sent'])
+  })
   test('is one tap for the toast that slides into the place of the closed one, and another tap elsewhere is one of its own', async () => {
     const at = performance.now()
     const tap = (target: Element, after: number, y: number) => target.dispatchEvent(Object.defineProperty(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 340, clientY: y }), 'timeStamp', { value: at + after }))
@@ -264,7 +274,11 @@ describe('the keyboard', () => {
     onPage()
     await said({ key: 'undo', message: 'A archived', action: undo() })
     button('Undo').focus()
-    await said({ key: 'undo', message: 'B archived', action: undo() })
+    const same = undo()
+    await said({ key: 'undo', message: 'B archived', action: same })
+    expect(document.activeElement).toBe(itemOf('B archived'))
+    button('Undo').focus()
+    await said({ key: 'undo', message: 'B archived', detail: 'and its 3 pages', action: same })
     expect(document.activeElement).toBe(itemOf('B archived'))
   })
   test('Escape goes back and closes nothing', async () => {
@@ -331,6 +345,14 @@ describe('a finger', () => {
     expect(item.dataset['gone']).toBe('right')
     await pass()
     expect(messages()).toEqual([])
+  })
+  test('does not push away what came under it meanwhile: the export is ready', async () => {
+    await said({ key: 'export', message: 'Exporting', busy: true })
+    await drag(itemOf('Exporting'), 200)
+    await said({ key: 'export', message: 'The export is ready', action: { label: 'Download', run: () => undefined } })
+    point(window, 'pointerup', { pointerType: 'touch', clientX: 300, clientY: 702 })
+    await pass()
+    expect([messages(), itemOf('The export is ready').style.translate]).toEqual([['The export is ready'], ''])
   })
   test('that rests on it holds its time', async () => {
     await said({ message: 'Saved' })
@@ -464,6 +486,16 @@ test('mounted twice, one speaks, and the other takes over when it goes', async (
   second.unmount()
   await pass()
   expect(messages()).toEqual(['Saved'])
+})
+
+test('a host that goes before it was said leaves it to the next one', async () => {
+  const second = mount(Toast)
+  await nextTick()
+  toast({ message: 'Not sent', variant: 'danger' })
+  await nextTick()
+  second.unmount()
+  await pass(150)
+  expect(heard('alert')).toBe('Not sent.')
 })
 
 test('one whose time ran out in the moment its place was taken leaves the new one alone', async () => {
