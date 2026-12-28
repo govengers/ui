@@ -36,6 +36,6 @@
 /* What is printed is the table to read, never the fields. */
 .ui-lines__paper { display: none; }
 @media print {
-  .ui-lines > :not(.ui-lines__paper) { display: none; }
+  .ui-lines:has(> .ui-lines__paper) > :not(.ui-lines__paper) { display: none; }
   .ui-lines__paper { display: flex; }
 }

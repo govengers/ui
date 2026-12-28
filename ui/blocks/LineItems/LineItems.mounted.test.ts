@@ -349,13 +349,17 @@ test('to read it is a table without a field', () => {
 })
 
 test('printed, also while it can be edited, it is the table to read', async () => {
-  const { root } = show()
+  const { root, more } = show()
+  // A button that calls `print()` holds the script: the page is taken before Vue would draw again.
   window.dispatchEvent(new Event('beforeprint'))
-  await settle()
   expect([...root.querySelectorAll('.ui-lines__paper tbody tr')].map((row) => row.querySelector('[data-field="amount"]')!.textContent)).toEqual(['1,360.00', '43.50'])
   window.dispatchEvent(new Event('afterprint'))
-  await settle()
   expect(root.querySelector('.ui-lines__paper')).toBe(null)
+  more.value = { loading: true }
+  await settle()
+  window.dispatchEvent(new Event('beforeprint'))
+  // Never "Total 0.00" for lines that have not come yet.
+  expect([root.querySelector('.ui-lines__paper')!.getAttribute('aria-busy'), root.querySelector('.ui-lines__paper .ui-line-totals')]).toEqual(['true', null])
 })
 
 test('in cards: what is wrong opens the first line, and nothing opens while it is put right', async () => {

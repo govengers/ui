@@ -68,11 +68,11 @@ function inWords(line: Line): string {
 </template>
 
 <style scoped>
-.ui-lines-read { --_frame: var(--ui-table-frame); container-type: inline-size; display: flex; flex-direction: column; color: var(--ui-ink); }
+.ui-lines-read { --_frame: var(--ui-table-frame); --_pad: var(--ui-space-3); container-type: inline-size; display: flex; flex-direction: column; color: var(--ui-ink); }
 .ui-lines-read__table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--ui-table-ground); border: var(--_frame) solid var(--ui-border); border-radius: var(--ui-table-radius); font-size: var(--ui-table-text); }
 .ui-lines-read[data-frameless] { --_frame: 0px; }
 .ui-lines-read[data-frameless] > .ui-lines-read__table { border-radius: 0; background: none; }
-th, td { padding: calc((var(--ui-table-row-min) - 1lh - var(--ui-border-width)) / 2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+th, td { padding: calc((var(--ui-table-row-min) - 1lh - var(--ui-border-width)) / 2) var(--_pad); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 th { background: var(--ui-table-head); color: var(--ui-on-table-head); font-weight: var(--ui-weight-medium); }
 thead th { border-block-end-color: var(--ui-border-strong); border-block-start: var(--ui-table-edge) solid var(--ui-ink); }
 /* The ground of the head ends where the frame turns. */
@@ -90,7 +90,7 @@ td[data-field="off"] { color: var(--ui-muted); }
 .ui-lines-read__words { white-space: pre-line; }
 .ui-lines-read__how { display: none; }
 .ui-lines-read__none { padding-block: var(--ui-space-6); color: var(--ui-muted); text-align: center; }
-.ui-lines-read__totals { --_edge: calc(var(--ui-space-3) + var(--_frame)); align-self: flex-end; margin-block-start: var(--ui-space-2); }
+.ui-lines-read__totals { --_edge: calc(var(--_pad) + var(--_frame)); align-self: flex-end; margin-block-start: var(--ui-space-2); }
 
 @container (max-width: 38rem) {
   /* No room for columns: how much at what price stands under the words, the amount at the end. */
@@ -105,7 +105,8 @@ td[data-field="off"] { color: var(--ui-muted); }
 }
 
 @media print {
-  .ui-lines-read { color-scheme: light; }
+  /* Every column gives a little to the words. */
+  .ui-lines-read { --_pad: var(--ui-space-2); color-scheme: light; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   /* Never the head alone on a page, nor the total. */

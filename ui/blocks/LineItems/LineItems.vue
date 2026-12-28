@@ -7,7 +7,7 @@ export { sumLines } from './lines'
 // LineItems: the lines of an invoice, an order or a quote. A table that is written in like a list on
 // paper: the last row is always empty and becomes a line with the first letter, amounts and totals follow
 // every key. Where there is no room for columns the lines are cards; `readonly`, and on paper, they are a table.
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currencyDigits, formatAmount } from '../../amount'
 import Button from '../../Button/Button.vue'
@@ -239,13 +239,18 @@ watch(needed, measure)
 
 // ---- On paper ----
 const printing = ref(false)
-const turn = ({ type }: Event): void => void (printing.value = type === 'beforeprint')
+const instance = getCurrentInstance()
+function turn({ type }: Event): void {
+  printing.value = type === 'beforeprint'
+  // At once: under a button that calls `print()` the page is taken before Vue would draw again.
+  instance?.update()
+}
 const turns = ['beforeprint', 'afterprint'] as const
 onMounted(() => turns.forEach((type) => window.addEventListener(type, turn)))
 onBeforeUnmount(() => turns.forEach((type) => window.removeEventListener(type, turn)))
 const read = computed(() => ({
   lines: props.modelValue, sums: sums.value, fields: fields.value, places: places.value, title, money, words: words.value,
-  currency: props.currency, taxed: props.taxes !== undefined, gross: props.gross, taxLabel: props.taxLabel, label: props.label, frameless: props.frameless,
+  currency: props.currency, taxed: props.taxes !== undefined, gross: props.gross, taxLabel: props.taxLabel, label: props.label, frameless: props.frameless, loading: props.loading,
 }))
 
 // ---- What is heard ----
@@ -267,7 +272,7 @@ useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : me
 </script>
 
 <template>
-  <LinesRead v-if="readonly" v-bind="read" :loading="loading" />
+  <LinesRead v-if="readonly" v-bind="read" />
   <div v-else ref="root" class="ui-lines" role="group" tabindex="-1" :aria-label="label ?? t('ui.lines')" :data-narrow="narrow || undefined" :data-frameless="frameless || undefined" :data-pointing="(pointing && !drag.lift.value) || undefined" :style="columns" :aria-busy="loading || undefined"
     @pointermove.passive="pointing = true" @focusin="keys.onFocusin" @focusout="keys.onFocusout" @keydown="keys.onKeydown" @keydown.capture="onKeydownFirst" @paste.capture="onPaste" @invalid.capture="onInvalid">
     <div class="ui-lines__table" :role="narrow ? undefined : 'table'" :aria-label="narrow ? undefined : label ?? t('ui.lines')" :aria-description="help">
