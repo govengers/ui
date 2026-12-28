@@ -211,8 +211,11 @@ function nextSteps(outcome: Outcome): string[] {
     if (item.meta.tier === 'page') steps.push(`${madeOurs(outcome, item)}: "When copying" on its page says what to change. Add its route to src/router.ts and its area to the navigation in src/App.vue`)
     const names = needed(item)
     if (item.meta.livewire && names.length > 0) steps.push(`${item.name} takes from @/api/api: ${names.map(as).join(', ')}. ${project.has('src/mock/data.ts') ? 'Add what is missing to src/mock/data.ts' : 'src/api/api.ts has to have them'}`)
-    else if (item.meta.livewire) steps.push(`${item.name} shows live data: pass it descriptors from @/api/api${project.has('src/api/runtime.ts') ? '' : `; this project has no src/api yet, ${source.home}patterns/working-without-a-backend.md puts a stand-in there`}`)
+    else if (item.meta.livewire) steps.push(`${item.name} works over livewire: its page says which reads, calls or uploads of @/api/api it takes`)
   }
+  // Also what a copied piece needs only for another one, or for a type.
+  const live = items.filter(({ files }) => files.some(({ content }) => content.includes("from '@/api/"))).map(({ name }) => name)
+  if (live.length > 0 && !project.has('src/api/runtime.ts')) steps.splice(added.packages.length > 0 ? 1 : 0, 0, `src/api/ is missing, and ${live.join(', ')} import${live.length > 1 ? '' : 's'} from it: the generator of govengers/livewire writes it, or node copy.mjs mock-server one that runs in the browser`)
   return steps
 }
 

@@ -112,6 +112,15 @@ describe('copy', () => {
     expect(read('src/ui/messages.ts')).toContain("local: 'mine'")
   })
 
+  test('what needs the live client says so, also where only a type or another piece asks for it', async () => {
+    const { copy } = project({ 'package.json': '{}' })
+    expect((await copy('RangePicker')).said).toMatch(/src\/api\/ is missing, and RangePicker imports from it.*mock-server/)
+    expect((await copy('Stepper')).said).toMatch(/src\/api\/ is missing, and .*LiveForm/)
+    expect((await copy('Badge')).said).not.toContain('src/api')
+    await copy('mock-server')
+    expect((await copy('RangePicker')).said).not.toContain('is missing')
+  })
+
   test('a recipe for records of the project: folder, names, and what it takes from the api', async () => {
     const { copy, read } = project({ 'package.json': '{}' })
     const { said } = await copy('ListPage', '--as', 'invoice,invoices')
