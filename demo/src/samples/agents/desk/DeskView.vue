@@ -61,8 +61,8 @@ function step(by: 1 | -1): void {
 }
 const find = useTemplateRef<InstanceType<typeof Input>>('find')
 useShortcuts(() => t('agents.nav.desk'), () => [
-  { keys: ['j', 'arrowdown'], label: t('agents.desk.keys.next'), run: () => step(1), repeat: true },
-  { keys: ['k', 'arrowup'], label: t('agents.desk.keys.previous'), run: () => step(-1), repeat: true },
+  { keys: 'j', label: t('agents.desk.keys.next'), run: () => step(1), repeat: true },
+  { keys: 'k', label: t('agents.desk.keys.previous'), run: () => step(-1), repeat: true },
   { keys: 'o', label: t('agents.desk.keys.open'), run: () => { if (chosen.value) void router.push(linkTo('runs.detail', { id: chosen.value.run.id })!) } },
   { keys: '/', label: t('agents.desk.keys.find'), run: () => find.value?.focus() },
 ])
@@ -80,7 +80,7 @@ useShortcuts(() => t('agents.nav.desk'), () => [
         <EmptyState v-else-if="failed" kind="failed" :title="t('agents.desk.failed.title')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
         <EmptyState v-else-if="rows.length === 0 && search" :query="search"><template #action><Button @click="search = ''">{{ t('agents.desk.empty.clear') }}</Button></template></EmptyState>
         <DeskEmpty v-else-if="rows.length === 0" />
-        <DeskList v-else ref="list" :choice="choice" :beside="wide" />
+        <DeskList v-else ref="list" :choice="choice" :beside="wide" @step="step" />
       </div>
       <div v-if="!nothing && (wide || alone)" class="right">
         <Button v-if="alone" class="back" variant="ghost" :to="choice.to(null)"><template #icon><Icon name="arrow-left" /></template>{{ t('agents.desk.back') }}</Button>

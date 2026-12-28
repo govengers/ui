@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Order against invoice, line by line; what differs carries the difference, what agrees stays quiet.
-// Four short columns that fit a phone, so it stays a table there (ui/Table turns rows into cards).
+// Four short columns that fit a phone, so they stay columns there (ui/Table puts a row into two lines).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Body } from '../../model'

@@ -88,6 +88,17 @@ describe('the Desk', () => {
     expect(groups(root)[0]).toBe('Your turn5')
   })
 
+  test('the list is one stop for Tab, and the arrow keys choose', async () => {
+    const { root, router } = await open()
+    const stops = (): (string | undefined)[] => all(root, 'a[data-item]').filter((row) => row.tabIndex === 0).map((row) => row.dataset['item'])
+    expect(stops()).toEqual(['A-322'])
+    root.querySelector('a[data-item="A-322"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await settle(8)
+    expect(router.currentRoute.value.query['item']).toBe('A-321')
+    expect(stops()).toEqual(['A-321'])
+    expect((document.activeElement as HTMLElement).dataset['item']).toBe('A-321')
+  })
+
   test('the search looks at every group and stands in the address', async () => {
     const { root, router } = await open('/?find=refund')
     expect(rows(root)).toEqual(['A-322', 'R-2422'])

@@ -13,6 +13,8 @@ import type { DeskChoice } from './useDesk'
 
 /** `beside`: the request stands next to the list, so choosing a row is no step to go back to. */
 const props = defineProps<{ choice: DeskChoice; beside: boolean }>()
+/** Beside the request the list is one stop for Tab, the arrow keys go through it. */
+const emit = defineEmits<{ step: [by: 1 | -1] }>()
 const { t } = useI18n()
 const { desk, chosen, to } = props.choice
 const { now } = useStore()
@@ -50,14 +52,14 @@ defineExpose({ focus })
 </script>
 
 <template>
-  <nav ref="list" class="list" :aria-label="t('agents.nav.desk')" @pointerenter="look" @pointerleave="since = null">
+  <nav ref="list" class="list" :aria-label="t('agents.nav.desk')" @keydown.down.prevent="emit('step', 1)" @keydown.up.prevent="emit('step', -1)" @pointerenter="look" @pointerleave="since = null">
     <TransitionGroup name="ui-list">
       <template v-for="item in items" :key="item.key">
         <h2 v-if="'count' in item" :data-group="item.group">
           {{ t(`agents.desk.groups.${item.group}`) }}<span class="count">{{ item.count }}</span>
           <Button v-if="item.group === 'yours' && fresh.length > 0" size="sm" variant="ghost" @click="look">{{ t('agents.desk.new', { n: fresh.length }, fresh.length) }}</Button>
         </h2>
-        <RouterLink v-else class="row" :to="to(item.row.id)" :data-item="item.row.id" :aria-current="chosen?.id === item.row.id ? 'true' : undefined" :replace="beside">
+        <RouterLink v-else class="row" :to="to(item.row.id)" :data-item="item.row.id" :aria-current="chosen?.id === item.row.id ? 'true' : undefined" :tabindex="beside && chosen?.id !== item.row.id ? -1 : undefined" :replace="beside">
           <DeskLine :row="item.row" :group="item.group" />
         </RouterLink>
       </template>

@@ -100,10 +100,7 @@ const desk = linkTo('desk')!
 
 <style scoped>
 .news { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* A toast stands above the bar a view ends in, not on its buttons. ui/Toast has no token for it yet. */
-:global(:root:has(article > footer) .ui-toast:not([data-preview])) { inset-block-end: calc(var(--ui-control-h) + var(--ui-space-3) * 2 + var(--ui-space-4)); }
-@media (max-width: 48rem) {
-  :global(:root .ui-toast:not([data-preview])) { inset-block-end: calc(var(--ui-control-h) + var(--ui-space-8)); }
-  :global(:root:has(article > footer) .ui-toast:not([data-preview])) { inset-block-end: calc(var(--ui-control-h) * 2 + var(--ui-space-16)); }
-}
+/* A toast stands above the bar a view ends in, not on its buttons. On a phone that bar takes two rows. */
+:global(:root:has(article > footer)) { --ui-toast-lift: calc(var(--ui-control-h) + var(--ui-space-3) * 2); }
+@media (max-width: 48rem) { :global(:root:has([data-request] > footer)) { --ui-toast-lift: calc(var(--ui-control-h) * 2 + var(--ui-space-3) * 3); } }
 </style>
