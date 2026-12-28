@@ -9,10 +9,12 @@ import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import BoardCard from './BoardCard.vue'
 import BoardNew from './BoardNew.vue'
-import type { BoardColumn, Entry, Keyed } from './board'
+import { numbersApart, type BoardColumn, type Entry, type Keyed } from './board'
 import type { BoardContext } from './context'
 import type { NewCard } from './newcards'
 import { useChanged } from '../../changed'
+import { useCut } from '../../fit'
+import Tooltip from '../../Tooltip/Tooltip.vue'
 
 const props = defineProps<{
   column: BoardColumn
@@ -20,14 +22,18 @@ const props = defineProps<{
   entries: Entry<Item>[]
   /** All that stand here, the ones not drawn and the one just aimed here included. */
   cards: Item[]
-  /** Written, and not answered yet; the newest first. */
+  /** Written, and not answered yet or refused; the newest first. */
   coming: readonly NewCard[]
-  /** So many are behind "Show more". */
-  hidden: number
+  /** So many it counts: the cards, and the new ones on their way. */
+  count: number
+  /** So many the next press on "Show more" brings. */
+  more: number
   folded: boolean
   /** A card would land here. */
   aimed: boolean
   loading: boolean
+  /** Not all cards are loaded: a column without one says nothing. */
+  partial: boolean
   /** One column at a time: its name stands above the board, and it cannot be folded. */
   single: boolean
   /** So many shapes of cards stand here while it loads. */
@@ -43,17 +49,17 @@ const slots = defineSlots<{
 
 const { t } = useI18n()
 const id = computed(() => `${props.board.uid}-${props.column.key}`)
-const count = computed(() => props.cards.length + props.coming.length)
-const over = computed(() => props.column.limit !== undefined && count.value > props.column.limit)
-const figure = computed(() => (props.column.limit === undefined ? String(count.value) : `${count.value}/${props.column.limit}`))
+const over = computed(() => props.column.limit !== undefined && props.count > props.column.limit)
+const figure = computed(() => (props.column.limit === undefined ? String(props.count) : `${props.count}/${props.column.limit}`))
 const said = computed(() => {
   const { limit } = props.column
-  if (limit === undefined) return t('ui.cardCount', { n: count.value }, count.value)
-  return over.value ? t('ui.cardCountOver', { n: count.value, limit }) : t('ui.cardCountLimit', { n: count.value, limit })
+  const n = props.count
+  if (limit === undefined) return t('ui.cardCount', { n }, n)
+  return t(over.value ? 'ui.cardCountOver' : 'ui.cardCountLimit', { n, limit })
 })
-const sum = computed(() => (props.loading || count.value === 0 ? undefined : props.board.sumOf(props.cards, props.column)))
+const sum = computed(() => (props.loading || props.count === 0 ? undefined : props.board.sumOf(props.cards, props.column)))
 /** Folded, the count is all that shows of a card put here. */
-const { changed } = useChanged(count)
+const { changed } = useChanged(() => props.count)
 
 const root = ref<HTMLElement | null>(null)
 /** The pressed button goes with what it did: the focus goes to the one that takes it back. */
@@ -68,14 +74,29 @@ async function showMore(): Promise<void> {
   emit('more')
   await nextTick()
   const came = root.value?.querySelectorAll('[data-board-card]')[last]
-  came?.querySelector<HTMLElement>('[data-board-open], [data-board-grip]')?.focus({ preventScroll: true })
+  came?.querySelector<HTMLElement>('[data-board-open], [data-board-grip]')?.focus()
 }
+/** Whether the name is cut: then a tooltip says the whole of it. */
+const label = ref<HTMLElement | null>(null)
+const cut = useCut(label)
 
-const making = ref(false)
+const { fresh } = props.board
+const writing = computed(() => fresh.field(props.column.key))
 const plus = ref<InstanceType<typeof Button> | null>(null)
+const toPlus = (): void => (plus.value?.$el as HTMLElement | undefined)?.focus()
 function closeNew(back: boolean): void {
-  making.value = false
-  if (back) (plus.value?.$el as HTMLElement | undefined)?.focus()
+  fresh.close(props.column.key)
+  if (back) toPlus()
+}
+function write(title: string): void {
+  const field = writing.value!
+  if (field.title === '') field.problem = undefined
+  field.title = title
+}
+/** The pressed button goes with the card. */
+function settleRefused(act: () => unknown): void {
+  toPlus()
+  void act()
 }
 const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.value, column: props.column.label }))
 </script>
@@ -89,13 +110,13 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
       <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
     </button>
     <template v-else>
-      <h3 v-if="single" :id="id" class="ui-visually-hidden">{{ column.label }}</h3>
-      <div v-if="!single || sum || board.create.value || slots.actions" class="ui-board__header">
+      <h3 v-if="single" :id="id" class="ui-visually-hidden" tabindex="-1" data-board-title>{{ column.label }}</h3>
+      <div v-if="!single || sum || board.creates.value || slots.actions" class="ui-board__header">
         <div class="ui-board__says">
           <h3 v-if="!single" class="ui-board__title">
             <button type="button" class="ui-board__heading" aria-expanded="true" data-board-fold @click="fold">
               <span class="ui-board__line">
-                <span :id="id" class="ui-board__label">{{ column.label }}</span>
+                <span :id="id" ref="label" class="ui-board__label">{{ column.label }}</span>
                 <span class="ui-board__swap">
                   <template v-if="!loading">
                     <Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge>
@@ -105,20 +126,32 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
                 </span>
               </span>
               <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
+              <Tooltip v-if="cut" :text="column.label" kind="label" />
             </button>
           </h3>
           <span v-if="sum" class="ui-board__sum">{{ sum }}</span>
         </div>
-        <Button v-if="board.create.value" ref="plus" variant="ghost" size="sm" :label="makes" :aria-expanded="making" data-board-new @click="making = !making"><template #icon><Icon name="plus" /></template></Button>
+        <Button v-if="board.creates.value" ref="plus" variant="ghost" size="sm" :label="makes" :aria-expanded="writing?.open ?? false" data-board-new @click="writing?.open ? fresh.close(column.key) : fresh.open(column.key)"><template #icon><Icon name="plus" /></template></Button>
         <slot name="actions" :column="column" />
       </div>
-      <BoardNew v-if="making && board.create.value" :label="makes" :placeholder="board.createLabel.value" :create="(title) => board.create.value!(title, column)" @close="closeNew" />
+      <BoardNew v-if="writing?.open && board.creates.value" :model-value="writing.title" :problem="writing.problem" :label="makes" :placeholder="board.createLabel.value" @update:model-value="write" @add="fresh.add(column.key)" @close="closeNew" />
       <div class="ui-board__scroll ui-fade-end" data-board-scroll>
         <ol class="ui-board__cards" :aria-labelledby="id" :aria-busy="loading || undefined">
           <template v-if="loading">
             <li v-for="n in shapes" :key="n" class="ui-board__shape" aria-hidden="true"><Skeleton :lines="2" /></li>
           </template>
-          <li v-for="made in coming" :key="`new ${made.id}`" class="ui-board__shape ui-board__coming"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>
+          <template v-for="made in coming" :key="`new ${made.id}`">
+            <li v-if="made.problem === undefined" class="ui-board__shape ui-board__coming"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>
+            <li v-else class="ui-board__shape ui-board__refused">
+              <p>{{ made.title }}</p>
+              <p class="ui-board__why"><Icon name="triangle-alert" size="sm" /><span><span v-for="(part, at) in numbersApart(made.problem)" :key="at" :class="{ 'ui-board__code': at % 2 === 1 }">{{ part }}</span></span></p>
+              <div>
+                <Button v-if="made.temporary" size="sm" @click="settleRefused(() => fresh.again(column.key, made))">{{ t('ui.retry') }}</Button>
+                <Button v-if="!writing?.title" size="sm" @click="fresh.edit(column.key, made)">{{ t('ui.cardEdit') }}</Button>
+                <Button size="sm" @click="settleRefused(() => fresh.discard(column.key, made))">{{ t('ui.discard') }}</Button>
+              </div>
+            </li>
+          </template>
           <template v-for="entry in loading ? [] : entries" :key="entry.kind === 'card' ? entry.item.id : 'gap'">
             <li v-if="entry.kind === 'placeholder'" class="ui-board__gap" :style="{ height: `${board.drag.lift.value?.size.height ?? 0}px` }" aria-hidden="true" />
             <BoardCard v-else-if="slots.card" :item="entry.item" :board="board">
@@ -127,10 +160,11 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
             <!-- Apart, not a slot that may be there: that would draw two hundred cards anew at every step of a drag. -->
             <BoardCard v-else :item="entry.item" :board="board" />
           </template>
-          <li v-if="!loading && count === 0" class="ui-board__empty"><slot name="empty" :column="column">{{ t('ui.noCards') }}</slot></li>
+          <li v-if="!loading && !partial && count === 0 && coming.length === 0" class="ui-board__empty"><slot name="empty" :column="column">{{ t('ui.noCards') }}</slot></li>
         </ol>
-        <Button v-if="hidden > 0" variant="ghost" size="sm" block class="ui-board__more" @click="showMore">{{ t('ui.showMore', { n: hidden }) }}</Button>
       </div>
+      <!-- Under what scrolls: that there are more is seen without scrolling to the end. -->
+      <Button v-if="more > 0" variant="ghost" size="sm" block class="ui-board__more" @click="showMore">{{ t('ui.showMore', { n: more }) }}</Button>
     </template>
   </div>
 </template>

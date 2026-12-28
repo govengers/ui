@@ -398,7 +398,7 @@ describe('A card that is moved twice', () => {
       setup() {
         moves = useMoves<Card, object, object>({
           connection: shallowRef({ call }) as never, status: ref('open') as never, target: () => ({}) as never, args: () => ({ parameters: {}, body: {} }),
-          placed: (item) => item, nameOf: ({ id }) => id, columnName: (key) => key, where: () => '', reason: () => undefined, again: () => undefined,
+          placed: (item) => item, standsAt: () => undefined, placeIn: () => '', nameOf: ({ id }) => id, columnName: (key) => key, where: () => '', reason: () => undefined, again: () => undefined,
           holdFocus: () => () => undefined, moved: () => undefined, refused: (failure) => refused.push(failure),
         })
         return () => null

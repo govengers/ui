@@ -1235,6 +1235,10 @@ export const messages = {
       shortcutsRecord: 'On a record',
       // Disclosure
       toCorrect: 'Something in it has to be corrected',
+      // Board: the menu of a card, and a refused new one
+      moveTop: 'Move to the top',
+      moveBottom: 'Move to the bottom',
+      cardEdit: 'Edit',
     },
   },
   de: {
@@ -2470,6 +2474,10 @@ export const messages = {
       shortcutsRecord: 'In einem Eintrag',
       // Disclosure
       toCorrect: 'Darin ist etwas zu korrigieren',
+      // Board: das Menü einer Karte, und eine abgelehnte neue
+      moveTop: 'Ganz nach oben',
+      moveBottom: 'Ganz nach unten',
+      cardEdit: 'Bearbeiten',
     },
   },
 } as const

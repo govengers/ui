@@ -68,8 +68,7 @@ const folded = ref(['parts', 'ready'])
 const compact = openShop()
 
 const still = openShop()
-const empty = openShop()
-empty.show('empty')
+const empty = openShop('none')
 const broken = openShop()
 broken.show('error')
 const few = columns.slice(0, 4)
@@ -137,9 +136,9 @@ const few = columns.slice(0, 4)
   <section>
     <h2>Without a card, and when it could not be read</h2>
     <div class="states">
-      <InShop :shop="empty">
-        <Board :target="live.repairs" :columns="few" column-field="stage" rank-field="rank" :item-label="titleOf" :move="calls.moveRepair" :move-args="moveArgs" label="Empty">
-          <template #none><EmptyState kind="first-use" title="No bicycle in the workshop" description="A repair stands here from the moment the bicycle is handed over."><template #action><Button variant="primary">New repair</Button></template></EmptyState></template>
+      <InShop v-slot="{ connection }" :shop="empty">
+        <Board :target="live.repairs" :columns="few" column-field="stage" rank-field="rank" :item-label="titleOf" :card-facts="facts" :move="calls.moveRepair" :move-args="moveArgs" :create="write(connection)" create-label="New repair" label="Empty">
+          <template #none="{ create }"><EmptyState kind="first-use" title="No bicycle in the workshop" description="A repair stands here from the moment the bicycle is handed over."><template #action><Button variant="primary" @click="create">New repair</Button></template></EmptyState></template>
         </Board>
       </InShop>
       <InShop :shop="broken"><Board :target="live.repairs" :columns="few" column-field="stage" rank-field="rank" :item-label="titleOf" :move="calls.moveRepair" :move-args="moveArgs" label="Not read" /></InShop>

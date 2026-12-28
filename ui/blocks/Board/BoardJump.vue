@@ -7,12 +7,13 @@ import type { BoardColumn } from './board'
 import { glide } from './travel'
 
 const props = defineProps<{
-  lanes: { column: BoardColumn; cards: readonly unknown[]; coming: readonly unknown[]; aimed: boolean }[]
+  lanes: { column: BoardColumn; count: number; aimed: boolean }[]
   /** What scrolls. */
   strip: HTMLElement | null
   loading: boolean
 }>()
-const emit = defineEmits<{ go: [column: string] }>()
+/** `byKeys`: the focus goes along. */
+const emit = defineEmits<{ go: [column: string, byKeys: boolean] }>()
 
 const { t } = useI18n()
 const row = ref<HTMLElement | null>(null)
@@ -48,8 +49,8 @@ watch(inSight, () => nextTick(() => {
 
 <template>
   <div ref="row" class="ui-board__jump ui-fade-x" role="group" :aria-label="t('ui.columns')">
-    <button v-for="{ column, cards, coming, aimed } in lanes" :key="column.key" type="button" class="ui-board__goal" :data-board-jump="column.key" :data-aimed="aimed || undefined" :aria-current="column.key === inSight || undefined" @click="emit('go', column.key)">
-      {{ column.label }}<span v-if="!loading" class="ui-board__tally" :data-over="(column.limit !== undefined && cards.length + coming.length > column.limit) || undefined">{{ figure(column, cards.length + coming.length) }}</span>
+    <button v-for="{ column, count, aimed } in lanes" :key="column.key" type="button" class="ui-board__goal" :data-board-jump="column.key" :data-aimed="aimed || undefined" :aria-current="column.key === inSight || undefined" @click="emit('go', column.key, $event.detail === 0)">
+      {{ column.label }}<span v-if="!loading" class="ui-board__tally" :data-over="(column.limit !== undefined && count > column.limit) || undefined">{{ figure(column, count) }}</span>
     </button>
   </div>
 </template>
@@ -68,8 +69,9 @@ watch(inSight, () => nextTick(() => {
   border: 0;
   background: none;
   color: var(--ui-muted);
+  max-width: min(16rem, 75cqi);
   font-size: var(--ui-text-sm);
-  white-space: nowrap;
+  text-wrap: balance;
 }
 /* The mark of the column in sight is that of the Tabs of the look: a line under it, or a plate behind it. */
 .ui-board__goal[aria-current] { color: var(--ui-on-tab); }
@@ -78,6 +80,6 @@ watch(inSight, () => nextTick(() => {
 @media (forced-colors: active) { .ui-board__goal[aria-current]::before { border-block-end-width: max(2px, var(--ui-tab-line)); } }
 .ui-board__goal[data-aimed] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-board__goal:focus-visible { outline-offset: -2px; }
-.ui-board__tally { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+.ui-board__tally { white-space: nowrap; margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
 .ui-board__tally[data-over] { color: var(--ui-warning-ink); }
 </style>

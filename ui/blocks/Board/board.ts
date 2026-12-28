@@ -32,6 +32,9 @@ export interface CardFacts {
   person?: { name: string; src?: string | undefined } | string | undefined
 }
 
+/** A text in parts, every second one the number of a card, such as FW-214: they are not torn apart at their hyphen. */
+export const numbersApart = (text: string): string[] => text.split(/((?:[\p{L}\d]+-)+\d+)/u)
+
 export interface Spot {
   column: string
   /** The index among the column's cards without the moving one. */

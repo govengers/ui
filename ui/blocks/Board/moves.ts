@@ -1,7 +1,7 @@
 // What happens when a card is put down somewhere else: it stands there at once, the server is asked, it
 // can be taken back where the application has a history (ui/undo.ts), and when the server says no it goes
 // back and the reason is said on the screen.
-import { nextTick, type Ref } from 'vue'
+import { nextTick, shallowReactive, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveConnection, LiveStatus, MutationTarget } from '@/api/runtime'
 import { errorText, isTemporary } from '../../submit'
@@ -14,6 +14,9 @@ interface Options<Item extends { id: string }, Params extends object, Body> {
   status: Readonly<Ref<LiveStatus>>
   target: () => MutationTarget<Params, Body, Item>
   args: (item: Item, placement: Placement) => { parameters: Params; body: Body }
+  /** Where a card stands now, as the list has it, and where an answer of the server says it stands: column and rank in one. */
+  standsAt: (item: Item) => string | undefined
+  placeIn: (item: Item) => string
   /** The item as it reads once it stands there. */
   placed: (item: Item, placement: Placement) => Item
   nameOf: (item: Item) => string
@@ -45,13 +48,33 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
   const latest = new Map<string, object>()
   /** What was said of a card's refused move: it offers the old place again, until the card is moved once more. */
   const refusals = new Map<string, number>()
+  /** Where one's own last move left a card, as the server said it; `on`: so many are on their way. */
+  const left = shallowReactive(new Map<string, { at: string | undefined; on: number; nth: number }>())
+  let sent = 0
 
-  function send(item: Item, placement: Placement): Promise<unknown> {
+  async function send(item: Item, placement: Placement): Promise<Item> {
     const focus = options.holdFocus(item)
     const { parameters, body } = options.args(item, placement)
-    const answer = options.connection.value.call(options.target(), parameters, body, { optimistic: options.placed(item, placement) })
+    const nth = (sent += 1)
+    const was = left.get(item.id)
+    left.set(item.id, { at: was?.at, nth: was?.nth ?? 0, on: (was?.on ?? 0) + 1 })
+    const call = options.connection.value.call(options.target(), parameters, body, { optimistic: options.placed(item, placement) })
     void nextTick(focus)
-    return answer
+    let answer: Item | undefined
+    try {
+      return (answer = await call)
+    } finally {
+      const now = left.get(item.id)!
+      // The answer to an earlier move may come last.
+      const newer = answer !== undefined && nth > now.nth
+      left.set(item.id, { at: newer ? options.placeIn(answer!) : now.at, nth: newer ? nth : now.nth, on: now.on - 1 })
+    }
+  }
+  /** Somebody else moved it on since: to take one's own move back would undo theirs. */
+  function movedOn(item: Item): boolean {
+    const mine = left.get(item.id)
+    const now = options.standsAt(item)
+    return mine?.at !== undefined && mine.on === 0 && now !== undefined && now !== mine.at
   }
 
   /** From one place to another. Rejects when the server refused it; the card is back by then. */
@@ -67,7 +90,7 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
     refusals.delete(item.id)
     const text = t('ui.moveDone', { card, where: from.column === to.column ? options.where(item, to) : options.columnName(to.column) })
     try {
-      if (history) await history.change({ text, do: () => send(item, to), undo: () => send(item, from), onFailure: 'throw' })
+      if (history) await history.change({ text, do: () => send(item, to), undo: () => send(item, from), over: () => movedOn(item), onFailure: 'throw' })
       else await send(item, to)
     } catch (failure) {
       // Moved again meanwhile: the card is not where this one would have taken it, and nobody wants it there any more.

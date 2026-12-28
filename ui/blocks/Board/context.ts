@@ -5,11 +5,15 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { Drag } from '../../drag'
 import type { MenuEntry } from '../../Menu/menu'
 import type { BoardColumn, CardFacts, Target } from './board'
+import type { NewCards } from './newcards'
 
 export interface BoardContext<Item> {
   uid: string
   drag: Drag<Target>
+  /** What stands on the card. */
   nameOf: (item: Item) => string
+  /** The same with its number, where two have one title: what is said of it, and the names of its controls. */
+  calledOf: (item: Item) => string
   linkOf: (item: Item) => RouteLocationRaw | undefined
   factsOf: (item: Item) => CardFacts | undefined
   /** The menu of a card, made when somebody comes near it. */
@@ -21,7 +25,8 @@ export interface BoardContext<Item> {
   /** The one card per column that Tab stops at; the arrows go to the others. */
   stops: Ref<ReadonlySet<string>> | ShallowRef<ReadonlySet<string>>
   sumOf: (items: Item[], column: BoardColumn) => string | undefined
-  /** Makes a card at the top of a column; undefined: this board makes none. */
-  create: ComputedRef<((title: string, column: BoardColumn) => Promise<void>) | undefined>
+  /** Cards can be made here: every column has a plus. */
+  creates: ComputedRef<boolean>
+  fresh: NewCards
   createLabel: ComputedRef<string>
 }

@@ -17,15 +17,16 @@ import ContextMenu from '../../Menu/ContextMenu.vue'
 import type { MenuEntry } from '../../Menu/menu'
 import { indexAmong, useDrag, useDragKeys, type Drag } from '../../drag'
 import { useFailure } from '../../failure'
-import { rememberFocus } from '../../focus'
-import { errorText } from '../../submit'
+import { controlsIn, rememberFocus, useKeptFocus } from '../../focus'
+import { errorText, isTemporary } from '../../submit'
+import { toast } from '../../Toast/toast'
 import BoardColumnView from './BoardColumn.vue'
 import BoardJump from './BoardJump.vue'
 import { aim, entries, group, neighbour, place, resolve, sameSpot, settle, standing, step, without, type BoardColumn, type CardFacts, type Keyed, type Lift, type Placement, type Spot, type Target } from './board'
 import type { BoardContext } from './context'
 import { useMoves } from './moves'
 import { useNewCards } from './newcards'
-import { glide, restOn, useTravel } from './travel'
+import { bring, glide, restOn, useTravel } from './travel'
 
 const props = withDefaults(defineProps<{
   /** The board-wide list read, e.g. `live.tasks`; its items carry the column and rank fields. */
@@ -34,7 +35,7 @@ const props = withDefaults(defineProps<{
   filter?: Query['filter'] | undefined
   /** The read's sort; rank first keeps the right cards when the list is cut at `limit`. */
   sort?: Query['sort'] | undefined
-  /** Cards loaded at most (the resource's MaximumLimit caps it); a cut list says so. */
+  /** So many cards are loaded, and so many more with each press on "Show more" (the resource's MaximumLimit caps it). */
   limit?: number | undefined
   columns: BoardColumn[]
   /** The field naming a card's column, e.g. `status`. */
@@ -75,8 +76,8 @@ const slots = defineSlots<{
   card?: (props: { item: Item; column: BoardColumn }) => unknown
   'column-actions'?: (props: { column: BoardColumn }) => unknown
   empty?: (props: { column: BoardColumn }) => unknown
-  /** In place of the columns when the board has no card at all: an EmptyState. */
-  none?: () => unknown
+  /** In place of the columns when the board has no card at all: an EmptyState. `create` opens the field for the first one in the first column. */
+  none?: (props: { create: () => void }) => unknown
 }>()
 
 const { t } = useI18n()
@@ -110,9 +111,13 @@ const loading = computed(() => !error.value && list.loading.value)
 const failed = computed(() => error.value !== undefined && items.value.length === 0)
 const stale = computed(() => status.value !== 'open' && items.value.length > 0)
 const cut = computed(() => (total.value !== undefined && total.value > items.value.length ? total.value : undefined))
+/** The next ones can be asked for; not where the server gave less than it was asked for already. */
+const further = computed(() => (cut.value !== undefined && (list.stale.value || items.value.length >= (list.limit.value ?? 0)) ? Math.min(props.limit, cut.value - items.value.length) : 0))
+const loadFurther = (): void => void (list.limit.value = (list.limit.value ?? 0) + props.limit)
 
 const cardsOf = (column: string): Item[] => grouped.value.get(column) ?? []
 const columnName = (key: string): string => props.columns.find((column) => column.key === key)?.label ?? key
+const calledOf = (item: Item): string => [props.itemLabel(item), props.cardFacts?.(item)?.id].filter(Boolean).join(', ')
 const lookUp = (id: string): Item | undefined => items.value.find((item) => item.id === id)
 const spotOf = (item: Item): Spot => ({ column: columnOf(item), index: cardsOf(columnOf(item)).findIndex((card) => card.id === item.id) })
 
@@ -132,11 +137,15 @@ onMounted(() => {
 })
 onBeforeUnmount(() => sized?.disconnect())
 
-function goTo(key: string): void {
+/** `focused`: whoever came with the keys goes on in that column, at the card one was on, else at what makes one, else at its name. */
+function goTo(key: string, focused = false): void {
   unfold(key)
   void nextTick(() => {
     const box = columnBox(key)
     box?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: glide(box) })
+    if (!focused) return
+    const stop = ['[data-board-open]:not([tabindex="-1"])', '[data-board-grip]:not([tabindex="-1"])', '[data-board-new]', '[data-board-fold]', '[data-board-title]']
+    stop.map((part) => box?.querySelector<HTMLElement>(part)).find(Boolean)?.focus({ preventScroll: true })
   })
 }
 
@@ -155,6 +164,25 @@ const shownIn = ({ key, cap }: BoardColumn): number => (isFolded(key) ? 0 : cap 
 /** At most this many more at once: a column of a thousand cards does not stop the page. */
 const portion = 50
 const showMore = (column: BoardColumn): void => void more.set(column.key, (more.get(column.key) ?? 0) + Math.min(portion, cardsOf(column.key).length - shownIn(column)))
+
+// ---- The card that is open beside the board ----
+
+// In sight when the page comes with it in the address, and when another one is opened. A push moves nothing.
+watch(() => (props.current !== undefined && lookUp(props.current) ? props.current : undefined), async (id, was) => {
+  const column = props.columns.find(({ key }) => id !== undefined && key === columnOf(lookUp(id)!))
+  if (!column || isFolded(column.key)) return
+  const index = cardsOf(column.key).findIndex((card) => card.id === id)
+  if (index >= shownIn(column)) more.set(column.key, index + 1 - column.cap!)
+  await nextTick()
+  measure()
+  const [box, card] = [columnBox(column.key), find(id!, '')?.closest('[data-board-card]')]
+  const scroll = card?.closest('[data-board-scroll]')
+  if (!strip.value || !box || !card || !scroll) return
+  const behavior = was === undefined ? 'instant' : glide(strip.value)
+  bring(strip.value, box, behavior)
+  const [at, sight] = [card.getBoundingClientRect(), scroll.getBoundingClientRect()]
+  if (at.top < sight.top || at.bottom > sight.bottom) scroll.scrollBy({ top: at.top - sight.top - (sight.height - at.height) / 2, behavior })
+}, { immediate: true, flush: 'post' })
 
 // ---- The lift ----
 
@@ -222,15 +250,18 @@ const drag: Drag<Target> = useDrag<Target>({
     if (column) void nextTick(restOn(strip.value!, column))
     return commit(id, spot)
   },
-  name: ([id]) => (lookUp(id!) ? props.itemLabel(lookUp(id!)!) : ''),
+  name: ([id]) => (lookUp(id!) ? calledOf(lookUp(id!)!) : ''),
   where: (spot, [id]) => where(resolve(cardsOf(spot.column), id!, spot), id!),
 })
 watch(drag.lift, (lift) => {
   if (!lift) passing.value = undefined
 })
 // The end of the connection or a new pair (logout, 4401, account switch): nothing of the old
-// identity stays, not a lift, or the last announcement naming a card.
-watch([connection, () => status.value === 'ended'], () => drag.stop())
+// identity stays, not a lift, a word written into a field, or the last announcement naming a card.
+watch([connection, () => status.value === 'ended'], () => {
+  drag.stop()
+  fresh.stop()
+})
 
 // ---- A move ----
 
@@ -239,12 +270,15 @@ const stripOf = (id: string): HTMLElement | null => {
   const item = lookUp(id)
   return item ? columnBox(columnOf(item))?.querySelector<HTMLElement>('.ui-board__strip') ?? null : null
 }
+const placeIn = (item: Item): string => `${columnOf(item)} ${props.rankField === undefined ? '' : item[props.rankField]}`
 const moves = useMoves<Item, Params, Body>({
   connection, status, columnName,
   target: () => props.move,
-  args: props.moveArgs,
+  args: (item, placement) => props.moveArgs(item, placement),
+  standsAt: ({ id }) => (lookUp(id) ? placeIn(lookUp(id)!) : undefined),
+  placeIn,
   placed: (item, { column, rank }) => ({ ...(lookUp(item.id) ?? item), [props.columnField]: column, ...(props.rankField === undefined ? {} : { [props.rankField]: rank }) }),
-  nameOf: props.itemLabel,
+  nameOf: (item) => props.itemLabel(item),
   where: (item, placement) => where(placement, item.id),
   reason: (failure, item) => props.moveError?.(failure, item),
   again: (item, placement) => drag.move(item.id, placement),
@@ -280,6 +314,8 @@ function menuOf(item: Item): MenuEntry[] {
   const inColumn: MenuEntry = { items: [
     { label: t('ui.moveUp'), icon: 'arrow-up', action: props.move.name, disabled: from.index <= 0, run: to({ ...from, index: from.index - 1 }) },
     { label: t('ui.moveDown'), icon: 'arrow-down', action: props.move.name, disabled: from.index >= last, run: to({ ...from, index: from.index + 1 }) },
+    { label: t('ui.moveTop'), action: props.move.name, disabled: from.index <= 0, run: to({ ...from, index: 0 }) },
+    { label: t('ui.moveBottom'), action: props.move.name, disabled: from.index >= last, run: to({ ...from, index: last }) },
   ] }
   return [
     // To the top: what was just moved is in sight there, however long the column is.
@@ -310,10 +346,18 @@ function onContextmenu(event: MouseEvent): void {
 
 // ---- New cards ----
 
-const arriving = useNewCards(
-  (title, placement) => props.create!(title, placement),
-  (column) => place(cardsOf(column), '', aim(cardsOf(column), '', { column, index: 0 }), rankOf),
-)
+const fresh = useNewCards({
+  create: (title, placement) => props.create!(title, placement),
+  top: (column) => place(cardsOf(column), '', aim(cardsOf(column), '', { column, index: 0 }), rankOf),
+  reason: (failure) => errorText(failure, t),
+  temporary: isTemporary,
+  missing: () => t('ui.fieldMissing'),
+  refused: (card, reason) => void toast({ variant: 'danger', message: t('ui.cardNotCreated', { card, reason }) }),
+})
+/** The page has the word instead of the columns. */
+const blank = computed(() => slots.none !== undefined && !loading.value && !error.value && items.value.length === 0 && !fresh.busy.value)
+// The field was closed again, and the plus went with its column.
+useKeptFocus(root, () => controlsIn(root.value!)[0])
 
 // ---- What is drawn ----
 
@@ -321,13 +365,15 @@ const stood = computed(() => standing(grouped.value, aimed.value, lifted.value))
 const lanes = computed(() => props.columns.map((column) => {
   const cards = cardsOf(column.key)
   const shown = shownIn(column)
+  const coming = fresh.in(column.key)
   return {
     column,
     folded: isFolded(column.key),
-    coming: arriving.in(column.key),
+    coming,
+    count: (stood.value.get(column.key) ?? []).length + coming.filter(({ problem }) => problem === undefined).length,
     aimed: drag.lift.value?.by === 'pointer' && aimed.value?.to.column === column.key,
     cards: stood.value.get(column.key) ?? [],
-    hidden: Math.max(0, cards.length - shown),
+    more: isFolded(column.key) ? 0 : Math.min(portion, Math.max(0, cards.length - shown)),
     entries: loading.value || shown === 0 ? [] : entries(shown < cards.length ? cards.slice(0, shown) : cards, column.key, aimed.value, lifted.value),
   }
 }))
@@ -342,7 +388,7 @@ useTravel(root, {
   layout: () => lanes.value.map((lane) => `${lane.column.key}:${lane.coming.length}:${lane.entries.map((entry) => (entry.kind === 'card' ? entry.item.id : '')).join()}`).join('|'),
   still: () => still,
   dropped: () => dropped,
-  awaited: arriving.awaited,
+  awaited: fresh.awaited,
 })
 
 // ---- From card to card with the arrows ----
@@ -375,18 +421,21 @@ function onKeydown(event: KeyboardEvent): void {
   const next = neighbour(drawn.value, id, across(event.key))
   if (next === undefined) return
   event.preventDefault()
-  find(next, part)?.focus()
+  // One without a link has no title to press.
+  ;(find(next, part) ?? find(next, '[data-board-grip]'))?.focus()
 }
 
 const board: BoardContext<Item> = {
   uid, drag, menuOf, stops,
   nameOf: (item) => props.itemLabel(item),
+  calledOf,
   linkOf: (item) => props.cardTo?.(item),
   factsOf: (item) => props.cardFacts?.(item),
   sumOf: (cards, column) => props.sum?.(cards, column),
   current: computed(() => props.current),
   marked: computed(() => (pointedOpen.value ? pointed.value : undefined)),
-  create: computed(() => props.create && ((title, column) => arriving.make(title, column.key))),
+  creates: computed(() => props.create !== undefined),
+  fresh,
   createLabel: computed(() => props.createLabel ?? t('ui.newCard')),
 }
 </script>
@@ -396,12 +445,12 @@ const board: BoardContext<Item> = {
     <EmptyState v-if="failed" kind="failed" :description="errorText(error, t)">
       <template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
-    <slot v-if="slots.none && !loading && !error && items.length === 0" name="none" />
+    <slot v-if="blank" name="none" :create="() => fresh.open(columns[0]!.key)" />
     <template v-else-if="!failed">
       <BoardJump :lanes="lanes" :strip="strip" :loading="loading" @go="goTo" />
-      <ContextMenu v-model="pointedOpen" :items="pointedItems" :label="pointed && lookUp(pointed) && t('ui.actionsFor', { row: itemLabel(lookUp(pointed)!) })">
+      <ContextMenu v-model="pointedOpen" :items="pointedItems" :label="pointed && lookUp(pointed) && t('ui.actionsFor', { row: calledOf(lookUp(pointed)!) })">
         <div ref="strip" class="ui-board__columns" data-board-strip @focusin="onFocusin" @keydown="onKeydown" @contextmenu="onContextmenu">
-          <BoardColumnView v-for="(lane, at) in lanes" :key="lane.column.key" v-bind="lane" :loading="loading" :shapes="[4, 2, 3][at % 3]!" :single="single" :board="board" @fold="toggle(lane.column.key)" @more="showMore(lane.column)">
+          <BoardColumnView v-for="(lane, at) in lanes" :key="lane.column.key" v-bind="lane" :loading="loading" :partial="cut !== undefined" :shapes="[4, 2, 3][at % 3]!" :single="single" :board="board" @fold="toggle(lane.column.key)" @more="showMore(lane.column)">
             <template v-if="slots.card" #card="scope"><slot name="card" v-bind="scope" /></template>
             <template v-if="slots['column-actions']" #actions="scope"><slot name="column-actions" v-bind="scope" /></template>
             <template v-if="slots.empty" #empty="scope"><slot name="empty" v-bind="scope" /></template>
@@ -414,7 +463,10 @@ const board: BoardContext<Item> = {
         <template #action><Button size="sm" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template>
       </Banner>
       <div v-else class="ui-board__lost" role="status"><p v-if="stale"><Icon name="clock" size="sm" />{{ t('ui.stale') }}</p></div>
-      <p v-if="cut !== undefined" class="ui-board__cut" role="status">{{ t('ui.boardCut', { shown: items.length, total: cut }) }}</p>
+      <div v-if="cut !== undefined" class="ui-board__cut">
+        <p role="status">{{ t('ui.boardCut', { shown: items.length, total: cut }) }}</p>
+        <Button v-if="further > 0" size="sm" :loading="list.stale.value && !stale" @click="loadFurther">{{ t('ui.showMore', { n: further }) }}</Button>
+      </div>
     </template>
     <p :id="`${uid}-help`" class="ui-visually-hidden">{{ t('ui.boardHelp') }}</p>
     <drag.Words />
@@ -424,7 +476,7 @@ const board: BoardContext<Item> = {
 <style scoped>
 /* In a box of a given height it takes what is left there (`--ui-board-h: none`). */
 .ui-board { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--ui-space-3); min-width: 0; min-height: 0; container: ui-board / inline-size; }
-.ui-board__cut { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-board__cut { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The lower edge of the board, or of the screen where the board goes on below it. */
 .ui-board__late, .ui-board__lost { position: sticky; inset-block-end: var(--ui-space-3); z-index: 1; }
 /* The tint of a Banner lets through what is behind it, here the cards. */
@@ -448,7 +500,8 @@ const board: BoardContext<Item> = {
 .ui-board__columns {
   display: flex;
   flex: 1 1 auto;
-  gap: var(--ui-grid-gap);
+  /* Not wider than the gap of a card grid needs to be here: five columns have room on a laptop. */
+  gap: min(var(--ui-grid-gap), var(--ui-space-4));
   min-height: 0;
   max-height: var(--ui-board-h, 80dvh);
   overflow-x: auto;
@@ -460,7 +513,9 @@ const board: BoardContext<Item> = {
 /* A card on its way to another column. */
 .ui-board > :deep(.ui-board__flight) { position: fixed; inset: 0 auto auto 0; margin: 0; padding: 0; overflow: visible; border: 0; background: none; color: inherit; pointer-events: none; list-style: none; }
 .ui-board > :deep(.ui-board__flight) > * { box-sizing: border-box; height: 100%; box-shadow: var(--ui-shadow-md); }
-.ui-board > :deep([data-drag-ghost] .ui-board__tools) { opacity: 0; }
+.ui-board :deep([data-drag-ghost] .ui-board__tools) { opacity: 0; }
+/* The cards one passes on the way are not asked. */
+@media (hover: hover) { .ui-board[data-state="moving"] :deep(.ui-board__card:not([data-lifted]) .ui-board__tools) { opacity: 0; } }
 /* Two columns, on a phone one at a time, with the edge of the next. */
 @container ui-board (max-width: 40rem) {
   .ui-board__columns { scroll-snap-type: x mandatory; }

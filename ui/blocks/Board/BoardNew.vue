@@ -1,51 +1,35 @@
 <script setup lang="ts">
 // BoardNew: a card written where it will stand. Enter makes it and the field is free for the next one;
-// Escape, or leaving it empty, closes it. What was refused comes back with the reason.
+// Escape closes it and keeps what was written, leaving it empty closes it, too (newcards.ts).
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
 import Textarea from '../../Textarea/Textarea.vue'
-import { errorText } from '../../submit'
-import { toast } from '../../Toast/toast'
 
-const props = defineProps<{
+defineProps<{
   /** The field's name: "New repair in On the stand". */
   label: string
   placeholder: string
-  create: (title: string) => Promise<void>
+  problem?: string | undefined
 }>()
+const title = defineModel<string>({ required: true })
 /** `back`: the focus belongs to what opened it. */
-const emit = defineEmits<{ close: [back: boolean] }>()
+const emit = defineEmits<{ add: []; close: [back: boolean] }>()
 
 const { t } = useI18n()
-const title = ref('')
-const problem = ref<string>()
 const form = ref<HTMLFormElement | null>(null)
 const field = ref<InstanceType<typeof Textarea> | null>(null)
 onMounted(() => field.value?.focus())
 
-async function add(): Promise<void> {
-  const text = title.value.trim()
+function add(): void {
   field.value?.focus()
-  if (text === '') return
-  // The next one can be written while this one is on its way.
-  title.value = ''
-  problem.value = undefined
-  try {
-    await props.create(text)
-  } catch (failure) {
-    const reason = errorText(failure, t)
-    if (title.value !== '' || !form.value?.isConnected) return void toast({ variant: 'danger', message: t('ui.cardNotCreated', { card: text, reason }) })
-    title.value = text
-    problem.value = reason
-  }
+  emit('add')
 }
-
 function onEnter(event: KeyboardEvent): void {
   if (event.isComposing) return
   event.preventDefault()
-  void add()
+  add()
 }
 function onFocusout(event: FocusEvent): void {
   const next = event.relatedTarget as Element | null

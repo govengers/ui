@@ -120,6 +120,8 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     copy.className = 'ui-board__flight'
     copy.popover = 'manual'
     copy.setAttribute('aria-hidden', 'true')
+    // The controls in a copy are none.
+    copy.inert = true
     copy.append(bare(card))
     Object.assign(copy.style, { width: `${to.box.width}px`, height: `${to.box.height}px`, transform: `translate(${from.left}px, ${from.top}px)` })
     root.value!.append(copy)
@@ -138,6 +140,20 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
   }
 }
 
+/** Scrolls a board sideways: to the start of a column where one has more than half of it, else just so far that the whole column is in sight. */
+export function bring(strip: HTMLElement, column: HTMLElement, behavior: ScrollBehavior): void {
+  const box = strip.getBoundingClientRect()
+  const way = getComputedStyle(strip).direction === 'rtl' ? -1 : 1
+  const [head, foot] = way > 0 ? ['left', 'right'] as const : ['right', 'left'] as const
+  /** So far this side of a column lies behind the same side of the board, the way one reads. */
+  const past = (part: Element, side: 'left' | 'right'): number => way * (part.getBoundingClientRect()[side] - box[side])
+  const [start, end] = [past(column, head), past(column, foot)]
+  let on = column.offsetWidth > box.width / 2 || start < 0 ? start : 0
+  // It snaps to the start of a column: the first one that brings the whole of this one into sight.
+  if (on === 0 && end > 1) on = [...strip.children].map((part) => past(part, head)).find((other) => other >= end) ?? end
+  strip.scrollTo({ left: strip.scrollLeft + way * on, behavior })
+}
+
 /**
  * Brings a column to rest where it can be read: at the start of a board that shows one at a time, else just
  * wholly into sight. Call it in the moment the card is let go: before the snapping, which would jump back to the
@@ -147,16 +163,7 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
 export function restOn(strip: HTMLElement, column: HTMLElement): () => void {
   const from = strip.scrollLeft
   return () => {
-    const box = strip.getBoundingClientRect()
-    const way = getComputedStyle(strip).direction === 'rtl' ? -1 : 1
-    const [head, foot] = way > 0 ? ['left', 'right'] as const : ['right', 'left'] as const
-    /** So far this side of a column lies behind the same side of the board, the way one reads. */
-    const past = (part: Element, side: 'left' | 'right'): number => way * (part.getBoundingClientRect()[side] - box[side])
-    const [start, end] = [past(column, head), past(column, foot)]
-    let on = column.offsetWidth > box.width / 2 || start < 0 ? start : 0
-    // It snaps to the start of a column: the first one that brings the whole of this one into sight.
-    if (on === 0 && end > 1) on = [...strip.children].map((part) => past(part, head)).find((other) => other >= end) ?? end
-    strip.scrollTo({ left: strip.scrollLeft + way * on, behavior: 'instant' })
+    bring(strip, column, 'instant')
     const by = strip.scrollLeft - from
     if (Math.abs(by) < 1) return
     // After the copy has measured its place.

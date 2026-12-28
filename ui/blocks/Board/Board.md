@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Kanban board whose cards move by mouse, finger, keys or menu
 intent: [trello board, task board, drag and drop cards, kanban board, board with columns, move card, reorder cards, work in progress limit, status columns]
-uses: [Avatar, Badge, Banner, Button, changed, drag, EmptyState, Field, focus, Icon, Menu, Skeleton, submit, Textarea, Toast, undo, failure]
+uses: [Avatar, Badge, Banner, Button, changed, drag, EmptyState, Field, fit, focus, Icon, Menu, Skeleton, submit, Textarea, Toast, Tooltip, undo, failure]
 livewire: true
 status: ready
 laws: [jakobs-law, law-of-common-region, fittss-law, doherty-threshold]
@@ -55,18 +55,18 @@ Do not load:
 |------|------|---------|-------|
 | `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the read for the whole board, e.g. `live.repairs`; `Item` needs an `id` |
 | `filter`, `sort` | the read's | - | a new value loads anew, the cards stay until then. Rank first in `sort`, so that a cut list keeps the top cards |
-| `limit` | `number` | `100` | cards loaded at most; when there are more, the board says "Showing 100 of 240 cards" |
+| `limit` | `number` | `100` | so many cards are loaded. When there are more, the board says "Showing 100 of 240 cards" and brings as many again with a press. Counts, sums and limits are of the loaded ones |
 | `columns` | `BoardColumn[]` | required | `{ key, label, limit?, cap? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `cap`: so many cards are drawn, the rest stand behind "Show 16 more" |
 | `columnField` | `keyof Item & string` | required | e.g. `stage` |
 | `rankField` | `keyof Item & string` | - | a number, e.g. `rank`; ties go by id. Leave it out where the order is not for people to change (by day, by priority): the cards stand in the order of `sort`, and only their column can be changed |
-| `itemLabel` | `(item) => string` | required | the title of a card, and its name in menus and in what is said |
-| `cardFacts` | `(item) => CardFacts` | - | `{ id?, note?, facts?, person? }` below the title: a number, one line about what holds it up, at most three short facts, who has it. A fact is a string or `{ text, icon?, tone? }` |
+| `itemLabel` | `(item) => string` | required | the title of a card. In menus and in what is said its `id` from `cardFacts` stands behind it, so that two of one name are told apart |
+| `cardFacts` | `(item) => CardFacts` | - | `{ id?, note?, facts?, person? }` below the title: a number, one line about what holds it up, at most three short facts, who has it. A fact is a string or `{ text, icon?, tone? }`; one with a tone comes first and larger |
 | `cardTo` | `(item) => RouteLocationRaw \| undefined` | - | makes the whole card a link |
-| `current` | `string` | - | the id of the card that is open beside the board |
+| `current` | `string` | - | the id of the card that is open beside the board. The board shows its column and the card itself when it comes with the page or another one is opened |
 | `move` | `MutationTarget<Params, Body, Item>` | required | answers the moved item and upserts into the read's resource |
 | `moveArgs` | `(item, placement) => { parameters, body }` | required | `placement` is `{ column, index, before, after, rank }`; without a `rankField` only `column` says something |
 | `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
-| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back with the reason |
+| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back into the field with the reason, or, when the next one is being written there, the card stays with the reason, Retry, Edit and Discard |
 | `createLabel` | `string` | "New card" | "New repair" |
 | `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards. It gives way where the name of the column needs the room |
 | `cardActions` | `(item) => MenuEntry[]` | - | under the moves in the menu of a card |
@@ -104,7 +104,7 @@ given height, such as a `Page` with `width="fill"`: then they take all that is l
 | `card` | `{ item, column }` | in place of title and facts. With `cardTo` the card is still one link; a control in it needs `position: relative` to lie above it |
 | `column-actions` | `{ column }` | the end of a column's header |
 | `empty` | `{ column }` | a column without a card (default "No cards") |
-| `none` | - | in place of the columns while the whole board has no card: an [EmptyState](../../EmptyState/EmptyState.md) |
+| `none` | `{ create }` | in place of the columns while the whole board has no card: an [EmptyState](../../EmptyState/EmptyState.md). `create()` opens the field for a new card in the first column |
 
 ## Keys
 
@@ -112,10 +112,11 @@ given height, such as a `Page` with `width="fill"`: then they take all that is l
 |-----|--------------|
 | Tab | from column to column: the name, the plus, one card, its handle and its menu; back to the card one was on |
 | Arrows, Home, End | from card to card, sideways at the same height |
-| Enter | opens the card |
-| Space | lifts it; then arrows, Home and End carry it, Space or Enter puts it down, Escape puts it back |
-| Ctrl/Cmd+Z | takes the move back, where the application calls `provideUndo` ([undo](../../undo.md)); the focus stays with the card |
-| Enter, Escape in the field for a new card | makes it and is free for the next one; closes it |
+| Enter | on the title opens the card, on the handle lifts it. A card without a link has the handle alone |
+| Space | lifts it from both; then arrows, Home and End carry it, Space or Enter puts it down, Escape puts it back |
+| Ctrl/Cmd+Z | takes the move back, where the application calls `provideUndo` ([undo](../../undo.md)); the focus stays with the card. Not when somebody else moved it on since: that would undo theirs |
+| Enter, Escape in the field for a new card | makes it and is free for the next one; closes it, and what was written is there when it is opened again |
+| Enter on a name above the columns | goes to that column, and the focus with it |
 
 By hand: the whole card is the handle. A finger rests on it for 400 ms, so that scrolling never lifts;
 held at the edge the board scrolls on; a card can be dropped on a folded column and on a name above
@@ -151,16 +152,17 @@ to the card. The Button for a new card is `data-action="create"`. Moves and what
   same read and connection show each other's optimistic card for the same reason.
 - The rank is the middle between the neighbours, or 1024 past an end. Let the server renumber a column
   when two ranks come closer than about 1e-6; `before` and `after` are there for a server that ranks by itself.
-- "Move to" in the menu puts a card on top of the other column, where it is in sight.
+- "Move to" in the menu puts a card on top of the other column, where it is in sight; without a `rankField` it stands where the order of the list has it.
 - A lift aims between two cards, not at a number: a card somebody else puts into the column changes nothing
   about where yours lands. A lift not moved yet stays where the list has the card.
 - "Connection lost" and a failed read of a board with cards are said at its lower edge, over the columns: no card moves for it.
 - The handle and the menu of a card come on its upper edge, in the gap above it, and cover no word. With a finger the menu always stands in the
   corner; the first line of a card slot ends before it.
-- Under the last card of a short column is still that column. More than 48 px above or below the board is
+- Under the last card of a short column is still that column. More than 48 px beside the board, on any side, is
   nowhere, and a drop there puts the card back.
+- A title with a link is cut after three lines, for the rest is said where it leads; one without a link says all of it.
 - A card whose field names none of the `columns` is not shown. Its text cannot be selected.
-- After a logout or an account switch no card, no lift and no word of the old identity stays.
+- After a logout or an account switch no card, no lift and no word of the old identity stays, nor what was written for a new card.
 - Measured with 200 cards on the built site: 60 frames per second while one is dragged across, no task over 50 ms; with a CPU four times slower 95 percent
   of the frames still come in time, and picking up takes 140 ms. A `card` slot is drawn anew at every step, so keep it light.
 - No lanes across: for rows by team, one Board per team with its own `filter` and its own connection.

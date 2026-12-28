@@ -70,6 +70,11 @@ function rush(): Row[] {
   return Array.from({ length: 200 }, (_, index): Row => [1200 + index, `${bikes[(index * 3) % 8]}, ${jobs[(index * 5 + Math.floor(index / 8)) % 8]}`, index < 96 ? 'in' : index < 118 ? 'parts' : index < 121 ? 'stand' : index < 126 ? 'ride' : 'ready', [0.5, 0.75, 1.25, 2][index % 4]!, index % 6, index < 96 ? null : [jonna!, emre!, pelle!][index % 3]!])
 }
 
+function refuse(why: string): never {
+  const refusal = new Refusal('conflict')
+  refusal.body.message = why
+  throw refusal
+}
 const { call, define } = worldOf<{ repairs: Repair[] }>()
 const world = (given: readonly Row[]) => define({
   name: 'workshop',
@@ -81,11 +86,7 @@ const world = (given: readonly Row[]) => define({
       body: { stage: oneOf(places), rank: optional(finite) },
       run(context, { id }: { id: string }, { stage, rank }) {
         const repair = context.get('repairs', id)
-        if (stage === 'ready' && !repair.ridden) {
-          const refusal = new Refusal('conflict')
-          refusal.body.message = 'Nobody has ridden it since the repair. Take it for a test ride first.'
-          throw refusal
-        }
+        if (stage === 'ready' && !repair.ridden) refuse('Nobody has ridden it since the repair. Take it for a test ride first.')
         return context.update('repairs', id, { stage, rank: rank ?? repair.rank, ridden: repair.ridden || stage === 'ride' })!
       },
     }),
@@ -93,7 +94,9 @@ const world = (given: readonly Row[]) => define({
       upserts: 'repairs',
       body: { bike: nonEmpty, stage: oneOf(places), rank: finite },
       run(context, _: object, { bike, stage, rank }) {
-        const number = Math.max(...context.tables.repairs.map((repair) => Number(repair.number.slice(2)))) + 1
+        const same = context.tables.repairs.find((repair) => repair.bike.toLowerCase() === bike.toLowerCase())
+        if (same) refuse(`It is here already, as ${same.number}.`)
+        const number = Math.max(1200, ...context.tables.repairs.map((repair) => Number(repair.number.slice(2)))) + 1
         return context.insert('repairs', { id: `r-${number}`, number: `R-${number}`, bike, stage, rank, hours: null, due: null, mechanic: null, waits: null, ridden: false })
       },
     }),
@@ -103,8 +106,8 @@ const usual = world(rows)
 export const { live, calls } = usual
 
 export type Shop = FakeEngine<{ repairs: Repair[] }>
-/** A workshop of its own; `rush`: with 200 repairs. */
-export const openShop = (size: 'usual' | 'rush' = 'usual', options: { latency?: number } = {}): Shop => createFakeEngine(size === 'rush' ? world(rush()) : usual, options) as Shop
+/** A workshop of its own; `rush`: with 200 repairs, `none`: on its first day. */
+export const openShop = (size: 'usual' | 'rush' | 'none' = 'usual', options: { latency?: number } = {}): Shop => createFakeEngine(size === 'usual' ? usual : world(size === 'rush' ? rush() : []), options) as Shop
 
 /** A socket that never answers. */
 class Silent implements WebSocketLike {

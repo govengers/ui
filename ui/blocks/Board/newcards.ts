@@ -1,43 +1,124 @@
-// New cards on their way: each stands in its column from the moment it is written until the server has
-// answered, and each gets a place above the one before, also while none of them is there yet.
-import { shallowReactive } from 'vue'
+// New cards: what is written in the field of a column, what is on its way, and what was refused. Each stands in
+// its column from the moment it is written until the server has answered, and each gets a place above the one
+// before, also while none of them is there yet. No written word is lost but by the person's own hand, and
+// none of it outlives the person: `stop` when the connection ends or belongs to somebody else.
+import { computed, reactive, shallowReactive } from 'vue'
 import { rankStep, type Placement } from './board'
 
-/** Written, and not answered yet. */
+/** Written, and not answered yet; with a `problem` it was refused, and waits for what the person says. */
 export interface NewCard {
   id: number
   title: string
+  problem?: string | undefined
+  /** Trying it again as it is may help. */
+  temporary?: boolean | undefined
+}
+/** The field of a column: it keeps its words while it is closed. */
+export interface Writing {
+  open: boolean
+  title: string
+  /** Why these words were refused, or that there are none. */
+  problem: string | undefined
+}
+interface Options {
+  create: (title: string, placement: Placement) => Promise<unknown>
+  /** The place above all cards of a column. */
+  top: (column: string) => Placement
+  /** Why it was refused, in words. */
+  reason: (failure: unknown) => string
+  temporary: (failure: unknown) => boolean
+  /** What stands at the field when there is nothing in it. */
+  missing: () => string
+  /** It could not go back into the field: there are other words in it, or it is closed. */
+  refused: (title: string, reason: string) => void
 }
 
 /** After an answer, the card from the server may still take as long as this to come in, in ms. */
 const settles = 200
 
-export function useNewCards(create: (title: string, placement: Placement) => Promise<unknown>, top: (column: string) => Placement) {
+export function useNewCards({ create, top, reason, temporary, missing, refused }: Options) {
   const coming = shallowReactive(new Map<string, readonly NewCard[]>())
+  const fields = shallowReactive(new Map<string, Writing>())
   /** The rank given last, per column. */
   const given = new Map<string, number>()
   const answered = new Map<string, number>()
   let made = 0
+  /** A new one with every person: an answer to somebody before is not for this one. */
+  let person = {}
 
-  async function make(title: string, column: string): Promise<void> {
+  const inColumn = (column: string): readonly NewCard[] => coming.get(column) ?? []
+  const leave = (column: string, card: NewCard): void => void coming.set(column, inColumn(column).filter((other) => other !== card))
+
+  function open(column: string): void {
+    const field = fields.get(column)
+    if (field) field.open = true
+    else fields.set(column, reactive({ open: true, title: '', problem: undefined }))
+  }
+  function close(column: string): void {
+    const field = fields.get(column)
+    if (field?.title.trim()) field.open = false
+    else fields.delete(column)
+  }
+
+  /** What is in the field, now a card. The next one can be written while this one is on its way. */
+  async function add(column: string): Promise<void> {
+    const field = fields.get(column)
+    if (!field) return
+    const title = field.title.trim()
+    field.problem = title === '' ? missing() : undefined
+    if (title === '') return
+    field.title = ''
+    await make(column, title)
+  }
+
+  async function make(column: string, title: string): Promise<void> {
+    const mine = person
     const place = top(column)
     // Never the same twice: between two equal ranks nothing can be put.
     const rank = Math.min(place.rank, (given.get(column) ?? Infinity) - rankStep)
     given.set(column, rank)
     const card: NewCard = { id: (made += 1), title }
-    coming.set(column, [card, ...(coming.get(column) ?? [])])
+    coming.set(column, [card, ...inColumn(column)])
     try {
       await create(title, { ...place, rank })
-    } finally {
+      if (mine !== person) return
       answered.set(column, performance.now())
-      coming.set(column, coming.get(column)!.filter((other) => other !== card))
+      leave(column, card)
+    } catch (failure) {
+      if (mine !== person) return
+      const problem = reason(failure)
+      const field = fields.get(column)
+      if (field?.open && field.title === '') {
+        Object.assign(field, { title, problem })
+        return leave(column, card)
+      }
+      coming.set(column, inColumn(column).map((other) => (other === card ? { ...card, problem, temporary: temporary(failure) } : other)))
+      refused(title, problem)
     }
   }
 
   return {
-    make,
-    in: (column: string): readonly NewCard[] => coming.get(column) ?? [],
+    in: inColumn,
+    field: (column: string): Writing | undefined => fields.get(column),
+    open, close, add,
+    again(column: string, card: NewCard): Promise<void> {
+      leave(column, card)
+      return make(column, card.title)
+    },
+    /** Its words go back into the field, which is free: open(), or nothing is in it. */
+    edit(column: string, card: NewCard): void {
+      leave(column, card)
+      fields.set(column, reactive({ open: true, title: card.title, problem: card.problem }))
+    },
+    discard: leave,
+    /** Somebody is writing, or something written is not a card yet: the columns are needed for it. */
+    busy: computed(() => [...fields.values()].some((field) => field.open) || [...coming.values()].some((cards) => cards.length > 0)),
     /** A card that comes into this column now takes the place of one that stood there already. */
-    awaited: (column: string): boolean => (coming.get(column)?.length ?? 0) > 0 || performance.now() - (answered.get(column) ?? -Infinity) < settles,
+    awaited: (column: string): boolean => inColumn(column).length > 0 || performance.now() - (answered.get(column) ?? -Infinity) < settles,
+    stop(): void {
+      person = {}
+      for (const kept of [coming, fields, given, answered]) kept.clear()
+    },
   }
 }
+export type NewCards = ReturnType<typeof useNewCards>

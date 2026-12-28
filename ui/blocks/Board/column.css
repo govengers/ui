@@ -53,8 +53,14 @@
 .ui-board__cards { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-2); min-height: 4rem; margin: 0; padding: 0; list-style: none; }
 .ui-board__gap { flex: none; border-radius: var(--ui-radius-control); background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
 .ui-board__empty { padding: var(--ui-space-2) calc(var(--ui-space-3) + var(--ui-border-width)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-board__more { margin-block-start: var(--ui-space-2); }
+.ui-board__more { flex: none; margin-block-start: var(--ui-space-2); }
 .ui-board__shape { padding: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-card-line); border-radius: var(--ui-radius-control); background: var(--ui-card-ground); font-size: var(--ui-text-sm); }
+/* Refused: it waits for what the person says, and nothing of it is lost. */
+.ui-board__refused { display: grid; gap: var(--ui-space-2); border-color: var(--ui-danger); font-weight: var(--ui-weight-medium); line-height: 1.4; overflow-wrap: anywhere; }
+.ui-board__why { display: flex; gap: var(--ui-space-1); color: var(--ui-danger); font-weight: var(--ui-weight-normal); }
+.ui-board__why > :first-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-board__code { white-space: nowrap; }
+.ui-board__refused > div { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
 /* Written and on its way to the server: it has its place already. The ring comes where that takes a moment. */
 .ui-board__coming { display: flex; justify-content: space-between; gap: var(--ui-space-2); color: var(--ui-muted); font-weight: var(--ui-weight-medium); line-height: 1.4; overflow-wrap: anywhere; transition: opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-board__coming > :last-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); transition: opacity 0s var(--ui-loading-delay); }

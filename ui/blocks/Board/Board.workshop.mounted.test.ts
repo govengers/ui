@@ -6,6 +6,7 @@ import { useLiveConnection } from '../../../demo/src/api/vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import Toast from '../../Toast/Toast.vue'
+import { toasts } from '../../Toast/toast'
 import { provideUndo } from '../../undo'
 import Board from './Board.vue'
 import type { BoardColumn, Placement } from './board'
@@ -18,7 +19,10 @@ const columns: BoardColumn[] = [
 let view: Mounted
 let shop: Shop
 const folded = ref<string[]>([])
-beforeEach(() => { folded.value = [] })
+beforeEach(() => {
+  folded.value = []
+  toasts.splice(0)
+})
 
 async function open(more: Record<string, unknown> = {}, slots: Record<string, () => unknown> = {}, before: (shop: Shop) => void = () => undefined): Promise<HTMLElement> {
   shop = openShop('usual', { latency: 0 })
@@ -99,6 +103,16 @@ describe('what a column says', () => {
     expect(link('r-1194').getAttribute('tabindex')).toBeNull()
     expect(link('r-1192').getAttribute('tabindex')).toBe('-1')
   })
+  test('a card without a link is reached at its handle', async () => {
+    await open({ cardTo: ({ id }: Repair) => (id === 'r-1194' ? undefined : `/repairs/${id}`) })
+    link('r-1192').focus()
+    key(link('r-1192'), 'ArrowDown')
+    expect(focused()).toBe('r-1194 grip')
+  })
+  test('two with one title are told apart by their number', async () => {
+    await open()
+    expect(grip('r-1194').getAttribute('aria-label')).toBe('Move Child’s bike, brakes and chain, R-1194')
+  })
   test('Space on the title lifts, as on the grip', async () => {
     await open()
     link('r-1192').focus()
@@ -177,6 +191,18 @@ describe('columns that show less', () => {
     key(document.body, 'z', { ctrlKey: true })
     await settle()
     expect([stageOf('r-1187'), focused()]).toEqual(['stand', 'stand name'])
+  })
+  test('the card that is open is drawn, also when it stands behind "Show more"', async () => {
+    await open({ current: 'r-1168' })
+    await settle(1)
+    expect(ids('ready')).toContain('r-1168')
+  })
+  test('a name above the columns pressed with the keys takes the focus into its column', async () => {
+    await open()
+    const goal = view.root.querySelector<HTMLElement>('[data-board-jump="ride"]')!
+    goal.click()
+    await settle(1)
+    expect(focused()).toBe('r-1183 title')
   })
   test('one at a time on a phone: named above, nothing is folded, and going to one leaves the settings alone', async () => {
     await open()
@@ -276,6 +302,115 @@ describe('a new card', () => {
   })
 })
 
+describe('what was written for a new card', () => {
+  const field = (name: string) => lane(name).querySelector('textarea')
+  const plus = (name: string) => lane(name).querySelector<HTMLElement>('[data-board-new]')!
+  const type = async (name: string, text: string, enter = false) => {
+    field(name)!.value = text
+    field(name)!.dispatchEvent(new Event('input'))
+    await nextTick()
+    if (enter) key(field(name)!, 'Enter')
+    await settle(1)
+  }
+  test('is still there when the field was closed, or its column folded', async () => {
+    await open()
+    plus('in').click()
+    await settle(1)
+    await type('in', 'Unicycle')
+    key(field('in')!, 'Escape')
+    await settle(1)
+    expect([field('in'), focused()]).toEqual([null, 'in New repair in Brought in'])
+    plus('in').click()
+    await settle(1)
+    expect(field('in')!.value).toBe('Unicycle')
+    heading('in').click()
+    await settle(1)
+    heading('in').click()
+    await settle(1)
+    expect(field('in')!.value).toBe('Unicycle')
+  })
+  test('without a word it says what is missing, until there is one', async () => {
+    await open()
+    plus('in').click()
+    await settle(1)
+    key(field('in')!, 'Enter')
+    await settle(1)
+    expect(lane('in').textContent).toContain('Fill this in.')
+    await type('in', 'U')
+    expect(lane('in').textContent).not.toContain('Fill this in.')
+  })
+  test('refused while the next one is being written, it stays in its column until it is settled', async () => {
+    const asked: { title: string; settle: (failure?: Error) => void }[] = []
+    await open({ create: (title: string) => new Promise<void>((done, fail) => asked.push({ title, settle: (failure) => (failure ? fail(failure) : done()) })) })
+    plus('stand').click()
+    await settle(1)
+    await type('stand', 'Unicycle', true)
+    await type('stand', 'Tricyc')
+    asked[0]!.settle(Object.assign(new Error('The workshop is full.'), { status: 409 }))
+    await settle(1)
+    const refused = () => lane('stand').querySelector<HTMLElement>('.ui-board__refused')
+    expect(field('stand')!.value).toBe('Tricyc')
+    expect(refused()!.textContent).toContain('Unicycle')
+    // It is no card yet, so it does not count; trying the same again would change nothing, and the field is taken.
+    expect(heading('stand').textContent).toContain('3/3')
+    expect([...refused()!.querySelectorAll('button')].map((one) => one.textContent!.trim())).toEqual(['Discard'])
+    await type('stand', '')
+    expect([...refused()!.querySelectorAll('button')].map((one) => one.textContent!.trim())).toEqual(['Edit', 'Discard'])
+    button(refused()!, 'Edit').click()
+    await settle(1)
+    expect([refused(), field('stand')!.value]).toEqual([null, 'Unicycle'])
+    // One that got no answer can be sent again as it is.
+    await type('stand', 'Unicycle', true)
+    await type('stand', 'Tricyc')
+    asked[1]!.settle(new Error('offline'))
+    await settle(1)
+    button(refused()!, 'Retry').click()
+    await settle(1)
+    expect(asked.map(({ title }) => title)).toEqual(['Unicycle', 'Unicycle', 'Unicycle'])
+    expect(focused()).toBe('stand New repair in On the stand')
+  })
+  test('goes with the person: not a word of it, sent or not, is there for the next one', async () => {
+    const answers: ((failure: Error) => void)[] = []
+    await open({ create: () => new Promise<void>((_, fail) => answers.push(fail)) })
+    plus('in').click()
+    await settle(1)
+    await type('in', 'Ada’s own bike')
+    plus('parts').click()
+    await settle(1)
+    await type('parts', 'Unicycle', true)
+    view.pair.value.end()
+    await settle(1)
+    answers[0]!(new Error('too late'))
+    await settle(1)
+    expect(view.root.querySelector('textarea')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/Unicycle|Ada’s own/)
+  })
+  test('on a board without a card opens the columns, and closed again the page has the word', async () => {
+    await open({ filter: { search: 'nothing is called this' } }, { none: (({ create }: { create: () => void }) => h('button', { id: 'first', onClick: create }, 'New repair')) as never })
+    document.querySelector<HTMLElement>('#first')!.click()
+    await settle(1)
+    expect(focused()).toBe('in field')
+    key(field('in')!, 'Escape')
+    await settle(1)
+    expect(document.activeElement?.id).toBe('first')
+  })
+})
+
+describe('a board that is cut at its limit', () => {
+  test('says so, brings the next ones, and no column says it has none meanwhile', async () => {
+    await open({ limit: 6 })
+    const cut = () => view.root.querySelector('.ui-board__cut')
+    expect(cut()!.textContent).toContain('Showing 6 of 17 cards')
+    expect(lane('ready').querySelector('.ui-board__empty')).toBeNull()
+    button(cut()!, 'Show 6 more').click()
+    await settle()
+    expect(cut()!.textContent).toContain('Showing 12 of 17 cards')
+    button(cut()!, 'Show 5 more').click()
+    await settle()
+    expect(cut()).toBeNull()
+  })
+})
+
 describe('the menu on the card itself', () => {
   const rightClick = (target: Element) => {
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
@@ -328,7 +463,43 @@ describe('a move', () => {
   })
 })
 
+describe('a move somebody else went on from', () => {
+  test('is no longer offered back: that would undo theirs', async () => {
+    await open()
+    await carry('r-1187', 1)
+    await settle()
+    const offered = () => toasts.map((toast) => toast.action?.label)
+    expect(offered()).toEqual(['Undo'])
+    shop.store.update('repairs', 'r-1187', { stage: 'ready', rank: 5 })
+    await settle()
+    expect(offered()).toEqual([])
+    key(document.body, 'z', { ctrlKey: true })
+    await settle()
+    expect(stageOf('r-1187')).toBe('ready')
+  })
+  test('two of one\'s own go back one after the other', async () => {
+    await open()
+    await carry('r-1192', 1)
+    await settle()
+    await carry('r-1192', 1)
+    await settle()
+    expect(stageOf('r-1192')).toBe('stand')
+    for (const stage of ['parts', 'in'] as const) {
+      key(document.body, 'z', { ctrlKey: true })
+      await settle()
+      expect(stageOf('r-1192')).toBe(stage)
+    }
+  })
+})
+
 describe('many cards', () => {
+  test('"Show more" says how many the next press brings', async () => {
+    await open({ limit: 300 }, {}, (shop) => { for (let n = 0; n < 60; n++) shop.store.insert('repairs', { ...shop.store.tables.repairs[0]!, id: `x-${n}`, stage: 'ready', rank: 9000 + n }) })
+    button(lane('ready'), 'Show 50 more').click()
+    await settle(1)
+    expect(ids('ready').length).toBe(54)
+    expect(button(lane('ready'), 'Show 13 more')).toBeDefined()
+  })
   test('a step of a lifted card draws that one anew, not all of them', async () => {
     let drawn = 0
     await open({ itemLabel: ({ bike }: Repair) => ((drawn += 1), bike) })
