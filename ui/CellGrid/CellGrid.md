@@ -120,3 +120,4 @@ button beside it is `data-action="retry"`, and the focus stays in the grid when 
 - What a cell opens stands beside the grid or in a [Dialog](../Dialog/Dialog.md), not in the cell.
 - On a touch screen cells that can be pressed are at least 44 px wide, so a grid of 200 is several screens long.
 - A rack wider than its place scrolls sideways; its cells get no narrower than 44 px.
+- On paper the cells go on in the next line where the sheet ends, and a wide rack gets as narrow as the sheet.

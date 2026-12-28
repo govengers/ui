@@ -100,7 +100,17 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-strip__mark[data-tone="danger"] { height: 100%; background: var(--ui-danger); }
 .ui-cell-strip__mark[data-unknown] { background: none; box-shadow: inset 0 0 0 1px var(--ui-border-strong); }
 
-@media print { .ui-cell-grid *, .ui-cell-strip * { print-color-adjust: exact; } }
+/* The rows were counted for the screen. On paper the cells go on where the sheet ends, and a rack gets as narrow as it. */
+@media print {
+  .ui-cell-grid *, .ui-cell-strip * { print-color-adjust: exact; }
+  .ui-cell-grid__group:not([data-fixed]) { grid-template-columns: repeat(auto-fill, var(--_w)); }
+  .ui-cell-grid__group:not([data-fixed]) > .ui-cell-grid__title { grid-column: 1 / -1; }
+  .ui-cell-grid__group:not([data-fixed]) > .ui-cell-grid__row { display: contents; }
+  .ui-cell-grid__group[data-fixed] { overflow: visible; break-inside: avoid; }
+  .ui-cell-grid__group[data-fixed] .ui-cell-grid__row { grid-template-columns: repeat(var(--columns), minmax(0, var(--_w))); }
+  .ui-cell-grid__group[data-fixed][data-named] .ui-cell-grid__row { grid-template-columns: var(--ui-space-5) repeat(var(--columns), minmax(0, var(--_w))); }
+  .ui-cell-grid__foot { min-height: 0; }
+}
 @media (forced-colors: active) {
   .ui-cell-grid__cell, .ui-cell-grid__key { border: 1px solid CanvasText; }
   .ui-cell-grid__waiting span { border: 1px solid GrayText; }
