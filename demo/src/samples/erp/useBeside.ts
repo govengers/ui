@@ -7,6 +7,8 @@ import type { PaneName, Room } from '../../../../ui/Panes/panes'
 export interface Beside {
   /** The one in the address; without one the last one looked at, at first the first. */
   current: ComputedRef<string | undefined>
+  /** The one the list marks: with only the list on the screen, none before one has been open. */
+  marked: ComputedRef<string | undefined>
   /** Only one of the two has room. */
   narrow: ComputedRef<boolean>
   /** For `v-model` of Panes. */
@@ -27,9 +29,11 @@ export function useBeside({ asked, ids, to, panes }: {
   const router = useRouter()
   const narrow = computed(() => panes()?.room === 'narrow')
   const last = ref<string>()
-  watch(asked, (id) => { last.value = id ?? last.value }, { immediate: true })
+  const visited = ref(false)
+  watch(asked, (id) => { if (id !== undefined) [last.value, visited.value] = [id, true] }, { immediate: true })
   watch(ids, (all) => { last.value ??= all[0] }, { immediate: true })
   const current = computed(() => asked() ?? (ids().includes(last.value ?? '') ? last.value : ids()[0]))
+  const marked = computed(() => (narrow.value && !visited.value ? undefined : current.value))
 
   /** From one open to the next is no step of its own: Back leads to the list. */
   function go(id: string): void {
@@ -47,5 +51,5 @@ export function useBeside({ asked, ids, to, panes }: {
       else void router.replace(to())
     },
   })
-  return { current, narrow, pane, go }
+  return { current, marked, narrow, pane, go }
 }

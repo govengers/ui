@@ -38,7 +38,7 @@ const line = computed(() => {
 
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const asked = computed(() => String(route.params['id'] ?? '') || undefined)
-const { current, narrow, pane, go } = useBeside({ asked: () => asked.value, ids: () => all.value.map((each) => each.id), to: (id) => `/receiving${id === undefined ? '' : `/${id}`}`, panes: () => panes.value })
+const { current, marked, narrow, pane, go } = useBeside({ asked: () => asked.value, ids: () => all.value.map((each) => each.id), to: (id) => `/receiving${id === undefined ? '' : `/${id}`}`, panes: () => panes.value })
 const delivery = computed(() => all.value.find((each) => each.id === current.value))
 
 /** A number that is not on its way may still be an order: with its own page. */
@@ -85,7 +85,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
       v-else ref="panes" v-model="pane" covers="opened" remember="erp.receiving"
       :list="{ label: t('erp.receive.list'), size: 23, min: 18, max: 32 }" :main="{ label: delivery?.supplierName ?? t('erp.receive.delivery'), of: current ?? '', min: 24 }"
     >
-      <template #list><DeliveryList ref="trucks" :deliveries="all" :current="current" :loading="loading" :follow="!narrow" @choose="go" @found="openAt" /></template>
+      <template #list><DeliveryList ref="trucks" :deliveries="all" :current="marked" :loading="loading" :follow="!narrow" @choose="go" @found="openAt" /></template>
       <template #main>
         <div v-if="loading" class="coming"><Skeleton width="50%" /><Skeleton width="70%" /><Skeleton v-for="field in 3" :key="field" shape="rect" height="3.5rem" /></div>
         <DeliveryView v-else-if="delivery" ref="view" :key="delivery.id" :delivery="delivery" :all="all" :bins="bins.items.value" :find="find" @go="go" />

@@ -30,7 +30,7 @@ const loading = computed(() => read.data.value === undefined)
 
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const to = (id?: string) => ({ path: '/purchasing', query: { tab: 'approve', ...(id === undefined ? {} : { item: id }) } })
-const { current, narrow, pane, go } = useBeside({ asked: () => (typeof route.query['item'] === 'string' ? route.query['item'] : undefined), ids: () => all.value.map((each) => each.order.id), to, panes: () => panes.value })
+const { current, marked, narrow, pane, go } = useBeside({ asked: () => (typeof route.query['item'] === 'string' ? route.query['item'] : undefined), ids: () => all.value.map((each) => each.order.id), to, panes: () => panes.value })
 const open = computed(() => all.value.find((each) => each.order.id === current.value))
 
 const until = ({ decideBy, decideWhy }: PurchaseRow): string | undefined => (decideBy === null ? undefined : t(`erp.buy.until.${decideWhy ?? 'price'}`, { day: words.value.day(decideBy) }))
@@ -81,7 +81,7 @@ useShortcuts(() => t('erp.buy.tab.approve'), () => [
     :list="{ label: t('erp.buy.tab.approve'), size: 22, min: 18, max: 30 }" :main="{ label: current ?? t('erp.buy.order'), of: current ?? '', min: 26 }"
   >
     <template #list>
-      <ItemList class="list" :label="t('erp.buy.tab.approve')" :items="items" :loading="loading" :loading-rows="3" :follow="!narrow" :model-value="current ?? null" @update:model-value="(id) => !narrow || open === undefined ? choose(id) : undefined" @open="choose($event.id)" />
+      <ItemList class="list" :label="t('erp.buy.tab.approve')" :items="items" :loading="loading" :loading-rows="3" :follow="!narrow" :model-value="marked ?? null" @update:model-value="(id) => !narrow || open === undefined ? choose(id) : undefined" @open="choose($event.id)" />
     </template>
     <template #main>
       <div v-if="loading" class="coming"><Skeleton width="60%" /><Skeleton width="35%" /><Skeleton shape="rect" height="8rem" /><Skeleton shape="rect" height="8rem" /></div>
