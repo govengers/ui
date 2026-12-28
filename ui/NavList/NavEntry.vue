@@ -58,6 +58,8 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
       <span v-if="count" class="ui-nav-entry__count ui-nav-entry__corner">{{ countText(count, shape === 'row' ? 999 : 99) }}</span>
     </slot>
     <slot name="end" />
+    <!-- No tooltip comes under a finger: there the sign has its words under the name. -->
+    <span v-if="mark && shape === 'row' && !$slots.trail" class="ui-nav-entry__why" aria-hidden="true">{{ mark.label }}</span>
   </component>
 </template>
 
@@ -140,6 +142,12 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
 .ui-nav-entry[data-shape="row"] > .ui-nav-entry__lead[data-icon] { display: var(--ui-nav-list-icon, inline-flex); }
 .ui-nav-entry__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* No tooltip comes under a finger: in a list a long name gets a second line there. */
+.ui-nav-entry__why { display: none; }
+@media (pointer: coarse) {
+  :where(.ui-nav-list) .ui-nav-entry[data-shape="row"]:has(> .ui-nav-entry__why) { flex-wrap: wrap; row-gap: 0; padding-block: var(--ui-space-1); }
+  :where(.ui-nav-list) .ui-nav-entry > .ui-nav-entry__why { display: block; flex-basis: 100%; color: var(--ui-nav-list-muted, var(--ui-muted)); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); line-height: var(--ui-leading-tight); }
+  :where(.ui-nav-list) .ui-nav-entry:has(> .ui-nav-entry__lead) > .ui-nav-entry__why { padding-inline-start: calc(var(--ui-icon-md) + var(--ui-nav-list-gap, var(--ui-space-3))); }
+}
 @media (pointer: coarse) { :where(.ui-nav-list) .ui-nav-entry[data-shape="row"] > .ui-nav-entry__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; padding-block: var(--ui-space-1); white-space: normal; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); } }
 .ui-nav-entry__label::after { content: attr(data-text) / ""; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: var(--ui-nav-weight); }
 .ui-nav-entry__sign { flex: none; display: inline-flex; color: var(--ui-nav-list-muted, var(--ui-muted)); }

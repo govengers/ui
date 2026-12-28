@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   rowAttrs?: ((item: NavItem) => Record<string, unknown>) | undefined
 }>(), { shape: 'row', align: 'start', at: undefined })
 
-defineSlots<{ lead?: (scope: { item: NavItem }) => unknown; trail?: (scope: { item: NavItem }) => unknown }>()
+defineSlots<{ lead?: (scope: { item: NavItem }) => unknown; trail?: (scope: { item: NavItem }) => unknown; /** At the end of its heading. */ end?: () => unknown }>()
 
 const open = ref(false)
 const route = useRoute()
@@ -45,6 +45,7 @@ function onClick(event: MouseEvent): void {
       </NavEntry>
     </template>
     <div class="ui-nav-flyout" @click="onClick">
+      <div v-if="$slots.end" class="ui-nav-flyout__title"><span>{{ label }}</span><slot name="end" /></div>
       <NavList :entries="entries" :current="at" :remember="remember" :row-attrs="rowAttrs">
         <template v-if="$slots.lead" #lead="{ item }"><slot name="lead" :item="item" /></template>
         <template v-if="$slots.trail" #trail="{ item }"><slot name="trail" :item="item" /></template>
@@ -56,4 +57,5 @@ function onClick(event: MouseEvent): void {
 <style scoped>
 /* Entries lie on the page, here on a panel. */
 .ui-nav-flyout { --ui-selected-page: var(--ui-selected); min-width: 14rem; max-width: 20rem; padding: var(--ui-space-2); }
+.ui-nav-flyout__title { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); padding-inline-start: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); }
 </style>

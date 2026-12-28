@@ -20,7 +20,9 @@ export function useTravel(root: Readonly<Ref<HTMLElement | null>>, current: () =
     if (!element) return
     reveal(element.parentElement!)
     const to = boxOf(element)
-    if (seen && to && from) {
+    // One that was scrolled out of the list has no way to show.
+    const box = scrollerOf(element)?.getBoundingClientRect()
+    if (seen && to && from && (!box || (from.bottom > box.top && from.top < box.bottom))) {
       const way = { x: from.left - to.left, y: from.top - to.top, w: from.width - to.width, h: from.height - to.height }
       for (const [name, value] of Object.entries(way)) element.style.setProperty(`--_${name}`, `${value}px`)
       element.dataset['travels'] = ''
@@ -41,12 +43,18 @@ function boxOf(element: Element | null | undefined): DOMRect | undefined {
   return rect && rect.width > 0 ? rect : undefined
 }
 
-/** Scrolls the list, never the page, until the entry is seen. */
-function reveal(entry: Element): void {
+/** The box the list scrolls in, never the page. */
+function scrollerOf(entry: Element): Element | undefined {
   let scroller = entry.parentElement
   while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
   // In a frame the page scrolls in a box, too: the one that holds the main part is no list.
-  if (!scroller || scroller === document.scrollingElement || scroller === document.body || scroller.querySelector('main')) return
+  return !scroller || scroller === document.scrollingElement || scroller === document.body || scroller.querySelector('main') ? undefined : scroller
+}
+
+/** Scrolls the list until the entry is seen. */
+function reveal(entry: Element): void {
+  const scroller = scrollerOf(entry)
+  if (!scroller) return
   const inner = entry.getBoundingClientRect()
   const outer = scroller.getBoundingClientRect()
   const room = inner.height / 2

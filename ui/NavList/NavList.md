@@ -34,7 +34,7 @@ its areas with it; an application takes it for its own list beside them.
 |------|------|-----|
 | this card | always | the contract |
 | `NavList.vue`, `nav.ts` | to use it: skim; to change it: read | the behaviour; `nav.ts` holds the types and which entry is current |
-| `NavEntry.vue`, `NavFlyout.vue`, `travel.ts` | to change it | one entry, a group on the rail, the mark's way |
+| `NavEntry.vue`, `NavName.vue`, `NavFlyout.vue`, `travel.ts` | to change it | one entry, the name of a group, a group on the rail, the mark's way |
 | the cards of `Icon`, `Popover`, `Tooltip` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -58,7 +58,7 @@ Do not load:
 | `rowAttrs` | `(item) => attributes` | - | on the link of an entry: what [`useDrag`](../drag.md) binds, `item(id, { keys: true })`, for an order people make themselves |
 
 A folded group keeps in sight the page one is on, what is `unread` and what has a `mark` with a `tone`; its heading
-says what the counts of the others come to: "+4".
+says what the counts of the others come to, "+4", and in a tooltip what that means.
 
 Current is the entry whose path the address has, or the longest one above it: at `/customers/42` it is
 `/customers`. `/` counts only for itself. An entry with a query needs the same values in the address (`?view=` is not the same as no `view`), one with
@@ -76,7 +76,7 @@ None. An entry is a link.
 |------|------|
 | `lead` | in place of the icon, with `{ item }`: an Avatar |
 | `trail` | in place of the count and the sign, with `{ item }` |
-| `groupEnd` | at the end of a group's heading, with `{ group }`: a small Button that adds to it |
+| `groupEnd` | at the end of a group's heading, with `{ group }`: a small Button that adds to it. On the rail and in tiles it stands in the group's panel, or under its entries |
 
 ## Keys
 
@@ -86,6 +86,8 @@ None. An entry is a link.
 | `ArrowDown`, `ArrowUp` | the next one, over headings and entries alike, in the panel of a group too |
 | `Home`, `End` | the first, the last |
 | `Enter` | opens the entry; on a heading folds or unfolds the group |
+
+An entry that folds away or goes while the focus is on it hands it to the next one.
 
 ## Motion
 
@@ -97,7 +99,7 @@ reduced motion nothing travels.
 
 ## Texts
 
-`ui.unread`, read with the name of an entry in strong ink, and `ui.andMore` for what waits in a folded group; all other
+`ui.unread`, read with the name of an entry in strong ink, and `ui.navWaiting` for what waits in a folded group; all other
 words come from the entries.
 
 ## Agent
@@ -126,7 +128,7 @@ and `-mark-h` are the size of the mark where it is not that of the entry, `-mark
 - `count` is what waits for the person, not how many there are.
 - On the rail a group whose entries have no icons is one entry that opens beside it: give the group an `icon`. It says for
   them what waits, whether something is new, and the most pressing sign; the slots and `rowAttrs` reach its panel.
-- Under a finger, where no tooltip comes, a long name in a list has two lines.
+- Under a finger, where no tooltip comes, a long name in a list has two lines, and the words of a sign stand under it.
 - A list scrolls to its current entry, once. In a preview whose page scrolls in a box the page stays: a box with a `main`
   in it is no list.
 - Under an icon a sign and a number hang at its two corners. A sign without a `tone` is easily missed there.

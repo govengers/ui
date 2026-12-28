@@ -2,7 +2,7 @@
 // the mark that travels from the old entry to the new, and a group where only an icon has room.
 // How it looks on its way is a browser check.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, reactive, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { usePopovers } from '../../scripts/test/popover'
@@ -43,7 +43,7 @@ test('folding hides the read ones, keeps what is unread and says what waits in t
   await settle()
   expect(head(root).getAttribute('aria-expanded')).toBe('false')
   expect(away(root)).toEqual(['workshop', 'lunch'])
-  expect([...root.querySelector('.ui-nav-list__waiting')!.children].map(each => each.textContent)).toEqual(['+5', '5 more'])
+  expect([...root.querySelector('.ui-nav-list__waiting')!.children].map(each => each.textContent)).toEqual(['+5', '5 waiting in the folded entries'])
 })
 
 test('one that failed stays in sight in a folded group, read or not', async () => {
@@ -70,6 +70,27 @@ test('what an entry stands for is said on it, and its panel has the slots and at
   const [head, ...inside] = [...view.root.querySelectorAll<HTMLElement>('.ui-nav-entry')]
   expect([head!.querySelector('.ui-nav-entry__count')?.textContent, [...head!.querySelectorAll('.ui-visually-hidden')].map(each => each.textContent)]).toEqual(['3', ['Unread', 'One is late']])
   expect(inside.map(each => [each.querySelector('i')?.textContent, each.hasAttribute('data-drag-item')])).toEqual([['g', true], ['g', true]])
+})
+
+test('an entry that is read elsewhere folds away under the keyboard: it goes on at the next one, else at the one before', async () => {
+  const now = reactive({ unread: true })
+  const Host = defineComponent({ setup: () => () => h(NavList as Component, { entries: [
+    { label: 'Last week', folded: true, items: [{ label: 'Shifts', to: '/s' }, { label: 'Oil', to: '/o', unread: now.unread }] },
+  ] }) })
+  view = mount(Host)
+  await settle()
+  entry(view.root, 'Oil').focus()
+  now.unread = false
+  await settle()
+  expect(document.activeElement === head(view.root)).toBe(true)
+})
+
+test('a group keeps the Button of its heading where it has none: in the panel, and under the entries', async () => {
+  const groups: NavEntry[] = [{ label: 'Projects', items: [{ label: 'New hall', to: '/p/hall' }] }, { label: 'Stock', items: [{ label: 'Items', icon: 'package', to: '/items' }] }]
+  const Host = defineComponent({ setup: () => () => h(NavList as Component, { entries: groups, shape: 'rail' }, { groupEnd: ({ group }: { group: NavGroup }) => h('button', { class: 'add' }, group.label) }) })
+  view = mount(Host)
+  await settle()
+  expect([...view.root.querySelectorAll('.add')].map(each => [each.textContent, !!each.closest('[role="dialog"]')])).toEqual([['Projects', true], ['Stock', false]])
 })
 
 test('the page one is on stays in sight in a folded group', async () => {
