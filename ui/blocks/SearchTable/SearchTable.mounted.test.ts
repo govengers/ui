@@ -308,10 +308,10 @@ test('what this person may not see has no Retry; groups, sums, links and rows th
   await settle(6)
   expect([table.root.querySelector('tbody')!.textContent!.includes('You are not allowed to see this'), table.root.querySelector('tbody button')]).toEqual([true, null])
   table.unmount()
-  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', groupBy: 'status', rowTo: (row: { id: string }) => `/customers/${row.id}`, hasDetail: () => true }),
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', groupBy: 'status', rowTo: (row: { id: string }) => `/customers/${row.id}`, hasDetail: () => true, rowAttrs: (row: { id: string }) => ({ 'data-drag-item': row.id }) }),
     { 'total-revenue': (({ rows }: { rows: unknown[] }) => `${rows.length} rows`) as never, detail: (() => 'more') as never })
   await settle()
-  expect([table.root.querySelectorAll('.ui-table__group').length > 1, table.root.querySelector('tfoot')!.textContent, table.root.querySelector('th a')!.getAttribute('href')!.startsWith('/customers/'), table.root.querySelectorAll('.ui-table__open').length]).toEqual([true, 'Total25 rows', true, 25])
+  expect([table.root.querySelectorAll('.ui-table__group').length > 1, table.root.querySelector('tfoot')!.textContent, table.root.querySelector('th a')!.getAttribute('href')!.startsWith('/customers/'), table.root.querySelectorAll('.ui-table__open').length, table.root.querySelectorAll('tr[data-drag-item]').length]).toEqual([true, 'Total25 rows', true, 25, 25])
 })
 
 /** SearchTable with a FacetFilter in its bar, on a page of its own under an address. */

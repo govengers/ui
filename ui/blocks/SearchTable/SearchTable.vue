@@ -59,6 +59,7 @@ const props = withDefaults(defineProps<{
   groupTotalsOnly?: boolean | undefined
   children?: ((row: Item) => Item[] | undefined) | undefined
   hasDetail?: ((row: Item) => boolean) | undefined
+  rowAttrs?: ((row: Item) => Record<string, unknown>) | undefined
   density?: 'compact' | 'comfortable' | undefined
   frameless?: boolean | undefined
 }>(), { pageSize: 25, mode: 'offset' })
@@ -282,7 +283,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
       :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="failure" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
-      :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :density="density" :frameless="frameless">
+      :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
         <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">
           <template v-if="$slots.toolbar" #default><slot name="toolbar" /></template>
