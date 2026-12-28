@@ -13,10 +13,11 @@ const { t, locale } = useI18n()
 const { data: customer } = useLive(live['customers.item'], () => ({ id: props.id }))
 
 const facts = computed((): Description[] => {
-  const { name, contact, email, street, postalCode, city, country, note } = customer.value ?? {}
+  const { name, contact, phone, email, street, postalCode, city, country, note } = customer.value ?? {}
   const address = customer.value && [street, `${postalCode} ${city}`, formatCountry(country!, locale.value)].filter(Boolean).join('\n')
   return [
     { key: 'contact', label: t('starter.order.contact'), value: contact },
+    { key: 'phone', label: t('starter.order.phone'), value: phone, empty: t('starter.order.noPhone'), href: phone && `tel:${phone.replace(/[^+\d]/g, '')}`, copy: Boolean(phone) },
     { key: 'email', label: t('starter.order.email'), value: email, href: `mailto:${email}`, copy: true },
     { key: 'address', label: t('starter.order.address'), value: address, copy: `${name}\n${address}` },
     ...(note ? [{ key: 'note', label: t('starter.order.note'), value: note }] : []),
