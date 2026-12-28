@@ -8,19 +8,27 @@ in one product and a loud workshop screen in the next.
 
 ## Use it
 
-You need [Bun](https://bun.sh); the copy command itself runs on Node as well. In an empty folder, or in a Vite project:
+You need [Bun](https://bun.sh); the copy command itself runs on Node as well. A new project, in an empty folder:
 
 ```sh
 curl -fsSO https://govengers.github.io/ui/copy.mjs
-node copy.mjs start ledger --name "Kontor"     # a new project in one of the looks
-node copy.mjs ListPage --as invoice,invoices   # a whole page for your records
-node copy.mjs FileUpload Chart                 # pieces, with all they need
+node copy.mjs start ledger --name "Kontor"     # in one of the looks
+bun install
+bun run dev
+```
+
+Then, there or in a Vite project of your own, what you need next:
+
+```sh
 node copy.mjs list date                        # what is there for a word, or what to take instead
+node copy.mjs FileUpload Chart                 # pieces, with all they need
+node copy.mjs ListPage --as invoice,invoices   # a whole page for your records
 ```
 
 It writes readable files into `src/`, never over one you have changed, and prints what is left to do: a route, a package, a call your server
 has to give. `--update` brings untouched copies in `src/` up to date later. A new project runs at once: its data lives in the browser until there is
-a server, and no page changes when one comes. A page you copy for your records waits for them: their fields and calls first, then its route.
+a server, and no page changes when a livewire server comes. A page you copy for your records waits for them, and the project does not compile
+before they are there: their fields and calls first, then its route.
 
 The pieces take plain props. Those marked live take descriptors of a [livewire](https://github.com/govengers/livewire) server, or of the
 one in the browser. A copy may need `vue-router`, `vue-i18n` and `date-fns`.
