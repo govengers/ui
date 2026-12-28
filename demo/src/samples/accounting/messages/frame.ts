@@ -4,7 +4,7 @@ import { accounts } from '../seed'
 
 const en = {
   nav: { bank: 'Bank', invoices: 'Invoices', bills: 'Bills', vat: 'VAT', reports: 'Reports' },
-  title: { bank: 'Bank', invoices: 'Invoices', bills: 'Bills', pay: 'Bills to pay', vat: 'VAT return', reports: 'Profit and loss', accounts: 'Accounts' },
+  title: { bank: 'Bank', invoices: 'Invoices', bills: 'Bills', pay: 'Bills to pay', allBills: 'All bills', vat: 'VAT return', reports: 'Profit and loss', accounts: 'Accounts' },
   search: {
     open: 'Search',
     placeholder: 'Search invoices, bills, people, accounts',
@@ -90,7 +90,7 @@ const en = {
 
 const de: typeof en = {
   nav: { bank: 'Bank', invoices: 'Rechnungen', bills: 'Belege', vat: 'USt', reports: 'Berichte' },
-  title: { bank: 'Bank', invoices: 'Rechnungen', bills: 'Belege', pay: 'Belege bezahlen', vat: 'Umsatzsteuer-Voranmeldung', reports: 'Gewinn und Verlust', accounts: 'Konten' },
+  title: { bank: 'Bank', invoices: 'Rechnungen', bills: 'Belege', pay: 'Belege bezahlen', allBills: 'Alle Belege', vat: 'Umsatzsteuer-Voranmeldung', reports: 'Gewinn und Verlust', accounts: 'Konten' },
   search: {
     open: 'Suchen',
     placeholder: 'Rechnungen, Belege, Namen, Konten suchen',
