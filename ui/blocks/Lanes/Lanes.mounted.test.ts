@@ -232,6 +232,23 @@ describe('the other view, and what is not there', () => {
     const { root } = show({ scale: 'elapsed', view: 'table', from: undefined, to: undefined, rows: [{ id: 'a', label: 'Read', bars: [{ id: 'a1', label: 'Read', start: 0, end: 4000, state: 'done' }] }, { id: 'b', label: 'Ask', bars: [{ id: 'b1', label: 'Ask', start: 1000, state: 'running' }] }] })
     expect(root.querySelector('[data-lane-row="b"] .ui-lanes-table__length')!.textContent).toBe('3s')
   })
+  test('in a measured run a step that was done several times is one line, and each of them has its own under it', async () => {
+    const at = (id: string, start: number, end: number, state: 'done' | 'failed' = 'done') => ({ id, label: 'Test', start, end, state })
+    const { root } = show({
+      scale: 'elapsed', view: 'table', from: 0, to: 60_000, folded: ['test'],
+      rows: [
+        { id: 'test', label: 'Test', bars: [at('a1', 0, 10_000), at('a2', 20_000, 32_000, 'failed'), at('a3', 40_000, 50_000, 'failed')] },
+        ...[at('b1', 0, 10_000), at('b2', 20_000, 32_000, 'failed'), at('b3', 40_000, 50_000, 'failed')].map((bar, index) => ({ id: bar.id, parent: 'test', label: `${index + 1} of 3`, bars: [bar] })),
+      ],
+    })
+    const rows = (): string[] => [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.trim()).filter(Boolean).join(' | '))
+    expect(rows()).toEqual(['Test | 0s to 50s | 32s | 2 failed'])
+    expect(root.querySelectorAll('.ui-lanes-table__track > i')).toHaveLength(3)
+    view!.unmount()
+    const open = show({ scale: 'elapsed', view: 'table', from: 0, to: 60_000, rows: [{ id: 'one', label: 'Read', bars: [at('c1', 0, 10_000), at('c2', 20_000, 30_000)] }] })
+    // Without rows of their own the bars of a row stand in it as they do in a plan.
+    expect(open.root.querySelectorAll('.ui-lanes-table__item')).toHaveLength(2)
+  })
   test('by the clock a length is said in full minutes, as its two ends are', () => {
     const { bar } = show({ scale: 'hours', from: '2027-03-01T08:00', to: '2027-03-01T18:00', working: undefined, rows: [{ id: 'gate', label: 'Gate', bars: [{ id: 'v1', label: 'Unload', start: '2027-03-01T09:00:00', end: '2027-03-01T09:42:01' }] }] })
     expect(bar('v1').getAttribute('aria-label')).toContain('42m, ')

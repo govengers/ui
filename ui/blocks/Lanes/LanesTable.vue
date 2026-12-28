@@ -17,7 +17,22 @@ const lanes = inject(lanesKey)!
 const { axis, words } = lanes
 const { t } = words
 
-const groups = computed(() => props.lines.map((line) => ({ line, items: byStart(line.items.filter((item) => isWithin(item, axis.value))) })))
+const elapsed = computed(() => axis.value.scale === 'elapsed')
+/** `all`: in a measured run a row that folds has the bars of its rows over again. They are one line in it, and each has its own under it. */
+const groups = computed(() => props.lines.map((line) => {
+  const items = byStart(line.items.filter((item) => isWithin(item, axis.value)))
+  return elapsed.value && line.open !== undefined && items.length > 1 ? { line, items: [], all: items } : { line, items, all: [] }
+}))
+/** How long all of them took: "2h 39m". */
+const longOf = (all: readonly Shown[]): string => words.span(all.reduce((sum, { start, end }) => sum + end - start, 0))
+/** What went otherwise than well: "32 failed"; nothing where all are done. */
+function newsOf(all: readonly Shown[]): string {
+  const counts = new Map<string, number>()
+  for (const shown of all) if (shown.item.state !== 'done') counts.set(words.state(shown), (counts.get(words.state(shown)) ?? 0) + 1)
+  return [...counts].map(([state, n]) => `${n} ${state.toLocaleLowerCase(words.locale.value)}`).join(', ')
+}
+const rangeOf = (all: readonly Shown[]): string => words.dates({ start: Math.min(...all.map(({ start }) => start)), end: Math.max(...all.map(({ end }) => end)), mark: false, days: false })
+const isBack = (items: readonly Shown[]): boolean | undefined => (props.marked !== undefined && !items.some(({ id }) => props.marked!.has(id))) || undefined
 /** A row that is one bar of the same name is one line: nobody reads a name twice. */
 const single = (line: Line, items: readonly Shown[]): boolean => items.length === 1 && !line.row.away?.length && line.row.error === undefined && items[0]!.item.label === line.row.label
 /** The days on which a row has more to do than it can. */
@@ -41,7 +56,6 @@ function share(shown: Shown): { '--from': string; '--long': string } | undefined
   return { '--from': `${(at / axis.value.units) * 100}%`, '--long': `${(size / axis.value.units) * 100}%` }
 }
 const here = computed(() => (props.now >= axis.value.from && props.now <= axis.value.to ? `${(axis.value.at(props.now) / axis.value.units) * 100}%` : undefined))
-const elapsed = computed(() => axis.value.scale === 'elapsed')
 /** The normal case is not said on every line of a phone: in a plan what lies ahead, in a run what is done. */
 const news = (shown: Shown): boolean => (shown.item.state ?? 'planned') !== (elapsed.value ? 'done' : 'planned') || !!shown.item.fixed
 /** Without the column for it a phone says of a step how long it took; of a plan, when it is. */
@@ -68,9 +82,9 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
           <td class="ui-lanes-table__when"><Skeleton :width="`${40 + (index % 4) * 12}%`" /></td><td /><td /><td v-for="column in lanes.columns()" :key="column.key" /><td />
         </tr>
       </tbody>
-      <tbody v-for="{ line, items } in loading ? [] : groups" :key="line.row.id" :data-lane-row="line.row.id">
-        <tr v-if="!single(line, items)" class="ui-lanes-table__row" :data-selected="selected === line.row.id || undefined">
-          <th scope="rowgroup" :colspan="4" :style="{ '--level': line.level - 1 }">
+      <tbody v-for="{ line, items, all } in loading ? [] : groups" :key="line.row.id" :data-lane-row="line.row.id">
+        <tr v-if="!single(line, items)" class="ui-lanes-table__row" :data-selected="selected === line.row.id || all.some(({ id }) => id === selected) || undefined" :data-back="all.length > 0 ? isBack(all) : undefined">
+          <th scope="rowgroup" :colspan="all.length > 0 ? 1 : 4" :style="{ '--level': line.level - 1 }">
             <span class="ui-lanes-table__name">
               <button v-if="line.open !== undefined" type="button" class="ui-lanes-table__fold" :aria-expanded="line.open" :aria-label="lanes.opensRows() ? t(line.open ? 'ui.lanesFold' : 'ui.lanesUnfold', { row: line.row.label }) : undefined" @click="lanes.fold(line.row.id, !line.open)">
                 <Icon name="chevron-right" size="sm" /><slot v-if="!lanes.opensRows()" name="label" :row="line.row" :level="line.level">{{ line.row.label }}</slot>
@@ -84,10 +98,17 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
             <span v-for="away in words.aways(line.row)" :key="away" class="ui-lanes-table__notes">{{ away }}</span>
             <span v-if="!line.row.error && items.length === 0 && line.open === undefined" class="ui-lanes-table__quiet">{{ t('ui.lanesNone') }}</span>
           </th>
+          <template v-if="all.length > 0">
+            <td class="ui-lanes-table__when">{{ narrow ? [longOf(all), newsOf(all)].filter(Boolean).join(', ') : rangeOf(all) }}
+              <span class="ui-lanes-table__track" aria-hidden="true"><i v-for="shown in all" :key="shown.id" :data-state="shown.item.state ?? 'planned'" :data-back="isBack([shown])" :style="share(shown)" /></span>
+            </td>
+            <td data-align="end" class="ui-lanes-table__length">{{ longOf(all) }}</td>
+            <td class="ui-lanes-table__state">{{ newsOf(all) || words.state(all[0]!) }}</td>
+          </template>
           <td v-for="column in lanes.columns()" :key="column.key" data-align="end" :data-wrong="lanes.valueOf(line, column).wrong || undefined">{{ lanes.valueOf(line, column).text }}</td>
           <td />
         </tr>
-        <tr v-for="shown in items" :key="shown.id" class="ui-lanes-table__item" :data-selected="selected === shown.id || (single(line, items) && selected === line.row.id) || undefined" :data-back="(marked !== undefined && !marked.has(shown.id)) || undefined">
+        <tr v-for="shown in items" :key="shown.id" class="ui-lanes-table__item" :data-selected="selected === shown.id || (single(line, items) && selected === line.row.id) || undefined" :data-back="isBack([shown])">
           <th scope="row" :style="{ '--level': single(line, items) ? line.level - 1 : line.level }">
             <button v-if="line.open !== undefined && single(line, items)" type="button" class="ui-lanes-table__fold" :aria-expanded="line.open" :aria-label="t(line.open ? 'ui.lanesFold' : 'ui.lanesUnfold', { row: line.row.label })" @click="lanes.fold(line.row.id, !line.open)"><Icon name="chevron-right" size="sm" /></button>
             <component :is="lanes.opens() ? 'button' : 'span'" :type="lanes.opens() ? 'button' : undefined" class="ui-lanes-table__open" :aria-label="lanes.opens() ? named(line, shown) : undefined" @click="lanes.opens() && lanes.open(shown.item, line.row)"><Icon v-if="wrong(shown)" name="triangle-exclamation-point" size="sm" /><Icon v-else-if="shown.item.fixed" name="lock" size="sm" />{{ shown.item.label }}</component>

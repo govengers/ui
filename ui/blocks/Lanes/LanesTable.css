@@ -32,7 +32,7 @@ td[data-wrong] { color: var(--ui-danger); }
 .ui-lanes-table__notes[data-wrong] { color: var(--ui-danger); }
 .ui-lanes-table__over { display: flex; align-items: center; gap: var(--ui-space-1); font-weight: var(--ui-weight-medium); }
 .ui-lanes-table__item[data-selected] > *, .ui-lanes-table__row[data-selected] > * { background: var(--ui-selected); color: var(--ui-on-selected); }
-.ui-lanes-table__item[data-back] { opacity: 0.4; }
+:is(.ui-lanes-table__item, .ui-lanes-table__row, .ui-lanes-table__track > i)[data-back] { opacity: 0.4; }
 .ui-lanes-table__end { inline-size: 1%; padding-block: 0; text-align: end; vertical-align: middle; }
 .ui-lanes-table__length { white-space: nowrap; }
 /* Where it lies in the whole time, to scale. */
@@ -58,6 +58,9 @@ td[data-wrong] { color: var(--ui-danger); }
 [data-narrow] :is(th, td) { padding: 0; border: 0; }
 [data-narrow] .ui-lanes-table__row { display: flex; align-items: baseline; gap: var(--ui-space-3); }
 [data-narrow] .ui-lanes-table__row > th { flex: 1; font-size: var(--ui-text-md); }
+/* A step that was done several times: under its name and its cost, as wide as the lines of the others. */
+[data-narrow] .ui-lanes-table__row:has(> .ui-lanes-table__when) { flex-wrap: wrap; row-gap: 0; }
+[data-narrow] .ui-lanes-table__row > .ui-lanes-table__when { order: 1; flex: 0 0 calc(100% - var(--ui-touch-min) - var(--ui-space-3)); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 [data-narrow] .ui-lanes-table__item { display: grid; grid-template-columns: minmax(0, 1fr) var(--ui-touch-min); column-gap: var(--ui-space-3); padding-block: var(--ui-space-3) var(--ui-space-1); }
 [data-narrow] .ui-lanes-table__item:first-child { padding-block-start: 0; }
 [data-narrow] .ui-lanes-table__also { float: inline-end; margin-inline-start: var(--ui-space-3); color: var(--ui-muted); }
@@ -67,7 +70,7 @@ td[data-wrong] { color: var(--ui-danger); }
 [data-narrow] .ui-lanes-table__item > th { grid-column: 1; }
 [data-narrow] .ui-lanes-table__item > .ui-lanes-table__when { grid-column: 1; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 [data-narrow] .ui-lanes-table__item > .ui-lanes-table__end { grid-column: 2; grid-row: 1 / span 2; align-self: center; inline-size: auto; }
-[data-narrow] .ui-lanes-table__item > :is(.ui-lanes-table__length, .ui-lanes-table__state, td:empty) { display: none; }
+[data-narrow] tbody > tr > :is(.ui-lanes-table__length, .ui-lanes-table__state, td:empty) { display: none; }
 @media (hover: hover) { [data-narrow] .ui-lanes-table__item:hover > * { background: none; } }
 
 /* A finger gets its 44 px, and the lines stay as close as they are. */
