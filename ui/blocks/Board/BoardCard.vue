@@ -24,6 +24,8 @@ const stop = computed(() => props.board.stops.value.has(props.item.id))
 const facts = computed(() => (slots.default ? undefined : props.board.factsOf(props.item)))
 const said = (fact: CardFact | string | undefined): CardFact[] => (fact === undefined || fact === '' ? [] : [typeof fact === 'string' ? { text: fact } : fact])
 const note = computed(() => said(facts.value?.note)[0])
+/** The numbers of other cards in it, such as FW-214, are not torn apart at their hyphen: they are the odd ones. */
+const noted = computed(() => note.value?.text.split(/((?:[\p{L}\d]+-)+\d+)/u) ?? [])
 const short = computed(() => (facts.value?.facts ?? []).flatMap(said))
 const person = computed(() => (typeof facts.value?.person === 'string' ? { name: facts.value.person } : facts.value?.person))
 
@@ -56,7 +58,7 @@ const fingerLifts = (event: PointerEvent): void => void (event.pointerType === '
         <RouterLink v-if="link" :to="link" class="ui-board__open" :aria-current="board.current.value === item.id || undefined" :tabindex="stop ? undefined : -1" data-board-open>{{ name }}</RouterLink>
         <template v-else>{{ name }}</template>
       </p>
-      <p v-if="note" class="ui-board__note" :data-tone="note.tone"><Icon v-if="note.icon" :name="note.icon" size="sm" />{{ note.text }}</p>
+      <p v-if="note" class="ui-board__note" :data-tone="note.tone"><Icon v-if="note.icon" :name="note.icon" size="sm" /><span><template v-for="(part, at) in noted" :key="at"><span v-if="at % 2 === 1" class="ui-board__code">{{ part }}</span><template v-else>{{ part }}</template></template></span></p>
       <div v-if="facts?.id || short.length > 0 || person" class="ui-board__foot">
         <p class="ui-board__facts">
           <span v-if="facts?.id" translate="no">{{ facts.id }}</span>

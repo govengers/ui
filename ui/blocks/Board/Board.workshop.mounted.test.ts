@@ -64,6 +64,13 @@ async function carry(id: string, right: number): Promise<void> {
   key(grip(id), ' ')
 }
 
+test('the number of another card in a note stays in one piece, everything else may break', async () => {
+  await open({ cardFacts: () => ({ note: 'Waits for FW-214 and HW-91, a two-day job' }) })
+  const [note] = view.root.querySelectorAll('.ui-board__note')
+  expect(note!.textContent).toBe('Waits for FW-214 and HW-91, a two-day job')
+  expect([...note!.querySelectorAll('.ui-board__code')].map((code) => code.textContent)).toEqual(['FW-214', 'HW-91'])
+})
+
 describe('what a column says', () => {
   test('its cards, its limit and the sum, and while a card is carried what they would be', async () => {
     await open()

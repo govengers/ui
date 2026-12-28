@@ -416,7 +416,7 @@ const board: BoardContext<Item> = {
 
 <style scoped>
 /* In a box of a given height it takes what is left there (`--ui-board-h: none`). */
-.ui-board { display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; min-height: 0; container: ui-board / inline-size; }
+.ui-board { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--ui-space-3); min-width: 0; min-height: 0; container: ui-board / inline-size; }
 .ui-board__cut { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The lower edge of the board, or of the screen where the board goes on below it. */
 .ui-board__late, .ui-board__lost { position: sticky; inset-block-end: var(--ui-space-3); z-index: 1; }
@@ -440,6 +440,7 @@ const board: BoardContext<Item> = {
 /* The columns scroll sideways inside the board, each one up and down inside itself. */
 .ui-board__columns {
   display: flex;
+  flex: 1 1 auto;
   gap: var(--ui-grid-gap);
   min-height: 0;
   max-height: var(--ui-board-h, 80dvh);
