@@ -225,9 +225,11 @@ test('ticked customers go to another colleague without a question, and back', as
   await until(() => toasts.length > 0)
   expect(owners()).toEqual(['usr-8', 'usr-8'])
   expect(toasts[0]!.message).toContain('Bo Li')
+  // A colleague takes one of them over meanwhile: the way back leaves that.
+  view.engine.store.update('customers', first, { owner: 'usr-3' })
   toasts[0]!.action!.run()
-  await until(() => owners()[0] === before[0])
-  expect(owners()).toEqual(before)
+  await until(() => owners()[1] === before[1])
+  expect(owners()).toEqual(['usr-3', before[1]!])
 })
 
 test('with room a press shows the customer beside the list, the arrows go on, and it stays over another page of the list', async () => {

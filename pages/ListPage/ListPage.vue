@@ -119,14 +119,15 @@ async function exportCsv(scope: CustomersFilter): Promise<void> {
   }
 }
 
-// To another owner: that can be taken back, so nobody is asked.
+// To another owner: that can be taken back, so nobody is asked. The server takes back what this change did, not what
+// a colleague has done with the record since.
 const { change } = useUndo()
 /** Every row that was on screen: a ticked one may be on another page by now. */
 const known = new Map<string, Customer>()
 async function handOver(keys: readonly TableKey[], owner: string): Promise<void> {
   const rows = keys.map(key => known.get(String(key))).filter(row => row !== undefined && row.owner !== owner) as Customer[]
-  const give = (id: string, to: string) => connection.value.call(calls.updateCustomer, { id }, { owner: to })
-  if (rows.length === 0 || await change({ text: t('customers.list.handedOver', { n: rows.length, owner: names.owner(owner) }, rows.length), ...together(rows, row => give(row.id, owner), row => give(row.id, row.owner)) })) selected.value = []
+  const give = ({ id }: Customer) => connection.value.call(calls.updateCustomer, { id }, { owner })
+  if (rows.length === 0 || await change({ text: t('customers.list.handedOver', { n: rows.length, owner: names.owner(owner) }, rows.length), ...together(rows, give, (_, { undo }) => connection.value.call(calls.undo, {}, { undo })) })) selected.value = []
 }
 
 // Deleting is final: the question names what goes, and what of many was refused can be tried again.
