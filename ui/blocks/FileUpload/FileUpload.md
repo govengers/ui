@@ -50,9 +50,19 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
-<FileUpload :key="jobId" name="papers" :upload="uploads.uploadFile" :params="{ jobId }" :files="live.files" :filter="ofJob(jobId)"
-  :remove="calls.deleteFile" :restore="calls.restoreFile" :max-size="25 * 1024 * 1024" anywhere="Drop to add to job 2214" @open="(file) => (shown = file.id)" />
+<script setup lang="ts">
+import { calls, live, uploads } from '@/api/api'
+import FileUpload from '@/ui/blocks/FileUpload/FileUpload.vue'
+</script>
+
+<template>
+  <FileUpload name="files" :upload="uploads.uploadFile" :files="live.files" :remove="calls.deleteFile" :max-size="10 * 1024 * 1024" />
+</template>
 ```
+
+A project made with `start` has these three in `src/mock/data.ts`; there an upload takes 10 MB unless it names a `maximum`. The files of one record take what
+its data has to know as well, a field and a filter: `:key="jobId" :params="{ jobId }" :filter="ofJob(jobId)"`, where `ofJob` builds the filter document.
+With a call that brings a file back, `:restore="calls.restoreFile"`, removing asks nothing and offers Undo.
 
 ## Props
 
@@ -97,7 +107,7 @@ it when the focus is in the element it stands in, too.
 |-------|---------|------|
 | `uploaded` | `Response` | one file is there; the server's answer |
 | `removed` | `string` | one that was there is gone, by its `id`: its X, or the next one took its place. A form that keeps the ids itself adds with `uploaded` and takes away with this |
-| `busy` | `boolean` | the first one started, the last one ended: a form waits with Send |
+| `busy` | `boolean` | the first one started, the last one ended: a form waits with Send. One that failed or waits for the connection is not busy: a form that needs every file counts `uploaded`, too |
 | `open` | `Row` | a file that is there was pressed. Without a listener a file with a `url` is a link to it |
 
 The component exposes `add(files, unread?)`: it checks and sends, as a drop does; `unread` are names that stand in the list as missing.
@@ -120,9 +130,12 @@ The component exposes `add(files, unread?)`: it checks and sends, as a drop does
 
 ## Without livewire
 
-`upload` as a function sends one file and answers what the server said, with its `id`:
+`upload` as a function sends one file and answers what the server said, with its `id`. The block still imports `@/api/runtime` and `@/api/vue`: an app
+without them takes `node copy.mjs mock-server` along.
 
 ```ts
+import type { SendFile } from '@/ui/blocks/FileUpload/useUploads'
+
 const send: SendFile<{ id: string }> = async (file, { signal, onProgress }) => {
   const { id, url } = await signedAddress(file.name, file.type)
   await put(url, file, { signal, onProgress }) // XMLHttpRequest: fetch does not report progress
@@ -147,7 +160,7 @@ The line above them keeps its place when the last file is up, so nothing moves u
 
 The file input carries `name`; a driver sets files on it (Playwright `setInputFiles`). Buttons name the file: "Cancel plan.pdf",
 "Retry plan.pdf" with `data-action` = the upload's name, "Remove plan.pdf" with that of the remove call. `data-state` on
-each `.ui-file` says `waiting`, `sending`, `checking` or `failed`.
+each `.ui-file` says `waiting`, `sending`, `checking`, `failed`, and `done` for two seconds; a file that is there has none. The answer of the server is `@uploaded`.
 
 ## Accessibility
 
