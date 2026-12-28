@@ -113,7 +113,7 @@ function onLeave(banner: Element): void {
 .ui-impersonation-banner__who { font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .ui-impersonation-banner__more { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
 .ui-impersonation-banner__left { font-variant-numeric: tabular-nums lining-nums; }
-.ui-impersonation-banner__failed { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+.ui-impersonation-banner__failed { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; text-wrap: balance; }
 /* The banner the other way round: a look's own Button may be a shade of the page and would not be seen here.
    A name longer than the place goes on in the next line, on the Button too. */
 .ui-impersonation-banner :deep(.ui-button) {
