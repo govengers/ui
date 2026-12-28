@@ -116,8 +116,8 @@ Field.
 
 ## Gotchas
 
-- What cannot be taken stays in the field, the value is `null`, and the reason stands under it after leaving. The browser's
-  check knows it as well (`setCustomValidity`), so `useSubmit` does not send the form and says the sentence in the `Field`.
+- What cannot be taken stays in the field, the value is `null`, and the reason stands under it after leaving. The form is not
+  sent then: the reason is part of the browser's own check (`useRefusal` of [Field](../Field/Field.md)).
 - "Last fri" and "3" can be read in more than one way. That is why the day it understood stands behind the text while
   somebody types, its month as a word. In a field under about 14rem there is no room for it. A screen reader hears it
   when the typing pauses.

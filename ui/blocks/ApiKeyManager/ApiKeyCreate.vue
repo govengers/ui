@@ -12,6 +12,7 @@ import CheckboxGroup from '../../Checkbox/CheckboxGroup.vue'
 import CopyButton from '../../CopyButton/CopyButton.vue'
 import Dialog from '../../Dialog/Dialog.vue'
 import Field from '../../Field/Field.vue'
+import { useRefusal } from '../../Field/field'
 import Input from '../../Input/Input.vue'
 import Kbd from '../../Kbd/Kbd.vue'
 import Select from '../../Select/Select.vue'
@@ -100,9 +101,7 @@ watch(busy, (now) => {
 // No single box is required, one of them is: the browser knows it by the first one, so that a missing
 // name and this are said at once.
 const boxes = useTemplateRef<HTMLElement>('boxes')
-watch([boxes, () => key.scopes.length], ([group, chosen]) => {
-  group?.querySelector<HTMLInputElement>('input[name="scopes"]')?.setCustomValidity(chosen > 0 ? '' : t('ui.keyMayMissing'))
-}, { flush: 'sync' })
+useRefusal(() => boxes.value?.querySelector<HTMLInputElement>('input[name="scopes"]'), () => (key.scopes.length > 0 ? undefined : t('ui.keyMayMissing')))
 
 // What is not offered any more has no box to untick it with: it is not asked for either.
 watch(() => props.scopes, () => { key.scopes = key.scopes.filter(offered) })

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Monday to Sunday beside each other, any number of them on: checkboxes, drawn as the segments of
 // SegmentedControl are. The week begins where the reader's does.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { firstWeekday, weekdayNames, type Weekday } from '../../dates'
+import { useRefusal } from '../../Field/field'
 
 const props = defineProps<{
   /** 1 is Monday. */
@@ -15,7 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [days: number[]] }>()
 
 const { t, locale } = useI18n()
-const root = ref<HTMLElement | null>(null)
+const root = useTemplateRef<HTMLElement>('root')
 const days = computed(() => {
   const first = props.firstDay ?? firstWeekday(locale.value)
   const [long, short] = [weekdayNames(locale.value, 'long', first), weekdayNames(locale.value, 'short', first)]
@@ -25,16 +26,14 @@ const days = computed(() => {
 function toggle(value: number, on: boolean): void {
   emit('update:modelValue', [...props.modelValue.filter((day) => day !== value), ...(on ? [value] : [])].sort())
 }
-// A form with no day at all is not sent; the Field around it says why.
-// It is the first day that carries it, and another day is the first one in another language.
-const tell = (): void => root.value?.querySelectorAll('input').forEach((input, index) => input.setCustomValidity(index === 0 && props.modelValue.length === 0 ? t('ui.ruleNoDay') : ''))
-onMounted(tell)
-watch([() => props.modelValue.length, days], tell, { flush: 'post' })
+// A form with no day at all is not sent; the Field around it says why. The first box carries it, whichever day that is.
+useRefusal(() => root.value?.querySelector('input'), () => (props.modelValue.length === 0 ? t('ui.ruleNoDay') : undefined))
 </script>
 
 <template>
   <div ref="root" class="ui-weekdays">
-    <label v-for="day in days" :key="day.value" class="ui-weekdays__day">
+    <!-- By its place: the first box stays the first one when a week begins on another day. -->
+    <label v-for="(day, place) in days" :key="place" class="ui-weekdays__day">
       <input type="checkbox" class="ui-weekdays__input" :name="name" :value="day.value" :checked="modelValue.includes(day.value)" :disabled="disabled" :aria-label="day.label" @change="toggle(day.value, ($event.target as HTMLInputElement).checked)">
       <span aria-hidden="true">{{ day.short }}</span>
     </label>
