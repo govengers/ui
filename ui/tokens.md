@@ -157,7 +157,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-page-p`, `--ui-page-max`, `--ui-content-max` | the page's margin, its widest, the widest of a form or a text page |
 | `--ui-page-blocks` | the cards and tables of a page: `apart`, or `touch` as panes with one line between two |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
-| `--ui-badge-tint`, `--ui-badge-line` | the share of its state's colour in the ground of a Badge, and in the line of a stamp |
+| `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning` | the share of its state's colour in the ground of a Badge, and in the line of a stamp; ground and ink of the tone `warning`, which a look may fill |
 | `--ui-border-width` | every line around something |
 | `--ui-shadow-sm` | what lies on the page: a card, the thumb of a switch |
 | `--ui-shadow-md` | what hangs on a control: a menu, a list, a toast |
@@ -178,10 +178,12 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-card-title`, `--ui-card-title-w` | its title `above` the body, or `beside` it in a margin this wide if the body keeps 26rem |
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: ground, every second row, the box around it, or a strong line above and below it, corner, the line between rows |
-| `--ui-table-head`, `--ui-table-head-scheme`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head (`dark`: also by day), the head of the sorted column, their letters |
+| `--ui-table-head`, `--ui-table-head-card`, `--ui-table-head-scheme`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head, and in a Card (`dark`: also by day), the head of the sorted column, their letters |
 | `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-out`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | the outer columns to its edge, how far a row's ground reaches past its text in a Card and on the page, a group's head, the lines over and under the sums |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row; its Button is no higher |
 | `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
+| `--ui-strip`, `--ui-strip-line`, `--ui-strip-scheme` | a strip at the foot of the screen: ground, line over it, `dark` when it is dark by day too |
+| `--ui-sign-in-columns` | how the brand and the sign-in beside it share the width |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
 | `--ui-header-place`, `--ui-header-w` | `above` the page, or `beside` it in a margin this wide |
 | `--ui-subtitle-text`, `--ui-subtitle-weight`, `--ui-subtitle-leading` | the line under a page's title; as large as that, the two read as one sentence |

@@ -57,11 +57,12 @@ test('every ground has a shape on the page and holds its words at 4.5:1, also on
     // The shares of a look are percentages, one of them reckoned with; contrast-core reads plain ones.
     const share = (name: string) => parseFloat(tokens.get(name)!)
     const plain = (value: string) => value.replace(/calc\(([\d.]+) \* var\((--ui-badge-\w+)\)\)/, (_, factor: string, name: string) => `${Number(factor) * share(name)}%`).replace(/var\((--ui-badge-\w+)\)/, (_, name: string) => `${share(name)}%`)
-    tokens.set('--ground', plain(variant === 'neutral' ? grey : tint)).set('--line', plain(line))
+    tokens.set('--ground', plain(variant === 'neutral' ? grey : variant === 'warning' ? tokens.get('--ui-badge-warning')! : tint)).set('--line', plain(line))
+    const ink = { neutral: '--ui-ink-2', warning: '--ui-on-badge-warning' }[variant] ?? `--ui-on-${variant}-soft`
     for (const scheme of ['light', 'dark'] as Scheme[]) for (const under of ['--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised']) {
       const place = resolve(tokens, under, scheme)
       const ground = resolve(tokens, '--ground', scheme, place)
-      const words = contrast(resolve(tokens, variant === 'neutral' ? '--ui-ink-2' : `--ui-on-${variant}-soft`, scheme), ground)
+      const words = contrast(resolve(tokens, ink, scheme), ground)
       const shape = Math.max(contrast(ground, place), share('--ui-badge-line') > 0 ? contrast(resolve(tokens, '--line', scheme, place), place) : 1)
       if (words < 4.5 || shape < 1.15) low.push(`${preset} ${scheme} ${variant} on ${under}: words ${words.toFixed(2)}, shape ${shape.toFixed(2)}`)
     }

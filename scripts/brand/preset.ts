@@ -1,7 +1,7 @@
 // The blend: the closest look gives the structure (how light each ground is, how far text stands
 // off, which parts are dark), the brand gives hue, marks, type and shape. Every pair of contrast.ts
 // is then measured and repaired, so a derived preset passes the same gate as a shipped one.
-import { contrast, pairs, readTokens, resolve } from '../contrast-core'
+import { contrast, inkScheme, pairs, readTokens, resolve } from '../contrast-core'
 import type { Brand, Face } from './brand'
 import { hexToOklch, hueDistance, oklchToHex, parseHex, toHex, type Oklch } from './oklch'
 
@@ -199,10 +199,11 @@ function repair(tokens: Derived['tokens'], base: Map<string, string>): void {
     for (const scheme of schemes) for (const name of new Set(pairs.map(pair => pair.fg))) {
       // What is mixed with transparent (a track, a skeleton) is seen by construction, and a ground
       // that must stay quiet (max) is no text to push away; the gate in derive.ts still measures both.
-      const own = pairs.filter(pair => pair.fg === name && pair.max === undefined && (pair.scheme ?? scheme) === scheme)
       const now = all()
+      // On a ground that is written on in night colours by day too, those answer for both grounds.
+      const own = pairs.filter(pair => pair.fg === name && pair.max === undefined).flatMap(pair => schemes.filter(theme => (pair.scheme ?? theme) === theme && inkScheme(now, pair, theme) === scheme).map(theme => ({ ...pair, theme })))
       if (own.length === 0 || now.get(name)!.includes('transparent')) continue
-      const grounds = own.map(pair => ({ hex: toHex(resolve(now, pair.bg, scheme, resolve(now, pair.under ?? '--ui-surface', scheme))), min: pair.min }))
+      const grounds = own.map(pair => ({ hex: toHex(resolve(now, pair.bg, pair.theme, resolve(now, pair.under ?? '--ui-surface', pair.theme))), min: pair.min }))
       const value = toHex(resolve(now, name, scheme))
       if (grounds.every(({ hex, min }) => ratio(value, hex) >= min)) continue
       failed += 1

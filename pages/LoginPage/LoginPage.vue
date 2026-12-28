@@ -131,17 +131,20 @@ const foot = computed(() => [
   .login-page:not([data-split]) .login-page__main { --_top: max(var(--ui-space-8), (var(--_h) - 32rem) * 0.4); }
 }
 @container (min-width: 56rem) {
-  .login-page[data-split] .login-page__halves { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .login-page[data-split] .login-page__halves { grid-template: minmax(0, 1fr) / var(--ui-sign-in-columns); }
   .login-page__band { display: none; }
   .login-page__panel { display: block; grid-row: 1; }
   .login-page[data-split] .login-page__main { grid-row: 1; grid-column: 2; }
   .login-page[data-split] .login-page__main { --_top: max(var(--ui-space-8), (var(--_h) - 29rem) * 0.4); }
 }
 
-/* Small print, but a finger's height. */
-.login-page__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-5); width: 100%; max-width: calc(26rem + 2 * var(--ui-page-p)); margin: auto auto 0; padding: var(--ui-space-4) var(--ui-page-p); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+/* Small print, but a finger's height. A strip over the whole width, so that a look can give it a ground; its text keeps the
+   edges of the card. */
+.login-page__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-5); margin-block-start: auto; padding: var(--ui-space-4) max(var(--ui-page-p), (100% - 26rem) / 2); background: var(--ui-strip); font-size: var(--ui-text-xs); }
+.login-page__foot > * { color-scheme: var(--ui-strip-scheme); color: var(--ui-muted); }
 .login-page__languages { display: flex; gap: var(--ui-space-4); margin-inline-start: auto; }
-.login-page__foot :is(a, button) { display: inline-flex; align-items: center; min-height: var(--ui-space-6); padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--ui-border); text-underline-offset: 0.2em; cursor: pointer; }
+.login-page__foot :is(a, button) { display: inline-flex; align-items: center; min-height: var(--ui-space-6); padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 0.2em; cursor: pointer; }
+.login-page__foot button { color: inherit; }
 .login-page__foot :is(a, button):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (hover: hover) { .login-page__foot :is(a, button):hover { color: var(--ui-ink); text-decoration-color: currentcolor; } }
 @media (pointer: coarse) { .login-page__foot :is(a, button) { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); } }

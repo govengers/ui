@@ -231,6 +231,8 @@
   --ui-table-edge: 0px;
   --ui-table-radius: var(--ui-radius-card);
   --ui-table-head: var(--ui-table-ground);
+  /* The same in a Card, whose ground the names of the columns may not leave. */
+  --ui-table-head-card: var(--ui-table-head);
   --ui-on-table-head: var(--ui-muted);
   --ui-on-table-head-active: var(--ui-ink);
   /* `dark` when the head is dark by day too: the box that ticks all rows then takes its night colours. */
@@ -262,6 +264,15 @@
   --ui-table-text: var(--ui-text-sm);
   /* The least row height with a mouse; touch screens keep --ui-touch-min. */
   --ui-table-row-min: var(--ui-touch-min);
+
+  /* ---- structure: a strip at the foot of the screen (the last 24 hours of WatchDashboard, the small print of LoginPage): its
+     ground, the line over it, and `dark` when that ground is dark by day too: all that stands on it then takes its night colours ---- */
+  --ui-strip: var(--ui-bg);
+  --ui-strip-line: var(--ui-border);
+  --ui-strip-scheme: inherit;
+
+  /* How the brand and the sign-in beside it share the width (LoginPage). */
+  --ui-sign-in-columns: minmax(0, 1fr) minmax(0, 1fr);
 
   /* ---- structure: rows beside what they open (ItemList, Tree). Two shapes: from edge to edge with a rule
      between two rows (inset 0), or a plate with corners at a distance from the edges and no rule ---- */
@@ -394,6 +405,9 @@
   /* How much of its state's colour a Badge has in its ground, and in a line around it. */
   --ui-badge-tint: 16%;
   --ui-badge-line: 0%;
+  /* The Badge of the tone `warning`: a look may fill it, so that what waits for somebody is seen first. */
+  --ui-badge-warning: color-mix(in srgb, var(--ui-warning) var(--ui-badge-tint), transparent);
+  --ui-on-badge-warning: var(--ui-on-warning-soft);
   --ui-radius-pill: 999px;
   --ui-border-width: 1px;
 

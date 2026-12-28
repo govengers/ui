@@ -25,6 +25,7 @@ export const exemptPairs: { fg: string; bg: string; why: string }[] = [
   // NavList's hooks hold no colour: AppShell fills them with the --ui-nav pairs, else the fallbacks are the page's pairs, and both are above.
   { fg: '--ui-nav-list-on-hover', bg: '--ui-nav-list-hover', why: 'hooks: --ui-on-nav-hover on --ui-nav-hover, or --ui-ink on --ui-surface-2' },
   { fg: '--ui-nav-list-on-count', bg: '--ui-nav-list-count', why: 'hooks: --ui-on-nav-count on --ui-nav-count, or --ui-muted on --ui-surface-2' },
+  { fg: '--ui-on-badge-warning', bg: '--ui-badge-warning', why: 'a tint of what is under it: measured on every ground in Badge.mounted.test.ts' },
   { fg: '--ui-inbox-on-count', bg: '--ui-inbox-count', why: 'hooks: --ui-on-nav-signal on --ui-nav-signal, or --ui-on-accent on --ui-accent' },
 ]
 

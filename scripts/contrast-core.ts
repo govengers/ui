@@ -20,6 +20,8 @@ export interface Pair {
   ink?: string
   /** One theme only: raised is lighter than the surface in the dark, in the light a line and a shadow do it. */
   scheme?: Scheme
+  /** The token that is `dark` where a look writes on this ground in its night colours by day too. */
+  schemeOf?: string
   /** A look may leave it out with `transparent`: a count without a pill. Then there is nothing to see. */
   optional?: boolean
 }
@@ -94,6 +96,9 @@ export const pairs: Pair[] = [
   ...text('--ui-on-chrome', '--ui-chrome'),
   ...text('--ui-on-bare', '--ui-bare'),
   ...mark('--ui-brand-mark', '--ui-chrome'),
+  // The strip at the foot of the screen: words, hours, the marks of a day, a ring.
+  ...[...text('--ui-ink', '--ui-strip'), ...text('--ui-ink-2', '--ui-strip'), ...text('--ui-muted', '--ui-strip'), ...mark('--ui-chart', '--ui-strip'), ...mark('--ui-danger', '--ui-strip'), ...mark('--ui-focus', '--ui-strip')]
+    .map((pair): Pair => ({ ...pair, schemeOf: '--ui-strip-scheme' })),
   ...text('--ui-on-nav', '--ui-nav'),
   ...text('--ui-nav-muted', '--ui-nav'),
   ...text('--ui-on-nav-hover', '--ui-nav-hover'),
@@ -225,6 +230,9 @@ function luminance([r, g, b]: Rgb): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
 
+/** The theme whose colours stand on the ground of a pair. */
+export const inkScheme = (tokens: Map<string, string>, pair: Pair, scheme: Scheme): Scheme => (pair.schemeOf !== undefined && tokens.get(pair.schemeOf) === 'dark' ? 'dark' : scheme)
+
 export interface Measurement extends Pair { scheme: Scheme; ratio: number; ok: boolean }
 
 /** Every pair of one stylesheet (tokens.css, then the preset) in both themes: the one gate for shipped and derived presets. */
@@ -232,7 +240,7 @@ export function measureTokens(tokens: Map<string, string>): Measurement[] {
   return (['light', 'dark'] as Scheme[]).flatMap(scheme => pairs.filter(pair => (pair.scheme === undefined || pair.scheme === scheme) && !(pair.optional && resolveAlpha(tokens, pair.fg, scheme)[3] === 0)).map(pair => {
     const ground = resolve(tokens, pair.bg, scheme, resolve(tokens, pair.under ?? '--ui-surface', scheme))
     const inked = pair.ink ? new Map([...tokens, ['currentColor', `var(${pair.ink})`]]) : tokens
-    const ratio = contrast(resolve(inked, pair.fg, scheme, ground), ground)
+    const ratio = contrast(resolve(inked, pair.fg, inkScheme(tokens, pair, scheme), ground), ground)
     return { ...pair, scheme, ratio, ok: ratio >= pair.min && ratio <= (pair.max ?? Infinity) }
   }))
 }

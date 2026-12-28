@@ -107,12 +107,18 @@ function onKey(event: KeyboardEvent): void {
   grid-template: var(--_hours) auto / var(--_name) minmax(0, 1fr);
   margin: auto calc(-1 * var(--ui-page-p)) calc(-1 * var(--ui-page-p));
   padding: var(--ui-space-1) var(--ui-page-p) var(--ui-space-3);
-  background: var(--ui-bg);
+  --_ground: var(--ui-bg);
+  /* Lines of the ink, so they are seen on any ground. */
+  --_line: color-mix(in srgb, var(--ui-ink) 20%, transparent);
+  background: var(--_ground);
   border-block-start: var(--ui-border-width) solid var(--ui-border);
   container-type: inline-size;
 }
-@media (min-width: 48.01rem) and (min-height: 42rem) {
-  .day { position: sticky; bottom: var(--ui-sticky-bottom); z-index: var(--ui-z-sticky); }
+.day > * { color: var(--ui-ink); }
+/* There it is an instrument and has the ground a look gives it; elsewhere it is the last section of the page. */
+@media screen and (min-width: 48.01rem) and (min-height: 42rem) {
+  .day { --_ground: var(--ui-strip); position: sticky; bottom: var(--ui-sticky-bottom); z-index: var(--ui-z-sticky); border-color: var(--ui-strip-line); }
+  .day > * { color-scheme: var(--ui-strip-scheme); }
   :global(:root:has(.day__lanes)) { --ui-toast-lift: 8.75rem; }
 }
 .day__title { align-self: center; font-size: var(--ui-text-sm); white-space: nowrap; }
@@ -128,14 +134,14 @@ function onKey(event: KeyboardEvent): void {
 .day__ground::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; width: 0.125rem; background: var(--ui-ink); }
 .day__ground > span { position: absolute; inset-block: 0; }
 .day__night { background: color-mix(in srgb, var(--ui-ink) 5%, transparent); }
-.day__tick { border-inline-start: 1px solid var(--ui-divider); }
+.day__tick { border-inline-start: 1px solid color-mix(in srgb, var(--ui-ink) 11%, transparent); }
 .day__tick[data-midnight] { border-color: var(--ui-border-strong); }
 
 /* A lane is a line, a mark stands on it like a pulse. */
 .day__lane { position: relative; display: grid; grid-template-columns: var(--_name) minmax(0, 1fr); align-items: center; height: var(--_lane); }
 .day__name { padding-inline-end: var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-xs); }
 .day__track { position: relative; height: 100%; }
-.day__track::before { content: ""; position: absolute; inset: auto 0 0.25rem; border-block-end: 1px solid var(--ui-border); }
+.day__track::before { content: ""; position: absolute; inset: auto 0 0.25rem; border-block-end: 1px solid var(--_line); }
 .day__mark { position: absolute; inset-block: 0; width: max(1.5rem, var(--_reach, 0px)); padding: 0; background: none; border: 0; translate: -50% 0; border-radius: var(--ui-radius-sm); }
 [dir="rtl"] .day__mark { translate: 50% 0; }
 .day__mark::before { content: ""; position: absolute; inset-block: 0.3125rem 0.25rem; inset-inline-start: calc(50% - 0.125rem); width: 0.25rem; background: var(--ui-chart); }
@@ -146,7 +152,7 @@ function onKey(event: KeyboardEvent): void {
 .day__bone { position: absolute; inset-block: 0.3125rem 0.25rem; }
 
 .day__quiet { position: absolute; inset: 0 0 0 var(--_name); display: grid; place-items: center; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.day__quiet > span { padding: var(--ui-space-1) var(--ui-space-3); background: var(--ui-bg); }
+.day__quiet > span { padding: var(--ui-space-1) var(--ui-space-3); background: var(--_ground); }
 .day__words { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); min-height: calc(4 * var(--_lane)); font-size: var(--ui-text-sm); }
 
 /* A finger needs its height. */

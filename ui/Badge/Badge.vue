@@ -100,7 +100,7 @@ function tell(): void {
 .ui-badge[data-variant="accent"] { --_dot: var(--ui-accent); background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
 .ui-badge[data-variant="info"] { --_dot: var(--ui-info); color: var(--ui-on-info-soft); }
 .ui-badge[data-variant="success"] { --_dot: var(--ui-success); color: var(--ui-on-success-soft); }
-.ui-badge[data-variant="warning"] { --_dot: var(--ui-warning); color: var(--ui-on-warning-soft); }
+.ui-badge[data-variant="warning"] { --_dot: var(--ui-warning); background: var(--ui-badge-warning); color: var(--ui-on-badge-warning); }
 .ui-badge[data-variant="danger"] { --_dot: var(--ui-danger); color: var(--ui-on-danger-soft); }
 
 .ui-badge[data-plain] { --_gap: var(--ui-space-2); min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; vertical-align: baseline; }

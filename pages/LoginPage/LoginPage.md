@@ -104,6 +104,8 @@ its button (D52), so the person signs in and changes the password alone. Field n
 - The card keeps its place from the top: a refusal makes it longer and moves nothing above it.
 - The new password is asked for once and can be looked at; 12 characters at least (`minlength`). Change
   both in the project's policy.
+- A look decides how the brand and the form share the width (`--ui-sign-in-columns`) and what the small print stands on
+  (`--ui-strip`).
 - A form that is done is replaced by what comes next. Emptied fields would read as wrong ones.
 - Never show the server's reason for a failed sign-in; `login` throws one sentence for every
   wrong-credentials case (LoginForm card).
