@@ -67,30 +67,80 @@ function stretch(text: string, at: number, mark: string): { from: number; to: nu
   return undefined
 }
 
-/** Wraps the selection, or the word at the caret, in a mark; takes the mark off where it is there already. */
+interface Part { from: number; to: number }
+
+/** The marked stretch a part of one line lies in, also with other marks around the part: `_**both**_`. */
+function around(text: string, { from, to }: Part, mark: string): Part | undefined {
+  const within = stretch(text, from, mark)
+  if (within && to <= within.to) return within
+  const other = ['**', '*', '_'].find((each) => each !== mark && to - from > 2 * each.length && text.startsWith(each, from) && text.endsWith(each, to))
+  return other === undefined ? undefined : around(text, { from: from + other.length, to: to - other.length }, mark)
+}
+
+/** What stands in front of the words of a line: its indent, its dot, its box. */
+const lead = /^(?:\s|>|#{1,6}\s|[-*+]\s|\d+[.)]\s|\[[ xX]\]\s)*/
+
+/** The words of each line of the selection: a mark that takes in a space, a dot or the end of a line is none to the parser. */
+function wordsIn(text: string, start: number, end: number): Part[] {
+  let from = text.lastIndexOf('\n', start - 1) + 1
+  return text.slice(from, end).split('\n').flatMap((line) => {
+    const words = Math.max(from + lead.exec(line)![0].length, start)
+    const to = from + line.trimEnd().length
+    from += line.length + 1
+    const first = words + /^\s*/.exec(text.slice(words, Math.max(words, to)))![0].length
+    return first < to ? [{ from: first, to }] : []
+  })
+}
+
+/** The caret stands between two marks with nothing in them yet. */
+const between = (text: string, at: number, mark: string): boolean => {
+  const n = mark.length
+  return at >= n && text.slice(at - n, at + n) === mark + mark && (n > 1 || (text[at - 2] !== mark && text[at + 1] !== mark))
+}
+
+/** Wraps the words of the selection, line by line, or the word at the caret, in a mark; takes the mark off where it is there already. */
 function wrap(text: string, start: number, end: number, mark: string): Replacement {
   const n = mark.length
-  const within = stretch(text, start, mark)
-  if (within && end <= within.to) {
-    const insert = text.slice(within.from + n, within.to - n)
-    const shifted = (at: number): number => Math.min(Math.max(at - n, within.from), within.from + insert.length)
-    return { from: within.from, to: within.to, insert, start: shifted(start), end: shifted(end) }
-  }
   if (start === end) {
+    if (between(text, start, mark)) return { from: start - n, to: start + n, insert: '', start: start - n, end: start - n }
+    const within = stretch(text, start, mark)
+    if (within) return unwrap(text, within, { from: start, to: end }, n)
     const before = /[\p{L}\p{N}_]+$/u.exec(text.slice(0, start))?.[0].length ?? 0
     const after = /^[\p{L}\p{N}_]+/u.exec(text.slice(end))?.[0].length ?? 0
     // Between two words, or at the end of one, the person is about to type something new.
     if (before > 0 && after > 0) return { from: start - before, to: end + after, insert: mark + text.slice(start - before, end + after) + mark, start: start + n, end: start + n }
+    return { from: start, to: end, insert: mark + mark, start: start + n, end: start + n }
   }
-  return { from: start, to: end, insert: mark + text.slice(start, end) + mark, start: start + n, end: end + n }
+  const parts = wordsIn(text, start, end)
+  const there = parts.map((part) => around(text, part, mark))
+  if (parts.length === 0) return { from: start, to: start, insert: '', start, end }
+  if (parts.length === 1 && there[0]) return unwrap(text, there[0], parts[0]!, n)
+  const off = there.every((within) => within !== undefined)
+  const { from } = there[0] ?? parts[0]!
+  let [insert, at] = ['', from]
+  for (const [index, part] of parts.entries()) {
+    const within = there[index]
+    const whole = within ?? part
+    insert += text.slice(at, whole.from) + (off ? text.slice(whole.from + n, whole.to - n) : within ? text.slice(whole.from, whole.to) : mark + text.slice(part.from, part.to) + mark)
+    at = whole.to
+  }
+  const inner = off ? 0 : n
+  return { from, to: at, insert, start: from + inner, end: from + insert.length - inner }
+}
+
+/** Takes the marks of one stretch away; what is selected in it stays selected. */
+function unwrap(text: string, within: Part, selected: Part, n: number): Replacement {
+  const insert = text.slice(within.from + n, within.to - n)
+  const shifted = (at: number): number => Math.min(Math.max(at - n, within.from), within.from + insert.length)
+  return { ...within, insert, start: shifted(selected.from), end: shifted(selected.to) }
 }
 
 /** What is on at the selection: the buttons that show as pressed. */
 export function formatsAt(text: string, start: number, end: number): Set<Format> {
   const found = new Set<Format>()
   for (const [kind, mark] of Object.entries(marks) as [Format, string][]) {
-    const within = stretch(text, start, mark)
-    if (within && end <= within.to) found.add(kind)
+    const parts = wordsIn(text, start, end)
+    if (start === end ? between(text, start, mark) || stretch(text, start, mark) : parts.length > 0 && parts.every((part) => around(text, part, mark))) found.add(kind)
   }
   const from = text.lastIndexOf('\n', start - 1) + 1
   const last = text.indexOf('\n', end)

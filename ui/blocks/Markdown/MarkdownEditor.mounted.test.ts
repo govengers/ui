@@ -4,6 +4,7 @@ import { createApp, defineComponent, h, ref, type Component } from 'vue'
 import { createI18n, useI18n } from 'vue-i18n'
 import { uploads, type FileItem } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { TestResizeObserver } from '../../../scripts/test/resize'
 import { messages } from '../../messages'
 import MarkdownEditor, { type MentionOption } from './MarkdownEditor.vue'
 import MarkdownView, { type MarkdownPicture } from './MarkdownView.vue'
@@ -44,7 +45,7 @@ describe('MarkdownEditor file drop', () => {
     const event = drop(area(root), [new File(['x'], 'anim.gif', { type: 'image/gif' }), new File(['x'], 'doc.pdf', { type: 'application/pdf' })])
     await settle(1)
     expect(event.defaultPrevented).toBe(true)
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('anim.gif is not an image type')
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Cannot attach anim.gif. Choose a PNG or JPEG image.')
     expect(text.value).toBe('draft')
   })
 
@@ -172,7 +173,7 @@ describe('MarkdownEditor format keys', () => {
     expect(text.value).toBe('_**draft**_')
     press(root, 'B', { ctrlKey: true })
     await settle(1)
-    expect(text.value).toBe('**_**draft**_**')
+    expect(text.value).toBe('_draft_')
   })
 
   test('Shift, Alt or no modifier leave the text alone', async () => {
@@ -407,4 +408,131 @@ test('a task is called by its own words, not by those of the tasks in it', async
   const { root } = mount(MarkdownView, () => ({ source: '- [ ] Check\n  - [ ] Receipt\n  - [ ] Tax' }))
   await settle(2)
   expect([...root.querySelectorAll('input')].map((box) => box.getAttribute('aria-label'))).toEqual(['Check', 'Receipt', 'Tax'])
+})
+
+test('a text that comes back after another one is not the one that was written: no picture goes into it', async () => {
+  const value = ref('')
+  const arrive: ((url: string) => void)[] = []
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), upload: () => new Promise<string>((resolve) => arrive.push(resolve)) }))
+  area(root).value = 'Order 117'
+  area(root).dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(2)
+  value.value = 'Order 118'
+  await settle(2)
+  drop(area(root), [new File(['x'], '118.png', { type: 'image/png' })])
+  await settle(2)
+  value.value = 'Order 117'
+  await settle(2)
+  arrive[0]!('/118.png')
+  await settle(4)
+  expect([value.value, root.querySelector('[role="alert"] p')?.textContent]).toEqual(['Order 117', 'Could not upload 118.png.'])
+})
+
+test('a page that hands the text back late keeps the pictures that are on their way', async () => {
+  const value = ref('')
+  let arrive = (_: string): void => undefined
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => { setTimeout(() => { value.value = next }, 20) }, upload: () => new Promise<string>((resolve) => { arrive = resolve }) }))
+  drop(area(root), [new File(['x'], 'sill.png', { type: 'image/png' })])
+  for (const typed of ['a', 'ab', 'abc']) {
+    area(root).value = typed
+    area(root).dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  await settle(2)
+  expect([value.value, root.querySelectorAll('.ui-markdown-editor__picture').length]).toEqual(['abc', 1])
+  arrive('/sill.png')
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  await settle(2)
+  expect(value.value).toContain('![sill.png](/sill.png)')
+})
+
+test('Retry puts a picture where it was meant to stand, and not to the caret', async () => {
+  let fails = true
+  const value = ref('The sill.\n\nThe frame.')
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), upload: async (file: File) => { if (fails && file.name === 'sill.png') throw new Error('offline'); return `/${file.name}` } }))
+  area(root).setSelectionRange(9, 9)
+  drop(area(root), [new File(['x'], 'sill.png', { type: 'image/png' }), new File(['x'], 'near.png', { type: 'image/png' })])
+  await settle(6)
+  for (const typed of [`Two pictures. ${value.value}`, `Two pictures. ${value.value} It is sound.`]) {
+    area(root).value = typed
+    area(root).dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(2)
+  }
+  fails = false
+  ;[...root.querySelectorAll<HTMLElement>('[role="alert"] button')].find((button) => button.textContent?.trim() === 'Retry')!.click()
+  await settle(6)
+  expect(value.value).toBe('Two pictures. The sill.\n\n![sill.png](/sill.png)\n\n![near.png](/near.png)\n\nThe frame. It is sound.')
+})
+
+test('an editor that goes away sends no further picture, and nobody waits for one', async () => {
+  const sent: string[] = []
+  const pending: number[] = []
+  const { root, unmount } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: '', onUploading: (count: number) => pending.push(count), upload: (file: File, { signal }: { signal: AbortSignal }) => { sent.push(file.name); return new Promise<string>((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))) } }))
+  drop(area(root), ['a.png', 'b.png'].map((name) => new File(['x'], name, { type: 'image/png' })))
+  await settle(2)
+  unmount()
+  await settle(4)
+  expect([sent, pending.at(-1)]).toEqual([['a.png'], 0])
+})
+
+test('a key that is held down sends once', async () => {
+  let sent = 0
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: 'text', onSubmit: () => (sent += 1) }))
+  key(area(root), 'Enter', { ctrlKey: true })
+  const held = key(area(root), 'Enter', { ctrlKey: true, repeat: true })
+  expect([sent, held.defaultPrevented]).toEqual([1, true])
+})
+
+test('an answer that comes late leaves the person who was chosen in the meantime', async () => {
+  const people = [{ value: 'tom', label: 'Tom Wessels' }, { value: 'marit', label: 'Marit Haugen' }]
+  let answer: (() => void) | undefined
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: '', mentions: (query: string) => (query === '' ? people : new Promise<MentionOption[]>((resolve) => { answer = () => resolve([{ value: 'mia', label: 'Mia Tamm' }, ...people]) })) }))
+  const field = area(root)
+  field.focus()
+  for (const typed of ['@', '@m']) {
+    field.value = typed
+    field.setSelectionRange(typed.length, typed.length)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(2)
+  }
+  key(field, 'ArrowDown')
+  await settle(1)
+  const chosen = (): string | null | undefined => root.querySelector('[role="option"][aria-selected="true"]')?.textContent
+  expect(chosen()).toBe('Marit Haugen')
+  answer!()
+  await settle(2)
+  expect(chosen()).toBe('Marit Haugen')
+})
+
+test('the tools of a reply are as many as stand beside the button that sends, the others are in the menu', async () => {
+  const button = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!
+  const client = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  let room = 0
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 44 })
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => room })
+  try {
+    const { root } = mount(MarkdownEditor, () => ({ name: 'c', size: 'sm', modelValue: '' }))
+    const names = (): (string | null)[] => [...root.querySelectorAll('[role="toolbar"] button:not([role="menu"] *)')].map((each) => each.getAttribute('aria-label'))
+    for (const [width, expected] of [[300, 6], [150, 3], [90, 2], [300, 6]] as const) {
+      room = width
+      TestResizeObserver.last!.report()
+      await settle(2)
+      expect([names().length, names().at(-2), names().at(-1)]).toEqual([expected, 'More formatting', 'Preview'])
+    }
+  } finally {
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', button)
+    Object.defineProperty(Element.prototype, 'clientWidth', client)
+  }
+})
+
+test('the button that copies keeps the focus while the text behind it grows', async () => {
+  const source = ref('1. Stop it:\n   ```bash\n   systemctl stop import\n   ```\n2. Then')
+  const { root } = mount(MarkdownView, () => ({ source: source.value, streaming: true }))
+  await settle(3)
+  root.querySelector<HTMLElement>('.ui-markdown__copy button')!.focus()
+  expect(document.activeElement?.closest('.ui-markdown__copy')).not.toBeNull()
+  source.value += ' start it again'
+  await settle(3)
+  expect(document.activeElement?.closest('.ui-markdown__copy')).not.toBeNull()
+  expect(document.activeElement?.isConnected).toBe(true)
 })

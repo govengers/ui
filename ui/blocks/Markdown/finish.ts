@@ -1,6 +1,6 @@
 // What HTML out of a renderer cannot do by itself: a scrolling table or code block takes the focus only
 // while there is something to scroll, code gets its copy button, boxes can be ticked, pictures opened.
-import { onBeforeUnmount, onMounted, shallowRef, useId, watch, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, shallowRef, useId, watch, type Ref } from 'vue'
 import { icon } from './markdown'
 
 export interface CopySpot { key: number; place: HTMLElement; code: string }
@@ -109,8 +109,8 @@ export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: Fini
       observer.observe(root.value)
     }
     measure()
-    // A box that scrolls can hold the focus only once it was measured.
-    giveBack()
+    // A box that scrolls can hold the focus only once it was measured, and a copy button once it stands in its new place.
+    void nextTick(giveBack)
   }
 
   /** The text is the page's: the box shows what it says, not what was pressed. */

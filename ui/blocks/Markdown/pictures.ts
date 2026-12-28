@@ -17,8 +17,8 @@ export interface PicturesOptions {
   text: Readonly<Ref<string>>
   /** Sends the file and answers the address it is shown from. */
   send: (file: File, progress: (percent: number | undefined) => void, signal: AbortSignal) => Promise<string>
-  /** The text was changed in the editor itself, not handed in from outside. */
-  mine: (text: string) => boolean
+  /** The text as it stands now was written in the editor itself, not handed in from outside. */
+  mine: () => boolean
   /** Puts the picture into the text. */
   put: (edit: Replacement) => void
   failed: (file: File) => void
@@ -29,6 +29,8 @@ export interface PicturesOptions {
 export function usePictures(options: PicturesOptions) {
   const list = ref<Picture[]>([])
   const waiting = new Map<number, { file: File; at: number; stop: AbortController }>()
+  /** Where a picture was meant to stand that did not arrive: sent again it comes there, not to the caret. */
+  const lost = new Map<File, { at: number }>()
   let last = 0
   let busy = false
   /** The text once the last picture is in it, and by how much what stands behind has moved then. */
@@ -37,11 +39,13 @@ export function usePictures(options: PicturesOptions) {
   // One place counts the ways, whether the text changes at once or when the page hands it back.
   watch(options.text, (after, before) => {
     // Sent, or another record: a picture that was meant for the old text must not appear in the new one.
-    if (after !== own?.text && !options.mine(after)) return drop()
+    if (after !== own?.text && !options.mine()) return drop()
     const put = after === own?.text ? own : undefined
     own = undefined
     // The next picture stands behind the one before, not in front of it.
     for (const entry of waiting.values()) entry.at = put ? entry.at + (entry.at >= put.at ? put.by : 0) : placeAfter(entry.at, before, after)
+    // One that was lost stood in front of those that came after it.
+    for (const entry of lost.values()) entry.at = put ? entry.at + (entry.at > put.at ? put.by : 0) : placeAfter(entry.at, before, after)
   }, { flush: 'sync' })
 
   function forget(key: number): void {
@@ -61,7 +65,10 @@ export function usePictures(options: PicturesOptions) {
         const entry = waiting.get(key)
         if (entry) await place(entry.at, imageMarkdown(file.name, url))
       } catch {
-        if (!stop.signal.aborted) options.failed(file)
+        if (!stop.signal.aborted) {
+          lost.set(file, { at: waiting.get(key)!.at })
+          options.failed(file)
+        }
       }
       forget(key)
     }
@@ -79,7 +86,8 @@ export function usePictures(options: PicturesOptions) {
 
   function add(file: File, at: number): void {
     last += 1
-    waiting.set(last, { file, at, stop: new AbortController() })
+    waiting.set(last, { file, at: lost.get(file)?.at ?? at, stop: new AbortController() })
+    lost.delete(file)
     list.value.push({ key: last, name: file.name, percent: undefined })
     options.pending(waiting.size)
     void work()
@@ -95,9 +103,11 @@ export function usePictures(options: PicturesOptions) {
   function drop(): void {
     const files = [...waiting.values()].map(({ file }) => file)
     for (const key of [...waiting.keys()]) cancel(key)
+    lost.clear()
     for (const file of files) options.failed(file)
   }
 
-  onBeforeUnmount(() => { for (const { stop } of waiting.values()) stop.abort() })
+  // Whoever counts them must not wait for one that nobody sends any more.
+  onBeforeUnmount(() => { for (const key of [...waiting.keys()]) cancel(key) })
   return { list, add, cancel }
 }

@@ -4,13 +4,14 @@
 
 /** Where the last block begins, and the fence it is in. A finished code block ends one too. */
 function lastBlock(source: string): { from: number; fence: string | undefined } {
-  let [at, from, fence]: [number, number, string | undefined] = [0, 0, undefined]
+  let [at, from, column, fence]: [number, number, number, string | undefined] = [0, 0, 0, undefined]
   for (const line of source.split('\n')) {
     const after = at + line.length + 1
-    const mark = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,})/.exec(line)?.[1]
+    const [, lead = '', mark] = /^([\s>]*(?:(?:[-*+]|\d+[.)])\s+)*)(`{3,}|~{3,})/.exec(line) ?? []
     if (fence !== undefined) {
-      if (mark !== undefined && mark[0] === fence[0] && mark.length >= fence.length && line.trimEnd().endsWith(mark)) [fence, from] = [undefined, after]
-    } else if (mark !== undefined && !line.slice(line.indexOf(mark) + mark.length).includes('`')) fence = mark
+      // Set in by four and more it is a line of the code.
+      if (mark !== undefined && lead.length <= column + 3 && mark[0] === fence[0] && mark.length >= fence.length && line.trimEnd().endsWith(mark)) [fence, from] = [undefined, after]
+    } else if (mark !== undefined && !line.slice(lead.length + mark.length).includes('`')) [fence, column] = [mark, lead.length]
     else if (line.trim() === '' && after <= source.length) from = after
     at = after
   }

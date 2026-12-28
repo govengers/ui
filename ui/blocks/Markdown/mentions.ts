@@ -52,8 +52,10 @@ export function useMentions({ field, find, put }: MentionsOptions) {
     if (asked !== query || document.activeElement !== element) return
     for (const { value, label } of found) known[value] = label
     at.value = mention.start
+    // Somebody has gone on to another name in the meantime: Enter is meant for that one.
+    const held = active.value > 0 ? options.value[active.value]?.value : undefined
     options.value = found.slice(0, 8)
-    active.value = 0
+    active.value = Math.max(0, options.value.findIndex(({ value }) => value === held))
   }
 
   function choose(option: MentionOption): void {

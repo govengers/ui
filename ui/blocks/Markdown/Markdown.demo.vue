@@ -12,10 +12,13 @@ import MarkdownEditor, { type MentionOption } from './MarkdownEditor.vue'
 import MarkdownView, { type MarkdownPicture } from './MarkdownView.vue'
 import { setTask } from './tasks'
 
+/** Links that lead somewhere: into the sample applications beside this page. */
+const apps = `${import.meta.env.BASE_URL}app`
+
 // ---- a note ----
 const note = ref(`## Moving the archive to the new building
 
-The van comes on **Tuesday at 07:30**. @leila has the keys, the plan of the shelves is in [the folder](/files/shelves), the loading times are at the [city office](https://www.stadt-lohne.example/ladezonen).
+The van comes on **Tuesday at 07:30**. @leila has the keys, the plan of the shelves is in [the archive](${apps}/documents/desk), the way to the ramp is on [the map](https://www.openstreetmap.org).
 
 - [x] Label the boxes by shelf
 - [x] Book the lift for the morning
@@ -24,11 +27,11 @@ The van comes on **Tuesday at 07:30**. @leila has the keys, the plan of the shel
 > [!IMPORTANT]
 > The lift carries 450 kg: one shelf of the map cabinet at a time.
 
-| Room | Boxes | Weight |
+| Room | Boxes | Weight (kg) |
 |------|------:|-------:|
-| Reading room | 34 | 612 kg |
-| Map cabinet | 9 | 1,148 kg |
-| Cellar | 71 | 1,420 kg |`)
+| Reading room | 34 | 612 |
+| Map cabinet | 9 | 1,148 |
+| Cellar | 71 | 1,420 |`)
 const people: MentionOption[] = [
   { value: 'leila', label: 'Leila Farhat', hint: 'Archive' },
   { value: 'tom', label: 'Tom Wessels', hint: 'Transport' },
@@ -52,11 +55,11 @@ function open(id: string, all: MarkdownPicture[]): void {
 }
 
 // ---- a wide table ----
-const wide = `| Date | Amount | Status | From | What was agreed | Owner |
+const wide = `| Date | Amount (EUR) | Status | From | What was agreed | Owner |
 |---|---|---|---|---|---|
-| 03.12.2026 | 1,284.60 EUR | open | Hafenkontor | The second pallet is stored until the lift is repaired, without a charge | Tom Wessels |
-| 09.12.2026 | 96.00 EUR | paid | Ostwind Logistics | Return of the empty crates | Leila Farhat |
-| 18.12.2026 | 62.25 EUR | overdue | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels |`
+| 03.12.2026 | 1,284.60 | open | Hafenkontor | The second pallet is stored until the lift is repaired, without a charge | Tom Wessels |
+| 09.12.2026 | 96.00 | paid | Ostwind Logistics | Return of the empty crates | Leila Farhat |
+| 18.12.2026 | 62.25 | overdue | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels |`
 
 // ---- code ----
 const steps = `> [!CAUTION]
@@ -73,13 +76,13 @@ const steps = `> [!CAUTION]
 3. Start it again.`
 
 // ---- while it is written ----
-const answer = `**Three invoices** are late, together 2,318.40 EUR. The oldest is from [Ostwind Logistics](/customers/ostwind).
+const answer = `**Three invoices** are late, together 2,318.40 EUR. The oldest is from [Ostwind Logistics](${apps}/accounting/invoices).
 
-| Invoice | Late by | Amount |
+| Invoice | Days late | Amount (EUR) |
 |---|---:|---:|
-| 2611-0087 | 21 days | 1,240.00 EUR |
-| 2611-0102 | 14 days | 912.40 EUR |
-| 2612-0009 | 3 days | 166.00 EUR |
+| 2611-0087 | 21 | 1,240.00 |
+| 2611-0102 | 14 | 912.40 |
+| 2612-0009 | 3 | 166.00 |
 
 I can write the reminders. *Nothing goes out* before you have read them.`
 const written = ref(answer)
@@ -95,6 +98,12 @@ function write(): void {
     clearInterval(timer)
     writing.value = false
   }, 60)
+}
+/** What is there stays, up to its last whole paragraph. */
+function stop(): void {
+  clearInterval(timer)
+  written.value = written.value.slice(0, Math.max(0, written.value.lastIndexOf('\n\n')))
+  writing.value = false
 }
 onBeforeUnmount(() => clearInterval(timer))
 
@@ -145,7 +154,10 @@ const imageUrl = (file: FileItem): string => file.url ?? ''
   <section>
     <h2>An answer while it is written</h2>
     <MarkdownView :source="written" :streaming="writing" />
-    <Button class="again" size="sm" @click="write">Write it again</Button>
+    <div class="again">
+      <Button size="sm" @click="writing ? stop() : write()">{{ writing ? 'Stop' : 'Write the answer again' }}</Button>
+      <span role="status">{{ writing ? 'Writing…' : '' }}</span>
+    </div>
   </section>
   <section>
     <h2>Text from somebody else</h2>
@@ -182,7 +194,7 @@ const imageUrl = (file: FileItem): string => file.url ?? ''
 </template>
 
 <style scoped>
-.narrow { max-width: 40rem; display: grid; gap: var(--ui-space-4); }
-.said { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ui-space-4); }
-.again { margin-block-start: var(--ui-space-4); }
+.narrow { max-width: 40rem; }
+.said { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ui-space-4); margin-block-end: var(--ui-space-4); }
+.again { display: flex; align-items: center; gap: var(--ui-space-3); margin-block-start: var(--ui-space-4); color: var(--ui-muted); }
 </style>

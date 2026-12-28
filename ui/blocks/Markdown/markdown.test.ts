@@ -35,7 +35,7 @@ describe('createMarkdownRenderer', () => {
 
   test('opens foreign links in a new tab without opener, keeps own links', () => {
     const html = render('[ext](https://other.example/a) [own](/tasks/1)')
-    expect(html).toContain('<a href="https://other.example/a" title="other.example" target="_blank" rel="noopener noreferrer nofollow">ext<svg')
+    expect(html).toContain('<a href="https://other.example/a" title="other.example" target="_blank" rel="noopener noreferrer nofollow">ext<span class="ui-markdown__away" aria-hidden="true">\u2060<svg')
     expect(html).toContain('<a href="/tasks/1">own</a>')
   })
 
@@ -148,4 +148,11 @@ describe('notes', () => {
     expect(render('> [!tip]\n> a')).toContain('data-kind="tip"')
     for (const quote of ['> [!SHOUT]\n> a', '> so [!NOTE]', '> [!NOTE] in a line']) expect(render(quote)).toStartWith('<blockquote>')
   })
+})
+
+test('a character reference is the character, in a text as in the name of its table', () => {
+  const dom = new JSDOM(render('R&amp;D pays 5&nbsp;%, \\&amp; stays, `&amp;` too\n\n| R&amp;D | b |\n|---|---|\n| &lt;b&gt; | 2 |')).window.document
+  expect(dom.querySelector('p')!.textContent).toBe('R&D pays 5\u00a0%, &amp; stays, &amp; too')
+  expect([dom.querySelector('th')!.textContent, dom.querySelector('[role="region"]')!.getAttribute('aria-label')]).toEqual(['R&D', 'R&D, b'])
+  expect(dom.querySelector('td')!.innerHTML).toBe('&lt;b&gt;')
 })

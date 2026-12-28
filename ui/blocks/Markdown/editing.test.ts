@@ -21,6 +21,23 @@ describe('format', () => {
     expect(run('x {y} z', 'code')).toBe('x `{y}` z')
   })
 
+  test('a mark stands around words: not around a space, a dot or the end of a line', () => {
+    expect(run('a {word }b', 'bold')).toBe('a **{word}** b')
+    expect(run('{- one}', 'bold')).toBe('- **{one}**')
+    expect(run('{invoice\n\n- [ ] paid}', 'bold')).toBe('**{invoice**\n\n- [ ] **paid}**')
+    expect(run('{ \n}', 'bold')).toBe('{ \n}')
+  })
+
+  test('what a second press takes off is what the first one put on', () => {
+    expect(run('**{invoice**\n\n- [ ] **paid}**', 'bold')).toBe('{invoice\n\n- [ ] paid}')
+    // Only where all of it has the mark: else what has none gets it.
+    expect(run('**{invoice**\npaid}', 'bold')).toBe('**{invoice**\n**paid}**')
+    expect(run('**{}**', 'bold')).toBe('{}')
+    expect(run('`{}`', 'code')).toBe('{}')
+    expect(run('{_**both**_}', 'bold')).toBe('_{both}_')
+    expect(run('{***both***}', 'bold').replace(/[{}]/g, '')).toBe('*both*')
+  })
+
   test('code over several lines becomes a fenced block', () => {
     expect(run('{a\nb}', 'code')).toBe('```\n{a\nb}\n```')
   })
@@ -155,4 +172,15 @@ describe('pictures', () => {
     expect(placeAfter(5, 'hello world', 'hello')).toBe(5)
     expect(placeAfter(8, 'hello world', 'held')).toBe(3)
   })
+})
+
+test('a button shows as pressed where a press takes the mark off', () => {
+  const on = (marked: string): Format[] => {
+    const [start, end] = [marked.indexOf('{'), marked.indexOf('}') - 1]
+    return [...formatsAt(marked.replace(/[{}]/g, ''), start, end)]
+  }
+  expect(on('**{}**')).toEqual(['bold'])
+  expect(on('{**invoice**\n**paid** }')).toEqual(['bold'])
+  expect(on('{**invoice**\npaid}')).toEqual([])
+  expect(on('{_**both**_}')).toEqual(['bold', 'italic'])
 })

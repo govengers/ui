@@ -80,12 +80,20 @@ const settle = (problem: { text: string }): void => {
 const checkText = useTextRules(area, () => props.limit)
 const lines = computed(() => props.rows ?? (props.size === 'sm' ? 2 : 6))
 
-/** What was written here: everything else comes from the page. */
-let written: string | undefined
+/** What was written here and the page has not handed back yet: any other text is the page's own, also one that once stood here. */
+const written: string[] = []
+let foreign = false
 function write(text: string): void {
-  written = text
+  if (text !== (written.at(-1) ?? model.value)) written.push(text)
   model.value = text
 }
+watch(model, (text) => {
+  const at = written.indexOf(text)
+  foreign = at < 0
+  written.splice(0, foreign ? written.length : at + 1)
+  // The page took the text away under the open list: sent, or another record.
+  if (foreign) closeMentions()
+}, { flush: 'sync' })
 
 /** Applies an edit through insertText, so the browser's undo history keeps it. */
 function replace(edit: Replacement): void {
@@ -121,8 +129,6 @@ function applyFormat(kind: Format): void {
 }
 
 const { options: suggestions, active: chosen, at: mentionStart, known, update: updateMentions, choose, close: closeMentions } = useMentions({ field: () => area.value, find: () => props.mentions, put: replace })
-// The page took the text away under the open list: sent, or another record.
-watch(model, (text) => { if (text !== written) closeMentions() })
 /** Where the list hangs: laid out once per letter, not per frame. */
 const mentionPlace = computed(() => (model.value, caretPlace(area.value!, mentionStart.value)))
 const allNames = computed(() => ({ ...known, ...props.names }))
@@ -155,7 +161,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'F10' && event.altKey) tools.value?.focus()
   else if (event.key === 'Enter' && command) {
     closeMentions()
-    emit('submit')
+    // A key that is held down sends once.
+    if (!event.repeat) emit('submit')
   }
   else if (command && !event.shiftKey && !event.altKey && ['b', 'i'].includes(event.key.toLowerCase())) applyFormat(event.key.toLowerCase() === 'b' ? 'bold' : 'italic')
   else if (command || event.altKey) return
@@ -175,7 +182,7 @@ const takesImages = computed(() => props.upload !== undefined && imageTypes.valu
 
 const { list: pictures, add, cancel } = usePictures({
   text: model,
-  mine: (text) => text === written,
+  mine: () => !foreign,
   async send(file, progress, signal) {
     const onProgress = (loaded: number, total: number | null): void => progress(total ? Math.round(loaded / total * 100) : undefined)
     const response = typeof props.upload === 'function' ? await props.upload(file, { signal, onProgress })
@@ -198,13 +205,15 @@ const { list: pictures, add, cancel } = usePictures({
   pending: (count) => emit('uploading', count),
 })
 
+/** The types it takes, as people call them: "PNG or JPEG". */
+const typeNames = computed(() => new Intl.ListFormat(locale.value, { type: 'disjunction' }).format(imageTypes.value.map((type) => ({ webp: 'WebP', 'svg+xml': 'SVG' })[type.slice(6)] ?? type.slice(6).toUpperCase())))
 /** Uploads the files of an accepted image type; the others are named in the problems. */
 function addImages(files: readonly File[]): void {
   if (files.length === 0 || !takesImages.value) return
   // What was refused has been read by now; what was lost on the way is still missing.
   problems.value = problems.value.filter(({ file }) => file !== undefined)
   for (const file of files) {
-    if (!imageTypes.value.includes(file.type)) tell(t('ui.notAnImage', { name: file.name }))
+    if (!imageTypes.value.includes(file.type)) tell(t('ui.notAnImage', { name: file.name, types: typeNames.value }))
     else if (props.maxSize !== undefined && file.size > props.maxSize) tell(t('ui.fileTooLarge', { name: file.name, max: formatBytes(props.maxSize, locale.value) }))
     else add(file, area.value?.selectionEnd ?? model.value.length)
   }

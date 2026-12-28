@@ -74,6 +74,9 @@ function foreignHost(href: string, origin: string): string | undefined {
 
 export const icon = (name: keyof typeof icons): string => `<svg class="ui-markdown__icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`
 
+/** Holds on to the last word of a link: a sign alone on the next line would belong to nothing. Its word joiner is not copied with the address. */
+const away = (): string => `<span class="ui-markdown__away" aria-hidden="true">\u2060${icon('external-link')}</span>`
+
 /** What character references stand for: marked hands them on as they were written, the browser reads them. */
 function createDecoder(document: Document): (text: string) => string {
   const field = document.createElement('textarea')
@@ -109,7 +112,7 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
       html: ({ text }) => escapeHtml(text),
       text(token) {
         if ('tokens' in token && token.tokens) return this.parser.parseInline(token.tokens)
-        return mentions('escaped' in token && token.escaped ? token.text : escapeHtml(token.text))
+        return mentions('escaped' in token && token.escaped ? token.text : escapeHtml(decode(token.text)))
       },
       heading({ tokens, depth }) {
         above = [...above.filter((each) => each < depth), depth]
@@ -125,7 +128,7 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
         const real = host && claims && !same(claims, host) ? ` <span class="ui-markdown__host">(${escapeHtml(host)})</span>` : ''
         // Where it goes comes before what its author says about it.
         const said = host || (title ? decode(title) : undefined)
-        return `<a href="${escapeHtml(href)}"${said ? ` title="${escapeHtml(said)}"` : ''}>${inner}${host ? icon('external-link') : ''}</a>${real}`
+        return `<a href="${escapeHtml(href)}"${said ? ` title="${escapeHtml(said)}"` : ''}>${inner}${host ? away() : ''}</a>${real}`
       },
       image({ href: written, title, text }) {
         const [href, words] = [decode(written), decode(text)]

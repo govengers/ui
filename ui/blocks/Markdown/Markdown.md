@@ -122,7 +122,7 @@ box; inside a `Field` the label and hint reach the textarea.
 
 | Keys | What it does |
 |------|--------------|
-| Ctrl or Cmd+B, +I | bold, italic; again, they take it off |
+| Ctrl or Cmd+B, +I | bold, italic; again, they take it off. Over several lines each line gets its own marks, behind its dot or box |
 | Enter | in a list the next item, numbers count up, a task starts open; in an empty item it ends the list |
 | Tab, Shift+Tab | in a list one level deeper, under the item above, or back; where there is nothing to do they leave the field |
 | Ctrl or Cmd+Enter | sends: `submit` |
@@ -144,7 +144,8 @@ up to 60 % of the screen, and then it scrolls.
 there it stands on a line of its own where it was put in, however much was written meanwhile. Once `upload`
 is set every file drop is the editor's: files of another type are named in the foot, never opened by the
 browser in the tab, which would lose the text. What was refused stays named until it is closed or the next file
-comes; what was lost on the way stays with a Retry, however much is typed: the text would go out without it. Mentions are the page's: a `connection.query` on its users
+comes; what was lost on the way stays with a Retry, however much is typed: the text would go out without it. Sent again it
+stands where it was put in first. Mentions are the page's: a `connection.query` on its users
 read, a filter of a cached list.
 
 ## Agent
@@ -161,10 +162,11 @@ The textarea is the field named by `name`; the tools are a `toolbar` of named bu
 - A column whose cells are all numbers or amounts stands on the right without `--:`. A column wraps once its head or
   one of its cells is over 28 characters, and is then at least that wide; a table that is too wide scrolls, and takes
   the focus then.
-- Where the box has no room for all tools (and always in `sm`) bold, italic, link and list stand in the row, the
-  others behind "More formatting".
+- Where the box has no room for all tools (and always in `sm`) bold, italic, link and list stand in the row, or as
+  many of them as there is room for beside `actions`; the others are behind "More formatting".
 - A text the page puts in from outside is another text: pictures that are still on their way are dropped and named
-  as missing, never put into it. Give the editor a `key` per record.
+  as missing, never put into it, also when an earlier text comes back. Give the editor a `key` per record. One that is
+  taken off the page stops them all and says `uploading` 0.
 - Edits go through `document.execCommand('insertText')` so Ctrl+Z undoes them; where the
   browser refuses, the edit is applied without undo history. An image that arrives while the person is
   somewhere else is put in without it, too.

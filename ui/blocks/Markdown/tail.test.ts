@@ -109,3 +109,12 @@ test('letter by letter nothing flashes by that is not in the finished text', () 
   })
   expect(flashes).toEqual([])
 })
+
+test('a fence that is set in by four is a line of the code: half a command is never one to copy', () => {
+  const { window } = new JSDOM('', { url: 'https://app.example/' })
+  const render = createMarkdownRenderer(window as unknown as Parameters<typeof createMarkdownRenderer>[0])
+  const copies = (source: string): boolean => render(source, { streaming: true }).includes('ui-markdown__copy')
+  expect(copies('~~~text\n    ~~~\nnext')).toBe(false)
+  expect(copies('~~~text\n  ~~~\nnext')).toBe(true)
+  expect(copies('1. Stop:\n   ~~~bash\n   stop\n   ~~~\n2. Then')).toBe(true)
+})

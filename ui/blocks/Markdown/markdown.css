@@ -41,7 +41,7 @@
 /* What a finger meets is larger than the box. */
 .ui-markdown :deep(.ui-markdown__task input:enabled::after) { content: ""; position: absolute; inset: calc((var(--ui-space-4) - var(--ui-control-h-sm)) / 2 - var(--ui-border-width)); }
 /* The next task is as far away as a finger is wide. */
-@media (pointer: coarse) { .ui-markdown :deep(.ui-markdown__task:has(> input:enabled)) { min-height: var(--ui-touch-min); } }
+@media (pointer: coarse) { .ui-markdown :deep(.ui-markdown__task:has(> input:enabled, > p > input:enabled)) { min-height: var(--ui-touch-min); } }
 @media (hover: hover) { .ui-markdown :deep(.ui-markdown__task input:enabled:hover) { border-color: var(--ui-field-line-hover); } }
 /* Where colours are given, ground and tick would both be the page's. */
 @media (forced-colors: active) {
@@ -52,6 +52,7 @@
 
 .ui-markdown :deep(a:not([href])) { color: inherit; }
 .ui-markdown :deep(.ui-markdown__icon) { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-start: 0.2em; vertical-align: -0.05em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-markdown :deep(.ui-markdown__away) { white-space: nowrap; -webkit-user-select: none; user-select: none; }
 .ui-markdown :deep(.ui-markdown__host) { color: var(--ui-muted); }
 .ui-markdown :deep(.ui-markdown__mention) { font-weight: var(--ui-weight-medium); white-space: nowrap; }
 

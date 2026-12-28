@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The tools of MarkdownEditor: one stop for the Tab key, the arrows walk inside. What is on at the
-// caret shows as pressed. Where there is no room for all of them four stand in the row and the others behind
+// caret shows as pressed. Where there is no room for all of them up to four stand in the row and the others behind
 // "More formatting", so that none is cut off.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,7 +18,7 @@ const props = defineProps<{
   pictures?: boolean | undefined
   /** In the small editor the preview is a button here; undefined: it has a tab of its own. */
   preview?: boolean | undefined
-  /** Four and the menu, whatever the room: a reply shares its row with the preview and the button that sends it. */
+  /** Four at most and the menu: a reply shares its row with the preview and the button that sends it. */
   few?: boolean | undefined
 }>()
 const emit = defineEmits<{ format: [kind: Format]; picture: []; preview: []; leave: [] }>()
@@ -45,18 +45,27 @@ const formats: { name: Format; icon: IconName; label: string; key?: string }[] =
   { name: 'tasks', icon: 'list-checks', label: 'ui.taskList' },
 ]
 const first: readonly Format[] = ['bold', 'italic', 'link', 'bullets']
-/** Px of the box under which nine formats and a picture do not stand in one row: with a finger's buttons, with a mouse's. */
+/** How many buttons stand in one row. A reply's row ends where the button that sends begins, the other one's where its box does. */
 const room = ref(Infinity)
-const tight = computed(() => props.few || room.value < (matchMedia('(pointer: coarse)').matches ? 496 : 384))
 let observer: ResizeObserver | undefined
 onMounted(() => {
-  const box = row.value!.parentElement!
-  observer = new ResizeObserver(() => { room.value = box.clientWidth || Infinity })
+  const box = props.few ? row.value! : row.value!.parentElement!
+  observer = new ResizeObserver(() => {
+    const style = getComputedStyle(row.value!)
+    const [gap, padding] = [style.columnGap, style.paddingInlineStart].map((length) => parseFloat(length) || 0) as [number, number]
+    const width = row.value!.querySelector('button')!.offsetWidth
+    room.value = width > 0 ? Math.floor((box.clientWidth - 2 * padding + gap) / (width + gap)) : Infinity
+  })
   observer.observe(box)
 })
 onBeforeUnmount(() => observer?.disconnect())
-const more = computed((): MenuItem[] => (tight.value && !props.preview ? formats.filter(({ name }) => !first.includes(name)).map(({ name, icon, label }) => ({ label: t(label), icon, run: () => emit('format', name) })) : []))
-const marks = computed((): Tool[] => (props.preview ? [] : formats.filter(({ name }) => !tight.value || first.includes(name)).map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
+/** The formats that stand in the row: all of them, or as many as there is room for beside the others and the menu. */
+const beside = computed((): readonly Format[] => {
+  const free = room.value - others.value.length
+  return !props.few && free >= formats.length ? formats.map(({ name }) => name) : first.slice(0, Math.max(0, free - 1))
+})
+const more = computed((): MenuItem[] => (beside.value.length < formats.length && !props.preview ? formats.filter(({ name }) => !beside.value.includes(name)).map(({ name, icon, label }) => ({ label: t(label), icon, run: () => emit('format', name) })) : []))
+const marks = computed((): Tool[] => (props.preview ? [] : formats.filter(({ name }) => beside.value.includes(name)).map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
 const others = computed((): Tool[] => [
   ...(props.pictures && !props.preview ? [{ name: 'picture' as const, icon: 'image' as const, label: 'ui.insertImage', act: () => emit('picture') }] : []),
   ...(props.preview === undefined ? [] : [{ name: 'preview' as const, icon: 'eye' as const, label: 'ui.preview', pressed: props.preview, act: () => emit('preview') }]),
