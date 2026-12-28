@@ -121,7 +121,7 @@ const word = computed(() => cause.value === 'session' ? t('ui.signIn') : cause.v
 /* Narrow: a long word on the Button goes under the sentence before it presses it into a column. */
 @container (max-width: 30rem) {
   .ui-connection__notice { flex-wrap: wrap; justify-content: flex-end; }
-  .ui-connection__text { flex-basis: 10rem; }
+  .ui-connection__text { flex-basis: min(10rem, 100% - 2rem); }
 }
 
 /* The sign may stay for an hour: it sits across the lower edge of the top bar and leaves the page's title
