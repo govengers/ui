@@ -89,6 +89,8 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
   --ui-table-out: var(--ui-table-bleed);
 }
 .ui-card[data-flush] { --ui-table-inset: var(--_inset); --ui-table-out: 0px; }
+/* Where its names begin at its edge, the ring around one of them needs the room beside it. */
+.ui-card :deep(.ui-table__box) { overflow-clip-margin: var(--ui-space-1); }
 .ui-card[data-link] { --_box: 1; --_line: var(--ui-border-width); --_more: calc(var(--ui-border-width) - var(--ui-card-line-w)); border-color: var(--ui-card-link-line); }
 /* The line under the tabs of a page is the rule of the first section after it, however deep that stands, and the
    room under it is the page's: the section begins where everything else beside it begins. */
