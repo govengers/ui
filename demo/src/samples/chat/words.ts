@@ -1,0 +1,71 @@
+// Rows as words, in the visitor's language: when something was, where it stands, why it waits. The
+// office writes 24 hours and the day before the month, in English too.
+import { useI18n } from 'vue-i18n'
+import { formatDateTime, formatNumber } from '../../../../ui/format'
+import { labelOf } from './derive/search'
+import { firstName } from './derive/text'
+import { personOf, threadTitle } from './derive/places'
+import type { Entry, Reason } from './derive/catchup'
+import { state } from './state'
+import { dateOf, daysBefore, momentOf } from './time'
+import type { Conversation, Id, Moment, Place } from './types'
+
+export function useWords() {
+  const { t, locale } = useI18n()
+  const intl = (): string => (locale.value === 'en' ? 'en-GB' : locale.value)
+  const now = (): Moment => momentOf(Date.now())
+  const format = (moment: Moment, options: Intl.DateTimeFormatOptions): string => formatDateTime(dateOf(moment), intl(), options)
+
+  /** "07:31" */
+  const clock = (moment: Moment): string => format(moment, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  /** "Fri 22 Jan" */
+  const day = (moment: Moment): string => format(moment, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
+  /** In a list: "08:41", "Yesterday", "Fri", "11 Jan". */
+  function when(moment: Moment, today: Moment = now()): string {
+    const days = daysBefore(moment, today)
+    if (days === 0) return clock(moment)
+    if (days === 1) return t('chat.day.yesterday')
+    return format(moment, days > 0 && days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' })
+  }
+  /** In a sentence: "today at 16:00", "Mon 25 Jan at 08:00". */
+  function at(moment: Moment): string {
+    const days = daysBefore(moment, now())
+    return t(days === 0 ? 'chat.day.todayAt' : days === -1 ? 'chat.day.tomorrowAt' : 'chat.day.dayAt', { time: clock(moment), day: day(moment) })
+  }
+  /** A deadline or a time close by: "10:00", "Wed 20 Jan 12:00". */
+  const by = (moment: Moment): string => (daysBefore(moment, now()) === 0 ? clock(moment) : `${day(moment)} ${clock(moment)}`)
+  /** "1,840.00 EUR", as the firm writes it. */
+  const money = (cents: number): string => `${formatNumber(cents / 100, intl(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00A0EUR`
+
+  const where = (conversation: Id): string => labelOf(state, conversation)
+  const who = (id: Id): string => (id === state.me ? t('chat.person.you') : personOf(state, id).name)
+  const short = (id: Id): string => (id === state.me ? t('chat.person.you') : firstName(personOf(state, id)))
+  /** What a place is called: the thread's title, the person, "#drawings". */
+  const titleOf = (place: Place): string => (place.thread === undefined ? where(place.conversation) : threadTitle(state, place.thread) || t('chat.talk.deleted'))
+
+  /** What the composer says about who reads it. */
+  function readers(conversation: Conversation | undefined, thread: boolean): string {
+    if (conversation === undefined) return ''
+    if (thread) return t('chat.talk.reply')
+    return conversation.kind === 'direct' ? t('chat.talk.replyTo', { name: where(conversation.id) }) : t('chat.talk.write', { name: where(conversation.id) })
+  }
+
+  /** Why it waits: "Asks you to approve 1,840.00 EUR by 10:00". */
+  function why(reason: Reason): string {
+    switch (reason.kind) {
+      case 'decide': return reason.amount === undefined ? t('chat.reason.decideOnly', { time: by(reason.until) }) : t('chat.reason.decide', { amount: money(reason.amount), time: by(reason.until) })
+      case 'asks': return t('chat.reason.asks', { question: reason.question })
+      case 'named': return t('chat.reason.named')
+      case 'direct': return t(reason.guest ? 'chat.reason.directGuest' : 'chat.reason.direct', reason.count)
+      case 'returned': return t('chat.reason.returned', { when: at(reason.at) })
+      case 'kept': return reason.at === undefined ? t('chat.reason.keptOpen') : t('chat.reason.kept', { when: at(reason.at) })
+      case 'answered': return t('chat.reason.answered', { time: by(reason.at) })
+      case 'decided': return t(`chat.reason.${reason.status}`, { time: by(reason.at) })
+    }
+  }
+  /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
+  const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
+
+  return { now, clock, day, when, at, by, money, where, who, short, titleOf, readers, why, aboutOf }
+}
+export type Words = ReturnType<typeof useWords>

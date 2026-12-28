@@ -1,0 +1,32 @@
+// From a press to a command: it is done, said in a toast with Undo, and can be taken back with the
+// keys. What is refused is said as a sentence instead.
+import { useI18n } from 'vue-i18n'
+import { useUndo } from '../../../../ui/undo'
+import { Refused } from './server'
+import type { Inverse } from './state'
+
+/** The shape `errorText` of ui/submit.ts reads: a server that wrote the sentence itself, or one that broke. */
+export class Said extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
+export function useAct() {
+  const { t } = useI18n()
+  const { change } = useUndo()
+
+  /** Runs a command and turns a refusal into a sentence. For what stands in a form or on a card: there the caller shows it. */
+  async function ask<T>(command: () => T | Promise<T>): Promise<T> {
+    try {
+      return await command()
+    } catch (failure) {
+      if (failure instanceof Refused) throw new Said(t(`chat.refused.${failure.reason}`, failure.details), failure.reason === 'server' ? 503 : 409)
+      throw failure
+    }
+  }
+  /** Runs a command that can be undone. True when it went through. */
+  const act = (text: string, command: () => Inverse | Promise<Inverse>): Promise<boolean> => change<Inverse>({ text, do: () => ask(command), undo: (inverse) => inverse() })
+
+  return { ask, act }
+}
