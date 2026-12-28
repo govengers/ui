@@ -3,6 +3,9 @@
 export interface Prose { kind: 'prose'; source: string }
 export interface Tasks { kind: 'tasks'; heading: string | null; tasks: { index: number; text: string; done: boolean }[] }
 
+/** A title for more than one line: what was measured stays in one piece, "5 °C" is not torn apart. */
+export const titled = (title: string): string => title.replace(/(\d) (?=(?:°C|%|[mµk]?[AVWs]|dB|mm)(?![\p{L}\d]))/gu, '$1\u00a0')
+
 const task = /^\s*[-*]\s+\[([ xX])\]\s+(.*)$/
 const heading = /^#{1,6}\s+(.*)$/
 

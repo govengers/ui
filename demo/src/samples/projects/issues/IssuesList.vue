@@ -51,12 +51,12 @@ watch(() => view.by, (by) => { folded.value = by === 'status' ? ['done'] : [] },
 
 const root = useTemplateRef<HTMLElement>('root')
 /** With less the names give way to the faces, so that a title can be read. */
-const roomy = useRoom(root, 56)
+const roomy = useRoom(root, 66)
 const columns = computed((): (TableColumn & ColumnOption)[] => [
   { key: 'id', label: t('projects.fields.id'), figures: true, width: '5.5rem', phone: 'detail' },
   { key: 'title', label: t('projects.fields.issue'), sortable: true, required: true, phone: 'title' },
   { key: 'status', label: t('projects.fields.status'), width: '8.5rem', from: 60 },
-  { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '6.5rem', from: 48 },
+  { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '6.5rem', from: 54 },
   { key: 'project', label: t('projects.fields.project'), sortable: true, width: '8.5rem', from: 84, hideOnPhone: true },
   { key: 'reported', label: t('projects.fields.reported'), sortable: true, kind: 'date', width: '11rem', phone: 'detail' },
   { key: 'assignee', label: t('projects.fields.person'), sortable: true, kind: 'text', width: roomy.value ? '10.5rem' : '5rem', phone: 'detail' },

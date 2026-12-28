@@ -1,6 +1,7 @@
 // The figures of the seed, worked out here from the rules, and what the rules do with a change. The
 // numbers on the right are those of the specification.
 import { describe, expect, test } from 'bun:test'
+import { titled } from './parts/text'
 import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './days'
 import { teams } from './model'
 import { headlineOf, without } from './rules/cycle'
@@ -234,4 +235,8 @@ test('days: weekends do not count, a span keeps its length', () => {
   expect(countWorkdays('2027-02-10', '2027-02-15')).toBe(4)
   expect([shift('2027-02-12', 1), shift('2027-02-15', -1), shift('2027-02-10', 10)]).toEqual(['2027-02-15', '2027-02-12', '2027-02-24'])
   expect(issue('FW-214').age).toBe(10)
+})
+
+test('what was measured is not torn apart in a title, and other numbers are left alone', () => {
+  expect(titled('Bring 5 °C and 14 µA down by 10 % within 72 hours on 3 Series')).toBe('Bring 5\u00a0°C and 14\u00a0µA down by 10\u00a0% within 72 hours on 3 Series')
 })

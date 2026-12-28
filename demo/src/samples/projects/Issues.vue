@@ -21,6 +21,7 @@ import IssuesLead from './issues/IssuesLead.vue'
 import IssuesList from './issues/IssuesList.vue'
 import QuickPick, { quickPick } from './issues/QuickPick.vue'
 import { provideIssuesView, tabs } from './issues/view'
+import { titled } from './parts/text'
 import { useRoom } from './room'
 import type { IssueRecord } from './server/reads'
 import { live } from './world'
@@ -75,7 +76,7 @@ useShortcuts(() => t('projects.nav.issues'), () => [
       <template #tabs><Tabs v-model="view.tab" :items="items" :label="t('projects.board.tabs')" /></template>
     </PageHeader>
     <div ref="body" class="body">
-      <DetailDrawer v-model="view.open" :ids="view.ids" :target="live.issue" sync-query :title="(record: IssueRecord) => record.issue.title" :gone="t('projects.issue.gone', { id: view.open })" :to="(id) => to('issue', { params: { id } })!">
+      <DetailDrawer v-model="view.open" :ids="view.ids" :target="live.issue" sync-query :title="(record: IssueRecord) => titled(record.issue.title)" :gone="t('projects.issue.gone', { id: view.open })" :to="(id) => to('issue', { params: { id } })!">
         <template #list>
           <IssuesBoard v-if="view.layout === 'board'" :key="view.tab" />
           <IssuesList v-else :key="`${view.tab} list`" />

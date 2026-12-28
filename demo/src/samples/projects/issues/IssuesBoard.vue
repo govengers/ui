@@ -14,6 +14,7 @@ import { useDirectory } from '../directory'
 import { marks } from '../marks'
 import { flow, type Issue } from '../model'
 import { useStanding } from '../parts/standing'
+import { titled } from '../parts/text'
 import { useRoom } from '../room'
 import { useWords } from '../words'
 import { calls, live } from '../world'
@@ -68,7 +69,7 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
   <div ref="root" class="issues-board" tabindex="-1" :data-fills="!view.asPage || undefined">
     <IssuesBar :total="list.total.value" />
     <Board :target="live.issues" :filter="view.filter" :sort="[...sort]" :limit="500" :columns="columns" column-field="status" rank-field="position" :label="t('projects.board.label')"
-      :item-label="(issue) => issue.title" :card-facts="factsOf" :card-to="({ id }) => view.to(id)" :current="view.open ?? undefined" :sum="sumOf" :card-actions="actionsOf" v-model:folded="folded"
+      :item-label="(issue) => titled(issue.title)" :card-facts="factsOf" :card-to="({ id }) => view.to(id)" :current="view.open ?? undefined" :sum="sumOf" :card-actions="actionsOf" v-model:folded="folded"
       :move="calls.moveIssue" :move-args="({ id }, { column, rank }) => ({ parameters: { id }, body: { status: column as Issue['status'], position: rank } })" :move-error="explain"
       :create="create" :create-label="t('projects.frame.newIssue')">
       <template #empty="{ column }">{{ t(`projects.board.none.${column.key}`) }}</template>
