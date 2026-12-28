@@ -96,7 +96,7 @@ defineExpose({ focus })
 .ui-steps { min-width: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); }
 
 /* ---- the bar: a segment fills from its start when one gets there, and is the strongest while one is there ---- */
-.ui-steps__bar { position: relative; display: block; overflow: hidden; width: 100%; height: var(--ui-space-1); border-radius: var(--ui-radius-pill); background: var(--ui-track); transition: scale var(--ui-duration) var(--ui-ease); }
+.ui-steps__bar { position: relative; display: block; overflow: hidden; width: 100%; height: var(--ui-space-1); border-radius: var(--ui-radius-pill); background: var(--ui-track); transition: scale var(--ui-duration-move) var(--ui-ease); }
 .ui-steps__bar[data-state="current"] { scale: 1 1.75; }
 .ui-steps__bar::after {
   content: "";
