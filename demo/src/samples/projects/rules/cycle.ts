@@ -13,7 +13,7 @@ export interface CycleDay {
   done: number | null
   /** What would be done at an even pace. */
   even: number
-  /** From today to the last day, along the pace so far; null before today. */
+  /** Where the pace so far leads: from the end of the last full day, where the line of what is done stands, to the last day. */
   forecast: number | null
 }
 /** An issue that joined or left while the cycle ran; `days` is negative for one that left. */
@@ -21,8 +21,15 @@ export interface ScopeChange { issue: string; title: string; at: Day; days: numb
 /** `left` are the days that were still open at the end of a closed cycle and moved on. */
 export interface TeamShare { team: Team | null; issues: number; days: number; done: number; left: number }
 
-/** How far along the pace a day ahead gets: `step` of `steps` from what is done to the forecast. */
-const along = (done: number, forecast: number, step: number, steps: number): number => (steps <= 1 ? forecast : Math.round((done + ((forecast - done) * step) / (steps - 1)) * 10) / 10)
+/** What is done by the end of each working day at the pace of the full days gone, and never more than is planned. The last one is
+ *  the forecast: whole days, and the whole plan only when it is really reached. */
+function paceOf({ done, gone, scope, days }: { done: number; gone: number; scope: number; days: number }): number[] {
+  return Array.from({ length: days }, (_, index) => {
+    const sofar = (done / gone) * (index + 1)
+    if (sofar >= scope - 1e-9) return scope
+    return index === days - 1 ? Math.min(Math.round(sofar), scope - 0.5) : Math.round(sofar * 10) / 10
+  })
+}
 /** The working day on which so many days are done; null when the cycle is over before. */
 function reachedOn(scope: number, done: number, days: readonly Day[], today: Day): Day | null {
   const gone = days.filter((day) => day < today).length
@@ -88,18 +95,15 @@ export function reportCycle({ cycle, issues, people, today, team = null }: { cyc
   const scope = (team === null ? cycle.planned : undefined) ?? (state === 'done' ? scopeOn(end) : daysOf(now))
   const done = (team === null ? cycle.done : undefined) ?? daysOf(finished)
 
-  const forecast = state === 'done' ? done : gone === 0 ? null : Math.min(scope, Math.round((done / gone) * workdays.length))
+  const pace = state === 'current' && gone > 0 ? paceOf({ done, gone, scope, days: workdays.length }) : null
+  const forecast = state === 'done' ? done : pace?.at(-1) ?? null
   const doneBy = reachedOn(scope, done, workdays, today)
-  const ahead = workdays.filter((day) => day >= today)
-  const days = workdays.map((day): CycleDay => {
-    const step = ahead.indexOf(day)
-    return {
-      day, scope: scopeOn(day),
-      done: state === 'next' || day > today ? null : doneOn(day),
-      even: Math.round((scopeOn(day) * (workdays.indexOf(day) + 1)) / workdays.length * 10) / 10,
-      forecast: forecast === null || state !== 'current' || step < 0 ? null : along(done, forecast, step, ahead.length),
-    }
-  })
+  const days = workdays.map((day, index): CycleDay => ({
+    day, scope: scopeOn(day),
+    done: state === 'next' || day > today ? null : doneOn(day),
+    even: Math.round((scopeOn(day) * (index + 1)) / workdays.length * 10) / 10,
+    forecast: pace === null || index < gone - 1 ? null : index === gone - 1 ? doneOn(day) : pace[index]!,
+  }))
   const joined = now.filter((issue) => issue.added !== null).map((issue): ScopeChange => ({ issue: issue.id, title: issue.title, at: issue.added!, days: issue.estimate ?? 0 }))
   const gave = all.flatMap((issue) => issue.left.filter((stay) => stay.cycle === number && issue.cycle !== number).slice(-1).map((stay): ScopeChange => ({ issue: issue.id, title: issue.title, at: stay.at, days: -(issue.estimate ?? 0) })))
   const share = (only: Team | null): TeamShare => {
@@ -120,14 +124,12 @@ export function reportCycle({ cycle, issues, people, today, team = null }: { cyc
 export function without(report: CycleReport, days: number, today: Day): CycleReport {
   if (days === 0) return report
   const scope = report.scope - days
-  const forecast = report.forecast === null ? null : Math.min(scope, report.forecast)
-  const ahead = report.days.filter(({ day }) => day >= today)
+  const { done } = report
+  const gone = report.days.filter(({ day }) => day < today).length
+  const pace = report.forecast === null ? null : paceOf({ done, gone, scope, days: report.days.length })
   return {
-    ...report, scope, forecast, doneBy: reachedOn(scope, report.done, report.days.map(({ day }) => day), today),
-    days: report.days.map((each) => {
-      const step = ahead.indexOf(each)
-      return step < 0 ? each : { ...each, scope: each.scope - days, forecast: forecast === null ? null : along(report.done, forecast, step, ahead.length) }
-    }),
+    ...report, scope, forecast: pace?.at(-1) ?? null, doneBy: reachedOn(scope, done, report.days.map(({ day }) => day), today),
+    days: report.days.map((each, index) => (each.day < today ? each : { ...each, scope: each.scope - days, forecast: pace?.[index] ?? null })),
   }
 }
 

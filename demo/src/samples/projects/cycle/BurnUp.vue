@@ -45,15 +45,23 @@ const rest = computed(() => {
   const gone = days.length - daysLeft
   return { value: t('projects.cycle.soFar', { done: formatNumber(done, locale.value), scope: words.ofDays(scope) }), label: runs.value ? t('projects.cycle.pace', { gone, n: days.length, even: formatNumber(even, locale.value) }) : t('projects.cycle.full', { n: days.length }) }
 })
+/** Issues are planned in half days, and nothing is known more exactly. */
+const days = (value: number): string => words.days(Math.round(value * 2) / 2)
 /** The same day again lets go of it. */
 const pick = (key: string): void => { day.value = key === day.value ? null : key }
 </script>
 
 <template>
-  <Card>
+  <Card class="burn-up">
     <Chart
       :label="t('projects.cycle.chart', { number: now?.number ?? '' })" type="line" :by="t('projects.cycle.by')" :categories="categories" :series="series" :marks="marks" :gap="gap" :rest="rest" :picked="day"
-      whole height="clamp(12rem, 34dvh, 18rem)" :format="words.days" :tick-format="(value) => formatNumber(value, locale)" :loading="report === undefined" @update:picked="pick"
+      whole height="var(--course-h)" :format="days" :tick-format="(value) => formatNumber(value, locale)" :loading="report === undefined" @update:picked="pick"
     />
   </Card>
 </template>
+
+<style scoped>
+.burn-up { --course-h: clamp(12rem, 34dvh, 18rem); }
+/* On a phone it leaves room for the question below it. */
+@media (max-width: 40rem) { .burn-up { --course-h: 12rem; } }
+</style>

@@ -64,7 +64,8 @@ describe('cycle 29', () => {
   })
   test('leads to 54 days on Friday, an even pace would stand at 49', () => {
     expect([report.forecast, report.even, report.doneBy]).toEqual([54, 49, null])
-    expect(report.days.at(-1)!.forecast).toBe(54)
+    // From where yesterday ended, as steep as the seven days before.
+    expect(report.days.map(({ forecast }) => forecast)).toEqual([null, null, null, null, null, null, 38, 43.4, 48.9, 54])
     expect(read('cycle', { team: 'FW' })).toMatchObject({ scope: 31, done: 16, forecast: 23 })
   })
   test('without some of the open days, the plan comes down from today on', () => {
@@ -76,6 +77,10 @@ describe('cycle 29', () => {
     expect(without(report, 16, today)).toMatchObject({ scope: 54, forecast: 54, doneBy: '2027-02-12' })
     expect(without(report, 32, today)).toMatchObject({ scope: 38, forecast: 38 })
     expect(without(report, 0, today)).toBe(report)
+    // The line meets the plan on the day the sentence names, and not before.
+    const early = without(report, 22, today)
+    expect([early.doneBy, early.days.slice(6).map(({ forecast }) => forecast)]).toEqual(['2027-02-11', [38, 43.4, 48, 48]])
+    expect(without({ ...report, scope: 54.5 }, 0.1, today)).toMatchObject({ forecast: 53.9, doneBy: null })
   })
   test('has a headline for where it stands', () => {
     const today = '2027-02-10'
