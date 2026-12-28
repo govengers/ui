@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { shallowRef, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import ReactionBar from './ReactionBar.vue'
+import ReactionPicker from './ReactionPicker.vue'
 import type { Reaction } from './reactions'
 
 const marks = (view: Mounted) => [...view.root.querySelectorAll<HTMLElement>('.ui-reactions__mark')]
@@ -163,4 +164,37 @@ test('a word that is refused is in the field again, one the reader takes back is
   reactions.value = reactions.value.slice(0, 1) // the server said no
   await settle()
   expect(field().value).toBe('at last')
+})
+
+test('two words on their way: the first one that is refused is not forgotten for the second', async () => {
+  const { view, reactions } = await mountBar([{ mark: 'agree', names: ['Bo'] }], { onToggle: (mark: string) => { reactions.value = [...reactions.value, { mark, names: [], mine: true }] } })
+  const field = () => view.root.querySelector<HTMLInputElement>('input[name="reactionWord"]')!
+  await write(view, 'at last')
+  await write(view, 'before noon')
+  await settle()
+  reactions.value = reactions.value.filter((one) => one.mark !== 'at last')
+  await settle()
+  expect(field().value).toBe('at last')
+})
+
+test('a mark somebody else takes back hands the focus to the one in its place', async () => {
+  const { view, reactions } = await mountBar([{ mark: 'agree', names: ['Bo'] }, { mark: 'done', names: ['Bo'] }, { mark: 'no', names: ['Bo'] }])
+  marks(view)[1]!.focus()
+  reactions.value = [reactions.value[0]!, reactions.value[2]!]
+  await settle()
+  expect(document.activeElement).toBe(marks(view)[1]!)
+})
+
+test('when the marks on offer become fewer one of them is a stop of the Tab key, and has the focus', async () => {
+  const offer = shallowRef(['Monday', 'Tuesday', 'After the holidays'].map((label) => ({ value: label, label })))
+  const view = mount(ReactionPicker as Component, () => ({ marks: offer.value, words: false }))
+  await settle()
+  view.root.querySelector('[popover]')!.removeAttribute('popover')
+  const offered = () => [...view.root.querySelectorAll<HTMLButtonElement>('.ui-reaction-picker__mark')]
+  offered()[0]!.focus()
+  key(offered()[0]!, 'End')
+  offer.value = offer.value.slice(0, 2)
+  await settle()
+  expect(offered().map((mark) => mark.tabIndex)).toEqual([-1, 0])
+  expect(document.activeElement).toBe(offered()[1]!)
 })

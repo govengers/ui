@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Popover from '../Popover/Popover.vue'
+import { useKeptFocus } from '../focus'
 import { moveActive } from '../listbox'
 import { longestWord, sameWord, standardMarks, type ReactionMark } from './reactions'
 
@@ -35,8 +36,13 @@ const offered = computed<readonly ReactionMark[]>(() => props.marks ?? standardM
 const popover = ref<InstanceType<typeof Popover> | null>(null)
 const open = ref(false)
 const grid = ref<HTMLElement | null>(null)
+const field = ref<HTMLInputElement | null>(null)
 const word = ref('')
 const at = ref(0)
+/** The one stop of the Tab key; the marks on offer may have become fewer. */
+const stop = computed(() => Math.min(at.value, offered.value.length - 1))
+const markAt = (index: number): HTMLElement | undefined => grid.value?.querySelectorAll<HTMLElement>('button')[index]
+useKeptFocus(grid, () => markAt(stop.value))
 
 async function opened(): Promise<void> {
   at.value = 0
@@ -45,7 +51,7 @@ async function opened(): Promise<void> {
 }
 function focusMark(index: number): void {
   at.value = index
-  grid.value?.querySelectorAll<HTMLElement>('button')[index]?.focus()
+  markAt(index)?.focus()
 }
 /** Marks in a row. */
 const across = 2
@@ -56,8 +62,8 @@ function onKeydown(event: KeyboardEvent): void {
   const rtl = getComputedStyle(grid.value!).direction === 'rtl'
   const along = key === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 'ArrowDown' : key === (rtl ? 'ArrowRight' : 'ArrowLeft') ? 'ArrowUp' : key
   let next: number | undefined
-  if (key === 'ArrowDown' || key === 'ArrowUp') next = at.value + (key === 'ArrowDown' ? across : -across)
-  else next = moveActive(at.value, count, along)
+  if (key === 'ArrowDown' || key === 'ArrowUp') next = stop.value + (key === 'ArrowDown' ? across : -across)
+  else next = moveActive(stop.value, count, along)
   if (next === undefined) return
   event.preventDefault()
   if (next >= 0 && next < count) focusMark(next)
@@ -68,7 +74,7 @@ function pick(mark: string, written = false): void {
 }
 function write(): void {
   const text = word.value.trim()
-  if (text === '') return
+  if (text === '') return void field.value?.focus()
   word.value = ''
   // The word of a mark is that mark; one that is set already stays: whoever writes it does not take it back.
   const known = offered.value.find((mark) => [mark.value, mark.label].some((one) => sameWord(one, text, locale.value)))?.value ?? props.chosen?.find((one) => sameWord(one, text, locale.value))
@@ -99,12 +105,12 @@ defineExpose({
       <slot name="head" />
       <div ref="grid" class="ui-reaction-picker__marks" role="group" :aria-label="t('ui.reactionAdd')" @keydown="onKeydown">
         <button
-          v-for="(mark, index) in offered" :key="mark.value" type="button" class="ui-reaction-picker__mark" :data-action="action" :aria-pressed="chosen?.includes(mark.value) ? 'true' : 'false'" :tabindex="index === at ? 0 : -1"
+          v-for="(mark, index) in offered" :key="mark.value" type="button" class="ui-reaction-picker__mark" :data-action="action" :aria-pressed="chosen?.includes(mark.value) ? 'true' : 'false'" :tabindex="index === stop ? 0 : -1"
           @click="pick(mark.value)"
         ><slot name="mark" :mark="mark"><Icon v-if="mark.icon" :name="mark.icon" size="sm" /></slot><span class="ui-reaction-picker__label">{{ mark.label }}</span></button>
       </div>
       <form v-if="words" class="ui-reaction-picker__word" @submit.prevent.stop="write">
-        <input v-model="word" type="text" name="reactionWord" class="ui-reaction-picker__field" :maxlength="longestWord" :placeholder="t('ui.reactionWord')" :aria-label="t('ui.reactionWord')" autocomplete="off">
+        <input ref="field" v-model="word" type="text" name="reactionWord" class="ui-reaction-picker__field" :maxlength="longestWord" :placeholder="t('ui.reactionWord')" :aria-label="t('ui.reactionWord')" autocomplete="off">
         <Button type="submit" size="sm" :data-action="action">{{ t('ui.reactionAddWord') }}</Button>
       </form>
     </div>

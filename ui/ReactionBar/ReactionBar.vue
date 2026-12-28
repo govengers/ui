@@ -3,12 +3,12 @@
 // names; the reader's own is pressed, and a press takes it back. A mark of one's own arrives with a
 // small movement, one of somebody else's changes the number only. A finger gets no tooltip: for it the
 // names stand first in the panel of the picker. Closed for good it is one button that says who they were.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUpdate, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import Popover from '../Popover/Popover.vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
-import { rememberFocus } from '../focus'
+import { controlsIn, rememberFocus, useKeptFocus } from '../focus'
 import ReactionPicker from './ReactionPicker.vue'
 import { sameWord, standardMarks, type Reaction, type ReactionMark } from './reactions'
 
@@ -52,19 +52,19 @@ const long = computed(() => shown.value.some(({ count }) => count > fewNames))
 /** The mark the reader set last, for the moment of its movement. */
 const landed = ref<string>()
 let pressed: string | undefined
-/** The reader's own word on its way: one that is refused goes back into the field. */
-let written: string | undefined
+/** The reader's own words on their way: one that is refused goes back into the field. */
+const written = new Set<string>()
 const picker = ref<InstanceType<typeof ReactionPicker> | null>(null)
 /** From the picker. A mark is that mark; a word somebody else wrote already is theirs, however it is spelled. */
 function pick(mark: string, word = false): void {
   const there = word ? shown.value.find((one) => sameWord(one.mark.label, mark, locale.value)) : undefined
   if (there?.reaction.mine) return
-  if (word && !there) written = mark
+  if (word && !there) written.add(mark)
   void toggle(there?.reaction.mark ?? mark)
 }
 async function toggle(mark: string): Promise<void> {
   const back = rememberFocus()
-  if (mine.value.includes(mark)) written = undefined
+  if (mine.value.includes(mark)) written.delete(mark)
   pressed = mark
   emit('toggle', mark)
   // One's own that nobody shares is gone with the press.
@@ -76,10 +76,15 @@ watch(mine, (now, before) => {
   if (added !== undefined && added === pressed) landed.value = added
   if (now.length !== before.length) pressed = undefined
   // Set, and gone again without a press: the call was refused.
-  if (written !== undefined && before.includes(written) && !now.includes(written)) {
-    picker.value?.putBack(written)
-    written = undefined
-  }
+  for (const word of before) if (!now.includes(word) && written.delete(word)) picker.value?.putBack(word)
+})
+/** Somebody takes a mark back that has the focus here: it goes to the one in its place, else to the last. */
+const bar = ref<HTMLElement | null>(null)
+let place = 0
+onBeforeUpdate(() => { place = bar.value ? controlsIn(bar.value).indexOf(document.activeElement as HTMLElement) : 0 })
+useKeptFocus(bar, () => {
+  const left = controlsIn(bar.value!)
+  return left[Math.min(place, left.length - 1)]
 })
 </script>
 
@@ -96,7 +101,7 @@ watch(mine, (now, before) => {
     </template>
     <ul class="ui-reactions__who" data-alone role="list"><li v-for="{ reaction, all } in shown" :key="reaction.mark">{{ all }}</li></ul>
   </Popover>
-  <div v-else-if="!readonly && (shown.length > 0 || picker?.busy)" class="ui-reactions" role="group" :aria-label="t('ui.reactions')">
+  <div v-else-if="!readonly && (shown.length > 0 || picker?.busy)" ref="bar" class="ui-reactions" role="group" :aria-label="t('ui.reactions')">
     <Tooltip v-for="{ reaction, mark, count, names, said } in shown" :key="reaction.mark" :text="names" kind="label">
       <button
         type="button" class="ui-reactions__mark" :data-mine="reaction.mine || undefined" :data-action="action" :aria-pressed="reaction.mine === true" :aria-label="said" :data-landed="landed === reaction.mark || undefined"
@@ -126,7 +131,8 @@ watch(mine, (now, before) => {
 /* A hundred names scroll by themselves: the marks stay in sight. */
 .ui-reactions__who[data-long] { max-height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
 .ui-reactions__who > li { padding-block: var(--ui-space-1); overflow-wrap: anywhere; }
-@media (hover: hover) {
+/* Where a finger may come, too, the names are never a tooltip's alone. */
+@media (hover: hover) and (not (any-pointer: coarse)) {
   .ui-reactions__who:not([data-alone], [data-long]) { display: none; }
 }
 .ui-reactions__who[data-alone] { max-width: min(20rem, calc(100vw - 2 * var(--ui-space-4))); margin: 0; padding: var(--ui-space-2) var(--ui-space-3); border: 0; }

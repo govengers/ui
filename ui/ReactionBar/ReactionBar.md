@@ -94,7 +94,7 @@ moves with every push would pull the eye out of the text.
 
 ## Agent
 
-Each mark is a button with `aria-pressed` and a name such as "Agree, 3: Leyla Sandkamp, Bo Li, and you", from nine on "... and 12 more". With `action`
+Each mark is a button with `aria-pressed` and a name such as "Agree, 3: Leyla Sandkamp, Bo Li, and you", from nine on the first seven and "12 more". With `action`
 they carry it; the word goes into the field `reactionWord`.
 
 ## Texts
@@ -105,9 +105,10 @@ they carry it; the word goes into the field `reactionWord`.
 
 ## Gotchas
 
+- One bar per message: where the same place shows another record (a detail pane), give it the record as `:key`, or a word that is being written goes along.
 - The bar changes nothing itself: change `reactions` at once in `toggle`, and put it back when the call is refused.
 - On a touch screen a mark is 32 px high to look at and 44 px to hit.
-- The names stand in a tooltip, the first eight; on a touch screen, or when there are more, first in the panel of the button behind the marks.
+- The names stand in a tooltip, of nine or more the first seven; where a finger may press, or when there are more, first in the panel of the button behind the marks.
 - A word that was set at once and is taken out of `reactions` again without a press was refused: it stands in the field again.
 - A word that is the name of a mark sets that mark, in whatever case; one that is set already stays as it is.
 - One's own mark that nobody shares goes with the press; the focus goes to the next one.
