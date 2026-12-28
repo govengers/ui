@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // The tools of MarkdownEditor: one stop for the Tab key, the arrows walk inside. What is on at the
-// caret shows as pressed. On a narrow box the formats scroll sideways instead of breaking into two, and
-// picture and preview stay at the end, where they are seen.
-import { computed, ref } from 'vue'
+// caret shows as pressed. Where there is no room for all of them four stand in the row and the others behind
+// "More formatting", so that none is cut off.
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
+import Menu, { type MenuItem } from '../../Menu/Menu.vue'
 import type { Format } from './editing'
 
 const props = defineProps<{
@@ -17,7 +18,7 @@ const props = defineProps<{
   pictures?: boolean | undefined
   /** In the small editor the preview is a button here; undefined: it has a tab of its own. */
   preview?: boolean | undefined
-  /** The five a reply needs, so that they all fit on a phone. */
+  /** Four and the menu, whatever the room: a reply shares its row with the preview and the button that sends it. */
   few?: boolean | undefined
 }>()
 const emit = defineEmits<{ format: [kind: Format]; picture: []; preview: []; leave: [] }>()
@@ -43,16 +44,29 @@ const formats: { name: Format; icon: IconName; label: string; key?: string }[] =
   { name: 'numbers', icon: 'list-ordered', label: 'ui.numberedList' },
   { name: 'tasks', icon: 'list-checks', label: 'ui.taskList' },
 ]
-const inReply: readonly Format[] = ['bold', 'italic', 'link', 'code', 'bullets']
-const marks = computed((): Tool[] => (props.preview ? [] : formats.filter(({ name }) => !props.few || inReply.includes(name)).map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
+const first: readonly Format[] = ['bold', 'italic', 'link', 'bullets']
+/** Px of the box under which nine formats and a picture do not stand in one row: with a finger's buttons, with a mouse's. */
+const room = ref(Infinity)
+const tight = computed(() => props.few || room.value < (matchMedia('(pointer: coarse)').matches ? 496 : 384))
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  const box = row.value!.parentElement!
+  observer = new ResizeObserver(() => { room.value = box.clientWidth || Infinity })
+  observer.observe(box)
+})
+onBeforeUnmount(() => observer?.disconnect())
+const more = computed((): MenuItem[] => (tight.value && !props.preview ? formats.filter(({ name }) => !first.includes(name)).map(({ name, icon, label }) => ({ label: t(label), icon, run: () => emit('format', name) })) : []))
+const marks = computed((): Tool[] => (props.preview ? [] : formats.filter(({ name }) => !tight.value || first.includes(name)).map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
 const others = computed((): Tool[] => [
   ...(props.pictures && !props.preview ? [{ name: 'picture' as const, icon: 'image' as const, label: 'ui.insertImage', act: () => emit('picture') }] : []),
   ...(props.preview === undefined ? [] : [{ name: 'preview' as const, icon: 'eye' as const, label: 'ui.preview', pressed: props.preview, act: () => emit('preview') }]),
 ])
 
-const buttons = (): HTMLElement[] => [...row.value?.querySelectorAll<HTMLElement>('button') ?? []]
+/** Not the entries of the open menu, which has keys of its own. */
+const buttons = (): HTMLElement[] => [...row.value?.querySelectorAll<HTMLElement>('button') ?? []].filter((button) => !button.closest('[role="menu"]'))
 
 function onKeydown(event: KeyboardEvent): void {
+  if (!buttons().includes(event.target as HTMLElement)) return
   if (event.key === 'Escape') {
     event.preventDefault()
     event.stopPropagation()
@@ -68,23 +82,25 @@ function onKeydown(event: KeyboardEvent): void {
   all[to]!.focus()
 }
 function onFocusin(event: FocusEvent): void {
-  stop.value = Math.max(0, buttons().indexOf(event.target as HTMLElement))
+  const index = buttons().indexOf(event.target as HTMLElement)
+  if (index >= 0) stop.value = index
 }
 
 /** After the preview took the formats away the stop is on what is left. */
-const at = computed(() => Math.min(stop.value, marks.value.length + others.value.length - 1))
+const before = computed(() => marks.value.length + (more.value.length > 0 ? 1 : 0))
+const at = computed(() => Math.min(stop.value, before.value + others.value.length - 1))
 defineExpose({ focus: () => buttons()[at.value]?.focus() })
 </script>
 
 <template>
   <div ref="row" role="toolbar" class="ui-markdown-tools" :aria-label="t('ui.formatting')" @keydown="onKeydown" @focusin="onFocusin">
-    <div v-for="(group, side) in [marks, others]" v-show="group.length > 0" :key="side" class="ui-markdown-tools__group" :class="{ 'ui-fade-x': side === 0 }">
+    <template v-for="(group, side) in [marks, others]" :key="side">
       <Button
         v-for="(tool, index) in group"
         :key="tool.name"
         variant="ghost"
         size="sm"
-        :tabindex="side * marks.length + index === at ? 0 : -1"
+        :tabindex="side * before + index === at ? 0 : -1"
         :label="tool.key ? `${t(tool.label)} (${shortcut(tool.key)})` : t(tool.label)"
         :aria-keyshortcuts="tool.key ? `Control+${tool.key} Meta+${tool.key}` : undefined"
         :aria-pressed="tool.pressed"
@@ -94,13 +110,16 @@ defineExpose({ focus: () => buttons()[at.value]?.focus() })
       >
         <template #icon><Icon :name="tool.icon" /></template>
       </Button>
-    </div>
+      <Menu v-if="side === 0 && more.length > 0" :items="more" align="start" :label="t('ui.moreFormatting')">
+        <template #trigger="{ expanded, toggle }">
+          <Button variant="ghost" size="sm" :tabindex="marks.length === at ? 0 : -1" :label="t('ui.moreFormatting')" :disabled="disabled" v-bind="expanded" @mousedown.prevent @click="toggle"><template #icon><Icon name="ellipsis" /></template></Button>
+        </template>
+      </Menu>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .ui-markdown-tools { display: flex; min-width: 0; gap: var(--ui-space-1); }
-.ui-markdown-tools__group { display: flex; flex: none; gap: var(--ui-space-1); }
-.ui-markdown-tools__group > * { flex: none; }
-.ui-markdown-tools__group:first-child { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ui-markdown-tools > * { flex: none; }
 </style>

@@ -96,6 +96,8 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
   const plain = (tokens: readonly Token[] | undefined): string => (tokens ?? []).map((token) => ('tokens' in token && token.tokens ? plain(token.tokens) : 'text' in token ? decode(String(token.text)) : '')).join('')
   let text: MarkdownText = {}
   let shift = 0
+  /** The headings the text is under at this place, by their `#`: a level it leaves out is none to a reader who goes from heading to heading. */
+  let above: number[] = []
   /** An @ at the beginning of a word: `git@tom:archive` is an address and means nobody. */
   const mentions = (html: string): string => (text.names === undefined ? html : html.replace(/(^|[^\p{L}\p{N}._@/-])@([\p{L}\p{N}._-]*[\p{L}\p{N}])/gu, (all, before: string, name: string) =>
     (Object.hasOwn(text.names!, name) ? `${before}<span class="ui-markdown__mention">@${escapeHtml(text.names![name]!)}</span>` : all)))
@@ -110,7 +112,8 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
         return mentions('escaped' in token && token.escaped ? token.text : escapeHtml(token.text))
       },
       heading({ tokens, depth }) {
-        const level = Math.min(6, Math.max(1, depth + shift))
+        above = [...above.filter((each) => each < depth), depth]
+        const level = Math.min(6, (text.headingLevel ?? 3) - 1 + above.length)
         return `<h${level} data-rank="${depth + shift - (text.headingLevel ?? 3) + 1}">${this.parser.parseInline(tokens)}</h${level}>\n`
       },
       link({ href: written, title, tokens, text: words }) {
@@ -169,11 +172,20 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
     let highest = 7
     parser.walkTokens(tokens, (token) => { if (token.type === 'heading') highest = Math.min(highest, (token as Tokens.Heading).depth) })
     shift = highest === 7 ? 0 : (wanted.headingLevel ?? 3) - highest
+    above = []
     const blocks = tokens.filter((token) => token.type !== 'space' && token.type !== 'def').map((token) => parser.parser([token]).trim())
     // Half a command is not one to copy: its button comes with its last line.
-    if (wanted.streaming && unfinishedCode(source)) blocks.push(blocks.pop()!.replace(/<span class="ui-markdown__copy"><\/span>(?![^]*ui-markdown__copy)/, ''))
+    if (wanted.streaming && (unfinishedCode(source) || endsIndented(tokens))) blocks.push(blocks.pop()!.replace(/<span class="ui-markdown__copy"><\/span>(?![^]*ui-markdown__copy)/, ''))
     return blocks
   }
+}
+
+/** The text ends in code that is only set in, also inside a list or a quote: its next line may still come. */
+function endsIndented(tokens: readonly Token[]): boolean {
+  const last = tokens.filter(({ type }) => type !== 'space').at(-1)
+  if (last?.type === 'code') return (last as Tokens.Code).codeBlockStyle === 'indented'
+  const inner = last?.type === 'list' ? (last as Tokens.List).items.at(-1)?.tokens : last?.type === 'blockquote' ? last.tokens : undefined
+  return inner !== undefined && endsIndented(inner)
 }
 
 const bare = (host: string): string => host.toLowerCase().replace(/^www\./, '')

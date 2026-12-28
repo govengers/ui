@@ -80,11 +80,18 @@ const settle = (problem: { text: string }): void => {
 const checkLimit = useLimit(area, () => props.limit)
 const lines = computed(() => props.rows ?? (props.size === 'sm' ? 2 : 6))
 
+/** What was written here: everything else comes from the page. */
+let written: string | undefined
+function write(text: string): void {
+  written = text
+  model.value = text
+}
+
 /** Applies an edit through insertText, so the browser's undo history keeps it. */
 function replace(edit: Replacement): void {
   const element = area.value
   if (element === null || preview.value) {
-    model.value = applyReplacement(model.value, edit)
+    write(applyReplacement(model.value, edit))
     return
   }
   element.focus()
@@ -92,7 +99,7 @@ function replace(edit: Replacement): void {
   const command = edit.insert === '' ? 'delete' : 'insertText'
   if ((edit.from === edit.to && edit.insert === '') || !document.execCommand(command, false, edit.insert)) {
     element.setRangeText(edit.insert, edit.from, edit.to)
-    model.value = element.value
+    write(element.value)
   }
   element.setSelectionRange(edit.start, edit.end)
 }
@@ -114,13 +121,15 @@ function applyFormat(kind: Format): void {
 }
 
 const { options: suggestions, active: chosen, at: mentionStart, known, update: updateMentions, choose, close: closeMentions } = useMentions({ field: () => area.value, find: () => props.mentions, put: replace })
+// The page took the text away under the open list: sent, or another record.
+watch(model, (text) => { if (text !== written) closeMentions() })
 /** Where the list hangs: laid out once per letter, not per frame. */
 const mentionPlace = computed(() => (model.value, caretPlace(area.value!, mentionStart.value)))
 const allNames = computed(() => ({ ...known, ...props.names }))
 
 function onInput(event: Event): void {
   checkLimit()
-  model.value = (event.target as HTMLTextAreaElement).value
+  write((event.target as HTMLTextAreaElement).value)
   void updateMentions()
 }
 
@@ -144,7 +153,10 @@ function onKeydown(event: KeyboardEvent): void {
   const { selectionStart: start, selectionEnd: end, value } = event.target as HTMLTextAreaElement
   const command = event.metaKey || event.ctrlKey
   if (event.key === 'F10' && event.altKey) tools.value?.focus()
-  else if (event.key === 'Enter' && command) emit('submit')
+  else if (event.key === 'Enter' && command) {
+    closeMentions()
+    emit('submit')
+  }
   else if (command && !event.shiftKey && !event.altKey && ['b', 'i'].includes(event.key.toLowerCase())) applyFormat(event.key.toLowerCase() === 'b' ? 'bold' : 'italic')
   else if (command || event.altKey) return
   else {
@@ -163,6 +175,7 @@ const takesImages = computed(() => props.upload !== undefined && imageTypes.valu
 
 const { list: pictures, add, cancel } = usePictures({
   text: model,
+  mine: (text) => text === written,
   async send(file, progress, signal) {
     const onProgress = (loaded: number, total: number | null): void => progress(total ? Math.round(loaded / total * 100) : undefined)
     const response = typeof props.upload === 'function' ? await props.upload(file, { signal, onProgress })
@@ -174,7 +187,7 @@ const { list: pictures, add, cancel } = usePictures({
   put(edit) {
     const element = area.value
     // The person is somewhere else by now: the focus stays there.
-    if (!element || document.activeElement !== element) model.value = applyReplacement(model.value, edit)
+    if (!element || document.activeElement !== element) write(applyReplacement(model.value, edit))
     else {
       const length = edit.insert.length
       const [start, end] = [element.selectionStart, element.selectionEnd].map((at) => (at >= edit.from ? at + length : at))
@@ -206,7 +219,8 @@ function onPaste(event: ClipboardEvent): void {
   const [html, plain] = ['text/html', 'text/plain'].map((type) => event.clipboardData?.getData(type) ?? '')
   const rows = html ? rowsOf(html) : rowsOfTabs(plain!)
   const files = [...event.clipboardData?.files ?? []].filter((file) => imageTypes.value.includes(file.type))
-  const address = start < end ? addressOf(plain!) : undefined
+  // Over the address of a link it is that address, not another link.
+  const address = start < end && value.slice(start - 2, start) !== '](' ? addressOf(plain!) : undefined
   // A spreadsheet puts a picture of its cells beside them: the cells are meant.
   if (rows.length > 0) replace({ ...ownLine(value.slice(0, start) + value.slice(end), start, tableMarkdown(rows), true), to: end })
   else if (files.length > 0) addImages(files)
@@ -248,6 +262,15 @@ watch(preview, async (on) => {
   }
 }, { flush: 'pre' })
 const modes = computed(() => [{ value: 'write', label: t('ui.write') }, { value: 'preview', label: t('ui.preview') }])
+
+/** Escape in the tools: back to the text, also out of its preview. */
+async function leave(): Promise<void> {
+  if (preview.value) {
+    preview.value = false
+    await nextTick()
+  }
+  area.value?.focus()
+}
 
 /** Puts what somebody else wrote under the text as a quote; the caret stands below it. */
 async function quote(said: string): Promise<void> {
@@ -291,12 +314,12 @@ export type { MentionOption } from './mentions'
       @paste="onPaste"
     />
     <div v-if="preview" class="ui-markdown-editor__preview" :style="{ minHeight: `${height}px` }">
-      <MarkdownView v-if="model.trim() !== ''" :source="model" :names="allNames" :editable="!disabled" @task="(index, done) => (model = setTask(model, index, done))" />
+      <MarkdownView v-if="model.trim() !== ''" :source="model" :names="allNames" :editable="!disabled" @task="(index, done) => write(setTask(model, index, done))" />
       <p v-else class="ui-markdown-editor__empty">{{ t('ui.nothingToPreview') }}</p>
     </div>
     <MarkdownTools
       ref="tools" class="ui-markdown-editor__tools" :inert="size === 'md' && preview" :active="active" :disabled="disabled" :pictures="takesImages" :preview="size === 'sm' ? preview : undefined" :few="size === 'sm'"
-      @format="applyFormat" @picture="picker?.click()" @preview="preview = !preview" @leave="area?.focus()"
+      @format="applyFormat" @picture="picker?.click()" @preview="preview = !preview" @leave="leave"
     />
     <input v-if="takesImages" ref="picker" type="file" hidden multiple :accept="imageTypes.join(',')" @change="onPick">
     <div v-if="$slots.actions" class="ui-markdown-editor__actions"><slot name="actions" /></div>

@@ -86,6 +86,9 @@ describe('what a reader sees', () => {
     const html = render('## A\n\n### B', { headingLevel: 4 })
     expect(html).toContain('<h4 data-rank="1">A</h4>')
     expect(html).toContain('<h5 data-rank="2">B</h5>')
+    // A level the text leaves out is none: two that stand beside each other stay beside each other.
+    const levels = [...render('## A\n\n##### B\n\n##### C\n\n### D\n\n## E').matchAll(/<h(\d)/g)].map(([, level]) => level)
+    expect(levels).toEqual(['3', '4', '4', '4', '3'])
   })
 
   test('a column of figures stands right without being told, long texts may wrap', () => {
@@ -112,6 +115,8 @@ describe('what a reader sees', () => {
     const copies = (source: string, streaming: boolean) => render(source, { streaming }).match(/ui-markdown__copy/g)?.length ?? 0
     const code = '```\na\n```\n\n```sql\ndelete from bookings'
     expect([copies(code, true), copies(code, false), copies(`${code}\n\`\`\``, true)]).toEqual([1, 2, 2])
+    const indented = 'Then:\n\n    select * from orders'
+    expect([copies(indented, true), copies(`- one\n\n      ls`, true), copies(indented, false), copies(`${indented}\n\nDone.`, true)]).toEqual([0, 0, 1, 1])
   })
 
   test('a text that grows leaves the blocks above as they are', () => {

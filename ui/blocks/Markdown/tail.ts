@@ -66,7 +66,9 @@ const marks = (stack: Open): string => [...stack].reverse().map(({ mark, count }
 
 /** A table comes row by row, each once it is whole: `1,` is no amount. Head and line wait for the first row, or they would say that there is none. */
 function wholeRows(tail: string): string {
+  // With the lines at the edges a table shows from its head on, without them once the line under it is there.
   const table = /(?:^|\n)((?:[ \t>]*\|[^\n]*(?:\n|$))+)$/.exec(tail)?.[1]
+    ?? /(?:^|\n)([^\n]*\|[^\n]*\n[ \t>]*:?-+:?[ \t]*(?:\|[ \t:-]*)+(?:\n[^\n]*)*)$/.exec(tail)?.[1]
   if (table === undefined) return tail
   const whole = table.slice(0, table.lastIndexOf('\n') + 1)
   const reads = /^[^\n]*\n[ \t>]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*\n[^\n]+\n/.test(whole)

@@ -29,7 +29,12 @@ The van comes on **Tuesday at 07:30**. @leila has the keys, the plan of the shel
 | Reading room | 34 | 612 kg |
 | Map cabinet | 9 | 1,148 kg |
 | Cellar | 71 | 1,420 kg |`)
-const names = { leila: 'Leila Farhat', tom: 'Tom Wessels' }
+const people: MentionOption[] = [
+  { value: 'leila', label: 'Leila Farhat', hint: 'Archive' },
+  { value: 'tom', label: 'Tom Wessels', hint: 'Transport' },
+  { value: 'marit', label: 'Marit Haugen', hint: 'Restoration' },
+]
+const names = Object.fromEntries(people.map(({ value, label }) => [value, label]))
 
 // ---- with pictures ----
 const report = `The sill of the north window is soft over a length of 40 cm. The frame above it is sound.
@@ -47,11 +52,11 @@ function open(id: string, all: MarkdownPicture[]): void {
 }
 
 // ---- a wide table ----
-const wide = `| Date | From | What was agreed | Owner | Amount | Status |
+const wide = `| Date | Amount | Status | From | What was agreed | Owner |
 |---|---|---|---|---|---|
-| 03.12.2026 | Hafenkontor | The second pallet is stored until the lift is repaired, without a charge | Tom Wessels | 1,284.60 EUR | open |
-| 09.12.2026 | Ostwind Logistics | Return of the empty crates | Leila Farhat | 96.00 EUR | paid |
-| 18.12.2026 | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels | 62.25 EUR | overdue |`
+| 03.12.2026 | 1,284.60 EUR | open | Hafenkontor | The second pallet is stored until the lift is repaired, without a charge | Tom Wessels |
+| 09.12.2026 | 96.00 EUR | paid | Ostwind Logistics | Return of the empty crates | Leila Farhat |
+| 18.12.2026 | 62.25 EUR | overdue | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels |`
 
 // ---- code ----
 const steps = `> [!CAUTION]
@@ -104,17 +109,17 @@ const foreign = `Please confirm the new account at [https://meine-bank.example](
 const comment = ref('The frames for the maps are here, @tom. Two are scratched:\n\n- the large one at the lower edge\n- the round one, on the glass\n')
 const reply = ref('')
 const answering = useTemplateRef('answering')
+/** What is marked in the comment, or all of it. */
+function quote(text: string): void {
+  const marked = getSelection()?.toString().trim() ?? ''
+  void answering.value?.quote(marked !== '' && text.includes(marked) ? marked : text)
+}
 const sent = ref<string[]>(['I ask for a replacement of the large one. The scratch on the glass can be polished.'])
 function send(): void {
   if (reply.value.trim() === '') return
   sent.value.push(reply.value)
   reply.value = ''
 }
-const people: MentionOption[] = [
-  { value: 'leila', label: 'Leila Farhat', hint: 'Archive' },
-  { value: 'tom', label: 'Tom Wessels', hint: 'Transport' },
-  { value: 'marit', label: 'Marit Haugen', hint: 'Restoration' },
-]
 const mentions = (query: string): MentionOption[] => people.filter(({ value, label }) => `${value} ${label}`.toLowerCase().includes(query.toLowerCase()))
 const imageUrl = (file: FileItem): string => file.url ?? ''
 </script>
@@ -130,8 +135,8 @@ const imageUrl = (file: FileItem): string => file.url ?? ''
     <Lightbox v-model="shown" :items="pictures" label="Pictures of the north window" />
   </section>
   <section>
-    <h2>A table wider than its place</h2>
-    <div class="narrow"><MarkdownView :source="wide" /></div>
+    <h2>A table with many columns</h2>
+    <MarkdownView :source="wide" />
   </section>
   <section>
     <h2>Steps with code to copy</h2>
@@ -155,18 +160,21 @@ const imageUrl = (file: FileItem): string => file.url ?? ''
   <section class="narrow">
     <h2>A reply, sent from the same box</h2>
     <div v-for="(text, index) in sent" :key="index" class="said">
-      <MarkdownView :source="text" />
-      <Button size="sm" variant="ghost" @click="answering?.quote(text)"><template #icon><Icon name="quote" /></template>Quote</Button>
+      <MarkdownView :source="text" :names="names" />
+      <Button size="sm" variant="ghost" @mousedown.prevent @click="quote(text)"><template #icon><Icon name="quote" /></template>Quote</Button>
     </div>
     <MarkdownEditor ref="answering" v-model="reply" name="reply" size="sm" aria-label="Reply" placeholder="Reply to Tom" :mentions="mentions" :names="names" @submit="send">
       <template #actions><Button size="sm" variant="primary" :disabled="reply.trim() === ''" @click="send">Reply</Button></template>
     </MarkdownEditor>
   </section>
   <section class="narrow">
-    <h2>Too long, and signed</h2>
+    <h2>A summary that is too long</h2>
     <Field label="Summary" hint="Printed on the label.">
       <MarkdownEditor model-value="Maps of the **harbour**, 1880 to 1931, rolled, with two frames. Keep dry and away from light." name="summary" size="sm" :limit="60" />
     </Field>
+  </section>
+  <section class="narrow">
+    <h2>A sentence among the facts of a record</h2>
     <DescriptionList stacked :items="[{ key: 'condition', label: 'Condition report', value: 'signed', wide: true }]">
       <template #value-condition><MarkdownView source="Two frames are scratched, the maps are **dry and flat**. *Signed on 14.12.2026.*" /></template>
     </DescriptionList>

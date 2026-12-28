@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: Formatted text: a safe viewer and an editor
 intent: [rich text, comment box, mention, task list, callout, quote reply, markdown, render markdown, markdown editor, description editor, paste image, paste table, at mention, code block]
-uses: [Button, CopyButton, Field, Icon, Tabs, format, listbox, place]
+uses: [Button, CopyButton, Field, Icon, Menu, Tabs, format, listbox, place]
 livewire: true
 status: ready
 laws: [jakobs-law, postels-law, aesthetic-usability-effect]
@@ -42,7 +42,7 @@ of a spreadsheet and people after an `@`. Two dependencies: `marked` renders, `d
 | `finish.ts`, `tail.ts`, `tasks.ts`, `markdown.css` | only when changing the viewer | copy and tick, a text while it is written, `setTask`, the look |
 | `MarkdownEditor.vue` | to edit markdown | the box |
 | `editing.ts`, `paste.ts`, `pictures.ts`, `mentions.ts`, `caret.ts` | only when changing the editor | text logic without a DOM, what a paste becomes, uploads, the `@`, where a letter stands |
-| the cards of `Button`, `CopyButton`, `Field`, `Tabs` | when their props show up here | what the composed pieces do |
+| the cards of `Button`, `CopyButton`, `Field`, `Menu`, `Tabs` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -60,7 +60,7 @@ and `tasks.ts`; `bun add marked dompurify`.
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `source` | `string` | required | the markdown; a prop, never a slot |
-| `headingLevel` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `3` | the level the highest heading of the text takes, one under the heading it stands under; its size stays |
+| `headingLevel` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `3` | the level the highest heading of the text takes, one under the heading it stands under; its size stays. No level is left out, also where the text leaves one out |
 | `names` | `Record<string, string>` | none | who is meant by an `@`: `{ ada: 'Ada Winterfeld' }`; an `@` that is not in it stays as it is, and one inside a word (`git@ada:archive`) means nobody |
 | `streaming` | `boolean` | `false` | the text is still being written: what is open at its end is closed, half a link shows its words, a table comes row by row, each once it is whole, and a command can be copied once its last line is there. No mark flashes by; the root says `aria-busy` |
 | `editable` | `boolean` | `false` | its tasks can be ticked |
@@ -94,7 +94,7 @@ another address than it leads to, the real host stands behind it.
 | `v-model` | `string` | `''` | the markdown |
 | `name` | `string` | required | the textarea's name (D23) |
 | `rows` | `number` | `6`, `sm` 2 | starting height; it grows with the text, up to 60 % of the screen |
-| `size` | `sm \| md` | `md` | `sm`: for a reply; bold, italic, link, code and list, the preview and `actions` in one row under the text, which fits a phone. The rest is typed as markdown |
+| `size` | `sm \| md` | `md` | `sm`: for a reply; the tools, the preview and `actions` in one row under the text |
 | `placeholder` | `string` | none | |
 | `disabled` | `boolean` | `false` | |
 | `limit` | `number` | none | most characters: counted in the Field, nothing is cut off |
@@ -161,6 +161,10 @@ The textarea is the field named by `name`; the tools are a `toolbar` of named bu
 - A column whose cells are all numbers or amounts stands on the right without `--:`. A column wraps once its head or
   one of its cells is over 28 characters, and is then at least that wide; a table that is too wide scrolls, and takes
   the focus then.
+- Where the box has no room for all tools (and always in `sm`) bold, italic, link and list stand in the row, the
+  others behind "More formatting".
+- A text the page puts in from outside is another text: pictures that are still on their way are dropped and named
+  as missing, never put into it. Give the editor a `key` per record.
 - Edits go through `document.execCommand('insertText')` so Ctrl+Z undoes them; where the
   browser refuses, the edit is applied without undo history. An image that arrives while the person is
   somewhere else is put in without it, too.

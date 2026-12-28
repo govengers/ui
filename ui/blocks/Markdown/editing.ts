@@ -136,7 +136,10 @@ export function indentList(text: string, start: number, end: number, back: boole
   return { from, to, insert, start: Math.max(from, start + shift), end: Math.max(from, end + insert.length - (to - from)) }
 }
 
-/** Prefixes every line the selection touches, or takes the prefix off when every line has it. */
+const lists: readonly Format[] = ['bullets', 'numbers', 'tasks']
+const anyList = /^(?:[-*+]|\d+[.)]) (?:\[[ xX]\] )?/
+
+/** Prefixes every line the selection touches behind its indent, or takes the prefix off when every line has it; one kind of list turns into another. */
 function prefixLines(text: string, start: number, end: number, kind: Format): Replacement {
   const from = text.lastIndexOf('\n', start - 1) + 1
   const lineEnd = text.indexOf('\n', end > start && text[end - 1] === '\n' ? end - 1 : end)
@@ -144,12 +147,15 @@ function prefixLines(text: string, start: number, end: number, kind: Format): Re
   const lines = text.slice(from, to).split('\n')
   const pattern = anyPrefix[kind] as RegExp
   const prefix = prefixes[kind] as (index: number) => string
-  const remove = lines.every((line) => pattern.test(line))
-  const insert = lines.map((line, index) => (remove ? line.replace(pattern, '') : prefix(index) + line)).join('\n')
+  const remove = lines.every((line) => pattern.test(line.trimStart()))
+  const changed = lines.map((line, index) => {
+    const words = line.trimStart()
+    return line.slice(0, line.length - words.length) + (remove ? words.replace(pattern, '') : prefix(index) + (lists.includes(kind) ? words.replace(anyList, '') : words))
+  })
+  const insert = changed.join('\n')
   // An empty selection keeps the caret on its text; a selection covers the changed lines.
   if (start === end) {
-    const shift = remove ? -(lines[0]?.match(pattern)?.[0].length ?? 0) : prefix(0).length
-    const caret = Math.max(from, start + shift)
+    const caret = Math.max(from, start + changed[0]!.length - lines[0]!.length)
     return { from, to, insert, start: caret, end: caret }
   }
   return { from, to, insert, start: from, end: from + insert.length }
@@ -162,13 +168,18 @@ export function mentionAt(text: string, caret: number): { start: number; query: 
   return { start: caret - (match[2]?.length ?? 0) - 1, query: match[2] ?? '' }
 }
 
-/** Replaces the mention under the caret with `@value ` and puts the caret after it. */
+/** Replaces the mention under the caret, also what of it stands behind the caret, with `@value` and puts the caret behind the space after it. */
 export function completeMention(text: string, caret: number, value: string): Replacement | null {
   const mention = mentionAt(text, caret)
   if (!mention) return null
-  const insert = `@${value} `
-  const after = mention.start + insert.length
-  return { from: mention.start, to: caret, insert, start: after, end: after }
+  const rest = text.slice(caret)
+  // A dot at the end belongs to the sentence.
+  const own = /^[\p{L}\p{N}_-]*(?:\.[\p{L}\p{N}_-]+)*/u.exec(rest)![0].length
+  const next = rest[own] ?? ''
+  const apart = !/\p{P}/u.test(next)
+  const insert = `@${value}${apart && next !== ' ' ? ' ' : ''}`
+  const after = mention.start + value.length + (apart ? 2 : 1)
+  return { from: mention.start, to: caret + own, insert, start: after, end: after }
 }
 
 /** The markdown of an image; brackets in the name are dropped so the alt text cannot end early. */

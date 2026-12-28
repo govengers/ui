@@ -30,7 +30,7 @@
 .ui-markdown-editor__text {
   margin: 0;
   /* Prose, not a value: a look that colours what is typed into a form would make a link of it. */
-  color: var(--ui-ink);
+  --ui-field-ink: var(--ui-ink);
   min-height: calc(var(--ui-textarea-rows) * 1lh + 2 * var(--ui-space-3));
   max-height: 60dvh;
   resize: none;

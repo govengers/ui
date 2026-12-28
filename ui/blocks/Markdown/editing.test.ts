@@ -43,8 +43,14 @@ describe('format', () => {
     expect(run('{- [ ] one}', 'tasks')).toBe('{one}')
   })
 
-  test('a task line is not a bullet line', () => {
-    expect(run('{- [ ] one}', 'bullets')).toBe('{- - [ ] one}')
+  test('one kind of list turns into another', () => {
+    expect(run('{- [ ] one}', 'bullets')).toBe('{- one}')
+    expect(run('{- one\n- two}', 'numbers')).toBe('{1. one\n2. two}')
+  })
+
+  test('an indent stays in front of what is put in or taken away', () => {
+    expect(run('- a\n  - b{}', 'bullets')).toBe('- a\n  b{}')
+    expect(run('- a\n  - b{}', 'numbers')).toBe('- a\n  1. b{}')
   })
 
   test('a selection ending at a line start leaves the next line alone', () => {
@@ -65,6 +71,15 @@ describe('mentions', () => {
     expect(applyReplacement('hi @ad', edit)).toBe('hi @ada ')
     expect(edit.start).toBe(8)
     expect(completeMention('no mention', 10, 'x')).toBeNull()
+  })
+
+  test('takes the rest of the old name along, and the space behind it', () => {
+    const chosen = (text: string, caret: number): [string, number] => {
+      const edit = completeMention(text, caret, 'tom')!
+      return [applyReplacement(text, edit), edit.start]
+    }
+    expect(chosen('See @tom now', 6)).toEqual(['See @tom now', 9])
+    expect(chosen('See @t.', 6)).toEqual(['See @tom.', 8])
   })
 })
 

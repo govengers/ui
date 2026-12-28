@@ -71,6 +71,14 @@ test('a table comes row by row, each once it is whole, and its head with the fir
   })
 })
 
+test('a table without lines at its edges waits for whole rows, too', () => {
+  all({
+    'Val | Amt\n---|---\nA | 1,': '',
+    'Val | Amt\n---|---\nA | 1,240\nB | 9': 'Val | Amt\n---|---\nA | 1,240\n',
+    'this | that': 'this | that',
+  })
+})
+
 test('nothing is touched inside a code block or before the last block', () => {
   all({
     '```\na ** b': '```\na ** b',

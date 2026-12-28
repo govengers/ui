@@ -25,17 +25,35 @@ export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: Fini
   const keys = new WeakMap<Element, number>()
   let next = 0
 
-  /** What can hold the focus in a block that is drawn anew: also long after the press, when the server has written the tick. */
-  const stops = (block: Element | undefined): HTMLElement[] => [...block?.querySelectorAll<HTMLElement>('a[href], button, input') ?? []]
-  let held: { element: Element; block: number; nth: number } | undefined
+  /**
+   * A block that is drawn anew loses the focus and how far a table was scrolled, also long after the press, when
+   * the server has written the tick. Both come back to the same thing by its name: a task that came in above must
+   * not take the place of the one somebody is about to tick.
+   */
+  const named = (): { element: HTMLElement; name: string }[] => [...root.value?.querySelectorAll<HTMLElement>('a[href], button, input, .ui-markdown__table, pre') ?? []]
+    .map((element) => ({ element, name: `${element.tagName} ${element.getAttribute('aria-label') ?? element.textContent!.trim().split('\n')[0]}` }))
+  interface Spot { name: string; nth: number; left: number; held: boolean }
+  let spots: Spot[] = []
+  let held: Element | null = null
   function hold(): void {
-    const element = document.activeElement
-    const block = element ? [...root.value?.children ?? []].findIndex((each) => each.contains(element)) : -1
-    held = block < 0 ? undefined : { element: element!, block, nth: stops(root.value!.children[block]).indexOf(element as HTMLElement) }
+    held = document.activeElement
+    const all = named()
+    spots = all.map(({ element, name }) => ({ name, nth: all.filter((each) => each.name === name).findIndex((each) => each.element === element), left: element.scrollLeft, held: element === held })).filter((spot) => spot.held || spot.left !== 0)
+    if (!spots.some((spot) => spot.held)) held = null
   }
   function giveBack(): void {
-    if (held && !held.element.isConnected && document.activeElement === document.body) stops(root.value?.children[held.block])[held.nth]?.focus({ preventScroll: true })
-    held = undefined
+    const all = spots.length > 0 ? named() : []
+    for (const spot of spots) {
+      const same = all.filter(({ name }) => name === spot.name)
+      const element = same[Math.min(spot.nth, same.length - 1)]?.element
+      if (spot.left !== 0 && element?.scrollLeft === 0) element.scrollLeft = spot.left
+      if (!spot.held || held?.isConnected || document.activeElement !== document.body) continue
+      // What had it is gone: the text itself takes it, and Tab goes on from there.
+      if (!element) root.value?.setAttribute('tabindex', '-1')
+      ;(element ?? root.value)?.focus({ preventScroll: true })
+    }
+    spots = []
+    held = null
   }
 
   const boxes = (): HTMLInputElement[] => [...root.value?.querySelectorAll<HTMLInputElement>('.ui-markdown__task input') ?? []]
@@ -80,16 +98,19 @@ export function useFinish(root: Readonly<Ref<HTMLElement | null>>, options: Fini
     })
     for (const box of boxes()) {
       box.disabled = !options.editable()
-      box.setAttribute('aria-label', box.parentElement?.textContent?.trim() ?? '')
+      const own = box.closest('li')!.cloneNode(true) as Element
+      for (const nested of own.querySelectorAll('ul, ol')) nested.remove()
+      box.setAttribute('aria-label', own.textContent.trim())
     }
     setPictures()
-    giveBack()
     // Most texts have nothing that scrolls, and a thread shows hundreds of them.
     if (!observer && root.value && scrollers().length > 0) {
       observer = new ResizeObserver(measure)
       observer.observe(root.value)
     }
     measure()
+    // A box that scrolls can hold the focus only once it was measured.
+    giveBack()
   }
 
   /** The text is the page's: the box shows what it says, not what was pressed. */

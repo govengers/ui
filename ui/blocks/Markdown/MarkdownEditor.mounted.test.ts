@@ -313,7 +313,9 @@ test('a slow list of people never offers who does not fit; Ctrl with Enter sends
   await write('@')
   expect(root.querySelectorAll('[role="option"]')).toHaveLength(2)
   key(field, 'Enter', { ctrlKey: true })
-  expect([sent, field.value]).toEqual([1, '@'])
+  await settle(1)
+  expect([sent, field.value, root.querySelectorAll('[role="option"]').length]).toEqual([1, '@', 0])
+  await write('@')
   await write('@tom')
   key(field, 'Enter')
   await settle(2)
@@ -330,4 +332,79 @@ test('a tick that the server writes later leaves the focus on its box', async ()
   source.value = 'Do:\n\n- [ ] one\n- [x] two'
   await settle(2)
   expect([boxes().indexOf(document.activeElement as HTMLInputElement), boxes()[1]!.checked]).toEqual([1, true])
+})
+
+test('a picture that was meant for one text never appears in another, and is said to be missing', async () => {
+  const value = ref('Order 117')
+  let arrive = (_: string): void => undefined
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), upload: () => new Promise<string>((resolve) => { arrive = resolve }) }))
+  drop(area(root), [new File(['x'], '117.png', { type: 'image/png' })])
+  await settle(2)
+  value.value = 'Order 118'
+  await settle(2)
+  arrive('/117.png')
+  await settle(4)
+  expect([value.value, root.querySelector('.ui-markdown-editor__picture')]).toEqual(['Order 118', null])
+  expect(root.querySelector('[role="alert"]')?.textContent).toContain('117.png')
+})
+
+test('a text that was sent takes the open list of people with it', async () => {
+  const value = ref('')
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), mentions: () => [{ value: 'tom', label: 'Tom Wessels' }] }))
+  const field = area(root)
+  field.focus()
+  field.value = '@t'
+  field.setSelectionRange(2, 2)
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(2)
+  expect(root.querySelectorAll('[role="option"]')).toHaveLength(1)
+  value.value = ''
+  await settle(2)
+  expect(root.querySelectorAll('[role="option"]')).toHaveLength(0)
+})
+
+test('an address over the address of a new link is that address', async () => {
+  const value = ref('[Invoice](https://)')
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next) }))
+  const field = area(root)
+  const paste = (from: number, to: number): boolean => {
+    field.setSelectionRange(from, to)
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: { getData: (type: string) => (type === 'text/plain' ? 'https://office.example/docs' : ''), files: [] } })
+    field.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  // Left to the browser, which puts it in as it is.
+  expect(paste(10, 18)).toBe(false)
+  expect(paste(1, 8)).toBe(true)
+})
+
+test('Escape in the tools of a small box leaves its preview for the text', async () => {
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: 'text', size: 'sm' }))
+  const eye = [...root.querySelectorAll<HTMLElement>('[role="toolbar"] button')].at(-1)!
+  eye.click()
+  await settle(2)
+  key(eye, 'Escape')
+  await settle(2)
+  expect([root.querySelector('.ui-markdown-editor__preview'), document.activeElement]).toEqual([null, area(root)])
+})
+
+test('a text that is drawn anew gives the focus back to the same thing, not to the same place', async () => {
+  const source = ref('- [ ] Review\n- [ ] Send')
+  const { root } = mount(MarkdownView, () => ({ source: source.value, editable: true }))
+  await settle(2)
+  const focused = (): string | null | undefined => document.activeElement?.getAttribute('aria-label')
+  ;[...root.querySelectorAll('input')].at(-1)!.focus()
+  source.value = '- [ ] Print\n- [ ] Review\n- [ ] Send'
+  await settle(2)
+  expect(focused()).toBe('Send')
+  source.value = '- [ ] Print\n- [ ] Review'
+  await settle(2)
+  expect(document.activeElement).toBe(root.querySelector('.ui-markdown'))
+})
+
+test('a task is called by its own words, not by those of the tasks in it', async () => {
+  const { root } = mount(MarkdownView, () => ({ source: '- [ ] Check\n  - [ ] Receipt\n  - [ ] Tax' }))
+  await settle(2)
+  expect([...root.querySelectorAll('input')].map((box) => box.getAttribute('aria-label'))).toEqual(['Check', 'Receipt', 'Tax'])
 })

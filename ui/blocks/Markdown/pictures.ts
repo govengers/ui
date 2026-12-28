@@ -17,6 +17,8 @@ export interface PicturesOptions {
   text: Readonly<Ref<string>>
   /** Sends the file and answers the address it is shown from. */
   send: (file: File, progress: (percent: number | undefined) => void, signal: AbortSignal) => Promise<string>
+  /** The text was changed in the editor itself, not handed in from outside. */
+  mine: (text: string) => boolean
   /** Puts the picture into the text. */
   put: (edit: Replacement) => void
   failed: (file: File) => void
@@ -34,6 +36,8 @@ export function usePictures(options: PicturesOptions) {
 
   // One place counts the ways, whether the text changes at once or when the page hands it back.
   watch(options.text, (after, before) => {
+    // Sent, or another record: a picture that was meant for the old text must not appear in the new one.
+    if (after !== own?.text && !options.mine(after)) return drop()
     const put = after === own?.text ? own : undefined
     own = undefined
     // The next picture stands behind the one before, not in front of it.
@@ -85,6 +89,13 @@ export function usePictures(options: PicturesOptions) {
     const entry = waiting.get(key)
     forget(key)
     entry?.stop.abort()
+  }
+
+  /** All of them, and nobody took them back: each is said to be missing. */
+  function drop(): void {
+    const files = [...waiting.values()].map(({ file }) => file)
+    for (const key of [...waiting.keys()]) cancel(key)
+    for (const file of files) options.failed(file)
   }
 
   onBeforeUnmount(() => { for (const { stop } of waiting.values()) stop.abort() })
