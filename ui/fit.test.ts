@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { TestResizeObserver } from '../scripts/test/resize'
-import { howManyFit, useFit } from './fit'
+import { howManyFit, useCut, useFit } from './fit'
 
 test('all of them when they fit exactly, and then without room for a "More"', () => {
   expect(howManyFit({ widths: [100, 100, 100], room: 320, gap: 10, more: 50 })).toBe(3)
@@ -45,4 +45,23 @@ test('measured at once, again on a notice of the browser, and no more after the 
   view.unmount()
   view = undefined
   expect(TestResizeObserver.last!.disconnected).toBe(true)
+})
+
+test('a text is measured again when it becomes another one in a box as wide as before', async () => {
+  const words = ref('Elbe')
+  let cut = ref(false)
+  view = mount(defineComponent(() => {
+    const box = ref<HTMLElement | null>(null)
+    cut = useCut(box)
+    return () => h('p', { ref: box }, words.value)
+  }))
+  const box = view.root.querySelector('p')!
+  Object.defineProperty(box, 'clientWidth', { get: () => 100 })
+  Object.defineProperty(box, 'scrollWidth', { get: () => 10 * box.textContent!.length })
+  words.value = 'Nordlicht Logistik'
+  await settle(1)
+  expect(cut.value).toBe(true)
+  words.value = 'Elbe'
+  await settle(1)
+  expect(cut.value).toBe(false)
 })
