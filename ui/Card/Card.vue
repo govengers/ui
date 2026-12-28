@@ -87,12 +87,16 @@ const id = useId()
    room under it is the page's: the section begins where everything else beside it begins. */
 :global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * .ui-card:first-child:not(.ui-page-header + * :not(:first-child) *)) {
   --ui-card-rule: transparent; --ui-card-lead: 0px;
-  /* Forced colours draw a transparent line, and it would run through the title. */
+  /* As below, for a card that sets it itself. */
   @media (forced-colors: active) { border-block-start-width: calc(var(--_line) * var(--_box)); }
 }
 /* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and
    holds what should stick to the page. Nothing else is cut: the ring of a field stands past the edge of a section. */
 .ui-card:is([data-flush], :has(> .ui-card__media)) { overflow: clip; }
+/* Forced colours draw a transparent line, and without room under it, it would run through the title. */
+@media (forced-colors: active) {
+  @container style(--ui-card-rule: transparent) { .ui-card { border-block-start-width: calc(var(--_line) * var(--_box)); } }
+}
 /* A section has no corners to cut: the ground of a table's rows and of a ghost Button at its end reaches past the text. */
 @container style(--ui-card-box: 0) {
   .ui-card:not([data-link]) { overflow: visible; --ui-table-inset: var(--ui-table-bleed); --ui-table-out: var(--ui-table-bleed); }
