@@ -130,6 +130,6 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .said[data-found] { -webkit-line-clamp: 2; line-clamp: 2; }
 .more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* Under the name, where a phone has no columns. */
-@container (max-width: 34rem) { :is(.said, .more) { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } .more { display: block; } time { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); } }
+@container (max-width: 34rem) { :is(.said, .more) { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } .said[data-found] { -webkit-line-clamp: 3; line-clamp: 3; } .more { display: block; } time { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); } }
 .people { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-variant-numeric: tabular-nums; }
 </style>
