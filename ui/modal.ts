@@ -62,16 +62,32 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     entry = { dialog, close: () => (open.value = false), from, back: rememberFocus(from) }
     stack.push(entry)
     lock()
-    // The dialog itself first, so the browser neither lands on the X nor scrolls to a control below.
+    // The dialog itself first, so the browser neither lands on the X nor scrolls to a control below. It
+    // can hold the focus only with a tabindex, and has that no longer than the focus.
     const chosen = dialog.querySelector('[autofocus]')
-    if (!chosen) dialog.setAttribute('autofocus', '')
+    if (!chosen) {
+      dialog.autofocus = true
+      dialog.tabIndex = -1
+      dialog.addEventListener('blur', () => dialog.removeAttribute('tabindex'), { once: true })
+    }
     dialog.showModal()
     if (!chosen) {
-      dialog.removeAttribute('autofocus')
-      firstStop(dialog)?.focus({ preventScroll: true })
+      dialog.autofocus = false
+      ;(firstStop(dialog) ?? dialog).focus({ preventScroll: true })
     }
     openedAt = performance.now()
     swallowRest()
+    window.visualViewport?.addEventListener('resize', overKeyboard)
+    window.visualViewport?.addEventListener('scroll', overKeyboard)
+    overKeyboard()
+  }
+
+  /** The keyboard of a phone lies over the page and leaves its size alone: a panel at the bottom reads how much is covered. */
+  function overKeyboard(): void {
+    const seen = window.visualViewport
+    // A page zoomed in shows less of itself, too.
+    const covered = seen && seen.scale < 1.01 ? Math.max(0, Math.round(window.innerHeight - seen.height - seen.offsetTop)) : 0
+    entry?.dialog.style.setProperty('--ui-keyboard', `${covered}px`)
   }
 
   async function leave(): Promise<void> {
@@ -108,6 +124,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     const at = stack.indexOf(entry)
     stack.splice(at, 1)
     entry = undefined
+    window.visualViewport?.removeEventListener('resize', overKeyboard)
+    window.visualViewport?.removeEventListener('scroll', overKeyboard)
     if (dialog.open) dialog.close()
     if (stack.length === 0) unlock()
     const above = stack[at]

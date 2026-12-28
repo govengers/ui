@@ -1,62 +1,45 @@
 <script setup lang="ts">
-// Dialog: the native <dialog> as a modal in the middle, a panel at the bottom on phones (D9). How it
-// opens, stays and leaves is ui/modal.ts, shared with Sheet; this file is its parts and its look.
-// `inline` shows it in the page flow.
+// Dialog: the native <dialog> as a modal in the middle, a panel from the bottom on phones (D9). How it
+// opens, stays and leaves is ui/modal.ts; its parts are DialogFrame.vue, shared with Sheet. This file is
+// its size, its place and its props.
 import { ref, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
-import Button from '../Button/Button.vue'
-import Icon from '../Icon/Icon.vue'
-import { useModal } from '../modal'
+import DialogFrame from './DialogFrame.vue'
+import { usePanel, type PanelProps } from './panel'
 
-const props = withDefaults(defineProps<{
-  title: string
-  description?: string | undefined
-  size?: 'sm' | 'md' | 'lg' | undefined
+const props = withDefaults(defineProps<PanelProps & {
+  size?: 'sm' | 'md' | 'lg' | 'xl' | undefined
+  /** `danger`: for what cannot be taken back. */
   variant?: 'default' | 'danger' | undefined
-  /** The call behind it runs: nothing closes it until the answer is there. */
-  busy?: boolean | undefined
-  /** No X button; Escape and a press beside it do nothing. The actions are the only way out. */
-  persistent?: boolean | undefined
-  /** Open in the page flow without showModal(): no backdrop, no focus trap. Docs and previews only. */
-  inline?: boolean | undefined
-}>(), { size: 'md', variant: 'default' })
+}>(), { size: 'md', variant: 'default', dirty: undefined })
 
 /** Open state. */
 const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{ close: [] }>()
+defineSlots<{ default?: () => unknown; header?: () => unknown; actions?: (props: { close: () => void }) => unknown }>()
 
-const { t } = useI18n()
 const id = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
-const { bind, close } = useModal(dialog, open, {
-  busy: () => props.busy,
-  persistent: () => props.persistent,
-  inline: () => props.inline,
-  closed: () => emit('close'),
-})
+const { bind, frame, close, asking, discard } = usePanel(dialog, open, props, () => emit('close'))
 </script>
 
 <template>
   <dialog
     ref="dialog"
     class="ui-dialog ui-modal"
+    :role="variant === 'danger' ? 'alertdialog' : undefined"
     :data-size="size"
     :data-variant="variant"
     :data-inline="inline || undefined"
-    :aria-labelledby="`${id}-title`"
+    :aria-labelledby="$slots.header ? undefined : `${id}-title`"
+    :aria-label="$slots.header ? title : undefined"
     :aria-describedby="description ? `${id}-description` : undefined"
     v-bind="bind"
   >
-    <header class="ui-dialog__header">
-      <Icon v-if="variant === 'danger'" name="triangle-exclamation-point" class="ui-dialog__icon" />
-      <h2 :id="`${id}-title`" class="ui-dialog__title">{{ title }}</h2>
-      <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" class="ui-dialog__close" data-modal-close :disabled="busy" @click="close">
-        <template #icon><Icon name="x" /></template>
-      </Button>
-    </header>
-    <p v-if="description" :id="`${id}-description`" class="ui-dialog__description">{{ description }}</p>
-    <div v-if="$slots.default" class="ui-dialog__body"><slot /></div>
-    <footer v-if="$slots.actions" class="ui-dialog__actions"><slot name="actions" /></footer>
+    <DialogFrame v-bind="frame" :id="id" v-model:asking="asking" :danger="variant === 'danger'" @close="close" @discard="discard">
+      <template v-if="$slots.header" #header><slot name="header" /></template>
+      <template v-if="$slots.default" #default><slot /></template>
+      <template v-if="$slots.actions" #actions><slot name="actions" :close="close" /></template>
+    </DialogFrame>
   </dialog>
 </template>
 
@@ -65,13 +48,17 @@ const { bind, close } = useModal(dialog, open, {
 .ui-dialog {
   width: 100%;
   max-width: 32rem;
-  max-height: calc(100dvh - 2 * var(--ui-space-8));
+  max-height: calc(100dvh - var(--ui-keyboard, 0px) - 2 * var(--ui-space-8));
+  inset-block-end: var(--ui-keyboard, 0px);
   padding: 0;
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   background: var(--ui-raised);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
+  overflow: hidden;
+  /* It holds the focus itself where no control should: its edge says so well enough. */
+  outline: none;
   /* Not under [open]: during the exit open is gone while allow-discrete keeps display: flex. */
   flex-direction: column;
 }
@@ -79,48 +66,20 @@ const { bind, close } = useModal(dialog, open, {
 .ui-dialog[open] { display: flex; }
 .ui-dialog[data-size="sm"] { max-width: 24rem; }
 .ui-dialog[data-size="lg"] { max-width: 48rem; }
+.ui-dialog[data-size="xl"] { max-width: 64rem; }
 .ui-dialog[data-inline] { position: static; margin: 0; }
 
-/* Every part pads itself; the last one closes the panel. */
-.ui-dialog > :last-child { padding-block-end: var(--ui-card-p); }
-.ui-dialog__header {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  padding: var(--ui-card-p) var(--ui-card-p) 0;
-}
-.ui-dialog__title { flex: 1; min-width: 0; font-size: var(--ui-text-lg); }
-.ui-dialog__icon { color: var(--ui-danger); }
-.ui-dialog__close { margin-block: calc(var(--ui-space-2) * -1); margin-inline-end: calc(var(--ui-space-2) * -1); }
-.ui-dialog__description { padding: var(--ui-space-2) var(--ui-card-p) 0; color: var(--ui-muted); }
-.ui-dialog__body {
-  /* Its own scroll box: a sticky header in it sits flush with its top edge, not at the shell's
-     top bar and not at its padding; a sticky footer at its bottom edge (no padding there while the
-     actions follow, the panel's end padding without them, below). */
-  --ui-sticky-top: calc(-1 * var(--ui-space-4));
-  --ui-sticky-bottom: 0px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: var(--ui-space-4) var(--ui-card-p) 0;
-}
-.ui-dialog__body:last-child { --ui-sticky-bottom: calc(-1 * var(--ui-card-p)); }
-.ui-dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--ui-space-2);
-  padding: var(--ui-space-5) var(--ui-card-p) 0;
-}
-
-/* Phones: a bottom panel, full width; the body scrolls between a fixed header and footer. */
+/* Phones: from the bottom edge and as wide as the screen, like a Sheet. */
 @media (max-width: 48rem) {
   .ui-dialog:not([data-inline]) {
+    --ui-modal-from: calc(var(--ui-moves) * 100%);
+    --ui-modal-fade: var(--ui-moves);
+    --ui-modal-in: var(--ui-duration-slow);
+    --ui-modal-out: var(--ui-duration);
     max-width: none;
-    max-height: 90dvh;
+    max-height: min(90dvh, calc(100dvh - var(--ui-keyboard, 0px) - var(--ui-space-4)));
     margin: auto 0 0;
-    border-block-end: 0;
+    border-width: var(--ui-border-width) 0 0;
     border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
   }
 }

@@ -32,15 +32,17 @@
 /* ---- .ui-modal: a <dialog> in the middle rises a little and fades, its ground fades ----
    data-closing on the open dialog plays the way out; the script calls close() when it is over, for
    engines without `overlay` drop a closed dialog from the top layer at once. data-inline is a
-   preview in the page and stands still. */
+   preview in the page and stands still. A piece that becomes a panel from the bottom on phones sets
+   where it comes from (--ui-modal-from), the opacity it starts at (--ui-modal-fade) and its times
+   (--ui-modal-in, --ui-modal-out). */
 .ui-modal:not([data-inline]) {
-  --_time: var(--ui-duration-fast);
-  opacity: 0;
-  translate: 0 var(--ui-travel);
+  --_time: var(--ui-modal-out, var(--ui-duration-fast));
+  opacity: var(--ui-modal-fade, 0);
+  translate: 0 var(--ui-modal-from, var(--ui-travel));
   transition: opacity var(--_time) var(--ui-ease-out), translate var(--_time) var(--ui-ease-out), display var(--_time), overlay var(--_time);
   transition-behavior: allow-discrete;
 }
-.ui-modal:not([data-inline])[open]:not([data-closing]) { --_time: var(--ui-duration); opacity: 1; translate: none; }
+.ui-modal:not([data-inline])[open]:not([data-closing]) { --_time: var(--ui-modal-in, var(--ui-duration)); opacity: 1; translate: none; }
 
 /* ---- .ui-sheet: a <dialog> slides in from its own edge, solid; where nothing travels it fades ----
    data-side="left|right|bottom|top" (physical, like the edge), or --ui-sheet-x and --ui-sheet-y as
@@ -48,7 +50,7 @@
 .ui-sheet:not([data-inline]) {
   --_time: var(--ui-duration);
   opacity: var(--ui-moves);
-  translate: calc(var(--ui-moves) * var(--ui-sheet-x, 1) * 100%) calc(var(--ui-moves) * var(--ui-sheet-y, 0) * 100%);
+  translate: calc(var(--ui-moves) * var(--ui-sheet-x, 1) * (100% + var(--ui-sheet-inset))) calc(var(--ui-moves) * var(--ui-sheet-y, 0) * 100%);
   transition: opacity var(--_time) var(--ui-ease-out), translate var(--_time) var(--ui-ease-out), display var(--_time), overlay var(--_time);
   transition-behavior: allow-discrete;
 }
@@ -67,10 +69,10 @@
 :is(.ui-modal, .ui-sheet)[data-closing] { pointer-events: none; }
 /* After the [open] rules: starting styles win by order, not by specificity. */
 @starting-style {
-  .ui-modal:not([data-inline])[open]:not([data-closing]) { opacity: 0; translate: 0 var(--ui-travel); }
+  .ui-modal:not([data-inline])[open]:not([data-closing]) { opacity: var(--ui-modal-fade, 0); translate: 0 var(--ui-modal-from, var(--ui-travel)); }
   .ui-sheet:not([data-inline])[open]:not([data-closing]) {
     opacity: var(--ui-moves);
-    translate: calc(var(--ui-moves) * var(--ui-sheet-x, 1) * 100%) calc(var(--ui-moves) * var(--ui-sheet-y, 0) * 100%);
+    translate: calc(var(--ui-moves) * var(--ui-sheet-x, 1) * (100% + var(--ui-sheet-inset))) calc(var(--ui-moves) * var(--ui-sheet-y, 0) * 100%);
   }
   :is(.ui-modal, .ui-sheet)[open]:not([data-closing])::backdrop { opacity: 0; }
 }

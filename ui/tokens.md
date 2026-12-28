@@ -165,6 +165,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-table-head`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking` | its head, and the head of the sorted column |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
+| `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; with a distance it is a card with corners of its own |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | the sidebar and the phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-nav-weight` | the shape of an entry, its distance to the edge, what the current one adds |
@@ -175,6 +176,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar. The page scrolls a focused field clear of both |
+| `--ui-toast-lift` | what else floats at the bottom and toasts have to clear, above `--ui-sticky-bottom`: the ActionBar sets it, a page with a composer sets it on `<html>` |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
 | `--ui-pagebar-h` | the bar that holds a page's title once it has scrolled away. On phones it is as high as the top bar and lies over it |
 | `--ui-tooltip-w` | the widest tooltip |

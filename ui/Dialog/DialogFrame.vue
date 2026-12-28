@@ -1,0 +1,158 @@
+<script setup lang="ts">
+// The parts of Dialog and Sheet: head, body and foot. The body scrolls between the other two, which get
+// a line and a shadow only while something lies under them. The foot holds the error, the actions, and in
+// their place the question before typed text is lost.
+import { computed, mergeProps, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useBeyond } from '../beyond'
+import Button from '../Button/Button.vue'
+import Icon from '../Icon/Icon.vue'
+import type { FrameProps, Typed } from './panel'
+
+const props = defineProps<FrameProps & {
+  id: string
+  typed: Typed
+  danger?: boolean | undefined
+  /** On phones a bar at the top says that it can be pulled down. */
+  pull?: boolean | undefined
+}>()
+const asking = defineModel<boolean>('asking', { required: true })
+const emit = defineEmits<{ close: []; discard: [] }>()
+const { t } = useI18n()
+
+const start = ref<HTMLElement | null>(null)
+const end = ref<HTMLElement | null>(null)
+// A pixel late, so that a fraction of one at the end of the way draws no line.
+const above = useBeyond(start, 'top', () => -1)
+const below = useBeyond(end, 'bottom', () => -1)
+
+const wrap = computed(() => (props.form ? mergeProps({ ...props.form }, props.typed) : {}))
+
+// The question takes the focus to its harmless answer, and gives it back to the field it came from.
+const question = ref<HTMLElement | null>(null)
+let field: HTMLElement | undefined
+function onFocusin(event: FocusEvent): void {
+  field = event.target as HTMLElement
+}
+watch(asking, async (now) => {
+  await nextTick()
+  if (now) question.value?.querySelector<HTMLElement>('button')?.focus()
+  else field?.focus()
+})
+/** Escape takes the question back, not the whole panel. */
+function onEscape(event: KeyboardEvent): void {
+  event.preventDefault()
+  event.stopPropagation()
+  asking.value = false
+}
+</script>
+
+<template>
+  <header class="ui-dialog__header" :data-over="above || undefined" :data-pull="pull || undefined" :data-own="$slots.header ? '' : undefined">
+    <Icon v-if="danger" name="triangle-exclamation-point" class="ui-dialog__icon" />
+    <div class="ui-dialog__heading"><slot name="header"><h2 :id="`${id}-title`" class="ui-dialog__title">{{ title }}</h2></slot></div>
+    <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" class="ui-dialog__close" data-modal-close :disabled="busy" @click="emit('close')">
+      <template #icon><Icon name="x" /></template>
+    </Button>
+    <p v-if="description" :id="`${id}-description`" class="ui-dialog__description">{{ description }}</p>
+  </header>
+  <component :is="form ? 'form' : 'div'" class="ui-dialog__main" v-bind="wrap">
+    <div v-if="$slots.default" class="ui-dialog__body" @focusin="onFocusin">
+      <span ref="start" class="ui-dialog__edge" /><slot /><span ref="end" class="ui-dialog__edge" />
+    </div>
+    <footer v-if="$slots.actions || error || asking" class="ui-dialog__foot" :data-over="below || undefined">
+      <p v-if="error" class="ui-dialog__error" role="alert"><Icon name="circle-exclamation-point" class="ui-dialog__error-icon" /><span>{{ error }}</span></p>
+      <div class="ui-dialog__last">
+        <div v-if="$slots.actions" class="ui-dialog__actions" :inert="asking || undefined"><slot name="actions" :close="() => emit('close')" /></div>
+        <div v-if="asking" ref="question" class="ui-dialog__question" role="group" :aria-labelledby="`${id}-discard`" @keydown.esc="onEscape">
+          <p :id="`${id}-discard`">{{ t('ui.discardAsk') }}</p>
+          <div class="ui-dialog__answers">
+            <Button @click="asking = false">{{ t('ui.keepEditing') }}</Button>
+            <Button variant="danger" @click="emit('discard')">{{ t('ui.discard') }}</Button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </component>
+</template>
+
+<style scoped>
+.ui-dialog__header, .ui-dialog__foot { position: relative; z-index: 1; flex: none; }
+/* The line and the shadow of what lies over the scrolled body; the shadow alone does not show in the
+   dark, the line alone reads as a border. */
+.ui-dialog__header::after, .ui-dialog__foot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-shadow: 0 0 0 var(--ui-border-width) var(--ui-raised-line), var(--ui-shadow-md);
+  opacity: 0;
+  transition: opacity var(--ui-duration-fast) var(--ui-ease);
+}
+/* Its shadow falls upwards. */
+.ui-dialog__foot::after { transform: scaleY(-1); }
+:is(.ui-dialog__header, .ui-dialog__foot)[data-over]::after { opacity: 1; }
+
+/* The mark, the title and the cross; the description goes on under the cross. */
+.ui-dialog__header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; padding: var(--ui-card-p) var(--ui-card-p) var(--ui-space-3); }
+/* A heading of the page's own may hold Buttons: the cross stands in one row with them. */
+.ui-dialog__header[data-own] { align-items: center; }
+.ui-dialog__heading { grid-column: 2; overflow-wrap: anywhere; }
+.ui-dialog__title { font-size: var(--ui-text-lg); }
+.ui-dialog__icon { grid-column: 1; margin-block-start: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-icon-md)) / 2); margin-inline-end: var(--ui-space-3); color: var(--ui-danger); }
+.ui-dialog__description { grid-column: 2 / -1; margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); overflow-wrap: anywhere; }
+/* On the line of the title and with its cross on the edge of the text; its box reaches beyond both. */
+.ui-dialog__close { grid-column: 3; margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); margin-inline: var(--ui-space-2) calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); }
+
+.ui-dialog__main { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; margin: 0; }
+.ui-dialog__body {
+  /* Its own scroll box: something sticky in it stands flush with its edges, not at the shell's bars
+     and not at its padding. */
+  --_start: var(--ui-space-1);
+  --_end: var(--ui-space-3);
+  --ui-sticky-top: calc(-1 * var(--_start));
+  --ui-sticky-bottom: calc(-1 * var(--_end));
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--_start) var(--ui-card-p) var(--_end);
+  scroll-padding-block: var(--ui-space-3);
+}
+.ui-dialog__body:last-child { --_end: max(var(--ui-card-p), env(safe-area-inset-bottom, 0px)); }
+.ui-dialog__edge { display: block; height: 0; }
+
+.ui-dialog__foot { padding: var(--ui-space-3) var(--ui-card-p) max(var(--ui-card-p), env(safe-area-inset-bottom, 0px)); }
+.ui-dialog__error {
+  display: flex;
+  gap: var(--ui-space-2);
+  margin-block-end: var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-danger-soft);
+  color: var(--ui-on-danger-soft);
+  font-size: var(--ui-text-sm);
+  overflow-wrap: anywhere;
+  animation: ui-dialog-says var(--ui-duration-fast) var(--ui-ease-out) backwards;
+}
+.ui-dialog__error-icon { margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-danger); }
+/* The question lies where the actions were, so the foot keeps its height where it can. */
+.ui-dialog__last { display: grid; }
+.ui-dialog__last > * { grid-area: 1 / 1; align-self: end; }
+.ui-dialog__actions, .ui-dialog__answers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
+.ui-dialog__actions[inert] { visibility: hidden; }
+.ui-dialog__question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-3); animation: ui-dialog-says var(--ui-duration) var(--ui-ease-out) backwards; }
+.ui-dialog__question p { font-weight: var(--ui-weight-medium); }
+@keyframes ui-dialog-says { from { opacity: 0; translate: 0 var(--ui-travel-sm); } }
+
+/* Phones: the actions share the width; where they do not fit side by side, the last one stands on top. */
+@media (max-width: 48rem) {
+  .ui-dialog__actions, .ui-dialog__answers { flex-wrap: wrap-reverse; }
+  :is(.ui-dialog__actions, .ui-dialog__answers) > :deep(.ui-button) { flex: 1 1 0; min-width: max-content; }
+  .ui-dialog__answers { flex: 1 1 100%; }
+  .ui-dialog__header[data-pull] { padding-block-start: calc(var(--ui-space-5) + var(--ui-space-1)); user-select: none; -webkit-user-select: none; }
+  .ui-dialog__header[data-pull]::before { content: ""; position: absolute; inset-block-start: var(--ui-space-2); inset-inline-start: 50%; width: 2.25rem; height: 0.25rem; margin-inline-start: -1.125rem; border-radius: var(--ui-radius-pill); background: var(--ui-border-strong); }
+}
+/* A finger on the head pulls the panel, it does not scroll. */
+.ui-dialog__header[data-pull] { touch-action: none; }
+</style>

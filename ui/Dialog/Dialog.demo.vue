@@ -1,88 +1,205 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Dialog from './Dialog.vue'
+import { useConfirm } from './confirm'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
+import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import Select from '../Select/Select.vue'
+import { formatCurrency } from '../format'
+import { useSubmit } from '../submit'
 
-const rename = ref(false)
-const name = ref('Acme GmbH')
-const remove = ref(false)
-const terms = ref(false)
-const blocking = ref(false)
-const closes = ref(0)
+const { locale } = useI18n()
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+/** What a server answers that does not want to: a sentence for the person. */
+const refusal = (message: string, status = 409) => Object.assign(new Error(message), { status })
+
+// Bank details of a supplier.
+const supplier = reactive({ name: 'Holzhandel Brandhorst', holder: 'Brandhorst & Töchter KG', iban: 'DE12 5001 0517 0648 4898 90' })
+const editing = ref(false)
+const draft = reactive({ holder: '', iban: '' })
+function edit() {
+  Object.assign(draft, { holder: supplier.holder, iban: supplier.iban })
+  bank.clear()
+  editing.value = true
+}
+const bank = useSubmit(async () => {
+  await wait(900)
+  if (!/^DE\d{20}$/.test(draft.iban.replaceAll(' ', ''))) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { iban: 'A German IBAN has DE and 20 digits' } })
+  Object.assign(supplier, draft)
+  editing.value = false
+})
+
+// Open invoices, two of them can be voided.
+const invoices = ref([
+  { number: '2026-0417', customer: 'Praxis Dr. Lindqvist', amount: 1284.6, paid: 0 },
+  { number: '2026-0422', customer: 'Bo Li', amount: 96.5, paid: 0 },
+  { number: '2026-0431', customer: 'Kita Regenbogenland e.V.', amount: 3910.15, paid: 1000 },
+])
+const confirm = useConfirm()
+const voidInvoice = ({ number, customer, paid }: (typeof invoices.value)[number]) => confirm({
+  title: `Void invoice ${number}?`,
+  text: `${customer} gets a cancellation by mail. The number stays used.`,
+  action: 'Void invoice',
+  danger: true,
+  call: 'voidInvoice',
+  run: async () => {
+    await wait(700)
+    if (paid > 0) throw refusal(`They paid ${formatCurrency(paid, locale.value, 'EUR')} already. Refund it first.`)
+    invoices.value = invoices.value.filter((invoice) => invoice.number !== number)
+  },
+})
+
+const years = ref(['2016', '2017'])
+const destroyYear = (year: string) => confirm({
+  title: `Destroy the books of ${year}?`,
+  text: '1,904 receipts and 212 invoices go. The ten years for keeping them are over.',
+  action: `Destroy ${year}`,
+  danger: true,
+  call: 'destroyYear',
+  type: `Books ${year}`,
+  run: async () => {
+    await wait(700)
+    years.value = years.value.filter((other) => other !== year)
+  },
+})
+
+const contract = ref(false)
+const signedOut = ref(false)
+const clauses = [
+  ['What is maintained', 'The three planers and the edge bander in hall 2, with their extraction. Tools and blades are not part of it.'],
+  ['When somebody comes', 'Twice a year, in March and in September, on a day agreed two weeks before. A machine that stands still is looked at within one working day.'],
+  ['What it costs', '€186.40 a month, net. Working hours of a planned visit are included, spare parts are billed at the list price of the day.'],
+  ['What we need from you', 'Somebody who knows the machines, a power supply that can be switched off, and 2 m of free space on each side.'],
+  ['How long it runs', 'Twelve months from 01.02.2027. It goes on for another twelve unless one of us says no by 30.11.'],
+  ['When something breaks', 'We are liable for what our people damage, up to €2,000,000 for each case. Lost production is covered up to three days.'],
+  ['Where disputes go', 'First to a talk between the two managers, then to the court in Kassel.'],
+] as const
+const sizes = { sm: 'a question', md: 'a short form', lg: 'a text to read', xl: 'something to choose from' } as const
+const size = ref<keyof typeof sizes>()
 </script>
 
 <template>
   <section>
-    <h2>Form in a dialog</h2>
-    <div class="row">
-      <Button @click="rename = true">Rename customer</Button>
-      <span class="muted">closed {{ closes }} times</span>
+    <h2>Changing the bank details of a supplier</h2>
+    <Dialog inline title="Bank details" description="Payments go to this account from 2 January on.">
+      <div class="fields">
+        <Field label="Account holder"><Input model-value="Brandhorst & Töchter KG" name="holder" /></Field>
+        <Field label="IBAN"><Input model-value="DE12 5001 0517 0648 4898 90" name="iban" /></Field>
+      </div>
+      <template #actions>
+        <Button>Cancel</Button>
+        <Button variant="primary">Save account</Button>
+      </template>
+    </Dialog>
+  </section>
+
+  <section>
+    <h2>A form: Enter sends it, what was typed is not lost by a press beside it</h2>
+    <div class="card">
+      <dl>
+        <dt>{{ supplier.name }}</dt>
+        <dd>{{ supplier.holder }}</dd>
+        <dd class="muted">{{ supplier.iban }}</dd>
+      </dl>
+      <Button @click="edit"><template #icon><Icon name="pencil" /></template>Change account</Button>
     </div>
-    <Dialog v-model="rename" title="Rename customer" description="The new name shows on every invoice from now on." @close="closes += 1">
-      <Field label="Name"><Input v-model="name" name="name" /></Field>
-      <template #actions>
-        <Button @click="rename = false">Cancel</Button>
-        <Button variant="primary" data-action="renameCustomer" @click="rename = false">Save</Button>
+    <Dialog v-model="editing" title="Bank details" :description="`Payments to ${supplier.name} go to this account from 2 January on.`" :form="bank.form" :busy="bank.busy.value" :error="bank.error.value">
+      <div class="fields">
+        <Field label="Account holder" :error="bank.errors['holder']" required><Input v-model="draft.holder" name="holder" autocomplete="off" /></Field>
+        <Field label="IBAN" :error="bank.errors['iban']" required><Input v-model="draft.iban" name="iban" autocomplete="off" spellcheck="false" /></Field>
+      </div>
+      <template #actions="{ close }">
+        <Button :disabled="bank.busy.value" @click="close">Cancel</Button>
+        <Button type="submit" variant="primary" data-action="updateBankDetails" :loading="bank.busy.value">Save account</Button>
       </template>
     </Dialog>
   </section>
+
   <section>
-    <h2>Danger confirm</h2>
-    <Button variant="danger" @click="remove = true">Delete customer</Button>
-    <Dialog v-model="remove" size="sm" variant="danger" title="Delete Acme GmbH?" description="This removes the customer and its 12 invoices. It cannot be undone.">
-      <template #actions>
-        <Button @click="remove = false">Cancel</Button>
-        <Button variant="danger" data-action="deleteCustomer" @click="remove = false">Delete</Button>
+    <h2>Asking before something that cannot be taken back</h2>
+    <ul class="rows">
+      <li v-for="invoice in invoices" :key="invoice.number">
+        <span class="what">{{ invoice.customer }}<span class="muted">{{ invoice.number }}{{ invoice.paid > 0 ? `, ${formatCurrency(invoice.paid, locale, 'EUR')} paid` : '' }}</span></span>
+        <span class="amount">{{ formatCurrency(invoice.amount, locale, 'EUR') }}</span>
+        <Button variant="ghost" :label="`Void invoice ${invoice.number}`" @click="voidInvoice(invoice)"><template #icon><Icon name="ban" /></template></Button>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>The name typed first, where a mistake costs dearly</h2>
+    <ul class="rows">
+      <li v-for="year in years" :key="year">
+        <span class="what">Books of {{ year }}<span class="muted">to keep until 31.12.{{ Number(year) + 10 }}</span></span>
+        <Button @click="destroyYear(year)">Destroy</Button>
+      </li>
+    </ul>
+    <p v-if="years.length === 0" class="muted">Nothing left to destroy this year.</p>
+  </section>
+
+  <section>
+    <h2>A long text with its answer in view</h2>
+    <Button @click="contract = true">Read the maintenance contract</Button>
+    <Dialog v-model="contract" size="lg" title="Maintenance of four machines" description="Offer 2027-018 of Nordlicht Maschinenservice, valid until 31.01.2027">
+      <div class="clauses">
+        <section v-for="([title, text], at) in clauses" :key="title">
+          <h3>{{ at + 1 }}. {{ title }}</h3>
+          <p>{{ text }}</p>
+        </section>
+      </div>
+      <template #actions="{ close }">
+        <Button @click="close">Not now</Button>
+        <Button variant="primary" data-action="acceptOffer" @click="contract = false">Accept offer</Button>
       </template>
     </Dialog>
   </section>
+
   <section>
-    <h2>Large with a scrolling body, persistent</h2>
-    <div class="row">
-      <Button @click="terms = true">Large, scrolling</Button>
-      <Button @click="blocking = true">Persistent</Button>
-    </div>
-    <Dialog v-model="terms" size="lg" title="Terms of service">
-      <p v-for="n in 12" :key="n" class="para">
-        Section {{ n }}. The customer keeps all rights to the data they upload. We process it only to
-        provide the service, store it in the EU and delete it within 30 days after the contract ends.
-      </p>
-      <template #actions>
-        <Button @click="terms = false">Decline</Button>
-        <Button variant="primary" data-action="acceptTerms" @click="terms = false">Accept</Button>
-      </template>
-    </Dialog>
-    <Dialog v-model="blocking" size="sm" persistent title="Session expired" description="Sign in again to keep working. Unsaved changes stay in this tab.">
-      <template #actions>
-        <Button variant="primary" @click="blocking = false">Sign in</Button>
-      </template>
+    <h2>The answer is the only way out</h2>
+    <Button @click="signedOut = true">Let the session end</Button>
+    <Dialog v-model="signedOut" size="sm" persistent title="Your session has ended" description="Sign in again to go on. What you typed stays in this tab.">
+      <template #actions><Button variant="primary" @click="signedOut = false">Sign in</Button></template>
     </Dialog>
   </section>
+
   <section>
-    <h2>Inline preview</h2>
-    <div class="previews">
-      <Dialog inline title="Rename customer" description="The new name shows on every invoice from now on.">
-        <Field label="Name"><Input model-value="Acme GmbH" name="name" /></Field>
-        <template #actions>
-          <Button>Cancel</Button>
-          <Button variant="primary">Save</Button>
-        </template>
+    <h2>Refused, and waiting for an answer</h2>
+    <div class="pair">
+      <Dialog inline size="sm" variant="danger" title="Void invoice 2026-0431?" description="Kita Regenbogenland e.V. gets a cancellation by mail. The number stays used." error="They paid €1,000.00 already. Refund it first.">
+        <template #actions><Button>Cancel</Button><Button variant="danger">Void invoice</Button></template>
       </Dialog>
-      <Dialog inline size="sm" variant="danger" title="Delete Acme GmbH?" description="This removes the customer and its 12 invoices. It cannot be undone.">
-        <template #actions>
-          <Button>Cancel</Button>
-          <Button variant="danger">Delete</Button>
-        </template>
+      <Dialog inline size="sm" busy variant="danger" title="Void invoice 2026-0417?" description="Praxis Dr. Lindqvist gets a cancellation by mail. The number stays used.">
+        <template #actions><Button disabled>Cancel</Button><Button variant="danger" loading>Void invoice</Button></template>
       </Dialog>
     </div>
+  </section>
+
+  <section>
+    <h2>Four widths</h2>
+    <div class="buttons"><Button v-for="(what, name) in sizes" :key="name" @click="size = name">{{ name }}, {{ what }}</Button></div>
+    <Dialog :model-value="size !== undefined" :size="size" :title="`Size ${size}`" description="On a phone all four come from the bottom, as wide as the screen." @update:model-value="size = undefined">
+      <Field label="Tax rate"><Select model-value="19" name="rate" :options="[{ value: '19', label: '19 percent' }, { value: '7', label: '7 percent' }, { value: '0', label: 'Exempt, § 19 UStG' }]" /></Field>
+    </Dialog>
   </section>
 </template>
 
 <style scoped>
-.row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
+.fields { display: grid; gap: var(--ui-space-4); }
+.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-4); max-width: 36rem; }
+.card dl { margin: 0; }
+.card dt { font-weight: var(--ui-weight-semibold); }
+.card dd { margin: 0; }
+.rows { max-width: 36rem; margin: 0; padding: 0; list-style: none; }
+.rows li { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-space-2); }
+.rows li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.what { flex: 1; display: grid; min-width: 0; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.para + .para { margin-top: var(--ui-space-3); }
-.previews { display: flex; flex-wrap: wrap; gap: var(--ui-space-6); align-items: flex-start; }
+.clauses { display: grid; gap: var(--ui-space-5); max-width: var(--ui-measure); }
+.clauses h3 { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-md); }
+.clauses p { color: var(--ui-ink-2); }
+.pair { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-6); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); }
 </style>

@@ -385,3 +385,35 @@ test('unmounted while open it leaves nothing behind', async () => {
   view.unmount()
   expect([topModal.value, page.style.overflow, document.activeElement === outside, closed]).toEqual([null, '', true, 0])
 })
+
+describe('the keyboard of a phone', () => {
+  test('what it covers is told to the open dialog, and not while the page is zoomed in', async () => {
+    const seen = document.createTextNode('') as unknown as { height: number; offsetTop: number; scale: number; dispatchEvent: (event: Event) => void }
+    Object.assign(seen, { height: window.innerHeight, offsetTop: 0, scale: 1 })
+    ;(window as unknown as Record<string, unknown>)['visualViewport'] = seen
+    try {
+      const open = ref(true)
+      const { dialog } = show(open)
+      await settle(1)
+      const covered = () => dialog.style.getPropertyValue('--ui-keyboard')
+      expect(covered()).toBe('0px')
+      seen.height -= 300
+      seen.dispatchEvent(new Event('resize'))
+      expect(covered()).toBe('300px')
+      // The browser moved the page up under it by a part of that.
+      seen.offsetTop = 120
+      seen.dispatchEvent(new Event('scroll'))
+      expect(covered()).toBe('180px')
+      seen.scale = 2
+      seen.dispatchEvent(new Event('resize'))
+      expect(covered()).toBe('0px')
+      open.value = false
+      await settle(1)
+      seen.scale = 1
+      seen.dispatchEvent(new Event('resize'))
+      expect(covered()).toBe('0px')
+    } finally {
+      delete (window as unknown as Record<string, unknown>)['visualViewport']
+    }
+  })
+})

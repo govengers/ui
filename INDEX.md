@@ -123,6 +123,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (anchored panel, positioning)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (keyboard shortcut, hotkey)
 - ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (submit form, form errors)
+- ui/swipe.ts: Something a finger pushes away, a sheet down, a toast to the side, or lets go so that it comes back (swipe to dismiss, pull down)
 - ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode, theme toggle)
 - ui/tokens.css: What each design token is for, what a look must set, and the shared movements and letters (colour, theme, spacing, font)
 - ui/undo.ts: A history of what people did, taken back from a toast or with Ctrl or Cmd and Z, a bulk change in one step (redo, take back, ctrl z)

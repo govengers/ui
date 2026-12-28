@@ -435,6 +435,16 @@ export const messages = {
       moreThan: '{n} more than {label}',
       lessThan: '{n} less than {label}',
       sameAs: 'The same as {label}',
+      // Dialog, Sheet
+      discardAsk: 'Discard what you typed?',
+      discard: 'Discard',
+      keepEditing: 'Keep editing',
+      confirmType: 'Type "{word}" to go on',
+      confirmTypeWrong: 'This has to be "{word}", letter by letter.',
+      // Toast
+      toastsGo: 'Go to the messages',
+      toastsClose: 'Close all',
+      toastTimes: '{n} times',
     },
   },
   de: {
@@ -870,6 +880,16 @@ export const messages = {
       moreThan: '{n} mehr als {label}',
       lessThan: '{n} weniger als {label}',
       sameAs: 'So viel wie {label}',
+      // Dialog, Sheet
+      discardAsk: 'Eingaben verwerfen?',
+      discard: 'Verwerfen',
+      keepEditing: 'Weiter bearbeiten',
+      confirmType: '„{word}“ eingeben, um fortzufahren',
+      confirmTypeWrong: 'Hier muss genau „{word}“ stehen.',
+      // Toast
+      toastsGo: 'Zu den Meldungen',
+      toastsClose: 'Alle schließen',
+      toastTimes: '{n}-mal',
     },
   },
 } as const

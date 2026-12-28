@@ -182,6 +182,10 @@
   /* The least row height with a mouse; touch screens keep --ui-touch-min. */
   --ui-table-row-min: var(--ui-touch-min);
 
+  /* ---- structure: how far a Sheet stands from the edges of the screen. With a distance it is a card
+     with corners of its own ---- */
+  --ui-sheet-inset: 0px;
+
   /* ---- structure: the PageHeader (D128). A band from edge to edge takes a pad, a bleed
      of 100vmax and a lift of --ui-page-p, which takes it up to the top of the page ---- */
   --ui-header-ground: var(--ui-bg);
@@ -360,6 +364,9 @@
   --ui-tabbar-h: 3.375rem;
   /* Where a sticky footer stops: 0 outside a shell; AppShell sets the phone bar's height on phones. */
   --ui-sticky-bottom: 0px;
+  /* What lies over the bottom of the page above that and toasts have to clear: ActionBar sets its height
+     while it floats; a page with something else down there (a composer) sets it on <html>. */
+  --ui-toast-lift: 0px;
   --ui-tooltip-w: 16rem;
 }
 

@@ -1,77 +1,216 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Sheet from './Sheet.vue'
 import Button from '../Button/Button.vue'
+import Checkbox from '../Checkbox/Checkbox.vue'
+import { useConfirm } from '../Dialog/confirm'
 import Field from '../Field/Field.vue'
+import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
+import Select from '../Select/Select.vue'
+import Textarea from '../Textarea/Textarea.vue'
+import { formatCurrency, formatDate } from '../format'
+import { useSubmit } from '../submit'
 
-const edit = ref(false)
-const filters = ref(false)
+const { locale } = useI18n()
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// The repairs of a bicycle workshop.
+interface Repair { id: string; bike: string; owner: string; work: string; mechanic: string; ready: string; price: number; waits: boolean }
+const repairs = ref<Repair[]>([
+  { id: 'R-1182', bike: 'Cargo bike, long', owner: 'Leyla Sandkamp', work: 'Motor makes a noise under load. Rear brake pads are down.', mechanic: 'Tomasz', ready: '2027-01-08', price: 268.4, waits: true },
+  { id: 'R-1185', bike: 'City bike, blue', owner: 'Bo Li', work: 'New rear light, wheel trued.', mechanic: 'Ines', ready: '2027-01-05', price: 41.9, waits: false },
+  { id: 'R-1190', bike: 'Racing bike', owner: 'Aleksandra Wiśniewska-Kowalczyk', work: 'Bottom bracket creaks. Chain and cassette replaced together.', mechanic: 'Tomasz', ready: '2027-01-12', price: 187, waits: false },
+  { id: 'R-1191', bike: 'Child\'s bike, 20"', owner: 'Matteo Brisk', work: 'Both tubes, saddle raised.', mechanic: 'Ines', ready: '2027-01-05', price: 33.5, waits: false },
+])
+const mechanics = ['Ines', 'Tomasz'].map((name) => ({ value: name, label: name }))
+
+const open = ref(false)
+const draft = reactive<Repair>({ ...repairs.value[0]! })
+const order = useSubmit(async () => {
+  await wait(700)
+  Object.assign(repairs.value.find(({ id }) => id === draft.id)!, draft)
+  open.value = false
+})
+function edit(repair: Repair) {
+  Object.assign(draft, repair)
+  order.clear()
+  open.value = true
+}
+const confirm = useConfirm()
+async function giveBack() {
+  const { id, owner } = draft
+  if (await confirm({
+    title: `Give ${id} back unrepaired?`,
+    text: `${owner} pays €25.00 for the estimate. The order is closed for good.`,
+    action: 'Give back',
+    cancel: 'Keep the order',
+    danger: true,
+    call: 'closeRepair',
+    run: () => wait(600),
+  })) {
+    open.value = false
+    repairs.value = repairs.value.filter((repair) => repair.id !== id)
+  }
+}
+
+const filtering = ref(false)
+const who = ref<string[]>([])
+const onlyWaiting = ref(false)
+const found = computed(() => repairs.value.filter(({ mechanic, waits }) => (who.value.length === 0 || who.value.includes(mechanic)) && (!onlyWaiting.value || waits)))
+
 const history = ref(false)
-const customer = ref({ name: 'Acme GmbH', email: 'billing@acme.example', city: 'Frankfurt' })
+const steps = [
+  ['14.12.2026, 16:20', 'Brought in by Leyla Sandkamp. Key 7 is with it.'],
+  ['15.12.2026, 09:05', 'Tomasz: noise comes from the bearing of the motor, not from the chain.'],
+  ['15.12.2026, 09:40', 'Estimate of €268.40 sent.'],
+  ['15.12.2026, 18:12', 'Leyla Sandkamp agreed by mail and asks for new brake pads, too.'],
+  ['16.12.2026, 08:15', 'Bearing 6903-2RS ordered with Radgroßhandel Hansen, 2 pieces.'],
+  ['18.12.2026, 11:30', 'Hansen: the bearing comes on 5 January, the holidays are in between.'],
+  ['18.12.2026, 11:45', 'Leyla Sandkamp told by phone. She takes a loan bike, no. 3.'],
+  ['21.12.2026, 10:10', 'Brake pads front and rear replaced, discs measured: 1.6 mm, good until spring.'],
+  ['21.12.2026, 10:55', 'Tires pumped to 3.5 bar, a cut in the rear one marked.'],
+  ['22.12.2026, 14:00', 'Moved to the cellar, place 12, until the bearing is there.'],
+  ['28.12.2026, 09:30', 'Hansen confirms 5 January. Ready on 8 January, as agreed.'],
+] as const
+
+const parts = ref(false)
+const stock = [['Bearing 6903-2RS', 0, 'comes on 05.01.2027'], ['Brake pads, resin', 14, 'shelf C 4'], ['Tube 20", car valve', 6, 'shelf A 1'], ['Chain, 11 speed', 3, 'shelf C 2'], ['Rear light, hub dynamo', 9, 'shelf B 3']] as const
+const sizes = { sm: 'filters', md: 'a form', lg: 'a record', xl: 'a document' } as const
+const size = ref<keyof typeof sizes>()
 </script>
 
 <template>
   <section>
-    <h2>Edit form, right side</h2>
-    <Button @click="edit = true">Edit customer</Button>
-    <Sheet v-model="edit" title="Edit customer">
-      <div class="stack">
-        <Field label="Name"><Input v-model="customer.name" name="name" /></Field>
-        <Field label="Billing email"><Input v-model="customer.email" name="email" type="email" /></Field>
-        <Field label="City"><Input v-model="customer.city" name="city" /></Field>
-      </div>
-      <template #actions>
-        <Button @click="edit = false">Cancel</Button>
-        <Button variant="primary" data-action="updateCustomer" @click="edit = false">Save</Button>
-      </template>
-    </Sheet>
-  </section>
-  <section>
-    <h2>Left side, custom header, narrow</h2>
-    <Button @click="filters = true">Filters</Button>
-    <Sheet v-model="filters" title="Filters" side="left" width="20rem">
-      <template #header>
-        <h2 class="title">Filters</h2>
-        <p class="muted">3 active</p>
-      </template>
-      <div class="stack">
-        <Field label="City"><Input model-value="Frankfurt" name="city" /></Field>
-        <Field label="Created after"><Input model-value="2026-01-01" name="createdAfter" type="date" /></Field>
-      </div>
-      <template #actions>
-        <Button variant="ghost">Clear</Button>
-        <Button variant="primary" @click="filters = false">Apply</Button>
-      </template>
-    </Sheet>
-  </section>
-  <section>
-    <h2>Long body, no footer (a bottom sheet below 48rem)</h2>
-    <Button @click="history = true">Show history</Button>
-    <Sheet v-model="history" title="History">
-      <ol class="history">
-        <li v-for="n in 30" :key="n">Invoice {{ 2026000 + n }} sent to billing@acme.example</li>
-      </ol>
-    </Sheet>
-  </section>
-  <section>
-    <h2>Inline preview</h2>
-    <Sheet inline title="Edit customer" width="24rem">
-      <div class="stack">
-        <Field label="Name"><Input model-value="Acme GmbH" name="name" /></Field>
-        <Field label="Billing email"><Input model-value="billing@acme.example" name="email" type="email" /></Field>
+    <h2>A repair order beside its list</h2>
+    <Sheet inline title="Repair R-1182" description="Cargo bike of Leyla Sandkamp, here since 14.12.2026">
+      <div class="fields">
+        <Field label="What is to be done"><Textarea model-value="Motor makes a noise under load. Rear brake pads are down." name="work" :rows="2" /></Field>
+        <div class="two">
+          <Field label="Mechanic"><Select model-value="Tomasz" name="mechanic" :options="mechanics" /></Field>
+          <Field label="Ready on"><Input model-value="2027-01-08" name="ready" type="date" /></Field>
+        </div>
       </div>
       <template #actions>
         <Button>Cancel</Button>
-        <Button variant="primary">Save</Button>
+        <Button variant="primary">Save repair</Button>
       </template>
+    </Sheet>
+  </section>
+
+  <section>
+    <h2>Changing an order from the list</h2>
+    <ul class="list">
+      <li v-for="repair in repairs" :key="repair.id" class="row">
+        <button type="button" class="open" @click="edit(repair)"><strong>{{ repair.bike }}</strong><span class="muted">{{ repair.owner }}, {{ repair.id }}</span></button>
+        <span class="muted day">{{ repair.waits ? 'waits for a part' : `ready ${formatDate(repair.ready, locale)}` }}</span>
+        <span class="price">{{ formatCurrency(repair.price, locale, 'EUR') }}</span>
+        <Icon name="chevron-right" size="sm" class="muted" />
+      </li>
+    </ul>
+    <Sheet v-model="open" :title="`Repair ${draft.id}`" :description="`${draft.bike}, ${draft.owner}`" :form="order.form" :busy="order.busy.value" :error="order.error.value">
+      <div class="fields">
+        <Field label="What is to be done" :error="order.errors['work']" required><Textarea v-model="draft.work" name="work" :rows="3" /></Field>
+        <Field label="Mechanic"><Select v-model="draft.mechanic" name="mechanic" :options="mechanics" /></Field>
+        <Field label="Ready on" :error="order.errors['ready']" required><Input v-model="draft.ready" name="ready" type="date" min="2026-12-28" /></Field>
+        <Field label="Agreed price, €" hint="The owner is asked again above this"><Input :model-value="draft.price.toFixed(2)" name="price" type="number" min="0" step="0.05" @change="draft.price = ($event.target as HTMLInputElement).valueAsNumber" /></Field>
+        <div><Button variant="ghost" class="back" @click="giveBack"><template #icon><Icon name="undo-2" /></template>Give back unrepaired</Button></div>
+      </div>
+      <template #actions="{ close }">
+        <Button @click="close">Cancel</Button>
+        <Button type="submit" variant="primary" data-action="updateRepair" :loading="order.busy.value">Save repair</Button>
+      </template>
+    </Sheet>
+  </section>
+
+  <section>
+    <h2>Filters from the left, the button says what comes out</h2>
+    <div class="bar">
+      <Button @click="filtering = true"><template #icon><Icon name="funnel" /></template>Filter</Button>
+      <span class="muted">{{ found.length }} of {{ repairs.length }} repairs</span>
+    </div>
+    <Sheet v-model="filtering" title="Filter" side="left" size="sm">
+      <div class="fields">
+        <Field label="Mechanic" group><Checkbox v-for="{ value, label } in mechanics" :key="value" v-model="who" name="mechanic" :value="value" :label="label" /></Field>
+        <Field label="State" group><Checkbox v-model="onlyWaiting" name="waits" label="Waits for a part" /></Field>
+      </div>
+      <template #actions>
+        <Button variant="ghost" @click="who = []; onlyWaiting = false">Clear</Button>
+        <Button variant="primary" @click="filtering = false">{{ found.length === 1 ? 'Show 1 repair' : `Show ${found.length} repairs` }}</Button>
+      </template>
+    </Sheet>
+  </section>
+
+  <section>
+    <h2>Something long to read</h2>
+    <Button @click="history = true"><template #icon><Icon name="rotate-ccw-clock" /></template>History of R-1182</Button>
+    <Sheet v-model="history" title="History of R-1182" description="Cargo bike, Leyla Sandkamp">
+      <ol class="steps"><li v-for="[at, text] in steps" :key="at"><span class="muted">{{ at }}</span>{{ text }}</li></ol>
+    </Sheet>
+  </section>
+
+  <section>
+    <h2>From the bottom, the list above stays in view</h2>
+    <Button @click="parts = true"><template #icon><Icon name="package" /></template>Parts in stock</Button>
+    <Sheet v-model="parts" title="Parts in stock" side="bottom" size="lg">
+      <table>
+        <thead><tr><th scope="col">Part</th><th scope="col" class="number">Pieces</th><th scope="col">Where</th></tr></thead>
+        <tbody><tr v-for="[part, pieces, where] in stock" :key="part"><td>{{ part }}</td><td class="number">{{ pieces }}</td><td class="muted">{{ where }}</td></tr></tbody>
+      </table>
+    </Sheet>
+  </section>
+
+  <section>
+    <h2>Refused, and on its way</h2>
+    <div class="pair">
+      <Sheet inline size="sm" title="Repair R-1185" error="Ines changed this order a minute ago. Reload it to see what is new.">
+        <Field label="Ready on"><Input model-value="2027-01-05" name="ready" type="date" /></Field>
+        <template #actions><Button>Cancel</Button><Button variant="primary">Save repair</Button></template>
+      </Sheet>
+      <Sheet inline size="sm" busy title="Repair R-1191">
+        <Field label="Ready on"><Input model-value="2027-01-05" name="ready" type="date" disabled /></Field>
+        <template #actions><Button disabled>Cancel</Button><Button variant="primary" loading>Save repair</Button></template>
+      </Sheet>
+    </div>
+  </section>
+
+  <section>
+    <h2>Four widths</h2>
+    <div class="bar"><Button v-for="(what, name) in sizes" :key="name" @click="size = name">{{ name }}, {{ what }}</Button></div>
+    <Sheet :model-value="size !== undefined" :size="size" :title="`Size ${size}`" description="On a phone all four come from the bottom, as wide as the screen." @update:model-value="size = undefined">
+      <Field label="Bike"><Input model-value="City bike, blue" name="bike" /></Field>
     </Sheet>
   </section>
 </template>
 
 <style scoped>
-.stack { display: flex; flex-direction: column; gap: var(--ui-space-4); }
-.title { font-size: var(--ui-text-lg); }
+.fields { display: grid; gap: var(--ui-space-4); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--ui-space-4); }
+.back { margin-inline-start: calc(-1 * var(--ui-control-px)); }
+.list { max-width: 44rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 5.5rem auto; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-2); }
+.row + .row { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.open { display: grid; min-width: 0; padding: 0; border: 0; background: none; text-align: start; overflow-wrap: anywhere; }
+.open::after { content: ""; position: absolute; inset: 0; }
+.open:focus-visible { outline: none; }
+.row:has(.open:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+@media (hover: hover) {
+  .row:hover { background: var(--ui-surface-2); }
+}
+.open strong { font-weight: var(--ui-weight-medium); }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.history { margin: 0; padding-inline-start: var(--ui-space-5); display: flex; flex-direction: column; gap: var(--ui-space-2); }
+.price { text-align: end; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
+.steps { display: grid; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-2) 0; text-align: start; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+th { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+.number { width: 5rem; padding-inline-end: var(--ui-space-6); text-align: end; }
+.pair { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-6); }
+@media (max-width: 40rem) {
+  .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .day, .row > :last-child { display: none; }
+}
 </style>

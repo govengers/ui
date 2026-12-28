@@ -1,0 +1,224 @@
+// Dialog and what it shares with Sheet: the form around body and actions, the error, the question
+// before typed text is lost, and useConfirm. Opening, closing and focus as such: ui/modal.test.ts.
+import { describe, expect, test } from 'bun:test'
+import { defineComponent, h, ref, type Component } from 'vue'
+import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import Button from '../Button/Button.vue'
+import Input from '../Input/Input.vue'
+import Sheet from '../Sheet/Sheet.vue'
+import Switch from '../Switch/Switch.vue'
+import { useSubmit } from '../submit'
+import { useConfirm, type ConfirmRequest } from './confirm'
+import Dialog from './Dialog.vue'
+
+/** Vue drops an event that is as old as its listener, and nobody presses anything within a millisecond. */
+async function rest(): Promise<void> {
+  await settle(2)
+  await Bun.sleep(2)
+}
+const button = (root: ParentNode, name: string): HTMLButtonElement => [...root.querySelectorAll('button')].find((one) => (one.getAttribute('aria-label') ?? one.textContent!.trim()) === name)!
+const click = (target: Element): void => void target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+const escape = async (dialog: HTMLDialogElement): Promise<void> => {
+  if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close()
+  await rest()
+}
+/** As a person types: the keys come before the change. */
+function type(field: HTMLInputElement, value: string): Promise<void> {
+  key(field, value.at(-1) ?? 'Backspace')
+  field.value = value
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  return rest()
+}
+
+/** A page that changes a name, in a Dialog or a Sheet. */
+async function rename(panel: Component, props: Record<string, unknown> = {}, send: (name: string) => unknown = () => undefined) {
+  const open = ref(true)
+  const name = ref('Brandhorst')
+  const late = ref(false)
+  const direct = ref(false)
+  let sent = 0
+  const view: Mounted = mount(defineComponent(() => {
+    const { form, busy, error } = useSubmit(async () => { sent++; await send(name.value); open.value = false })
+    return () => h(panel, { modelValue: open.value, 'onUpdate:modelValue': (now: boolean) => (open.value = now), title: 'Rename supplier', form, busy: busy.value, error: error.value, ...props }, {
+      default: () => [h(Input, { name: 'name', modelValue: name.value, 'onUpdate:modelValue': (now: unknown) => (name.value = String(now)) }), h(Switch, { name: 'late', modelValue: late.value, 'onUpdate:modelValue': (now: boolean) => (late.value = now) })],
+      actions: ({ close }: { close: () => void }) => [h(Button, { onClick: close }, () => 'Cancel'), h(Button, { type: 'submit' }, () => 'Rename')],
+    })
+  }))
+  await rest()
+  const dialog = view.root.querySelector('dialog')!
+  return { view, open, name, direct, dialog, field: dialog.querySelector('input')!, sent: () => sent, asks: () => dialog.querySelector('.ui-dialog__question') !== null }
+}
+
+for (const [name, panel] of [['Dialog', Dialog], ['Sheet', Sheet]] as const) {
+  describe(`${name} with a form`, () => {
+    test('body and actions stand in one form, the X outside of it, and sending closes it', async () => {
+      const { dialog, open, sent } = await rename(panel)
+      const form = dialog.querySelector('form')!
+      expect([form.contains(button(dialog, 'Rename')), form.contains(dialog.querySelector('input')), form.contains(button(dialog, 'Close'))]).toEqual([true, true, false])
+      expect(form.noValidate).toBe(true)
+      form.requestSubmit(button(dialog, 'Rename'))
+      await rest()
+      expect([sent(), open.value]).toEqual([1, false])
+    })
+    test('a refusal stands above the actions and leaves it open', async () => {
+      const { dialog, open } = await rename(panel, {}, () => { throw Object.assign(new Error('This name is on hold.'), { status: 409 }) })
+      dialog.querySelector('form')!.requestSubmit(button(dialog, 'Rename'))
+      await rest()
+      expect([open.value, dialog.querySelector('[role="alert"]')?.textContent]).toEqual([true, 'This name is on hold.'])
+    })
+    test('nothing typed: Escape closes it at once', async () => {
+      const { dialog, open, asks } = await rename(panel)
+      await escape(dialog)
+      expect([open.value, asks()]).toEqual([false, false])
+    })
+    test('something typed: Escape, the X and Cancel ask; the question takes the focus and gives it back', async () => {
+      const { dialog, open, field, asks } = await rename(panel)
+      field.focus()
+      await type(field, 'Brandhorst & Co')
+      await escape(dialog)
+      expect([open.value, asks(), document.activeElement?.textContent?.trim()]).toEqual([true, true, 'Keep editing'])
+      expect(dialog.querySelector<HTMLElement>('.ui-dialog__actions')!.hasAttribute('inert')).toBe(true)
+      // A second one does not close it either.
+      await escape(dialog)
+      expect(open.value).toBe(true)
+      click(button(dialog, 'Keep editing'))
+      await rest()
+      expect([asks(), document.activeElement === field, field.value]).toEqual([false, true, 'Brandhorst & Co'])
+      for (const way of ['Close', 'Cancel']) {
+        click(button(dialog, way))
+        await rest()
+        expect(asks()).toBe(true)
+        expect(key(button(dialog, 'Keep editing'), 'Escape').defaultPrevented).toBe(true)
+        await rest()
+        expect(asks()).toBe(false)
+      }
+      click(button(dialog, 'Cancel'))
+      await rest()
+      click(button(dialog, 'Discard'))
+      await rest()
+      expect(open.value).toBe(false)
+    })
+    test('typed and taken out again, or put in by the page: nothing to lose', async () => {
+      const { dialog, open, name: text, field } = await rename(panel)
+      await type(field, 'Brandhorst X')
+      await type(field, 'Brandhorst')
+      await escape(dialog)
+      expect(open.value).toBe(false)
+      open.value = true
+      await rest()
+      // The record arrives late, after the first key was pressed.
+      key(field, 'Tab')
+      text.value = 'Brandhorst KG'
+      await rest()
+      key(field, 'Tab')
+      await escape(dialog)
+      expect(open.value).toBe(false)
+    })
+    test('a switch counts, too, and the next opening starts afresh', async () => {
+      const { dialog, open, asks } = await rename(panel)
+      const toggle = dialog.querySelector<HTMLElement>('[role="switch"]')!
+      toggle.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      click(toggle)
+      await rest()
+      await escape(dialog)
+      expect(asks()).toBe(true)
+      open.value = false
+      await rest()
+      open.value = true
+      await rest()
+      expect(asks()).toBe(false)
+      await escape(dialog)
+      expect(open.value).toBe(false)
+    })
+  })
+}
+
+test('dirty overrules what the fields say', async () => {
+  const never = await rename(Dialog, { dirty: false })
+  await type(never.field, 'x')
+  await escape(never.dialog)
+  expect(never.open.value).toBe(false)
+  const always = await rename(Dialog, { dirty: true, form: undefined })
+  expect(always.dialog.querySelector('form')).toBeNull()
+  await escape(always.dialog)
+  expect([always.open.value, always.asks()]).toEqual([true, true])
+})
+
+test('danger is announced as an alert', async () => {
+  expect((await rename(Dialog, { variant: 'danger' })).dialog.getAttribute('role')).toBe('alertdialog')
+  expect((await rename(Dialog)).dialog.hasAttribute('role')).toBe(false)
+})
+
+describe('useConfirm', () => {
+  function page(): { confirm: (request: ConfirmRequest) => Promise<boolean>; view: Mounted; dialog: () => HTMLDialogElement } {
+    let confirm!: (request: ConfirmRequest) => Promise<boolean>
+    const view = mount(defineComponent(() => {
+      confirm = useConfirm()
+      return () => h('button', { class: 'opener' }, 'Void')
+    }))
+    return { confirm, view, dialog: () => [...document.querySelectorAll('dialog')].at(-1)! }
+  }
+  const voids = { title: 'Void invoice 2026-0417?', text: 'Bo Li gets a mail.', action: 'Void invoice', danger: true, call: 'voidInvoice' }
+
+  test('Cancel has the focus and answers false; run is not called', async () => {
+    const { confirm, view, dialog } = page()
+    view.root.querySelector<HTMLElement>('.opener')!.focus()
+    let ran = 0
+    const answer = confirm({ ...voids, run: () => void ran++ })
+    await rest()
+    expect([dialog().open, document.activeElement?.textContent?.trim(), button(dialog(), 'Void invoice').dataset['action']]).toEqual([true, 'Cancel', 'voidInvoice'])
+    click(button(dialog(), 'Cancel'))
+    expect([await answer, ran]).toEqual([false, 0])
+    await rest()
+    expect(document.activeElement).toBe(view.root.querySelector('.opener'))
+  })
+  test('stays while run is on its way, says why it was refused, and answers true after another try', async () => {
+    const { confirm, dialog } = page()
+    let refuse = true
+    let go = (): void => undefined
+    const answer = confirm({ ...voids, run: async () => {
+      await new Promise<void>((resolve) => { go = resolve })
+      if (refuse) throw Object.assign(new Error('They paid €96.50 already.'), { status: 409 })
+    } })
+    await rest()
+    const form = dialog().querySelector('form')!
+    form.requestSubmit(button(dialog(), 'Void invoice'))
+    await rest()
+    await escape(dialog())
+    expect([dialog().open, button(dialog(), 'Void invoice').getAttribute('aria-busy')]).toEqual([true, 'true'])
+    go()
+    await rest()
+    expect([dialog().open, dialog().querySelector('[role="alert"]')?.textContent]).toEqual([true, 'They paid €96.50 already.'])
+    refuse = false
+    form.requestSubmit(button(dialog(), 'Void invoice'))
+    await rest()
+    go()
+    expect(await answer).toBe(true)
+    await rest()
+    expect(dialog().open).toBe(false)
+  })
+  test('a word that has to be typed first', async () => {
+    const { confirm, dialog } = page()
+    let ran = 0
+    const answer = confirm({ title: 'Destroy the books of 2016?', action: 'Destroy 2016', type: 'Books 2016 (a+b)', run: () => void ran++ })
+    await rest()
+    const field = dialog().querySelector('input')!
+    expect(document.activeElement).toBe(field)
+    const form = dialog().querySelector('form')!
+    await type(field, 'books 2016')
+    form.requestSubmit(button(dialog(), 'Destroy 2016'))
+    await rest()
+    expect([ran, dialog().querySelector('[role="alert"]')?.textContent?.includes('letter by letter')]).toEqual([0, true])
+    await type(field, 'Books 2016 (a+b)')
+    form.requestSubmit(button(dialog(), 'Destroy 2016'))
+    expect([await answer, ran]).toEqual([true, 1])
+  })
+  test('leaving the page takes the question along and answers false', async () => {
+    const { confirm, view } = page()
+    const answer = confirm(voids)
+    await rest()
+    view.unmount()
+    expect(await answer).toBe(false)
+    expect(document.querySelector('dialog')).toBeNull()
+  })
+})

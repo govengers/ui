@@ -3,8 +3,8 @@ name: Dialog
 tier: primitive
 group: Overlays
 line: Modal window for a decision or a short form
-intent: [confirm, popup, alert dialog, dialog, modal, confirmation, delete confirm, form dialog]
-uses: [Button, Icon, modal]
+intent: [confirm, popup, alert dialog, dialog, modal, confirmation, delete confirm, form dialog, unsaved changes, type to confirm]
+uses: [beyond, Button, Field, Icon, Input, modal, submit]
 livewire: false
 status: ready
 laws: [fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect]
@@ -12,19 +12,20 @@ laws: [fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-
 
 # Dialog
 
-A modal dialog on the native `<dialog>`: title, optional description, a body and a right-aligned
-actions footer; on phones it sits at the bottom, full width, and the footer stays visible. How it
-opens, stays and leaves is `ui/modal.ts`, the same for `Sheet`.
+A modal dialog on the native `<dialog>`: a title, a body that scrolls, and the actions, which stay in view. In
+the middle of a wide screen, from the bottom on a phone. It holds a form, says why a call failed, and asks
+before typed text is lost. `useConfirm()` is the same for a question: one call, no markup.
 
 ## When to use it
 
-- Something has to be decided before going on, or a form has up to about four fields.
-- `variant="danger"` for what cannot be undone; the button names the act ("Delete 2 customers").
+- Something has to be decided before going on.
+- A form of up to about four fields that belongs to the page behind it.
+- Before something nobody can take back: `useConfirm()`.
 
 ## Use something else when
 
-- Something to read or scroll, or a longer form: [Sheet](../Sheet/Sheet.md).
-- An act that can be undone: do it, and offer Undo in a [Toast](../Toast/Toast.md).
+- Something to read beside the page, or a longer form: [Sheet](../Sheet/Sheet.md).
+- An act that can be undone: do it with [undo](../undo.md), without a question.
 - A few choices beside their trigger: [Menu](../Menu/Menu.md) or [Popover](../Popover/Popover.md).
 
 ## Load
@@ -32,69 +33,131 @@ opens, stays and leaves is `ui/modal.ts`, the same for `Sheet`.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Dialog.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Button`, `Icon`, `modal` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `Dialog.vue` | to use it: skim; to change it: read | size, place, props |
+| `DialogFrame.vue`, `panel.ts` | to change it: read | head, body, foot and the question before text is lost, shared with `Sheet` |
+| `confirm.ts` | to use `useConfirm()`: skim | the type of a question; `Confirm.vue` draws it and is never used by itself |
+| `ui/submit.md` | for a dialog with a form | `form`, `busy`, `error` come from there |
 
 Do not load:
 
 | Skip | Why |
 |------|-----|
 | `Dialog.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
-| other pieces | one piece per need |
 
+## A question
+
+```ts
+const confirm = useConfirm()
+
+const voidInvoice = (invoice: Invoice) => confirm({
+  title: t('invoices.voidTitle', { number: invoice.number }),   // Void invoice 2026-0417?
+  text: t('invoices.voidText', { customer: invoice.customer }), // Bo Li gets a cancellation by mail.
+  action: t('invoices.void'),                                   // Void invoice
+  danger: true,
+  call: 'voidInvoice',
+  run: () => calls.voidInvoice(invoice.id),
+})
+```
+
+It answers `true` once `run` went through, `false` when the person did not want to. While `run` is on its way
+nothing closes the dialog; when it is refused, the reason stands above the buttons and the same button tries again.
+
+| Field | What |
+|-------|------|
+| `title` | names act and object, ends in a question mark |
+| `text` | what follows from it: who is told, what goes with it |
+| `action` | the button, the act in the words of the title; never "OK" or "Yes" |
+| `cancel` | the harmless answer, where "Cancel" could mean the act: "Keep the booking" |
+| `danger` | it cannot be taken back: a red button, announced as an alert |
+| `call` | `data-action` of the button |
+| `type` | what has to be typed first, the name of the thing: for what costs dearly |
+| `run` | does it; rejects with the reason |
+
+## A form
+
+```vue
+<script setup lang="ts">
+const { form, busy, error, errors } = useSubmit(async () => {
+  await renameSupplier(supplier.id, name.value)
+  open.value = false
+})
+</script>
+<template>
+  <Dialog v-model="open" title="Rename supplier" :form="form" :busy="busy" :error="error">
+    <Field label="Name" :error="errors.name" required><Input v-model="name" name="name" /></Field>
+    <template #actions="{ close }">
+      <Button @click="close">Cancel</Button>
+      <Button type="submit" variant="primary" data-action="renameSupplier" :loading="busy">Rename</Button>
+    </template>
+  </Dialog>
+</template>
+```
+
+With `form`, Enter in a field sends it, and closing asks "Discard what you typed?" when a field holds something
+else than before the person touched it. The page's own `open = false` asks nothing.
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `boolean` | `false` | open state; Escape, the X and a press beside it set it back to `false` |
-| `title` | `string` | required | an `h2`, the dialog's accessible name (`aria-labelledby`) |
-| `description` | `string` | none | a line under the title, `aria-describedby` |
-| `size` | `sm \| md \| lg` | `md` | max width 24rem, 32rem, 48rem |
-| `variant` | `default \| danger` | `default` | `danger` puts a red warning icon before the title; only for destructive confirms |
-| `busy` | `boolean` | `false` | the call behind it runs: Escape, a press beside it and the X do nothing until it is over; set it together with the Button's `loading` |
-| `persistent` | `boolean` | `false` | removes the X; Escape and a press beside it do nothing: the actions are the only way out |
-| `inline` | `boolean` | `false` | open in the page flow without `showModal()`, no backdrop; docs and previews only |
+| `modelValue` | `boolean` | `false` | open state |
+| `title` | `string` | required | the heading and the accessible name; stays the name when the `header` slot replaces the heading |
+| `description` | `string` | none | a line under the title, read out with it |
+| `size` | `sm \| md \| lg \| xl` | `md` | 24, 32, 48 or 64rem wide: a question, a short form, a text to read, something to choose from. A phone gives all its width |
+| `variant` | `default \| danger` | `default` | `danger`: a warning mark before the title, announced as an alert |
+| `form` | `Submission['form']` | none | `form` of [`useSubmit`](../submit.md): body and actions stand in one `<form>` |
+| `busy` | `boolean` | `false` | the call runs: nothing closes it. Together with the Button's `loading` |
+| `error` | `string` | none | why the call failed, above the actions |
+| `dirty` | `boolean` | with `form` it finds out | something would be lost: closing asks first. `false`: never asks |
+| `persistent` | `boolean` | `false` | no X; Escape and a press beside it do nothing: the actions are the only way out |
+| `inline` | `boolean` | `false` | open in the page flow, no modal; docs and previews only |
 
 ## Slots
 
-| Slot | Content |
-|------|---------|
-| default | the body; scrolls when it is taller than the viewport |
-| `actions` | the footer buttons, right-aligned: secondary first, the primary (or `danger`) last |
+| Slot | Props | Content |
+|------|-------|---------|
+| default | | the body; it scrolls when it is taller than the screen |
+| `header` | | in place of the heading; the X stays |
+| `actions` | `{ close }` | the Buttons, the harmless one first, the act last. `close` for Cancel: it asks when something would be lost |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:modelValue` | `false` | the person closed it (Escape, X, a press beside it) |
-| `close` | none | every close, including `v-model` set to `false` |
+| `update:modelValue` | `false` | the person closed it |
+| `close` | none | it closed, whoever did it |
+
+## Keys
+
+| Key | Does |
+|-----|------|
+| Enter | in a field, with `form`: sends it |
+| Escape | closes it; on the question about typed text it goes back to the field |
+
+The first focus goes to the first field, or in a question to the harmless answer. `autofocus` on an element
+overrules it, see [modal](../modal.md).
 
 ## Motion
 
-`.ui-modal` in `ui/motion.css`: it rises a little and fades in, and leaves the same way, faster. Under
-reduced motion it only fades. An `inline` dialog stands still.
+`.ui-modal` in `ui/motion.css`: it rises a little and fades in; on a phone it slides up from the edge. It leaves the
+same way, faster. Head and foot get a line and a shadow only while something lies under them.
+
+## Texts
+
+`ui.close`, `ui.cancel`, `ui.discardAsk`, `ui.discard`, `ui.keepEditing`, `ui.confirmType`, `ui.confirmTypeWrong`.
 
 ## Agent
 
-The confirming button carries the `data-action` of the call it triggers (D23), e.g.
-`<Button variant="danger" data-action="deleteCustomer">`. The opening button carries none: opening a
-dialog mutates nothing. The dialog's name is its title, so the driver finds it by role `dialog`
-and that name.
+The button that acts carries the `data-action` of its call; the one that opens the dialog carries none, because
+opening changes nothing. The dialog is found by role `dialog` (`alertdialog` with `danger`) and its title. Its error
+is a `role="alert"`.
 
 ## Gotchas
 
-- Close the dialog after the call succeeded, not before: keep it open with `busy` and the Button's
-  `loading`, and show the error inside it.
-- The first focus goes to the first control that is not the X: the first field of a form, "Cancel" in a
-  question, so Enter does not delete. `autofocus` on another control overrules it.
-- A toast fired while the dialog is open sits behind it and is inert. Close first, then toast.
-- A delete the user can undo needs no confirm: a Toast with Undo
-  (`patterns/building-a-list-page.md`).
-- Keep what it shows until the next open, do not reset at close: the panel stays visible for
-  `--ui-duration-fast` after it closed. Keep the title, description and body of the last open until
-  the dialog opens again, and drive `v-model` from its own boolean, not from clearing the item the
-  text reads (`:model-value="item !== null"` then `item = null` shows "Delete 0 customers?" while
-  it fades). A value that must not outlive the dialog, such as a secret, is still cleared at
-  close; only the view around it is kept.
+- Close it after the call went through, not before: `busy` holds it, `error` says why it did not.
+- Keep what it shows until it opens again. It is visible for a moment after it closed: a title that is emptied
+  with the model reads "Delete 0 customers?" on the way out. `useConfirm()` takes care of that by itself. A secret is
+  cleared all the same.
+- Fields without a `name` are not seen by the question about typed text.
+- Something sticky in the body stops at its edges: it sets `--ui-sticky-top` and `--ui-sticky-bottom` there.
+- `useConfirm()` is called in the setup of a component. Leaving the page closes an open question with `false`.

@@ -99,6 +99,8 @@ half way it turns round.
 - A press on the ground counts when it began and ended there: selecting text in a field and letting go
   outside closes nothing.
 - A modal that stands inside another closes with it.
+- `--ui-keyboard` on the open dialog is how much of the screen the keyboard of a phone covers: a panel at the
+  bottom adds it to its distance and takes it off its height.
 - The page does not scroll meanwhile. Where scrollbars take room their place stays free.
 - In the open state write `translate: none`, never `translate: 0 0`: the latter makes the dialog the frame
   of every `position: fixed` element inside it.
