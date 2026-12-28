@@ -34,7 +34,7 @@ export function columns(t: Translate): CustomerColumn[] {
     { key: 'name', label: t('customers.list.fields.name'), sortable: true, required: true },
     { key: 'email', label: t('customers.list.fields.email'), sortable: true, hideOnPhone: true },
     { key: 'status', label: t('customers.list.fields.status'), sortable: true, width: '9rem' },
-    { key: 'country', label: t('customers.list.fields.country'), sortable: true, hideOnPhone: true },
+    { key: 'country', label: t('customers.list.fields.country'), sortable: true, from: 48 },
     { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, hideOnPhone: true },
     { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: true, align: 'end' },
     { key: 'createdAt', label: t('customers.list.fields.createdAt'), sortable: true, hideOnPhone: true },
