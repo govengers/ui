@@ -70,6 +70,13 @@ const refused = computed(() => {
 })
 const figures = computed(() => (item.value === undefined ? [] : props.figures?.(item.value) ?? []))
 const go = (id: TableKey | null): void => emit('update:modelValue', id)
+/** The next one is on its way and the one before still stands there: a press now is meant for the next. */
+function early(event: Event): void {
+  if (shown.value === undefined || props.modelValue === null || String(shown.value.id) === String(props.modelValue)) return
+  if ((event.target as Element).closest('.ui-detail-drawer__list, .ui-detail-drawer__tools, [data-modal-close]')) return
+  event.preventDefault()
+  event.stopPropagation()
+}
 
 /** For this one there may be nothing to do: then there is no foot. */
 const hasActions = (): boolean => item.value !== undefined && !refused.value && (slots.actions?.({ item: item.value }) as VNode[] | undefined ?? []).some(({ type, children }) => type !== Comment && !(type === Fragment && Array.isArray(children) && children.length === 0))
@@ -185,13 +192,19 @@ function closed(held: boolean | undefined): void {
   if (held !== false) focusRow()
   emit('close')
 }
-// Told once it stands there, not while the keys run through the list.
+// Told once it stands there with its name, not while the keys run through the list.
 const said = ref('')
+let untold = false
 let telling: ReturnType<typeof setTimeout> | undefined
-watch(() => [shown.value?.id, name.value, whereabouts.value] as const, ([id], before) => {
+watch(() => [shown.value?.id, name.value, whereabouts.value, refused.value] as const, ([id], before) => {
   clearTimeout(telling)
-  if (before !== undefined && isOpen.value && id !== before[0]) telling = setTimeout(() => (said.value = [name.value, whereabouts.value].filter(Boolean).join(', ')), 400)
+  untold = isOpen.value && (untold || (before !== undefined && id !== before[0]))
+  if (untold && (name.value || refused.value)) telling = setTimeout(() => {
+    untold = false
+    said.value = [name.value, whereabouts.value].filter(Boolean).join(', ')
+  }, 400)
 })
+onBeforeUnmount(() => clearTimeout(telling))
 
 useShortcuts(() => t('ui.details'), () => (!isOpen.value || props.inline ? [] : [
   { keys: 'j', label: t('ui.recordAfter'), run: () => step('next'), when: steps.value?.next !== undefined, repeat: true },
@@ -228,9 +241,9 @@ if (props.syncQuery) {
 </script>
 
 <template>
-  <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined" :style="beside ? { '--_share': `${share}px` } : undefined">
+  <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined" @click.capture="early" :style="beside ? { '--_share': `${share}px` } : undefined">
     <div v-if="$slots.list" class="ui-detail-drawer__list" @keydown.capture="onListKey"><slot name="list" :beside="beside === true" /></div>
-    <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? {} : { inline }"
+    <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? {} : { inline, persistent: inline }"
       @update:model-value="(open: boolean) => open || close()" @close="closed">
       <template #header>
         <div ref="tools" class="ui-detail-drawer__tools" @keydown="onArrow">

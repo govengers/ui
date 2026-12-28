@@ -152,7 +152,8 @@ in `actions`. With `sync-query` a link with `?item=<id>` opens a record over its
 - A step over the edge of a page turns the list's page. In the list the open row stays in sight.
 - "3 of 90" is missing while nobody knows the place: opened by a link while the list shows another page.
 - A list that a change takes the record out of (it is no longer "On hold") keeps it open: "No longer in the list".
-- A value that is still in its field when somebody goes on is saved; refused then, nobody hears of it. What must not be
-  lost belongs into a form.
+- A value that is still in its field when somebody goes on is saved. Refused then, or not valid, a toast says so with what
+  was typed. More than one value at a time belongs into a form.
+- A press on the record or its foot while the next one is on its way does nothing: it would hit the one before.
 - J and K stop where a page has them for something else: the later one wins.
 - Without the plugin's pair and with a `target`, it throws at mount (`useLiveConnection`).

@@ -230,6 +230,38 @@ test('the row stands there until the read has answered, and without one the reco
   expect(name()).toBe(names()[1])
 })
 
+test('while the record before still stands there a press on it does nothing: it was meant for the next one', async () => {
+  await show({ row: false })
+  rows()[0]!.click()
+  await settle()
+  const pressed: string[] = []
+  drawer()!.querySelector('.mail')!.addEventListener('click', () => pressed.push(name()!))
+  page!.engine.show('slow')
+  button('Next one').click()
+  await settle(1)
+  expect(name()).toBe(names()[0])
+  drawer()!.querySelector<HTMLElement>('.mail')!.click()
+  expect(pressed).toEqual([])
+  button('Previous one').click()
+  await settle(1)
+  drawer()!.querySelector<HTMLElement>('.mail')!.click()
+  expect(pressed).toEqual([names()[0]!])
+})
+
+test('who does not see it hears the name after a step, also when that comes late', async () => {
+  await show({ row: false })
+  rows()[0]!.click()
+  await settle()
+  page!.engine.show('slow')
+  button('Next one').click()
+  await Bun.sleep(900)
+  const said = () => drawer()!.querySelector('[role="status"]')!.textContent
+  expect(said()).not.toContain('of')
+  page!.engine.show('normal')
+  await Bun.sleep(2600)
+  expect(said()).toBe(`${names()[1]}, 2 of ${sorted().length}`)
+}, 10_000)
+
 test('Escape closes it, and the focus goes to the row that was open last', async () => {
   await show()
   rows()[0]!.click()

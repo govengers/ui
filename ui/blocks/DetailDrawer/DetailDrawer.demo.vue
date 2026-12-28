@@ -10,6 +10,7 @@ import Button from '../../Button/Button.vue'
 import DescriptionList, { type Description } from '../../DescriptionList/DescriptionList.vue'
 import Table, { type TableColumn, type TableKey } from '../../Table/Table.vue'
 import { formatCurrency, formatDate } from '../../format'
+import { provideUndo } from '../../undo'
 import SearchTable from '../SearchTable/SearchTable.vue'
 
 const { locale } = useI18n()
@@ -28,6 +29,11 @@ const facts = (customer: Customer): Description[] => [
   { key: 'note', label: 'Note', value: customer.note, empty: 'Nothing to know', edit: { multiline: true } },
 ]
 const change = (customer: Customer, changes: Partial<Customer>) => connection.value.call(calls.updateCustomer, { id: customer.id }, changes)
+const { change: turn } = provideUndo()
+const hold = (customer: Customer, on: boolean) => turn({
+  text: on ? `Nothing goes to ${customer.name} for now` : `${customer.name} gets its deliveries again`,
+  do: () => change(customer, { status: on ? 'onHold' : 'active' }), undo: () => change(customer, { status: customer.status }),
+})
 const figures = (customer: Customer) => [
   { label: 'Paid so far', value: customer.revenue, format: euros },
   { label: 'Still to pay', value: customer.waiting, format: euros, note: customer.late ? 'One order is past its date' : undefined },
@@ -72,8 +78,8 @@ const lost = ref<TableKey | null>('customer-nobody')
       <template #status="{ item }"><Badge v-if="item.status === 'onHold'" variant="warning">On hold</Badge></template>
       <template #default="{ item }"><DescriptionList :items="facts(item)" :record="item.id" :columns="1" :save="(key, value) => change(item, { [key]: value })" /></template>
       <template #actions="{ item }">
-        <Button v-if="item.status === 'onHold'" data-action="updateCustomer" @click="change(item, { status: 'active' })">Deliver again</Button>
-        <Button v-else data-action="updateCustomer" @click="change(item, { status: 'onHold' })">Put on hold</Button>
+        <Button v-if="item.status === 'onHold'" data-action="updateCustomer" @click="hold(item, false)">Deliver again</Button>
+        <Button v-else data-action="updateCustomer" @click="hold(item, true)">Put on hold</Button>
       </template>
     </DetailDrawer>
   </section>
@@ -90,7 +96,7 @@ const lost = ref<TableKey | null>('customer-nobody')
   </section>
   <section>
     <h2>One that somebody deleted</h2>
-    <DetailDrawer v-model="lost" :target="live['customers.item']" :title="(customer) => customer.name" inline />
+    <DetailDrawer v-model="lost" :target="live['customers.item']" :title="(customer) => customer.name" gone="This customer has been deleted" inline />
   </section>
 </template>
 
