@@ -88,7 +88,8 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
 .panel { display: grid; gap: var(--ui-space-3); max-inline-size: 40rem; padding-block: var(--ui-space-1); }
 .error { margin: 0 0 var(--ui-space-2); display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 @container (max-width: 34rem) {
-  .buttons > :first-child { flex: 1 1 100%; }
   .buttons > * { flex: 1 1 auto; }
+  /* Two share a row, and what is decided keeps the rest of the screen; of three the yes has one to itself. */
+  .buttons > :first-child:not(:nth-last-child(-n + 2)) { flex-basis: 100%; }
 }
 </style>

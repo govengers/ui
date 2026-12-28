@@ -101,6 +101,6 @@ const commands = computed(() => [
 <style scoped>
 /* On a phone it is in the menu of the account. */
 @media (max-width: 48rem) { .live { display: none; } }
-/* On a phone the bar of a decision has its buttons in two rows, and a toast stands above both. */
-@media (max-width: 48rem) { :global(:root:has([data-request] ~ .ui-pane-foot)) { --ui-toast-lift: calc(var(--ui-control-h) * 2 + var(--ui-space-3) * 3); } }
+/* On a phone the bar of a decision has three buttons in two rows, and a toast stands above both. */
+@media (max-width: 48rem) { :global(:root:has([data-request] ~ .ui-pane-foot .buttons > :nth-child(3))) { --ui-toast-lift: calc(var(--ui-control-h) * 2 + var(--ui-space-3) * 3); } }
 </style>
