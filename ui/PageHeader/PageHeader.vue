@@ -174,7 +174,8 @@ watch(past, (gone) => {
 .ui-page-header__subtitle { margin-top: var(--ui-space-1); color: var(--ui-muted); }
 .ui-page-header__actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
 .ui-page-header__actions[data-below] { flex-basis: 100%; }
-.ui-page-header__actions[data-below] > .ui-page-actions, .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; }
+.ui-page-header__actions[data-below] > .ui-page-actions { flex: 1; min-width: 0; flex-wrap: wrap; }
+.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; }
 .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary > .ui-button) { width: 100%; }
 .ui-page-header__own { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 
@@ -190,13 +191,15 @@ watch(past, (gone) => {
 .ui-page-header__fact { min-width: 0; }
 .ui-page-header__fact > dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-page-header__fact > dd { margin: 0; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* A finger's reach, without moving the words. */
+@media (pointer: coarse) { .ui-page-header__fact > dd > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 
 /* The Tabs strip scrolls sideways inside the header instead of widening the page. */
 .ui-page-header__tabs { min-width: 0; margin-block-start: var(--ui-space-3); }
 
 @container (max-width: 25rem) {
   .ui-page-header__title { font-size: var(--ui-text-xl); }
-  .ui-page-header__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
+  .ui-page-header__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
 }
 
 /* A field that gets the focus stops under it too (base.css). */
