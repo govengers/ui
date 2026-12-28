@@ -222,6 +222,8 @@ defineExpose({ open: show, close: hide, toggle, panel })
   background: var(--ui-raised);
   color: var(--ui-ink);
   border: var(--ui-border-width) solid var(--ui-raised-line);
+  /* The lines in it are of its own ground: by night those of the page are the colour of the panel. */
+  --ui-divider: var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-md);
 }
