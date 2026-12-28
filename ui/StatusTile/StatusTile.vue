@@ -59,11 +59,12 @@ useKeptFocus(root, () => root.value && controlsIn(root.value)[0])
 /** A number that is there stays while it is read again and when that fails; the line under it says so. */
 const figure = computed(() => {
   const { label, value, format, unit, size, relative, better, formatDifference } = props
+  const loading = props.loading && value === null && !props.error
   return {
-    label, value, format, unit, size, relative, better, formatDifference,
-    loading: props.loading && value === null && !props.error,
+    label, value, format, unit, size, relative, better, formatDifference, loading,
     compare: props.error ? undefined : props.compare,
-    note: props.error && value !== null ? props.error : props.note,
+    // A note is about the number: without one it says nothing.
+    note: value === null && !loading ? undefined : props.error ?? props.note,
     missing: props.error ?? props.missing,
     still: props.error ? value === null : !props.compare && !props.note,
   }

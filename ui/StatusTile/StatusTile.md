@@ -65,7 +65,7 @@ Do not load:
 | `relative` | `boolean` | `false` | the comparison in percent |
 | `better` | `more \| less` | none | which way is good: colours the comparison. Left out it is neither |
 | `formatDifference` | `(value: number) => string` | `format` | for a difference that is written another way: "2 points" between two percentages |
-| `note` | `string` | none | a sentence in place of the comparison: "7 orders, the oldest from 9 December" |
+| `note` | `string` | none | a sentence in place of the comparison: "7 orders, the oldest from 9 December". It goes when there is no number |
 | `state` | `{ tone, label }` | none | `success`, `warning`, `danger`, `info` or `neutral`, and the word for it: "Below 90%". Only when it is not the normal case |
 | `to` | `RouteLocationRaw` | none | the list behind the number, with the filter that counts the same rows |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |

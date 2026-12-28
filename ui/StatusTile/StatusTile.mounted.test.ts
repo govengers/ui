@@ -24,6 +24,8 @@ test('with to the whole tile is one link named by its label, and it keeps its fi
 test('a value that is not known says why and is no zero', () => {
   expect(text(show({ value: null }))).toBe('OrdersNot known yet')
   expect(text(show({ value: null, missing: 'Only the management sees this' }))).toBe('OrdersOnly the management sees this')
+  // What the number means is not said of a number that is missing.
+  expect(text(show({ value: null, missing: 'This could not be loaded', note: 'Paid and shipped' }))).toBe('OrdersThis could not be loaded')
 })
 
 test('a failed read says so and offers to try again; the last number stays with it', async () => {
