@@ -82,7 +82,8 @@ has its number behind it then, and the sum of the cell, pressed, lists all of th
 part the row says anyway, "FW-214" among the people of the firmware, give the rest as `number`, "214": under
 3.5 rem, and beside a mark under 5, it stands there alone. `state` is
 `planned` (hollow), `running` (the colour of work in progress) or `done` (filled). `fixed` is true, or why:
-"The hotel is closed only in that week". What is fixed or done cannot be moved. Without a `row` or a `period`
+"The hotel is closed only in that week". What is fixed or done cannot be moved. `problem` has a
+warning sign, or the thing's own `icon`, the one it has for this everywhere else. Without a `row` or a `period`
 it is not planned yet.
 
 A move is `{ id, from, to }`, each side `{ row, period }`; `from` is null for what was not planned, `to` is null

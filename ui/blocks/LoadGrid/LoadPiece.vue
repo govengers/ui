@@ -22,7 +22,7 @@ const props = defineProps<{
 }>()
 const load = inject(loadKey)!
 const lift = computed(() => (load.lifted.value?.id === props.item.id ? load.lifted.value : undefined))
-const icon = computed(() => (props.item.problem !== undefined ? 'triangle-exclamation-point' : props.item.fixed ? 'lock' : props.item.icon))
+const icon = computed(() => (props.item.problem !== undefined ? props.item.icon ?? 'triangle-exclamation-point' : props.item.fixed ? 'lock' : props.item.icon))
 /** How much room its number needs: a query of the stylesheet cannot count letters. */
 const text = computed(() => props.item.text ?? props.item.label)
 /** On the shortest its number alone, where it has one. */

@@ -42,7 +42,7 @@ export interface LoadItem {
   state?: 'planned' | 'running' | 'done' | undefined
   /** It cannot be moved; a text says why. What is done cannot either. */
   fixed?: boolean | string | undefined
-  /** What is wrong with it: "Blocked by HW-88". */
+  /** What is wrong with it: "Blocked by HW-88". It has a warning sign, or its own `icon`. */
   problem?: string | undefined
   /** One more fact for its card. */
   note?: string | undefined

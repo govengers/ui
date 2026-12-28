@@ -67,7 +67,7 @@ function act(what: 'open' | 'plan' | 'onward'): void {
     <template v-if="mode === 'rest' || mode === 'pressed'">
       <p v-if="item.note" class="ui-load__card-line">{{ item.note }}</p>
       <p v-if="typeof item.fixed === 'string'" class="ui-load__card-line">{{ item.fixed }}</p>
-      <p v-if="item.problem" class="ui-load__card-problem"><Icon name="triangle-exclamation-point" size="sm" />{{ item.problem }}</p>
+      <p v-if="item.problem" class="ui-load__card-problem"><Icon :name="item.icon ?? 'triangle-exclamation-point'" size="sm" />{{ item.problem }}</p>
       <slot :item="item" />
     </template>
     <p v-if="mode === 'pressed' && room" class="ui-load__card-line">{{ room }}</p>

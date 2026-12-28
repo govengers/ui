@@ -30,7 +30,7 @@ function choose(item: LoadItem): void {
   close()
   emit('choose', item)
 }
-const sign = (item: LoadItem) => (item.problem !== undefined ? 'triangle-exclamation-point' : item.fixed ? 'lock' : item.state === 'done' ? 'check' : item.icon)
+const sign = (item: LoadItem) => (item.problem !== undefined ? item.icon ?? 'triangle-exclamation-point' : item.fixed ? 'lock' : item.state === 'done' ? 'check' : item.icon)
 </script>
 
 <template>
