@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import type { LiveConnection } from '@/api/runtime'
 import { live } from '@/fake/api'
 import type { BoundAction } from '../../agent/registry'
-import { addRecent, humanize, matchActions, readRecent, recentKey, searchGroup, writeRecent } from './palette'
+import { fit, humanize, matchCommands, pageCommands, searchGroup, type PaletteCommand, type PaletteGroup } from './palette'
+import { addRecent, readRecent, recentKey, writeRecent } from './recent'
+import { listOf, type Offer } from './rows'
 
 const action = (name: string, description: string, params?: Record<string, string>): BoundAction =>
   ({ name, description, page: 'demo.page', run: () => undefined, ...(params ? { params } : {}) })
@@ -12,11 +14,67 @@ test('humanize', () => {
   expect(humanize('export_csv')).toBe('Export csv')
 })
 
-test('matchActions needs every word and no params', () => {
-  const actions = [action('createCustomer', 'Opens the new customer form.'), action('exportCustomers', 'Downloads the list as CSV.'), action('deleteCustomer', 'Deletes one.', { id: 'the customer' })]
-  expect(matchActions(actions, '').map((found) => found.name)).toEqual(['createCustomer', 'exportCustomers'])
-  expect(matchActions(actions, 'cust csv').map((found) => found.name)).toEqual(['exportCustomers'])
-  expect(matchActions(actions, 'delete')).toEqual([])
+describe('commands', () => {
+  test('the actions of the page come along, but none that asks for something and none that is listed already', () => {
+    const actions = [action('createCustomer', 'Opens the form.'), action('exportCustomers', 'Downloads the list.'), action('deleteCustomer', 'Deletes one.', { id: 'the customer' })]
+    expect(pageCommands(actions, [{ id: 'new', label: 'New customer', action: 'createCustomer' }]).map(({ label, action: call }) => [label, call])).toEqual([['Export customers', 'exportCustomers']])
+  })
+
+  test('a text finds words by their beginning, the label before everything else', () => {
+    const go: PaletteCommand = { id: 'orders', label: 'Go to Orders', words: ['sales'] }
+    expect([fit(go, 'go to or'), fit(go, 'ord'), fit(go, 'sal'), fit(go, 'rders'), fit(go, 'ord sal')]).toEqual([3, 2, 1, 0, 1])
+    expect(fit({ id: 'u', label: 'Übersicht öffnen' }, 'uber')).toBe(3)
+    const all: PaletteCommand[] = [{ id: 'a', label: 'Archive', hint: 'takes it out of the orders' }, go, { id: 'b', label: 'Orders of today' }]
+    expect(matchCommands(all, 'order').map(({ id }) => id)).toEqual(['b', 'orders', 'a'])
+  })
+})
+
+describe('the order of the list', () => {
+  const groups: PaletteGroup[] = [{ key: 'customers', label: 'Customers', icon: 'user', search: () => [], all: (text) => `/customers?search=${text}` }, { key: 'files', label: 'Files', search: () => [] }]
+  const commands: PaletteCommand[] = [
+    { id: 'new', label: 'New order' }, { id: 'send', label: 'Send reminders', mutating: true }, { id: 'theme', label: 'Theme', items: [{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }] },
+    { id: 'orders', label: 'Orders', group: 'Go to' },
+  ]
+  const offer = ({ text = '', ...more }: Partial<Offer> & { text?: string }): Offer => ({ typed: text, answered: text, groups, found: [], recent: [], commands, words: { recent: 'Recent', commands: 'Commands', all: (n) => `All ${n}` }, ...more })
+  const found = (key: string, label: string, late = false, total = 1) => ({ key, total, late, results: [{ id: '1', label }] })
+  const shown = (more: Parameters<typeof offer>[0]): string[] => listOf(offer(more)).sections.map(({ label, rows }) => `${label ?? '-'}: ${rows.map((row) => row.label).join(', ')}`)
+
+  test('empty: what was opened last, with its kind, then the commands under their headings', () => {
+    const recent = [{ group: 'customers', id: '1', label: 'Zur Linde' }]
+    expect(shown({ recent })).toEqual(['Recent: Zur Linde', 'Commands: New order, Send reminders, Theme', 'Go to: Orders'])
+    expect(listOf(offer({ recent })).sections[0]!.rows[0]).toMatchObject({ icon: 'user', detail: 'Customers' })
+  })
+
+  test('typed: a place that is named stands above the records, the rest below them, and what comes late at the very end', () => {
+    expect(shown({ text: 'ord', found: [found('customers', 'Ordner GmbH')] })).toEqual(['Commands: Orders, New order', 'Customers: Ordner GmbH'])
+    expect(shown({ text: 'send', found: [found('customers', 'Sendlinger Hof'), found('files', 'Sending.pdf', true)] })).toEqual(['Customers: Sendlinger Hof', 'Commands: Send reminders', 'Files: Sending.pdf'])
+  })
+
+  test('a place that is named follows every letter, everything else waits for the answers', () => {
+    const behind = { answered: 'o', found: [found('customers', 'Otto')] }
+    expect(shown({ ...behind, typed: 'ord' })).toEqual(['Commands: Orders, New order', 'Customers: Otto'])
+    expect(shown({ ...behind, typed: 'otto' })).toEqual(['Customers: Otto', 'Commands: Orders, New order'])
+    expect(shown({ typed: 'ord' })).toEqual(['Commands: Orders, New order'])
+    expect(shown({ typed: 'x' })).toEqual(['Commands: New order, Send reminders, Theme', 'Go to: Orders'])
+  })
+
+  test('the first few of many lead to all of them', () => {
+    const [section] = listOf(offer({ text: 'zur', found: [found('customers', 'Zur Linde', false, 12)] })).sections
+    expect(section!.rows.map(({ label, to }) => [label, to])).toEqual([['Zur Linde', undefined], ['All 12', '/customers?search=zur']])
+  })
+
+  test('a choice behind a command is found by its own name', () => {
+    expect(shown({ text: 'dark' })).toEqual(['Commands: Theme: Dark'])
+    expect(shown({ text: 'theme' })).toEqual(['Commands: Theme'])
+  })
+
+  test('Enter goes to the first row that is safe; to one that changes data only when its name was typed and nothing else is there', () => {
+    const first = (text: string, more: Partial<Offer> = {}) => listOf(offer({ text, ...more })).first?.label
+    expect(first('send rem')).toBe('Send reminders')
+    expect(first('rem')).toBeUndefined()
+    expect(first('se')).toBeUndefined()
+    expect(first('send', { found: [found('files', 'Sending.pdf', true)] })).toBe('Sending.pdf')
+  })
 })
 
 describe('recent picks', () => {
@@ -39,10 +97,10 @@ describe('recent picks', () => {
   })
 })
 
-test('searchGroup sends the text as search beside the where', async () => {
+test('searchGroup sends the text as search beside the where, and says how many there are', async () => {
   const sent: unknown[] = []
-  const connection = { query: async (_target: unknown, parameters: unknown) => (sent.push(parameters), { limit: 5, offset: 0, total: 1, items: [{ id: 't1', title: 'Fix', status: 'todo' }] }) } as unknown as LiveConnection
+  const connection = { query: async (_target: unknown, parameters: unknown) => (sent.push(parameters), { limit: 5, offset: 0, total: 14, items: [{ id: 't1', title: 'Fix', status: 'todo' }] }) } as unknown as LiveConnection
   const group = searchGroup({ key: 'tasks', label: 'Tasks', target: live.tasks, where: { field: 'status', op: 'ne', value: 'done' }, result: (task) => ({ id: task.id, label: task.title, hint: task.status }) })
-  expect(await group.search(connection, 'fix', new AbortController().signal)).toEqual([{ id: 't1', label: 'Fix', hint: 'todo' }])
+  expect(await group.search(connection, 'fix', new AbortController().signal)).toEqual({ results: [{ id: 't1', label: 'Fix', hint: 'todo' }], total: 14 })
   expect(sent).toEqual([{ filter: { where: { field: 'status', op: 'ne', value: 'done' }, search: 'fix' }, limit: 5 }])
 })

@@ -12,7 +12,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/NavList: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels (nav list)
 - ui/Page: The content column of a page: its width, margins and rhythm, or panes that fill the screen (container)
 - ui/PageHeader: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays (heading)
-- ui/blocks/CommandPalette*: Cmd+K dialog that finds records and runs actions by name (quick search)
+- ui/blocks/CommandPalette*: One field behind Cmd or Ctrl and K that finds records, places and commands by name (quick search)
 
 ## Actions
 - ui/Button: Button in five variants, also as a link, a toggle or an icon alone, with busy, done and why it is off (submit)

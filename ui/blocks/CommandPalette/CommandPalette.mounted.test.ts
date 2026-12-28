@@ -1,7 +1,7 @@
-// CommandPalette mounted (D69): picks under a refusing storage, recents per identity, the active
-// option after a paste, the order of results and actions, the no-results hint and the marked words.
+// CommandPalette mounted (D69): a list that changes once per text, Enter at every moment, what a stray
+// Enter must not do, one level down and back, recents per identity, what is said and to whom.
 import { afterEach, describe, expect, jest, test } from 'bun:test'
-import type { PaletteGroup, RecentPick } from './palette'
+import type { PaletteCommand, PaletteGroup, PaletteResult, RecentPick } from './palette'
 import { mount, type Mounted } from '../../../scripts/test/mount'
 import { useAgentAction } from '../../agent/registry'
 import CommandPalette from './CommandPalette.vue'
@@ -15,7 +15,10 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const groups: PaletteGroup[] = [{ key: 'tasks', label: 'Tasks', search: async (_, text) => [{ id: 't1', label: `Task ${text}` }] }]
+/** A group as a server's: asked 150 ms after the last key. */
+const remote = (key: string, label: string, search: (text: string) => Promise<PaletteResult[]>): PaletteGroup => ({ key, label, wait: 150, search: (_, text) => search(text) })
+const later = (ms: number, results: PaletteResult[]): Promise<PaletteResult[]> => new Promise((resolve) => setTimeout(() => resolve(results), ms))
+const tasks = remote('tasks', 'Tasks', async (text) => [{ id: 't1', label: `Task ${text}` }])
 const picks: RecentPick[] = []
 let ran = 0
 
@@ -23,292 +26,353 @@ let ran = 0
 const Page = defineComponent({
   setup() {
     useAgentAction({ name: 'createTask', description: 'Adds a card to the backlog.', page: 'test', mutating: true }, () => void ran++)
-    return () => h(CommandPalette, { groups, inline: true, hotkey: '', onSelect: (pick: RecentPick) => picks.push(pick) })
+    return () => h(CommandPalette, { groups: [tasks], inline: true, hotkey: '', onSelect: (pick: RecentPick) => picks.push(pick) })
   },
 })
+const show = (props: Record<string, unknown>): Mounted => {
+  picks.length = ran = 0
+  return palette = mount(CommandPalette, () => ({ inline: true, hotkey: '', onSelect: (pick: RecentPick) => picks.push(pick), ...props }))
+}
 
 /** Microtasks and renders only: the timers are fake here. */
 async function flush(): Promise<void> {
   for (let round = 0; round < 5; round++) await nextTick()
 }
-
-async function type(root: HTMLElement, text: string, wait = 200): Promise<HTMLInputElement> {
-  const input = root.querySelector('input[name="palette"]') as HTMLInputElement
-  input.value = text
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-  jest.advanceTimersByTime(wait)
+async function pass(ms: number): Promise<void> {
+  jest.advanceTimersByTime(ms)
   await flush()
-  return input
 }
+const field = (root: HTMLElement): HTMLInputElement => root.querySelector<HTMLInputElement>('input[name="palette"]')!
+async function type(root: HTMLElement, text: string, wait = 200): Promise<void> {
+  field(root).value = text
+  field(root).dispatchEvent(new Event('input', { bubbles: true }))
+  await flush()
+  await pass(wait)
+}
+async function press(root: HTMLElement, key: string, init: KeyboardEventInit = {}): Promise<KeyboardEvent> {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+  field(root).dispatchEvent(event)
+  await flush()
+  return event
+}
+const options = (root: HTMLElement): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('[role="option"]')]
+const listed = (root: HTMLElement): string[] => options(root).map((option) => option.querySelector('.ui-palette-option__label')!.textContent!.trim())
+const headings = (root: HTMLElement): string[] => [...root.querySelectorAll('.ui-command-palette__heading')].map((heading) => heading.textContent!.trim())
+const marked = (root: HTMLElement): string | undefined => {
+  const option = root.querySelector('[role="option"][aria-selected="true"]')
+  expect(field(root).getAttribute('aria-activedescendant')).toBe(option?.id ?? null)
+  return option?.querySelector('.ui-palette-option__label')?.textContent?.trim()
+}
+const said = (root: HTMLElement): string => root.querySelector('[role="status"]')!.textContent!.trim()
 
-const listed = (root: HTMLElement): string[] => [...root.querySelectorAll('[role="option"]')].map((option) => option.textContent ?? '')
-const enter = (input: HTMLInputElement): boolean => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+describe('a list that changes once per text', () => {
+  test('it stays as it was until everybody answered, then all of it is new', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [tasks, remote('people', 'People', (text) => later(60, [{ id: 'p1', label: `Person ${text}` }]))] })
+    await type(root, 'a', 400)
+    expect(listed(root)).toEqual(['Task a', 'Person a'])
+    await type(root, 'ab', 160)
+    expect(listed(root)).toEqual(['Task a', 'Person a'])
+    await pass(60)
+    expect(listed(root)).toEqual(['Task ab', 'Person ab'])
+    expect(marked(root)).toBe('Task ab')
+  })
 
-describe('CommandPalette', () => {
-  test('a pasted text makes the top result active, above the quick actions', async () => {
+  test('a slow group, wherever it stands, comes in below, and nothing above it moves or loses its mark', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [remote('files', 'Files', (text) => later(3000, [{ id: 'f1', label: `File ${text}` }])), tasks], commands: [{ id: 'fix', label: 'Repair', words: ['fix'] }] })
+    await type(root, 'fix', 390)
+    expect([listed(root), headings(root)]).toEqual([['Repair'], ['Commands']])
+    await pass(20)
+    expect(listed(root)).toEqual(['Task fix', 'Repair'])
+    expect(marked(root)).toBe('Task fix')
+    expect(root.textContent).toContain('Still searching: Files')
+    await pass(3000)
+    expect(listed(root)).toEqual(['Task fix', 'Repair', 'File fix'])
+    expect(marked(root)).toBe('Task fix')
+    expect(root.textContent).not.toContain('Still searching')
+  })
+
+  test('what is in memory is there in the same frame', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [{ key: 'looks', label: 'Looks', search: (_: unknown, text: string) => [{ id: '1', label: `Look ${text}` }] }] })
+    await type(root, 'ink', 0)
+    expect(listed(root)).toEqual(['Look ink'])
+  })
+
+  test('a group with nothing is not listed; one that fails says so below and is asked again', async () => {
+    jest.useFakeTimers()
+    let broken = true
+    const { root } = show({ groups: [remote('none', 'Nothing here', async () => []), remote('letters', 'Letters', async () => { if (broken) throw new Error('refused'); return [{ id: 'l', label: 'Letter' }] }), tasks] })
+    await type(root, 'fix')
+    expect(headings(root)).toEqual(['Tasks'])
+    expect(root.querySelector('[data-failed]')?.textContent).toContain('Could not search: Letters')
+    expect(said(root)).toBe('Could not search: Letters')
+    broken = false
+    root.querySelector<HTMLButtonElement>('[data-failed] button')!.click()
+    await pass(200)
+    expect(headings(root)).toEqual(['Letters', 'Tasks'])
+    expect(root.querySelector('[data-failed]')).toBeNull()
+  })
+})
+
+describe('Enter', () => {
+  test('before the answer is there it is kept, and opens what the answer brings', async () => {
     jest.useFakeTimers()
     palette = mount(Page)
-    const input = await type(palette.root, 'back')
-    const options = [...palette.root.querySelectorAll('[role="option"]')].map((option) => option.textContent ?? '')
-    expect(options[0]).toContain('Task back')
-    expect(options[1]).toContain('Create task')
-    expect(input.getAttribute('aria-activedescendant')).toBe(palette.root.querySelector('[role="option"]')?.id ?? 'none')
+    picks.length = ran = 0
+    await type(palette.root, 'back', 30)
+    await press(palette.root, 'Enter')
+    expect(picks).toEqual([])
+    await pass(200)
+    expect(picks.map((pick) => pick.id)).toEqual(['t1'])
+    expect(ran).toBe(0)
   })
+
+  test('another letter after it takes it back', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [tasks] })
+    await type(root, 'ba', 30)
+    await press(root, 'Enter')
+    await type(root, 'bac')
+    expect(picks).toEqual([])
+  })
+
+  test('something that changes data is not run for a text that only describes it, only after an arrow chose it', async () => {
+    jest.useFakeTimers()
+    const Bare = defineComponent({
+      setup() {
+        useAgentAction({ name: 'createTask', description: 'Adds a card to the backlog.', page: 'test', mutating: true }, () => void ran++)
+        return () => h(CommandPalette, { inline: true, hotkey: '' })
+      },
+    })
+    ran = 0
+    palette = mount(Bare)
+    const { root } = palette
+    await type(root, 'backlog')
+    expect(listed(root)).toEqual(['Create task'])
+    await press(root, 'Enter')
+    expect(ran).toBe(0)
+    await press(root, 'ArrowDown')
+    await press(root, 'Enter')
+    expect(ran).toBe(1)
+    await type(root, 'create ta')
+    expect(marked(root)).toBe('Create task')
+    await press(root, 'Enter')
+    expect(ran).toBe(2)
+  })
+
+  test('what cannot be undone asks in its row; a double click and a held key are no answer', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ commands: [{ id: 'delete', label: 'Delete draft', danger: true, run: () => ran++ }, { id: 'other', label: 'Rename draft', run: () => undefined }] satisfies PaletteCommand[] })
+    await press(root, 'ArrowDown')
+    await press(root, 'Enter')
+    expect([ran, options(root)[0]!.textContent]).toEqual([0, expect.stringContaining('Cannot be undone')])
+    await press(root, 'Enter', { repeat: true })
+    expect(ran).toBe(0)
+    await press(root, 'ArrowDown')
+    expect(options(root)[0]!.textContent).not.toContain('Cannot be undone')
+    options(root)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    options(root)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+    await flush()
+    expect(ran).toBe(0)
+    await press(root, 'Enter')
+    expect(ran).toBe(1)
+  })
+
+  test('a pasted text marks the top result, above the actions of the page', async () => {
+    jest.useFakeTimers()
+    palette = mount(Page)
+    await type(palette.root, 'back')
+    expect(listed(palette.root)).toEqual(['Task back', 'Create task'])
+    expect(marked(palette.root)).toBe('Task back')
+  })
+})
+
+describe('one level down', () => {
+  const chosen = ref('light')
+  const commands = (): PaletteCommand[] => [{ id: 'new', label: 'New order' }, { id: 'theme', label: 'Theme', detail: chosen.value, items: ['light', 'dark'].map((id) => ({ id, label: id, checked: id === chosen.value, run: () => (chosen.value = id) })) }]
+  test('Enter goes in, on what is set; Escape and Backspace come back to where it was', async () => {
+    jest.useFakeTimers()
+    palette = mount(CommandPalette, () => ({ inline: true, hotkey: '', commands: commands() }))
+    const { root } = palette
+    chosen.value = 'dark'
+    await type(root, 'them')
+    await press(root, 'Enter')
+    expect([field(root).value, listed(root), marked(root)]).toEqual(['', ['light', 'dark'], 'dark'])
+    expect((await press(root, 'Escape')).defaultPrevented).toBe(true)
+    expect([listed(root), marked(root)]).toEqual([['New order', 'Theme'], 'Theme'])
+    await press(root, 'Enter')
+    await press(root, 'Backspace')
+    expect(marked(root)).toBe('Theme')
+    await press(root, 'Enter')
+    await press(root, 'ArrowUp')
+    await press(root, 'Enter')
+    expect(chosen.value).toBe('light')
+  })
+})
+
+describe('nothing found', () => {
+  const none = [remote('tasks', 'Tasks', async () => [])]
+  test('the text stays, is named, and can be cleared', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: none })
+    await type(root, 'zebra')
+    expect(field(root).value).toBe('zebra')
+    expect(said(root)).toBe('Nothing matches “zebra”')
+    ;[...root.querySelectorAll('button')].find((button) => button.textContent!.includes('Clear search'))!.click()
+    await flush()
+    expect([field(root).value, document.activeElement === field(root)]).toEqual(['', true])
+  })
+
+  test('the page offers what to do with it, one Enter away', async () => {
+    jest.useFakeTimers()
+    const made: string[] = []
+    const { root } = show({ groups: none, otherwise: (text: string) => [{ id: 'create', label: `Create “${text}”`, run: () => made.push(text) }] })
+    await type(root, 'zebra')
+    expect(marked(root)).toBe('Create “zebra”')
+    await press(root, 'Enter')
+    expect(made).toEqual(['zebra'])
+  })
+})
+
+describe('recent picks', () => {
+  const secret = async (root: HTMLElement, text = 'secret'): Promise<void> => {
+    await type(root, text)
+    options(root)[0]!.click()
+    await flush()
+  }
 
   test('a storage that refuses the pick still opens it', async () => {
     jest.useFakeTimers()
-    picks.length = 0
     const setItem = Storage.prototype.setItem
-    Storage.prototype.setItem = () => {
-      throw new DOMException('full', 'QuotaExceededError')
-    }
+    Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') }
     try {
-      palette = mount(Page)
-      await type(palette.root, 'fix')
-      ;(palette.root.querySelector('[role="option"]') as HTMLElement).click()
+      const { root } = show({ groups: [tasks] })
+      await secret(root, 'fix')
       expect(picks.map((pick) => pick.id)).toEqual(['t1'])
     } finally {
       Storage.prototype.setItem = setItem
     }
   })
 
-  test('recent picks belong to the identity that made them', async () => {
+  test('they belong to the identity that made them', async () => {
     jest.useFakeTimers()
-    palette = mount(Page)
-    await type(palette.root, 'secret')
-    ;(palette.root.querySelector('[role="option"]') as HTMLElement).click()
-    await type(palette.root, '')
-    expect(palette.root.textContent).toContain('Task secret')
-    palette.pair.value.end()
-    palette.pair.value = palette.pairFor('test:bob')
+    const { root, pair, pairFor } = show({ groups: [tasks] })
+    await secret(root)
+    await type(root, '')
+    expect(root.textContent).toContain('Task secret')
+    pair.value.end()
+    pair.value = pairFor('test:bob')
     await flush()
-    expect(palette.root.textContent).not.toContain('Task secret')
+    expect(root.textContent).not.toContain('Task secret')
   })
 
-  test('Enter before the answers arrive runs no action, and opens the top result after', async () => {
+  test('an ended connection shows none and removes them, before any new pair, and clears what was typed', async () => {
     jest.useFakeTimers()
-    picks.length = 0
-    ran = 0
-    palette = mount(Page)
-    const input = await type(palette.root, 'back', 30)
-    enter(input)
-    expect(ran).toBe(0)
-    jest.advanceTimersByTime(200)
+    const { root, pair } = show({ groups: [tasks] })
+    await secret(root)
+    await type(root, 'sec', 0)
+    pair.value.end()
     await flush()
-    enter(input)
-    expect(ran).toBe(0)
-    expect(picks.map((pick) => pick.id)).toEqual(['t1'])
-  })
-
-  test('a mutating action is never the default: Enter runs it only after an arrow chose it', async () => {
-    jest.useFakeTimers()
-    ran = 0
-    const none: PaletteGroup[] = [{ key: 'tasks', label: 'Tasks', search: async () => [] }]
-    const Bare = defineComponent({
-      setup() {
-        useAgentAction({ name: 'createTask', description: 'Adds a card to the backlog.', page: 'test', mutating: true }, () => void ran++)
-        return () => h(CommandPalette, { groups: none, inline: true, hotkey: '' })
-      },
-    })
-    palette = mount(Bare)
-    const input = await type(palette.root, 'backlog')
-    expect(listed(palette.root).join()).toContain('Create task')
-    enter(input)
-    await flush()
-    expect(ran).toBe(0)
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
-    await flush()
-    enter(input)
-    await flush()
-    expect(ran).toBe(1)
-  })
-
-  test('an ended connection shows no recent pick and removes them, before any new pair', async () => {
-    jest.useFakeTimers()
-    palette = mount(Page)
-    await type(palette.root, 'secret')
-    ;(palette.root.querySelector('[role="option"]') as HTMLElement).click()
-    await type(palette.root, 'sec', 0)
-    palette.pair.value.end()
-    await flush()
-    expect(palette.root.textContent).not.toContain('Task secret')
-    expect((palette.root.querySelector('input[name="palette"]') as HTMLInputElement).value).toBe('')
+    expect(root.textContent).not.toContain('Task secret')
+    expect(field(root).value).toBe('')
     expect(localStorage.length).toBe(0)
   })
 
-  test('a pair without an identity keeps no recent picks', async () => {
+  test("a pair without an identity, and storageKey '', keep none", async () => {
     jest.useFakeTimers()
-    palette = mount(Page)
-    palette.pair.value.end()
-    palette.pair.value = palette.pairFor('')
+    const { root, pair, pairFor, unmount } = show({ groups: [tasks] })
+    pair.value.end()
+    pair.value = pairFor('')
     await flush()
-    await type(palette.root, 'secret')
-    ;(palette.root.querySelector('[role="option"]') as HTMLElement).click()
+    await secret(root)
     expect(localStorage.length).toBe(0)
-    await type(palette.root, '')
-    expect(listed(palette.root).join()).not.toContain('Task secret')
-    palette.pair.value.end()
-    palette.pair.value = palette.pairFor('')
-    await flush()
-    expect(listed(palette.root).join()).not.toContain('Task secret')
+    await type(root, '')
+    expect(listed(root)).toEqual([])
+    unmount()
+    const other = show({ groups: [tasks], storageKey: '' })
+    await secret(other.root)
+    await type(other.root, '')
+    expect(listed(other.root)).toEqual([])
   })
+})
 
-  test("storageKey '' lists no pick, neither for the identity nor for the next", async () => {
-    jest.useFakeTimers()
-    palette = mount(CommandPalette, () => ({ groups, inline: true, hotkey: '', storageKey: '' }))
-    await type(palette.root, 'secret-of-ada')
-    ;(palette.root.querySelector('[role="option"]') as HTMLElement).click()
-    await type(palette.root, '')
-    expect(listed(palette.root).join()).not.toContain('Task secret-of-ada')
-    palette.pair.value.end()
-    palette.pair.value = palette.pairFor('test:bob')
-    await flush()
-    expect(listed(palette.root).join()).not.toContain('Task secret-of-ada')
-  })
+test('the listbox owns options only and exists only with one; the state is said outside it', async () => {
+  jest.useFakeTimers()
+  let answer: () => Promise<PaletteResult[]> = async () => []
+  const { root } = show({ groups: [remote('tasks', 'Tasks', () => answer())] })
+  const status = root.querySelector('[role="status"]')!
+  const collapsed = (): void => {
+    expect(root.querySelector('[role="listbox"]')).toBeNull()
+    expect([field(root).getAttribute('aria-expanded'), field(root).hasAttribute('aria-controls')]).toEqual(['false', false])
+  }
+  collapsed()
+  expect(status.textContent).toBe('')
+  await type(root, 'zebra')
+  collapsed()
+  answer = () => Promise.reject(new Error('offline'))
+  await type(root, 'zebras')
+  collapsed()
+  expect(root.textContent).not.toContain('Nothing matches')
+  answer = async () => [{ id: 't1', label: 'Zebra crossing' }]
+  await type(root, 'zebra')
+  const list = root.querySelector('[role="listbox"]')!
+  expect([field(root).getAttribute('aria-expanded'), field(root).getAttribute('aria-controls'), list.getAttribute('aria-label')]).toEqual(['true', list.id, 'Results'])
+  // The very element that was there from the start, or its text would go unheard.
+  expect(root.querySelectorAll('[role="status"]')).toHaveLength(1)
+  expect(root.querySelector('[role="status"]')).toBe(status)
+  expect(list.contains(status)).toBe(false)
+  expect(status.textContent).toBe('1 result')
+  // Nameless and scrolling: without this a browser stops at it on Tab.
+  expect(list.parentElement?.getAttribute('tabindex')).toBe('-1')
+  const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+  list.querySelector('[role="presentation"]')!.dispatchEvent(down)
+  expect(down.defaultPrevented).toBe(true) // the focus stays in the input
+})
 
-  test('a text nothing matches stays in the input and the list says what to try', async () => {
-    jest.useFakeTimers()
-    const none: PaletteGroup[] = [{ key: 'tasks', label: 'Tasks', search: async () => [] }]
-    palette = mount(CommandPalette, () => ({ groups: none, inline: true, hotkey: '' }))
-    const input = await type(palette.root, 'zebra')
-    expect(input.value).toBe('zebra')
-    const status = palette.root.querySelector('[role="status"]')?.textContent ?? ''
-    expect(status).toContain('No results')
-    expect(status).toContain('Check the spelling or try fewer words')
-  })
+test('typed words are marked, and a label stays text', async () => {
+  jest.useFakeTimers()
+  const { root } = show({ groups: [remote('tasks', 'Tasks', async () => [{ id: 't1', label: 'Fix the login <b>now</b>', hint: 'login page' }])] })
+  await type(root, 'login fix')
+  const [option] = options(root)
+  expect([...option!.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Fix', 'login', 'login'])
+  expect(option!.querySelector('b')).toBeNull()
+  expect(option!.textContent).toContain('Fix the login <b>now</b>')
+})
 
-  test('the listbox owns options only and exists only with one; the state is said outside it', async () => {
-    jest.useFakeTimers()
-    let answer: () => Promise<{ id: string; label: string }[]> = async () => []
-    const one: PaletteGroup[] = [{ key: 'tasks', label: 'Tasks', search: () => answer() }]
-    palette = mount(CommandPalette, () => ({ groups: one, inline: true, hotkey: '' }))
-    const { root } = palette
-    // The debounce starts in a watcher, so it is running only once the typed text was flushed.
-    const search = async (text: string): Promise<HTMLInputElement> => {
-      const input = await type(root, text, 0)
-      jest.advanceTimersByTime(200)
-      await flush()
-      return input
-    }
-    const status = root.querySelector('[role="status"]') as HTMLElement
-    const collapsed = (input: HTMLInputElement): void => {
-      expect(root.querySelector('[role="listbox"]')).toBeNull()
-      expect([input.getAttribute('aria-expanded'), input.hasAttribute('aria-controls')]).toEqual(['false', false])
-    }
-    collapsed(root.querySelector('input[name="palette"]') as HTMLInputElement)
-    expect(status.textContent).toBe('')
+test('the preview gets the marked record, or the command', async () => {
+  jest.useFakeTimers()
+  const slots = { preview: ({ pick, command }: { pick?: RecentPick; command?: PaletteCommand }) => h('i', pick ? `${pick.group} ${pick.id}` : command?.id ?? 'nothing') }
+  palette = mount(CommandPalette, () => ({ groups: [tasks], commands: [{ id: 'reverse', label: 'Reverse', words: ['back'] }], inline: true, hotkey: '' }), slots)
+  const { root } = palette
+  const seen = (): string => root.querySelector('i')?.textContent ?? ''
+  expect(seen()).toBe('nothing')
+  await type(root, 'back')
+  expect(seen()).toBe('tasks t1')
+  await press(root, 'ArrowDown')
+  expect(seen()).toBe('reverse')
+})
 
-    collapsed(await search('zebra'))
-    expect(status.textContent).toContain('No results')
-
-    answer = () => Promise.reject(new Error('offline'))
-    collapsed(await search('zebras'))
-    expect(status.textContent).toBe('Tasks: Search failed')
-    expect(root.textContent).not.toContain('No results')
-    expect(root.querySelector('.ui-command-palette__failed')).not.toBeNull()
-
-    answer = async () => [{ id: 't1', label: 'Zebra crossing' }]
-    const input = await search('zebra')
-    const list = root.querySelector('[role="listbox"]') as HTMLElement
-    expect(input.getAttribute('aria-expanded')).toBe('true')
-    expect(input.getAttribute('aria-controls')).toBe(list.id)
-    expect(list.getAttribute('aria-label')).toBe('Results')
-    // The very element that was there from the start, or its text would go unheard.
-    expect(root.querySelectorAll('[role="status"]')).toHaveLength(1)
-    expect(root.querySelector('[role="status"]')).toBe(status)
-    expect(list.contains(status)).toBe(false)
-    // Nameless and scrolling: without this a browser stops at it on Tab.
-    expect(list.parentElement?.getAttribute('tabindex')).toBe('-1')
-    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
-    list.querySelector('[role="presentation"]')!.dispatchEvent(down)
-    expect(down.defaultPrevented).toBe(true) // the focus stays in the input
-    expect(status.textContent).toBe('')
-  })
-
-  test('typed words are marked in the labels, and a label stays text', async () => {
-    jest.useFakeTimers()
-    const html: PaletteGroup[] = [{ key: 'tasks', label: 'Tasks', search: async () => [{ id: 't1', label: 'Fix the login <b>now</b>' }] }]
-    palette = mount(CommandPalette, () => ({ groups: html, inline: true, hotkey: '' }))
-    await type(palette.root, 'login fix')
-    const option = palette.root.querySelector('[role="option"]') as HTMLElement
-    expect([...option.querySelectorAll('mark.ui-command-palette__match')].map((mark) => mark.textContent)).toEqual(['Fix', 'login'])
-    expect(option.querySelector('b')).toBeNull()
-    expect(option.textContent).toContain('Fix the login <b>now</b>')
-  })
-
-  test('a slow group below does not keep the top result from becoming active', async () => {
-    jest.useFakeTimers()
-    picks.length = 0
-    const slow: PaletteGroup[] = [
-      ...groups,
-      { key: 'files', label: 'Files', search: (_, text) => new Promise((resolve) => setTimeout(() => resolve([{ id: 'f1', label: `File ${text}` }]), 3000)) },
-    ]
-    palette = mount(CommandPalette, () => ({ groups: slow, inline: true, hotkey: '', onSelect: (pick: RecentPick) => picks.push(pick) }))
-    const input = await type(palette.root, 'fix', 400)
-    enter(input)
-    expect(picks.map((pick) => pick.id)).toEqual(['t1'])
-  })
-
-  test('a slow group above keeps the faster results below it inactive', async () => {
-    jest.useFakeTimers()
-    picks.length = 0
-    const slow: PaletteGroup[] = [
-      { key: 'files', label: 'Files', search: (_, text) => new Promise((resolve) => setTimeout(() => resolve([{ id: 'f1', label: `File ${text}` }]), 3000)) },
-      ...groups,
-    ]
-    palette = mount(CommandPalette, () => ({ groups: slow, inline: true, hotkey: '', onSelect: (pick: RecentPick) => picks.push(pick) }))
-    const input = await type(palette.root, 'fix', 400)
-    enter(input)
-    expect(picks).toEqual([])
-    jest.advanceTimersByTime(3000)
-    await flush()
-    enter(input)
-    expect(picks.map((pick) => pick.id)).toEqual(['f1'])
-  })
-
-  test('the preview gets the marked result, and nothing for an action', async () => {
-    jest.useFakeTimers()
-    const WithPreview = defineComponent({
-      setup() {
-        useAgentAction({ name: 'createTask', description: 'Adds a card to the backlog.', page: 'test', mutating: true }, () => undefined)
-        return () => h(CommandPalette, { groups, inline: true, hotkey: '' }, { preview: ({ pick }: { pick: RecentPick | undefined }) => h('b', pick ? `${pick.group} ${pick.id} ${pick.label}` : 'nothing') })
-      },
-    })
-    palette = mount(WithPreview)
-    const seen = (): string => palette!.root.querySelector('b')?.textContent ?? ''
-    expect(seen()).toBe('nothing')
-    const input = await type(palette.root, 'back')
-    expect(seen()).toBe('tasks t1 Task back')
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
-    await flush()
-    expect(seen()).toBe('nothing')
-  })
-
-  test('it opens with the text the page began with', async () => {
+describe('the dialog', () => {
+  test('its key opens and closes it, it begins with the text of the page, and Cancel leads out', async () => {
     jest.useFakeTimers()
     const open = ref(false)
-    palette = mount(CommandPalette, () => ({ groups, hotkey: '', open: open.value, initialText: 'side panel' }))
-    open.value = true
+    palette = mount(CommandPalette, () => ({ groups: [tasks], open: open.value, 'onUpdate:open': (now: boolean) => (open.value = now), initialText: 'side panel' }))
+    const { root } = palette
+    const hotkey = async (): Promise<void> => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }))
+      await flush()
+    }
+    await hotkey()
+    expect(open.value).toBe(true)
+    await pass(200)
+    expect(listed(root)).toEqual(['Task side panel'])
+    await hotkey()
+    expect(open.value).toBe(false)
+    await hotkey()
+    root.querySelector<HTMLButtonElement>('.ui-command-palette__cancel')!.click()
     await flush()
-    jest.advanceTimersByTime(200)
-    await flush()
-    expect(listed(palette.root).join()).toContain('Task side panel')
-  })
-
-  test('a group is listed when it has something, fails, or keeps somebody waiting', async () => {
-    jest.useFakeTimers()
-    const three: PaletteGroup[] = [
-      { key: 'none', label: 'Nothing here', search: async () => [] },
-      { key: 'late', label: 'Late', search: () => new Promise(() => undefined) },
-      { key: 'broken', label: 'Broken', search: async () => { throw new Error('refused') } },
-      ...groups,
-    ]
-    palette = mount(CommandPalette, () => ({ groups: three, inline: true, hotkey: '' }))
-    const headings = (): string => [...palette!.root.querySelectorAll('.ui-command-palette__heading')].map((heading) => heading.textContent?.trim()).join(' | ')
-    await type(palette.root, 'fix')
-    expect(headings()).toBe('Broken Search failed | Tasks')
-    jest.advanceTimersByTime(300)
-    await flush()
-    expect(headings()).toBe('Late | Broken Search failed | Tasks')
+    expect([open.value, root.querySelector('dialog')!.open]).toEqual([false, false])
   })
 })

@@ -44,7 +44,6 @@ const go = ({ id }: { id: string }): void => {
 /** g and a letter: the areas, for whoever keeps both hands on the keys. */
 const letters: Readonly<Record<string, Shortcut['keys']>> = { shortages: 'g h', 'sales.list': 'g s', 'production.board': 'g p', 'receiving.list': 'g r', purchasing: 'g u', stock: 'g k' }
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
-  { keys: 'mod+k', label: t('erp.search.open'), run: () => undefined, when: false }, // the palette answers it itself
   ...props.nav.flatMap((area): Shortcut[] => {
     const keys = letters[area.name]
     return keys === undefined ? [] : [{ keys, label: area.label, run: () => void router.push({ name: area.name }) } as Shortcut]

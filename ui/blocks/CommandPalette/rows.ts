@@ -1,0 +1,116 @@
+// What stands in the list of a CommandPalette, and in which order. Pure: the rows follow from what was
+// found, what is known and what was typed.
+import type { RouteLocationRaw } from 'vue-router'
+import type { IconName } from '../../Icon/icons'
+import type { Keys } from '../../shortcuts'
+import { fit, matchCommands, type PaletteCommand, type PaletteGroup, type PaletteResult, type RecentPick } from './palette'
+import type { FoundGroup } from './search'
+
+export interface PaletteRow {
+  id: string
+  label: string
+  icon?: IconName | undefined
+  hint?: string | undefined
+  detail?: string | undefined
+  keys?: Keys | undefined
+  /** The record behind it. */
+  pick?: RecentPick | undefined
+  /** The command behind it. */
+  command?: PaletteCommand | undefined
+  /** The list with all of a group. */
+  to?: RouteLocationRaw | undefined
+}
+export interface PaletteSection {
+  key: string
+  label?: string | undefined
+  rows: PaletteRow[]
+}
+
+export interface PaletteList {
+  sections: PaletteSection[]
+  /** What Enter opens when the person marked nothing. */
+  first?: PaletteRow | undefined
+}
+
+export interface Offer {
+  /** What stands in the field. */
+  typed: string
+  /** The text the records were found for; it may be a letter or two behind. */
+  answered: string
+  groups: readonly PaletteGroup[]
+  found: readonly FoundGroup[]
+  recent: readonly RecentPick[]
+  commands: readonly PaletteCommand[]
+  /** The command whose choices are shown, one level down. */
+  level?: PaletteCommand | undefined
+  words: { recent: string; commands: string; all: (n: number) => string }
+}
+
+/** So many commands beside what was found; above it fewer, so that the first records are in sight. */
+const most = { above: 4, below: 8 } as const
+
+export const rowOf = (command: PaletteCommand): PaletteRow =>
+  ({ id: `command:${command.id}`, label: command.label, icon: command.icon, hint: command.hint, detail: command.detail, keys: command.keys, command })
+
+/** The choices behind a command, for a text that names one of them: "dark" finds "Theme: Dark". */
+function choices(commands: readonly PaletteCommand[], text: string): PaletteCommand[] {
+  return commands.flatMap((command) => (command.items ?? [])
+    .filter((item) => text.split(/\s+/).some((word) => word !== '' && fit(item, word) >= 2))
+    .map((item) => ({ ...item, id: `${command.id}/${item.id}`, label: `${command.label}: ${item.label}`, icon: item.icon ?? command.icon })))
+}
+
+/** Records, a place, a form: what a stray Enter may open. */
+export const isSafe = ({ command }: PaletteRow): boolean => !command?.mutating && !command?.danger
+
+/** It is named, by words of its own label, and a stray Enter may open it. */
+const isNamed = (command: PaletteCommand | undefined, text: string): boolean => command !== undefined && fit(command, text) >= 2 && isSafe(rowOf(command))
+
+export function listOf(offer: Offer): PaletteList {
+  const { typed, answered, groups, found, recent, commands, level, words } = offer
+  const list = (sections: PaletteSection[], text: string): PaletteList => {
+    const filled = sections.filter(({ rows }) => rows.length > 0)
+    return { sections: filled, first: text === '' && !level ? undefined : firstRow(filled, text) }
+  }
+  if (level) return list([{ key: 'level', rows: matchCommands(level.items ?? [], typed).map(rowOf) }], typed)
+
+  const matching = (text: string): PaletteCommand[] => matchCommands([...commands, ...choices(commands, text)], text)
+  const does = (text: string, limit: number): PaletteSection =>
+    ({ key: 'commands', label: words.commands, rows: matching(text).slice(0, limit).map((command) => rowOf({ ...command, hint: command.hint ?? command.group })) })
+  const records = (late: boolean): PaletteSection[] => found.filter((each) => each.late === late).map((each) => recordSection(each, groups, answered, words.all))
+
+  // A place somebody names stands above the records and follows every letter: it is known here, and what
+  // the server finds comes in below it.
+  if (typed !== '' && isNamed(matching(typed)[0], typed)) return list([does(typed, most.above), ...records(false), ...records(true)], typed)
+  // Everything else changes once, when the answers are there.
+  if (answered !== '') return list([...records(false), does(answered, most.below), ...records(true)], answered)
+  const headings = [...new Set(commands.map(({ group }) => group))]
+  return list([
+    { key: 'recent', label: words.recent, rows: recent.map((pick) => recentRow(pick, groups)) },
+    ...headings.map((group, index) => ({ key: `commands:${index}`, label: group ?? words.commands, rows: commands.filter((command) => command.group === group).map(rowOf) })),
+  ], '')
+}
+
+/** Whether Enter has to wait for the answers: the marked row belongs to a text that was typed before. */
+export const isAhead = (row: PaletteRow | undefined, typed: string): boolean => !isNamed(row?.command, typed)
+
+function recordSection({ key, results, total }: FoundGroup, groups: readonly PaletteGroup[], answered: string, all: (n: number) => string): PaletteSection {
+  const group = groups.find((each) => each.key === key)
+  const rows = results.map((result: PaletteResult): PaletteRow => ({ ...result, id: `${key}:${result.id}`, icon: result.icon ?? group?.icon, pick: { group: key, ...result } }))
+  if (group?.all && total > results.length) rows.push({ id: `${key}/all`, label: all(total), to: group.all(answered) })
+  return { key, label: group?.label ?? key, rows }
+}
+
+/** Among the recent ones no heading says what a row is. */
+function recentRow(pick: RecentPick, groups: readonly PaletteGroup[]): PaletteRow {
+  const group = groups.find(({ key }) => key === pick.group)
+  return { id: `recent:${pick.group}:${pick.id}`, label: pick.label, icon: pick.icon ?? group?.icon, hint: pick.hint, detail: group?.label, pick }
+}
+
+/** The first row that is safe. One that changes data only when nothing else is left and its own name was typed. */
+function firstRow(sections: readonly PaletteSection[], text: string): PaletteRow | undefined {
+  const rows = sections.flatMap((section) => section.rows)
+  const safe = rows.find(isSafe)
+  if (safe) return safe
+  const [only] = rows
+  return only?.command && text.length >= 3 && fit(only.command, text) === 3 ? only : undefined
+}
