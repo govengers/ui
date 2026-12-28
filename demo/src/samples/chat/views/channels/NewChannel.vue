@@ -60,7 +60,11 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
       if (route.path === router.resolve(addressOf({ conversation: id })).path) void router.replace({ name: 'channels' })
     },
   })
-  if (done) await router.push(addressOf({ conversation: id }))
+  if (!done) return
+  // Back leads to the channels, not into the form again.
+  const { new: _, ...rest } = route.query
+  await router.replace({ query: rest })
+  await router.push(addressOf({ conversation: id }))
 })
 
 /** An empty form each time it opens. */

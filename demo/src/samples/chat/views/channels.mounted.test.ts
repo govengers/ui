@@ -101,6 +101,11 @@ describe('a new channel', () => {
     expect(router.currentRoute.value.path).toBe('/c/kelder-street-site-crew')
     expect(state.conversations['kelder-street-site-crew']).toMatchObject({ purpose: 'Who is on site, deliveries, keys', private: false, createdBy: state.me })
     expect(said(root.querySelector('.ui-app-shell__list'))).toContain('kelder-street-site-crew')
+    router.back()
+    await answered()
+    expect(router.currentRoute.value.fullPath).toBe('/channels')
+    router.forward()
+    await answered()
     // Undo leads out of the room that is no longer there.
     await press(labelled(document, 'Undo'))
     expect(router.currentRoute.value.path).toBe('/channels')
