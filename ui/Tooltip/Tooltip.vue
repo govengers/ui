@@ -1,16 +1,21 @@
 <script setup lang="ts">
 // Tooltip: one plain sentence on hover and keyboard focus (D90, APG Tooltip pattern). It wraps one
-// element (the default slot) or, without a slot, sits inside its trigger. The panel is a manual
-// popover rendered only while shown and placed by ui/place.ts; touch shows nothing.
+// element (the default slot) or, without a slot, sits inside its trigger. The first one waits, its
+// neighbours follow at once. The panel is a manual popover rendered only while it is seen and placed
+// by ui/place.ts; touch shows nothing.
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, useSlots } from 'vue'
+import Kbd from '../Kbd/Kbd.vue'
 import { boxed, follow } from '../place'
-import { claim, focusVisible, modalOpening, release, tooltipDelay, tooltipGrace } from './tooltip'
+import type { Keys } from '../shortcuts'
+import { claim, focusVisible, givenBack, isWarm, modalOpening, release, tooltipDelay, tooltipGrace } from './tooltip'
 
 const props = withDefaults(defineProps<{
   text: string
   /** description: the trigger's aria-describedby names the panel. label: the trigger names itself, the panel is hidden from assistive technology. */
   kind?: 'description' | 'label' | undefined
   placement?: 'auto' | 'bottom' | 'top' | 'end' | undefined
+  /** The shortcut that does the same as the trigger, drawn after the text. */
+  keys?: Keys | undefined
 }>(), { kind: 'description', placement: 'auto' })
 
 const slots = useSlots()
@@ -18,6 +23,10 @@ const id = useId()
 const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const shown = ref(false)
+/** In the page: while it is shown, and on its way out. */
+const present = ref(false)
+/** It stands at once: by key, or beside one that was just read. */
+const still = ref(false)
 const gap = 4
 let trigger: Element | null = null
 let delay: ReturnType<typeof setTimeout> | undefined
@@ -31,7 +40,7 @@ let pressed = false
 function onOver(event: PointerEvent) {
   if (event.pointerType === 'touch' || pressed) return
   clearTimeout(grace)
-  if (!shown.value && delay === undefined) delay = setTimeout(show, tooltipDelay)
+  if (!shown.value && delay === undefined) delay = setTimeout(show, isWarm() ? 0 : tooltipDelay)
 }
 
 // pointerover and pointerout bubble: a move between children of the trigger or onto the panel is no leave.
@@ -64,7 +73,7 @@ function popupOpen() {
 }
 
 function onFocusIn(event: FocusEvent) {
-  if (!trigger || popupOpen() || !focusVisible(event.target as Element) || modalOpening(trigger, event.relatedTarget as Node | null)) return
+  if (!trigger || givenBack || popupOpen() || !focusVisible(event.target as Element) || modalOpening(trigger, event.relatedTarget as Node | null)) return
   focused = true
   void show()
 }
@@ -94,8 +103,9 @@ async function show() {
   delay = undefined
   clearTimeout(grace)
   if (shown.value || popupOpen()) return
+  still.value = focused || isWarm()
   claim(hide)
-  shown.value = true
+  shown.value = present.value = true
   // Capture: a piece that stops Escape on its way up must not keep the tooltip open.
   document.addEventListener('keydown', onKey, true)
   await nextTick()
@@ -107,7 +117,7 @@ async function show() {
   leave = follow(() => trigger, panel.value, () => ({ placement: props.placement, align: 'center', gap }), hide)
 }
 
-function hide() {
+function hide(now: unknown = false) {
   clearTimeout(delay)
   delay = undefined
   clearTimeout(grace)
@@ -118,6 +128,17 @@ function hide() {
   document.removeEventListener('keydown', onKey, true)
   leave()
   describe(false)
+  void goOut(now === true)
+}
+
+async function goOut(now: boolean): Promise<void> {
+  const element = panel.value
+  if (now) element?.setAttribute('data-still', '')
+  if (element?.matches(':popover-open')) element.hidePopover()
+  const running = element?.getAnimations?.() ?? []
+  if (running.length > 0) await Promise.allSettled(running.map(({ finished }) => finished))
+  // Shown again meanwhile: it turned round where it was.
+  if (!shown.value) present.value = false
 }
 
 // Listeners sit on the trigger itself, never on a common ancestor, so they hold in both forms. A
@@ -156,18 +177,19 @@ onBeforeUnmount(() => {
   <span ref="root" class="ui-tooltip">
     <slot />
     <span
-      v-if="shown"
+      v-if="present"
       :id="id"
       ref="panel"
       popover="manual"
       role="tooltip"
-      class="ui-tooltip__panel"
+      class="ui-tooltip__panel ui-panel"
+      :data-still="still || undefined"
       :style="{ '--ui-tooltip-gap': `${gap}px` }"
       :aria-hidden="kind === 'label' || !$slots.default ? 'true' : undefined"
       @pointerover="keep"
       @pointerout="onOut"
       @pointerdown="hide"
-    >{{ text }}</span>
+    ><span class="ui-tooltip__text">{{ text }}</span><Kbd v-if="keys" :keys="keys" hint /></span>
   </span>
 </template>
 
@@ -202,6 +224,11 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
   overflow: visible;
 }
+.ui-tooltip__panel:popover-open { --_time: var(--ui-duration-fast); display: flex; align-items: center; gap: var(--ui-space-2); }
+.ui-tooltip__panel[data-still] { transition: none; }
+/* No single word on the last line. Not `balance`: its lines are shorter than the panel, and the keys
+   would stand away from them. */
+.ui-tooltip__text { text-wrap: pretty; }
 
 /* A bridge over the gap to the trigger is part of the panel, so a pointer of any speed reaches it
    (WCAG 2.2 SC 1.4.13, hoverable). Its depth is the script's gap (--ui-tooltip-gap, set on the

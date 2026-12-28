@@ -3,15 +3,18 @@
 // scripted click fire nothing; a disabled link does not navigate; an icon-only Button shows its
 // label through Tooltip, a disabled one its reason. Timing, width and the accessibility tree are
 // browser checks.
-import { afterEach, expect, jest, test } from 'bun:test'
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import type { Router } from 'vue-router'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import Icon from '../Icon/Icon.vue'
+import { forget } from '../Tooltip/tooltip'
 import Button from './Button.vue'
 import ButtonDemo from './Button.demo.vue'
 
 let view: Mounted | undefined
+// The key another test pressed last would keep the tooltip away.
+beforeEach(forget)
 afterEach(() => {
   view?.unmount()
   view = undefined

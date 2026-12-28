@@ -3,8 +3,8 @@ name: Tooltip
 tier: primitive
 group: Overlays
 line: One plain sentence beside its trigger, on hover and focus
-intent: [hover hint, help text, tooltip, hint, help on hover, show the name of an icon button, describe a button, hover text]
-uses: [place]
+intent: [hover hint, help text, tooltip, hint, help on hover, show the name of an icon button, describe a button, hover text, teach a shortcut, show a cut name]
+uses: [Kbd, place, shortcuts]
 livewire: false
 status: ready
 laws: [paradox-of-the-active-user, law-of-proximity]
@@ -14,14 +14,17 @@ laws: [paradox-of-the-active-user, law-of-proximity]
 
 One plain sentence next to its trigger: after a short delay when a mouse or pen hovers it, at once
 on keyboard focus. Shown by focus it stays until blur or Escape; shown by hover it stays while the
-pointer is on the trigger or the panel and leaves shortly after the pointer left both. Any press
-on the trigger, by pointer or by key, hides it. It wraps one element, or sits inside its trigger.
-Touch shows nothing, so a tooltip never carries what the user needs.
+pointer is on the trigger or the panel and leaves shortly after the pointer left both. The first one
+waits, its neighbours follow at once. Any press on the trigger, by pointer or by key, hides it. It
+wraps one element, or sits inside its trigger. Touch shows nothing, so a tooltip is never the only
+place of a fact.
 
 ## When to use it
 
 - A short addition that nobody misses on a touch screen, where it never shows.
 - The name of an icon-only control; an icon-only `Button` shows its `label` without your help.
+- The shortcut of a control that stands on the page (`keys`).
+- The whole of a name that is cut (`v-if="cut"`, below).
 
 ## Use something else when
 
@@ -34,7 +37,7 @@ Touch shows nothing, so a tooltip never carries what the user needs.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Tooltip.vue`, `tooltip.ts` | to use it: skim; to change it: read | the behaviour, the delay and grace |
+| `Tooltip.vue`, `tooltip.ts` | to use it: skim; to change it: read | the behaviour, the times |
 | `ui/place.ts` | only when changing where the panel goes | copy it too, the panel is placed by it |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -52,6 +55,7 @@ Do not load:
 | `text` | `string` | required | one plain sentence; no markup, no links |
 | `kind` | `description \| label` | `description` | `description`: while the panel shows, its id joins the trigger's `aria-describedby`. `label`: the trigger names itself (`aria-label` or text) and the panel is `aria-hidden` |
 | `placement` | `auto \| bottom \| top \| end` | `auto` | as Popover's; `end` puts it beside the trigger at the inline end, centred on it (a rail), or at the inline start where only that has room |
+| `keys` | `Keys` | none | the shortcut that does the same as the trigger, in the notation of [shortcuts](../shortcuts.md) (`mod+b`), drawn after the text; gone where there is no keyboard. It only shows the keys: `useShortcuts` listens, and the trigger carries `aria-keyshortcuts` |
 
 ## Slots
 
@@ -64,18 +68,33 @@ Do not load:
   <Button>Export</Button>
 </Tooltip>
 
-<button type="button" aria-label="Bold"><Icon name="letter-b" /><Tooltip text="Bold" kind="label" /></button>
+<button type="button" aria-label="Bold"><Icon name="letter-b" /><Tooltip text="Bold" keys="mod+b" kind="label" /></button>
+```
+
+A name that is cut says the whole of itself, and one that is not says nothing twice. `useCut` is in
+[fit](../fit.md); the text is in the page as a whole, so assistive technology reads it anyway.
+
+```vue
+<button type="button"><span ref="name" class="one-line">{{ file }}</span><Tooltip v-if="cut" :text="file" kind="label" /></button>
 ```
 
 ## Timing
 
-`tooltip.ts` exports `tooltipDelay` (500 ms before a hovered tooltip shows) and `tooltipGrace`
+`tooltip.ts` exports `tooltipDelay` (500 ms before a hovered tooltip shows), `tooltipGrace`
 (100 ms a tooltip survives after the pointer left trigger and panel, for a way out on the
-diagonal). The gap between trigger and panel belongs to the panel, so a pointer of any speed
+diagonal) and `tooltipWarm` (300 ms after a tooltip in which the next one shows without waiting, so
+a toolbar is read in one move). The gap between trigger and panel belongs to the panel, so a pointer of any speed
 reaches it. After a pointer press on the trigger, hover shows nothing until the pointer left it.
 While the trigger's own menu or popover is open (`aria-haspopup` with `aria-expanded="true"`, which
 Popover's `expanded` binds) nothing shows, so no tooltip lies over the open panel.
+Focus that comes back after Escape, Enter or the space bar, when a menu or a dialog closed, shows
+nothing: the person has just used that button. The next Tab shows it.
 Only one tooltip shows at a time: the one that shows hides the one before.
+
+## Motion
+
+The first one grows from its trigger in `--ui-duration-fast` (`.ui-panel` of `ui/motion.css`) and
+leaves as fast. Shown by key, or beside one that was just read, it stands at once.
 
 ## Agent
 

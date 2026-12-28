@@ -4,17 +4,42 @@
 export const tooltipDelay = 500
 /** Milliseconds a tooltip survives after the pointer left, so the pointer can cross the gap to the panel. */
 export const tooltipGrace = 100
+/** Milliseconds after a tooltip in which the next one shows without waiting: somebody reads through a row of them. */
+export const tooltipWarm = 300
 
-let hideShown: (() => void) | undefined
+/** `now`: without a farewell, because the next one takes its place. */
+type Hide = (now?: boolean) => void
+let hideShown: Hide | undefined
+let hiddenAt = -Infinity
 
 /** Only one tooltip is shown at a time: the one that shows hides the one before. */
-export function claim(hide: () => void): void {
-  if (hideShown !== hide) hideShown?.()
+export function claim(hide: Hide): void {
+  if (hideShown !== hide) hideShown?.(true)
   hideShown = hide
 }
 
-export function release(hide: () => void): void {
-  if (hideShown === hide) hideShown = undefined
+export function release(hide: Hide): void {
+  if (hideShown !== hide) return
+  hideShown = undefined
+  hiddenAt = performance.now()
+}
+
+/** Another one is shown, or was a moment ago: the next follows at once. */
+export function isWarm(): boolean {
+  return hideShown !== undefined || performance.now() - hiddenAt < tooltipWarm
+}
+
+/**
+ * The focus was given back, not taken there: after Escape, Enter or the space bar a menu or a dialog
+ * closed. Nobody asks what the button is that they have just used.
+ */
+export let givenBack = false
+if (typeof document !== 'undefined') document.addEventListener('keydown', (event) => { givenBack = ['Escape', 'Enter', ' '].includes(event.key) }, true)
+
+/** As on a fresh page: no tooltip was read and no key pressed. Between two tests. */
+export function forget(): void {
+  hiddenAt = -Infinity
+  givenBack = false
 }
 
 /**

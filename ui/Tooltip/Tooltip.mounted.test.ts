@@ -1,13 +1,15 @@
 // Tooltip mounted (D69, D90): when it shows and hides, the one-at-a-time rule, what it sets on its
 // trigger in both forms, cleanup, and the end placement. Hover delay and grace run on fake timers.
-import { afterEach, expect, jest, test } from 'bun:test'
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
 import Popover from '../Popover/Popover.vue'
 import Tooltip from './Tooltip.vue'
-import { tooltipDelay, tooltipGrace } from './tooltip'
+import { forget, tooltipDelay, tooltipGrace, tooltipWarm } from './tooltip'
 
 let view: Mounted | undefined
+// Other test files share the module, and the last key they pressed.
+beforeEach(forget)
 afterEach(() => {
   view?.unmount()
   view = undefined
@@ -486,5 +488,82 @@ test('one frame loop while shown, even after focus, blur, focus in one task; non
     expect(key(document.body, 'Escape').defaultPrevented).toBe(false)
   } finally {
     loop.restore()
+  }
+})
+
+/** One tooltip after another, by hover: a row of buttons that somebody reads through. */
+function pair(): Mounted {
+  return mount(defineComponent({
+    render: () => ['Bold', 'Italic'].map(text => h(Tooltip, { text }, { default: () => h('button', { type: 'button' }, text) })),
+  }))
+}
+const texts = () => panels().map(panel => panel.textContent)
+
+test('the first one waits, its neighbours follow at once, and after a pause the next one waits again', async () => {
+  jest.useFakeTimers()
+  view = pair()
+  pointer(button('Bold'), 'pointerover')
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  expect([texts(), panels()[0]?.dataset['still']]).toEqual([['Bold'], undefined])
+  pointer(button('Bold'), 'pointerout', 'mouse', button('Italic'))
+  pointer(button('Italic'), 'pointerover')
+  jest.advanceTimersByTime(1)
+  await flush()
+  expect([texts(), panels()[0]?.dataset['still']]).toEqual([['Italic'], 'true'])
+  pointer(button('Italic'), 'pointerout', 'mouse', document.body)
+  jest.advanceTimersByTime(tooltipGrace + tooltipWarm)
+  await flush()
+  pointer(button('Bold'), 'pointerover')
+  jest.advanceTimersByTime(tooltipDelay - 1)
+  await flush()
+  expect(texts()).toEqual([])
+})
+
+test('focus that comes back from a closed menu or dialog shows nothing; the next Tab does', async () => {
+  view = pair()
+  for (const name of ['Escape', 'Enter', ' ']) {
+    key(document.body, name)
+    button('Bold').focus()
+    await flush()
+    expect(texts()).toEqual([])
+    button('Bold').blur()
+  }
+  key(document.body, 'Tab')
+  button('Bold').focus()
+  await flush()
+  expect(texts()).toEqual(['Bold'])
+})
+
+test('the shortcut stands after the sentence and is not read out with it', async () => {
+  view = wrapped({ keys: 'e' })
+  button('Export').focus()
+  await flush()
+  const caps = panels()[0]?.querySelector('.ui-kbd')
+  expect([caps?.textContent?.trim(), caps?.getAttribute('aria-hidden')]).toEqual(['E', 'true'])
+})
+
+test('it is in the page until it has left, and one that comes back meanwhile stays', async () => {
+  const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getAnimations')
+  let done = () => {}
+  Object.defineProperty(HTMLElement.prototype, 'getAnimations', { configurable: true, value: () => [{ finished: new Promise<void>(resolve => (done = resolve)) }] })
+  try {
+    view = wrapped()
+    button('Export').focus()
+    await flush()
+    button('Export').blur()
+    await flush()
+    expect(panels()).toHaveLength(1)
+    button('Export').focus()
+    done()
+    await flush()
+    expect(panels()).toHaveLength(1)
+    button('Export').blur()
+    done()
+    await flush()
+    expect(panels()).toHaveLength(0)
+  } finally {
+    if (own) Object.defineProperty(HTMLElement.prototype, 'getAnimations', own)
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>)['getAnimations']
   }
 })
