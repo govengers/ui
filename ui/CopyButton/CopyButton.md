@@ -80,14 +80,14 @@ reads the value from the page, not from the clipboard.
 
 ## Gotchas
 
-- Show the value beside the button as text that can be selected, or in a read-only field: after a
-  refusal the user copies it by hand. There is no fallback through `execCommand`. Where the page writes it in another
-  way than `value` ("2.214,36 €" for `2214,36`), let `failed` put the value itself there.
+- After a refusal the person copies by hand. There is no fallback through `execCommand`. Show the value beside the button, and
+  let `failed` put it into a read-only `Input` that has the focus, all of it selected: text on the page cannot be selected
+  without a mouse. It holds `value` itself, where the page writes it in another way ("2.214,36 €" for `2214,36`). The demo does it.
 - The width stays when it copied. A refusal may make the button wider, an icon alone by its words: keep the
   value beside it on one line where there is room.
 - Where the value matters (a secret shown once), add a line of your own on `failed`, as ApiKeyManager does.
-- A write that settles after a newer press, a new `value` or the unmount changes nothing and emits
-  nothing. A secret is forgotten once the parent has emptied `value` or unmounted the button; what
+- A write that settles after a newer press, a new `value`, the unmount or what a later press on another
+  CopyButton copied changes nothing and emits nothing. A secret is forgotten once the parent has emptied `value` or unmounted the button; what
   already reached the clipboard stays there.
 - The status text stands beside the button, not in a toast, so it is also read inside a modal
   dialog, where the rest of the page is inert.

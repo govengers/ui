@@ -2,7 +2,7 @@
 // late (a newer press, another value, the unmount) says and emits nothing. That the width stays when
 // it copied is layout: a browser probe checks it.
 import { afterAll, afterEach, beforeAll, expect, jest, test } from 'bun:test'
-import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, type Component } from 'vue'
 import { mount, type Mounted } from '../../scripts/test/mount'
 import CopyButton from './CopyButton.vue'
 
@@ -188,6 +188,28 @@ test('only what was copied last has the tick; a refusal on another one stays', a
   expect([states(), said]).toEqual([['idle', 'failed', 'copied'], ['INV-1', 'INV-3', 'INV-3']])
 })
 
+test('a write that ends after the copy of a later press elsewhere says nothing; after a refusal there it does', async () => {
+  const said: string[] = []
+  view = mount(defineComponent(() => () => ['IBAN', 'Amount'].map((value) => h(CopyButton, { key: value, value, label: value, onCopied: () => said.push(value) }))))
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  const states = () => [...view!.root.querySelectorAll('.ui-copy-button')].map((each) => each.getAttribute('data-state'))
+  const [iban, amount] = view.root.querySelectorAll('button')
+  const both = async (worked: boolean) => {
+    iban!.click()
+    amount!.click()
+    const [first, second] = writes.slice(-2)
+    if (worked) second!.resolve()
+    else second!.reject(new Error('denied'))
+    await flush()
+    first!.resolve()
+    await flush()
+  }
+  await both(true)
+  expect([states(), said]).toEqual([['idle', 'copied'], ['Amount']])
+  await both(false)
+  expect([states(), said]).toEqual([['copied', 'failed'], ['Amount', 'IBAN']])
+})
+
 test('a write that settles after the unmount emits nothing and starts no timer', async () => {
   const copy = await shown()
   jest.useFakeTimers()
@@ -219,4 +241,22 @@ test('icon only: a refusal is said in words, which stand in its name too; the ne
   copy.button.click()
   await flush()
   expect([copy.face(), copy.button.textContent?.trim(), copy.button.getAttribute('aria-label')]).toEqual([undefined, '', 'Copy link'])
+})
+
+test('the tick goes also when the button that copied after it has another value by then', async () => {
+  const amount = ref('386,75')
+  view = mount(defineComponent(() => () => ['IBAN', amount.value].map((value, at) => h(CopyButton, { key: at, value, label: value }))))
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  const states = () => [...view!.root.querySelectorAll('.ui-copy-button')].map((each) => each.getAttribute('data-state'))
+  const [first, second] = view.root.querySelectorAll('button')
+  first!.click()
+  writes.at(-1)!.resolve()
+  await flush()
+  second!.click()
+  amount.value = '400,00'
+  await flush()
+  expect(states()).toEqual(['copied', 'idle'])
+  writes.at(-1)!.resolve()
+  await flush()
+  expect(states()).toEqual(['idle', 'idle'])
 })
