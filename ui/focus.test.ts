@@ -73,6 +73,13 @@ describe('the element that held the focus', () => {
     at('#main').blur()
     expect(at('#main').hasAttribute('tabindex')).toBe(false)
   })
+  test('went with its whole page: the main part of the next one, not the link before it', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    document.body.innerHTML = '<a href="#next">Skip to content</a><main id="next"><button id="other">Print</button></main>'
+    back()
+    expect(active()).toBe('next')
+  })
   test('is disabled now, or in a part on its way out: it counts as gone', () => {
     at('#delete2').focus()
     const disabled = rememberFocus()

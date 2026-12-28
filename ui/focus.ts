@@ -78,11 +78,11 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
 
   function next(): HTMLElement | null {
     for (const { parent, neighbours, nth } of levels) {
-      if (!parent.isConnected) continue
-      for (const near of [...neighbours.filter((neighbour) => neighbour.parentElement === parent), parent]) {
+      for (const near of parent.isConnected ? [...neighbours.filter((neighbour) => neighbour.parentElement === parent), parent] : []) {
         const found = controlsIn(near)
         if (found.length > 0) return found[near === parent ? 0 : Math.min(nth, found.length - 1)]!
       }
+      // No further than the main part, also when that is gone: then the page is another one, and its first link is "Skip to content".
       if (parent.matches('main, [role="main"]')) break
     }
     return document.querySelector<HTMLElement>('main, [role="main"], h1')
