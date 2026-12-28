@@ -7,8 +7,8 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
-import type { DriveTarget } from '../agent/types'
-import { controlsIn } from '../focus'
+import { openDialog, type DriveTarget } from '../agent/types'
+import { controlsIn, goOnAt } from '../focus'
 import type { Side } from './spotlight'
 import { timing, useStage } from './stage'
 
@@ -128,11 +128,7 @@ onBeforeUnmount(() => {
 function giveBack(): void {
   const held = bubble.value?.contains(document.activeElement) ?? false
   if (!held && document.activeElement !== document.body) return
-  const target = stage.element()
-  const control = target?.isConnected ? controlsIn(target)[0] : undefined
-  const typing = control?.matches('input:not([type="checkbox"], [type="radio"]), textarea, select') && matchMedia('(pointer: coarse)').matches
-  if (control && !typing) control.focus({ preventScroll: true })
-  else if (opener?.isConnected) opener.focus({ preventScroll: true })
+  if (!goOnAt(stage.element()) && opener?.isConnected) opener.focus({ preventScroll: true })
   opener = null
 }
 
@@ -151,7 +147,9 @@ function onUse(event: Event): void {
   const field = from.closest('input, select, textarea')
   // Going into a field is not yet a value, and a box is ticked by the change that follows its click.
   if (event.type === 'click' ? field !== null || !(from.closest('a[href], button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"], [tabindex]') || target === from) : field === null) return
-  setTimeout(() => emit('acted'))
+  // Leaving a field for Next says so a moment after Next has gone on: that is about the step before.
+  const said = place.value
+  setTimeout(() => { if (place.value === said) emit('acted') })
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -159,8 +157,11 @@ function onKeydown(event: KeyboardEvent): void {
   const inside = event.target instanceof Element && bubble.value?.contains(event.target)
   if (event.key === 'Escape') {
     // The first Escape ends this; a dialog under it keeps what was typed and waits for the second.
-    event.preventDefault()
-    event.stopImmediatePropagation()
+    // A line that only tells how it went ends with whatever Escape means to the page.
+    if (!props.acting || props.pointer) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
     emit('close')
   } else if (event.key === 'Tab' && !props.acting) {
     if (step(event.target as Element | null, event.shiftKey)) event.preventDefault()
@@ -179,6 +180,8 @@ function step(from: Element | null, back: boolean): boolean {
   if (!bubble.value || !from) return false
   const own = controlsIn(bubble.value).filter(control => control !== bubble.value)
   const theirs = target ? controlsIn(target) : []
+  // A row or a card holds nothing to stop at: the way goes on behind it.
+  if (target && theirs.length === 0) theirs.push(...controlsIn(openDialog() ?? document.body).filter(control => !bubble.value!.contains(control) && target.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 1))
   if (!back && from === own.at(-1) && theirs[0]) theirs[0].focus()
   else if (back && from === theirs[0] && own.length > 0) own.at(-1)!.focus()
   else if (from === document.body && own[0]) own[0].focus()
@@ -292,6 +295,10 @@ dialog > .ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: none; }
 .ui-spotlight__foot:empty { display: none; }
 .ui-spotlight__count { margin-inline-end: auto; padding-inline-end: var(--ui-space-2); white-space: nowrap; font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-spotlight__close { position: absolute; inset-block-start: var(--ui-space-2); inset-inline-end: var(--ui-space-2); }
+
+/* On a phone it is as wide as what it speaks about, and a button wider than a thumb. */
+@media (width < 40rem) { .ui-spotlight__bubble[data-variant="card"] { width: calc(100% - 2 * var(--ui-space-4)); max-width: none; } }
+@media (pointer: coarse) { .ui-spotlight__foot :deep(.ui-button:not([data-icon-only])) { min-width: 4.5rem; } }
 
 /* While somebody else acts it is one line: what happens now, how far it is, the way to take over. */
 .ui-spotlight__bubble[data-variant="line"] { max-width: min(30rem, calc(100% - 2 * var(--ui-space-3))); display: flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4); box-shadow: var(--ui-shadow-md); }

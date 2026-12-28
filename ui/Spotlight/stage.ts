@@ -6,7 +6,7 @@ import { controlOf, isSubmit } from '../agent/act'
 import { moves, useGlide } from '../agent/glide'
 import { useLayer } from '../agent/layer'
 import { resolveTarget, type DriveTarget } from '../agent/types'
-import { along, between, dockBubble, narrow, placeBubble, ringOf, ringRadius, scrollFor, tipOf, type Box, type Point, type Side } from './spotlight'
+import { along, between, dockBubble, narrow, placeBubble, ringOf, ringRadius, scrollFor, sharedCorners, tipOf, type Box, type Corners, type Point, type Side } from './spotlight'
 
 /** Px between the target and its ring: where a focus ring runs, so that a focused field has one line around it, not two. */
 const pad = 2
@@ -18,12 +18,12 @@ const patience = 400
 /** How often the page is asked again whether another element is meant now, in ms. */
 const again = 100
 
-interface Marks { ring: Box; light: Box; tip: Point }
+interface Marks { ring: Box; light: Box; tip: Point; around: Box | undefined }
 
 export interface StageOptions {
   layer: Readonly<Ref<HTMLElement | null>>
   ring: Readonly<Ref<HTMLElement | null>>
-  /** What stays bright: the target, or all of the form it sends. */
+  /** What stays bright: the target, or all of the panel it is in or of the form it sends. */
   light: Readonly<Ref<HTMLElement | null>>
   bubble: Readonly<Ref<HTMLElement | null>>
   pointer: Readonly<Ref<HTMLElement | null>>
@@ -50,6 +50,8 @@ export function useStage(options: StageOptions) {
   let told: boolean | undefined
   /** What is drawn around: the target, or what a person takes for it. */
   let shape: HTMLElement | null = null
+  /** What it belongs to and stays readable with it: the dialog or panel it is in, else the form it sends. */
+  let surround: HTMLElement | null = null
   /** Where ring, light and pointer stood when they set off, and where they stand. */
   let from: Marks | undefined
   let at: Marks | undefined
@@ -111,11 +113,13 @@ export function useStage(options: StageOptions) {
     element = now
     if (!now) return
     shape = shapeOf(now)
+    surround = surroundOf(now)
     const layer = options.layer.value
     bring(shape)
     // The layer hands on the corners of the look's controls.
-    const [radius, control] = [shape, layer].map(each => (each && Number.parseFloat(getComputedStyle(each).borderTopLeftRadius)) || 0)
-    for (const part of [options.ring.value, options.light.value]) if (part) part.style.borderRadius = `${ringRadius(radius!, pad, control!)}px`
+    const control = layer ? cornersOf(layer)[0] : 0
+    if (options.ring.value) options.ring.value.style.borderRadius = ringRadius(cornersOf(shape), pad, control)
+    if (options.light.value) options.light.value.style.borderRadius = ringRadius(cornersOf(surround ?? shape), 0, control)
     if (!layer || !at) return
     // Ring, light and pointer set off together, for as long as the longest way takes.
     from = at
@@ -128,12 +132,12 @@ export function useStage(options: StageOptions) {
   function marks(view: Box): Marks {
     const box = shape!.getBoundingClientRect()
     const ring = ringOf(box, pad, view)
-    const form = isSubmit(controlOf(element!)) ? (controlOf(element!) as HTMLButtonElement).form : null
-    if (!form) return { ring, light: ring, tip: tipOf(box, view) }
-    // What it sends stays readable, with the button, which may stand outside the form.
-    const { top, left, right, bottom } = form.getBoundingClientRect()
-    const around = { top: Math.min(top, box.top), left: Math.min(left, box.left), width: Math.max(right, box.right) - Math.min(left, box.left), height: Math.max(bottom, box.bottom) - Math.min(top, box.top) }
-    return { ring, light: ringOf(around, 12, view), tip: tipOf(box, view) }
+    if (!surround) return { ring, light: ring, tip: tipOf(box, view), around: undefined }
+    // Together with the target, which may stand outside: a button names its form.
+    const { top, left, right, bottom } = surround.getBoundingClientRect()
+    const both = { top: Math.min(top, box.top), left: Math.min(left, box.left), width: Math.max(right, box.right) - Math.min(left, box.left), height: Math.max(bottom, box.bottom) - Math.min(top, box.top) }
+    const around = surround.matches('form') ? ringOf(both, 12, view) : both
+    return { ring, light: around, tip: tipOf(box, view), around }
   }
 
   function draw(time: number): void {
@@ -146,7 +150,7 @@ export function useStage(options: StageOptions) {
     if (element) {
       const goal = marks(view)
       const way = glide.progress()
-      at = from && way < 1 ? { ring: between(from.ring, goal.ring, way), light: between(from.light, goal.light, way), tip: along(from.tip, goal.tip, way) } : goal
+      at = from && way < 1 ? { ...goal, ring: between(from.ring, goal.ring, way), light: between(from.light, goal.light, way), tip: along(from.tip, goal.tip, way) } : goal
       if (way >= 1) from = undefined
       write(ring.value, shaped(at.ring))
       write(light.value, shaped(at.light))
@@ -187,12 +191,13 @@ export function useStage(options: StageOptions) {
     if (!box && options.target() !== null && told !== false) return
     const goal = box ? marks(view) : null
     const aside = options.low()
-    const beside = goal ? !(aside && view.width < narrow) : !aside && told !== false
+    const phone = view.width < narrow
+    const beside = goal ? !(aside && phone && !goal.around) : !aside && told !== false
     const words = box ? wordsAround(element!, box) : { above: 0, below: 0 }
     const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view) : placeBubble(goal?.ring ?? null, size, view, {
-      // Beside a field of a form, so that the next one stays in sight; on a phone over it, where no keyboard comes up.
-      side: options.side() ?? side ?? (aside || (element && inForm(element)) ? (view.width < narrow ? 'top' : 'right') : undefined),
-      around: goal && goal.light !== goal.ring ? goal.light : undefined,
+      // Beside a panel, or a field of a form, so that what comes next stays in sight; on a phone over it, where no keyboard comes up.
+      side: options.side() ?? side ?? (aside || goal?.around || (element && inForm(element)) ? (phone ? 'top' : 'right') : undefined),
+      around: goal?.around,
       gap, above: gap + words.above, below: Math.max(options.pointer.value ? pointerGap : gap, gap + words.below), rtl,
     })
     side = went
@@ -250,7 +255,7 @@ export function useStage(options: StageOptions) {
     from = undefined
     const box = origin?.getBoundingClientRect()
     const ring = box && ringOf(box, pad, screen())
-    at = box && ring && { ring, light: ring, tip: tipOf(box, screen()) }
+    at = box && ring && { ring, light: ring, tip: tipOf(box, screen()), around: undefined }
     run(performance.now())
   }
 
@@ -276,6 +281,25 @@ function shapeOf(element: HTMLElement): HTMLElement {
   const frame = element.parentElement
   if (!frame || !element.matches('input, select, textarea') || Number.parseFloat(getComputedStyle(element).borderTopWidth) > 0) return element
   return Number.parseFloat(getComputedStyle(frame).borderTopWidth) > 0 ? frame : element
+}
+
+/** The dialog, menu or panel an element is in, or the form a button sends. */
+function surroundOf(element: HTMLElement): HTMLElement | null {
+  const panel = element.parentElement?.closest<HTMLElement>('dialog, [popover]')
+  const control = controlOf(element)
+  return panel ?? (isSubmit(control) ? control.form : null)
+}
+
+/** Its own corners, or those of the card or panel it fills. */
+function cornersOf(element: HTMLElement): Corners {
+  const read = (node: Element): Corners => {
+    const style = getComputedStyle(node)
+    return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map(px => Number.parseFloat(px) || 0) as unknown as Corners
+  }
+  const box = element.getBoundingClientRect()
+  let corners = read(element)
+  for (let node = element.parentElement, up = 0; node && node !== document.body && up < 8 && corners.includes(0); node = node.parentElement, up += 1) corners = sharedCorners(box, corners, node.getBoundingClientRect(), read(node))
+  return corners
 }
 
 /** One of several things to fill in. */

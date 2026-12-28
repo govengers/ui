@@ -108,3 +108,31 @@ test('the same target in a new object, and other words, do not start the step ov
   expect(bubble()?.textContent).toContain('Hier entlang')
   end()
 })
+
+test('a value that was given on the way to Next is about the step before', async () => {
+  const { heard, more, by, end } = stage('<input id="name"><button id="save" type="button">Save</button>', { target: target('name'), step: 1 })
+  await wait(30)
+  // A tap on Next: the field is left, and the next step stands there in the same moment.
+  by('name').dispatchEvent(new Event('change', { bubbles: true }))
+  more.value = { target: target('save'), step: 2 }
+  await wait(30)
+  expect(heard).not.toContain('acted')
+  end()
+})
+
+test('a row holds nothing to stop at: Tab goes on behind it, and the focus is on it afterwards', async () => {
+  const { more, by, end } = stage('<a href="#a" id="before">Before</a><p id="row">Order 2612-0148</p><button id="after" type="button">After</button>', { target: target('row'), canNext: true, closable: false })
+  await wait(30)
+  const next = bubble()!.querySelector<HTMLElement>('[data-variant="primary"]')!
+  next.focus()
+  key(next, 'Tab')
+  expect(document.activeElement).toBe(by('after'))
+  key(by('after'), 'Tab', { shiftKey: true })
+  expect(document.activeElement).toBe(next)
+  more.value = { target: null }
+  await settle()
+  expect(document.activeElement).toBe(by('row'))
+  by('row').blur()
+  expect(by('row').hasAttribute('tabindex')).toBe(false)
+  end()
+})

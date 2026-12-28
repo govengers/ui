@@ -13,9 +13,9 @@ import Spotlight from './Spotlight.vue'
 
 // ---- three things on a page ----
 const orders = [
-  { id: '2612-0148', customer: 'Lindqvist Boats', due: '21.12.2026', total: '1.240,00 €', late: true },
-  { id: '2612-0151', customer: 'Brückner Treppenbau', due: '02.01.2027', total: '386,75 €', late: false },
-  { id: '2612-0153', customer: 'Osterloh & Sohn', due: '08.01.2027', total: '2.915,50 €', late: false },
+  { id: '2612-0148', customer: 'Lindqvist Boats', due: '21.12.2026', total: '€1,240.00', late: true },
+  { id: '2612-0151', customer: 'Brückner Treppenbau', due: '02.01.2027', total: '€386.75', late: false },
+  { id: '2612-0153', customer: 'Osterloh & Sohn', due: '08.01.2027', total: '€2,915.50', late: false },
 ]
 const columns: TableColumn[] = [
   { key: 'id', label: 'Order' },

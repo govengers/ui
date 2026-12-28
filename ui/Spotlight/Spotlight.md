@@ -91,7 +91,7 @@ a press does. `arrived()` resolves once ring and pointer stand at the target.
 | Keys | What it does |
 |------|--------------|
 | Escape | closes it, from anywhere; a dialog under it stays open and keeps what was typed |
-| Tab | from the last button of the card into the target |
+| Tab | from the last button of the card into the target; behind it where the target holds no control |
 | Shift+Tab | from the target back to the card |
 | Arrow Right, Arrow Left | in the card: next, back; mirrored in a right-to-left page |
 
@@ -117,10 +117,12 @@ sentence, which is read out when it changes.
   only what is in the dialog counts, so a target on the page behind it is missing until it closes.
 - A target that is not there leaves the page bright and says `missingText`; the search goes on, and the
   ring comes once the element does.
-- For a button that sends a form, all of the form stays bright. In a dialog nothing is dimmed again.
+- For a button that sends a form, all of the form stays bright. In a dialog, a popover or a menu all of the
+  panel does, and the card stands beside it, not on it; on a phone it stands above a sheet.
 - It scrolls its target into the middle, under a sticky bar as far as `scroll-padding` on `<html>` says so.
-- Closed, the focus goes to the target's control, on a touch screen not into a text field, because that
-  opens the keyboard. It only takes the focus when the page has it.
+- Closed, the focus goes to the target's control, or to the target itself where it holds none, such as a
+  row; on a touch screen not into a text field, because that opens the keyboard. It only takes the focus
+  when nothing on the page has it.
 - The card keeps the field's label and its hint readable, not the fields around it.
 - Its layer is a manual popover that moves into the open dialog: it stands above menus and toasts that
   open later. Do not add a z-index.

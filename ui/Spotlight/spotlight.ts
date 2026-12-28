@@ -21,7 +21,7 @@ export interface BubbleOptions {
   above?: number | undefined
   /** The same under it, where the pointer hangs over the edge and a field has its hint. */
   below?: number | undefined
-  /** What belongs to the target and has to stay readable, too: the form a button sends. */
+  /** What the target belongs to and a person goes on with: its dialog, its panel, the form a button sends. The bubble stands outside it, level with the target. */
   around?: Box | undefined
   /** Tried first: the side the page asks for, or the one it stands on, so that it does not jump. */
   side?: Side | undefined
@@ -38,33 +38,29 @@ const overlap = (a: Box, b: Box) => a.left < b.left + b.width && b.left < a.left
  * bubble then stands at its lower end corner. Without a target it stands in the middle.
  */
 export function placeBubble(target: Box | null, bubble: Size, view: Box, options: BubbleOptions = {}): Spot {
-  const { gap = 12, above = gap, below = gap, rtl = false } = options
+  const { gap = 12, around, rtl = false } = options
+  const { above = gap, below = gap } = around ? {} : options
   const right = view.left + view.width
   const bottom = view.top + view.height
   const middle = { top: view.top + (view.height - bubble.height) / 2, left: view.left + (view.width - bubble.width) / 2 }
   if (target === null) return { ...middle, side: undefined }
+  const outer = around ?? target
   const start = rtl ? target.left + target.width - bubble.width : target.left
   const across = clamp(start, view.left + bubbleEdge, right - bubble.width - bubbleEdge)
   const along = clamp(target.top, view.top + bubbleEdge, bottom - bubble.height - bubbleEdge)
   const places: Record<Side, { top: number; left: number }> = {
-    bottom: { top: target.top + target.height + below, left: across },
-    top: { top: target.top - above - bubble.height, left: across },
-    right: { top: along, left: target.left + target.width + gap },
-    left: { top: along, left: target.left - gap - bubble.width },
+    bottom: { top: outer.top + outer.height + below, left: across },
+    top: { top: outer.top - above - bubble.height, left: across },
+    right: { top: along, left: outer.left + outer.width + gap },
+    left: { top: along, left: outer.left - gap - bubble.width },
   }
   const fits = ({ top, left }: { top: number; left: number }) =>
     top >= view.top + bubbleEdge && left >= view.left + bubbleEdge && top + bubble.height <= bottom - bubbleEdge && left + bubble.width <= right - bubbleEdge
-  const { around } = options
-  const free = (spot: { top: number; left: number }) => !around || !overlap({ ...spot, ...bubble }, around)
   const sides: Side[] = ['bottom', 'top', ...(rtl ? ['left', 'right'] as const : ['right', 'left'] as const)]
-  const open = [options.side, ...sides].filter((each): each is Side => each !== undefined && fits(places[each]))
-  const side = open.find(each => free(places[each]))
+  const side = [options.side, ...sides].find((each): each is Side => each !== undefined && fits(places[each]))
   if (side) return { ...places[side], side }
-  if (around) {
-    const beside = placeBubble(around, bubble, view, { gap, rtl })
-    if (beside.side) return beside
-  }
-  if (open[0]) return { ...places[open[0]], side: open[0] }
+  // No room beside all of it, as with a keyboard under a sheet: then beside the target alone.
+  if (around) return placeBubble(target, bubble, view, { ...options, around: undefined })
   return {
     top: bottom - bubble.height - bubbleEdge,
     left: rtl ? view.left + bubbleEdge : Math.max(view.left + bubbleEdge, right - bubble.width - bubbleEdge),
@@ -92,9 +88,19 @@ export function ringOf(target: Box, pad: number, view: Box): Box {
   return { top, left, width: right - left, height: bottom - top }
 }
 
+/** Px of the corners: top left, top right, bottom right, bottom left. */
+export type Corners = readonly [number, number, number, number]
+
 /** The corners of the ring run beside the target's own; in a look without round corners it has none. */
-export function ringRadius(radius: number, pad: number, control: number): number {
-  return radius > 0 ? radius + pad : control > 0 ? pad : 0
+export const ringRadius = (corners: Corners, pad: number, control: number): string =>
+  corners.map(radius => `${radius > 0 ? radius + pad : control > 0 ? pad : 0}px`).join(' ')
+
+/** Rows in a round card have no corners of their own: where they fill one of the card's, it is theirs. */
+export function sharedCorners(box: Box, own: Corners, frame: Box, theirs: Corners): Corners {
+  const near = (a: number, b: number) => Math.abs(a - b) <= 2
+  const [top, left] = [near(box.top, frame.top), near(box.left, frame.left)]
+  const [bottom, right] = [near(box.top + box.height, frame.top + frame.height), near(box.left + box.width, frame.left + frame.width)]
+  return own.map((radius, at) => radius || ([top && left, top && right, bottom && right, bottom && left][at] ? theirs[at]! : 0)) as unknown as Corners
 }
 
 /**

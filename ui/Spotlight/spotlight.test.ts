@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { along, dockBubble, placeBubble, ringOf, ringRadius, scrollFor, tipOf, type Box } from './spotlight'
+import { along, dockBubble, placeBubble, ringOf, ringRadius, scrollFor, sharedCorners, tipOf, type Box } from './spotlight'
 
 const view: Box = { top: 0, left: 0, width: 1000, height: 800 }
 const phone: Box = { top: 0, left: 0, width: 390, height: 844 }
@@ -46,6 +46,17 @@ describe('placeBubble', () => {
     expect(covers({ ...placed, width: 340, height: 130 }, form)).toBe(false)
   })
 
+  test('stands outside the panel its target is in, level with the target; beside the target alone when there is no room', () => {
+    const dialog = box(200, 250, 420, 400)
+    const field = box(300, 270, 380, 44)
+    expect(placeBubble(field, { width: 280, height: 120 }, view, { around: dialog, side: 'right' })).toEqual({ top: 300, left: 682, side: 'right' })
+    // A sheet at the lower edge of a phone: over all of it, so that its title and the other fields stay in sight.
+    const sheet = box(400, 0, 390, 444)
+    expect(placeBubble(box(560, 16, 358, 44), { width: 358, height: 130 }, phone, { around: sheet, side: 'top' })).toEqual({ top: 258, left: 16, side: 'top' })
+    // The keyboard is up and leaves no room over it.
+    expect(placeBubble(box(200, 16, 358, 44), { width: 358, height: 120 }, { ...phone, height: 420 }, { around: box(40, 0, 390, 380), side: 'top' })).toMatchObject({ side: 'top', top: 68 })
+  })
+
   test('an on-screen keyboard takes the lower part of the screen', () => {
     expect(placeBubble(box(300, 20, 350, 44), { width: 340, height: 130 }, { ...phone, height: 420 }).side).toBe('top')
   })
@@ -65,7 +76,18 @@ test('ringOf: outside the target, and whole at the edge of the screen', () => {
 })
 
 test('ringRadius: beside the corners of a pill, a button, a row and a look without corners', () => {
-  expect([ringRadius(22, 2, 6), ringRadius(6, 2, 6), ringRadius(0, 2, 6), ringRadius(0, 2, 0)]).toEqual([24, 8, 2, 0])
+  const all = (radius: number) => [radius, radius, radius, radius] as const
+  expect([ringRadius(all(22), 2, 6), ringRadius(all(0), 2, 6), ringRadius(all(0), 2, 0)]).toEqual(['24px 24px 24px 24px', '2px 2px 2px 2px', '0px 0px 0px 0px'])
+  expect(ringRadius([0, 0, 20, 20], 2, 6)).toBe('2px 2px 22px 22px')
+})
+
+test('sharedCorners: rows take the corners of the card they fill, and only those', () => {
+  const none = [0, 0, 0, 0] as const
+  const round = [20, 20, 20, 20] as const
+  const card = box(100, 50, 400, 300)
+  expect(sharedCorners(box(140, 51, 398, 259), none, card, round)).toEqual([0, 0, 20, 20]) // the rows under a head
+  expect(sharedCorners(box(140, 51, 398, 40), none, card, round)).toEqual(none) // one in the middle
+  expect(sharedCorners(box(100, 50, 400, 300), [6, 6, 6, 6], card, round)).toEqual([6, 6, 6, 6]) // it has its own
 })
 
 test('tipOf: under the words, near the lower right corner, on the screen', () => {
