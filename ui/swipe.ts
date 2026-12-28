@@ -17,9 +17,10 @@ const opposite: Readonly<Record<Way, Way>> = { left: 'right', right: 'left', up:
  * `pulled` hears the way it goes and whether it is far enough to leave, on every change of either; at
  * the end `undefined`, before `away`. With it only the way counts: what was said last is what happens, and
  * a quick flick does nothing that was not announced.
+ * The answer ends it at once, wherever the finger is: for an element that goes, or closes, before it is let go.
  */
-export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly Way[], away: (way: Way) => void, pulled?: (way: Way | undefined, far: boolean) => void): void {
-  if (event.button !== 0 || !event.isPrimary || ways.length === 0) return
+export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly Way[], away: (way: Way) => void, pulled?: (way: Way | undefined, far: boolean) => void): () => void {
+  if (event.button !== 0 || !event.isPrimary || ways.length === 0) return () => undefined
   const { pointerId, clientX, clientY } = event
   let way: Way | undefined
   let by = 0
@@ -95,4 +96,5 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
   window.addEventListener('pointercancel', cancel)
+  return end
 }

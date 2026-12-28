@@ -323,6 +323,8 @@ describe('a failure as a sentence', () => {
   })
   test('quotes a sentence the server wrote for people, and nothing else of it', () => {
     expect(say(new ApiError(409, { code: 'conflict', message: 'Juniper AG still has 3 open orders.' }))).toBe('Juniper AG still has 3 open orders.')
+    for (const message of ['2 payments must be refunded first.', '“Juniper AG” is locked.', 'この請求書は 支払い済みです.']) expect(say(new ApiError(409, { code: 'conflict', message }))).toBe(message)
+    expect(say(new ApiError(409, { code: 'conflict', message: 'row 12 is locked.' }))).toBe('Somebody changed this in the meantime. Reload the page and try again.')
     expect(say(new ApiError(500, { code: 'internal', message: 'Null pointer in OrderService.' }))).toBe('Something went wrong on the server. Try again in a moment.')
   })
   test('never shows what only a developer can read', () => {

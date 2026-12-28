@@ -112,6 +112,17 @@ test('the click of a mouse after it presses nothing, the next one does', async (
   expect(clicks).toBe(1)
 })
 
+test('ended from outside, because the element closed: it is where it was, and letting go does nothing', () => {
+  let stop = (): void => undefined
+  element.addEventListener('pointerdown', (event) => { stop = swipe(event, element, ['down'], (way) => gone.push(way)) }, { once: true })
+  send('pointerdown', 100, 100, 0)
+  send('pointermove', 100, 300)
+  stop()
+  expect(state()).toEqual(['', '', undefined])
+  send('pointerup', 100, 300)
+  expect(gone).toEqual([])
+})
+
 test('another button of the mouse and no way to go start nothing', () => {
   start(['down'], { button: 2 })
   send('pointermove', 100, 300)

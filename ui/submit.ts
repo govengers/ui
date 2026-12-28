@@ -146,7 +146,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
   }
   function onLeave(event: Event): void {
     const control = event.target as Control
-    if (!control.form) return
+    if (!control.form || control.form !== event.currentTarget) return
     const changed = event.type === 'change'
     if (changed) void nextTick(() => afterPress(() => others(control)))
     if (!controlsOf(control.form).includes(control)) return
@@ -168,6 +168,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     form: {
       novalidate: true,
       onSubmit: (event) => {
+        // The form of a dialog that stands inside this one comes by here, too.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         void start(event.currentTarget as HTMLFormElement)
       },
@@ -214,7 +216,8 @@ export function errorText(failure: unknown, t: Translate): string {
   // A fetch that got no answer is a TypeError, with other words in every browser; so is a mistake in the code.
   const unanswered = name === 'NetworkError' || name === 'EndedError' || name === 'TimeoutError' || (failure instanceof TypeError && /fetch|network|load failed/i.test(failure.message))
   if (!answered && unanswered) return t(navigator.onLine === false ? 'ui.errorOffline' : 'ui.errorNoAnswer')
-  if (answered && status < 500 && typeof message === 'string' && /^\p{Lu}\S*\s.*[.!?]$/su.test(message)) return message
+  // It begins like a sentence, also with a number or in a script without capitals; "conflict: row locked" does not.
+  if (answered && status < 500 && typeof message === 'string' && /^["“„«¿¡]?[\p{Lu}\p{Lo}\p{N}]\S*\s.*[.!?]["”“»]?$/su.test(message)) return message
   const known = typeof code === 'string' ? ofCode[code] : undefined
   if (known) return t(known)
   if (!answered) return t('ui.errorUnknown')
