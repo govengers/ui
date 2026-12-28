@@ -9,9 +9,9 @@ import OptionPanel from './OptionPanel.vue'
 
 // What a theatre keeps in its store, for the plan of an evening.
 const store: ListOption[] = [
-  { value: 'l-04', label: 'Follow spot, 1200 W', hint: '2 of 2', group: 'Light' }, { value: 'l-11', label: 'Fresnel, 650 W', hint: '14 of 18', group: 'Light' }, { value: 'l-19', label: 'Haze machine', hint: '0 of 1', note: 'Back from repair on 12 January', disabled: true, group: 'Light' },
-  { value: 's-02', label: 'Handheld microphone', hint: '6 of 8', group: 'Sound' }, { value: 's-07', label: 'Stage monitor', hint: '4 of 4', group: 'Sound' }, { value: 's-08', label: 'Talkback station', hint: '3 of 3', group: 'Sound' },
-  { value: 'b-01', label: 'Platform 2 × 1 m', hint: '22 of 30', group: 'Stage' }, { value: 'b-05', label: 'Black drape, 6 m', hint: '9 of 10', group: 'Stage' },
+  { value: 'l-04', label: 'Follow spot, 1200 W', hint: '2 of 2 free', group: 'Light' }, { value: 'l-11', label: 'Fresnel, 650 W', hint: '14 of 18 free', group: 'Light' }, { value: 'l-19', label: 'Haze machine', hint: '0 of 1 free', note: 'Back from repair on 12 January', disabled: true, group: 'Light' },
+  { value: 's-02', label: 'Handheld microphone', hint: '6 of 8 free', group: 'Sound' }, { value: 's-07', label: 'Stage monitor', hint: '4 of 4 free', group: 'Sound' }, { value: 's-08', label: 'Talkback station', hint: '3 of 3 free', group: 'Sound' },
+  { value: 'b-01', label: 'Platform 2 × 1 m', hint: '22 of 30 free', group: 'Stage' }, { value: 'b-05', label: 'Black drape, 6 m', hint: '9 of 10 free', group: 'Stage' },
 ]
 const taken = ref<OptionValue[]>(['l-11', 's-02'])
 const partly = ref<OptionValue[]>(['b-01'])

@@ -2,7 +2,7 @@
 // makes, one that was taken before the list was there, a pasted list that is looked up. They are shown at
 // once, and the text is free for the next word.
 import { onScopeDispose, shallowRef, type Ref } from 'vue'
-import { fold, type ListOption } from '../listbox'
+import { foldName, type ListOption } from '../listbox'
 import type { OptionCreate } from './options'
 
 export interface Coming { key: string; label: string }
@@ -53,7 +53,7 @@ export function useComing(done: (found: ListOption[]) => void, missed: (words: s
     forget,
     bring,
     make(word, create) {
-      if (coming.value.some(({ label }) => fold(label) === fold(word))) return { value: unmade, label: word }
+      if (coming.value.some(({ label }) => foldName(label) === foldName(word))) return { value: unmade, label: word }
       const made = create(word)
       if (!(made instanceof Promise)) return made
       void bring([word], () => made)

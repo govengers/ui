@@ -7,7 +7,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
-import { fold, matchOptions, type ListOption } from '../listbox'
+import { fold, foldName, matchOptions, type ListOption } from '../listbox'
 import { unmade, useComing } from '../OptionList/coming'
 import { fromFooter, typeInto, useLeftText, useOtherValue } from '../OptionList/left'
 import { fewOptions, firstOption, namedOption, useOptions, type OptionCreate, type OptionResult, type OptionSearch, type OptionSource, type OptionValue } from '../OptionList/options'
@@ -56,7 +56,14 @@ const source: OptionSource = {
   get options() { return props.options },
   get search() { return props.search },
   get selected() { return props.selected },
-  get create() { return props.create && ((word: string) => make(word, props.create!)) },
+  get create() { return props.create && createAll },
+}
+/** A comma ends a word: "Stool, Lamp" that came back refused is two again. */
+function createAll(text: string): ListOption | Promise<ListOption> {
+  const words = wordsIn(text)
+  if (words.length < 2) return make(text, props.create!)
+  void bring(words, named)
+  return { value: unmade, label: text }
 }
 const list = useOptions(source, { several: true, chosenFirst: () => sheet.value, coming: () => (sheet.value ? coming.value.map(({ label }) => label) : []), values: () => props.modelValue, take, ahead: (word, mark) => void bring([word], (each, signal) => first(each, signal, mark)) })
 const { open, text, left, waiting } = list
@@ -77,7 +84,7 @@ const listed = computed(() => open.value && !sheet.value && (list.rows.value.len
 const tokens = computed(() => {
   const all = [...props.modelValue.map((value) => ({ ...list.find(value), partly: false })), ...(props.partly ?? []).filter((value) => !list.isChosen(value)).map((value) => ({ ...list.find(value), partly: true }))]
   // Two of one name: here, too, it says which is which.
-  return all.map((token) => (token.hint && all.some(({ value, label }) => value !== token.value && fold(label) === fold(token.label)) ? { ...token, label: `${token.label}, ${token.hint}` } : token))
+  return all.map((token) => (token.hint && all.some(({ value, label }) => value !== token.value && foldName(label) === foldName(token.label)) ? { ...token, label: `${token.label}, ${token.hint}` } : token))
 })
 
 /** For assistive technology: what the tokens show. */
@@ -217,8 +224,9 @@ async function first(word: string, signal: AbortSignal, mark = ''): Promise<List
   if (mark && answer.options.some(({ label }) => fold(label).includes(fold(word + mark)))) return undefined
   return orMade(firstOption(answer, word), word)
 }
+const wordsIn = (text: string): string[] => [...new Set(text.split(/[,;\t\r\n]+/).map((word) => word.trim()).filter(Boolean))]
 function onPaste(event: ClipboardEvent): void {
-  const words = [...new Set((event.clipboardData?.getData('text') ?? '').split(/[,;\t\r\n]+/).map((word) => word.trim()).filter(Boolean))]
+  const words = wordsIn(event.clipboardData?.getData('text') ?? '')
   if (words.length < 2 || locked.value) return
   event.preventDefault()
   void bring(words, named)

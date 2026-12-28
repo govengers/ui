@@ -21,11 +21,6 @@ const statuses: ListOption[] = [
 const priorities: ListOption[] = [
   { value: 'high', label: 'High', icon: 'signal-high', hint: 'within 4 hours' }, { value: 'normal', label: 'Normal', icon: 'signal-medium', hint: 'this week' }, { value: 'low', label: 'Low', icon: 'signal-low', hint: 'with the next visit' },
 ]
-const people = ref<ListOption[]>([
-  { value: 'ada', label: 'Adaeze Obi', avatar: true, hint: '3 orders' }, { value: 'bo', label: 'Bo Li', avatar: true, hint: '1 order' },
-  { value: 'cem', label: 'Cem Aydın', avatar: true, hint: '6 orders' }, { value: 'dor', label: 'Dorothea Lindqvist-Haas', avatar: true, hint: 'off until 11 January', disabled: true },
-  { value: 'eli', label: 'Eliška Dvořáková', avatar: true, hint: '4 orders' }, { value: 'fio', label: 'Fionn Gallagher', avatar: true, hint: '2 orders' },
-])
 const labels = ref<ListOption[]>(['Car door', 'Contract', 'Drive', 'Emergency call', 'Hydraulics', 'Inspection', 'Shaft lighting', 'Warranty'].map((label) => ({ value: label, label })))
 const addLabel = (text: string): ListOption => {
   const made = { value: text, label: text }
@@ -40,12 +35,21 @@ const orders = ref<Order[]>([
   { id: 'WO-2324', title: 'Light in the shaft flickers above the fourth floor', status: 'open', person: null, priority: 'normal', labels: ['Inspection'] },
   { id: 'WO-2309', title: 'Oil at the cylinder, Hafenstraße 41', status: 'parts', person: 'fio', priority: 'high', labels: ['Inspection', 'Hydraulics', 'Drive'] },
 ])
+// Who has room: the open orders of each, those of other days and these.
+const crewOf = [
+  { value: 'ada', label: 'Adaeze Obi', others: 3 }, { value: 'bo', label: 'Bo Li', others: 1 }, { value: 'cem', label: 'Cem Aydın', others: 5 },
+  { value: 'dor', label: 'Dorothea Lindqvist-Haas', off: 'off until 11 January' }, { value: 'eli', label: 'Eliška Dvořáková', others: 3 }, { value: 'fio', label: 'Fionn Gallagher', others: 1 },
+]
+const people = computed<ListOption[]>(() => crewOf.map(({ value, label, others = 0, off }) => {
+  const count = others + orders.value.filter(({ person, status }) => person === value && status !== 'done').length
+  return { value, label, avatar: true, hint: off ?? `${count} ${count === 1 ? 'order' : 'orders'}`, disabled: off !== undefined }
+}))
 const current = ref('WO-2318')
 const order = computed(() => orders.value.find(({ id }) => id === current.value)!)
 function follow(event: FocusEvent) {
   current.value = (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset['key'] ?? current.value
 }
-const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels' }]
+const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'person', label: 'Person' }, { key: 'status', label: 'Status' }, { key: 'labels', label: 'Labels' }]
 
 // The other three at once: what all of them have, what some have, and a change goes to each.
 const three = computed(() => orders.value.slice(1))
@@ -58,7 +62,7 @@ const common = computed({
 })
 const some = computed(() => labels.value.map(({ value }) => String(value)).filter((label) => !common.value.includes(label) && three.value.some((one) => one.labels.includes(label))))
 
-// What a choice would do, before it is made: the hours the crew has in each week without this order.
+// What a choice would do, before it is made: the hours the crew has in each week without WO-2309.
 const weeks = [{ value: 2, label: 'Week 2', hours: 56 }, { value: 3, label: 'Week 3', hours: 64 }, { value: 4, label: 'Week 4', hours: 12 }]
 const week = ref(2)
 const own = 5
@@ -113,9 +117,9 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     <p class="quiet">On all: {{ common.join(', ') || 'none' }}. On some: {{ some.join(', ') || 'none' }}.</p>
   </section>
   <section>
-    <h2>Which week has room for it</h2>
+    <h2>Which week has room for the oil at the cylinder</h2>
     <div class="line">
-      <span>Planned for</span>
+      <span>WO-2309, 5 h, planned for</span>
       <ValuePicker v-model="week" label="Week" :options="weeks" outline>
         <template #option="{ option, chosen }">
           <span class="week"><span>{{ option.label }}</span><span class="quiet">{{ hoursOf(option.value) + own }} of {{ room }} h</span><Meter class="load" show="bar" size="sm" :label="option.label" :value="hoursOf(option.value) + (chosen ? own : 0)" :limit="room" :preview="chosen ? undefined : hoursOf(option.value) + own" :reach="1.1" unit="h" /></span>
@@ -124,9 +128,9 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     </div>
   </section>
   <section>
-    <h2>Due on a day that is near, or any other</h2>
+    <h2>When it is due: a day that is near, or any other</h2>
     <div class="line">
-      <span>Due</span>
+      <span>WO-2309, due</span>
       <ValuePicker v-model="due" label="Due" :options="days" :selected="due ? { value: due, label: dueText! } : null" none="No date" outline>
         <template v-if="due" #value>{{ dueText }}</template>
         <template #footer><DateField v-model="due" aria-label="Another day" size="sm" /></template>

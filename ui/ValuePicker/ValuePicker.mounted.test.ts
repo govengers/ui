@@ -21,7 +21,7 @@ async function flush(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 2))
 }
 
-function setup(initial: Record<string, unknown>, slots: Record<string, () => unknown> = {}) {
+function setup(initial: Record<string, unknown>, slots: Record<string, () => unknown> = {}, order: unknown[] = []) {
   const props = reactive<Record<string, unknown>>({ label: 'Status', options: states, ...initial })
   const emitted: unknown[] = []
   const partly: unknown[] = []
@@ -30,9 +30,9 @@ function setup(initial: Record<string, unknown>, slots: Record<string, () => unk
     h('input', { name: 'before' }),
     h(ValuePicker as Component, {
       ...props,
-      'onUpdate:modelValue': (value: unknown) => { emitted.push(value); props['modelValue'] = value },
+      'onUpdate:modelValue': (value: unknown) => { order.push(value); emitted.push(value); props['modelValue'] = value },
       'onUpdate:partly': (value: unknown) => { partly.push(value); props['partly'] = value },
-      onClose: () => closed++,
+      onClose: () => { order.push('close'); closed++ },
     }, slots),
     h('button', { id: 'after' }, 'After'),
   ])))
@@ -130,6 +130,42 @@ describe('one value', () => {
     expect(document.activeElement).toBe(button())
   })
 
+  test('Tab goes on from the list into its footer and back; out of the text it closes', async () => {
+    const { open, press, isOpen, root } = setup({ modelValue: null, options: labels }, { footer: () => h('input', { name: 'other' }) })
+    const footer = () => root.querySelector<HTMLInputElement>('[name="other"]')!
+    await open()
+    expect((await press('Tab')).defaultPrevented).toBe(false)
+    expect(isOpen()).toBe(true)
+    footer().focus()
+    key(footer(), 'Tab', { shiftKey: true })
+    await flush()
+    expect(isOpen()).toBe(true)
+    root.querySelector<HTMLInputElement>('.ui-option-list__field')!.focus()
+    key(document.activeElement!, 'Tab', { shiftKey: true })
+    await flush()
+    expect(isOpen()).toBe(false)
+    // What leaves the footer for the page leaves the picker.
+    await open()
+    footer().focus()
+    root.querySelector<HTMLElement>('#after')!.focus()
+    await flush()
+    expect(isOpen()).toBe(false)
+  })
+
+  test('in a sheet Tab goes round in it: from the search to Done', async () => {
+    const before = globalThis.matchMedia
+    globalThis.matchMedia = (() => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined })) as never
+    try {
+      const { open, press, isOpen } = setup({ modelValue: ['Drive'], options: labels })
+      await open()
+      expect((await press('Tab')).defaultPrevented).toBe(false)
+      expect(isOpen()).toBe(true)
+    } finally {
+      unmountAll()
+      globalThis.matchMedia = before
+    }
+  })
+
   test('the row for nobody answers null, and is the chosen one then', async () => {
     const { open, take, emitted, button, root } = setup({ modelValue: 'done', none: 'Nobody yet' })
     await open()
@@ -185,6 +221,15 @@ describe('its key', () => {
     await press('s', field)
     expect(isOpen()).toBe(false)
     field.blur()
+    await press('s', document.body)
+    expect(isOpen()).toBe(true)
+  })
+
+  test('works when it is given later, too', async () => {
+    const { props, press, isOpen, button } = setup({ modelValue: 'running' })
+    props['shortcut'] = 's'
+    await flush()
+    expect(button().getAttribute('aria-keyshortcuts')).toBe('S')
     await press('s', document.body)
     expect(isOpen()).toBe(true)
   })
@@ -285,6 +330,99 @@ describe('nothing is lost on the way out', () => {
     asked[0]!({ value: 'lift3', label: 'Lift 3' })
     await flush()
     expect([isOpen(), emitted.at(-1)]).toEqual([false, ['Drive', 'lift3', 'lift4']])
+  })
+
+  test('a row taken while a new one is made is the last choice: it is told once, before it closes', async () => {
+    const { create, answer } = maker()
+    const { root, open, press, take, emitted, isOpen } = setup({ modelValue: null, label: 'Label', options: labels, create })
+    await open()
+    await type(root, 'D')
+    await press('ArrowUp')
+    await press('Enter')
+    await take('Drive')
+    answer({ value: 'd', label: 'D' })
+    await flush()
+    expect([emitted, isOpen()]).toEqual([['Drive'], false])
+  })
+
+  test('the value is told before it says that it closed', async () => {
+    const order: unknown[] = []
+    const { open, take } = setup({ modelValue: 'open' }, {}, order)
+    await open()
+    await take('Done')
+    expect(order).toEqual(['done', 'close'])
+  })
+
+  test('of several one is refused while the next word is typed: that word stays, and a line says which one it was', async () => {
+    const asked: { resolve: (option: ListOption) => void; reject: (reason: unknown) => void }[] = []
+    const { root, open, press, isOpen, emitted } = setup({ modelValue: ['Drive'], label: 'Labels', options: labels, create: () => new Promise<ListOption>((resolve, reject) => asked.push({ resolve, reject })) })
+    const closed = Object.assign(new Error('Labels are closed.'), { status: 422 })
+    const line = () => root.querySelector('.ui-option-list__failed')?.textContent
+    await open()
+    for (const word of ['Lift', 'Crane']) {
+      await type(root, word)
+      await press('Enter')
+    }
+    await type(root, 'Motor')
+    asked[0]!.reject(closed)
+    await flush()
+    const field = root.querySelector<HTMLInputElement>('.ui-option-list__field')!
+    expect([field.value, line()]).toEqual(['Motor', '“Lift” was not added. Labels are closed.'])
+    // The second one does not take the place of the first.
+    asked[1]!.reject(closed)
+    await flush()
+    expect([field.value, line()]).toEqual(['Motor', '“Lift, Crane” was not added. Labels are closed.'])
+    await press('Enter')
+    expect((await press('Tab')).defaultPrevented).toBe(true)
+    asked[2]!.resolve({ value: 'motor', label: 'Motor' })
+    await flush()
+    expect([isOpen(), emitted]).toEqual([false, [['Drive', 'motor']]])
+  })
+
+  describe('Enter before the server has answered, then Tab', () => {
+    const slow = () => {
+      const answers: ((result: { options: ListOption[] }) => void)[] = []
+      const fails: ((reason: unknown) => void)[] = []
+      return { search: () => new Promise<{ options: ListOption[] }>((resolve, reject) => { answers.push(resolve); fails.push(reject) }), answers, fails }
+    }
+    const start = async (modelValue: unknown) => {
+      const server = slow()
+      const picker = setup({ modelValue, label: 'Labels', options: undefined, search: server.search })
+      await picker.open()
+      server.answers[0]!({ options: labels })
+      await flush()
+      await type(picker.root, 'warr')
+      await picker.press('Enter')
+      expect((await picker.press('Tab')).defaultPrevented).toBe(true)
+      expect(picker.isOpen()).toBe(true)
+      return { ...picker, ...server }
+    }
+    test('the choice is waited for, then it closes', async () => {
+      for (const [now, then] of [[null, 'Warranty'], [['Drive'], ['Drive', 'Warranty']]]) {
+        const { answers, isOpen, emitted, closed } = await start(now)
+        answers.at(-1)!({ options: [labels[7]!] })
+        await flush()
+        expect([emitted, isOpen(), closed()]).toEqual([[then], false, 1])
+        unmountAll()
+      }
+    })
+    test('nothing found or no answer: it stays open and says so', async () => {
+      for (const end of ['answers', 'fails'] as const) {
+        const { [end]: ends, isOpen, emitted, root } = await start(null)
+        ends.at(-1)!(end === 'answers' ? { options: [] } : new TypeError('Failed to fetch') as never)
+        await flush()
+        expect([emitted, isOpen()]).toEqual([[], true])
+        expect(root.querySelector(end === 'answers' ? '.ui-option-list__nothing' : '.ui-option-list__failed')).not.toBeNull()
+        unmountAll()
+      }
+    })
+    test('Escape waits for nothing', async () => {
+      const { answers, press, isOpen, emitted } = await start(null)
+      await press('Escape')
+      answers.at(-1)!({ options: [labels[7]!] })
+      await flush()
+      expect([isOpen(), emitted]).toEqual([false, []])
+    })
   })
 
   test('another record is shown while a new one is made: that one does not get it', async () => {

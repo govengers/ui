@@ -2,7 +2,7 @@
 // of a search on the server (search.ts), the active row, taking one, making one that is not there yet,
 // and what becomes of a text somebody typed and left. OptionList.vue draws it, OptionPanel.vue opens it.
 import { computed, nextTick, onScopeDispose, ref, shallowReactive, shallowRef, useId, type ComputedRef, type Ref } from 'vue'
-import { fold, grouped, matchOptions, moveActive, type ListOption } from '../listbox'
+import { fold, foldName, grouped, matchOptions, moveActive, type ListOption } from '../listbox'
 import { useSearch } from './search'
 
 export type OptionValue = ListOption['value']
@@ -80,6 +80,8 @@ export interface OptionListState {
   rows: ComputedRef<ListOption[]>
   sections: ComputedRef<OptionSection[]>
   total: ComputedRef<number>
+  /** How many of them are drawn. */
+  drawn: ComputedRef<number>
   state: Ref<'ready' | 'loading' | 'failed'>
   /** Why the list or the new option did not come. */
   failure: Ref<unknown>
@@ -89,6 +91,10 @@ export interface OptionListState {
   offers: ComputedRef<boolean>
   creating: Ref<boolean>
   refused: Ref<unknown>
+  /** What was refused while the next word was typed: the text is that word's, so the list says which it was, until it closes. */
+  missed: Ref<LeftText | null>
+  /** Enter was faster than the server: what it takes is still on its way. */
+  deciding: ComputedRef<boolean>
   /** The active row: an index of `rows`, or its length for the row that creates; -1 for none. */
   active: ComputedRef<number>
   activeId: ComputedRef<string | undefined>
@@ -109,7 +115,7 @@ export interface OptionListState {
    * when it comes: what a key does must not depend on how fast the server is. Else the text is `left`.
    */
   leave: (how?: Wanted) => void
-  /** Another record stands here now: what a key or a creation has begun is not for that one. What is typed stays. */
+  /** Another record stands here now: what a key or a creation has begun is not for that one. What is typed stays, as `left` where the field was left. */
   hold: () => void
   /** The panel is off the screen: what it showed may go. */
   gone: () => void
@@ -130,7 +136,7 @@ export const pageRows = 6
 /** Up to this many options are seen at a glance: no search field, no sheet on a phone, no reordering. */
 export const fewOptions = 7
 
-const isCalled = (name: string) => ({ label }: ListOption): boolean => fold(label.trim()) === fold(name.trim())
+const isCalled = (name: string) => ({ label }: ListOption): boolean => foldName(label) === foldName(name)
 /**
  * Whom a whole name means in an answer: the one option of that name that can be chosen. Null when it does
  * not say which: two have it, nobody of that name can be chosen, or another one may lie beyond the answer,
@@ -157,6 +163,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   const { answer, state, failure, ask, hurry, drop, clear } = useSearch()
   const creating = ref(false)
   const refused = shallowRef<unknown>()
+  const missed = shallowRef<LeftText | null>(null)
   const seen = shallowReactive(new Map<OptionValue, ListOption>())
   /** What stood on top when the list opened: rows that jumped there under the pointer would be a trap. */
   const top = shallowRef<readonly OptionValue[]>([])
@@ -175,7 +182,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     return hooks.several && matched.value.options.some((option) => isCalled(name)(option) && !isChosen(option.value)) ? undefined : own
   }
   /** A key was faster than the server: what it asked for. */
-  let wanted: Wanted | undefined
+  const wanted = ref<Wanted>()
+  const deciding = computed(() => wanted.value !== undefined)
   /** Counts up when somebody gives up on what is being made. */
   let turn = 0
 
@@ -195,6 +203,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
 
   const matched = computed<OptionResult>(() => (source.search ? answer.value : { options: matchOptions(source.options ?? [], asked.value) }))
   const total = computed(() => Math.max(matched.value.total ?? 0, matched.value.options.length))
+  const drawn = computed(() => Math.min(matched.value.options.length, rowLimit))
   const none = computed<ListOption[]>(() => (source.none ? [{ value: '', label: source.none }] : []))
   const onTop = computed(() => [...matchOptions(none.value, asked.value), ...(asked.value === '' && state.value === 'ready' ? top.value.map(find) : [])])
   const sections = computed<OptionSection[]>(() => {
@@ -210,7 +219,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   const offered = computed(() => {
     const typed = asked.value
     if (!source.create || typed === '' || state.value !== 'ready') return null
-    const same = (option: ListOption): boolean => fold(option.label) === fold(typed)
+    const same = isCalled(typed)
     return matched.value.options.some(same) || hooks.values().some((value) => same(find(value))) ? null : typed
   })
   const offers = computed(() => source.create !== undefined)
@@ -238,7 +247,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
 
   /** Nothing that was begun is waited for any more. */
   function giveUp(): void {
-    wanted = undefined
+    wanted.value = undefined
     turn++
     creating.value = false
   }
@@ -247,6 +256,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     giveUp()
     asked.value = ''
     refused.value = undefined
+    missed.value = null
     top.value = []
     activeKey.value = null
   }
@@ -281,8 +291,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     if (!source.search) return settle(edge)
     ask(source.search, asked.value, pause, () => {
       if (state.value === 'ready') settle(edge)
-      const how = wanted
-      wanted = undefined
+      const how = wanted.value
+      wanted.value = undefined
       if (how) finish(how)
     })
   }
@@ -292,7 +302,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     // Somebody comes back to what they typed.
     if (left.value) return type(left.value.text)
     if (waiting.value) {
-      wanted = undefined
+      wanted.value = undefined
       open.value = true
       return
     }
@@ -323,14 +333,14 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     if (creating.value) return
     if (state.value === 'loading') {
       if (how === 'first' && hooks.ahead) return early()
-      wanted = how
+      wanted.value = how
       hurry()
     } else finish(how)
   }
   /** A key was faster than the server. */
   function early(): void {
     if (!hooks.ahead) {
-      wanted = 'first'
+      wanted.value = 'first'
       return hurry()
     }
     const word = text.value!.trim()
@@ -366,10 +376,16 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     text.value = null
   }
 
+  function hold(): void {
+    giveUp()
+    if (waiting.value) stay()
+  }
+
   async function make(): Promise<void> {
     if (creating.value || offered.value === null) return
     creating.value = true
     refused.value = undefined
+    if (missed.value?.text.split(', ').includes(offered.value)) missed.value = null
     const own = ++turn
     try {
       const made = await source.create!(offered.value)
@@ -388,6 +404,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     if (index === rows.value.length) return void make()
     const option = rows.value[index]
     if (!option || option.disabled) return
+    // This one now, and not the one that is still being made.
+    giveUp()
     remember(option)
     hooks.take(option, pressed)
   }
@@ -440,8 +458,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   }
 
   return {
-    id, open, standing: hooks.standing === true, text, waiting, typed, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId,
-    isChosen, isEnabled, optionId, find, arrived, activate, show, close, leave, hold: giveUp, type, take, keydown,
+    id, open, standing: hooks.standing === true, text, waiting, typed, left, asked, rows, sections, total, drawn, state, failure, offered, offers, creating, refused, missed, deciding, active, activeId,
+    isChosen, isEnabled, optionId, find, arrived, activate, show, close, leave, hold, type, take, keydown,
     gone: () => { if (!open.value && !waiting.value) reset() },
     retry: () => look(false),
   }

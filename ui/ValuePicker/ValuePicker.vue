@@ -87,9 +87,9 @@ const list = useOptions(source, {
   coming: () => coming.value.map(({ label }) => label),
   take: ({ value }) => {
     if (!several.value) {
-      close()
+      // First the value: who listens to `close` saves it.
       if (value !== (values.value[0] ?? '')) change(value === '' ? [] : [value])
-      return
+      return close()
     }
     if (value !== unmade) {
       if (props.partly?.includes(value)) emit('update:partly', props.partly.filter((other) => other !== value))
@@ -104,6 +104,8 @@ const { coming, make, forget } = useComing((made) => {
   list.arrived(made)
   change([...new Set([...latest(), ...made.map(({ value }) => value)])])
 }, (words, why) => {
+  // Back into the text to be put right, unless the next word stands there already.
+  if (list.text.value?.trim()) return void (list.missed.value = { text: [list.missed.value?.text, ...words].filter(Boolean).join(', '), why })
   list.type(words.join(', '))
   list.refused.value = why
 })
@@ -137,20 +139,21 @@ function show(): void {
   giveBack = rememberFocus(trigger.value)
   list.show()
 }
-/** What it waits for before it closes: the new one that is being made belongs to this value, and one that is refused is said in the list. */
-let after: { keep: boolean } | undefined
-const making = computed(() => list.creating.value || coming.value.length > 0)
+/** What it waits for before it closes: a new one that is being made, and the row that Enter took before it was there, belong to this value. What came to nothing is said in the list. */
+let after: { keep: boolean; missed: unknown } | undefined
+const making = computed(() => list.creating.value || list.deciding.value || coming.value.length > 0)
 watch(making, (now) => {
   if (now || !after) return
-  const { keep } = after
+  const { keep, missed } = after
   after = undefined
-  if (list.refused.value === undefined) close(keep)
+  const nothing = list.state.value === 'failed' || list.missed.value !== missed || (list.text.value?.trim() && list.active.value < 0)
+  if (list.refused.value === undefined && !nothing) close(keep)
 }, { flush: 'post' })
 /** `keep`: the focus went somewhere else by itself. `cancel`: nothing is waited for. */
 function close(keep = false, cancel = false): void {
   if (!open.value) return
   if (making.value && !cancel) {
-    after = { keep }
+    after = { keep, missed: list.missed.value }
     return
   }
   after = undefined
@@ -188,8 +191,9 @@ function onKeydown(event: KeyboardEvent): void {
     }
   } else if (event.key === 'Escape') {
     if (!footerOf(event)) escape(event)
-  } else if (event.key === 'Tab' && !(slots['footer'] && !event.shiftKey)) {
-    close() // On from where the value stands.
+  } else if (event.key === 'Tab' && !sheet.value && !footerOf(event) && !(slots['footer'] && !event.shiftKey)) {
+    // On from where the value stands. In a sheet Tab goes round in it, and what leaves the foot of the list leaves the picker by itself.
+    close()
     if (open.value) event.preventDefault()
   }
 }
@@ -198,7 +202,7 @@ function onFocusOut(event: FocusEvent): void {
   if (open.value && next && !root.value?.contains(next)) close(true)
 }
 
-if (props.shortcut) useShortcuts(() => t('ui.changeGroup'), () => (props.shortcut && !props.readonly ? [{ label: props.label, keys: props.shortcut, run: show, when: !props.disabled }] : []))
+useShortcuts(() => t('ui.changeGroup'), () => (props.shortcut && !props.readonly ? [{ label: props.label, keys: props.shortcut, run: show, when: !props.disabled }] : []))
 
 defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.focus() })
 </script>

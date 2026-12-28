@@ -133,6 +133,15 @@ describe('the rows', () => {
     expect(root.textContent).toContain('The first 50 of 120.')
   })
 
+  test('the row that takes the value away is not counted: it hides the 51st of 51 and says so', async () => {
+    const many = Array.from({ length: rowLimit + 1 }, (_, at) => ({ value: at, label: `Lamp ${at}` }))
+    const { list, rows, root } = setup({ options: many, none: 'No lamp' })
+    list.show()
+    await flush()
+    expect(rows()).toHaveLength(rowLimit + 1)
+    expect(root.querySelector('p.ui-option-list__line')!.textContent).toContain(`${rowLimit} of ${rowLimit + 1}`)
+  })
+
   test('the row that takes the value away is first, and is found by its words', () => {
     const { list, labels, taken } = setup({ options: store, none: 'Nothing from the store' }, { chosen: ['mic'] })
     list.show()
@@ -266,6 +275,113 @@ describe('without a field the rows have the keys', () => {
   })
 })
 
+describe('no key acts on what is not seen', () => {
+  test('the focus comes in and nothing is chosen: the first row that can be taken is active, and Enter takes it', async () => {
+    const { list, active, box, taken, root } = setup({ options: [{ value: 'haze', label: 'Haze machine', disabled: true }, { value: 'mic', label: 'Microphone' }] }, { keys: 'list' })
+    list.show()
+    await flush()
+    expect(active()).toBeUndefined()
+    box().focus()
+    await flush()
+    expect([active(), box().getAttribute('aria-activedescendant')]).toEqual(['mic', root.querySelector('[data-value="mic"]')!.id])
+    key(box(), 'Enter')
+    expect(taken).toEqual(['mic'])
+  })
+
+  test('nor does the focus move the one that is chosen', async () => {
+    const { list, active, box } = setup({ options: store }, { keys: 'list', chosen: ['desk'] })
+    list.show()
+    await flush()
+    box().focus()
+    expect(active()).toBe('desk')
+  })
+
+  test('while the next rows are on their way Space, End and letters take and move nothing', async () => {
+    const answers: ((result: OptionResult) => void)[] = []
+    const { list, active, box, taken } = setup({ search: () => new Promise((resolve) => answers.push(resolve)) }, { keys: 'list' })
+    list.show()
+    answers[0]!({ options: store })
+    await flush()
+    box().focus()
+    expect(active()).toBe('drape')
+    list.retry()
+    await flush()
+    for (const name of ['End', ' ', 'm']) key(box(), name)
+    expect([list.state.value, active(), taken]).toEqual(['loading', undefined, []])
+  })
+
+  test('a press on a row brings the focus to its list, so Enter does not go on in the other one', async () => {
+    const one = setup({ options: store }, { keys: 'search', standing: true })
+    const other = setup({ options: store }, { keys: 'list', standing: true })
+    one.list.show()
+    other.list.show()
+    await flush()
+    const field = one.root.querySelector<HTMLInputElement>('input')!
+    field.focus()
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    other.rows()[1]!.dispatchEvent(down)
+    expect([down.defaultPrevented, document.activeElement]).toEqual([true, other.box()])
+    // In its own list it stays in the field.
+    field.focus()
+    one.rows()[1]!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    expect(document.activeElement).toBe(field)
+  })
+
+  test('nor with a field outside: that one keeps the focus', async () => {
+    const { list, rows } = setup({ options: store })
+    list.show()
+    await flush()
+    const before = document.activeElement
+    rows()[0]!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    expect(document.activeElement).toBe(before)
+  })
+})
+
+describe('the last choice counts', () => {
+  const maker = () => {
+    let answer!: (option: ListOption) => void
+    return { create: () => new Promise<ListOption>((resolve) => { answer = resolve }), answer: (option: ListOption) => answer(option) }
+  }
+  test('a row that is taken calls off the new one that is still being made', async () => {
+    const { create, answer } = maker()
+    const { list, taken } = setup({ options: store, create })
+    list.show()
+    list.type('D')
+    await flush()
+    list.take(list.rows.value.length)
+    expect(list.creating.value).toBe(true)
+    list.take(0)
+    answer({ value: 'd', label: 'D' })
+    await flush()
+    expect([taken, list.creating.value]).toEqual([[store[3]!.value], false])
+  })
+  test('and one that is made after another was taken is the last one', async () => {
+    const { create, answer } = maker()
+    const { list, taken } = setup({ options: store, create })
+    list.show()
+    list.type('D')
+    await flush()
+    list.take(0)
+    list.take(list.rows.value.length)
+    answer({ value: 'd', label: 'D' })
+    await flush()
+    expect(taken).toEqual(['drape', 'd'])
+  })
+})
+
+test('another record while a key still waits for the server: what was typed is left, and nothing waits any more', async () => {
+  let answer!: (result: OptionResult) => void
+  const { list, taken } = setup({ search: () => new Promise((resolve) => { answer = resolve }) })
+  list.show()
+  list.type('Alarm')
+  list.leave('first')
+  expect(list.waiting.value).toBe(true)
+  list.hold()
+  answer({ options: [{ value: 'alarm', label: 'Alarm' }] })
+  await flush()
+  expect([list.waiting.value, list.left.value?.text, taken]).toEqual([false, 'Alarm', []])
+})
+
 describe('one that stands open in something else', () => {
   test('Escape empties its search, and without one it is not the list\'s; the rows go on working', async () => {
     const { list, root, rows, taken } = setup({ options: store }, { keys: 'search', standing: true })
@@ -281,6 +397,20 @@ describe('one that stands open in something else', () => {
     key(field, 'ArrowDown')
     key(field, 'Enter')
     expect(taken).toHaveLength(1)
+  })
+
+  test('its search is emptied with the X, which is no stop of the Tab key, and the text has the focus', async () => {
+    const { list, root, labels } = setup({ options: store }, { keys: 'search', standing: true })
+    list.show()
+    await flush()
+    expect(root.querySelector('.ui-option-list__clear')).toBeNull()
+    list.type('piano')
+    await flush()
+    const clear = root.querySelector<HTMLButtonElement>('.ui-option-list__clear')!
+    expect([clear.tabIndex, labels()]).toEqual([-1, []])
+    clear.click()
+    await flush()
+    expect([labels().length, root.querySelector('input')!.value, document.activeElement]).toEqual([store.length, '', root.querySelector('input')])
   })
 
   test('Enter where there is nothing to take leaves it open', async () => {

@@ -90,7 +90,7 @@ Do not load:
 |-------|---------|------|
 | `update:modelValue` | a value, `null`, or the new array | a row was taken |
 | `update:partly` | `(string \| number)[]` | a value that some had is now set or taken away for all |
-| `close` | none | the list closed: the moment to send several at once |
+| `close` | none | the list closed, after the value was told: the moment to send several at once |
 
 ## Exposes
 
@@ -105,7 +105,7 @@ Do not load:
 | up, down | opens it | move |
 | Page up, Page down | the page's | go on by six rows |
 | letters | | jump to a row, or search |
-| Tab | moves on | closes it and moves on from the value |
+| Tab | moves on | closes it and moves on from the value; in a sheet, and into and inside a `footer`, it goes on as anywhere |
 | Escape | not handled | closes it and nothing around it; the focus is back on the value. A field in the `footer` takes back what was typed first |
 
 ## Motion
@@ -125,9 +125,11 @@ The button is named "Status: In progress". Attributes such as `data-action` land
 - Of several values two are named, three people are shown, and the rest is counted. All of them, a value
   that is cut, or else its key stand in a tooltip.
 - A list of several stays open. Send the values on `close`, or each one as it comes.
-- A new one that is still being made holds the list open: it is in the value before `close`, and what the
-  server refuses is said in the list. Escape waits for nothing. Of several it turns among the chosen ones, and
-  the next word can be typed.
+- A new one that is still being made holds the list open, and so does Enter on a word the server still looks for:
+  it is in the value before `close`, and what comes to nothing is said in the list. Escape waits for nothing.
+  Taking another row meanwhile calls it off: the last choice counts.
+- Of several a new one turns among the chosen ones, and the next word can be typed. When the server refuses it, it
+  goes back into the text; where the next word stands there already, a line says which one was not added and why.
 - One that stays on the page while the record changes gets `:key="record.id"`: another value from the page
   calls off what is being made, but two records can have the same one.
 - With a `shortcut` say which record it changes: the page shows one, or follows the row that has the focus.

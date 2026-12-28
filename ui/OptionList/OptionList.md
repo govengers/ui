@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: The open list behind Combobox, TokenField and ValuePicker, to build another picker on
 intent: [custom picker, option list, listbox popup, multi select list, searchable list, create option, results panel]
-uses: [Avatar, Button, Field, Icon, Kbd, listbox, place, Sheet, shortcuts, Skeleton, submit]
+uses: [Avatar, Button, Field, focus, Icon, Kbd, listbox, place, Sheet, shortcuts, Skeleton, submit]
 livewire: false
 status: ready
 laws: [hicks-law, doherty-threshold, postels-law]
@@ -86,7 +86,7 @@ option takes it, `leave('first')` the first one it finds, now or when the server
 Any other text is `left`, and `useLeftText(input, list, shown)` makes the field say so; `shown` answers what
 the field shows, for a form that is reset. `useOtherValue(values, other)` tells a value the page set from
 one the field sent: what is still waited for belongs to the old one, so call `list.hold()`, or `list.close()`
-where the text belongs to it, too. Its `latest()` holds what the field has just sent, for two answers at once.
+where the text belongs to it, too. What somebody typed and left then stays as `left`. Its `latest()` holds what the field has just sent, for two answers at once.
 
 What a whole name means is decided once, for the rows and for a word that was faster: `namedOption(answer, name)`
 is the one option that has it, `null` when it does not say who (two have it, nobody of them can be chosen), and
@@ -151,7 +151,7 @@ Of `OptionList`; `OptionPanel` takes the list itself.
 | up, down | move, around the ends, past disabled rows |
 | Page up, Page down | go on by six rows, and stop at the ends |
 | Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure. A name that two have, or one who cannot be chosen, makes no row active: the arrow says who is meant |
-| Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump |
+| Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump. When the focus comes in and no row is active, the first one is |
 | Escape | closes the list and nothing around it; one that is `standing` empties its search and leaves the next Escape to what is around it |
 
 ## Motion
@@ -162,7 +162,8 @@ typing. Old rows step back when an answer takes longer than `--ui-loading-delay`
 ## Agent
 
 Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-create]`. What is chosen says
-`aria-selected`; with `several` it is `aria-checked`: `true`, `false`, or `mixed` for `partly`.
+`aria-selected`; with `several` it is `aria-checked`: `true`, `false`, or `mixed` for `partly`. The attribute is text:
+do not mix `1` and `"1"` as values of one list, there they read alike.
 
 ## Gotchas
 
@@ -171,8 +172,11 @@ Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-
   `OptionList.vue` measures it once it is shown and with every new set of rows. It does not fade: grey is a row
   that cannot be taken.
 - Old rows stay while the next ones are looked for. No key takes one of them, a press does: it means what was seen.
+- A press on a row brings the focus to its list, so Enter goes on there and not in another one that had it. With
+  `keys="outside"` your field keeps it.
+- Taking a row calls off the new one that is still being made: the last choice counts.
 - 50 rows are drawn at most, with "The first 50 of 120" under them. Typing narrows, nothing pages.
-- A value that is in no list is shown as itself. For its label pass `selected`, or `remember()` it.
+- A value that is in no list is shown as itself. For its label pass `selected`.
 - Rows are ordered when the list opens and stay there while it is open, also those just ticked.
 - The open flag is the list's own, `list.open`: a second one beside it stays open after Escape.
 - It opens where the chosen row stands, in the middle of the box.

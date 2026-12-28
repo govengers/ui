@@ -190,13 +190,16 @@ describe('faster than the server', () => {
 
   test('refused, it goes back into the text, before what is typed there, and the list says why', async () => {
     const { asked, create } = server()
-    const { root, type, press, input, tokens } = setup({ options: undefined, create })
+    const { root, type, press, input, tokens, coming } = setup({ options: undefined, create })
     await type('Stool')
     await press('Enter')
     await type('Lamp')
     asked[0]!.refuse(Object.assign(new Error('Stool is not allowed.'), { status: 422 }))
     await flush()
     expect([tokens(), input.value, root.querySelector('.ui-option-list__failed')?.textContent]).toEqual([[], 'Stool, Lamp', 'Stool is not allowed.'])
+    // Two words again, not one of that name.
+    await press('Enter')
+    expect([asked.length, coming(), input.value]).toEqual([3, ['Stool', 'Lamp'], ''])
   })
 
   test('left meanwhile, a form is not sent before it is there, and a refusal is said in the field', async () => {

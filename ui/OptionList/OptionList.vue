@@ -15,7 +15,7 @@ import type { Keys } from '../shortcuts'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { errorText } from '../submit'
 import { typeInto } from './left'
-import { pageRows, rowLimit, type OptionListState, type OptionValue } from './options'
+import { pageRows, type OptionListState, type OptionValue } from './options'
 import OptionFace from './OptionFace.vue'
 
 const props = withDefaults(defineProps<{
@@ -50,14 +50,19 @@ const list = props.list
 const loading = computed(() => list.state.value === 'loading')
 const place = computed(() => (list.rows.value.some((row) => row.avatar) ? 'person' : list.rows.value.some((row) => row.icon) ? 'icon' : undefined))
 const listed = computed(() => list.sections.value.length > 0 || list.offered.value !== null)
-const more = computed(() => (list.state.value !== 'failed' && list.total.value > list.rows.value.length && list.rows.value.length > 0 ? t('ui.moreResults', { n: Math.min(list.rows.value.length, rowLimit), total: list.total.value }) : ''))
+const more = computed(() => (list.state.value !== 'failed' && list.total.value > list.drawn.value && list.drawn.value > 0 ? t('ui.moreResults', { n: list.drawn.value, total: list.total.value }) : ''))
 const nothing = computed(() => {
   if (list.state.value !== 'ready' || list.sections.value.length > 0) return ''
   return list.asked.value ? t('ui.noOptionFor', { text: list.asked.value }) : t(list.offers.value ? 'ui.noOptionYet' : 'ui.noOptions')
 })
-const why = computed(() => (list.state.value === 'failed' ? errorText(list.failure.value, t) : list.refused.value === undefined ? '' : errorText(list.refused.value, t)))
+/** Why the rows did not come, or a new one was not made. */
+const why = computed(() => {
+  if (list.state.value === 'failed') return [errorText(list.failure.value, t)]
+  const { missed, refused } = list
+  return [missed.value && t('ui.notAdded', { text: missed.value.text, why: errorText(missed.value.why, t) }), refused.value !== undefined && errorText(refused.value, t)].filter((text) => typeof text === 'string')
+})
 /** For assistive technology, outside the listbox; a piece that drives the list from its own field says it there. */
-const status = computed(() => (loading.value ? '' : why.value || more.value || (list.offered.value !== null && list.rows.value.length === 0 ? t('ui.createOption', { text: list.offered.value }) : nothing.value) || t('ui.resultCount', { n: list.rows.value.length }, list.rows.value.length)))
+const status = computed(() => (loading.value ? '' : why.value.join(' ') || more.value || (list.offered.value !== null && list.rows.value.length === 0 ? t('ui.createOption', { text: list.offered.value }) : nothing.value) || t('ui.resultCount', { n: list.rows.value.length }, list.rows.value.length)))
 defineExpose({ status, focus, select })
 
 const tick = (option: ListOption): 'chosen' | 'partly' | undefined => (list.isChosen(option.value) ? 'chosen' : props.partly?.includes(option.value) ? 'partly' : undefined)
@@ -109,9 +114,20 @@ onMounted(() => void nextTick(() => {
 function hover(index: number): void {
   if (list.state.value === 'ready' && list.isEnabled(index) && list.active.value !== index) list.activate(index, false)
 }
-/** A press on a row leaves the focus where the keys are. */
+/** A press on a row leaves the focus where the keys of this list are, or brings it there: Enter must not go on in another list. */
 function keepFocus(event: MouseEvent): void {
-  if (!(event.target as Element).closest('input, select, textarea, a, .ui-option-list__footer')) event.preventDefault()
+  if ((event.target as Element).closest('input, select, textarea, a, .ui-option-list__footer')) return
+  event.preventDefault()
+  if (props.keys !== 'outside' && !root.value?.contains(document.activeElement)) holder()?.focus({ preventScroll: true })
+}
+/** The rows have the keys: one of them is active, or nobody sees where the focus is. */
+function begin(): void {
+  if (props.keys === 'list' && list.active.value < 0 && list.state.value === 'ready') list.activate(moveActive(-1, list.rows.value.length, 'ArrowDown', list.isEnabled) ?? -1)
+}
+/** Empties the search, and the focus stays in it. */
+function clear(): void {
+  list.type('')
+  if (!matchMedia('(pointer: coarse)').matches) field.value?.focus()
 }
 
 let typed = ''
@@ -119,7 +135,8 @@ let paused: ReturnType<typeof setTimeout> | undefined
 /** Without a text field letters jump, Space takes, Home and End go to the ends. */
 function onKeydown(event: KeyboardEvent): void {
   if (props.keys === 'outside' || (event.target as Element).closest('.ui-option-list__footer') || list.keydown(event)) return
-  if (event.target !== box.value || event.ctrlKey || event.metaKey || event.altKey) return
+  // Nor does a key take an old row while the next ones are on their way.
+  if (event.target !== box.value || list.state.value !== 'ready' || event.ctrlKey || event.metaKey || event.altKey) return
   const { value: rows } = list.rows
   const jump = (letters: string): number => typeAhead(rows.map(({ label }) => label), letters, list.active.value, list.isEnabled)
   let next: number | undefined
@@ -164,7 +181,8 @@ function onKeydown(event: KeyboardEvent): void {
         :value="list.text.value ?? ''"
         @input="typeInto(list, $event)"
       >
-      <Kbd v-if="shortcut" :keys="shortcut" hint />
+      <button v-if="list.text.value" type="button" class="ui-option-list__clear" tabindex="-1" :aria-label="t('ui.clear')" @click="clear"><Icon name="x" size="sm" /></button>
+      <Kbd v-else-if="shortcut" :keys="shortcut" hint />
       <span class="ui-visually-hidden" role="status">{{ status }}</span>
     </div>
 
@@ -180,6 +198,7 @@ function onKeydown(event: KeyboardEvent): void {
       :aria-multiselectable="several || undefined"
       :aria-busy="loading || undefined"
       :aria-activedescendant="keys === 'outside' ? undefined : list.activeId.value"
+      @focus="begin"
     >
       <div v-for="(section, at) in list.sections.value" :key="section.name ?? section.kind" class="ui-option-list__section" :role="section.name ? 'group' : 'none'" :aria-labelledby="section.name ? `${list.id}-group-${at}` : undefined">
         <div v-if="section.name" :id="`${list.id}-group-${at}`" class="ui-option-list__heading" role="none">{{ section.name }}</div>
@@ -233,12 +252,12 @@ function onKeydown(event: KeyboardEvent): void {
       <div v-for="width in ['62%', '48%', '55%']" :key="width" class="ui-option-list__row"><Skeleton :width="width" /></div>
     </div>
 
-    <div v-if="why" class="ui-option-list__line ui-option-list__failed">
+    <div v-for="text in why" :key="text" class="ui-option-list__line ui-option-list__failed">
       <Icon name="circle-exclamation-point" size="sm" />
-      <span>{{ why }}</span>
+      <span>{{ text }}</span>
       <Button v-if="list.state.value === 'failed'" size="sm" :tabindex="keys === 'list' ? undefined : -1" @click="list.retry">{{ t('ui.retry') }}</Button>
     </div>
-    <p v-else-if="more" class="ui-option-list__line">{{ more }}</p>
+    <p v-if="more && why.length === 0" class="ui-option-list__line">{{ more }}</p>
     <div v-if="$slots.footer" class="ui-option-list__footer"><slot name="footer" /></div>
   </div>
 </template>
@@ -249,6 +268,8 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list__glass { color: var(--ui-muted); }
 /* The panel is its frame, and the caret says where the keys go: no ring inside a box that just opened for it. */
 .ui-option-list__field { flex: 1; align-self: stretch; min-width: 0; min-height: var(--ui-control-h); padding: 0; background: none; border: 0; outline: 0; font-size: max(var(--ui-field-text-min), 1em); }
+.ui-option-list__clear { display: inline-grid; flex: none; place-items: center; align-self: stretch; width: var(--ui-control-h); margin-inline-end: calc(var(--ui-icon-sm) / 2 - var(--ui-control-h) / 2); padding: 0; background: none; border: 0; color: var(--ui-muted); }
+@media (hover: hover) { .ui-option-list__clear:hover { color: var(--ui-ink); } }
 /* On a page nothing has just opened: here the ring says where the keys go. */
 .ui-option-list[data-standing] :is(.ui-option-list__search:has(> .ui-option-list__field:focus-visible), .ui-option-list__rows:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 

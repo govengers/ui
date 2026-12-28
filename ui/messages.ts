@@ -491,6 +491,7 @@ export const messages = {
       // OptionList, Combobox, TokenField, ValuePicker, Select
       searchIn: 'Search {name}',
       createOption: 'Add “{text}”',
+      notAdded: '“{text}” was not added. {why}',
       noOptionFor: 'Nothing matches “{text}”.',
       noOptions: 'There is nothing to choose from yet.',
       noOptionYet: 'Nothing here yet. Type a name to add the first.',
@@ -1676,6 +1677,7 @@ export const messages = {
       // OptionList, Combobox, TokenField, ValuePicker, Select
       searchIn: '{name} durchsuchen',
       createOption: '„{text}“ hinzufügen',
+      notAdded: '„{text}“ wurde nicht hinzugefügt. {why}',
       noOptionFor: 'Nichts passt zu „{text}“.',
       noOptions: 'Hier gibt es noch nichts auszuwählen.',
       noOptionYet: 'Noch nichts da. Tippe einen Namen, um den ersten Eintrag hinzuzufügen.',
