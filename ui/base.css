@@ -58,8 +58,9 @@ img, svg { display: block; max-width: 100%; }
 @property --_fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --_fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @supports (animation-timeline: scroll(self)) {
-  .ui-fade-end { --_fade-to: bottom; animation: ui-fade-end linear both; animation-timeline: scroll(self block); animation-range: calc(100% - 2rem) 100%; }
-  .ui-fade-x { --_fade-to: right; animation: ui-fade-start linear both, ui-fade-end linear both; animation-timeline: scroll(self inline); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
+  /* What gets the focus is scrolled clear of the fade. */
+  .ui-fade-end { scroll-padding-block-end: 2.25rem; --_fade-to: bottom; animation: ui-fade-end linear both; animation-timeline: scroll(self block); animation-range: calc(100% - 2rem) 100%; }
+  .ui-fade-x { scroll-padding-inline: 2.25rem; --_fade-to: right; animation: ui-fade-start linear both, ui-fade-end linear both; animation-timeline: scroll(self inline); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
   [dir="rtl"] .ui-fade-x { --_fade-to: left; }
   :is(.ui-fade-end, .ui-fade-x) { mask-image: linear-gradient(to var(--_fade-to), transparent, black var(--_fade-start), black calc(100% - var(--_fade-end)), transparent); }
 }
