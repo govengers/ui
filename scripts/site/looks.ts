@@ -4,7 +4,7 @@
 
 import { addressOf, home } from '../../demo/src/site/files/prompts'
 import type { Look } from '../../demo/src/looks'
-import { measureTokens, readTokens, resolve } from '../contrast'
+import { measureTokens, readTokens, resolve, type Measurement } from '../contrast'
 import { read, relative, type Collection } from './collection'
 
 interface Pair { text: string; ground: string; light: number; dark: number; least: number }
@@ -41,9 +41,11 @@ export function lookData(collection: Collection, look: Look): LookData {
     } catch { /* a length, a face, a time */ }
   }
   const measured = measureTokens(tokens).filter(({ min }) => min >= 3)
-  const contrast = measured.filter(({ scheme }) => scheme === 'light').flatMap(({ fg, bg, min, ratio, under }): Pair[] => {
-    const dark = measured.find(other => other.scheme === 'dark' && other.fg === fg && other.bg === bg && other.under === under)
-    return dark ? [{ text: fg, ground: bg, light: round(ratio), dark: round(dark.ratio), least: min }] : []
+  // A ground that lets through what lies under it is measured on each; the lowest is the one to know.
+  const lowest = (scheme: string, { fg, bg }: Measurement): number => Math.min(...measured.filter(pair => pair.scheme === scheme && pair.fg === fg && pair.bg === bg).map(pair => pair.ratio))
+  const contrast = measured.filter((pair, at) => pair.scheme === 'light' && measured.findIndex(({ fg, bg }) => fg === pair.fg && bg === pair.bg) === at).flatMap((pair): Pair[] => {
+    const dark = lowest('dark', pair)
+    return dark < Infinity ? [{ text: pair.fg, ground: pair.bg, light: round(lowest('light', pair)), dark: round(dark), least: pair.min }] : []
   })
   return {
     name: look.preset,
