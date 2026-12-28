@@ -8,7 +8,7 @@ import type { Undo } from '@/fake/world'
 import { errorText } from '../../../../ui/submit'
 import { useUndo } from '../../../../ui/undo'
 import type { Day } from './days'
-import { useDirectory } from './directory'
+import { useDirectory, type Directory } from './directory'
 import type { Cycle, Gate, Health, Issue, IssueRow, Phase, Priority, Project, Status } from './model'
 import type { Move } from './rules/load'
 import type { ProposalRead } from './server/dates'
@@ -33,12 +33,13 @@ class Refused extends Error {
   }
 }
 
-export function useCommands() {
+/** `directory` is for the shell, which provides it and so finds none above itself. */
+export function useCommands(directory: Directory = useDirectory()) {
   const { t, te } = useI18n()
   const connection = useLiveConnection()
   const { change } = useUndo()
-  const { nameOf, firstNameOf, projectOf } = useDirectory()
-  const words = useWords()
+  const { nameOf, firstNameOf, projectOf } = directory
+  const words = useWords(directory)
   const say = (key: string, named: Record<string, unknown> = {}): string => t(`projects.did.${key}`, named, 1)
 
   async function send<Parameters extends object, Given, Answer>(target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, options: LiveCallOptions<Answer> = {}): Promise<Answer> {

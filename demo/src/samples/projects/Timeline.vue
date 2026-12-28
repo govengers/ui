@@ -13,6 +13,7 @@ import PageHeader, { type PageAction } from '../../../../ui/PageHeader/PageHeade
 import Panes, { type PaneName } from '../../../../ui/Panes/Panes.vue'
 import Lanes from '../../../../ui/blocks/Lanes/Lanes.vue'
 import type { LaneItem, LaneLink, LaneMove, LaneRow } from '../../../../ui/blocks/Lanes/lanes'
+import { useAgentAction } from '../../../../ui/agent/registry'
 import { useCommands } from './commands'
 import { addDays, countWorkdays, mondayOf } from './days'
 import { useDirectory } from './directory'
@@ -149,6 +150,7 @@ const actions = computed<PageAction[]>(() => {
     { label: t(allLinks.value ? 'projects.timeline.nearLinks' : 'projects.timeline.allLinks'), icon: 'route', folded: true, run: () => { allLinks.value = !allLinks.value } },
   ]
 })
+useAgentAction({ name: 'movePhase', page: 'timeline', description: 'Gives a phase other dates; what waits for it moves along', params: { id: 'The phase, by its id', start: 'The first day, 2027-03-01', end: 'The last day' } }, ({ id, start, end }) => movePhase({ id: String(id), name: nameOf(String(id)) }, { start: String(start), end: String(end) }))
 </script>
 
 <template>

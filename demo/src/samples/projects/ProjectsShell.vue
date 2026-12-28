@@ -12,13 +12,14 @@ import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.
 import { searchGroup, type PaletteGroup } from '../../../../ui/blocks/CommandPalette/palette'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
-import { useAgentAction } from '../../../../ui/agent/registry'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import type { StoryRun } from '../story'
+import { useActions } from './actions'
 import { issuesOf, open, to } from './areas'
 import Assistant from './Assistant.vue'
+import { useCommands } from './commands'
 import { provideDirectory } from './directory'
 import { marks } from './marks'
 import { provideNewIssue } from './newIssue'
@@ -97,7 +98,7 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
   { keys: 'c', label: t('projects.frame.newIssue'), run: () => create() },
   ...open.map(({ name, key }) => ({ keys: `g ${key}` as Keys, label: t('projects.nav.goTo', { area: t(`projects.nav.${name}`) }), run: () => void router.push(to(name)!) })),
 ])
-useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens the form for a new issue', mutating: false }, () => create())
+useActions(useCommands(directory), create)
 </script>
 
 <template>
