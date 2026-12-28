@@ -24,7 +24,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/ActionBar: Save and Cancel of a form, in reach at the bottom while there is something to save (save bar)
 
 ## Input
-- ui/Calendar: One or two months to choose a day or a range from, with marks, closed days and week numbers (date picker)
+- ui/Calendar: A month or two to choose a day or a range from, with marks and closed days (date picker)
 - ui/Checkbox: A box to tick, with its label and an optional line under it; one yes or no, or any number of a few (tick box)
 - ui/Combobox: One value out of a long list, found by typing, also on the server or made on the spot (autocomplete)
 - ui/DateField: A date typed the way people write it, or chosen in a calendar (date field)
@@ -42,8 +42,8 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
 - ui/blocks/Markdown*: Markdown editor with toolbar, images and mentions, and a safe viewer (rich text)
-- ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with an arrow on each side and a lock on what is closed (month picker)
-- ui/blocks/RangePicker: From when until when, for a list or a report, as a quick choice, typed or in a calendar (date range)
+- ui/blocks/PeriodPicker: A month, a quarter or a year of the books, with arrows, and a lock on closed ones (month picker)
+- ui/blocks/RangePicker: A span of time for a list or a report: a quick choice, typed or in a calendar (date range)
 - ui/blocks/Stepper: Form in several steps with a step list, Back, Continue and Finish (wizard)
 
 ## Lists
@@ -125,7 +125,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/beyond.ts: Whether an element has left the screen at the top or is still below it (stuck)
 - ui/changed.ts: Shows people for a moment which values their own action changed, and stays quiet for everybody else's (difference)
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news
-- ui/dates.ts: Days without a time, as text, so that no date slips by one in another time zone (plain date)
+- ui/dates.ts: Days as text, so that no date slips by one in another time zone (plain date)
 - ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines (reorder)
 - ui/due.ts: Until when something has to be done, in a person's words, and whether it is late (due date)
 - ui/fit.ts: How many things of a row have room, measured, so the rest can stand behind a More (overflow)

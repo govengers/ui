@@ -2,7 +2,7 @@
 name: dates
 tier: primitive
 group: Modules
-line: Days without a time, as text, so that no date slips by one in another time zone
+line: Days as text, so that no date slips by one in another time zone
 intent: [date without time, plain date, local date, add days, start of month, end of quarter, week number, first day of week, format date range, timezone bug, off by one day]
 uses: [now]
 livewire: false

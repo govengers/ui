@@ -2,7 +2,7 @@
 name: Calendar
 tier: primitive
 group: Input
-line: One or two months to choose a day or a range from, with marks, closed days and week numbers
+line: A month or two to choose a day or a range from, with marks and closed days
 intent: [calendar, date picker, month view, day picker, range calendar, week numbers, inline calendar, availability, booking calendar]
 uses: [Button, Icon, dates, now]
 livewire: false
