@@ -11,19 +11,21 @@ one file your change is about.
 | The words of the data: Message, Item, Place, Decision, Reason | `types.ts`, `derive/catchup.ts` |
 | Rows, nothing worked out in them | `data/`, put together in `data/seed.ts` |
 | The state and the one way to change it | `state.ts`: `state`, `change()`, `reset()` |
-| Everything worked out, pure functions with `state` as argument | `derive/`: `places` (new, addressed, names), `catchup` (who waits and why), `decisions` (money), `notify`, `files`, `search`, `text`, `later`, `talks` |
+| Everything worked out, pure functions with `state` as argument | `derive/`: `places` (new, addressed, names), `catchup` (who waits and why), `decisions` (money), `notify` (what tells you something, and when), `channels` (all of them, and where a word was said), `list` (your own order), `files`, `search`, `text`, `later`, `talks` |
 | Every action, named like its `data-action`, answers with its inverse | `commands/`: `triage`, `write`, `decide`, `channels`, `files`, `settings`, `huddle` |
 | What the colleagues answer | `script.ts`; who comes when, and news from outside: `day.ts`; `onArrival()` in `commands/receive.ts` tells who listens |
 | Time a call takes, no connection, refusals (`?show=`) | `server.ts`: `answered()`, `mayChange()`, `useLoading()` |
-| Interface words, both languages | `messages.ts`; rows as sentences: `words.ts` |
+| Interface words, both languages | `messages.ts`, a large view in a file of its own in `messages/`; rows as sentences: `words.ts` |
 | The huddle that runs, wherever one is | `talking.ts`: `useTalking()` (start, join, leave, mute; the address of its conversation), `derive/talks.ts` (who speaks, how long, when somebody begins to work) |
 | State to icon | `marks.ts` |
 | What a file shows and where it can be saved from | `pictures.ts`: photographs, drawings (`drawings/`), documents set from `data/papers.ts`, the climate log as rows; the files themselves in `documents/` |
 | Addresses | `places.ts`: `addressOf(place, message)` |
-| Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue`, `find.ts` |
+| Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue` (dragged by `parts/listOrder.ts`), `find.ts` |
+| What one does with a channel, the same menu wherever one stands | `parts/roomActs.ts` |
+| A notice on the screen, quiet for a while | `notices.ts` (follows `derive/notify.ts`), `pause.ts` |
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
 | A phone or not, and how much room a conversation has | `room.ts`: `usePhone`, `useAlone`, `useWidth`; an open conversation covers the frame of a phone by `covers="opened"` of Panes |
-| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it, else what there is to know in `about/`; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes. `Files.vue` with `files/` (`FileTable`, `FileTiles` for pictures, `FileList` where a table has no room), `Search.vue` with `search/` (`looking.ts`: what is asked and what came back; `typed.ts`: "from:petra"; `rows.ts`: a result as a row) |
+| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList` beside a conversation, `PhoneRows` with rows to pull on a phone), `Conversation.vue` (channel, direct, thread beside it, else what there is to know in `about/`; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes. `Files.vue` with `files/` (`FileTable`, `FileTiles` for pictures, `FileList` where a table has no room), `Search.vue` with `search/` (`looking.ts`: what is asked and what came back; `typed.ts`: "from:petra"; `rows.ts`: a result as a row). `Channels.vue` with `channels/` (`rows.ts`: tab, search and order in the address; `NewChannel.vue`, open at `?new=<name>`). `Notifications.vue` with `notifications/` (`rules.ts`: every change; `aloud.ts`: the settings as sentences; `WouldHave.vue`: what they would have done) |
 
 ## The shared parts
 
@@ -77,5 +79,5 @@ alone into the body with animations off, and print each on a page of its own siz
 ## Check
 
 `bun test demo/src/samples/chat`: the numbers of the morning, every command with its way back, the answers of
-the colleagues; `views/*.mounted.test.ts` use the views as a person does. `testing.ts` has a clock that only the
+the colleagues; `views/*.mounted.test.ts` use the views as a person does, with `views/hands.ts`. `testing.ts` has a clock that only the
 test moves.
