@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: One call behind a form or a button, sent once, with every failure as a sentence where it belongs
 intent: [submit form, form errors, validation, error message, loading button, double submit, server error, field errors, retry, failure text]
-uses: [focus]
+uses: [changed, focus]
 livewire: false
 status: ready
 laws: [postels-law, doherty-threshold, teslers-law]
@@ -99,3 +99,4 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
 - A form that stays open for the next entry gets a new `:key` after each: the browser then sees fresh
   fields, and the focus is in the first one.
 - An aborted call (`AbortError`) is no failure and says nothing.
+- What the call changes on the page counts as the person's own change ([changed](changed.md)).

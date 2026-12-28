@@ -3,6 +3,7 @@
 // own bubbles stay out of it: its checks are used, the words are ours and stand in the Field.
 import { nextTick, onMounted, onScopeDispose, reactive, readonly, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { own } from './changed'
 import { rememberFocus } from './focus'
 
 export interface Submission {
@@ -61,7 +62,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
     const back = rememberFocus()
     busy.value = true
     try {
-      await send(gone.signal)
+      await own(() => send(gone.signal))
       return true
     } catch (failure) {
       // Nobody is there any more, or the person stopped it: no failure.
