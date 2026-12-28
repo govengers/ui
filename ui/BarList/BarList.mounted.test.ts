@@ -45,6 +45,10 @@ test('without a total there is no share, and a total smaller than its parts brin
   expect(show({ items, total: 100, others: 'Others' }).shares()).toEqual([undefined, undefined, undefined])
 })
 
+test('without a total nothing is left for the others, also when the parts are losses', () => {
+  expect(show({ items: [{ label: 'Altmarkt', value: -10 }, { label: 'Kanalufer', value: -20 }], others: 'Other branches' }).names()).toEqual(['Altmarkt', 'Kanalufer'])
+})
+
 test('cents that do not add up in binary cost no share', () => {
   const view = show({ items: [{ label: 'Stamps', value: 0.1 }, { label: 'Paper', value: 0.2 }], total: 0.3, others: 'The rest' })
   expect(view.shares()).toEqual(['67%', '33%'])

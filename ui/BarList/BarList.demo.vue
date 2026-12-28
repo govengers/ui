@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import { formatCurrency } from '../format'
@@ -67,7 +66,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
   </section>
   <section>
     <h2>One of them is meant</h2>
-    <Card title="Returns by reason, December">
+    <Card class="half" title="Returns by reason, December">
       <BarList label="Returns by reason, December" :items="reasons" :total="returns" highlight="damaged" />
       <template #footer><Button size="sm" @click="add('damaged')">Five more damaged</Button><Button size="sm" @click="add('size')">Five more that do not fit</Button></template>
     </Card>
@@ -84,7 +83,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
     <h2>Loading, nothing yet, failed</h2>
     <div class="grid">
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]" loading /></Card>
-      <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]"><template #empty>No orders in January yet. <RouterLink to="/orders?month=2026-12">See December</RouterLink></template></BarList></Card>
+      <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]"><template #empty><span class="empty">No orders in January yet <Button size="sm" to="/orders?month=2026-12">See December</Button></span></template></BarList></Card>
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="reads.first === 'done' ? odd : []" :error="reads.first === 'done' ? undefined : 'The orders could not be read.'" :loading="reads.first === 'trying'" @retry="again('first')" /></Card>
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="odd.slice(1, 4)" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" :loading="reads.later === 'trying'" @retry="again('later')" /></Card>
     </div>
@@ -93,4 +92,7 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
 
 <style scoped>
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--ui-grid-gap); align-items: start; }
+/* A short bar and its amount are read together: over the whole page they would stand half a metre apart. */
+.half { max-width: 48rem; }
+.empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
 </style>

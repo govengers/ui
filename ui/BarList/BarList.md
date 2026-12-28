@@ -90,9 +90,10 @@ Retry has `data-action="retry"` and is named "Retry: <label>".
 ## Gotchas
 
 - In a look that rules off its figures (`--ui-table-figure-rule`) that line stands in front of the amounts where a row has one line.
-- Without `total` there are no shares: the six largest are not the whole, and the piece cannot know what is missing.
+- Without `total` there are no shares and no line for `others`: the six largest are not the whole, and the piece cannot know what is missing.
 - `total` smaller than its parts, or a part below zero, brings no share: there is no true one.
 - Give `key` when two may have the same name, and wherever values change while it is seen: rows slide by it.
 - The whole row takes the press of its link. No second link or button inside it.
+- Over the whole width of a page a short bar stands far from its amount: give the list half of it, or a second line in `detail`.
 - 0 has no bar. A bar is never cut to fit: the scale is the largest amount in either direction.
 - Copying it copies `ui/ShareBar/shares.ts` and `ui/focus.ts` too.

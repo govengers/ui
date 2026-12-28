@@ -57,9 +57,10 @@ const say = (value: number): string => (props.format ?? (amount => formatNumber(
 const percent = (fraction: number): string => formatPercent(fraction, locale.value)
 
 const known = computed(() => props.items.filter((item): item is BarItem & { value: number } => item.value !== null))
-/** What the total leaves for those who are not listed; not known where a listed one is not, for it holds that one too. */
+/** What the total leaves for those who are not listed, nothing without one; not known where a listed one is not, for it holds that one too. */
 const rest = computed(() => {
-  const total = props.total ?? 0
+  const { total } = props
+  if (total === undefined) return 0
   const over = known.value.reduce((left, { value }) => left - value, total)
   // 0.3 less 0.1 less 0.2 is a hair under nothing: with it no part would have a share.
   return Math.abs(over) < Math.abs(total) * 1e-9 ? 0 : over
