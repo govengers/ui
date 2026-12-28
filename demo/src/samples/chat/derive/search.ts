@@ -53,8 +53,8 @@ export function searchMessages(state: State, query = '', filters: Filters = {}, 
 export const naming = (state: State): Message[] => searchMessages(state, '', { has: ['mention'] })
 
 /** Where the words stand in it: the sentence, or the line of a question. */
-export function passageOf({ text, decision }: Message, query: string): string {
-  const sentences = sentencesOf(text)
+export function passageOf({ text, decision, call }: Message, query: string): string {
+  const sentences = sentencesOf([text, call?.notes ?? ''].join(' '))
   const line = decision?.values.map(({ value }) => `${decision.title}: ${value}`).find((each) => holds(query, each)) ?? decision?.title
   return sentences.find((sentence) => holds(query, sentence)) ?? line ?? sentences[0] ?? ''
 }

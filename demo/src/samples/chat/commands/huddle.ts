@@ -2,9 +2,9 @@
 // camera or screen is used.
 import { change, state, type Inverse } from '../state'
 import { isChannel } from '../derive/places'
-import { mayChange, Refused } from '../server'
+import { isOffline, mayChange, Refused } from '../server'
 import { callOff, colleaguesHear } from '../script'
-import { dateOf } from '../time'
+import { dateOf, momentOf } from '../time'
 import type { Huddle, Id } from '../types'
 import { newId } from './receive'
 import { now } from './triage'
@@ -20,24 +20,42 @@ const running = (): Huddle => {
 /** Calls: in a channel you wait there, somebody you call directly has to answer. */
 export function startHuddle({ conversation }: { conversation: Id }): Inverse {
   mayChange()
-  if (huddle() !== undefined) throw new Refused('talking')
+  if (isOffline()) throw new Refused('offline')
+  const before = huddle()
+  if (before !== undefined && before.state !== 'unanswered') throw new Refused('talking')
   const room = isChannel(state.conversations[conversation])
-  const back = change((rows) => rows.put('huddles', { id: conversation, state: room ? 'running' : 'calling', people: [state.me], muted: false, ...(room ? { startedAt: now() } : {}) }))
+  const back = change((rows) => {
+    // A call that nobody took is over.
+    if (before !== undefined) rows.drop('huddles', before.id)
+    rows.put('huddles', { id: conversation, state: room ? 'running' : 'calling', people: [state.me], muted: false, ...(room ? { startedAt: now() } : {}) })
+  })
   colleaguesHear(conversation, 'called')
   return () => { callOff(conversation); back() }
 }
 export function muteHuddle({ muted }: { muted: boolean }): Inverse {
   return change((rows) => rows.patch('huddles', running().id, { muted }))
 }
+/** Calls somebody into the talk that runs; whether they come is up to them. */
 export function inviteToHuddle({ person }: { person: Id }): Inverse {
   mayChange()
-  const { id, people } = running()
-  return change((rows) => rows.patch('huddles', id, { people: [...new Set([...people, person])] }))
+  const { id, people, invited = [], missed = [] } = running()
+  if (people.includes(person)) return () => undefined
+  const back = change((rows) => rows.patch('huddles', id, { invited: [...new Set([...invited, person])], missed: missed.filter((each) => each !== person) }))
+  colleaguesHear(id, 'invited')
+  return back
 }
 /** Shows a file to everybody in the talk; `null` ends it. */
 export function shareInHuddle({ file }: { file: Id | null }): Inverse {
   mayChange()
-  return change((rows) => rows.patch('huddles', running().id, { file: file ?? undefined }))
+  return change((rows) => rows.patch('huddles', running().id, { file: file ?? undefined, fileBy: file === null ? undefined : state.me }))
+}
+/** The line is cut, or is there again: the time in between is not part of the talk. */
+export function holdHuddle({ lost }: { lost: boolean }): Inverse {
+  const talk = huddle()
+  if (talk?.startedAt === undefined || (talk.lostAt !== undefined) === lost) return () => undefined
+  const { id, startedAt, lostAt } = talk
+  const gap = lostAt === undefined ? 0 : dateOf(now()).getTime() - dateOf(lostAt).getTime()
+  return change((rows) => rows.patch('huddles', id, lost ? { lostAt: now() } : { lostAt: undefined, startedAt: momentOf(dateOf(startedAt).getTime() + gap) }))
 }
 /** Notes belong to the conversation and stay after the talk. */
 export function saveHuddleNotes({ conversation, text }: { conversation: Id; text: string }): Inverse {
@@ -45,13 +63,13 @@ export function saveHuddleNotes({ conversation, text }: { conversation: Id; text
 }
 /** Ends it for two, leaves it for more. The conversation keeps how long it was, who was there and the notes. */
 export function leaveHuddle(): Inverse {
-  const { id, startedAt, people } = running()
+  const { id, startedAt, people, lostAt } = running()
   callOff(id)
   return change((rows) => {
     rows.drop('huddles', id)
     if (startedAt === undefined || people.length < 2) return
     const at = now()
-    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '' } })
+    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '' } })
     if (state.notes[id]) rows.drop('notes', id)
   })
 }

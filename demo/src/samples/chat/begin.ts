@@ -4,6 +4,7 @@ import { inject, onScopeDispose, watch } from 'vue'
 import { useSample } from '../sample'
 import type { StoryRun } from '../story'
 import { sendDue, sendWaiting } from './commands/write'
+import { holdHuddle } from './commands/huddle'
 import { startTheDay } from './day'
 import { reset, state } from './state'
 import type { Id } from './types'
@@ -17,7 +18,11 @@ export function begin(): void {
   reset(empty)
   const story = inject<StoryRun | undefined>('story', undefined)
   const stop = empty ? undefined : startTheDay((conversation) => story?.running.value === true || isWriting(conversation))
-  watch(show, (now, before) => { if (before === 'offline' && now !== 'offline') sendWaiting() })
+  watch(show, (now, before) => {
+    if ((now === 'offline') === (before === 'offline')) return
+    holdHuddle({ lost: now === 'offline' })
+    if (now !== 'offline') sendWaiting()
+  })
   let cancel = clock.after(60_000, everyMinute)
   function everyMinute(): void {
     sendDue()

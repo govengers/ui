@@ -1,0 +1,58 @@
+// A talk with Seun: it begins beside the conversation, goes on over other views, and leaves how long it was
+// and the notes.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { openSample } from '../../testing'
+import { state } from '../state'
+
+const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+async function press(root: ParentNode, selector: string): Promise<void> {
+  root.querySelector<HTMLElement>(selector)!.click()
+  await settle(12)
+}
+const call = async (who: string) => {
+  const sample = await openSample('chat', `/d/${who}`)
+  await press(sample.root, 'main [data-action=startHuddle]')
+  return sample
+}
+/** One that slides out is still there for a moment, and nobody can press it. */
+const pane = (root: ParentNode): HTMLElement | undefined => [...root.querySelectorAll<HTMLElement>('[data-huddle]')].find((each) => each.closest('[inert]') === null)
+
+describe('a huddle', () => {
+  test('calls, and Seun is there after two seconds', async () => {
+    const { root, context: { clock }, router } = await call('seun')
+    expect(router.currentRoute.value.fullPath).toBe('/d/seun?side=huddle')
+    expect(said(pane(root))).toContain('is called')
+    clock.set(clock.now() + 3000)
+    await settle(12)
+    expect(pane(root)?.dataset['huddle']).toBe('running')
+    expect(said(root.querySelector('.ui-call-bar__title'))).toBe('Seun Adeyi')
+  })
+
+  test('goes on while one looks at the files, its name leads back, and the notes stay in the conversation', async () => {
+    const { root, context: { clock }, router } = await call('seun')
+    clock.set(clock.now() + 3000)
+    await settle(12)
+    const notes = root.querySelector<HTMLTextAreaElement>('[name=huddleNotes]')!
+    notes.value = 'Press tour Thursday 16:00.'
+    notes.dispatchEvent(new Event('input', { bubbles: true }))
+    await router.push('/files')
+    await settle(12)
+    await press(root, '.ui-call-bar__open')
+    expect(router.currentRoute.value.path).toBe('/d/seun')
+    clock.set(clock.now() + 118_000)
+    await press(root, '.ui-pane-foot [data-action=leaveHuddle]')
+    expect(pane(root) === undefined).toBe(true)
+    expect(said(root.querySelector('.call'))).toBe('Huddle, 2 minutes, Seun and youPress tour Thursday 16:00.')
+  })
+
+  test('that nobody takes offers a message instead', async () => {
+    const { root, context: { clock } } = await call('wiebke')
+    clock.set(clock.now() + 6000)
+    await settle(12)
+    expect(said(root.querySelector('[data-pane=side] h2'))).toBe('Wiebke Ohm did not answer')
+    await press(root, '[data-huddle] button')
+    expect(Object.keys(state.huddles)).toEqual([])
+    expect(document.activeElement?.tagName).toBe('TEXTAREA')
+  })
+})

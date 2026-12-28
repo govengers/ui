@@ -22,7 +22,7 @@ export function callOff(cause: Id): void {
 }
 
 /** Something has happened that a colleague may care about: a message has arrived, a question was answered, somebody is called. */
-export function colleaguesHear(cause: Id, what: 'sent' | 'decided' | 'called'): void {
+export function colleaguesHear(cause: Id, what: 'sent' | 'decided' | 'called' | 'invited'): void {
   if (!plans.has(cause)) plans.set(cause, [])
   const plan = (cancel: Inverse): void => void plans.get(cause)!.push(cancel)
   const after: After = (seconds, run) => plan(useSample().clock.after(seconds * 1000, run))
@@ -43,6 +43,7 @@ export function colleaguesHear(cause: Id, what: 'sent' | 'decided' | 'called'): 
   }
   const message = state.messages[cause]
   if (what === 'called') called(cause, after)
+  else if (what === 'invited') invited(cause, after)
   else if (message !== undefined && what === 'sent') afterMessage(message, after, writes)
   else if (message?.decision !== undefined) afterDecision(message, message.decision, writes)
 }
@@ -147,5 +148,22 @@ function called(id: Id, after: After): void {
     const call = state.huddles[id]
     if (call?.state !== 'calling') return
     state.huddles[id] = there().length === 0 ? { ...call, state: 'unanswered' } : { ...call, state: 'running', startedAt: momentOf(Date.now()), people: [state.me, ...there()] }
+    // Seun stands in the gallery with the plan in his hand.
+    if (id === 'seun') after(14, () => {
+      const talk = state.huddles[id]
+      if (talk?.state === 'running' && talk.file === undefined && talk.lostAt === undefined) state.huddles[id] = { ...talk, file: 'f1', fileBy: 'seun' }
+    })
   })
+}
+/** The same for those who are called into a talk that runs. */
+function invited(id: Id, after: After): void {
+  for (const person of state.huddles[id]?.invited ?? []) {
+    const comes = state.people[person]?.presence === 'online'
+    after(comes ? 2 : 5, () => {
+      const talk = state.huddles[id]
+      if (!talk?.invited?.includes(person)) return
+      const rest = { ...talk, invited: talk.invited.filter((each) => each !== person) }
+      state.huddles[id] = comes ? { ...rest, people: [...talk.people, person] } : { ...rest, missed: [...(talk.missed ?? []), person] }
+    })
+  }
 }

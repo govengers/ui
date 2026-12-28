@@ -17,20 +17,24 @@ export function usePhone(): Readonly<Ref<boolean>> {
   return readonly(phone)
 }
 
-/** The width of an element in rem, 0 before it is drawn. */
-export function useWidth(element: () => Element | null | undefined): Ref<number> {
+/** The width of an element in rem, 0 before it is drawn. `comes` is its reference, where it comes and goes. */
+export function useWidth(element: () => Element | null | undefined, comes?: Readonly<Ref<unknown>>): Ref<number> {
   const width = ref(0)
   let observer: ResizeObserver | undefined
   function measure(): void {
     width.value = (element()?.clientWidth ?? 0) / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
   }
-  onMounted(() => {
+  function follow(): void {
+    observer?.disconnect()
     const box = element()
+    if (!box) width.value = 0
     if (!box || typeof ResizeObserver === 'undefined') return
     observer = new ResizeObserver(measure)
     observer.observe(box)
     measure()
-  })
+  }
+  onMounted(follow)
+  if (comes) watch(comes, follow, { flush: 'post' })
   onBeforeUnmount(() => observer?.disconnect())
   return width
 }

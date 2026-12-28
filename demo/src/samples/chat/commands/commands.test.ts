@@ -15,7 +15,7 @@ import type { State } from '../types'
 import { addMembers, archiveChannel, createChannel, followChannel, joinChannel, leaveChannel, moveChannel, openDirect, updateChannel } from './channels'
 import { decideRequest, followThread, renameThread, requestDecision, setOutcome, withdrawDecision } from './decide'
 import { addVersion, removeFile, shareFile, uploadFile } from './files'
-import { inviteToHuddle, leaveHuddle, muteHuddle, saveHuddleNotes, shareInHuddle, startHuddle } from './huddle'
+import { holdHuddle, inviteToHuddle, leaveHuddle, muteHuddle, saveHuddleNotes, shareInHuddle, startHuddle } from './huddle'
 import { openWorkspace, pauseNotifications, setChannelLevel, setNotificationRule, setPresence } from './settings'
 import { finishItem, markRead, markUnread, now, readPlace, reopenItem, snoozeItem } from './triage'
 import { cancelScheduled, deleteMessage, deliver, editMessage, saveDraft, scheduleMessage, sendDue, sendMessage, sendWaiting, toggleReaction } from './write'
@@ -242,6 +242,38 @@ describe('the colleagues', () => {
     expect(state.huddles['wiebke']!.state).toBe('calling')
     here!.pass(3)
     expect(state.huddles['wiebke']!.state).toBe('unanswered')
+  })
+
+  test('a call that nobody took is over with the next one, a talk that runs is not', async () => {
+    startHuddle({ conversation: 'wiebke' })
+    here!.pass(6)
+    startHuddle({ conversation: 'seun' })
+    expect(Object.keys(snapshot().huddles)).toEqual(['seun'])
+    expect(await reason(() => startHuddle({ conversation: 'petra' }))).toBe('talking')
+  })
+
+  test('who is called into a talk comes, or does not; Seun shows the plan he stands before', () => {
+    startHuddle({ conversation: 'seun' })
+    here!.pass(3)
+    inviteToHuddle({ person: 'petra' })
+    inviteToHuddle({ person: 'matteo' })
+    expect(snapshot().huddles['seun']).toMatchObject({ people: ['ines', 'seun'], invited: ['petra', 'matteo'] })
+    here!.pass(6)
+    expect(snapshot().huddles['seun']).toMatchObject({ people: ['ines', 'seun', 'petra'], invited: [], missed: ['matteo'] })
+    here!.pass(8)
+    expect(snapshot().huddles['seun']).toMatchObject({ file: 'f1', fileBy: 'seun' })
+  })
+
+  test('while the line is cut the talk does not get longer', () => {
+    startHuddle({ conversation: 'petra' })
+    here!.pass(2)
+    here!.pass(60)
+    holdHuddle({ lost: true })
+    here!.pass(300)
+    holdHuddle({ lost: false })
+    here!.pass(60)
+    leaveHuddle()
+    expect(Object.values(snapshot().messages).at(-1)!.call!.seconds).toBe(120)
   })
 
   test('Seun is not told "good" when the answer was a no or a question', async () => {

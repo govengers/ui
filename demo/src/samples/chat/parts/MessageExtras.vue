@@ -13,6 +13,7 @@ import { state } from '../state'
 import { places } from '../store'
 import type { Id, Message } from '../types'
 import { useWords } from '../words'
+import CallNote from './CallNote.vue'
 import MessageFiles from './MessageFiles.vue'
 import Question from './Question.vue'
 import Strangers from './Strangers.vue'
@@ -47,6 +48,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 
 <template>
   <template v-if="message.deletedAt === undefined">
+    <CallNote v-if="message.call" :call="message.call" />
     <MessageFiles v-if="message.files?.length" :files="message.files" @open="emit('open', $event)" />
     <Question v-if="message.decision" :message="message" />
     <ReactionBar v-if="reactions.length > 0" class="marks" :reactions="reactions" action="toggleReaction" @toggle="react(message.id, $event)" />

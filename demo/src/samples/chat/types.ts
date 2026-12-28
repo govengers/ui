@@ -157,8 +157,16 @@ export interface Huddle {
   state: 'calling' | 'running' | 'unanswered'
   startedAt?: Moment | undefined
   people: readonly Id[]
+  /** Called into it, and not there yet. */
+  invited?: readonly Id[] | undefined
+  /** Called into it, and did not come. */
+  missed?: readonly Id[] | undefined
   muted: boolean
+  /** What everybody in it looks at, and who shows it. */
   file?: Id | undefined
+  fileBy?: Id | undefined
+  /** The line is cut since then: the clock stands. */
+  lostAt?: Moment | undefined
 }
 
 export type Level = 'all' | 'addressed' | 'none'

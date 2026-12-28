@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The frame of Loftbell: the workspace, the areas, your conversations and yourself around every view;
 // the search over everything; the banner when the line is cut. It starts the day (begin.ts).
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppShell, { type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
@@ -19,8 +19,11 @@ import ConversationList from './ConversationList.vue'
 import { findGroups, placeFound, type Found } from './find'
 import { addressOf } from './places'
 import { useRegions } from './regions'
-import { usePhone } from './room'
+import { usePhone, useWidth } from './room'
+import HuddleBar from './parts/HuddleBar.vue'
+import { isMine } from './derive/places'
 import { state } from './state'
+import { inColumn, useTalking } from './talking'
 import { useWaiting } from './store'
 import { useAccount } from './account'
 import WorkspaceMenu from './WorkspaceMenu.vue'
@@ -62,7 +65,24 @@ function go({ group, id }: { group: string; id: string }): void {
   const place = found?.place ?? { conversation: openDirect({ people: [id] }).id }
   void router.push(addressOf(place, found?.message))
 }
-useShortcuts(() => t('chat.keys.everywhere'), () => [{ keys: '/', label: t('chat.results.field'), run: () => void router.push({ name: 'search' }) }])
+// ---- the talk that runs ----
+const talking = useTalking()
+const route = useRoute()
+/** The conversation on the screen: where a huddle would begin. */
+const here = computed(() => { const id = route.params['id']; return typeof id === 'string' && isMine(state, id) ? id : undefined })
+/** There is a bar to show. */
+const rings = computed(() => talking.talk.value !== undefined || talking.ended.value !== undefined)
+const foot = useTemplateRef<HTMLElement>('foot')
+const footWidth = useWidth(() => foot.value, foot)
+/** A column that is folded, a rail or not there has no room for it. */
+watch([footWidth, rings], () => { inColumn.value = footWidth.value >= 12 }, { flush: 'post' })
+const over = computed(() => rings.value && !inColumn.value && !(route.query['side'] === 'huddle' && talking.talk.value !== undefined && talking.talk.value.state !== 'unanswered'))
+
+useShortcuts(() => t('chat.keys.everywhere'), () => [
+  { keys: '/', label: t('chat.results.field'), run: () => void router.push({ name: 'search' }) },
+  { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: () => void (talking.talk.value === undefined || talking.talk.value.state === 'unanswered' ? here.value && talking.start(here.value) : talking.leave()), when: talking.talk.value !== undefined || here.value !== undefined, inFields: true },
+  { keys: 'ctrl+shift+space', label: t('chat.huddle.keyMute'), run: () => { talking.muted.value = !talking.muted.value }, when: talking.runs.value, inFields: true },
+])
 </script>
 
 <template>
@@ -72,13 +92,20 @@ useShortcuts(() => t('chat.keys.everywhere'), () => [{ keys: '/', label: t('chat
       <Button v-if="!phone" class="find" :data-shell="look.shell" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
     </template>
     <template v-if="!phone" #navList><ConversationList /></template>
-    <template v-if="show === 'offline'" #banners><Banner variant="warning" data-stays>{{ t('chat.talk.offline') }}</Banner></template>
+    <template v-if="!phone && rings" #navFooter><div ref="foot" class="foot"><HuddleBar v-if="inColumn" /></div></template>
+    <template #banners>
+      <Banner v-if="show === 'offline'" variant="warning" data-stays>{{ t('chat.talk.offline') }}</Banner>
+      <div v-if="over" class="over" data-stays><HuddleBar /></div>
+    </template>
     <slot />
   </AppShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="areas" :placeholder="t('chat.search.placeholder')" :storage-key="`chat.${state.workspace}`" @select="go" />
 </template>
 
 <style scoped>
+.over { display: grid; justify-items: end; padding: var(--ui-space-2) var(--ui-page-p); background: var(--ui-bg); }
+.over > * { width: min(100%, 22rem); }
+@media (max-width: 48rem) { .over > * { width: 100%; } }
 /* The word and its keys. */
 .find :deep(.ui-button__label) { display: flex; align-items: center; gap: var(--ui-space-3); }
 /* In the look with one column the search is as wide as the areas below it: the first thing one reaches for. */

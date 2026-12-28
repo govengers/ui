@@ -1,6 +1,7 @@
 // Every word of the application's own. What people write to each other stays as they wrote it (data/).
 import { channels } from './messages/channels'
 import { conversation } from './messages/conversation'
+import { huddle } from './messages/huddle'
 import { results } from './messages/results'
 
 const en = {
@@ -8,9 +9,10 @@ const en = {
   workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waits | {n} waits | {n} wait' },
   account: { notes: 'Notifications on', paused: 'Paused until {time}', pause: 'Pause until {time}', resume: 'Notifications on again', online: 'Show me as online', busy: 'Show me as busy', keys: 'Keyboard shortcuts', light: 'Light theme', dark: 'Dark theme' },
   results: results.en,
+  huddle: huddle.en,
   search: { open: 'Search', placeholder: 'Search people, channels, files, messages', conversations: 'Conversations', people: 'People', files: 'Files', messages: 'Messages', valid: 'valid', replaced: 'replaced by rev {revision}' },
   day: { today: 'Today', yesterday: 'Yesterday', todayAt: 'today at {time}', yesterdayAt: 'yesterday at {time}', tomorrowAt: 'tomorrow at {time}', dayAt: '{day} at {time}' },
-  person: { you: 'You', youBy: 'you', localTime: '{time} for {name}', says: '{name}: {text}', theirTime: 'It is {time} there', write: 'Message', now: 'Now', time: 'Their time', hours: 'Works', fromTo: '{from} to {to}', guest: 'Guest', together: 'Channels you share' },
+  person: { you: 'You', youBy: 'you', localTime: '{time} for {name}', says: '{name}: {text}', theirTime: 'It is {time} there', write: 'Message', now: 'Now', time: 'Their time', hours: 'Works', fromTo: '{from} to {to}', guest: 'Guest', together: 'Channels you share', first: 'Say what you need in the first message; it is what they see.', starts: '{name} starts at {time}.', startsThere: 'It is {now} for {name}, work starts at {time} there.', sendThen: 'Send then' },
   list: { draft: 'Draft', muted: 'Muted', talking: 'Huddle' },
   catchUp: {
     list: 'Conversations that wait',
@@ -106,9 +108,10 @@ const de: typeof en = {
   workspace: { switch: 'Arbeitsbereich: {name}. Wechseln', waits: 'nichts wartet | {n} wartet | {n} warten' },
   account: { notes: 'Benachrichtigungen an', paused: 'Pause bis {time}', pause: 'Pause bis {time}', resume: 'Benachrichtigungen wieder an', online: 'Als online zeigen', busy: 'Als beschäftigt zeigen', keys: 'Tastenkürzel', light: 'Helles Design', dark: 'Dunkles Design' },
   results: results.de,
+  huddle: huddle.de,
   search: { open: 'Suchen', placeholder: 'Personen, Kanäle, Dateien, Nachrichten suchen', conversations: 'Unterhaltungen', people: 'Personen', files: 'Dateien', messages: 'Nachrichten', valid: 'gültig', replaced: 'ersetzt durch Rev {revision}' },
   day: { today: 'Heute', yesterday: 'Gestern', todayAt: 'heute um {time}', yesterdayAt: 'gestern um {time}', tomorrowAt: 'morgen um {time}', dayAt: '{day} um {time}' },
-  person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht', now: 'Jetzt', time: 'Dort ist es', hours: 'Arbeitet', fromTo: '{from} bis {to}', guest: 'Gast', together: 'Gemeinsame Kanäle' },
+  person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht', now: 'Jetzt', time: 'Dort ist es', hours: 'Arbeitet', fromTo: '{from} bis {to}', guest: 'Gast', together: 'Gemeinsame Kanäle', first: 'Sag in der ersten Nachricht, was du brauchst; sie ist das, was man sieht.', starts: '{name} beginnt um {time}.', startsThere: 'Bei {name} ist es {now}, dort beginnt die Arbeit um {time}.', sendThen: 'Dann senden' },
   list: { draft: 'Entwurf', muted: 'Stumm', talking: 'Gespräch' },
   catchUp: {
     list: 'Unterhaltungen, die warten',
