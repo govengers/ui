@@ -33,6 +33,8 @@
   --ui-bg: light-dark(#d8dbda, #25282a);
   --ui-surface: light-dark(#ffffff, #323639);
   --ui-surface-2: light-dark(#e8ebea, #44494d);
+  /* Darker than the concrete, or a pressed Button without a plate and the one of an open menu are not seen. */
+  --ui-surface-3: light-dark(#c0c5c4, #52575b);
   --ui-sunk: light-dark(#c9cdcc, #1b1d1e);
   --ui-raised: light-dark(#ffffff, #3b4043);
   --ui-raised-line: var(--ui-border-strong);

@@ -16,6 +16,8 @@
   --ui-bg: light-dark(#e9e9eb, #111113);
   --ui-surface: light-dark(#ffffff, #242427);
   --ui-surface-2: light-dark(#f3f3f4, #2f2f33);
+  /* Pressed and open, seen on the grey page too. */
+  --ui-surface-3: light-dark(#d5d5da, #3f3f43);
   --ui-sunk: light-dark(#dfdfe2, #0e0e10);
   --ui-chrome: light-dark(#17171a, #404047);
   --ui-on-chrome: light-dark(#ffffff, #f6f6f7);

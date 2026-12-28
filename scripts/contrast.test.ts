@@ -151,6 +151,22 @@ describe('contrast', () => {
     }
   })
 
+  test('the button of an open menu stands off the page, and what is shut in the menu can be read, in every preset and theme', async () => {
+    const tokensCss = await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text()
+    for (const preset of [...new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)].sort()) {
+      const tokens = readTokens(tokensCss + '\n' + await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text())
+      for (const scheme of ['light', 'dark'] as const) {
+        const ratio = (front: string, ground: string) => {
+          const under = resolve(tokens, ground, scheme)
+          return contrast(resolve(tokens, front, scheme, under), under)
+        }
+        for (const [front, ground, least] of [['--ui-surface-3', '--ui-bg', 1.15], ['--ui-surface-3', '--ui-surface', 1.15], ['--ui-disabled-ink', '--ui-raised', 2], ['--ui-disabled-ink', '--ui-surface', 2]] as const) {
+          expect([preset, scheme, front, ground, ratio(front, ground) >= least]).toEqual([preset, scheme, front, ground, true])
+        }
+      }
+    }
+  })
+
   test('the scan reports a colour and ground pair of one rule that nobody declared', () => {
     const source = `<template><p /></template>
 <style scoped>
@@ -225,7 +241,7 @@ describe('the focus ring of a look', () => {
   })
 
   test('on the plate of the current tab it is drawn in the ink of the plate, which may have the colour of the ring', async () => {
-    expect(await Bun.file(`${import.meta.dir}/../ui/Tabs/Tabs.vue`).text()).toContain('[aria-current="page"]):focus-visible { outline-color: var(--ui-on-tab); }')
+    expect(await Bun.file(`${import.meta.dir}/../ui/Tabs/Tabs.vue`).text()).toContain('[aria-current="page"]):focus-visible::before { outline-color: var(--ui-on-tab); }')
   })
 })
 
