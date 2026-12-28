@@ -2,17 +2,28 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Field from '../Field/Field.vue'
-import { formatCurrency } from '../format'
+import { formatCurrency, formatDateTime } from '../format'
+import { now } from '../now'
 import RadioGroup, { type RadioOption } from './RadioGroup.vue'
 
 const { locale } = useI18n()
 const euro = (cents: number) => formatCurrency(cents / 100, locale.value, 'EUR')
 
+/** So many working days from today: "Thursday, 7 January". */
+function workingDay(left: number): string {
+  const day = now()
+  while (left > 0) {
+    day.setDate(day.getDate() + 1)
+    if (day.getDay() % 6 !== 0) left -= 1
+  }
+  return formatDateTime(day, locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
 const goods = 21460
 const ways = [
-  { value: 'express', label: 'Express', description: 'Thursday, 7 January, before noon', cents: 1840 },
-  { value: 'standard', label: 'Standard', description: 'Monday, 11 January', cents: 690 },
-  { value: 'counter', label: 'Pick up', description: 'Today from 14:00, counter 3', cents: 0 },
+  { value: 'express', label: 'Express', description: `${workingDay(1)}, before noon`, cents: 1840 },
+  { value: 'standard', label: 'Standard', description: workingDay(3), cents: 690 },
+  { value: 'counter', label: 'Pick up', description: `${workingDay(1)}, from 14:00 at counter 3`, cents: 0 },
 ]
 const way = ref<string | number | null>('standard')
 const delivery = computed(() => ways.find(({ value }) => value === way.value)!.cents)
@@ -20,10 +31,13 @@ const deliveries = computed<RadioOption[]>(() => ways.map(({ cents, ...option })
 
 const payment = ref<string | number | null>(30)
 const terms: RadioOption[] = [
-  { value: 0, label: 'In advance', description: 'The order starts when the money is there.' },
-  { value: 30, label: '30 days', description: 'The usual terms for customers of more than a year.' },
-  { value: -1, label: 'Direct debit', description: 'There is no signed mandate from this customer yet.', disabled: true },
+  { value: 0, label: 'In advance', description: 'Work starts when the payment has arrived.' },
+  { value: 30, label: '30 days', description: 'What we agree with customers of more than a year.' },
+  { value: -1, label: 'Direct debit', description: 'This customer has not signed a mandate yet.', disabled: true },
 ]
+
+const centre = ref<string | number | null>('4110')
+const centres: RadioOption[] = [{ value: '4110', label: 'Warehouse', detail: '4110' }, { value: '4120', label: 'Vehicles', detail: '4120' }, { value: '4390', label: 'Repairs and maintenance', detail: '4390' }]
 
 const sheet = ref<string | number | null>('left')
 const sheets: RadioOption[] = [{ value: 'left', label: 'Logo on the left' }, { value: 'right', label: 'Logo on the right' }]
@@ -43,18 +57,18 @@ const reason = ref<string | number | null>(null)
       <dl class="sum">
         <div><dt>Goods</dt><dd>{{ euro(goods) }}</dd></div>
         <div><dt>Delivery</dt><dd>{{ euro(delivery) }}</dd></div>
-        <div class="total"><dt>Total</dt><dd>{{ euro(goods + delivery) }}</dd></div>
+        <div class="total" aria-live="polite" aria-atomic="true"><dt>Total</dt><dd>{{ euro(goods + delivery) }}</dd></div>
       </dl>
     </div>
   </section>
   <section>
-    <h2>Terms of payment, one of them not possible</h2>
+    <h2>An option that is not open to everybody</h2>
     <Field label="Terms of payment" group><RadioGroup v-model="payment" name="terms" :options="terms" /></Field>
   </section>
   <section>
     <h2>A cost centre with its number</h2>
     <Field label="Cost centre" group class="facts">
-      <RadioGroup model-value="4110" name="costCentre" :options="[{ value: '4110', label: 'Warehouse', detail: '4110' }, { value: '4120', label: 'Vehicles', detail: '4120' }, { value: '4390', label: 'Repairs and maintenance', detail: '4390' }]" />
+      <RadioGroup v-model="centre" name="costCentre" :options="centres" />
     </Field>
   </section>
   <section>
@@ -69,14 +83,14 @@ const reason = ref<string | number | null>(null)
     <h2>How something looks, by its picture alone</h2>
     <Field label="Cover of the report" group class="covers">
       <RadioGroup v-model="cover" name="cover" layout="pictures" :options="covers">
-        <template #extra="{ option }"><span class="cover" :data-cover="option.value"><i /><i /></span></template>
+        <template #extra="{ option }"><span class="cover" :data-cover="option.value" aria-hidden="true"><b>Annual report</b><span>2026</span></span></template>
       </RadioGroup>
     </Field>
   </section>
   <section>
     <h2>Wrong, missing and locked</h2>
     <div class="row">
-      <Field label="Plan" group error="Team needs a billing address first.">
+      <Field label="Plan" group :error="plan === 'team' ? 'Team needs a billing address first.' : undefined">
         <RadioGroup v-model="plan" name="plan" :options="[{ value: 'solo', label: 'Solo' }, { value: 'team', label: 'Team' }]" />
       </Field>
       <Field label="Why does it go back?" group required :error="reason === null ? 'Choose a reason.' : undefined">
@@ -98,16 +112,12 @@ const reason = ref<string | number | null>(null)
 .facts { max-width: 20rem; }
 .pictures { max-width: 30rem; }
 .covers { max-width: 34rem; }
-.cover { display: grid; align-content: end; gap: var(--ui-space-2); aspect-ratio: 4 / 3; padding: var(--ui-space-3); background: var(--ui-surface-2); }
-.cover i { height: var(--ui-space-1); background: var(--ui-ink-2); }
-.cover i:first-child { width: 60%; height: var(--ui-space-3); background: var(--ui-ink); }
-.cover[data-cover="middle"] { align-content: center; justify-items: center; }
-.cover[data-cover="middle"] i { width: 40%; }
-.cover[data-cover="dark"] { align-content: start; background: var(--ui-chrome); }
-.cover[data-cover="dark"] i { background: var(--ui-on-chrome); }
-.cover[data-cover="band"] { border-block-start: var(--ui-space-8) solid var(--ui-accent); }
+.cover { position: relative; display: grid; align-content: end; aspect-ratio: 4 / 3; padding: 8%; background: var(--ui-paper); color: var(--ui-on-paper); font-size: var(--ui-text-xs); line-height: var(--ui-leading-tight); direction: ltr; forced-color-adjust: none; }
+.cover[data-cover="middle"] { align-content: center; text-align: center; }
+.cover[data-cover="dark"] { align-content: start; background: var(--ui-chrome); color: var(--ui-on-chrome); }
+.cover[data-cover="band"]::before { content: ""; position: absolute; inset: 0 0 auto; height: 40%; background: var(--ui-accent); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-6) var(--ui-space-10); align-items: flex-start; }
-.sheet { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1); width: 5rem; padding: var(--ui-space-2); background: var(--ui-paper); border: 1px solid var(--ui-paper-line); forced-color-adjust: none; }
+.sheet { direction: ltr; display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1); width: 5rem; padding: var(--ui-space-2); background: var(--ui-paper); border: 1px solid var(--ui-paper-line); forced-color-adjust: none; }
 .sheet i { grid-column: 1 / -1; height: var(--ui-space-1); background: var(--ui-paper-line); }
 .sheet i:first-child { grid-column: 1; height: var(--ui-space-3); background: var(--ui-on-paper); }
 .sheet[data-logo="right"] i:first-child { grid-column: 2; }

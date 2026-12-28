@@ -107,7 +107,7 @@ async function choose(value: string | number): Promise<void> {
 /* The detail stands at the far end; where it and the longest word of the label have no room beside each other, under the label. */
 .ui-radio-group__head { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
 .ui-radio-group__label { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
-.ui-radio-group__description { grid-column: 2; color: var(--ui-muted); }
+.ui-radio-group__description { grid-column: 2; color: var(--ui-muted); text-wrap: pretty; }
 .ui-radio-group__extra { grid-column: 2; margin-top: var(--ui-space-2); }
 
 /* Chosen: a filled circle with a dot. */
@@ -150,7 +150,7 @@ async function choose(value: string | number): Promise<void> {
 }
 .ui-radio-group__control:checked::before { scale: 1; opacity: 1; }
 /* What is wrong is the option that was chosen; with none chosen it is all of them. */
-.ui-radio-group:not(:has(:checked)) .ui-radio-group__control:is([aria-invalid="true"], :user-invalid) { --_line: var(--ui-danger); --_line-over: var(--ui-danger); }
+.ui-radio-group:not(:has(:checked)) .ui-radio-group__control:is([aria-invalid="true"], :user-invalid):enabled { --_line: var(--ui-danger); --_line-over: var(--ui-danger); }
 .ui-radio-group__control[aria-invalid="true"]:checked { --_ground: var(--ui-danger); --_line: var(--ui-danger); --_dot: var(--ui-surface); --_ground-over: var(--ui-danger); --_line-over: var(--ui-danger); --_ground-down: var(--ui-danger); }
 
 .ui-radio-group[data-moves] .ui-radio-group__control { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
@@ -177,7 +177,8 @@ async function choose(value: string | number): Promise<void> {
   border-radius: var(--ui-radius-control);
 }
 .ui-radio-group[data-layout="cards"] .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
-.ui-radio-group[data-layout="cards"] .ui-radio-group__description { text-wrap: balance; }
+/* Pictures side by side stand on one line, also when the name over one of them breaks. */
+.ui-radio-group[data-layout="cards"]:has(.ui-radio-group__extra):not(:has(.ui-radio-group__detail, .ui-radio-group__description)) > .ui-radio-group__option { align-content: space-between; }
 .ui-radio-group[data-moves][data-layout="cards"] > .ui-radio-group__option { transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked) { background: var(--ui-selected); border-color: var(--ui-choice-on); box-shadow: inset 0 0 0 1px var(--ui-choice-on); color: var(--ui-on-selected); }
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has([aria-invalid="true"]:checked) { background: var(--ui-surface); border-color: var(--ui-danger); box-shadow: inset 0 0 0 1px var(--ui-danger); }
@@ -191,11 +192,15 @@ async function choose(value: string | number): Promise<void> {
 .ui-radio-group[data-layout="cards"] .ui-radio-group__control:focus-visible { outline: 0; }
 
 /* Pictures: what is chosen between can be seen. The picture has the frame, its name stands under it with the circle; no
-   card around both, so that they may stand in one. Three beside each other on a phone, four at most. */
-.ui-radio-group[data-layout="pictures"] { --_gap: var(--ui-space-3); display: grid; grid-template-columns: repeat(auto-fill, minmax(max(5.25rem, calc((100% - 3 * var(--_gap)) / 4)), 1fr)); gap: var(--ui-space-4) var(--_gap); }
+   card around both, so that they may stand in one. Three beside each other on a phone, four at most, and none left over:
+   four go two and two where they have no room in one row, five and nine go in threes. */
+.ui-radio-group[data-layout="pictures"] { --_gap: var(--ui-space-3); --_n: 4; --_least: calc((100% - (var(--_n) - 1) * var(--_gap)) / var(--_n)); display: grid; grid-template-columns: repeat(auto-fill, minmax(max(5.25rem, var(--_least)), 1fr)); gap: var(--ui-space-4) var(--_gap); margin-block-start: var(--ui-space-2); }
+.ui-radio-group[data-layout="pictures"]:has(> :is(:nth-child(5), :nth-child(9)):last-child) { --_n: 3; }
+.ui-radio-group[data-layout="pictures"]:has(> :nth-child(4):last-child) { --_least: max((100% - 3 * var(--_gap)) / 4, min((100% - var(--_gap)) / 2, (4 * 5.25rem + 3 * var(--_gap) - 100%) * 999)); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option { width: auto; min-height: 0; padding: 0; column-gap: var(--ui-space-2); }
 .ui-radio-group[data-layout="pictures"] .ui-radio-group__control { --_box: 1rem; }
 .ui-radio-group[data-layout="pictures"] .ui-radio-group__extra { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--ui-space-2); overflow: hidden; border: var(--ui-border-width) solid var(--ui-choice-line); border-radius: var(--ui-radius-control); }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option[data-disabled] > .ui-radio-group__extra { opacity: var(--ui-disabled-opacity); }
 .ui-radio-group[data-moves][data-layout="pictures"] .ui-radio-group__extra { transition: border-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
 .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
@@ -210,6 +215,7 @@ async function choose(value: string | number): Promise<void> {
 @media (forced-colors: active) {
   .ui-radio-group .ui-radio-group__control:checked { --_ground: Highlight; --_line: Highlight; --_dot: HighlightText; --_ground-over: Highlight; --_line-over: Highlight; --_ground-down: Highlight; forced-color-adjust: none; }
   .ui-radio-group__control:not(:checked)::before { visibility: hidden; }
+  .ui-radio-group__control:focus-visible { outline-color: CanvasText; }
   .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked), .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: Highlight; }
   .ui-radio-group__option[data-disabled] { color: GrayText; }
 }

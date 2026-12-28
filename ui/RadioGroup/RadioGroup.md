@@ -67,8 +67,8 @@ Do not load:
 |------|------|---------|-------|
 | `modelValue` | `string \| number \| null` | `null` | the checked option's `value`; give it a default, never leave it `null` |
 | `options` | `{ value: string \| number; label: string; description?: string; detail?: string; disabled?: boolean }[]` | required | texts are already translated; `description` is a second, muted line, also the reason why it cannot be chosen; `detail` is a price, a date or a number at the far end, under the label where both have no room |
-| `layout` | `list \| cards \| pictures` | `list` | `pictures`: the `extra` slot is a picture with a frame, its name under it, three beside each other on a phone and four at most. `cards`: side by side when each gets 12rem (9rem when it holds a picture and its name alone), else all of them one under the other, never two and one left over |
-| `name` | `string` | a generated id | shared by every radio; the agent's handle (D23), always set it in forms |
+| `layout` | `list \| cards \| pictures` | `list` | `pictures`: the `extra` slot is a picture with a frame, its name under it, four beside each other at most and three on a phone; four go two and two where they have no room in one row. What the picture shows and its name does not say belongs in `description`. `cards`: side by side when each gets 12rem (9rem when it holds a picture and its name alone), else all of them one under the other, never two and one left over |
+| `name` | `string` | a generated id | shared by every radio; the agent's handle (D23), always set it in forms. Once on the page or in its form: two groups of one name turn each other off |
 | `disabled` | `boolean` | `false` | disables every option |
 
 ## Slots
@@ -101,16 +101,17 @@ a `{ field: 'theme' }` target reaches the first radio only. Attributes land on t
   Group pattern). Without a Field, a radio group has no name.
 - The arrow keys move the choice and select it at once, Tab enters at the checked radio and
   leaves the group: that is the browser's, not this piece's. A change therefore fires on every
-  arrow press; a group that saves on change saves on each.
+  arrow press: save it with the form, or wait until the person has stopped, and take only the last answer.
 - Always a default selection: with `null` no radio is checked, Tab lands on the first one and the
   user cannot return to "nothing chosen".
 - `Field group required` puts `required` on every radio: assistive technology says the choice is
   required, and a group left at `null` is refused on submit and paints its circles red through
-  `:user-invalid` (D95). With a default selection it never fails.
+  `:user-invalid` (D95). With a default that is one of the options it never fails; a value that is not
+  offered any more leaves every circle empty.
 - The DOM follows `modelValue`, not the click: a parent that does not take the emitted value gets
   the previous radio checked again after its turn (a refused or pending change).
 - The Field's error marks every radio `aria-invalid` and paints the chosen one red, for it is the choice
-  that is wrong; with none chosen it paints all of them. The sentence itself reaches assistive technology
+  that is wrong; with none chosen it paints all that can be chosen. The sentence itself reaches assistive technology
   through the Field's alert and the fieldset's description.
 - The rows are a control's height (`--ui-control-h`), 44 px on coarse pointers (D49). In a list the options stand one
   under the other, never side by side: the eye cannot tell which circle belongs to which word.
