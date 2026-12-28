@@ -23,11 +23,22 @@ Each prints the packages to install. Four places in the app then have to know ab
 
 ## The alias
 
-`@` stands for `src/`, in `vite.config.ts` and in the `tsconfig` that covers `src/`:
+`@` stands for `src/`, in `vite.config.ts` and in the `compilerOptions` of the `tsconfig` that covers `src/` (`tsconfig.app.json` in Vite's template):
 
-```js
-resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },   // vite.config.ts
-"paths": { "@/*": ["./src/*"] }                                                  // tsconfig.app.json, compilerOptions
+```ts
+// vite.config.ts
+import { fileURLToPath, URL } from 'node:url'
+import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [vue()],
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+})
+```
+
+```json
+"paths": { "@/*": ["./src/*"] }
 ```
 
 ## The build
@@ -64,9 +75,12 @@ Vue Router needs nothing for it; without one, leave `to` off a `Button`.
 
 ## Live data
 
-Only for a piece that shows it ("Data: live" on its page): `.use(livePlugin(pair))` with
-`import { livePlugin } from './api/vue'` and `import { pair } from './api/pair'`. The rows stand in `src/mock/data.ts`; its
-`files` table, `uploadFile` and `deleteFile` are what a `FileUpload` asks for.
+Only for a piece that shows it ("Data: live" on its page): `.use(livePlugin(pair))` before `mount`, with `import { livePlugin } from './api/vue'`.
+
+- Without a server: `import { pair } from './api/pair'`, which `mock-server` wrote. The rows stand in `src/mock/data.ts`; its `files` table,
+  `uploadFile` and `deleteFile` are what a `FileUpload` asks for.
+- With a govengers/livewire server: the pair the app has already, or `createLivePair` of the generated `./api/runtime`; with a sign-in it is
+  `session.pair` ([Login and session](login-and-session.md)). `pair.ts` belongs to the mock and is not among the generated files.
 
 ## The two styles side by side
 

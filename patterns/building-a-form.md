@@ -24,9 +24,20 @@ that both have changed. More than about seven fields: `FormSection`s; what belon
 ## Create a record
 
 A `Dialog` with the same Fields, a local reactive object, and `form`, `busy`, `error` of `useSubmit`
-around `connection.call(calls.createCustomer, {}, body)`: Enter sends, `errors` go to the Fields, and
-typed text is not lost without a question. Close on success. No local insert: the push renders the
-new row.
+around the call: Enter sends, `errors` go to the Fields, and typed text is not lost without a question. Close on
+success. No local insert: the push renders the new row.
+
+```ts
+import { calls } from '@/api/api'
+import { useLiveConnection } from '@/api/vue'
+import { useSubmit } from '@/ui/submit'
+
+const connection = useLiveConnection()
+const { form, busy, error, errors } = useSubmit(async () => {
+  await connection.value.call(calls.createCustomer, {}, { ...fields })
+  open.value = false
+})
+```
 
 ## When something is wrong
 

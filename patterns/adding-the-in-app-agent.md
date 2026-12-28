@@ -10,14 +10,15 @@ status: ready
 
 # Adding the in-app agent
 
-Every page is ready for an agent from the start (P9): its actions, fields and names are there to be read. This guide adds the
+Every page is ready for an agent from the start: its actions, fields and names are there to be read. This guide adds the
 agent itself: chat that knows the app, guide that shows where to click, drive that clicks on the user's behalf, background that
 runs server side.
 
 ## In the project
 
 1. Every page root has `data-page`, every mutating control `data-action` equal to the livewire
-   call, every field `name` (D23). `ui-lint` enforces it; this is the whole DOM contract.
+   call, every field `name` (D23). This is the whole DOM contract. `ui-lint` finds a page without `data-page` and a submit or danger Button
+   without `data-action`; whether a name is that of the call it does not know.
 2. Each page folder exports `actions.ts` (`AgentAction[]`, D48) and the page binds them with
    `useAgentAction(action, run)` while mounted.
 3. `bun run app-map` writes `src/app-map.json` from the route meta and the `actions.ts`
@@ -71,5 +72,5 @@ waits:
 
 The plan of an answer is never hand-written: the agent derives it from `app-map.json` and the page intents
 (D28). A tour that does not depend on a question, the first use of a page, may be a constant plan beside that
-page, run by [Tour](../ui/blocks/Tour/Tour.md); its targets are the same action and field names, so a renamed
-action fails the same check.
+page, run by [Tour](../ui/blocks/Tour/Tour.md); its targets are the same action and field names. No
+check compares them: after an action or a field was renamed, run every tour that goes there.

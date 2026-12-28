@@ -21,7 +21,7 @@ more plain numbers.
 | up or down lately | a `Sparkline` in the tile, or `size="sm"` in a column of a `Table` with one `range` for all rows |
 | how did it develop | `Chart type="line"`; `area` for the one that leads the page, `step` for what holds until it changes |
 | how many in each period | `Chart type="bar"`, `whole` for counts |
-| did it fall below zero | `Chart`: 0 is a line of its own, and what is below hangs from it; `below="danger"` when that is a shortage |
+| did it fall below zero | `Chart`: 0 is a line of its own, and what is below hangs from it; `below: 'danger'` in its series when that is a shortage |
 | better than last year, than the plan | the same `Chart` with a series that has `compare: 'line'` |
 | what would this change do | `compare: 'outline'` for how it stands now; for one amount and its limit `Meter` with `preview` |
 | which are the largest | `BarList` for five to ten of them; a `Table` sorted by the figure when the rows matter |

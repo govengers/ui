@@ -13,7 +13,7 @@ status: ready
 Authentication is the one thing outside livewire (D26): govengers/auth's routes set the session
 cookie, and the livewire pair follows the identity. `ui/session.ts` is the only code that
 changes who the app acts as (D56). `node copy.mjs start <look> --livewire` wires it: the files named below are the
-ones it writes into `src/` (here in `templates/project/`), `session.ts`, `router.ts`, `main.ts`, `App.vue` and `LoginRoute.vue`.
+ones it writes into `src/`, `session.ts`, `router.ts`, `main.ts`, `App.vue` and `LoginRoute.vue`.
 
 ## Flow
 
@@ -31,7 +31,7 @@ ones it writes into `src/` (here in `templates/project/`), `session.ts`, `router
 5. Development: `DevLogin` in `LoginPage`'s `after` slot, imported only in development builds
    (its card; `LoginRoute.vue`).
 6. Logout: the menu calls `logout(t)` of `router.ts`. It goes to the `auth.loggedOut` route first, so that a page with
-   unsaved work can still keep somebody there; only when every guard has agreed, `session.logout()` ends the session (by the provider
+   unsaved work can still keep somebody there, with a leave guard or `beforeEach` (`beforeResolve` comes too late: the route has begun to sign out). Then `session.logout()` ends the session (by the provider
    that made it: redirect providers leave for `<prefix>/logout`, dev login posts `/auth/dev/logout`, else `POST /auth/password/logout`).
 7. Impersonation: an admin's row action calls `session.impersonate(subject)`;
    `ImpersonationBanner` in the shell shows it and stops it.

@@ -18,7 +18,7 @@ list. The page never polls and never upserts its own writes; the push renders th
 | State | Show |
 |-------|------|
 | `!error && loading` | `Skeleton` in the shape of the content |
-| `error`, nothing there yet | `EmptyState` with `kind="failed"` (`not-found`, `no-access`) and Retry; branch on `error.code` (`not_found`, `forbidden`), never on an HTTP status, which live errors do not carry |
+| `error`, nothing there yet | `EmptyState` with `kind="failed"`, `errorText(error, t)` and Retry. Branch by `'code' in error ? error.code : undefined`, because a lost connection has none, never on an HTTP status: `not_found` is `kind="not-found"`, `forbidden` is `kind="no-access"`, both without Retry |
 | `error` over data that is there | `Banner` danger above it with the message and Retry. `useFailure` ([failure](../ui/failure.md)) keeps it while Retry runs: `error` is gone with the press |
 | `data` empty | `EmptyState` with the next step (create, clear filters) |
 | `stale` | the last data stays on screen under a quiet notice (`ui.stale`) |

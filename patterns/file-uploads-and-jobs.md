@@ -26,9 +26,15 @@ shown, in a message or on a ticket, are `FileTile`s.
 
 ## Jobs
 
-Start with a call (`calls.startJob`), get the job id back, render `JobProgress` with
-`target = live['jobs.item']` (govengers/jobs' `livewireadapter` declares it, with `cancelJob`
-and `retryJob` for the block's buttons). The handler's `SetResult` is the job's `result`; the
+Start with a call (`calls.startJob`), keep the `id` it answers, and show that job. govengers/jobs' `livewireadapter` declares the
+read and the two calls; without `:cancel` or `:retry` that button is not there:
+
+```vue
+<JobProgress v-if="jobId" :key="jobId" :id="jobId" :target="live['jobs.item']" title="Revenue by customer, November"
+  :cancel="calls.cancelJob" :retry="calls.retryJob" :result-route="toFile" />
+```
+
+ The handler's `SetResult` is the job's `result`; the
 page's `resultRoute` turns it into a route, the block offers "Open result" and the agent's
 background mode redirects there (D29). Imports and exports are jobs:
 "save then watch" in a `Stepper`'s last step. Give it a `title` with the name of the thing, "Revenue by
