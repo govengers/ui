@@ -92,6 +92,7 @@ name. With `static` it is one image named "<label>: <all names>", up to twelve o
   is the mark on the face; its word is only read out, so what somebody does now goes into `detail`.
 - A button in a link or in a pressed row is not allowed and not reachable: `static` there. A finger gets no
   names then, so the page behind the link has to have them.
+- The list has the order of `people`. With many: first those who matter here, then the rest by family name, so that one is found.
 - More than twelve names are cut in the tooltip ("and 120 more"), never in the list.
 - On touch the target is 44px high and takes no more room in the row for it: keep 8px free above and below, 12px at `xs`.
 - On a ground of your own that is dark by day set `color-scheme` there (`var(--ui-chrome-scheme)` on the chrome), or its ring and

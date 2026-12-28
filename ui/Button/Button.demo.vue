@@ -221,6 +221,8 @@ const delivery = ref('')
 .row, .foot { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
 .row + .row { margin-block-start: var(--ui-space-3); }
 .row--end { align-items: end; }
+/* A line that says nothing yet is there for a screen reader, and takes no place. */
+.row > :is([role="status"], [role="alert"]):empty { position: absolute; }
 .row--one { flex-wrap: nowrap; }
 .search { flex: 0 1 14rem; min-width: 0; }
 .beside { line-height: var(--ui-control-h); }

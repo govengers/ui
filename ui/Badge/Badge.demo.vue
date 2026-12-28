@@ -79,8 +79,8 @@ const tags = ref([...all])
   </section>
   <section>
     <h2>Beside a title, with a sign, and small in a dense row</h2>
-    <h3 class="head">Frame contract 2027 <Badge><template #icon><Icon name="lock" /></template>Locked</Badge> <Badge variant="warning">Due tomorrow</Badge></h3>
-    <p class="dense"><span>Offer 2026-118, version 3</span><Badge size="sm" variant="info">In review</Badge><Badge size="sm"><template #icon><Icon name="lock" /></template>Locked</Badge></p>
+    <h3 class="head">Frame contract 2027 <Badge variant="warning">Due tomorrow</Badge> <Badge plain><template #icon><Icon name="lock" /></template>Locked</Badge></h3>
+    <p class="dense"><span>Offer 2026-118, version 3</span><Badge size="sm" variant="info">In review</Badge><Badge plain><template #icon><Icon name="lock" /></template>Locked</Badge></p>
   </section>
   <section>
     <h2>One that can be taken away</h2>
@@ -120,6 +120,7 @@ const tags = ref([...all])
 .says div + div { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .says dd { margin: 0; color: var(--ui-muted); }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-lg); }
+.head > [data-plain] { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .head + .row { margin-block-start: var(--ui-space-3); }
 .quiet { margin: var(--ui-space-3) 0 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .dense { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin: var(--ui-space-3) 0 0; font-size: var(--ui-text-sm); }

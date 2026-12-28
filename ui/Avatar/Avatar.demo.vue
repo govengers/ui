@@ -27,6 +27,14 @@ const offer = [
   { name: 'Brightwater Labs', src: undefined, kind: 'company', icon: undefined, what: 'Sent its price on 21.12.2026' },
 ] as const
 
+const unknown = [
+  { shown: 'Tim Vogt', name: 'Tim Vogt', kind: 'person', icon: undefined, what: 'His picture did not load' },
+  { shown: 'Lindqvist Boats', name: 'Lindqvist Boats', kind: 'company', icon: undefined, what: 'Neither did its logo' },
+  { shown: 'Unknown caller', name: '', kind: 'person', icon: undefined, what: 'Rang at 08:52, left no name' },
+  { shown: 'Unknown sender', name: '', kind: 'company', icon: undefined, what: 'A delivery note without a letterhead' },
+  { shown: 'Support', name: 'Support', kind: 'person', icon: 'inbox', what: 'An address that several people read' },
+] as const
+
 const sizes = ['xs', 'sm', 'md', 'lg'] as const
 const uses = { xs: 'In a line of text', sm: 'In a table, on a card', md: 'In a list, beside two lines', lg: 'At the head of a profile' }
 
@@ -87,13 +95,12 @@ const statuses = [{ value: 'online', label: 'Online' }, { value: 'busy', label: 
   </section>
   <section>
     <h2>A picture that fails, and nobody known</h2>
-    <div class="row">
-      <Avatar name="Tim Vogt" src="/does-not-exist.webp" />
-      <Avatar name="Lindqvist Boats" kind="company" src="/does-not-exist.webp" />
-      <Avatar name="" />
-      <Avatar name="" kind="company" />
-      <Avatar name="Support" icon="inbox" />
-    </div>
+    <ul class="people">
+      <li v-for="{ shown, name, kind, icon, what } in unknown" :key="shown">
+        <Avatar :name :kind :icon :src="name && !icon ? '/does-not-exist.webp' : undefined" aria-hidden="true" />
+        <span><strong>{{ shown }}</strong><small>{{ what }}</small></span>
+      </li>
+    </ul>
   </section>
 </template>
 

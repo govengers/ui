@@ -31,10 +31,11 @@ const reading: AvatarPerson[] = [
 ]
 
 const suppliers: AvatarPerson[] = ['Brightwater Labs', 'Kulturhaus Kranspeicher', 'Sundpapir ApS', 'Müller & Söhne GmbH & Co. KG', 'Lindqvist Boats'].map(name => ({ name, kind: 'company' }))
-const first = ['Lea', 'Omar', 'Eva', 'Max', 'Karin', 'Bo', 'Anna', 'Henrik', 'Sofia', 'Per', 'Ida', 'Yusuf']
-const last = ['Weber', 'Holt', 'Wu', 'Kowalczyk', 'Lund', 'Aydin', 'Moreau', 'Falk', 'Ruiz', 'Thomsen', 'Brandt']
-/** 12 and 11 have no common part: 132 people, no two of one family beside each other. */
-const staff: AvatarPerson[] = Array.from({ length: 132 }, (_, n) => ({ name: `${first[n % 12]!} ${last[n % 11]!}` }))
+const first = ['Lea', 'Omar', 'Eva', 'Max', 'Karin', 'Bo', 'Anna', 'Henrik', 'Sofia', 'Per', 'Ida', 'Yusuf', 'Marta', 'Jens', 'Priya', 'Emil', 'Rosa', 'Tom', 'Agnes', 'Viktor', 'Nele', 'Hugo']
+const last = ['Weber', 'Holt', 'Wu', 'Kowalczyk', 'Lund', 'Aydin', 'Moreau', 'Falk', 'Ruiz', 'Thomsen', 'Brandt', 'Seidel', 'Okafor', 'Petersen', 'Novak', 'Rossi', 'Hansen', 'Iyer', 'Vogel', 'Marques', 'Jansen', 'Lindgren', 'Bauer', 'Costa', 'Dubois', 'Krause', 'Nilsen', 'Sato', 'Ebert', 'Tanaka', 'Winter', 'Yilmaz', 'Horvat', 'Clausen', 'Pohl']
+/** 22 and 35 have no common part: 132 different people. The five of the shift first, then all by family name, to find one. */
+const everybody = Array.from({ length: 132 }, (_, n) => ({ name: `${first[n % 22]!} ${last[n % 35]!}`, family: last[n % 35]! }))
+const staff: AvatarPerson[] = [...everybody.slice(0, 5), ...everybody.slice(5).sort((a, b) => a.family.localeCompare(b.family) || a.name.localeCompare(b.name))]
 const sizes = ['xs', 'sm', 'md', 'lg'] as const
 const uses = { xs: 'In a line of text', sm: 'In a table, on a card', md: 'At the head of a job', lg: 'On a page of its own' }
 </script>
