@@ -90,7 +90,11 @@ function piecesOf(collection: Collection, file: string, folder: string): string[
 
 export function applicationMarkdown(collection: Collection, { entry, sample, views }: Application): string {
   const address = `apps/${entry.id}.md`
+  /** The views of one application share most of their pieces: the address of one stands where it is named first. */
+  const linked = new Set<string>()
   const link = (name: string): string => {
+    if (linked.has(name)) return name
+    linked.add(name)
     const card = collection.cards.find(each => each.name === name)!
     return `[${name}](${relative(address, `${addressOf(card)}.md`)})`
   }
@@ -104,7 +108,7 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
     `> ${entry.job}`,
     `A sample application of govengers/ui with invented data that adds up. Open it: [${entry.name}](${home}app/${entry.id}/) in the look [${entry.look}](${relative(address, `looks/${entry.look}.md`)}); every other look works too (\`?look=slate\`).`,
     '## Views',
-    `Read the source of a view when you build one like it, not all of them. Pieces that stand on every view (${plain.slice(0, 5).join(', ')}, modules) are left out.`,
+    `Read the source of a view when you build one like it, not all of them. Pieces that stand on every view (${plain.slice(0, 5).join(', ')}, modules) are left out, the others are links where they are named first.`,
     views.map(view => {
       const pieces = view.pieces.filter(name => !plain.includes(name))
       const recipe = view.file.startsWith('pages/')
