@@ -269,6 +269,14 @@ test('on a phone Back closes what is open instead of leaving the page, and the a
   expect([seen(), history.state]).toEqual([['list'], null])
 })
 
+test('opened at the main one, Back from beside it goes there and not to the list', async () => {
+  const { touch, seen, now, button } = await onPhone({ at: 'main' })
+  await touch(button('Customer')); await later()
+  expect(seen()).toEqual(['side'])
+  history.back(); await later()
+  expect([seen(), now.at, history.state]).toEqual([['main'], 'main', null])
+})
+
 test('loaded again with nothing open, it leaves no step for which Back would do nothing', async () => {
   const { touch, root } = await onPhone()
   await touch(root.querySelector<HTMLElement>('#row')!); await later()

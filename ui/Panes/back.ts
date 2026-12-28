@@ -27,6 +27,8 @@ export function useBack({ id, depth, phone, go }: BackOptions): () => void {
   const place = (): string => `${location.href} ${String(state()['position'])}`
   let before = ''
   let known: number[] = []
+  /** Where the person was before the first of our steps: not always at the first pane, the page may have opened further in. */
+  let ground = 0
   let waits: ReturnType<typeof setTimeout> | undefined
   const note = (): void => { before = place() }
 
@@ -40,6 +42,7 @@ export function useBack({ id, depth, phone, go }: BackOptions): () => void {
       known = stay
       if (over > 0) history.go(-over)
       else if (now > was && now > (known.at(-1) ?? 0) && phone()) {
+        if (known.length === 0) ground = was
         known = [...known, now]
         history.pushState({ ...state(), [key]: known }, '')
       }
@@ -49,7 +52,7 @@ export function useBack({ id, depth, phone, go }: BackOptions): () => void {
     const had = known.length
     known = steps()
     note()
-    const to = known.at(-1) ?? 0
+    const to = known.at(-1) ?? ground
     if (known.length !== had && phone() && depth() !== to) go(to, (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true)
   }
   onMounted(() => {
