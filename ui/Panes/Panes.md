@@ -134,7 +134,8 @@ The focus goes along: to the title of what was opened, back to where the person 
 that is open changes and with it goes the button that was just pressed, it goes to the title of the next one.
 
 On a phone Back, or the swipe for it, closes what is open instead of leaving the page. A page whose address says what is
-open has its own steps, and Panes adds none.
+open has its own steps, and Panes adds none. So on a phone it writes what is opened with `push`: with `replace`
+there is no step at all, and Back leaves the page.
 
 ## Motion
 
