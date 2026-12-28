@@ -64,13 +64,14 @@ export function readExamples(text: string, file: string): Example[] {
     const box = section.props!.find(({ type, name }) => type === attribute && name === 'class')?.value?.content
     const body = dedent(lead + markup)
     const classes = new Set([...(box ?? '').split(/\s+/), ...inner.flatMap(classesInMarkup)])
+    const tags = new Set(inner.flatMap(tagsInMarkup))
     const script = needed(statements, new Set(inner.flatMap(node => namesInMarkup(node))), new Set(inner.flatMap(refsInMarkup)))
     return {
       // A count in a heading is no part of its name.
       title: (heading?.children ?? []).map(child => child.loc.source).join('').replace(/\s*\(?\{\{.*?\}\}\)?/g, '').trim(),
       template: box ? `<div class="${box}">\n${indent(body, '  ')}\n</div>` : body,
       script,
-      style: rules.filter(rule => [...rule.slice(0, rule.lastIndexOf('{')).matchAll(/\.([A-Za-z_][\w-]*)/g)].some(([, name]) => classes.has(name!))).join('\n'),
+      style: rules.filter(rule => dresses(rule, classes, tags)).join('\n'),
       demoOnly: script.includes(" from '@/fake/"),
     }
   })
@@ -107,6 +108,19 @@ function refsInMarkup(node: Node): string[] {
 function classesInMarkup(node: Node): string[] {
   if (node.type !== element) return []
   return [...node.props!.flatMap(({ name, value, exp }) => name === 'class' ? (value?.content ?? '').split(/\s+/) : exp && name === 'bind' ? exp.loc.source.match(/[A-Za-z_][\w-]*/g) ?? [] : []), ...node.children!.flatMap(classesInMarkup)]
+}
+
+const tagsInMarkup = (node: Node): string[] => (node.type === element ? [node.tag!, ...node.children!.flatMap(tagsInMarkup)] : [])
+
+/** Whether a rule is for this markup: it names one of its classes, or without any class nothing but its elements. */
+function dresses(rule: string, classes: ReadonlySet<string>, tags: ReadonlySet<string>): boolean {
+  const selectors = [...rule.matchAll(/([^{};]+)\{/g)].flatMap(([, text]) => (text!.trim().startsWith('@') ? [] : text!.split(',')))
+  return selectors.some(selector => {
+    const named = [...selector.matchAll(/\.([A-Za-z_][\w-]*)/g)].map(([, name]) => name!)
+    if (named.length > 0) return named.some(name => classes.has(name))
+    const elements = [...selector.replace(/\[[^\]]*\]|::?[\w-]+(\([^)]*\))?/g, '').matchAll(/(?<![\w-])[a-z][\w-]*/g)].map(([name]) => name)
+    return elements.length > 0 && elements.every(name => tags.has(name))
+  })
 }
 
 /** The top level rules of a style sheet, an at-rule with all it holds as one. */

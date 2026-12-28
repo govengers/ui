@@ -141,6 +141,11 @@ onMounted(() => menu.value?.toggle())`)
     expect(example).toMatchObject({ template: '<div class="stack">\n  <p>one</p>\n  <p>two</p>\n</div>', style: '.stack { gap: 1rem; }' })
   })
 
+  test('a rule of an element comes along with the example that has it', () => {
+    const [bar, plain] = readExamples('<template><section><h2>A</h2><p><span>31%</span></p></section><section><h2>B</h2><ul /></section></template>\n<style scoped>\np { display: flex; }\np > em:first-child { font-style: normal; }\nsection > * { margin: 0; }\n</style>', 'ui/A/A.demo.vue')
+    expect([bar!.style, plain!.style]).toEqual(['p { display: flex; }', ''])
+  })
+
   test('the two slashes of an address in a string begin no comment', () => {
     const [example] = readExamples(`<script setup lang="ts">\nclass Silent {}\nconst socket = open({ url: 'ws://app.example', WebSocket: Silent })\n</script>\n<template><section><h2>A</h2><p>{{ socket }}</p></section></template>`, 'ui/A/A.demo.vue')
     expect(example!.script).toContain('class Silent {}')
