@@ -45,6 +45,14 @@ async function mountBoard(): Promise<Mounted> {
 const cardsIn = (root: HTMLElement, column: string): string[] =>
   [...root.querySelectorAll(`[data-board-column="${column}"] [data-board-card]`)].map((card) => (card as HTMLElement).dataset['boardCard'] ?? '')
 const grip = (root: HTMLElement, id: string): HTMLElement => root.querySelector(`[data-board-card="${id}"] [data-board-grip]`) as HTMLElement
+/** An item of a card's menu; the items are made when the pointer comes to the card. */
+async function menuItem(root: HTMLElement, id: string, text: string): Promise<HTMLElement> {
+  root.querySelector(`[data-board-card="${id}"]`)!.dispatchEvent(new PointerEvent('pointerenter'))
+  await nextTick()
+  // Vue drops an event as old as the listener, to the millisecond.
+  await new Promise((done) => setTimeout(done, 3))
+  return [...root.querySelectorAll<HTMLElement>(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes(text))!
+}
 const live_ = (root: HTMLElement): string => root.querySelector('[aria-live]')?.textContent ?? ''
 
 /** Runs a push and counts the moves of a node holding focus, blurring it first as Chrome does (jsdom keeps the focus). */
@@ -257,8 +265,7 @@ describe('Board menu path', () => {
   test('Move to <column> keeps focus on the moved card', async () => {
     const { root } = await mountBoard()
     const id = cardsIn(root, 'backlog')[0]!
-    const item = [...root.querySelectorAll(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes('Review')) as HTMLElement
-    item.click()
+    ;(await menuItem(root, id, 'Review')).click()
     await settle()
     expect(cardsIn(root, 'review')).toContain(id)
     expect(document.activeElement).toBe(grip(root, id))
@@ -267,13 +274,12 @@ describe('Board menu path', () => {
   test('the answer of a move never pulls focus out of the card menu the user reopened meanwhile', async () => {
     const { root } = await mountBoard()
     const id = cardsIn(root, 'backlog')[0]!
-    const moveTo = (column: string): HTMLElement => [...root.querySelectorAll(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes(column)) as HTMLElement
-    moveTo('Review').click()
+    ;(await menuItem(root, id, 'Review')).click()
     await nextTick()
     expect(cardsIn(root, 'review')).toContain(id)
     // Before the call answered: the user opens the same card's menu again and walks to an item.
     // jsdom hides a closed popover (display none, not focusable) and has no :popover-open: show it inline.
-    const item = moveTo('To do')
+    const item = await menuItem(root, id, 'To do')
     item.closest<HTMLElement>('[popover]')!.style.display = 'block'
     item.focus()
     expect(document.activeElement).toBe(item)
@@ -284,8 +290,7 @@ describe('Board menu path', () => {
   test('after the move settled, a push of another change never takes focus back', async () => {
     const { root, engine } = await mountBoard()
     const [id, other] = cardsIn(root, 'backlog') as [string, string]
-    const item = [...root.querySelectorAll(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes('Review')) as HTMLElement
-    item.click()
+    ;(await menuItem(root, id, 'Review')).click()
     await settle()
     expect(document.activeElement).toBe(grip(root, id))
     // A click on blank page: focus goes to the body. Then another user renames a card, twice.

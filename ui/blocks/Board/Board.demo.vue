@@ -1,119 +1,160 @@
 <script setup lang="ts">
-import { computed, defineComponent, onScopeDispose, provide, ref, type PropType } from 'vue'
-import { createLivePair, type LivePair, type WebSocketLike } from '@/api/runtime'
-import { livePairKey, useLiveConnection } from '@/api/vue'
-import { calls, live, type Task, type TasksFilter } from '@/fake/api'
-import { engine } from '@/fake/live'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import type { LiveConnection } from '@/api/runtime'
 import Board from './Board.vue'
-import type { BoardColumn, Placement } from './board'
+import type { BoardColumn, CardFacts, Placement } from './board'
+import { calls, InShop, live, openShop, type Repair, type Stage } from './workshop'
 import Avatar from '../../Avatar/Avatar.vue'
-import Badge from '../../Badge/Badge.vue'
 import Button from '../../Button/Button.vue'
-import Icon from '../../Icon/Icon.vue'
+import EmptyState from '../../EmptyState/EmptyState.vue'
+import Toast from '../../Toast/Toast.vue'
+import { formatDate, formatNumber } from '../../format'
 
+const { locale } = useI18n()
 const columns: BoardColumn[] = [
-  { key: 'backlog', label: 'Backlog' },
-  { key: 'todo', label: 'To do' },
-  { key: 'doing', label: 'Doing', limit: 2 },
-  { key: 'review', label: 'Review', limit: 3 },
-  { key: 'done', label: 'Done' },
+  { key: 'in', label: 'Brought in' },
+  { key: 'parts', label: 'Waiting for parts' },
+  { key: 'stand', label: 'On the stand', limit: 3 },
+  { key: 'ride', label: 'Test ride' },
+  { key: 'ready', label: 'Ready to collect', cap: 4 },
 ]
-const moveArgs = (task: Task, placement: Placement) => ({ parameters: { id: task.id }, body: { status: placement.column as Task['status'], position: placement.rank } })
-const userName = (id: string | null): string | undefined => engine.store.tables.users.find((user) => user.id === id)?.name
+const titleOf = (repair: Repair) => repair.bike
+const moveArgs = (repair: Repair, { column, rank }: Placement) => ({ parameters: { id: repair.id }, body: { stage: column as Stage, rank } })
+const hours = (count: number) => `${formatNumber(count, locale.value)} h`
+const work = (repairs: Repair[]) => hours(repairs.reduce((sum, repair) => sum + (repair.hours ?? 0), 0))
 
-const connection = useLiveConnection()
-const last = ref('')
-function create(column: BoardColumn) {
-  void connection.value.call(calls.createTask, {}, { title: `New card in ${column.label}`, status: column.key as Task['status'] })
+/** "today", "tomorrow", "Thu"; late in red. */
+function dueOf(due: string): { text: string; tone?: 'danger' } {
+  const days = Math.round((new Date(due).setHours(12) - new Date().setHours(12)) / 86_400_000)
+  if (Math.abs(days) < 2) return { text: new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(days, 'day'), ...(days < 0 ? { tone: 'danger' } : {}) }
+  return { text: new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(new Date(due)) }
 }
-// Someone else moves the first backlog card to the top of Doing: the push moves it here too.
-function elsewhere() {
-  const tasks = engine.store.tables.tasks
-  const card = tasks.filter((task) => task.status === 'backlog').sort((left, right) => left.position - right.position)[0]
-  const top = Math.min(...tasks.filter((task) => task.status === 'doing').map((task) => task.position))
-  if (card) engine.store.update('tasks', card.id, { status: 'doing', position: (Number.isFinite(top) ? top : 1024) - 1024 })
+const facts = (repair: Repair): CardFacts => ({
+  id: repair.number,
+  note: repair.waits ? { text: repair.waits, icon: 'clock' } : undefined,
+  facts: [repair.due && repair.stage !== 'ready' ? dueOf(repair.due) : undefined, repair.hours === null ? undefined : hours(repair.hours)],
+  person: repair.mechanic ?? undefined,
+})
+const write = (connection: LiveConnection) => (title: string, { column, rank }: Placement) => connection.call(calls.createRepair, {}, { bike: title, stage: column as Stage, rank })
+
+// The stage of the site has a host for toasts already, the demo alone has none.
+const alone = !new URLSearchParams(location.search).has('example')
+
+const today = openShop()
+
+// A card is opened through the address, so a reload and Back bring it again.
+const morning = openShop()
+const route = useRoute()
+const opened = computed(() => (typeof route.query['repair'] === 'string' ? route.query['repair'] : 'r-1184'))
+const repair = computed(() => morning.store.tables.repairs.find(({ id }) => id === opened.value))
+// Somebody else works, too: the e-bike goes from the stand to its test ride, and the next one comes up.
+const steps: [id: string, stage: Stage, rank: number][] = [['r-1187', 'ride', 512], ['r-1192', 'stand', 512], ['r-1194', 'stand', 4096]]
+const step = ref(0)
+function goOn() {
+  const [id, stage, rank] = steps[step.value]!
+  morning.store.update('repairs', id, { stage, rank })
+  step.value += 1
 }
 
-// The states: a socket that never answers (loading), and a filter no card matches (empty columns).
-class Silent implements WebSocketLike {
-  readyState = 0
-  onopen: WebSocketLike['onopen'] = null
-  onmessage: WebSocketLike['onmessage'] = null
-  onclose: WebSocketLike['onclose'] = null
-  onerror: WebSocketLike['onerror'] = null
-  send(_data: string) {}
-  close(_code?: number, _reason?: string) {}
-}
-const loadingPair = createLivePair({ identity: () => 'demo:ada', client: { baseURL: '/api/v1', fetch: engine.fetch }, connection: { url: 'ws://fake/api/v1/socket', WebSocket: Silent } })
-// The filtered board gets a pair of its own: on the page's pair the first board's optimistic card
-// would show in it until the push (the runtime upserts into every live list of the resource).
-const emptyPair = createLivePair({ identity: () => 'demo:ada', client: { baseURL: '/api/v1', fetch: engine.fetch }, connection: { url: 'ws://fake/api/v1/socket', WebSocket: engine.WebSocket } })
-onScopeDispose(() => {
-  loadingPair.end()
-  emptyPair.end()
-})
-const WithPair = defineComponent({
-  props: { pair: { type: Object as PropType<LivePair>, required: true } },
-  setup(props, { slots }) {
-    provide(livePairKey, computed(() => props.pair))
-    return () => slots.default?.()
-  },
-})
-const nobody: TasksFilter = { where: { field: 'labels', op: 'has', value: 'nothing-has-this' } }
-const few = columns.slice(0, 3)
+const rush = openShop('rush')
+const long: BoardColumn[] = columns.map((column) => ({ ...column, cap: undefined }))
+
+const folded = ref(['parts', 'ready'])
+const compact = openShop()
+
+const still = openShop()
+const empty = openShop()
+empty.show('empty')
+const broken = openShop()
+broken.show('error')
+const few = columns.slice(0, 4)
 </script>
 
 <template>
   <section>
-    <h2>Live board: drag a card (mouse anywhere on it, touch on the grip), or use the grip keys or the card menu</h2>
-    <p class="row">
-      <Button variant="ghost" data-action="elsewhere" @click="elsewhere"><template #icon><Icon name="users" /></template>Someone else moves a card</Button>
-      <span role="status" class="muted">{{ last }}</span>
-    </p>
-    <Board
-      :target="live.tasks"
-      :sort="['position']"
-      :columns="columns"
-      column-field="status"
-      rank-field="position"
-      :item-label="(task) => task.title"
-      :move="calls.moveTask"
-      :move-args="moveArgs"
-      label="Demo board"
-      @moved="(task, placement) => (last = `Moved ${task.title} to ${placement.column} at rank ${placement.rank}`)"
-    >
-      <template #card="{ item }">
-        <p class="title">{{ item.title }}</p>
-        <p class="meta">
-          <Badge v-for="name in item.labels" :key="name" size="sm">{{ name }}</Badge>
-          <Avatar v-if="userName(item.assignee)" :name="userName(item.assignee)!" size="sm" class="assignee" />
-        </p>
-      </template>
-      <template #column-actions="{ column }">
-        <Button variant="ghost" size="sm" :label="`Add a card to ${column.label}`" data-action="createTask" @click="create(column)">
-          <template #icon><Icon name="plus" /></template>
-        </Button>
-      </template>
-    </Board>
+    <h2>The repairs of a bicycle workshop, from the door to the collection</h2>
+    <InShop v-slot="{ connection }" :shop="today" history>
+      <Board
+        :target="live.repairs" :columns="columns" column-field="stage" rank-field="rank" :item-label="titleOf" :card-facts="facts"
+        :move="calls.moveRepair" :move-args="moveArgs" :sum="work" :create="write(connection)" create-label="New repair" label="Repairs"
+      />
+    </InShop>
+    <Toast v-if="alone" />
   </section>
   <section>
-    <h2>Loading: the socket never answers</h2>
-    <WithPair :pair="loadingPair">
-      <Board :target="live.tasks" :columns="few" column-field="status" rank-field="position" :item-label="(task) => task.title" :move="calls.moveTask" :move-args="moveArgs" />
-    </WithPair>
+    <h2>One repair open beside the board, while somebody else goes on</h2>
+    <div class="beside">
+      <InShop :shop="morning">
+        <Board
+          :target="live.repairs" :columns="[columns[0]!, columns[2]!, columns[3]!]" column-field="stage" rank-field="rank" :item-label="titleOf" :card-facts="facts"
+          :card-to="({ id }) => ({ query: { ...route.query, repair: id } })" :current="opened" :move="calls.moveRepair" :move-args="moveArgs" label="Repairs on the way"
+        />
+      </InShop>
+      <aside v-if="repair" class="repair">
+        <h3>{{ repair.bike }}</h3>
+        <dl>
+          <div><dt>Number</dt><dd>{{ repair.number }}</dd></div>
+          <div><dt>Promised for</dt><dd>{{ repair.due ? formatDate(repair.due, locale) : 'not said yet' }}</dd></div>
+          <div><dt>Work</dt><dd>{{ hours(repair.hours ?? 0) }}</dd></div>
+          <div><dt>Mechanic</dt><dd>{{ repair.mechanic ?? 'nobody yet' }}</dd></div>
+        </dl>
+        <Button v-if="step < steps.length" size="sm" @click="goOn">Let Jonna go on</Button>
+      </aside>
+    </div>
   </section>
   <section>
-    <h2>Empty columns: no card matches the filter</h2>
-    <WithPair :pair="emptyPair">
-      <Board :target="live.tasks" :filter="nobody" :columns="few" column-field="status" rank-field="position" :item-label="(task) => task.title" :move="calls.moveTask" :move-args="moveArgs" />
-    </WithPair>
+    <h2>The week before Easter: two hundred bicycles</h2>
+    <InShop :shop="rush">
+      <Board
+        :target="live.repairs" :limit="300" :columns="long" column-field="stage" rank-field="rank" :item-label="titleOf" :card-facts="facts"
+        :move="calls.moveRepair" :move-args="moveArgs" :sum="work" label="Repairs before Easter" class="low"
+      />
+    </InShop>
+  </section>
+  <section>
+    <h2>Cards of your own, and two columns folded</h2>
+    <InShop :shop="compact">
+      <Board
+        v-model:folded="folded" :target="live.repairs" :columns="columns" column-field="stage" rank-field="rank" :item-label="titleOf"
+        :move="calls.moveRepair" :move-args="moveArgs" label="Repairs, one line each"
+      >
+        <template #card="{ item }">
+          <p class="line"><span class="bike">{{ item.bike }}</span><Avatar v-if="item.mechanic" :name="item.mechanic" size="sm" /></p>
+        </template>
+        <template #empty="{ column }">Nothing in “{{ column.label }}”.</template>
+      </Board>
+    </InShop>
+  </section>
+  <section>
+    <h2>While it loads</h2>
+    <InShop :shop="still" silent><Board :target="live.repairs" :columns="few" column-field="stage" rank-field="rank" :item-label="titleOf" :move="calls.moveRepair" :move-args="moveArgs" label="Loading" /></InShop>
+  </section>
+  <section>
+    <h2>Without a card, and when it could not be read</h2>
+    <div class="states">
+      <InShop :shop="empty">
+        <Board :target="live.repairs" :columns="few" column-field="stage" rank-field="rank" :item-label="titleOf" :move="calls.moveRepair" :move-args="moveArgs" label="Empty">
+          <template #none><EmptyState kind="first-use" title="No bicycle in the workshop" description="A repair stands here from the moment the bicycle is handed over."><template #action><Button variant="primary">New repair</Button></template></EmptyState></template>
+        </Board>
+      </InShop>
+      <InShop :shop="broken"><Board :target="live.repairs" :columns="few" column-field="stage" rank-field="rank" :item-label="titleOf" :move="calls.moveRepair" :move-args="moveArgs" label="Not read" /></InShop>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-block-end: var(--ui-space-3); }
-.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.title { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
-.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); margin-block-start: var(--ui-space-2); }
-.assignee { margin-inline-start: auto; }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: var(--ui-space-6); align-items: start; }
+.repair { display: grid; gap: var(--ui-space-4); justify-items: start; }
+.repair h3 { font-size: var(--ui-text-lg); }
+.repair dl { display: grid; gap: var(--ui-space-2); width: 100%; margin: 0; font-size: var(--ui-text-sm); }
+.repair dl > div { display: flex; justify-content: space-between; gap: var(--ui-space-3); }
+.repair dt { color: var(--ui-muted); }
+.repair dd { margin: 0; }
+.low { --ui-board-h: 30rem; }
+.line { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 1.75rem; }
+.bike { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--ui-space-8); }
+@media (max-width: 48rem) { .beside { grid-template-columns: minmax(0, 1fr); } }
 </style>

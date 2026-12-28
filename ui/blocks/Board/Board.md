@@ -2,9 +2,9 @@
 name: Board
 tier: block
 group: Lists
-line: Kanban board whose cards move by mouse, touch, keyboard or menu
+line: Kanban board whose cards move by mouse, finger, keys or menu
 intent: [trello board, task board, drag and drop cards, kanban board, board with columns, move card, reorder cards, work in progress limit, status columns]
-uses: [Badge, Banner, Button, Icon, Menu, Skeleton, drag]
+uses: [Avatar, Badge, Banner, Button, changed, drag, EmptyState, Field, focus, Icon, Menu, Skeleton, submit, Textarea, Toast, undo]
 livewire: true
 status: ready
 laws: [jakobs-law, law-of-common-region, fittss-law, doherty-threshold]
@@ -12,23 +12,23 @@ laws: [jakobs-law, law-of-common-region, fittss-law, doherty-threshold]
 
 # Board
 
-A kanban board over ONE board-wide livewire list read: columns and their order are computed on
-the client from a column field and a numeric rank field. Cards move by pointer (mouse and pen
-anywhere on the card, a finger on the grip at once or resting on the card), by keyboard on the grip
-(Space, Enter or a click lifts, arrows move, Space, Enter or a click drops, Escape cancels) and by the
-card menu ("Move to <column>", up, down); the lifting is [drag](../../drag.md). A move calls the page's move mutation with the moved card as the optimistic item.
-Column headers count their cards against an optional limit; empty, loading, refused, stale and
-cut states are built in; on phones each column takes most of the screen and swipes sideways.
+Work that passes through a few states, one column each, with an order inside every column. A card that is
+put down stands there at once; the others make room, a card somebody else moved travels to its new
+column in front of your eyes, and one the server refuses flies back and the screen says why. On a phone one
+column fills the screen, the next one looks in at the edge, and a row of names leads to the others.
+
+It reads ONE live list for the whole board and works out columns and order from two fields of the item.
 
 ## When to use it
 
-- Work that passes through a few states and has an order in each: tasks, deals, repairs.
-- One live read fills all columns; a limit per column can be shown.
+- Repairs, tasks, deals, applications: three to seven states, and people who push things along.
+- The order in a column means something, for example what comes next.
 
 ## Use something else when
 
 - Comparing, sorting or changing many at once: [SearchTable](../SearchTable/SearchTable.md).
-- The state of one record and its next steps: [WorkflowStatus](../WorkflowStatus/WorkflowStatus.md).
+- The state of one record and its next step: [WorkflowStatus](../WorkflowStatus/WorkflowStatus.md).
+- One list whose order changes, or things dropped on folders: [drag](../../drag.md) alone.
 - Background jobs: [JobProgress](../JobProgress/JobProgress.md).
 
 ## Load
@@ -36,99 +36,123 @@ cut states are built in; on phones each column takes most of the screen and swip
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Board.vue`, `board.ts` | to use it: skim; to change it: read | wiring, model |
-| [`drag`](../../drag.md) | to change how a card is lifted | pointer, keys, focus, the copy at the pointer |
-| the cards of `Badge`, `Banner`, `Button`, `Icon`, `Menu`, `Skeleton` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
-| `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
+| `board.ts` | always | the types, and what a `Placement` holds |
+| `Board.vue`, `context.ts` | to change it | the read, the lift, the keys, what columns and cards get |
+| `BoardColumn.vue`, `column.css`, `BoardCard.vue`, `card.css`, `BoardNew.vue`, `BoardJump.vue` | to change the look of a part | column, card, the field for a new card, the names above it on a phone |
+| `moves.ts`, `travel.ts` | to change what a move says or how it is seen | server, history and toast; the ways the cards go |
+| [`drag`](../../drag.md) | to change how a card is lifted | pointer, finger, keys, focus, the copy at the pointer |
 
 Do not load:
 
 | Skip | Why |
 |------|-----|
-| `Board.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| `Board.demo.vue`, `workshop.ts`, `*.test.ts` | the demo, its bicycle workshop and the tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the board-wide list read, e.g. `live.tasks`; `Item` needs an `id` |
-| `filter` | `Query['filter'] \| undefined` | none | e.g. the cards of one board, an assignee, a search; a new value reloads the cards, the old ones stay until then |
-| `sort` | `Query['sort'] \| undefined` | none | rank first (`['position']`) so a cut list keeps the top cards; followed like `filter` |
-| `limit` | `number` | `100` | cards loaded at most, followed like `filter`; the server clamps it to the resource's MaximumLimit; more cards show "Showing n of m cards" |
-| `columns` | `BoardColumn[]` | required | `{ key, label, limit? }`; `key` is the value of the column field; cards of other values are not shown |
-| `columnField` | `keyof Item & string` | required | e.g. `status` |
-| `rankField` | `keyof Item & string` | required | a number, e.g. `position`; ties order by id |
-| `itemLabel` | `(item) => string` | required | the card's name in menus and announcements |
-| `move` | `MutationTarget<Params, Body, Item>` | required | e.g. `calls.moveTask`; must answer the moved item and carry an `upserts` effect on the read's resource |
-| `moveArgs` | `(item, placement) => { parameters, body }` | required | maps a `Placement` (`column`, `index`, `before`, `after`, `rank`) to the call |
-| `cardActions` | `(item) => MenuItem[]` | none | more items in the card menu, under the move items |
-| `label` | `string \| undefined` | none | the board's accessible name |
+| `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the read for the whole board, e.g. `live.repairs`; `Item` needs an `id` |
+| `filter`, `sort` | the read's | - | a new value loads anew, the cards stay until then. Rank first in `sort`, so that a cut list keeps the top cards |
+| `limit` | `number` | `100` | cards loaded at most; when there are more, the board says "Showing 100 of 240 cards" |
+| `columns` | `BoardColumn[]` | required | `{ key, label, limit?, cap? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `cap`: so many cards are drawn, the rest stand behind "Show 16 more" |
+| `columnField`, `rankField` | `keyof Item & string` | required | e.g. `stage` and `rank` (a number; ties go by id) |
+| `itemLabel` | `(item) => string` | required | the title of a card, and its name in menus and in what is said |
+| `cardFacts` | `(item) => CardFacts` | - | `{ id?, note?, facts?, person? }` below the title: a number, one line about what holds it up, at most three short facts, who has it. A fact is a string or `{ text, icon?, tone? }` |
+| `cardTo` | `(item) => RouteLocationRaw \| undefined` | - | makes the whole card a link |
+| `current` | `string` | - | the id of the card that is open beside the board |
+| `move` | `MutationTarget<Params, Body, Item>` | required | answers the moved item and upserts into the read's resource |
+| `moveArgs` | `(item, placement) => { parameters, body }` | required | `placement` is `{ column, index, before, after, rank }` |
+| `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
+| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. Rejects when it was refused: the text comes back with the reason |
+| `createLabel` | `string` | "New card" | "New repair" |
+| `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards |
+| `cardActions` | `(item) => MenuEntry[]` | - | under the moves in the menu of a card |
+| `label` | `string` | - | the name of the board |
+| `v-model:folded` | `string[]` | `[]` | the keys of the folded columns; keep it where the person's settings live |
 
-## Slots
+```vue
+<Board
+  v-model:folded="settings.folded"
+  :target="live.repairs" :sort="['rank']" column-field="stage" rank-field="rank" label="Repairs"
+  :columns="[{ key: 'in', label: 'Brought in' }, { key: 'stand', label: 'On the stand', limit: 3 }, { key: 'done', label: 'Collected', cap: 10 }]"
+  :item-label="(repair) => repair.bike"
+  :card-facts="(repair) => ({ id: repair.number, facts: [hours(repair.hours)], person: repair.mechanic })"
+  :card-to="({ id }) => ({ query: { repair: id } })" :current="openId"
+  :move="calls.moveRepair" :move-args="({ id }, { column, rank }) => ({ parameters: { id }, body: { stage: column, rank } })"
+  :create="(title, { column, rank }) => connection.call(calls.createRepair, {}, { bike: title, stage: column, rank })" create-label="New repair"
+/>
+```
 
-| Slot | Scope | Content |
-|------|-------|---------|
-| `card` | `{ item, column }` | the card's body (default: `itemLabel`) |
-| `column-actions` | `{ column }` | the header's end: an add button, a column menu |
-| `empty` | `{ column }` | a column without cards (default `ui.noCards`) |
+`--ui-board-h` (80dvh) is how high the columns get before they scroll inside themselves.
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `moved` | `(item, placement)` | the move mutation answered |
-| `move-error` | `(error, item)` | it was refused; the runtime already took the optimistic card back |
+| `moved` | `(item, placement)` | the server took the move |
+| `move-error` | `(error, item)` | it did not; the card is back and the toast is up |
 
-## With livewire
+## Slots
 
-One `useLiveList(target, { filter, sort, limit })` for the whole board, grouped and ordered here.
-Never subscribe per column: the runtime upserts an optimistic item into every live list of its
-resource whatever their filter, so a per-column list would flash a moved card in every column.
-A move runs `connection.call(move, parameters, body, { optimistic })` where the optimistic item
-is the card with the new column and rank; the push replaces it. Other people's moves arrive as
-pushes and re-render the columns.
+| Slot | Scope | Content |
+|------|-------|---------|
+| `card` | `{ item, column }` | in place of title and facts. With `cardTo` the card is still one link; a control in it needs `position: relative` to lie above it |
+| `column-actions` | `{ column }` | the end of a column's header |
+| `empty` | `{ column }` | a column without a card (default "No cards") |
+| `none` | - | in place of the columns while the whole board has no card: an [EmptyState](../../EmptyState/EmptyState.md) |
 
-The rank is the midpoint between the new neighbours, or 1024 past an end (`board.ts`
-`rankBetween`). The server stores what it gets and should renumber a column when two
-neighbours come closer than about 1e-6; `before` and `after` are in the placement for a server
-that computes ranks itself.
+## Keys
+
+| Key | What it does |
+|-----|--------------|
+| Tab | from column to column: the name, the plus, one card, its handle and its menu; back to the card one was on |
+| Arrows, Home, End | from card to card, sideways at the same height |
+| Enter | opens the card |
+| Space | lifts it; then arrows, Home and End carry it, Space or Enter puts it down, Escape puts it back |
+| Ctrl/Cmd+Z | takes the move back, where the application calls `provideUndo` ([undo](../../undo.md)); the focus stays with the card |
+| Enter, Escape in the field for a new card | makes it and is free for the next one; closes it |
+
+By hand: the whole card is the handle. A finger rests on it for 400 ms, so that scrolling never lifts;
+held at the edge the board scrolls on; a card can be dropped on a folded column and on a name above
+the columns. Everything is also in the menu of the card, which the right button and the menu key open on
+the card itself.
+
+## Motion
+
+| What | How |
+|------|-----|
+| the others make room and close up | `ui-list-move` |
+| a new card | `ui-list-enter` |
+| a card that changes its column without a hand: menu, undo, somebody else | flies over in `--ui-duration-slow`, above everything; to a place scrolled out of sight it fades on the way |
+| refused | turns round where it is and flies back |
+| carried by keys | stands at each place at once |
+| reduced motion | everything stands at once; a card in a new column is tinted for a moment |
+
+More than 50 cards that would slide at once, or a new set of cards after a filter: no movement.
 
 ## Agent
 
-Every card menu item carries `data-action` = the move mutation's name; the menu is named
-"Actions for <card>". Grips are buttons named "Move <card>" with the keyboard help as their
-description. Each card is `[data-board-card="<id>"]`, each column `[data-board-column="<key>"]`.
-Moves and their outcome are announced in an assertive live region. After a keyboard or menu move
-or a cancel, focus is back on the moved card's grip until the move settled (its call answered);
-later pushes never move focus, and a press, focus elsewhere or the card's menu opened again ends
-the restore at once. A lift aims between two cards, not at a position number: a card another
-user puts into the column keeps the spot the user picked (the drop lands between the same
-neighbours) and leaves the lifted card's element in place. Until the user moves it, a lift sits
-wherever the list has the card, so putting it back down reads as cancelled after any push. A card lifted by keyboard keeps focus
-on its grip through pushes that still move it (a neighbour moved elsewhere), so another user's
-move never cancels the lift.
+The board is a `region` with its name, every column a heading and a list, every card a list item with
+`data-board-card="<id>"` in `data-board-column="<key>"`. The items of a card's menu carry `data-action`, the name of the
+move call, and are the way to move one without dragging; they are made when the pointer or the focus comes
+to the card. The Button for a new card is `data-action="create"`. Moves and what became of them are said aloud.
 
 ## Gotchas
 
-- Cards select no text (`user-select: none`), so a mouse drag never starts a selection; buttons and
-  fields inside a card do not start a drag, a link does and is not followed then.
-- A pointer drag hides the original card (`data-origin`) instead of unmounting it: a finger's events
-  end with the element it went down on.
-- The column is chosen by the pointer's place across alone: under a short column's last card is still
-  that column. More than 48 px above or below the board is nowhere, and a drop there puts the card back.
-- The board scrolls sideways, and the page up and down, for as long as the pointer is within 48 px of an edge.
-- A keyboard lift ends when focus leaves its grip (Tab, a click elsewhere), and when a push
-  removes the lifted card. While a card is lifted by keyboard no other card lifts by keyboard; a
-  pointer drag takes over a lift a click or a tap on a grip began.
-- Cards stay on screen while a new `filter`, `sort` or `limit` loads, and under the danger banner
-  when it is refused (livewire D76: its first page never arrives); they stay movable then. Never
-  across the end of the connection or a new pair: after a logout, an ended session (4401) or an account switch the board
-  shows no card of the old identity, no lift and no announcement naming one. A move still in
-  flight then neither announces nor emits `moved` or `move-error`.
-- Two boards on one page over the same read and pair show each other's optimistic card until the
-  push; give a second board a pair of its own.
-- No swim lanes: for rows by team or priority, render one Board per lane with its own `filter`
-  and its own pair.
-- `columnField` values must be the column `key`s; a card whose value has no column is invisible.
+- The page needs one `<Toast />`; a refused move is said there. Without `provideUndo` there is no Undo, everything else works.
+- One read for the board, never one per column: the runtime puts an optimistic item into every live list of
+  its resource, so a read per column would show the moved card in all of them for a moment. Two boards over the
+  same read and connection show each other's optimistic card for the same reason.
+- The rank is the middle between the neighbours, or 1024 past an end. Let the server renumber a column
+  when two ranks come closer than about 1e-6; `before` and `after` are there for a server that ranks by itself.
+- "Move to" in the menu puts a card on top of the other column, where it is in sight.
+- A lift aims between two cards, not at a number: a card somebody else puts into the column changes nothing
+  about where yours lands. A lift not moved yet stays where the list has the card.
+- Under the last card of a short column is still that column. More than 48 px above or below the board is
+  nowhere, and a drop there puts the card back.
+- A card whose field names none of the `columns` is not shown. Its text cannot be selected.
+- After a logout or an account switch no card, no lift and no word of the old identity stays.
+- Measured with 200 cards in the demo: a median of 60 frames per second while one is dragged across, no task over 50 ms.
+- No lanes across: for rows by team, one Board per team with its own `filter` and its own connection.

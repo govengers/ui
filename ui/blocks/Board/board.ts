@@ -1,13 +1,35 @@
 // The model of Board: grouping one live list into columns, ordering by rank, the lift a pointer
 // or keyboard move carries, where a drop lands, and the rank sent to the move mutation. No DOM.
 import { withGap } from '../../drag'
+import type { IconName } from '../../Icon/icons'
 
 export interface BoardColumn {
   /** The value of the item's column field, e.g. a status. */
   key: string
   label: string
-  /** A work-in-progress limit: the header shows count/limit and warns above it. */
+  /** The most cards that should stand here: the header shows count/limit and warns above it. Nothing is refused. */
   limit?: number | undefined
+  /** So many cards are drawn at first, the rest behind "Show 16 more": for a column that only grows, like Done. */
+  cap?: number | undefined
+}
+
+/** A short fact in the last line of a card: "1.5 h", or with a sign and a tone where someone must see it. */
+export interface CardFact {
+  text: string
+  icon?: IconName | undefined
+  tone?: 'warning' | 'danger' | undefined
+}
+
+/** What the built-in card says below its title. Everything is optional; an empty line is not drawn. */
+export interface CardFacts {
+  /** The number people call it by: "R-1184". */
+  id?: string | undefined
+  /** One line about what holds it up or must be known. */
+  note?: CardFact | string | undefined
+  /** At most three. */
+  facts?: readonly (CardFact | string | undefined)[] | undefined
+  /** Who has it. */
+  person?: { name: string; src?: string | undefined } | string | undefined
 }
 
 export interface Spot {
@@ -106,6 +128,15 @@ export function sameSpot(left: Spot, right: Spot): boolean {
   return left.column === right.column && left.index === right.index
 }
 
+/** The columns' cards with the lifted one where it is aimed: what the counts and sums in the headers say meanwhile. */
+export function standing<Item extends Keyed>(grouped: ReadonlyMap<string, Item[]>, lift: Lift | null, lifted: Item | undefined): ReadonlyMap<string, Item[]> {
+  if (!lift || !lifted) return grouped
+  return new Map([...grouped].map(([key, cards]) => {
+    const others = without(cards, lift.id)
+    return [key, key === lift.to.column ? [...others, lifted] : others]
+  }))
+}
+
 /** The spot a key moves a lifted card to; undefined for a key that does not move it. */
 export function step(columns: readonly string[], counts: ReadonlyMap<string, number>, lift: Lift, key: string): Spot | undefined {
   // counts are per column without the moving card: a column has `count + 1` spots.
@@ -121,6 +152,26 @@ export function step(columns: readonly string[], counts: ReadonlyMap<string, num
     case 'ArrowRight': {
       const next = columns[at + (key === 'ArrowLeft' ? -1 : 1)]
       return next === undefined ? lift.to : { column: next, index: Math.min(index, last(next)) }
+    }
+    default: return undefined
+  }
+}
+
+/** Where an arrow goes from one card to another: up and down in the column, across to the nearest column that has cards, at the same height. */
+export function neighbour(columns: readonly (readonly string[])[], id: string, key: string): string | undefined {
+  const at = columns.findIndex((ids) => ids.includes(id))
+  const ids = columns[at]
+  if (!ids) return undefined
+  const index = ids.indexOf(id)
+  switch (key) {
+    case 'ArrowUp': return ids[index - 1]
+    case 'ArrowDown': return ids[index + 1]
+    case 'Home': return ids[0]
+    case 'End': return ids.at(-1)
+    case 'ArrowLeft':
+    case 'ArrowRight': {
+      const beside = (key === 'ArrowLeft' ? columns.slice(0, at).reverse() : columns.slice(at + 1)).find((other) => other.length > 0)
+      return beside?.[Math.min(index, beside.length - 1)]
     }
     default: return undefined
   }

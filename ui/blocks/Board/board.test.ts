@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { aim, entries, group, place, rankBetween, rankStep, resolve, sameSpot, step, type Lift } from './board'
+import { aim, entries, group, neighbour, place, rankBetween, rankStep, resolve, sameSpot, standing, step, type Lift } from './board'
 
 interface Task { id: string; status: string; rank: number }
 const task = (id: string, status: string, rank: number): Task => ({ id, status, rank })
@@ -95,5 +95,28 @@ describe('entries', () => {
     expect(shape(entries(cards, 'todo', lift('pointer', 'todo', 0), cards[1]))).toBe('_a(b)c')
     expect(shape(entries(cards, 'todo', lift('pointer', 'doing', 0), cards[1]))).toBe('a(b)c')
     expect(shape(entries([], 'doing', lift('pointer', 'doing', 0), cards[1]))).toBe('_')
+  })
+})
+
+describe('neighbour', () => {
+  const drawn = [['a', 'b', 'c'], [], ['x'], ['y', 'z']]
+  test('up and down in the column, across past an empty one to the same height or the last card', () => {
+    expect(neighbour(drawn, 'a', 'ArrowDown')).toBe('b')
+    expect(neighbour(drawn, 'c', 'ArrowDown')).toBeUndefined()
+    expect(neighbour(drawn, 'c', 'ArrowRight')).toBe('x')
+    expect(neighbour(drawn, 'z', 'ArrowLeft')).toBe('x')
+    expect(neighbour(drawn, 'z', 'ArrowRight')).toBeUndefined()
+    expect(neighbour(drawn, 'b', 'End')).toBe('c')
+    expect(neighbour(drawn, 'b', 'Enter')).toBeUndefined()
+  })
+})
+
+describe('standing', () => {
+  test('the lifted card counts where it is aimed, not where it was', () => {
+    const grouped = group([task('a', 'todo', 1), task('b', 'todo', 2), task('c', 'doing', 1)], columns, (item) => item.status, rankOf)
+    const lifted = grouped.get('todo')![0]!
+    const now = standing(grouped, { id: 'a', to: { column: 'doing', index: 0, before: undefined, after: 'c' }, mode: 'pointer' }, lifted)
+    expect([...now].map(([key, cards]) => [key, cards.length])).toEqual([['todo', 1], ['doing', 2], ['done', 0]])
+    expect(standing(grouped, null, undefined)).toBe(grouped)
   })
 })

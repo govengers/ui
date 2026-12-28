@@ -1,0 +1,76 @@
+// What happens when a card is put down somewhere else: it stands there at once, the server is asked, it
+// can be taken back where the application has a history (ui/undo.ts), and when the server says no it goes
+// back and the reason is said on the screen.
+import { nextTick, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { LiveConnection, LiveStatus, MutationTarget } from '@/api/runtime'
+import { errorText, isTemporary } from '../../submit'
+import { toast } from '../../Toast/toast'
+import { useUndo, type Undo } from '../../undo'
+import type { Placement } from './board'
+
+interface Options<Item, Params extends object, Body> {
+  connection: Readonly<Ref<LiveConnection>>
+  status: Readonly<Ref<LiveStatus>>
+  target: () => MutationTarget<Params, Body, Item>
+  args: (item: Item, placement: Placement) => { parameters: Params; body: Body }
+  /** The item as it reads once it stands there. */
+  placed: (item: Item, placement: Placement) => Item
+  nameOf: (item: Item) => string
+  columnName: (key: string) => string
+  /** A place in words: "Doing, position 2 of 4". */
+  where: (item: Item, placement: Placement) => string
+  /** Why it was refused, in the words of the application. */
+  reason: (failure: unknown, item: Item) => string | undefined
+  again: (item: Item, placement: Placement) => void
+  /** Called before the card moves, the answer after: the focus stays with it when the keys take a move back or do it again. */
+  holdFocus: (item: Item) => () => void
+  moved: (item: Item, placement: Placement) => void
+  refused: (failure: unknown, item: Item) => void
+}
+
+/** The history of the application, where it has one. */
+function historyHere(): Undo | undefined {
+  try {
+    return useUndo()
+  } catch {
+    return undefined
+  }
+}
+
+export function useMoves<Item, Params extends object, Body>(options: Options<Item, Params, Body>) {
+  const { t } = useI18n()
+  const history = historyHere()
+
+  function send(item: Item, placement: Placement): Promise<unknown> {
+    const focus = options.holdFocus(item)
+    const { parameters, body } = options.args(item, placement)
+    const answer = options.connection.value.call(options.target(), parameters, body, { optimistic: options.placed(item, placement) })
+    void nextTick(focus)
+    return answer
+  }
+
+  /** From one place to another. Rejects when the server refused it; the card is back by then. */
+  async function move(item: Item, from: Placement, to: Placement): Promise<void> {
+    const connection = options.connection.value
+    // Nothing of a connection that ended or was replaced meanwhile (logout, another account) reaches
+    // the page after the answer, the names of its cards included.
+    const gone = (): boolean => options.connection.value !== connection || options.status.value === 'ended'
+    const card = options.nameOf(item)
+    const text = t('ui.moveDone', { card, where: from.column === to.column ? options.where(item, to) : options.columnName(to.column) })
+    try {
+      if (history) await history.change({ text, do: () => send(item, to), undo: () => send(item, from), onFailure: 'throw' })
+      else await send(item, to)
+    } catch (failure) {
+      if (!gone()) {
+        options.refused(failure, item)
+        const reason = options.reason(failure, item) ?? errorText(failure, t)
+        toast({ variant: 'danger', message: t('ui.moveRefused', { card, reason }), action: isTemporary(failure) ? { label: t('ui.retry'), run: () => options.again(item, to) } : undefined })
+      }
+      throw failure
+    }
+    if (!gone()) options.moved(item, to)
+  }
+
+  return { move }
+}

@@ -1,0 +1,244 @@
+// Board in the workshop of its demo: what the columns say, new cards, moves the server refuses and moves
+// that are taken back. How it looks and moves was looked at in browsers.
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { useLiveConnection } from '../../../demo/src/api/vue'
+import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import Toast from '../../Toast/Toast.vue'
+import { provideUndo } from '../../undo'
+import Board from './Board.vue'
+import type { BoardColumn, Placement } from './board'
+import { calls, live, openShop, type Repair, type Shop, type Stage } from './workshop'
+
+const columns: BoardColumn[] = [
+  { key: 'in', label: 'Brought in' }, { key: 'parts', label: 'Waiting for parts' }, { key: 'stand', label: 'On the stand', limit: 3 },
+  { key: 'ride', label: 'Test ride' }, { key: 'ready', label: 'Ready to collect', cap: 4 },
+]
+let view: Mounted
+let shop: Shop
+const folded = ref<string[]>([])
+beforeEach(() => { folded.value = [] })
+
+async function open(more: Record<string, unknown> = {}, slots: Record<string, () => unknown> = {}, before: (shop: Shop) => void = () => undefined): Promise<HTMLElement> {
+  shop = openShop('usual', { latency: 0 })
+  before(shop)
+  const App = defineComponent(() => {
+    provideUndo()
+    const connection = useLiveConnection()
+    const create = (title: string, { column, rank }: Placement) => connection.value.call(calls.createRepair, {}, { bike: title, stage: column as Stage, rank })
+    return () => [h(Board as never, {
+      target: live.repairs, columns, columnField: 'stage', rankField: 'rank', itemLabel: ({ bike }: Repair) => bike,
+      cardFacts: ({ number, mechanic }: Repair) => ({ id: number, person: mechanic ?? undefined }), cardTo: ({ id }: Repair) => `/repairs/${id}`,
+      sum: (repairs: Repair[]) => `${repairs.reduce((hours, repair) => hours + (repair.hours ?? 0), 0)} h`,
+      move: calls.moveRepair, moveArgs: ({ id }: Repair, { column, rank }: Placement) => ({ parameters: { id }, body: { stage: column, rank } }),
+      create, createLabel: 'New repair', folded: folded.value, 'onUpdate:folded': (keys: string[]) => (folded.value = keys), ...more,
+    } as never, slots), h(Toast)]
+  })
+  view = mount(App, undefined, undefined, shop as never)
+  await settle()
+  return view.root
+}
+const lane = (name: string) => view.root.querySelector<HTMLElement>(`[data-board-column="${name}"]`)!
+const ids = (name: string) => [...lane(name).querySelectorAll<HTMLElement>('[data-board-card]')].map((card) => card.dataset['boardCard']!)
+const link = (id: string) => view.root.querySelector<HTMLElement>(`[data-board-card="${id}"] [data-board-open]`)!
+const grip = (id: string) => view.root.querySelector<HTMLElement>(`[data-board-card="${id}"] [data-board-grip]`)!
+const heading = (name: string) => lane(name).querySelector<HTMLElement>('[data-board-fold]')!
+const button = (within: Element, text: string) => [...within.querySelectorAll<HTMLElement>('button')].find((found) => (found.getAttribute('aria-label') ?? found.textContent)!.includes(text))!
+/** What holds the focus, in a word: comparing elements prints the whole page when it fails. */
+const focused = () => {
+  const { activeElement: element } = document
+  const at = element?.closest<HTMLElement>('[data-board-card]')?.dataset['boardCard'] ?? element?.closest<HTMLElement>('[data-board-column]')?.dataset['boardColumn']
+  return `${at} ${element?.matches('[data-board-open]') ? 'title' : element?.matches('[data-board-grip]') ? 'grip' : element?.matches('[data-board-fold]') ? 'name' : element?.matches('textarea') ? 'field' : (element?.getAttribute('aria-label') ?? element?.tagName)}`
+}
+const stageOf = (id: string) => shop.store.tables.repairs.find((repair) => repair.id === id)!.stage
+/** Carries a card with the keys, so many columns to the right. */
+async function carry(id: string, right: number): Promise<void> {
+  grip(id).focus()
+  key(grip(id), ' ')
+  await nextTick()
+  for (let n = 0; n < right; n++) {
+    key(grip(id), 'ArrowRight')
+    await nextTick()
+  }
+  key(grip(id), ' ')
+}
+
+describe('what a column says', () => {
+  test('its cards, its limit and the sum, and while a card is carried what they would be', async () => {
+    await open()
+    expect(heading('stand').textContent).toContain('3/3')
+    expect(lane('stand').textContent).toContain('4.75 h')
+    grip('r-1186').focus()
+    key(grip('r-1186'), ' ')
+    await nextTick()
+    key(grip('r-1186'), 'ArrowRight')
+    await nextTick()
+    expect(heading('stand').textContent).toContain('4/3')
+    expect(heading('stand').textContent).toContain('4 cards, more than the 3 that should stand here')
+    expect(lane('stand').textContent).toContain('6.25 h')
+    expect(heading('parts').textContent).toContain('1 card')
+  })
+  test('one Tab stop per column; the arrows go from card to card, across to the same height', async () => {
+    await open()
+    expect([...lane('in').querySelectorAll('[data-board-open]')].filter((card) => card.getAttribute('tabindex') !== '-1')).toHaveLength(1)
+    link('r-1192').focus()
+    key(link('r-1192'), 'ArrowDown')
+    expect(focused()).toBe('r-1194 title')
+    key(link('r-1194'), 'ArrowRight')
+    expect(focused()).toBe('r-1181 title')
+    await nextTick()
+    // Tab comes back to the card one was on.
+    expect(link('r-1194').getAttribute('tabindex')).toBeNull()
+    expect(link('r-1192').getAttribute('tabindex')).toBe('-1')
+  })
+  test('Space on the title lifts, as on the grip', async () => {
+    await open()
+    link('r-1192').focus()
+    key(link('r-1192'), ' ')
+    await nextTick()
+    expect(grip('r-1192').getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+describe('columns that show less', () => {
+  test('the first cards, then the rest, with the focus on the first that came', async () => {
+    await open()
+    expect(ids('ready')).toHaveLength(4)
+    expect(heading('ready').textContent).toContain('7 cards')
+    button(lane('ready'), 'Show 3 more').click()
+    await settle(1)
+    expect(ids('ready')).toHaveLength(7)
+    expect(focused()).toBe(`${ids('ready')[4]} title`)
+  })
+  test('folded it says its name and its cards, takes a card, and opens with the focus where it was', async () => {
+    await open()
+    heading('ready').click()
+    await settle(1)
+    expect(folded.value).toEqual(['ready'])
+    expect(ids('ready')).toHaveLength(0)
+    expect(focused()).toBe('ready name')
+    expect(heading('ready').textContent).toContain('Ready to collect')
+    view.root.querySelector('[data-board-card="r-1183"]')!.dispatchEvent(new PointerEvent('pointerenter'))
+    await nextTick()
+    // Vue drops an event as old as the listener, to the millisecond.
+    await new Promise((done) => setTimeout(done, 3))
+    button(view.root.querySelector('[data-board-card="r-1183"] [role="menu"]')!, 'Ready to collect').click()
+    await settle()
+    expect(stageOf('r-1183')).toBe('ready')
+    expect(heading('ready').textContent).toContain('8 cards')
+    heading('ready').click()
+    await settle(1)
+    expect(folded.value).toEqual([])
+    expect(ids('ready')[0]).toBe('r-1183')
+  })
+  test('carried into a folded column with the keys, it opens', async () => {
+    await open()
+    folded.value = ['ready']
+    await nextTick()
+    await carry('r-1183', 1)
+    await settle()
+    expect(folded.value).toEqual([])
+    expect(ids('ready')).toContain('r-1183')
+  })
+})
+
+describe('a new card', () => {
+  const field = (name: string) => lane(name).querySelector('textarea')!
+  const write = async (name: string, text: string) => {
+    field(name).value = text
+    field(name).dispatchEvent(new Event('input'))
+    await nextTick()
+    key(field(name), 'Enter')
+    await settle()
+  }
+  test('Enter puts it on top and leaves the field free for the next, Escape goes back to the plus', async () => {
+    await open()
+    button(lane('parts'), 'New repair in Waiting for parts').click()
+    await settle(1)
+    expect(focused()).toBe('parts field')
+    await write('parts', 'Tandem, second bell')
+    await write('parts', 'City bike, spokes')
+    expect(ids('parts').slice(0, 2).map((id) => link(id).textContent)).toEqual(['City bike, spokes', 'Tandem, second bell'])
+    expect(field('parts').value).toBe('')
+    key(field('parts'), 'Escape')
+    await nextTick()
+    expect(lane('parts').querySelector('textarea')).toBeNull()
+    expect(focused()).toBe('parts New repair in Waiting for parts')
+  })
+  test('refused, the text comes back with the reason', async () => {
+    await open({ create: () => Promise.reject(new Error('offline')) })
+    button(lane('in'), 'New repair in Brought in').click()
+    await settle(1)
+    await write('in', 'Unicycle')
+    expect(field('in').value).toBe('Unicycle')
+    expect(field('in').getAttribute('aria-invalid')).toBe('true')
+  })
+})
+
+describe('the menu on the card itself', () => {
+  const rightClick = (target: Element) => {
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  test('is the menu of that card, and beside the cards the browser keeps its own', async () => {
+    await open()
+    const strip = view.root.querySelector('[data-board-strip]')!
+    expect(rightClick(lane('in').querySelector('[data-board-scroll]')!)).toBe(false)
+    expect(rightClick(view.root.querySelector('[data-board-card="r-1194"]')!)).toBe(true)
+    await settle(2)
+    expect(focused()).toBe('r-1194 title')
+    const menu = strip.nextElementSibling!
+    expect(menu.getAttribute('aria-label')).toContain('Child’s bike, brakes and chain')
+    expect([...menu.querySelectorAll('[role="menuitemradio"]')].map((item) => `${item.textContent!.trim()} ${item.getAttribute('aria-checked')}`)).toEqual(['Brought in true', 'Waiting for parts false', 'On the stand false', 'Test ride false', 'Ready to collect false'])
+    button(menu, 'Test ride').click()
+    await settle()
+    expect(ids('ride')[0]).toBe('r-1194')
+    expect(focused()).toBe('r-1194 title')
+  })
+})
+
+describe('a move', () => {
+  const reason = 'Nobody has ridden it since the repair. Take it for a test ride first.'
+  test('that is refused goes back, and the screen says why', async () => {
+    await open()
+    const was = ids('stand')
+    await carry('r-1187', 2)
+    await nextTick()
+    expect(ids('ready')).toContain('r-1187')
+    await settle()
+    expect(ids('stand')).toEqual(was)
+    const said = [...document.querySelectorAll('.ui-toast')].map((toast) => toast.textContent).join()
+    expect(said).toContain(reason)
+    expect(said).toContain('E-bike, motor cuts out uphill')
+    // Trying it again would change nothing.
+    expect(said).not.toContain('Retry')
+  })
+  test('is taken back with one key, and the focus stays with the card', async () => {
+    await open()
+    await carry('r-1187', 1)
+    await settle()
+    expect(stageOf('r-1187')).toBe('ride')
+    key(document.body, 'z', { ctrlKey: true })
+    await settle()
+    expect(stageOf('r-1187')).toBe('stand')
+    expect(ids('stand')[0]).toBe('r-1187')
+    expect(focused()).toBe('r-1187 grip')
+  })
+})
+
+describe('without a card', () => {
+  test('a read that failed is no empty board: it says so and offers another try', async () => {
+    await open({}, { none: () => h('p', { id: 'none' }) }, (shop) => shop.show('error'))
+    expect([view.root.querySelector('#none'), view.root.querySelector('[data-board-column]')]).toEqual([null, null])
+    shop.show('normal')
+    button(view.root, 'Retry').click()
+    await settle()
+    expect(ids('in').length).toBeGreaterThan(0)
+  })
+  test('the page has the word when no card is there at all', async () => {
+    await open({ filter: { search: 'nothing is called this' } }, { none: () => h('p', { id: 'none' }, 'No bicycle') })
+    expect(document.querySelector('#none')).not.toBeNull()
+    expect(view.root.querySelector('[data-board-column]')).toBeNull()
+  })
+})

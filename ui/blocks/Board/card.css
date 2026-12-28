@@ -1,0 +1,86 @@
+/* A card of the Board: a surface on the ground of its column, no box in a box. */
+.ui-board__card {
+  position: relative;
+  padding: var(--ui-space-3);
+  border: var(--ui-border-width) solid var(--ui-card-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-card-ground);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* On its way it has the transition of motion.css. */
+.ui-board__card:not(.ui-list-move, .ui-list-enter-active) { transition: border-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-board__card::after { content: ""; display: block; clear: both; }
+/* The one that hangs at the pointer keeps its element: a finger's events end with the one they began on. */
+.ui-board__card[data-lifted="pointer"] { display: none; }
+.ui-board__card[data-marked] { border-color: var(--ui-border-strong); }
+.ui-board__card[data-lifted="keyboard"] { border-color: var(--ui-focus); box-shadow: var(--ui-shadow-md); }
+.ui-board__card[data-current] { border-color: var(--ui-accent); background: var(--ui-selected); color: var(--ui-on-selected); }
+
+.ui-board__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-weight: var(--ui-weight-medium);
+}
+.ui-board__open { color: inherit; text-decoration: none; outline: none; }
+/* The whole card is the link. */
+.ui-board__open::after { content: ""; position: absolute; inset: calc(-1 * var(--ui-border-width)); border-radius: inherit; }
+.ui-board__card:has(.ui-board__open:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+
+.ui-board__note { display: flex; align-items: flex-start; gap: var(--ui-space-1); margin-block-start: var(--ui-space-1); color: var(--ui-muted); }
+.ui-board__note > :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-board__foot { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 1.75rem; margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-board__facts { display: flex; flex: 1; flex-wrap: wrap; gap: 0 var(--ui-space-3); min-width: 0; }
+.ui-board__fact { display: inline-flex; align-items: center; gap: var(--ui-space-1); unicode-bidi: plaintext; }
+[data-tone="warning"] { color: var(--ui-warning-ink); }
+[data-tone="danger"] { color: var(--ui-danger); }
+
+/* Over the corner, on the ground of the card, and out of the way until somebody is here. */
+.ui-board__tools {
+  position: absolute;
+  inset-block-start: var(--ui-space-1);
+  inset-inline-end: var(--ui-space-1);
+  z-index: 1;
+  display: flex;
+  border-radius: var(--ui-radius-sm);
+  background: inherit;
+  opacity: 0;
+}
+.ui-board__card:has(:focus-visible) .ui-board__tools, .ui-board__tools:has([aria-expanded="true"]) { opacity: 1; }
+/* By hand the whole card is the handle; the grip is for the keyboard. */
+.ui-board__grip {
+  display: grid;
+  place-items: center;
+  width: var(--ui-control-h-sm);
+  height: var(--ui-control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-button);
+  background: none;
+  color: var(--ui-muted);
+  cursor: grab;
+}
+.ui-board__tools :focus-visible { outline-offset: -2px; }
+.ui-board__grip[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-board__card:not(:has(:focus-visible)) .ui-board__grip { position: absolute; opacity: 0; pointer-events: none; }
+@media (hover: hover) {
+  .ui-board__card:hover { border-color: var(--ui-border-strong); }
+  .ui-board__card:hover .ui-board__tools { opacity: 1; }
+  .ui-board__grip:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
+}
+/* With a finger the menu stands there, and the first lines go around it. */
+.ui-board__room { display: none; }
+@media (pointer: coarse) {
+  .ui-board__tools { opacity: 1; }
+  .ui-board__tools { inset: 0 0 auto auto; background: none; }
+  .ui-board__room { display: block; float: inline-end; width: calc(var(--ui-touch-min) - var(--ui-space-2)); height: 1lh; }
+}
+@media (forced-colors: active) {
+  .ui-board__card[data-current] { border-color: Highlight; }
+}

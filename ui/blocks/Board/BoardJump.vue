@@ -1,0 +1,80 @@
+<script setup lang="ts">
+// BoardJump: the names of the columns in a row above a narrow board, where only one of them has room: how
+// many cards stand in each, which one is in sight, and the way to another. A card can be dropped on them.
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { BoardColumn } from './board'
+
+const props = defineProps<{
+  lanes: { column: BoardColumn; cards: unknown[]; aimed: boolean }[]
+  /** What scrolls. */
+  strip: HTMLElement | null
+  loading: boolean
+}>()
+const emit = defineEmits<{ go: [column: string] }>()
+
+const { t } = useI18n()
+const row = ref<HTMLElement | null>(null)
+const inSight = ref('')
+const figure = ({ limit }: BoardColumn, count: number): string => (limit === undefined ? String(count) : `${count}/${limit}`)
+
+/** The column whose start is nearest to the start of the strip. */
+function look(): void {
+  const { strip } = props
+  if (!strip) return
+  const start = (element: Element): number => {
+    const { left, right } = element.getBoundingClientRect()
+    return getComputedStyle(strip).direction === 'rtl' ? right : left
+  }
+  const edge = start(strip)
+  const columns = [...strip.querySelectorAll<HTMLElement>('[data-board-column]')]
+  const atEnd = Math.abs(strip.scrollLeft) + strip.clientWidth >= strip.scrollWidth - 2 && strip.scrollWidth > strip.clientWidth
+  const nearest = atEnd ? columns.at(-1) : columns.reduce<HTMLElement | undefined>((near, column) => (!near || Math.abs(start(column) - edge) < Math.abs(start(near) - edge) ? column : near), undefined)
+  inSight.value = nearest?.dataset['boardColumn'] ?? ''
+}
+watch(() => props.strip, (now, was) => {
+  was?.removeEventListener('scroll', look)
+  now?.addEventListener('scroll', look, { passive: true })
+  look()
+}, { flush: 'post', immediate: true })
+onBeforeUnmount(() => props.strip?.removeEventListener('scroll', look))
+// Its name stays in sight, too, without moving the page.
+watch(inSight, () => nextTick(() => {
+  const here = row.value?.querySelector<HTMLElement>('[aria-current]')
+  if (here && row.value) row.value.scrollTo({ left: here.offsetLeft - (row.value.clientWidth - here.offsetWidth) / 2, behavior: 'smooth' })
+}))
+</script>
+
+<template>
+  <div ref="row" class="ui-board__jump ui-fade-x" role="group" :aria-label="t('ui.columns')">
+    <button v-for="{ column, cards, aimed } in lanes" :key="column.key" type="button" class="ui-board__goal" :data-board-jump="column.key" :data-aimed="aimed || undefined" :aria-current="column.key === inSight || undefined" @click="emit('go', column.key)">
+      {{ column.label }}<span v-if="!loading" class="ui-board__tally" :data-over="(column.limit !== undefined && cards.length > column.limit) || undefined">{{ figure(column, cards.length) }}</span>
+    </button>
+  </div>
+</template>
+
+<style scoped>
+.ui-board__jump { position: relative; display: none; overflow-x: auto; scrollbar-width: none; }
+@container ui-board (max-width: 40rem) {
+  .ui-board__jump { display: flex; }
+}
+.ui-board__goal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ui-space-1);
+  min-height: var(--ui-touch-min);
+  padding-inline: var(--ui-space-3);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+  white-space: nowrap;
+}
+.ui-board__goal[aria-current] { border-block-end-color: var(--ui-accent); color: var(--ui-ink); }
+.ui-board__goal[data-aimed] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-board__goal:focus-visible { outline-offset: -2px; }
+.ui-board__tally { color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+.ui-board__tally[data-over] { color: var(--ui-warning-ink); }
+</style>

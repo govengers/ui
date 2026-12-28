@@ -1,0 +1,131 @@
+// The bicycle workshop of Board's demo: its repairs, what its server does with them, and the frame that
+// gives a board its connection. Only for the demo; nobody copies it.
+import { computed, defineComponent, onScopeDispose, provide, type PropType, type SlotsType } from 'vue'
+import { createLivePair, type LiveConnection, type WebSocketLike } from '@/api/runtime'
+import { livePairKey } from '@/api/vue'
+import { createFakeEngine, type FakeEngine } from '@/fake/engine'
+import { Refusal } from '@/fake/query'
+import { finite, nonEmpty, oneOf } from '@/fake/rules'
+import { worldOf } from '@/fake/world'
+import { provideUndo } from '../../undo'
+
+export const places = ['in', 'parts', 'stand', 'ride', 'ready'] as const
+export type Stage = (typeof places)[number]
+export interface Repair {
+  id: string
+  number: string
+  bike: string
+  stage: Stage
+  rank: number
+  /** Hours of work; null before somebody looked at it. */
+  hours: number | null
+  /** The day it is promised for. */
+  due: string | null
+  mechanic: string | null
+  /** What holds it up. */
+  waits: string | null
+  /** Somebody rode it after the repair. */
+  ridden: boolean
+}
+type Row = [number: number, bike: string, stage: Stage, hours: number, due: number, mechanic: string | null, waits?: string]
+
+const [jonna, emre, pelle] = ['Jonna Krüger', 'Emre Aksoy', 'Pelle Nyström']
+const rows: readonly Row[] = [
+  [1192, 'City bike, flat tyre at the back', 'in', 0.5, 0, null],
+  [1194, 'Child’s bike, brakes and chain', 'in', 1, 1, null],
+  [1195, 'Touring bike, yearly service', 'in', 2.25, 3, null],
+  [1196, 'E-bike, battery lock is stuck', 'in', 0.75, 4, null],
+  [1186, 'Racing bike, left shifter broken', 'parts', 1.5, 2, pelle, 'Shifter comes on Thursday'],
+  [1181, 'Folding bike, hinge pin worn', 'parts', 1, 5, emre, 'Maker has not answered'],
+  [1187, 'E-bike, motor cuts out uphill', 'stand', 2, 0, jonna],
+  [1184, 'Cargo bike, rear brake drags', 'stand', 1.5, 1, emre],
+  [1189, 'Trekking bike, chain and cassette', 'stand', 1.25, 1, pelle],
+  [1183, 'Gravel bike, tubeless tyres', 'ride', 0.75, 1, emre],
+  [1179, 'Racing bike, new headset', 'ready', 1.25, -1, pelle],
+  [1185, 'City bike, dynamo and lamp', 'ready', 0.75, 0, jonna],
+  [1172, 'Tandem, rear wheel rebuilt', 'ready', 3.5, 0, jonna],
+  [1180, 'Child’s bike, training wheels off', 'ready', 0.25, 1, emre],
+  [1176, 'Mountain bike, fork service', 'ready', 2.5, 1, pelle],
+  [1177, 'City bike, saddle and grips', 'ready', 0.5, 2, emre],
+  [1168, 'Touring bike, bottom bracket', 'ready', 1, 3, pelle],
+]
+
+const day = (from: number): string => {
+  const date = new Date()
+  date.setDate(date.getDate() + from)
+  date.setHours(17, 0, 0, 0)
+  return date.toISOString()
+}
+function repairs(given: readonly Row[]): Repair[] {
+  const last = new Map<Stage, number>()
+  return given.map(([number, bike, stage, hours, due, mechanic, waits]) => {
+    last.set(stage, (last.get(stage) ?? 0) + 1024)
+    return { id: `r-${number}`, number: `R-${number}`, bike, stage, rank: last.get(stage)!, hours, due: day(due), mechanic, waits: waits ?? null, ridden: stage === 'ride' || stage === 'ready' }
+  })
+}
+/** The week before Easter: everybody brings the bike at once. */
+function rush(): Row[] {
+  const bikes = ['City bike', 'E-bike', 'Touring bike', 'Racing bike', 'Child’s bike', 'Cargo bike', 'Folding bike', 'Mountain bike']
+  const jobs = ['yearly service', 'brakes', 'chain and cassette', 'flat tyre', 'wheel out of true', 'lamp does not work', 'gears skip under load', 'new saddle, new grips and the bell']
+  return Array.from({ length: 200 }, (_, index): Row => [1200 + index, `${bikes[(index * 3) % 8]}, ${jobs[(index * 5 + Math.floor(index / 8)) % 8]}`, index < 96 ? 'in' : index < 118 ? 'parts' : index < 121 ? 'stand' : index < 126 ? 'ride' : 'ready', [0.5, 0.75, 1.25, 2][index % 4]!, index % 6, index < 96 ? null : [jonna!, emre!, pelle!][index % 3]!])
+}
+
+const { call, define } = worldOf<{ repairs: Repair[] }>()
+const world = (given: readonly Row[]) => define({
+  name: 'workshop',
+  seed: () => ({ repairs: repairs(given) }),
+  tables: { repairs: { fields: { number: 'string', bike: { type: 'string', search: true }, stage: { type: 'enum', enum: places }, rank: 'float', mechanic: 'string' }, sort: ['rank'], maximum: 500 } },
+  calls: {
+    moveRepair: call({
+      upserts: 'repairs',
+      body: { stage: oneOf(places), rank: finite },
+      run(context, { id }: { id: string }, { stage, rank }) {
+        const repair = context.get('repairs', id)
+        if (stage === 'ready' && !repair.ridden) {
+          const refusal = new Refusal('conflict')
+          refusal.body.message = 'Nobody has ridden it since the repair. Take it for a test ride first.'
+          throw refusal
+        }
+        return context.update('repairs', id, { stage, rank, ridden: repair.ridden || stage === 'ride' })!
+      },
+    }),
+    createRepair: call({
+      upserts: 'repairs',
+      body: { bike: nonEmpty, stage: oneOf(places), rank: finite },
+      run(context, _: object, { bike, stage, rank }) {
+        const number = Math.max(...context.tables.repairs.map((repair) => Number(repair.number.slice(2)))) + 1
+        return context.insert('repairs', { id: `r-${number}`, number: `R-${number}`, bike, stage, rank, hours: null, due: null, mechanic: null, waits: null, ridden: false })
+      },
+    }),
+  },
+})
+const usual = world(rows)
+export const { live, calls } = usual
+
+export type Shop = FakeEngine<{ repairs: Repair[] }>
+/** A workshop of its own; `rush`: with 200 repairs. */
+export const openShop = (size: 'usual' | 'rush' = 'usual', options: { latency?: number } = {}): Shop => createFakeEngine(size === 'rush' ? world(rush()) : usual, options) as Shop
+
+/** A socket that never answers. */
+class Silent implements WebSocketLike {
+  readyState = 0
+  onopen: WebSocketLike['onopen'] = null
+  onmessage: WebSocketLike['onmessage'] = null
+  onclose: WebSocketLike['onclose'] = null
+  onerror: WebSocketLike['onerror'] = null
+  send(_data: string) {}
+  close(_code?: number, _reason?: string) {}
+}
+
+/** Gives what is in it the connection to a workshop, and with `history` a way to take moves back. */
+export const InShop = defineComponent({
+  props: { shop: { type: Object as PropType<Shop>, required: true }, silent: Boolean, history: Boolean },
+  slots: Object as SlotsType<{ default: { connection: LiveConnection } }>,
+  setup(props, { slots }) {
+    const pair = createLivePair({ identity: () => 'workshop', client: { baseURL: '/api/v1', fetch: props.shop.fetch }, connection: { url: 'ws://workshop/api/v1/socket', WebSocket: props.silent ? Silent : props.shop.WebSocket } })
+    onScopeDispose(() => pair.end())
+    provide(livePairKey, computed(() => pair))
+    if (props.history) provideUndo()
+    return () => slots.default?.({ connection: pair.connection })
+  },
+})

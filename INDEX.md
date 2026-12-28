@@ -48,7 +48,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 ## Lists
 - ui/Pagination: Pager with range and page size, or previous and next without a total (load more)
 - ui/Table: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone (data grid)
-- ui/blocks/Board*: Kanban board whose cards move by mouse, touch, keyboard or menu (trello board)
+- ui/blocks/Board*: Kanban board whose cards move by mouse, finger, keys or menu (trello board)
 - ui/blocks/ColumnsPicker: Choice of the visible table columns, remembered in the browser (hide columns)
 - ui/blocks/FacetFilter*: List filter with a live count per value and one chip per property (filter chips)
 - ui/blocks/SearchTable*: Live list with search, sorting, selection, row menu and pager (data table)
