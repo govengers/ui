@@ -26,7 +26,7 @@ defineEmits<{ go: [by: 1 | -1] }>()
 const { t, locale } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
-const { took, small, number, percent } = useWords()
+const { took, share, number, percent } = useWords()
 
 const cents = computed(() => costOf(props.step) * 100)
 const facts = computed(() => {
@@ -34,7 +34,7 @@ const facts = computed(() => {
   return [
     { key: 'started', label: t('agents.desk.run.started'), value: formatTime(new Date(at), locale.value) },
     { key: 'took', label: t('agents.trace.took'), value: took(secondsOf(props.step, props.until)) },
-    { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: small(cents.value), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
+    { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(cents.value, props.run.cost), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
     ...(model === null ? [] : [
       { key: 'model', label: t('agents.trace.model'), value: t(`agents.trace.models.${model}`) },
       { key: 'read', label: t('agents.trace.read'), value: number(read + cached) },

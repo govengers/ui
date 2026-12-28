@@ -148,7 +148,7 @@ describe('steering a run', () => {
     const { state } = run(start, 'startTask', { agent: 'site', text })
     expect(get(state, 'runs', 'R-2424').title).toBe('Rebook every guest with a wheelchair or a companion ticket from the cancelled 15:10 to…')
     expect(state.steps.find((step) => step.run === 'R-2424')).toMatchObject({ doing: 'Reading the task', done: 'Read the task', back: text })
-    const texts = { told: '', line: () => '', of: () => '', took: String, lastSeen: undefined }
+    const texts = { told: '', line: () => '', of: () => '', tests: () => '', lines: () => '', whole: '', changed: '', lastSeen: undefined }
     expect(entriesOf(state, get(state, 'runs', 'R-2424'), texts).map((entry) => entry.what)).toEqual(['started it', 'Reading the task'])
     expect(titleOf('Sum up', 90)).toBe('Sum up')
     expect(titleOf('x'.repeat(100), 90)).toBe(`${'x'.repeat(90)}…`)

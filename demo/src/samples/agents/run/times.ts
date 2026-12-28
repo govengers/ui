@@ -1,0 +1,25 @@
+// Whose turn it was, in two facts: how long the agent worked, and since when it has been waiting for a person.
+import { useI18n } from 'vue-i18n'
+import type { Moment, Run } from '../model'
+import { useWords } from '../parts/words'
+import { byDue, isPending } from '../rules/desk'
+import { isWorking, isYours } from '../rules/runs'
+import { useStore } from '../store'
+
+export function useTimes(): (run: Run) => { key: 'worked' | 'waits'; label: string; value: string }[] {
+  const { t } = useI18n()
+  const { state } = useStore()
+  const { now, lasted, span, when } = useWords()
+  const dueOf = (run: Run): Moment | null => state.value.requests.filter((request) => request.run === run.id && isPending(request)).sort(byDue)[0]?.due ?? null
+  return (run) => {
+    if (isWorking(run)) return [{ key: 'worked', label: t('agents.desk.run.runs'), value: lasted(now.value.getTime() - run.startedAt) }]
+    const worked = lasted(run.since - run.startedAt)
+    if (!isYours(run)) return [{ key: 'worked', label: t('agents.desk.run.took'), value: worked }]
+    const due = dueOf(run)
+    const waited = span(now.value.getTime() - run.since)
+    return [
+      { key: 'worked', label: t('agents.run.worked'), value: worked },
+      { key: 'waits', label: t('agents.run.waits'), value: due === null ? waited : t('agents.run.waitsDue', { time: waited, due: when(due) }) },
+    ]
+  }
+}

@@ -56,6 +56,16 @@ describe('a run', () => {
     expect(all(entry, 'details li')).toHaveLength(164)
   })
 
+  test('an entry says how it came out, not how long it took, and what it changed is one press away', async () => {
+    const { root } = await openSample('agents', '/runs/R-2419')
+    const entry = (nth: number): string => text(root.querySelector(`[data-entry="R-2419.${nth}"]`))
+    expect(entry(3)).toContain('+8 -7')
+    expect(entry(4)).toContain('164 passed')
+    // The number has said it.
+    expect(entry(4)).not.toContain('164 of 164')
+    expect(all(root, '[data-entry="R-2419.3"] details [data-lines-of]').map((file) => file.dataset['linesOf'])).toEqual(['checkout/pay.ts', 'checkout/refund.ts', 'package.json'])
+  })
+
   test('the plan can be changed where it has not begun', async () => {
     const { root } = await openSample('agents', '/runs/R-2419')
     const plan = (): (string | undefined)[] => all(root, '.plan [data-check]').map((step) => text(step.querySelector('.ui-check__label')))
@@ -85,6 +95,7 @@ describe('a run', () => {
 
   test('one that waits for a person leads to the decision', async () => {
     const { root, router } = await openSample('agents', '/runs/R-2418')
+    expect(head(root)).toContain('Worked for4mWaits for you38 min, due 10:00')
     await press(all(root, '.ui-page-header a').find((link) => text(link) === 'Decide now'))
     expect(router.currentRoute.value.fullPath).toBe('/?item=A-322')
   })

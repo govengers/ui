@@ -26,7 +26,7 @@ import { inKind, kindOf, matching, orders, rowsOf, stepOf, type Order } from './
 const props = defineProps<{ run: Run; loading: boolean }>()
 const { t } = useI18n()
 const { state } = useStore()
-const { took, small } = useWords()
+const { took, share } = useWords()
 const { query, write } = useAddress()
 
 const works = computed(() => isWorking(props.run))
@@ -41,7 +41,7 @@ const find = computed({ get: () => textIn(query.value, 'q') ?? '', set: (next) =
 const found = computed(() => (find.value.trim() === '' ? undefined : matching(steps.value, find.value)))
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
-const rows = computed(() => rowsOf(kinds.value, order.value, end.value, { took, small, times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
+const rows = computed(() => rowsOf(kinds.value, order.value, end.value, { took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
 /** A table says from when to when, that is long enough. */
 const wide = useWide('48rem')
 const columns = computed(() => [...(wide.value ? [{ key: 'time', label: t('agents.trace.took') }] : []), { key: 'cost', label: t('agents.desk.run.cost') }])

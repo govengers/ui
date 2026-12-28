@@ -2,7 +2,7 @@
 // what each cost is cut out of the day's amount (data/spent.ts), what came out of it out of the month's.
 import type { Cents, Id, Run } from '../model'
 import { share } from '../rules/share'
-import { hour, minute, nov } from '../rules/time'
+import { hour, minute, nov, second } from '../rules/time'
 import { spent } from './spent'
 import { cancelledBecause, causes, daysOff, questions, siteWork } from './titles'
 
@@ -48,13 +48,13 @@ const plans: Record<Id, Plan[]> = {
   site: siteWork,
 }
 
-function lineOf(agent: Id, results: number, by: string | null, minutes: number, seed: number): string {
+function lineOf(agent: Id, results: number, by: string | null, lasted: number, seed: number): string {
   if (agent === 'refunds') return results === 0 ? 'Nothing to pay, all guests travelled later' : `${results} paid, ${results} guests written to`
   if (agent === 'invoices') return `${results} matched and released`
   if (agent === 'timetable') return results > 1 ? `${results} drafts, all taken` : 'Draft taken'
-  if (agent === 'night') return minutes < 60 ? `Cause found in ${minutes} minutes` : `${results} alerts, ${1 + (seed % 3)} ${seed % 3 === 0 ? 'cause' : 'causes'}`
+  if (agent === 'night') return lasted < hour ? `Cause found in ${lasted / minute} minutes` : `${results} alerts, ${1 + (seed % 3)} ${seed % 3 === 0 ? 'cause' : 'causes'}`
   if (agent === 'freight') return results === 1 ? 'Complete' : `All ${results} complete`
-  if (agent === 'handbook') return `Answered ${by} in ${9 + (seed % 14)} s`
+  if (agent === 'handbook') return `Answered ${by} in ${lasted / second} s`
   return results === 0 ? 'Nothing changed' : agent === 'site' ? 'Merged' : 'Summary sent to Oskar Lind'
 }
 function titleOf(agent: Id, { day, time, title }: Plan, results: number, turn: number): string {
@@ -93,7 +93,7 @@ export function month(today: readonly Run[]): Run[] {
       const endedAt = startedAt + each.minutes * minute - (each.minutes === 1 ? (30 + (turn % 20)) * 1000 : 0)
       return {
         agent, version: versionOf(agent, each.day), title: titleOf(agent, each, results[turn]!, turn), state: 'done',
-        line: lineOf(agent, results[turn]!, by === null ? null : names[by]!, each.minutes, turn), progress: null,
+        line: lineOf(agent, results[turn]!, by === null ? null : names[by]!, endedAt - startedAt, turn), progress: null,
         from: each.from ?? 'schedule', by, startedAt, since: endedAt, before: [{ state: 'working', from: startedAt }],
         cost: amounts.get(each)!, results: results[turn]!, plan: [], files: [], told: null, continues: null,
       }

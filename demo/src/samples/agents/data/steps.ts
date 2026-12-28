@@ -3,6 +3,7 @@
 import type { Cents, Id, Model, Step } from '../model'
 import { nov } from '../rules/time'
 import { nothing, spend } from '../rules/tokens'
+import { cancelled } from './titles'
 
 interface Given {
   at: number
@@ -29,7 +30,22 @@ export function stepsFor(run: Id, model: Model, given: readonly Given[], from = 
 const at = (time: string): number => nov(19, time)
 const yesterday = (time: string): number => nov(18, time)
 
+const told = cancelled.map(({ bookings }) => bookings)
+const allTold = told.reduce((sum, each) => sum + each, 0)
+
 export const steps: Step[] = [
+  ...stepsFor('R-2409', 'Small', [
+    { at: yesterday('09:12'), seconds: 3, cents: 1, doing: 'Reading the question', done: 'Read the question of Oskar Lind', back: '"A guest in a wheelchair wants to go ashore at Veddo. Is there a ramp, whatever the tide?"' },
+    { at: yesterday('09:12:03'), seconds: 9, doing: 'Searching the manuals', done: 'Searched the manuals', asked: 'wheelchair, ramp, Veddo', back: 'Operations manual, 5.3: Guests in a wheelchair.' },
+    { at: yesterday('09:12:12'), seconds: 6, cents: 3, kind: 'answer', doing: 'Answering Oskar Lind', done: 'Answered Oskar Lind', back: 'Yes, over the stern ramp, as long as it lies at most 1.20 m above or below the quay. Beyond that the crew brings the lift, which carries 230 kg. Tell the quay an hour before.' },
+  ]),
+  ...stepsFor('R-2412', 'Large', [
+    { at: yesterday('14:38'), seconds: 25, cents: 9, doing: 'Reading the wind at the quays', done: 'Read the wind at the quays', asked: 'measured since 14:00', back: '19 m/s from the north-west, and no less before 22:00.' },
+    { at: yesterday('14:38:25'), seconds: 11, doing: 'Listing the bookings', done: `Listed the bookings of ${cancelled.length} sailings`, asked: 'sailings of 18 Nov after 15:00, state cancelled', back: `${allTold} bookings: ${told.slice(0, -1).join(', ')} and ${told.at(-1)}.` },
+    { at: yesterday('14:38:36'), seconds: 74, cents: 44, doing: 'Writing the notice', done: 'Wrote the notice in English and German', back: '"Your sailing today is cancelled because of the storm. You have 18 hours to choose: another sailing, or your money."' },
+    { at: yesterday('14:39:50'), seconds: 238, doing: `Telling ${allTold} bookings`, done: `Told ${allTold} bookings`, asked: 'e-mail and text message', back: 'All delivered. 5 have no e-mail address and got the text message only.' },
+    { at: yesterday('14:43:48'), seconds: 12, cents: 8, doing: 'Putting it on the booking site', done: 'Put it on the booking site', back: 'On every page until 22:00.' },
+  ]),
   ...stepsFor('R-2410', 'Large', [
     { at: yesterday('09:30'), seconds: 41, cents: 38, doing: 'Reading 27 invoices', done: 'Read 27 invoices', back: '27 invoices of 17 Nov, €61,208.35 in all.' },
     { at: yesterday('09:31'), seconds: 1980, cents: 214, doing: 'Comparing them with orders and deliveries', done: 'Compared them with orders and deliveries', asked: 'orders 3288 to 3314, deliveries since 2 Nov', back: '25 agree within €5.00. 88417 of Nordkai is €483.00 over its order. Brandt Lift Service names a new account.' },
@@ -49,6 +65,24 @@ export const steps: Step[] = [
     { at: yesterday('17:04'), seconds: 1560, doing: 'Running all tests', done: 'Ran all tests', back: '224 of 224 passed.' },
     { at: yesterday('17:31'), seconds: 14, cents: 81, kind: 'question', doing: 'Asking for a review', done: 'Asked for a review' },
   ]),
+  ...stepsFor('R-2414', 'Small', [
+    { at: yesterday('20:00'), seconds: 40, cents: 12, doing: 'Reading what the day left open', done: 'Read what the day left open', back: 'Nothing open. Storm warning until midnight.' },
+    { at: yesterday('20:38'), seconds: 11640, cents: 118, doing: 'Following the alerts of the mast at Veddo', done: 'Put 17 alerts down to the wind', asked: 'link to Veddo, 20:38 to 23:52', back: 'In gusts over 24 m/s the link breaks for 2 to 9 s. It came back by itself every time, no booking was lost.' },
+    { at: at('02:14'), seconds: 1500, cents: 96, doing: 'Looking into 6 slow answers', done: 'Put 6 alerts down to one query', asked: 'queries over 5 s since midnight', back: 'The list of the month reads every booking since 2019 and takes 48 s. Noted for Site mechanic.' },
+    { at: at('05:52'), seconds: 480, cents: 38, kind: 'answer', doing: 'Writing the report of the night', done: 'Wrote the report of the night', back: '23 alerts, 2 causes. Nobody had to be woken.' },
+  ]),
+  ...stepsFor('R-2415', 'Large', [
+    { at: at('02:00'), seconds: 35, cents: 22, doing: 'Looking for packages that are behind', done: 'Found 6 packages that are behind', asked: '84 packages of site/', back: 'maplib, maillib, datelib, formlib, iconlib and testlib.' },
+    { at: at('02:00:35'), seconds: 610, cents: 138, doing: 'Reading what changed in them', done: 'Read what changed in them', back: 'One change concerns us: maillib wants name and address of the sender apart.' },
+    { at: at('02:10:45'), seconds: 540, cents: 164, doing: 'Updating 6 packages', done: 'Updated 6 packages', back: 'package.json, and one line in mail/send.ts.' },
+    { at: at('02:19:45'), seconds: 1560, doing: 'Running the checkout tests', done: 'Ran the checkout tests', asked: 'bun test checkout', back: '218 of 218 passed.' },
+    { at: at('02:45:45'), seconds: 75, cents: 88, doing: 'Merging the update', done: 'Merged the update', back: 'Goes live with the release on Tuesday, 24 Nov.' },
+  ]),
+  ...stepsFor('R-2416', 'Small', [
+    { at: at('06:20'), seconds: 8, cents: 4, doing: 'Reading the list for the 07:05', done: 'Read the list for the 07:05', back: '7 trailers, 2 vans.' },
+    { at: at('06:20:08'), seconds: 214, cents: 24, doing: 'Checking 9 declarations', done: 'Checked 9 declarations', asked: 'goods, weight, class, signature', back: 'All complete. No dangerous goods.' },
+    { at: at('06:23:42'), seconds: 18, cents: 3, kind: 'answer', doing: 'Reporting to the quay', done: 'Reported to the quay', back: '"07:05 to Tarnholm: 9 of 9 may load."' },
+  ]),
   ...stepsFor('R-2417', 'Small', [
     { at: at('08:40'), seconds: 9, cents: 3, doing: 'Reading the list for the 13:20', done: 'Read the list for the 13:20', back: '12 trailers and vans.' },
     { at: at('08:40:09'), seconds: 214, cents: 24, doing: 'Checking 12 declarations', done: 'Checked 11 of 12 declarations', back: '11 complete. TN 4471: the page ends after "Gross weight 11,420 kg".' },
@@ -57,17 +91,17 @@ export const steps: Step[] = [
   ]),
   ...stepsFor('R-2418', 'Large', [
     { at: at('09:00:00'), seconds: 8.4, doing: 'Planning the work', done: 'Planned the work', tokens: { model: 'Large', read: 6240, cached: 0, written: 410 } },
-    { at: at('09:00:08'), seconds: 1.2, doing: 'Finding the cancelled sailing', done: 'Found the cancelled sailing', asked: 'sailings of 18 Nov, state cancelled', back: '15:10 Ormsund to Tarnholm, cancelled 14:38, wind 19 m/s.' },
-    { at: at('09:00:09'), seconds: 2.5, doing: 'Listing its bookings', done: 'Listed its bookings', asked: 'bookings of the 15:10', back: '14 bookings, 41 guests, 5 cars, 1 van.' },
-    { at: at('09:00:12'), seconds: 6.9, doing: 'Deciding what to read', done: 'Decided what to read', tokens: { model: 'Large', read: 3180, cached: 6200, written: 260 } },
+    { at: at('09:00:08.4'), seconds: 1.2, doing: 'Finding the cancelled sailing', done: 'Found the cancelled sailing', asked: 'sailings of 18 Nov, state cancelled', back: '15:10 Ormsund to Tarnholm, cancelled 14:38, wind 19 m/s.' },
+    { at: at('09:00:09.6'), seconds: 2.5, doing: 'Listing its bookings', done: 'Listed its bookings', asked: 'bookings of the 15:10', back: '14 bookings, 41 guests, 5 cars, 1 van.' },
+    { at: at('09:00:12.1'), seconds: 6.9, doing: 'Deciding what to read', done: 'Decided what to read', tokens: { model: 'Large', read: 3180, cached: 6200, written: 260 } },
     { at: at('09:00:19'), seconds: 42.5, doing: 'Reading 14 payments', done: 'Read 14 payments', asked: 'payments of 14 bookings', back: '14 payments, €763.90. 11 by card, 2 by transfer, 1 by invoice.' },
     { at: at('09:00:19'), seconds: 99.2, doing: 'Looking for later bookings of 14 guests', done: 'Looked for later bookings of 14 guests', asked: 'bookings after 18 Nov 15:10, same guest', back: '1 found: 58213, Erik Sand, 19 Nov 07:05, checked in 06:51.' },
-    { at: at('09:01:58'), seconds: 42.8, doing: 'Comparing payments with bookings', done: 'Compared payments with bookings', tokens: { model: 'Large', read: 11460, cached: 9400, written: 1980 } },
+    { at: at('09:01:58.2'), seconds: 42.8, doing: 'Comparing payments with bookings', done: 'Compared payments with bookings', tokens: { model: 'Large', read: 11460, cached: 9400, written: 1980 } },
     { at: at('09:02:41'), seconds: 1.3, doing: 'Reading the terms, section 7.3', done: 'Read the terms, section 7.3', asked: 'terms of carriage, 7.3', back: '"Guests who take a later sailing within 48 hours get back only a difference in fare."' },
-    { at: at('09:02:42'), seconds: 52.3, doing: 'Working out each amount', done: 'Worked out each amount', tokens: { model: 'Large', read: 4120, cached: 20800, written: 2640 } },
-    { at: at('09:03:34'), seconds: 0.3, doing: 'Adding up the refunds', done: 'Added up the refunds', asked: '14 amounts', back: '€763.90, without 58213 €702.60.' },
-    { at: at('09:03:34'), seconds: 14.8, doing: 'Checking the list once more', done: 'Checked the list once more', back: 'One to look at: 58213.', tokens: { model: 'Small', read: 8300, cached: 0, written: 720 } },
-    { at: at('09:03:49'), seconds: 22.3, kind: 'question', doing: 'Writing the request', done: 'Asked to pay 14 refunds', tokens: { model: 'Large', read: 2950, cached: 24900, written: 890 } },
+    { at: at('09:02:42.3'), seconds: 52.3, doing: 'Working out each amount', done: 'Worked out each amount', back: 'By the terms, 7.3: 13 get the full fare back, 58213 has travelled.', tokens: { model: 'Large', read: 4120, cached: 20800, written: 2640 } },
+    { at: at('09:03:34.6'), seconds: 0.3, doing: 'Adding up the refunds', done: 'Added up the refunds', asked: '14 amounts', back: '€763.90, without 58213 €702.60.' },
+    { at: at('09:03:34.9'), seconds: 14.8, doing: 'Checking the list once more', done: 'Checked the list once more', back: 'One to look at: 58213.', tokens: { model: 'Small', read: 8300, cached: 0, written: 720 } },
+    { at: at('09:03:49.7'), seconds: 22.3, kind: 'question', doing: 'Writing the request', done: 'Asked to pay 14 refunds', tokens: { model: 'Large', read: 2950, cached: 24900, written: 890 } },
   ]),
   ...stepsFor('R-2419', 'Large', [
     { at: at('09:18'), seconds: 170, cents: 34, doing: 'Reading what changed between 7.9 and 8.3', done: 'Read what changed between 7.9 and 8.3', asked: 'release notes of paylib, 7.9.2 to 8.3.0', back: 'Three calls were renamed, one was removed.' },

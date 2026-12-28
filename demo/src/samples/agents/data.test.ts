@@ -21,7 +21,8 @@ import { resultOf } from './rules/tests'
 import { textOf } from './rules/texts'
 import { addDays, nov, opening } from './rules/time'
 import { centsOf, costOf } from './rules/tokens'
-import { endedBy, findingOf, stepsOf, traceOf } from './rules/trace'
+import { entriesOf } from './run/entries'
+import { endedBy, findingOf, isKept, stepsOf, traceOf } from './rules/trace'
 
 const state = startState(opening)
 const sum = (all: readonly number[]): number => all.reduce((total, each) => total + each, 0)
@@ -65,6 +66,19 @@ test('R-2418: twelve steps, 252 seconds, 0.1867 euros', () => {
   expect([sum(steps.map((step) => step.read)), sum(steps.map((step) => step.cached)), sum(steps.map((step) => step.written))]).toEqual([36250, 61300, 6900])
   // Two steps ran at the same time: 42.5 seconds of the sum are hidden behind the longer one.
   expect(sum(steps.map((step) => step.seconds!)) - 42.5).toBeCloseTo(252.0, 5)
+})
+
+test('a run says of itself what its clock says, and its steps lie within it', () => {
+  for (const run of state.runs) {
+    const seconds = / in (\d+) s$/.exec(run.line)?.[1]
+    if (seconds !== undefined) expect([run.id, (run.since - run.startedAt) / 1000]).toEqual([run.id, Number(seconds)])
+  }
+  for (const run of state.runs.filter((each) => each.state === 'done' && isKept(state, each))) {
+    const steps = stepsOf(state, run)
+    const [first, last] = [steps[0]!, steps.at(-1)!]
+    expect([run.id, first.at, last.at + last.seconds! * 1000]).toEqual([run.id, run.startedAt, run.since])
+    steps.slice(1).forEach((step, index) => expect(step.at).toBeGreaterThanOrEqual(steps[index]!.at))
+  }
 })
 
 test('R-2334: the checkout tests ran 38 times and burned 27.36 of 31.40', () => {
@@ -164,6 +178,7 @@ test('what a tool gave back in full agrees with its sentence', () => {
     expect(lines).toHaveLength(54)
     expect(lines.filter(({ result }) => result === 'failed').map(({ text }) => text)).toEqual(step.state === 'failed' ? ['pays with a voucher'] : [])
   }
+  expect(output('R-2415', 4)).toHaveLength(218)
   // Every changed file that is counted has its lines.
   for (const each of state.runs) for (const file of each.files) expect(textOf(file)?.name).toBe(file.name)
 })
@@ -171,4 +186,13 @@ test('what a tool gave back in full agrees with its sentence', () => {
 test('a limit on the same step names the runs it would have ended, and what they had cost by then', () => {
   expect(endedBy(state, 'site', 12).map(({ run, cents }) => [run.id, cents])).toEqual([['R-2334', 985]])
   expect(endedBy(state, 'site', 38)).toEqual([])
+})
+
+test('every run on the first screen has steps of its own, and whatever can be opened in a run has a name', () => {
+  const { yours, working, finished } = deskOf(state, opening)
+  for (const { run } of [...yours, ...working, ...finished]) expect([run.id, isKept(state, run)]).toEqual([run.id, true])
+  const texts = { told: 'said', line: ({ text }: { text: string }) => text, of: (done: number, of: number) => `${done} of ${of}`, tests: (passed: number, failed: number) => `${passed} passed, ${failed} failed`, lines: (added: number, removed: number) => `+${added} -${removed}`, whole: 'All of it', changed: 'What it changed', lastSeen: undefined }
+  const entries = state.runs.flatMap((run) => entriesOf(state, run, texts))
+  for (const entry of entries) if (entry.detail !== undefined) expect([entry.id, entry.detail.label === '', (entry.output ?? entry.files)!.length > 0]).toEqual([entry.id, false, true])
+  expect(['R-2413.3', 'R-2419.3', 'R-2419.4', 'R-2419.5', 'R-2334.2'].map((id) => entries.find((entry) => entry.id === id)?.result)).toEqual(['+23 -14', '+8 -7', '164 passed, 0 failed', '131 of 218', '53 passed, 1 failed'])
 })

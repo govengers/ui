@@ -6,7 +6,7 @@ import { secondsOf, type TraceRow } from '../rules/trace'
 
 export const orders = ['time', 'longest', 'dearest'] as const
 export type Order = (typeof orders)[number]
-export interface TraceWords { took(seconds: number): string; small(cents: number): string; times(n: number): string; nth(n: number, of: number): string }
+export interface TraceWords { took(seconds: number): string; cost(cents: number): string; times(n: number): string; nth(n: number, of: number): string }
 
 const states: Record<Step['state'], LaneState> = { running: 'running', done: 'done', failed: 'failed', stopped: 'skipped' }
 /** A step stands in the row of its kind and, unfolded, in one of its own: two bars, two ids. */
@@ -20,13 +20,13 @@ const weight: Record<Order, (row: { at: Moment; seconds: number; cents: number }
 export function rowsOf(kinds: readonly TraceRow[], order: Order, now: Moment, words: TraceWords): LaneRow[] {
   const bar = (step: Step, id: Id): LaneBar => ({ id, label: step.done, text: '', start: step.at, end: step.at + Math.max(0.2, secondsOf(step, now)) * 1000, state: states[step.state], note: step.back })
   return [...kinds].sort((left, right) => weight[order](left) - weight[order](right) || left.at - right.at).flatMap((kind): LaneRow[] => {
-    const values = { time: words.took(kind.seconds), cost: words.small(kind.cents) }
+    const values = { time: words.took(kind.seconds), cost: words.cost(kind.cents) }
     if (kind.steps.length === 1) return [{ id: kind.id, label: kind.name, values, bars: [bar(kind.steps[0]!, inKind(kind.id))] }]
     const own = kind.steps.map((step, index) => ({ step, nth: index + 1, at: step.at, seconds: secondsOf(step, now), cents: costOf(step) * 100 }))
     return [
       { id: kindOf(kind.id), label: kind.name, note: words.times(kind.steps.length), values, bars: kind.steps.map((step) => bar(step, inKind(step.id))) },
       ...own.sort((left, right) => weight[order](left) - weight[order](right) || left.nth - right.nth).map(({ step, nth, seconds, cents }): LaneRow => ({
-        id: step.id, parent: kindOf(kind.id), label: words.nth(nth, kind.steps.length), values: { time: words.took(seconds), cost: words.small(cents) }, bars: [bar(step, `one:${step.id}`)],
+        id: step.id, parent: kindOf(kind.id), label: words.nth(nth, kind.steps.length), values: { time: words.took(seconds), cost: words.cost(cents) }, bars: [bar(step, `one:${step.id}`)],
       })),
     ]
   })

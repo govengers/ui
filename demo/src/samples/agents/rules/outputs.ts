@@ -13,7 +13,9 @@ export function outputOf(state: State, run: Run, step: Step): OutputLine[] | und
   if (step.asked === 'bun test unit') return passed(unitTests)
   if (step.asked === 'bun test checkout') {
     if (step.state === 'failed') return failing(checkoutTests, checkoutTests.indexOf('refund of a partly paid order') + 1)
-    return passed(checkoutTests, step.state === 'running' ? run.progress?.done ?? 0 : checkoutTests.length)
+    // Interrupted, it has what its own sentence says: "interrupted at 135 of 218".
+    const cut = step.state === 'stopped' ? Number(/ (\d+) of /.exec(step.done)?.[1] ?? 0) : checkoutTests.length
+    return passed(checkoutTests, step.state === 'running' ? run.progress?.done ?? 0 : cut)
   }
   if (run.id === loopRun && step.asked === 'suite: checkout') return step.state === 'failed' ? [...failing(voucherTests, voucher), ...passed(voucherTests).slice(voucher)] : passed(voucherTests)
   if (run.agent !== 'refunds') return undefined

@@ -2,7 +2,7 @@
 import type { FileChange, Id, PlanStep, Run, RunState } from '../model'
 import { changeOf } from '../rules/lines'
 import { nov } from '../rules/time'
-import { paymentFiles, refundFirst } from './files'
+import { calendarFiles, paymentFiles, refundFirst } from './files'
 import { cancelled } from './titles'
 
 type Given = Pick<Run, 'id' | 'agent' | 'title' | 'line' | 'cost'> & {
@@ -43,6 +43,7 @@ export const runsOnScreen: Run[] = [
   run({
     id: 'R-2413', agent: 'site', title: 'Calendar shows 31 Oct 2027 twice', start: early('16:20'), state: 'yours', since: early('17:31'), line: 'Fixed and tested, waits for a review', cost: 487, from: 'person', by: 'oskar',
     plan: ['Read the report', 'Find the cause', 'Change the calendar', 'Run all tests', 'Ask for a review', 'Merge'], at: 5,
+    files: calendarFiles.map(changeOf),
   }),
   run({ id: 'R-2414', agent: 'night', title: 'Night of 18 Nov: 23 alerts, 2 causes', start: early('20:00'), since: today('06:00'), line: 'Wind on the mast at Veddo and one long query', cost: 264, results: 23 }),
   run({ id: 'R-2415', agent: 'site', title: 'Weekly updates, 6 packages', start: today('02:00'), since: today('02:47'), line: 'Merged, all tests passed', cost: 412, results: 1 }),

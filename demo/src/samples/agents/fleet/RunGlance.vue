@@ -18,6 +18,7 @@ import { linkTo } from '../routes'
 import { isPending } from '../rules/desk'
 import { isWorking, isYours } from '../rules/runs'
 import { get } from '../rules/tables'
+import { useTimes } from '../run/times'
 import { useEntries } from '../run/useEntries'
 import { useStore } from '../store'
 
@@ -26,26 +27,27 @@ const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
 const words = useWords()
+const times = useTimes()
 
 const agent = computed(() => get(state.value, 'agents', props.run.agent))
 const request = computed(() => state.value.requests.find((each) => each.run === props.run.id && isPending(each)))
 const decide = computed(() => (request.value && isYours(props.run) ? linkTo('desk', {}, { item: request.value.id }) : undefined))
 const entries = useEntries(() => props.run)
-/** The sentences alone; what is behind them stands on its page. */
-const steps = computed(() => entries.value.map(({ text: _text, detail: _detail, ...entry }) => entry))
+/** What it did, in sentences alone; what is behind them stands on its page, and what it is doing now stands over them. */
+const steps = computed(() => entries.value.filter((entry) => !entry.running).map(({ text: _text, detail: _detail, ...entry }) => entry))
 const open = computed(() => linkTo('runs.detail', { id: props.run.id }))
 const facts = computed(() => {
-  const { startedAt, since, results, cost, plan } = props.run
-  const works = isWorking(props.run) || isYours(props.run)
+  const { startedAt, results, cost, plan } = props.run
   return [
     { key: 'agent', label: t('agents.fleet.agent'), value: agent.value.name },
     { key: 'started', label: t('agents.fleet.run.started'), value: words.when(startedAt) },
-    { key: 'took', label: t(works ? 'agents.desk.run.runs' : 'agents.desk.run.took'), value: words.lasted((works ? words.now.value.getTime() : since) - startedAt) },
+    ...times(props.run),
     { key: 'cost', label: t('agents.fleet.run.cost'), value: words.euro(cost) },
     ...(results > 0 ? [{ key: 'result', label: t('agents.fleet.run.result'), value: `${words.number(results)} ${agent.value.makes[results === 1 ? 0 : 1]}` }] : []),
     ...(plan.length > 0 ? [{ key: 'plan', label: t('agents.fleet.run.plan'), value: t('agents.desk.of', { done: plan.filter((step) => step.state === 'done').length, of: plan.filter((step) => step.state !== 'dropped').length }) }] : []),
   ]
 })
+const before = computed(() => t(isWorking(props.run) ? 'agents.fleet.run.before' : 'agents.fleet.run.last'))
 const refused = ref<Refused | null>(null)
 </script>
 
@@ -55,8 +57,8 @@ const refused = ref<Refused | null>(null)
     <p class="line"><StateMark :mark="runMarks[run.state]" word /><span>{{ run.line }}<span v-if="run.progress" class="figures">{{ t('agents.desk.of', run.progress) }}</span></span></p>
     <DescriptionList :items="facts" stacked />
     <section v-if="steps.length > 0">
-      <h3>{{ t('agents.fleet.run.last') }}</h3>
-      <Activity :entries="steps" order="newest" :limit="4" :label="t('agents.fleet.run.last')" />
+      <h3>{{ before }}</h3>
+      <Activity :entries="steps" order="newest" :limit="4" :label="before" />
     </section>
   </div>
   <PaneFoot v-if="open || decide || isWorking(run)">
@@ -70,7 +72,6 @@ const refused = ref<Refused | null>(null)
 <style scoped>
 .glance { display: grid; gap: var(--ui-space-5); }
 .line { margin: 0; display: grid; gap: var(--ui-space-1); overflow-wrap: anywhere; }
-
 .figures { margin-inline-start: var(--ui-space-2); font-variant-numeric: tabular-nums; }
 h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .refused { flex: 1 1 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }

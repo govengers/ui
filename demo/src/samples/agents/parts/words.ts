@@ -43,8 +43,8 @@ export function useWords() {
   /** How long a step took, as the pieces write it, with tenths where they count: "8.4s", "42s", "4m 12s", "33m". */
   const took = (seconds: number): string => (seconds < 10 ? `${formatNumber(seconds, locale.value, { maximumFractionDigits: 1 })}s` : formatSpan(seconds).replace(/ 00[ms]$/, ''))
 
-  /** How long a run took or takes so far, in full minutes and at least one: "24m", "3h 44m". */
-  const lasted = (milliseconds: number): string => took(Math.max(1, Math.round(milliseconds / minute)) * 60)
+  /** How long a run took or takes so far, in full minutes: "24m", "3h 44m"; one that was over before its first minute in seconds, "18s". */
+  const lasted = (milliseconds: number): string => (milliseconds > 0 && milliseconds < minute ? took(Math.round(milliseconds / 1000)) : took(Math.max(1, Math.round(milliseconds / minute)) * 60))
 
   return {
     now, took, lasted, time, date, when, due, span,
@@ -55,8 +55,8 @@ export function useWords() {
     dates: (from: Moment, to: Moment): string => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).formatRange(from, to),
     tomorrow: () => addDays(startOfDay(now.value.getTime()), 1),
     euro: (cents: Cents): string => formatCurrency(cents / 100, locale.value, 'EUR'),
-    /** What a step cost, not rounded: "€0.02", or less than a cent; nothing for a tool. */
-    small: (cents: number): string => (cents === 0 ? '' : cents < 0.5 ? t('agents.time.underCent') : formatCurrency(cents / 100, locale.value, 'EUR')),
+    /** What a step cost; nothing for a tool. Of a run under a euro to a hundredth of a cent, so that its steps still add up. */
+    share: (cents: number, of: Cents): string => (cents === 0 ? '' : of < 100 ? formatCurrency(cents / 100, locale.value, 'EUR', { minimumFractionDigits: 4 }) : cents < 0.5 ? t('agents.time.underCent') : formatCurrency(cents / 100, locale.value, 'EUR')),
     /** A price with three decimals: €0.801 per litre. */
     price: (euros: number): string => formatCurrency(euros, locale.value, 'EUR', { minimumFractionDigits: 3 }),
     number: (value: number): string => formatNumber(value, locale.value),

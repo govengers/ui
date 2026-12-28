@@ -5,7 +5,7 @@ export const fleet = {
     view: { label: 'Show', day: 'Day', week: 'Week', rules: 'Rules' },
     today: 'Today', previousDay: 'Day before', nextDay: 'Next day', previousWeek: 'Week before', nextWeek: 'Next week', nothingBefore: 'Single runs are kept from {date} on',
     glance: {
-      yours: 'Needs you', yoursValue: '{n} decision | {n} decisions', yoursStuck: '{n} decision, {stuck} run stuck | {n} decisions, {stuck} run stuck', nobody: 'Nothing',
+      yours: 'Needs you', yoursValue: '{n} decision | {n} decisions', yoursStuck: '{n} decision, for a stuck run | {n} decisions, {stuck} for a stuck run', nobody: 'Nothing',
       working: 'Working', workingValue: '{n} run | {n} runs', workingPaused: '{n} run, on hold | {n} runs, on hold', rests: 'Nothing, the fleet is paused', next: 'Next by itself', nextValue: '{time}, {agent}', none: 'Nothing planned',
       tonight: 'Tonight', tonightValue: '{agent}, {from} to {to}', uncovered: 'Nobody watches',
       clash: 'Same system at once', clashValue: '{time}, {agent} and {other}', clear: 'Not in the next 7 days',
@@ -15,7 +15,7 @@ export const fleet = {
     groups: { yours: 'Needs you', working: 'Working now', later: 'Planned', earlier: 'Over', ran: 'Ran', none: 'Nothing ran, and nothing is planned', ranOn: '{day}, over' },
     laneFailed: 'The runs could not be read.',
     pause: 'Pause the fleet', pauseTitle: 'Pause the fleet?', runsStop: '{n} run stops after its present step. | {n} runs stop after their present step.', noneStops: 'No run is at work.', plannedOut: '{n} planned run until tomorrow, {time}, is left out. | {n} planned runs until tomorrow, {time}, are left out.', keepsYours: 'What waits for you stays on the Desk, and can be decided.',
-    run: { started: 'Started', cost: 'Cost', plan: 'Plan', result: 'Result', last: 'Last steps', open: 'Open the run', decide: 'Decide now', side: 'Run' },
+    run: { started: 'Started', cost: 'Cost', plan: 'Plan', result: 'Result', last: 'Last steps', before: 'Before that', open: 'Open the run', decide: 'Decide now', side: 'Run' },
     planned: {
       side: 'Planned run', when: 'When', takes: 'Takes about', rule: 'Rule', uses: 'Works on', bookings: 'Booking system', now: 'Run now', skip: 'Skip once', unskip: 'Run it after all', skipped: 'Left out by you',
       moved: 'Moved once, from {time}.', always: 'From now on {rule}', back: 'Back to {time}', move: 'Move to', date: 'Day', time: 'Time', save: 'Move the run', chooseTime: 'Choose a day and a time.',
@@ -34,7 +34,7 @@ export const fleet = {
     view: { label: 'Anzeigen', day: 'Tag', week: 'Woche', rules: 'Regeln' },
     today: 'Heute', previousDay: 'Tag davor', nextDay: 'Nächster Tag', previousWeek: 'Woche davor', nextWeek: 'Nächste Woche', nothingBefore: 'Einzelne Läufe gibt es ab {date}',
     glance: {
-      yours: 'Braucht dich', yoursValue: '{n} Entscheidung | {n} Entscheidungen', yoursStuck: '{n} Entscheidung, {stuck} Lauf steckt fest | {n} Entscheidungen, {stuck} Lauf steckt fest', nobody: 'Nichts',
+      yours: 'Braucht dich', yoursValue: '{n} Entscheidung | {n} Entscheidungen', yoursStuck: '{n} Entscheidung, weil ein Lauf feststeckt | {n} Entscheidungen, {stuck} davon, weil ein Lauf feststeckt', nobody: 'Nichts',
       working: 'In Arbeit', workingValue: '{n} Lauf | {n} Läufe', workingPaused: '{n} Lauf, hält an | {n} Läufe, halten an', rests: 'Nichts, die Flotte pausiert', next: 'Als Nächstes von selbst', nextValue: '{time}, {agent}', none: 'Nichts geplant',
       tonight: 'Heute Nacht', tonightValue: '{agent}, {from} bis {to}', uncovered: 'Niemand wacht',
       clash: 'Zugleich auf einem System', clashValue: '{time}, {agent} und {other}', clear: 'Nicht in den nächsten 7 Tagen',
@@ -44,7 +44,7 @@ export const fleet = {
     groups: { yours: 'Braucht dich', working: 'In Arbeit', later: 'Geplant', earlier: 'Vorbei', ran: 'Gelaufen', none: 'Nichts gelaufen, nichts geplant', ranOn: '{day}, vorbei' },
     laneFailed: 'Die Läufe ließen sich nicht laden.',
     pause: 'Flotte pausieren', pauseTitle: 'Flotte pausieren?', runsStop: '{n} Lauf hält nach dem jetzigen Schritt an. | {n} Läufe halten nach ihrem jetzigen Schritt an.', noneStops: 'Kein Lauf ist in Arbeit.', plannedOut: '{n} geplanter Lauf bis morgen, {time}, fällt aus. | {n} geplante Läufe bis morgen, {time}, fallen aus.', keepsYours: 'Was auf dich wartet, bleibt auf dem Tisch und lässt sich entscheiden.',
-    run: { started: 'Begonnen', cost: 'Kosten', plan: 'Plan', result: 'Ergebnis', last: 'Letzte Schritte', open: 'Lauf öffnen', decide: 'Jetzt entscheiden', side: 'Lauf' },
+    run: { started: 'Begonnen', cost: 'Kosten', plan: 'Plan', result: 'Ergebnis', last: 'Letzte Schritte', before: 'Davor', open: 'Lauf öffnen', decide: 'Jetzt entscheiden', side: 'Lauf' },
     planned: {
       side: 'Geplanter Lauf', when: 'Wann', takes: 'Dauert etwa', rule: 'Regel', uses: 'Arbeitet mit', bookings: 'Buchungssystem', now: 'Jetzt starten', skip: 'Einmal auslassen', unskip: 'Doch laufen lassen', skipped: 'Von dir ausgelassen',
       moved: 'Einmal verschoben, vorher {time}.', always: 'Ab jetzt {rule}', back: 'Zurück auf {time}', move: 'Verschieben auf', date: 'Tag', time: 'Uhrzeit', save: 'Lauf verschieben', chooseTime: 'Wähle einen Tag und eine Uhrzeit.',

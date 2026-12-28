@@ -13,6 +13,9 @@ import { useAct } from '../act'
 import type { Run } from '../model'
 import { linkTo } from '../routes'
 import { isWorking } from '../rules/runs'
+import { isKept } from '../rules/trace'
+import { useStore } from '../store'
+import FileLines from './FileLines.vue'
 import OutputLines from './OutputLines.vue'
 import RunFiles from './RunFiles.vue'
 import RunPlan from './RunPlan.vue'
@@ -25,6 +28,7 @@ const props = defineProps<{ run: Run; loading: boolean }>()
 const { t } = useI18n()
 const route = useRoute()
 const { act } = useAct()
+const { state } = useStore()
 
 const works = computed(() => isWorking(props.run))
 const entries = useEntries(() => props.run)
@@ -79,10 +83,12 @@ useShortcuts(() => t('agents.run.activity'), () => [
         <Activity :entries="loading ? [] : entries" :loading="loading" :limit="limit" :label="t('agents.desk.run.so')">
           <template #text="{ entry }"><span :class="{ back: !entry.by }">{{ entry.text }}</span></template>
           <template #detail="{ entry }">
-            <OutputLines :lines="(entry as RunEntry).output!" :label="entry.detail!.label" :tail="entry.running || entry.tone === 'danger'" />
+            <FileLines v-if="(entry as RunEntry).files?.length" :files="(entry as RunEntry).files!" />
+            <OutputLines v-else :lines="(entry as RunEntry).output!" :label="entry.detail!.label" :tail="entry.running || entry.tone === 'danger'" />
           </template>
           <template #end="{ entry }"><Button v-if="entry.id === lastFailure" size="sm" data-action="retryFrom" @click="retry(entry.id)">{{ t('agents.run.retry') }}</Button></template>
         </Activity>
+        <p v-if="!loading && !isKept(state, run)" class="gone">{{ t('agents.trace.gone') }}</p>
       </div>
       <PaneFoot v-if="works && !loading"><TellBox ref="tell" :run="run" /></PaneFoot>
     </template>
@@ -100,5 +106,6 @@ useShortcuts(() => t('agents.run.activity'), () => [
 .story { flex: 1; display: grid; align-content: start; gap: var(--ui-space-4); }
 .side { display: grid; gap: var(--ui-space-8); }
 .back { color: var(--ui-muted); overflow-wrap: anywhere; }
+.gone { margin: 0; max-inline-size: var(--ui-content-max); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .refused { margin: 0; color: var(--ui-danger); }
 </style>

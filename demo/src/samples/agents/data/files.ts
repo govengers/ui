@@ -131,3 +131,11 @@ export const paymentFiles: ReviewFile[] = [
     after: lines('{', '  "dependencies": {', '    "paylib": "^8.3.0",', '    "vue": "^3.5.44"', '  }', '}'),
   },
 ]
+
+/** What a step wrote into the files, by its run and the sentence it leaves behind. */
+export const changedIn: Record<string, readonly ReviewFile[]> = {
+  'R-2413: Changed 3 files': calendarFiles,
+  'R-2419: Changed 3 files': paymentFiles.map((file) => (file.name === refundFirst.name ? refundFirst : file)),
+  // After the failed test: from what it had made of the file to what stands there now.
+  'R-2419: Changed refund.ts': paymentFiles.filter(({ name }) => name === refundFirst.name).map((file) => ({ ...file, before: refundFirst.after })),
+}

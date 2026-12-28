@@ -1,21 +1,22 @@
 <script setup lang="ts">
 // The files a run has changed so far, with the lines that came and went; a press shows the lines themselves.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
-import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
-import type { FileChange } from '../model'
+import type { FileChange, ReviewFile } from '../model'
 import { textOf } from '../rules/texts'
+import FileLines from './FileLines.vue'
 
 const props = defineProps<{ files: readonly FileChange[]; title: string }>()
 const { t } = useI18n()
 const texts = computed(() => props.files.map((change) => ({ change, text: textOf(change) })))
+const lines = computed(() => texts.value.flatMap(({ text }): ReviewFile[] => (text ? [text] : [])))
 const open = ref(false)
-const layout = ref<'split' | 'unified'>('unified')
+const sheet = useTemplateRef<InstanceType<typeof FileLines>>('sheet')
 async function show(name: string): Promise<void> {
   open.value = true
   await nextTick()
-  if (name !== props.files[0]?.name) document.getElementById(`file-${name}`)?.scrollIntoView({ block: 'start' })
+  if (name !== props.files[0]?.name) (sheet.value?.$el as HTMLElement | undefined)?.querySelector(`[data-lines-of="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'start' })
 }
 </script>
 
@@ -30,7 +31,7 @@ async function show(name: string): Promise<void> {
       </li>
     </ul>
     <Sheet v-model="open" size="xl" :title="t('agents.run.files')" :description="title">
-      <div class="diffs"><div v-for="{ change: { name }, text } in texts" :id="`file-${name}`" :key="name"><Diff v-if="text" v-model:layout="layout" kind="lines" :title="name" :before="text.before" :after="text.after" /></div></div>
+      <FileLines ref="sheet" choice :files="lines" />
     </Sheet>
   </section>
 </template>
@@ -48,6 +49,4 @@ button.file:focus-visible { outline: 2px solid var(--ui-focus); }
 .added, .removed { text-align: end; }
 .added { color: var(--ui-success-ink); }
 .removed { color: var(--ui-danger); }
-.diffs { display: grid; gap: var(--ui-space-6); }
-.diffs > * { scroll-margin-block-start: var(--ui-space-4); min-inline-size: 0; }
 </style>

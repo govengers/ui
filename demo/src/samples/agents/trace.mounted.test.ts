@@ -76,7 +76,7 @@ describe('the trace of a run', () => {
     expect(router.currentRoute.value.query['order']).toBe('longest')
     expect(lanes(root)[0]).toBe('R-2418.6')
     await go('/runs/R-2418/trace?q=58213')
-    expect(text(root.querySelector('.found'))).toBe('3 steps')
+    expect(text(root.querySelector('.found'))).toBe('4 steps')
   })
 
   test('a run of which only the sums are kept says so; one that is read, and one that is not there', async () => {
