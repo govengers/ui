@@ -32,17 +32,26 @@ const inputs = (): HTMLInputElement[] => [...root.value?.querySelectorAll('input
 const at = computed(() => props.options.findIndex(({ value }) => value === props.modelValue))
 
 // The marker slides for the person who chooses: then the browser has already turned the radio when the
-// model follows. For a push, or a choice that comes from the address, it stands there at once.
+// model follows. For an arrow key, a push, or a choice that comes from the address, it stands there at once.
 const slides = ref(false)
-watch(at, now => { slides.value = inputs().findIndex(input => input.checked) === now })
+/** The last thing that was used here is a key. Safari does not count a radio as `:focus-visible` that an arrow key went to: the ring goes by this. */
+const keyed = ref(false)
+watch(at, now => { slides.value = !keyed.value && inputs().findIndex(input => input.checked) === now })
 
 // A parent that keeps its value gets its choice back after its turn (as RadioGroup).
 async function choose(value: Value): Promise<void> {
-  slides.value = true
+  slides.value = !keyed.value
   emit('update:modelValue', value)
   await nextTick()
   inputs().forEach((input, index) => { input.checked = index === at.value })
+  follow()
 }
+/** The focus in the group is on the choice, also when the parent did not take the one an arrow key went to. */
+function follow(): void {
+  const all = inputs()
+  if (all.includes(document.activeElement as HTMLInputElement)) all.find(input => input.checked)?.focus()
+}
+watch(at, follow, { flush: 'post' })
 
 // Too little room for the widest segment: the icon goes above its word and both get smaller. `needed`
 // is its width with every word in one line, measured in one go with the room it has now.
@@ -79,12 +88,15 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   <div
     ref="root"
     class="ui-segmented"
+    @keydown="keyed = true"
+    @pointerdown="keyed = false"
     :role="label ? 'radiogroup' : undefined"
     :aria-label="label"
     :data-size="size"
     :data-block="block || undefined"
     :data-tight="tight || undefined"
     :data-slides="slides || undefined"
+    :data-keys="keyed || undefined"
     :style="{ '--ui-segmented-n': options.length, '--ui-segmented-at': Math.max(0, at), '--ui-segmented-needed': needed ? `${needed}px` : undefined }"
   >
     <span v-if="at >= 0" class="ui-segmented__marker" :data-disabled="disabled || options[at]?.disabled || undefined" />
@@ -132,7 +144,7 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
 /* As wide as it would like to be in both forms, or the room would change with the form. */
 .ui-segmented[data-tight] { display: grid; width: min(100%, var(--ui-segmented-needed)); }
 .ui-segmented[data-block] { display: grid; width: 100%; }
-.ui-segmented[data-measured] { width: max-content; min-width: 0; max-width: none; }
+.ui-segmented[data-measured] { flex: none; width: max-content; min-width: 0; max-width: none; }
 .ui-segmented::before {
   content: "";
   position: absolute;
@@ -177,8 +189,8 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   transition: color var(--ui-duration-fast) var(--ui-ease);
 }
 .ui-segmented__segment:has(:checked) { --_count: var(--ui-on-current-count); color: var(--ui-on-current); }
-.ui-segmented__segment[data-disabled] { color: var(--ui-placeholder); cursor: not-allowed; }
-.ui-segmented__segment[data-disabled] > .ui-segmented__icon { opacity: var(--ui-disabled-opacity); }
+.ui-segmented__segment[data-disabled] { cursor: not-allowed; }
+.ui-segmented__segment[data-disabled] > :is(.ui-segmented__icon, .ui-segmented__label, .ui-segmented__count) { opacity: var(--ui-disabled-opacity); }
 .ui-segmented__segment:has(.ui-segmented__label), .ui-segmented[data-size="sm"] > .ui-segmented__segment { --ui-icon-md: var(--ui-icon-sm); }
 /* The radio lies over its segment, unseen: what it answers to the pointer and to a screen magnifier is the segment. */
 .ui-segmented__control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
@@ -204,7 +216,7 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   .ui-segmented__segment:not(:has(:checked), [data-disabled]):hover::before { background: var(--ui-surface-2); }
 }
 .ui-segmented__segment:not(:has(:checked), [data-disabled]):active::before { background: var(--ui-surface-3); }
-.ui-segmented__segment:has(:focus-visible) { border-radius: var(--ui-radius-control); outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.ui-segmented__segment:has(:is(:focus-visible, [data-keys] :focus)) { border-radius: var(--ui-radius-control); outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 
 /* A trough without a line, and in it the plate that marks the current one of Tabs. The rest steps back, so that the choice is
    told by more than its ground. */
@@ -220,7 +232,10 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
 @media (forced-colors: active) {
   .ui-segmented__marker { background: Highlight; border-color: Highlight; forced-color-adjust: none; }
   .ui-segmented__segment:has(:checked), .ui-segmented__segment:has(:checked) > .ui-segmented__count { color: HighlightText; forced-color-adjust: none; }
-  .ui-segmented__segment:has(:focus-visible) { outline-color: CanvasText; }
-  .ui-segmented__segment[data-disabled] { color: GrayText; }
+  .ui-segmented__segment:has(:is(:focus-visible, [data-keys] :focus)) { outline-color: CanvasText; }
+  /* GrayText says it alone; what is chosen and locked has the frame without the ground, or its word is lost in it. */
+  .ui-segmented__segment[data-disabled], .ui-segmented__segment[data-disabled] > .ui-segmented__count { color: GrayText; }
+  .ui-segmented__segment[data-disabled] > :is(.ui-segmented__icon, .ui-segmented__label, .ui-segmented__count) { opacity: 1; }
+  .ui-segmented__marker[data-disabled] { background: Canvas; border: 2px solid GrayText; opacity: 1; }
 }
 </style>

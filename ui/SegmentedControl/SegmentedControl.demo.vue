@@ -44,10 +44,11 @@ const box = ref<(typeof inbox)[number]['value']>('unread')
 const shown = computed(() => (box.value === 'mine' ? [] : messages.filter(({ unread }) => unread || box.value === 'all')))
 
 const urgency = ref<'low' | 'normal' | 'high'>()
-const reported = ref(false)
+const reported = ref('')
 const { form, errors, busy } = useSubmit(async () => {
+  const when = urgency.value === 'high' ? 'today' : urgency.value === 'normal' ? 'this week' : 'with the next round'
   await new Promise(answer => setTimeout(answer, 600))
-  reported.value = true
+  reported.value = `The broken gate is reported. Somebody comes ${when}.`
 })
 
 const some = ref<Period>('week')
@@ -90,15 +91,15 @@ const some = ref<Period>('week')
     <SegmentedControl v-model="box" label="Messages" name="messages" size="sm" :options="inbox" />
     <ul class="messages">
       <li v-for="message in shown" :key="message.text" :data-unread="message.unread || undefined"><span>{{ message.from }}</span><span class="quiet">{{ message.text }}</span></li>
-      <li v-if="shown.length === 0" class="quiet">Nobody has written to you.</li>
+      <li v-if="shown.length === 0" class="quiet">No message for you.</li>
     </ul>
   </section>
   <section>
     <h2>How urgent it is, in a form</h2>
-    <p v-if="reported" role="status">The broken gate is reported. Somebody comes {{ urgency === 'high' ? 'today' : urgency === 'normal' ? 'this week' : 'with the next round' }}.</p>
+    <p v-if="reported" role="status">{{ reported }}</p>
     <form v-else v-bind="form" class="form">
       <Field label="How soon does the gate have to work?" group required :error="errors['urgency']">
-        <SegmentedControl v-model="urgency" name="urgency" block :options="[{ value: 'low', label: 'Can wait' }, { value: 'normal', label: 'This week' }, { value: 'high', label: 'Today' }]" />
+        <SegmentedControl v-model="urgency" name="urgency" block :disabled="busy" :options="[{ value: 'low', label: 'Can wait' }, { value: 'normal', label: 'This week' }, { value: 'high', label: 'Today' }]" />
       </Field>
       <Button type="submit" variant="primary" data-action="reportFault" :loading="busy">Report the gate</Button>
     </form>
@@ -115,12 +116,13 @@ const some = ref<Period>('week')
 <style scoped>
 .figure { max-width: 34rem; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ui-space-3); margin-bottom: var(--ui-space-4); color: var(--ui-muted); }
-.head > p { flex: 1 1 8rem; }
+.head > p { flex: 1 1 8rem; text-wrap: balance; }
 .total { font-size: var(--ui-text-2xl); color: var(--ui-ink); line-height: var(--ui-leading-tight); }
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
+.toolbar + * { margin-block-start: var(--ui-space-3); }
 .search { flex: 1 1 12rem; }
 .quiet { color: var(--ui-muted); }
-.orders, .messages { margin: var(--ui-space-3) 0 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
+.orders, .messages { margin-block: var(--ui-space-3) 0; margin-inline: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 .orders[data-view="list"] > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; gap: var(--ui-space-2); padding-block: var(--ui-space-2); border-bottom: var(--ui-border-width) solid var(--ui-divider); }
 .orders[data-view="tiles"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-3); }
 .orders[data-view="tiles"] > li { display: grid; align-content: start; padding: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); }

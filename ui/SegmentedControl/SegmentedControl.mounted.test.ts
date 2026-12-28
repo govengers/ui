@@ -20,6 +20,11 @@ test('a press emits the value in its own type and the marker slides there', asyn
   await nextTick()
   expect(days.value).toBe(365)
   expect([group(view.root).style.getPropertyValue('--ui-segmented-at'), group(view.root).hasAttribute('data-slides')]).toEqual(['2', true])
+  // An arrow key goes there without the way.
+  radios(view.root)[1]!.dispatchEvent(new Event('keydown', { bubbles: true }))
+  radios(view.root)[0]!.click()
+  await nextTick()
+  expect([days.value, group(view.root).hasAttribute('data-slides'), group(view.root).hasAttribute('data-keys')]).toEqual([7, false, true])
   // From the address or a push it stands there at once; without a choice there is no marker.
   days.value = 30
   await nextTick()
@@ -72,4 +77,19 @@ test('too little room: the tight form, and back once the widest word fits again'
   // The same width in both forms, so that the form never decides about itself.
   expect(group(view.root).style.getPropertyValue('--ui-segmented-needed')).toBe('330px')
   expect(group(view.root).hasAttribute('data-measured')).toBe(false)
+})
+
+test('the focus is on the choice: it goes back with one the parent did not take, and on with one it took later', async () => {
+  const model = ref<string | number>(7)
+  const view = mount(SegmentedControl as Component, () => ({ modelValue: model.value, options }))
+  await nextTick()
+  const on = () => [radios(view.root).findIndex(radio => radio.checked), radios(view.root).indexOf(document.activeElement as HTMLInputElement)]
+  radios(view.root)[1]!.focus()
+  radios(view.root)[1]!.click()
+  await nextTick()
+  await nextTick()
+  expect(on()).toEqual([0, 0])
+  model.value = options[1]!.value
+  await nextTick()
+  expect(on()).toEqual([1, 1])
 })

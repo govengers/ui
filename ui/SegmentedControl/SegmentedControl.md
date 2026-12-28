@@ -19,11 +19,14 @@ keys move the choice and a form can post it. As high as a `Button` and an `Input
 
 - The view of the same things: a list, tiles, a timeline.
 - A period or a unit over a figure: week, month, year; net, gross.
-- In a form, a short choice of a few words: `block` in a `Field` with `group`.
+- In a form, a short choice of a few words: `block` in a `Field` with `group`, which has the `required` and the `error`.
 
 ```vue
 <SegmentedControl v-model="view" :label="t('orders.view')" name="view"
   :options="[{ value: 'list', label: t('orders.list'), icon: 'list' }, { value: 'plan', label: t('orders.timeline'), icon: 'chart-no-axes-gantt' }]" />
+<Field label="How soon does it have to work?" group required :error="errors['urgency']">
+  <SegmentedControl v-model="urgency" name="urgency" block :options="[{ value: 'low', label: 'Can wait' }, { value: 'high', label: 'Today' }]" />
+</Field>
 ```
 
 ## Use something else when
@@ -76,7 +79,7 @@ Tab reaches the chosen segment and leaves the group, the arrow keys move the cho
 ## Motion
 
 The marker slides to the choice in `--ui-duration-move`; the content it switches is there at once. It slides only
-for the person who chooses: a value that comes from the address or a push stands there at once.
+for the person who presses: the choice of an arrow key, of the address or of a push stands there at once.
 
 ## Agent
 
@@ -89,8 +92,12 @@ name is the label, with the count behind it ("Unread 3").
 - With too little room (four words with icons on a phone) the icon goes above its word and the word gets
   smaller, by itself. Do not switch to `iconOnly` for that. A word that is still too long breaks, with a hyphen where the
   page's `lang` is right.
-- In a row that does not wrap it gives way down to 60 px a segment, then the row is too long: let toolbars wrap.
+- In a row that does not wrap it gives way down to 60 px a segment, then the row is too long: let toolbars wrap. Each needs
+  `--ui-control-h` to be hit by a finger, five of them 220 to 240 px; a column that is narrower gets a `Select`.
 - `--ui-segments: trough` (soft) draws it without a line, with the plate of the current tab in a groove.
 - The choice changes on every arrow key. What loads for long belongs behind a debounce, or in a `Select`.
-- A parent that does not take the value gets the old choice back after its turn.
-- A view is part of the address: bind it to the query, so that reload and Back keep it.
+- A parent that does not take the value gets the old choice back after its turn, and the focus with it.
+- A segment that is chosen and `disabled` may stand: the model keeps it and `required` takes it, but a native post leaves it out.
+  If it may not stay, empty the model.
+- A view is part of the address: bind it to the query, so that reload and Back keep it. There a number is text: make a number of
+  it, and take the default for what is no option.
