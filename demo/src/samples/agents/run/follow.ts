@@ -11,8 +11,11 @@ export function useFollow(inside: Readonly<Ref<HTMLElement | null>>, { starts, u
   let watching: ResizeObserver | undefined
   let there = false
   const near = 48
-  const look = (): void => { if (box) there = box.scrollHeight - box.scrollTop - box.clientHeight < near }
-  const go = (): void => { if (box && there) box.scrollTop = box.scrollHeight }
+  // While another pane covers a phone this one is as high as the screen, and where it stands then says nothing.
+  const isSeen = (each: HTMLElement | null): each is HTMLElement => each !== null && !each.inert
+  const look = (): void => { if (isSeen(box)) there = box.scrollHeight - box.scrollTop - box.clientHeight < near }
+  const go = (): void => { if (isSeen(box) && there) box.scrollTop = box.scrollHeight }
+  const returns = new MutationObserver(go)
   onMounted(() => {
     box = inside.value?.closest<HTMLElement>('[data-pane]') ?? null
     if (box === null) return
@@ -21,6 +24,8 @@ export function useFollow(inside: Readonly<Ref<HTMLElement | null>>, { starts, u
     box.addEventListener('scroll', look, { passive: true })
     watching = new ResizeObserver(go)
     watching.observe(inside.value!)
+    // Back from the plan, it is at the end again.
+    returns.observe(box, { attributeFilter: ['inert'] })
     watch(under, (now, before) => {
       if (before) watching?.unobserve(before)
       if (now) watching?.observe(now)
@@ -28,6 +33,7 @@ export function useFollow(inside: Readonly<Ref<HTMLElement | null>>, { starts, u
   })
   onBeforeUnmount(() => {
     watching?.disconnect()
+    returns.disconnect()
     box?.removeEventListener('scroll', look)
   })
 }
