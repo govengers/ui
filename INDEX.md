@@ -99,13 +99,13 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Icon: A Lucide icon by its name, in three sizes with one weight of line (symbol, glyph)
 
 ## Records
-- ui/Steps: Steps that go one way, as segments of one bar with their names; one line that opens where room is short (stages, track)
-- ui/blocks/Activity: Who did what when on a record, by day, with old and new values and the comments in between (activity feed)
-- ui/blocks/ApprovalRoute: Who has to agree, in which order, whose turn it is and since when; compact for a table cell (approval chain)
-- ui/blocks/Checklist: What has to be so before one can go on, with the way to settle it; or the plan of somebody at work (checks, readiness)
-- ui/blocks/DecisionCard: A question one person has to answer, its values, who asks and until when, what follows, and the answer (approve, decline)
+- ui/Steps: Steps that go one way, as segments of one bar with their names (stages, track)
+- ui/blocks/Activity: Who did what when on a record, by day, with old and new values and comments (activity feed)
+- ui/blocks/ApprovalRoute: Who has to agree, in which order, whose turn it is and since when (approval chain)
+- ui/blocks/Checklist: What has to be so before one can go on, or the plan of somebody at work (checks, readiness)
+- ui/blocks/DecisionCard: A question one person answers: values, until when, what follows, the answer (approve, decline)
 - ui/blocks/DetailDrawer*: Side panel with one record, with previous and next through the list (quick view)
-- ui/blocks/WorkflowStatus*: Where a record stands on its way, since when and by whom, and the transitions that may follow (state machine)
+- ui/blocks/WorkflowStatus*: Where a record stands on its way, and the transitions that may follow (state machine)
 
 ## Conversation
 - ui/ReactionBar: Marks and short words under a message, with who and how many (emoji reactions)
@@ -138,7 +138,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/changelog.ts: Parser for changelog files and the rule when to show the news (release notes)
 - ui/dates.ts: Days as text, so that no date slips by one in another time zone (date without time)
 - ui/drag.ts: Picks up one thing or a selection by mouse, pen, finger or keys, and puts it into a place the piece defines (drag and drop)
-- ui/due.ts: Until when something has to be done, in a person's words, and whether it is late (due date, deadline)
+- ui/due.ts: Until when something has to be done, in words, and whether it is late (due date, deadline)
 - ui/fit.ts: How many things of a row have room, measured, so the rest can stand behind a More (overflow, what fits)
 - ui/focus.ts: Gives the keyboard focus a sensible place when the element that had it is gone (focus after delete)
 - ui/format.ts: Dates, relative times, numbers, money and file sizes in the app's language (currency, percent)
@@ -148,7 +148,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/OptionList: The open list behind Combobox, TokenField and ValuePicker, to build another picker on (custom picker)
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (anchored panel, flip)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (keyboard shortcut)
-- ui/steady.ts: A second press never runs the action that took the first one's place (double click)
+- ui/steady.ts: A second press never runs what took the first one's place (double click)
 - ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (submit form, retry)
 - ui/swipe.ts: Something a finger pushes away, a sheet down, a toast to the side, or lets go so that it comes back (swipe to dismiss)
 - ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode)

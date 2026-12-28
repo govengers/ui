@@ -2,7 +2,7 @@
 name: ApprovalRoute
 tier: block
 group: Records
-line: Who has to agree, in which order, whose turn it is and since when; compact for a table cell
+line: Who has to agree, in which order, whose turn it is and since when
 intent: [approval chain, approval workflow, sign-off, approvers, four-eyes principle, release, who has to approve, waiting for, handed over]
 uses: [Avatar, due, format, Icon, now, Tooltip]
 livewire: false

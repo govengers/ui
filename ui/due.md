@@ -2,7 +2,7 @@
 name: due
 tier: primitive
 group: Modules
-line: Until when something has to be done, in a person's words, and whether it is late
+line: Until when something has to be done, in words, and whether it is late
 intent: [due date, deadline, overdue, until when, late, remaining time]
 uses: [format, now]
 livewire: false

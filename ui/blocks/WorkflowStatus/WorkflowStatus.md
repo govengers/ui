@@ -2,7 +2,7 @@
 name: WorkflowStatus
 tier: block
 group: Records
-line: Where a record stands on its way, since when and by whom, and the transitions that may follow
+line: Where a record stands on its way, and the transitions that may follow
 intent: [workflow, state machine, order status, lifecycle, transitions, approve, status change, business object state]
 uses: [Button, Dialog, due, Field, Icon, now, steady, Steps, submit, Textarea, undo]
 livewire: true

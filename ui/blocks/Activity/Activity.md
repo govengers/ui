@@ -2,7 +2,7 @@
 name: Activity
 tier: block
 group: Records
-line: Who did what when on a record, by day, with old and new values and the comments in between
+line: Who did what when on a record, by day, with old and new values and comments
 intent: [activity feed, history, timeline, audit trail, audit log, change log of a record, comments, who changed this, agent run log, events]
 uses: [Avatar, Banner, beyond, Button, changed, format, Icon, now, Skeleton]
 livewire: false

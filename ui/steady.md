@@ -2,7 +2,7 @@
 name: steady
 tier: primitive
 group: Modules
-line: A second press never runs the action that took the first one's place
+line: A second press never runs what took the first one's place
 intent: [double click, press twice, accidental press, action replaced under the pointer, held key]
 uses: []
 livewire: false

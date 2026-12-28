@@ -2,7 +2,7 @@
 name: Checklist
 tier: block
 group: Records
-line: What has to be so before one can go on, with the way to settle it; or the plan of somebody at work
+line: What has to be so before one can go on, or the plan of somebody at work
 intent: [checklist, checks, preconditions, before publishing, before filing, readiness, plan of an agent, to do, what is missing]
 uses: [Button, Checkbox, Icon, Skeleton]
 livewire: false

@@ -2,7 +2,7 @@
 name: DecisionCard
 tier: block
 group: Records
-line: A question one person has to answer, its values, who asks and until when, what follows, and the answer
+line: A question one person answers: values, until when, what follows, the answer
 intent: [approve, decline, decision, approval request, yes or no, confirm a request, sign off, ask for permission, reason for refusal]
 uses: [Avatar, Button, due, Field, format, Icon, now, RadioGroup, steady, submit, Textarea]
 livewire: false

@@ -2,7 +2,7 @@
 name: Steps
 tier: primitive
 group: Records
-line: Steps that go one way, as segments of one bar with their names; one line that opens where room is short
+line: Steps that go one way, as segments of one bar with their names
 intent: [steps, progress of a process, stages, track, timeline of states, step indicator]
 uses: [fit, Icon]
 livewire: false
