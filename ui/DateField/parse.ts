@@ -13,6 +13,10 @@ export interface Reading {
   /** Without a year the nearest day between these is meant. */
   min?: Day | undefined
   max?: Day | undefined
+  /** The end of a span whose beginning is known: without a year the first day from here on. */
+  after?: Day | undefined
+  /** Its beginning, while the end is known: the last day until here. */
+  before?: Day | undefined
 }
 
 type Unit = 'days' | 'weeks' | 'months' | 'years'
@@ -68,11 +72,11 @@ function named(text: string, names: readonly string[]): number | undefined {
   return index < 0 ? undefined : index + 1
 }
 
-export function parseDay(text: string, { locale, today = now(), min, max }: Reading): Day | undefined {
+export function parseDay(text: string, { locale, today = now(), ...limits }: Reading): Day | undefined {
   const typed = fold(text).replace(/(\d\.?)(?=\p{L}{3})/gu, '$1 ').replace(/[,\s]+/g, ' ').trim()
   if (typed === '') return undefined
   if (isDay(typed)) return typed
-  return said(typed, locale, today) ?? written(typed, locale, today, min, max)
+  return said(typed, locale, today) ?? written(typed, locale, today, limits)
 }
 
 /** In words, or as a distance from today. */
@@ -113,20 +117,27 @@ function said(typed: string, locale: string, today: Day): Day | undefined {
 }
 
 /** In digits, or with the name of a month. */
-function written(typed: string, locale: string, today: Day, min?: Day, max?: Day): Day | undefined {
+function written(typed: string, locale: string, today: Day, { min, max, after, before }: Omit<Reading, 'locale' | 'today'>): Day | undefined {
   const within = (day: Day): boolean => (min === undefined || day >= min) && (max === undefined || day <= max)
-  /** The nearest to today of the years it may be; one between `min` and `max` wins. */
+  /** Where a text that leaves something out counts from. */
+  const around = after ?? before ?? today
+  /** Of the days it may be, the nearest: one between `min` and `max` first, and on the right side of the other end of a span. */
+  const nearest = (days: Day[]): Day | undefined => {
+    const fitting = days.filter(within)
+    const known = fitting.length > 0 ? fitting : days
+    const beyond = known.filter((day) => (after !== undefined ? day >= after : before !== undefined && day <= before))
+    const [from, those] = beyond.length > 0 ? [around, beyond] : [today, known]
+    const far = (each: Day): number => Math.abs(daysBetween(from, each))
+    return those.sort((a, b) => far(a) - far(b))[0]
+  }
   const settle = (year: string | undefined, month: number, day: number): Day | undefined => {
-    const here = Number(today.slice(0, 4))
     if (year?.length === 4) return dayFrom(Number(year), month, day)
     if (year !== undefined && year.length !== 2) return undefined
+    const here = Number((year === undefined ? around : today).slice(0, 4))
     const century = here - (here % 100)
     // Four years around, for the 29th of February.
     const years = year === undefined ? Array.from({ length: 9 }, (_, index) => here - 4 + index) : [century - 100, century, century + 100].map((start) => start + Number(year)).filter((each) => each <= here + 20)
-    const days = years.flatMap((each) => dayFrom(each, month, day) ?? [])
-    const fitting = days.filter(within)
-    const near = (each: Day): number => Math.abs(daysBetween(today, each))
-    return (fitting.length > 0 ? fitting : days).sort((a, b) => near(a) - near(b))[0]
+    return nearest(years.flatMap((each) => dayFrom(each, month, day) ?? []))
   }
   const inOrder = (order: string, first: string, second: string, year: string | undefined): Day | undefined => {
     const swapped = order === 'mdy'
@@ -145,8 +156,15 @@ function written(typed: string, locale: string, today: Day, min?: Day, max?: Day
     if (at < 0 || at > 1 || !/^\d{1,2}(\.|st|nd|rd|th)?$/.test(day ?? '')) return undefined
     return settle(year, month[at]!, Number.parseInt(day!, 10))
   }
-  // 28, 28., 3rd: a day of this month
-  if (/^\d{1,2}(\.|st|nd|rd|th)?$/.test(typed)) return dayFrom(Number(today.slice(0, 4)), Number(today.slice(5, 7)), Number.parseInt(typed, 10))
+  // 28, 28., 3rd: a day of this month; of the nearest one that has it where this month may not be
+  if (/^\d{1,2}(\.|st|nd|rd|th)?$/.test(typed)) {
+    const inMonth = (by: number): Day | undefined => {
+      const [year, month] = plus(startOf(around, 'month'), { months: by }).split('-').map(Number) as [number, number]
+      return dayFrom(year, month, Number.parseInt(typed, 10))
+    }
+    const here = inMonth(0)
+    return here && around === today && within(here) ? here : nearest([-2, -1, 0, 1, 2].flatMap((by) => inMonth(by) ?? []))
+  }
   // 2812, 281226, 28122026, 20261228
   if (/^(\d{4}|\d{6}|\d{8})$/.test(typed)) {
     const [a, b, c] = [typed.slice(0, 2), typed.slice(2, 4), typed.slice(4)]

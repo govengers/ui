@@ -67,6 +67,7 @@ None.
 | `ArrowUp`, `ArrowDown` | later and earlier by `step`, over midnight too |
 | `PageUp`, `PageDown` | an hour |
 | `Enter` | takes what was typed, then sends the form |
+| `Escape` | puts back what stood there before |
 
 ## Texts
 
@@ -80,4 +81,6 @@ Fill it by its `name` with `09:30`: it is taken in every language.
 
 - It is a time on the clock, in no time zone. Say in the label whose clock it is when people sit in several.
 - `9` is nine in the morning. For the evening it is `21` or `9 pm`.
+- The first press selects the whole time, the next key replaces it. A phone shows its number pad where the clock has 24 hours,
+  its keyboard where somebody has to write `pm`.
 - What is no time stays in the field and says so after leaving, as in `DateField`.

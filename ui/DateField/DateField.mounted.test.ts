@@ -35,7 +35,7 @@ test('it shows what it read while typing, writes it on leaving, and says it once
   const view = open()
   await settle(1)
   await type(view, 'next fri', false)
-  expect(view.root.querySelector('.ui-date-field__reading')!.textContent).toBe('Fri, 01/01/2027')
+  expect(view.root.querySelector('.ui-date-field__reading')!.textContent).toBe('Fri, Jan 1, 2027')
   expect(view.value.value).toBeNull()
   input(view).blur()
   await settle(1)
@@ -85,6 +85,75 @@ test('a day that is not allowed says why, in the Field when the form is sent', a
   key(input(view), 'Enter')
   await send()
   expect([problem(view), sent, input(view).value]).toEqual([null, ['2026-12-28'], '12/28/2026'])
+})
+
+test('what the field wrote is selected, so the next key replaces it; what somebody typed is not', async () => {
+  const view = open({ modelValue: '2026-12-28' })
+  await settle(1)
+  const selected = (): string => input(view).value.slice(input(view).selectionStart!, input(view).selectionEnd!)
+  input(view).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+  await settle(1)
+  expect([document.activeElement === input(view), selected()]).toEqual([true, '12/28/2026'])
+  key(input(view), 'ArrowUp')
+  await settle(2)
+  expect(selected()).toBe('12/29/2026')
+  // Another field computes it anew while somebody stands in it.
+  view.value.value = '2027-01-27'
+  await settle(2)
+  expect(selected()).toBe('01/27/2027')
+  await type(view, '3/1', false)
+  expect(input(view).selectionStart).toBe(input(view).selectionEnd)
+  key(input(view), 'Enter')
+  await settle(2)
+  expect(selected()).toBe('03/01/2027')
+})
+
+test('Escape takes back what was typed, and only the next one belongs to the panel around it', async () => {
+  const view = open({ modelValue: '2026-12-28' })
+  await settle(1)
+  await type(view, '1/5', false)
+  expect(key(input(view), 'Escape').defaultPrevented).toBe(true)
+  await settle(1)
+  expect([input(view).value, view.sent]).toEqual(['12/28/2026', []])
+  expect(key(input(view), 'Escape').defaultPrevented).toBe(false)
+  // Also what could not be taken when somebody left.
+  await type(view, '32.12.')
+  expect(view.value.value).toBeNull()
+  input(view).focus()
+  key(input(view), 'Escape')
+  await settle(1)
+  expect([view.value.value, input(view).value, problem(view)]).toEqual(['2026-12-28', '12/28/2026', null])
+})
+
+test('a date that another field makes wrong says so at once, and is silent when it is right again', async () => {
+  const min = ref<Day>('2026-12-28')
+  const due = ref<Day | null>('2027-01-27')
+  const view = mount(() => h(Field, { label: 'Due' }, () => h(DateField, { name: 'due', min: min.value, modelValue: due.value, 'onUpdate:modelValue': (next: Day | null) => { due.value = next } })))
+  await settle(1)
+  expect(problem(view)).toBeNull()
+  min.value = '2027-02-15'
+  await settle(2)
+  expect([problem(view), due.value, input(view).getAttribute('aria-invalid')]).toEqual(['Not before 02/15/2027.', '2027-01-27', 'true'])
+  min.value = '2027-01-01'
+  await settle(2)
+  expect([problem(view), input(view).validity.valid]).toEqual([null, true])
+  // A record that comes with a date of long ago is not told off for it.
+  min.value = '2027-01-01'
+  due.value = '2020-05-05'
+  await settle(2)
+  expect(problem(view)).toBeNull()
+})
+
+test('the days typed are told to whoever draws them, and a read only date has no calendar', async () => {
+  const told: (Day | null)[] = []
+  const view = open({ after: '2026-03-01', onUnderstood: (day: Day | null) => told.push(day) })
+  await settle(1)
+  await type(view, '4/15')
+  await type(view, 'x')
+  expect([told, view.sent]).toEqual([['2026-04-15', null], ['2026-04-15', null]])
+  const fixed = open({ modelValue: '2026-12-28', readonly: true })
+  await settle(1)
+  expect(fixed.root.querySelector('button')).toBeNull()
 })
 
 test('the arrow keys go by days and months, over closed days, and stop at the limits', async () => {

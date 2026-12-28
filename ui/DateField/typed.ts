@@ -1,7 +1,7 @@
 // A field somebody types into in their own way, and whose value is written one way: the text while
 // they type, what was read from it, and the reason when it cannot be taken. DateField and TimeField
 // are this with a parser each around an Input.
-import { computed, onMounted, provide, ref, useAttrs, watch, type ShallowRef } from 'vue'
+import { computed, nextTick, onMounted, provide, ref, useAttrs, watch, type ShallowRef } from 'vue'
 import { fieldId, fieldKey, useField } from '../Field/field'
 import type Input from '../Input/Input.vue'
 
@@ -26,19 +26,41 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
   const text = computed(() => typed.value ?? (value() === null ? '' : write(value()!)))
   const read = computed(() => (typed.value?.trim() ? parse(typed.value) : value() ?? undefined))
   const wrong = computed(() => (text.value.trim() === '' ? undefined : refuse(read.value)))
-  /** What the field took from an unfinished text, to be seen beside it: "next fri" is the 1st of January. */
-  const reading = computed(() => (typed.value !== null && read.value !== undefined && wrong.value === undefined && write(read.value) !== typed.value.trim() ? read.value : undefined))
+  /** What leaving the field now would take. */
+  const understood = computed(() => (typed.value !== null && wrong.value === undefined ? read.value : undefined))
+  /** The same, to be seen beside an unfinished text: "next fri" is the 1st of January. */
+  const reading = computed(() => (understood.value !== undefined && write(understood.value) !== typed.value?.trim() ? understood.value : undefined))
+
+  const field = useField()
+  const element = (): HTMLInputElement | null | undefined => control.value?.input
 
   // The browser's own check knows it too: the form is not sent, and useSubmit says the sentence at the field.
-  const tell = (): void => (control.value?.$el as HTMLElement | undefined)?.querySelector('input')?.setCustomValidity(wrong.value ?? '')
+  const tell = (): void => element()?.setCustomValidity(wrong.value ?? '')
   onMounted(tell)
   watch(wrong, tell, { flush: 'sync' })
+  // The same value, and wrong since another field moved its limit: nobody is going to leave this one, so it is
+  // said now. What became right, by that or by a day pressed in the calendar, is taken back.
+  watch([value, wrong] as const, ([now, reason], [then]) => {
+    const input = element()
+    if (!input || (!input.validity.valid && (now !== then || typed.value !== null))) return
+    left.value = reason !== undefined
+    field?.judge(input)
+  }, { flush: 'post' })
+
+  /** What the field wrote is replaced as a whole by the next key; what somebody types is theirs. */
+  function select(): void {
+    void nextTick(() => {
+      const input = element()
+      if (typed.value === null && input && input === document.activeElement) input.select()
+    })
+  }
 
   // Set from outside (a day pressed in the calendar, another record): what was typed is over.
   watch(value, (now) => {
     if (now === null && wrong.value !== undefined) return // Our own answer to a text that cannot be taken.
     typed.value = null
     left.value = false
+    select()
   }, { flush: 'sync' })
 
   function type(next: string | number | null): void {
@@ -53,17 +75,45 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
     if (left.value) typed.value = typed.value.trim()
     else typed.value = null
     if (taken !== value()) take(taken)
+    select()
   }
   /** A value by an arrow key. */
   function put(next: string): void {
     typed.value = null
     left.value = false
     if (next !== value()) take(next)
+    select()
+  }
+
+  /** What stood there when somebody came. */
+  let came = value()
+  const on = {
+    focus(): void {
+      if (typed.value === null) came = value()
+      select()
+    },
+    // The first press means the whole field, the second one sets the cursor. Safari gives the selection up
+    // after the click when the browser moves the focus itself.
+    mousedown(event: MouseEvent): void {
+      const input = element()
+      if (event.button !== 0 || event.target !== input || document.activeElement === input || input?.disabled) return
+      event.preventDefault()
+      input?.focus()
+    },
+    /** Escape takes back what was typed; the next one closes the panel or the dialog around the field. */
+    escape(event: KeyboardEvent): void {
+      if (event.isComposing || typed.value === null) return
+      event.preventDefault()
+      event.stopPropagation()
+      typed.value = null
+      left.value = false
+      if (value() !== came) take(came)
+      select()
+    },
   }
 
   // A Field around it says the sentence, as it does for every control. Alone it stands under the
   // control, and the Input in here hears of it as if there were a Field.
-  const field = useField()
   const attrs = useAttrs()
   const id = field?.id ?? (attrs['id'] as string | undefined) ?? fieldId()
   const problem = computed(() => (left.value && !field ? wrong.value : undefined))
@@ -76,6 +126,7 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
     required: ref(undefined),
     room: ref(),
     note: ref(''),
+    judge: () => undefined,
   })
-  return { id, text, read, reading, problem, type, commit, put }
+  return { id, text, read, reading, understood, problem, type, commit, put, on }
 }

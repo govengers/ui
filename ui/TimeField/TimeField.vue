@@ -2,7 +2,7 @@
 // TimeField: a time of the day, typed as people write it ("9", "930", "9.30", "9 pm"). The value is a
 // text like '09:30', what `<input type="time">` has; written in the language of the page, which the
 // browser's own field does not know.
-import { useAttrs, useTemplateRef } from 'vue'
+import { computed, useAttrs, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { parseTime } from '../DateField/parse'
 import { useTyped } from '../DateField/typed'
@@ -29,7 +29,7 @@ const emit = defineEmits<{ 'update:modelValue': [time: string | null] }>()
 const { t, locale } = useI18n()
 const attrs = useAttrs()
 const control = useTemplateRef<InstanceType<typeof Input>>('control')
-const { id, text, read, reading, problem, type, commit, put } = useTyped({
+const { id, text, read, reading, problem, type, commit, put, on } = useTyped({
   value: () => props.modelValue || null,
   parse: parseTime,
   write: (time) => formatClock(time, locale.value),
@@ -40,6 +40,7 @@ const { id, text, read, reading, problem, type, commit, put } = useTyped({
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
+  if (event.key === 'Escape') return on.escape(event)
   if (event.key === 'Enter') return commit()
   const by = { ArrowUp: props.step, ArrowDown: -props.step, PageUp: 60, PageDown: -60 }[event.key]
   if (by === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || props.readonly || props.disabled) return
@@ -52,6 +53,9 @@ function onKeydown(event: KeyboardEvent): void {
   put(`${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`)
 }
 
+/** The number pad of a phone has no colon and no "pm": it is for a clock with 24 hours, where 2115 says it all. */
+const digits = computed(() => formatClock('21:15', locale.value).includes('21'))
+
 defineExpose({ focus: () => control.value?.focus() })
 </script>
 
@@ -61,7 +65,7 @@ defineExpose({ focus: () => control.value?.focus() })
       ref="control"
       autocomplete="off"
       v-bind="{ ...attrs, class: undefined, style: undefined }"
-      inputmode="decimal"
+      :inputmode="digits ? 'decimal' : undefined"
       spellcheck="false"
       :model-value="text"
       :name="name"
@@ -71,6 +75,8 @@ defineExpose({ focus: () => control.value?.focus() })
       :size="size"
       @update:model-value="type"
       @keydown="onKeydown"
+      @focus="on.focus"
+      @mousedown="on.mousedown"
       @blur="commit"
     >
       <template v-if="reading" #suffix><span class="ui-time-field__reading" aria-hidden="true">{{ formatClock(reading, locale) }}</span></template>
@@ -81,5 +87,9 @@ defineExpose({ focus: () => control.value?.focus() })
 
 <style scoped>
 .ui-time-field { min-width: 0; }
+/* The reading follows the text, where the eye is. */
+@supports (field-sizing: content) {
+  .ui-time-field:has(.ui-time-field__reading) :deep(.ui-control__native) { flex: 0 1 auto; min-width: 1.5rem; field-sizing: content; }
+}
 .ui-time-field__reading { font-size: var(--ui-text-sm); white-space: nowrap; }
 </style>

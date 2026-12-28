@@ -15,7 +15,7 @@ const terms = computed(() => {
   const from = invoice.date ?? now
   return [{ label: 'In 14 days', day: plus(from, { days: 14 }) }, { label: 'In 30 days', day: plus(from, { days: 30 }) }, { label: 'End of next month', day: endOf(plus(startOf(from, 'month'), { months: 1 }), 'month') }]
 })
-const time = computed(() => (invoice.date && invoice.due ? `${daysBetween(invoice.date, invoice.due)} days to pay` : ''))
+const time = computed(() => (invoice.date && invoice.due && invoice.due >= invoice.date ? `${daysBetween(invoice.date, invoice.due)} days to pay` : ''))
 
 /** The books: everything before this month is filed. */
 const open = startOf(now, 'month')
@@ -48,7 +48,7 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && voi
   <section>
     <h2>In your own words</h2>
     <div class="one">
-      <Field label="Remind me" hint="Try 3.1., +14, tomorrow or next fri"><DateField v-model="words" name="remindAt" :min="now" /></Field>
+      <Field label="Remind me" hint="Try 1/3, +14, tomorrow or next fri"><DateField v-model="words" name="remindAt" :min="now" /></Field>
     </div>
   </section>
   <section>

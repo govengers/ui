@@ -31,6 +31,19 @@ describe('parseDay', () => {
     expect(de('1.9.', { min: '2026-12-01', max: '2026-12-31' })).toBe('2026-09-01')
   })
 
+  test('of a span the other end says which year and which month', () => {
+    // From the 1st of March 2026 until the 15th of April: not the one of 2027, though that is nearer to today.
+    expect([de('15.4.', { after: '2026-03-01' }), de('28.2.', { after: '2026-03-01' }), de('3', { after: '2026-03-01' }), de('1', { after: '2026-03-02' })]).toEqual(['2026-04-15', '2027-02-28', '2026-03-03', '2026-04-01'])
+    expect([en('3/1', { before: '2026-12-31' }), en('1/5', { before: '2027-01-10' }), en('3/1', { before: '2019-06-30' })]).toEqual(['2026-03-01', '2027-01-05', '2019-03-01'])
+    // The limits come first.
+    expect(de('15.4.', { after: '2026-03-01', min: '2027-01-01' })).toBe('2027-04-15')
+  })
+
+  test('a day alone is one of this month, and of the next where this one is over', () => {
+    expect([de('3'), de('3', { min: today }), de('30', { max: today }), de('30.', { min: '2027-02-01' })]).toEqual(['2026-12-03', '2027-01-03', '2026-11-30', '2026-12-30'])
+    expect(parseDay('31', { locale: 'de', today: '2026-11-12' })).toBe('2026-10-31')
+  })
+
   test('two digits of a year: at most twenty years ahead', () => {
     expect([de('1.5.74'), de('1.5.46'), de('1.5.47'), de('1.5.26')]).toEqual(['1974-05-01', '2046-05-01', '1947-05-01', '2026-05-01'])
     expect(de('1.5.40', { max: today })).toBe('1940-05-01')

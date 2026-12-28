@@ -49,6 +49,7 @@ Do not load:
 | `modelValue` | `Day \| null` | `null` | v-model, `2026-12-28`. `null` while the field is empty or holds what cannot be taken |
 | `name` | `string` | none | always set it in a form |
 | `min`, `max` | `Day` | none | also decide which year is meant when none was typed |
+| `after`, `before` | `Day` | none | the other end of a span: without a year the first day from `after` on, or the last one until `before`. They forbid nothing |
 | `blocked` | `(day) => string \| undefined` | none | why a day cannot be taken, a whole sentence: "November is closed." |
 | `marks` | `(day) => DayMark \| undefined` | none | what the calendar shows about a day |
 | `choices` | `{ label, day }[]` | none | days one press away under the calendar: "In 30 days". Today needs none: an empty field opens on it |
@@ -69,7 +70,7 @@ Do not load:
 |---------------------|-------|
 | `28.12.26`, `28.12.`, `2812`, `281226` | 28.12.2026; in American English `12/28`, `1228` |
 | `5.1.` | 05.01.2027: without a year the nearest one, or the one between `min` and `max` |
-| `3` | the 3rd of this month |
+| `3` | the 3rd of this month, of the nearest one where `min` or `max` rule this month out |
 | `28 dec`, `28. Dezember` | months in the language of the page and in English |
 | `today`, `tomorrow`, `yesterday`, `t`; `heute`, `morgen`, `übermorgen`, `h`, `m` | German where the page is German, English everywhere |
 | `fri`, `next fri`, `last fri` | the next one that comes, the last one that was; never today |
@@ -78,7 +79,10 @@ Do not load:
 
 ## Events
 
-`update:modelValue` with a `Day` or `null`, when somebody leaves the field, presses Enter, an arrow key or a day.
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `Day \| null` | somebody leaves the field, presses Enter, an arrow key or a day |
+| `understood` | `Day \| null` | while they type: the day it would be, `null` when it is none or the typing is over. For a calendar beside the field |
 
 ## Slots
 
@@ -96,6 +100,7 @@ None.
 | `PageUp`, `PageDown` | a month later, a month earlier |
 | `Alt+ArrowDown` | opens the calendar, whose keys are those of [Calendar](../Calendar/Calendar.md) |
 | `Enter` | takes what was typed, then sends the form |
+| `Escape` | puts back what stood there before; the next one closes the dialog around it |
 
 ## Texts
 
@@ -109,8 +114,12 @@ Fill the text field by its `name` with `2026-12-28`: it is taken in every langua
 
 - What cannot be taken stays in the field, the value is `null`, and the reason stands under it after leaving. The browser's
   check knows it as well (`setCustomValidity`), so `useSubmit` does not send the form and says the sentence in the `Field`.
-- "Last fri" and "3" can be read in more than one way. That is why the day it understood stands beside the text while
-  somebody types. In a field under about 15rem there is no room for it.
+- "Last fri" and "3" can be read in more than one way. That is why the day it understood stands behind the text while
+  somebody types, its month as a word. In a field under about 14rem there is no room for it.
+- The first press selects the whole date, the next key replaces it; a second press sets the cursor.
+- When another field moves `min` or `max` past the date, the `Field` says so at once. A record that comes with such a date is not
+  told off before the form is sent.
+- A phone shows its number pad only where dates are written with points. Elsewhere the pad has no `/`, so it is the keyboard.
 - Points stand between day and month in every language: `1.3.` is the 1st of March, `1/3` the 3rd of January in American
   English.
 - The value is a day, not a moment. See [dates](../dates.md) before you make a `Date` of it.
