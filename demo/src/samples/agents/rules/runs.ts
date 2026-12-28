@@ -9,6 +9,8 @@ import { costOf, spend } from './tokens'
 export const isYours = (run: Run): boolean => run.state === 'yours' || run.state === 'stuck'
 export const isWorking = (run: Run): boolean => run.state === 'working' || run.state === 'waiting'
 export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
+/** The run that somebody began from a step of this one, the last of them. */
+export const goesOnIn = (state: State, id: Id): Run | undefined => state.runs.filter((run) => run.continues === id).at(-1)
 
 /** A new state, with the sentence that says what it means. */
 export function turn(state: State, id: Id, to: RunState, line: string, at: Moment, patch: Partial<Run> = {}): State {
@@ -25,7 +27,6 @@ export function endStep(state: State, run: Id, at: Moment, patch: Partial<Step> 
   if (step === undefined || step.state !== 'running') return state
   return set(state, 'steps', step.id, { state: 'done', seconds: Math.max(1, Math.round((at - step.at) / 1000)), ...patch })
 }
-/** The next step; the one before it ends with it. `seconds: null` runs on. */
 /** What a person told a run is read when a step of it has ended: their words, then what it made of them. */
 export function hear(state: State, id: Id, at: Moment): State {
   const { told } = get(state, 'runs', id)
@@ -33,6 +34,7 @@ export function hear(state: State, id: Id, at: Moment): State {
   const heard = nextStep(set(state, 'runs', id, { told: null }), id, { at, seconds: 0, kind: 'message', doing: told.text, by: told.by })
   return nextStep(heard, id, { at, seconds: 2, cents: 2, kind: 'thought', doing: 'Working it into the plan', done: 'Worked it into the plan' })
 }
+/** The next step; the one before it ends with it. `seconds: null` runs on. */
 export function nextStep(state: State, run: Id, step: Parameters<typeof stepsFor>[2][number], ended: Partial<Step> = {}): State {
   const { model } = get(state, 'agents', get(state, 'runs', run).agent)
   const closed = hear(endStep(state, run, step.at, ended), run, step.at)

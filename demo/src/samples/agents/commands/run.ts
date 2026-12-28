@@ -63,8 +63,11 @@ export const retryFrom: Command<{ run: Id; step: Id }> = (state, { run: id, step
   const run = get(state, 'runs', id)
   const from = get(state, 'steps', step)
   const next = nextId(state, 'runs', 'R-')
-  const plan = (run.plan.length > 0 ? run.plan : [{ text: from.doing }, { text: 'Check the result' }]).map(({ text }, index): PlanStep => ({ id: `${next}/${index + 1}`, text, state: index === 0 ? 'doing' : 'open' }))
-  const begun = begin(state, { ...run, id: next, title: run.title, continues: id, files: [], plan }, at, { doing: `Starts again from: ${from.doing}` })
+  const old: Pick<PlanStep, 'text' | 'state'>[] = run.plan.length > 0 ? run.plan.filter(({ state: was }) => was !== 'dropped') : [{ text: from.doing, state: 'open' }, { text: 'Check the result', state: 'open' }]
+  // What had been done before the step that failed stays done; from any other step on the plan begins again.
+  const first = from.state === 'failed' ? Math.max(0, old.findIndex(({ state: was }) => was !== 'done')) : 0
+  const plan = old.map(({ text }, index): PlanStep => ({ id: `${next}/${index + 1}`, text, state: index < first ? 'done' : index === first ? 'doing' : 'open' }))
+  const begun = begin(state, { ...run, id: next, from: 'person', by: you(state), continues: id, files: [], plan }, at, { doing: `Starts again from: ${from.doing}` })
   return done(log(begun, at, `Tried again from "${from.doing}" as ${next}`, { run: id }), 'retried', { run: next })
 }
 

@@ -1,6 +1,6 @@
 // The whole of what came back from a step, for the one who wants to see more than its sentence.
 import { loopRun } from '../data/loop'
-import { checkoutTests, failing, partyOf, passed, unitTests, voucherTests, type OutputLine } from '../data/outputs'
+import { calendarTests, checkoutTests, failing, partyOf, passed, unitTests, voucherTests, type OutputLine } from '../data/outputs'
 import type { RefundLine, Run, State, Step } from '../model'
 import { fareOf } from './fares'
 import { euros } from './words'
@@ -11,6 +11,7 @@ const voucher = voucherTests.indexOf('pays with a voucher') + 1
 /** undefined: its sentence says all of it. A step that runs has as much as has arrived. */
 export function outputOf(state: State, run: Run, step: Step): OutputLine[] | undefined {
   if (step.asked === 'bun test unit') return passed(unitTests)
+  if (step.asked === 'bun test checkout calendar') return passed([...calendarTests, ...checkoutTests])
   if (step.asked === 'bun test checkout') {
     if (step.state === 'failed') return failing(checkoutTests, checkoutTests.indexOf('refund of a partly paid order') + 1)
     // Interrupted, it has what its own sentence says: "interrupted at 135 of 218".

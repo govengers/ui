@@ -4,6 +4,7 @@ import type { Moment, Run } from '../model'
 import { useWords } from '../parts/words'
 import { byDue, isPending } from '../rules/desk'
 import { isWorking, isYours } from '../rules/runs'
+import { minute } from '../rules/time'
 import { useStore } from '../store'
 
 export function useTimes(): (run: Run) => { key: 'worked' | 'waits'; label: string; value: string }[] {
@@ -12,7 +13,10 @@ export function useTimes(): (run: Run) => { key: 'worked' | 'waits'; label: stri
   const { now, lasted, span, when } = useWords()
   const dueOf = (run: Run): Moment | null => state.value.requests.filter((request) => request.run === run.id && isPending(request)).sort(byDue)[0]?.due ?? null
   return (run) => {
-    if (isWorking(run)) return [{ key: 'worked', label: t('agents.desk.run.runs'), value: lasted(now.value.getTime() - run.startedAt) }]
+    if (isWorking(run)) {
+      const so = now.value.getTime() - run.startedAt
+      return [{ key: 'worked', label: t('agents.desk.run.runs'), value: so < minute ? t('agents.run.begun') : lasted(so) }]
+    }
     const worked = lasted(run.since - run.startedAt)
     if (!isYours(run)) return [{ key: 'worked', label: t('agents.desk.run.took'), value: worked }]
     const due = dueOf(run)

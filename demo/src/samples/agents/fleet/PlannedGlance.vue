@@ -58,7 +58,7 @@ async function moveTo(to: number): Promise<void> {
 <template>
   <PaneHead :title="planned.schedule.title"><template #lead><AgentMark :agent="agent" framed /></template></PaneHead>
   <div class="glance" :data-planned="planned.schedule.id">
-    <DescriptionList :items="facts" stacked />
+    <DescriptionList :items="facts" beside />
     <Banner v-if="clash" variant="warning" live="polite">
       {{ t('agents.fleet.planned.clash', { other: clash.other, until: clockTime(clash.until) }) }}
       <template #action><Button size="sm" data-action="moveRun" @click="moveTo(clash.free)">{{ t('agents.fleet.planned.free', { time: clockTime(clash.free) }) }}</Button></template>

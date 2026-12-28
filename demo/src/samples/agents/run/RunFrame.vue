@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame of one run: what it is, for whom, how long, for how much, and Stop. Below it either what it
 // did (RunActivity) or how long and how dearly it did it (RunTrace); going from one to the other keeps it.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -50,6 +50,11 @@ const side = computed<Side>({
   set: (next) => void router.replace({ name: names[next], params: { id: id.value }, query: route.query['step'] ? { step: route.query['step'] } : {} }),
 })
 
+/** Taking back its beginning takes the run away: then one is back where it was begun. */
+watch(run, (now, was) => {
+  if (now === undefined && was?.id === id.value) void router.replace(was.continues === null ? from.value.to : linkTo('runs.detail', { id: was.continues })!)
+}, { flush: 'sync' })
+
 const facts = useRunFacts(run, { wide, loading })
 
 /** What went wrong with the last press; the next one clears it. */
@@ -62,8 +67,9 @@ async function discard({ files: { length: n } }: Run): Promise<void> {
   await confirm({ title: t('agents.run.discardTitle', { n }, n), text: t('agents.run.discardText'), action: t('agents.run.discard', { n }, n), call: 'discardChanges', danger: true, run: () => accepted(act('discardChanges', { run: id.value })) })
 }
 async function copy(): Promise<void> {
-  await navigator.clipboard.writeText(location.href)
-  toast({ message: t('agents.run.copied') })
+  // A page without the right to the clipboard throws at once.
+  const copied = await Promise.resolve().then(() => navigator.clipboard.writeText(location.href)).then(() => true, () => false)
+  toast({ message: t(copied ? 'agents.run.copied' : 'ui.copyFailedShort') })
 }
 /** The most urgent of what this run waits for; the next ones follow on the Desk. */
 const decide = computed(() => {

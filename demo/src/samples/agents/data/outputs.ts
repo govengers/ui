@@ -18,6 +18,8 @@ export const unitTests: string[] = pairs(['fare', 'timetable', 'calendar', 'vouc
   'takes an empty input', 'takes the smallest input', 'takes the largest input', 'refuses a negative number', 'refuses a date in the past', 'rounds to whole cents', 'keeps the order', 'sorts by time', 'finds by number',
   'finds by name', 'compares two of a kind', 'copies without a trace', 'writes a date', 'writes an amount', 'reads what it wrote', 'reads an old version', 'survives midnight', 'survives the clocks going back', 'survives a leap year', 'says what is wrong', 'has no two of one number',
 ]).slice(0, 164)
+/** What Site mechanic wrote for the days with 23 and 25 hours (data/files.ts, calendar.test.ts). */
+export const calendarTests: string[] = ['the clocks go back', 'the clocks go forward', 'a leap year', 'a common year', 'a short month', 'the turn of the year'].map((month) => `every day once: ${month}`)
 /** The 54 around the voucher that Site mechanic ran 38 times on 12 Nov. */
 export const voucherTests: string[] = pairs(['pays with', 'counts the rest of', 'shows', 'refuses an old', 'refuses a second use of', 'takes back', 'prints', 'gives a receipt for', 'finds by number'], ['a voucher', 'a gift card', 'a voucher and a card', 'two vouchers', 'a voucher worth more', 'a voucher for a car'])
 

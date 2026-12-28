@@ -4,6 +4,7 @@ import { startedIt, toldIt } from '../commands/run'
 import type { OutputLine } from '../data/outputs'
 import type { ReviewFile, Run, State, Step } from '../model'
 import { changeOf } from '../rules/lines'
+import { linkTo } from '../routes'
 import { isWorking, nameOf } from '../rules/runs'
 import { outputOf } from '../rules/outputs'
 import { changesIn } from '../rules/texts'
@@ -59,10 +60,17 @@ function entryOf(state: State, run: Run, step: Step, texts: Texts): RunEntry {
   return { ...entry, what: step.done, text: passed ? undefined : step.back || undefined, result: outcomeOf(output ?? [], files, texts), ...(step.state === 'failed' ? { tone: 'danger', icon: 'circle-exclamation-point' } : {}) }
 }
 
+/** What a person did, without the name of the run one reads; another run that is named there is a way to it. */
+function didOf(text: string, own: string): Pick<RunEntry, 'what' | 'object'> {
+  if (text.startsWith(startedIt(own))) return { what: 'started it' }
+  const [other] = /R-\d+/.exec(text) ?? []
+  return other === undefined || other === own ? { what: goingOn(text) } : { what: goingOn(text).replace(other, '{object}'), object: { label: other, to: linkTo('runs.detail', { id: other }) } }
+}
+
 export function entriesOf(state: State, run: Run, texts: Texts): RunEntry[] {
   const steps = stepsOf(state, run).map((step) => entryOf(state, run, step, texts))
   // A message is a step once it is read; until then it stands in the box, with a way to take it back.
-  const people = state.entries.filter((entry) => entry.run === run.id && !entry.text.startsWith(toldIt)).map((entry): RunEntry => ({ id: entry.id, at: new Date(entry.at).toISOString(), by: nameOf(state, entry.by), what: entry.text.startsWith(startedIt(run.id)) ? 'started it' : goingOn(entry.text) }))
+  const people = state.entries.filter((entry) => entry.run === run.id && !entry.text.startsWith(toldIt)).map((entry): RunEntry => ({ id: entry.id, at: new Date(entry.at).toISOString(), by: nameOf(state, entry.by), ...didOf(entry.text, run.id) }))
   // Whoever starts a run does so before its first step, in the same second.
   return [...people.filter(({ at }) => Date.parse(at) <= run.startedAt), ...steps, ...people.filter(({ at }) => Date.parse(at) > run.startedAt)]
 }

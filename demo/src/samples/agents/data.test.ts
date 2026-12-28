@@ -179,6 +179,7 @@ test('what a tool gave back in full agrees with its sentence', () => {
     expect(lines.filter(({ result }) => result === 'failed').map(({ text }) => text)).toEqual(step.state === 'failed' ? ['pays with a voucher'] : [])
   }
   expect(output('R-2415', 4)).toHaveLength(218)
+  expect(output('R-2413', 4)).toHaveLength(224)
   // Every changed file that is counted has its lines.
   for (const each of state.runs) for (const file of each.files) expect(textOf(file)?.name).toBe(file.name)
 })

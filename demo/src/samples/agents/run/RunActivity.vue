@@ -9,10 +9,9 @@ import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
-import { useAct } from '../act'
 import type { Run } from '../model'
 import { linkTo } from '../routes'
-import { isWorking } from '../rules/runs'
+import { goesOnIn, isWorking } from '../rules/runs'
 import { isKept } from '../rules/trace'
 import { useStore } from '../store'
 import FileLines from './FileLines.vue'
@@ -23,19 +22,20 @@ import TellBox from './TellBox.vue'
 import type { RunEntry } from './entries'
 import { useFollow } from './follow'
 import { useEntries } from './useEntries'
+import { useRetry } from './useRetry'
 
 const props = defineProps<{ run: Run; loading: boolean }>()
 const { t } = useI18n()
 const route = useRoute()
-const { act } = useAct()
+const { retry: tryFrom } = useRetry()
 const { state } = useStore()
 
 const works = computed(() => isWorking(props.run))
 const entries = useEntries(() => props.run)
-/** Where trying again makes sense: at the last thing that went wrong. */
-const lastFailure = computed(() => (works.value ? undefined : entries.value.filter((entry) => entry.tone === 'danger').at(-1)?.id))
+/** Where trying again makes sense: at the last thing that went wrong, as long as nobody has done it. */
+const lastFailure = computed(() => (works.value || goesOnIn(state.value, props.run.id) ? undefined : entries.value.filter((entry) => entry.tone === 'danger').at(-1)?.id))
 const refused = ref('')
-async function retry(step: string): Promise<void> { refused.value = (await act('retryFrom', { run: props.run.id, step }))?.text ?? '' }
+async function retry(step: string): Promise<void> { refused.value = (await tryFrom(props.run.id, step))?.text ?? '' }
 
 const pane = ref<'main' | 'side'>('main')
 const counted = computed(() => props.run.plan.filter((step) => step.state !== 'dropped'))

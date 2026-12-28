@@ -62,7 +62,7 @@ export const steps: Step[] = [
     { at: yesterday('16:20'), seconds: 96, cents: 61, doing: 'Reading the report', done: 'Read the report of Oskar Lind', back: '"In October 2027 the 31st is there twice, a guest booked the wrong day."' },
     { at: yesterday('16:22'), seconds: 1040, cents: 198, doing: 'Looking for the cause', done: 'Found the cause in calendar.ts', back: 'The loop adds 24 hours. 31 Oct 2027 has 25.' },
     { at: yesterday('16:40'), seconds: 1420, cents: 147, doing: 'Changing 3 files', done: 'Changed 3 files', back: 'calendar.ts, calendar.test.ts, DatePicker.vue' },
-    { at: yesterday('17:04'), seconds: 1560, doing: 'Running all tests', done: 'Ran all tests', back: '224 of 224 passed.' },
+    { at: yesterday('17:04'), seconds: 1560, doing: 'Running all tests', done: 'Ran all tests', asked: 'bun test checkout calendar', back: '224 of 224 passed.' },
     { at: yesterday('17:31'), seconds: 14, cents: 81, kind: 'question', doing: 'Asking for a review', done: 'Asked for a review' },
   ]),
   ...stepsFor('R-2414', 'Small', [

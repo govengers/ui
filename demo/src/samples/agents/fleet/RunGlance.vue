@@ -55,7 +55,7 @@ const refused = ref<Refused | null>(null)
   <PaneHead :title="run.title"><template #lead><AgentMark :agent="agent" framed /></template></PaneHead>
   <div class="glance" :data-run="run.id">
     <p class="line"><StateMark :mark="runMarks[run.state]" word /><span>{{ run.line }}<span v-if="run.progress" class="figures">{{ t('agents.desk.of', run.progress) }}</span></span></p>
-    <DescriptionList :items="facts" stacked />
+    <DescriptionList :items="facts" beside />
     <section v-if="steps.length > 0">
       <h3>{{ before }}</h3>
       <Activity :entries="steps" order="newest" :limit="4" :label="before" />

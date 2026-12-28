@@ -100,6 +100,24 @@ describe('a run', () => {
     expect(router.currentRoute.value.fullPath).toBe('/?item=A-322')
   })
 
+  test('trying again begins a new run and comes to it; the two know each other, and taking it back leads back', async () => {
+    const { root, router } = await openSample('agents', '/runs/R-2417')
+    await press(root.querySelector<HTMLElement>('[data-action="retryFrom"]'))
+    expect(router.currentRoute.value.params['id']).toBe('R-2424')
+    expect(head(root)).toContain('Started09:42 by Maren ToftRuns forunder a minute')
+    expect(head(root)).toContain('Goes on fromR-2417')
+    expect(text(root.querySelector('.plan .ui-checklist__count'))).toBe('1 of 3 done')
+    await router.push('/runs/R-2417')
+    await settle(8)
+    expect(head(root)).toContain('Goes on inR-2424')
+    expect(root.querySelector('[data-action="retryFrom"]')).toBeNull()
+    await press(all(root, '[data-entry] a').find((each) => text(each) === 'R-2424'))
+    expect(router.currentRoute.value.params['id']).toBe('R-2424')
+    await press(all(document, 'button').filter((each) => text(each) === 'Undo').at(-1))
+    expect(router.currentRoute.value.params['id']).toBe('R-2417')
+    expect(head(root)).not.toContain('Goes on in')
+  })
+
   test('without a connection nothing turns: it says when it was seen last', async () => {
     const { root } = await openSample('agents', '/runs/R-2419', { show: 'offline' })
     expect(text(root.querySelector('[data-entry="R-2419.5"]'))).toContain('131 of 218, last seen 09:42')

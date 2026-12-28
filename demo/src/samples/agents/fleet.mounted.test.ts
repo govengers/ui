@@ -60,7 +60,7 @@ describe('the Fleet', () => {
     expect(text(side())).toContain('Night watch runs then, too, until 06:00.')
     await press(named(side(), 'Move to 06:00'))
     expect(text(side())).not.toContain('Night watch runs then')
-    expect(text(side())).toContain('Moved once, from 24 Nov, 02:00.')
+    expect(text(side())).toContain('Moved once, from 24 Nov, 02:00')
     expect(named(side(), 'From now on every Tuesday and Thursday at 06:00')).toBeTruthy()
     // The next one is told instead.
     expect(facts(root)['Same system at once']).toBe('26 Nov, 02:00, Site mechanic and Night watch')

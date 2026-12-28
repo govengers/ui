@@ -8,7 +8,7 @@ import { formatDateTime } from '../../../../../ui/format'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
-import { useAct, type Refused } from '../act'
+import type { Refused } from '../act'
 import type { Moment, Run, Step } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
@@ -18,6 +18,7 @@ import { find } from '../rules/tables'
 import { costOf } from '../rules/tokens'
 import { isKept, secondsOf, type TraceRow } from '../rules/trace'
 import OutputLines from '../run/OutputLines.vue'
+import { useRetry } from '../run/useRetry'
 import { useStore } from '../store'
 import KeepCase from './KeepCase.vue'
 
@@ -25,7 +26,7 @@ const props = defineProps<{ run: Run; step: Step; kind: TraceRow; until: Moment 
 defineEmits<{ go: [by: 1 | -1] }>()
 const { t, locale } = useI18n()
 const { state } = useStore()
-const { act, busy } = useAct()
+const { retry: tryFrom, busy } = useRetry()
 const { took, share, number, percent } = useWords()
 
 const cents = computed(() => costOf(props.step) * 100)
@@ -48,7 +49,7 @@ const nth = computed(() => props.kind.steps.indexOf(props.step) + 1)
 const output = computed(() => outputOf(state.value, props.run, props.step))
 const kept = computed(() => isKept(state.value, props.run))
 const refused = ref<Refused | null>(null)
-const retry = async (): Promise<void> => { refused.value = await act('retryFrom', { run: props.run.id, step: props.step.id }) }
+const retry = async (): Promise<void> => { refused.value = await tryFrom(props.run.id, props.step.id) }
 /** Only an agent that has cases can get one more. */
 const set = computed(() => state.value.sets.find((each) => each.agent === props.run.agent && find(state.value, 'cases', `${each.id}/1`)))
 const keeping = ref(false)
