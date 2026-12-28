@@ -23,7 +23,6 @@ export const notHere: readonly Missing[] = [
   { words: ['carousel', 'slideshow'], use: '`Card`s in a grid with `Pagination`, nothing hidden' },
   { words: ['calendar view'], use: 'a `Table` with start and end' },
   { words: ['split view', 'resizable panels'], use: 'a list with its `DetailDrawer`' },
-  { words: ['hover card'], use: '`Popover`, opened by a press' },
   { words: ['divider', 'separator'], use: 'space first, else a border in `--ui-border`' },
   { words: ['stack', 'flex', 'layout grid'], use: 'CSS with `gap: var(--ui-space-4)`; there are no layout components' },
   { words: ['map', 'video player', 'code editor', 'spreadsheet'], use: 'a library of its own, dressed in the `--ui-*` tokens' },

@@ -67,6 +67,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Overlays
 - ui/Dialog: Modal window for a decision or a short form (confirm)
+- ui/HoverCard: Who or what a name in the text is, beside the name, by hover, focus and tap (hover card)
 - ui/Popover: Panel anchored to its trigger, the base of menus and pickers (flyout)
 - ui/Sheet: Panel from the side, on phones from the bottom (drawer)
 - ui/ShortcutSheet: Every key that works on this page, behind the question mark, with the switch for keys that act on their own (cheat sheet)
@@ -177,7 +178,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - carousel, slideshow: `Card`s in a grid with `Pagination`, nothing hidden
 - calendar view: a `Table` with start and end
 - split view, resizable panels: a list with its `DetailDrawer`
-- hover card: `Popover`, opened by a press
 - divider, separator: space first, else a border in `--ui-border`
 - stack, flex, layout grid: CSS with `gap: var(--ui-space-4)`; there are no layout components
 - map, video player, code editor, spreadsheet: a library of its own, dressed in the `--ui-*` tokens

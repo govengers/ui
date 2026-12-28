@@ -26,6 +26,7 @@ custom dropdown (filters, pickers) are built on it.
 
 - A list of actions: [Menu](../Menu/Menu.md).
 - One plain sentence: [Tooltip](../Tooltip/Tooltip.md).
+- Who or what a name in the text is, by hover, focus and tap: [HoverCard](../HoverCard/HoverCard.md).
 - A value out of a list: [Select](../Select/Select.md) or [Combobox](../Combobox/Combobox.md).
 - An answer is needed before going on: [Dialog](../Dialog/Dialog.md).
 

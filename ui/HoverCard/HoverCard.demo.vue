@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Avatar from '../Avatar/Avatar.vue'
+import Button from '../Button/Button.vue'
+import { formatCurrency, formatDate } from '../format'
+import Icon from '../Icon/Icon.vue'
+import Skeleton from '../Skeleton/Skeleton.vue'
+import HoverCard from './HoverCard.vue'
+
+const { locale } = useI18n()
+
+interface Person { name: string; role: string; status: 'online' | 'busy' | 'offline'; now: string }
+const nele: Person = { name: 'Nele Voss', role: 'Accounts, Hamburg', status: 'online', now: 'Here, 10:42 in Hamburg' }
+const kofi: Person = { name: 'Kofi Mensah', role: 'Warehouse lead, Accra', status: 'busy', now: 'In a call until 11:00, 09:42 in Accra' }
+const mara: Person = { name: 'Mara Lindqvist', role: 'Sales, Gothenburg', status: 'offline', now: 'Away since yesterday, 10:42 in Gothenburg' }
+const messages = [
+  { from: nele, at: '10:31', text: 'Harbour Books paid the December invoice. I closed the reminder.' },
+  { from: kofi, at: '10:36', text: 'Good. Their next order can go out on Tuesday then.' },
+  { from: mara, at: '10:40', text: 'I tell them this afternoon.' },
+]
+
+// What a customer's card shows is loaded when it opens, and kept.
+interface Customer { contact: string; open: number; last: string }
+const customers = reactive<Record<string, Customer>>({})
+const facts: Record<string, Customer> = {
+  'Harbour Books': { contact: 'Ines Duarte', open: 184250, last: '2026-12-18' },
+  'Tidewater Tools': { contact: 'Jonas Reuter', open: 0, last: '2026-11-04' },
+}
+const shelf = [['Half of the shelf goes to', 'Harbour Books'], [', the other half to', 'Tidewater Tools']] as const
+function load(name: string): void {
+  setTimeout(() => { customers[name] = facts[name]! }, 900)
+}
+
+const first = useTemplateRef<InstanceType<typeof HoverCard>[]>('first')
+onMounted(() => first.value?.[0]?.show())
+const wrote = ref('')
+</script>
+
+<template>
+  <section class="first">
+    <h2>Who wrote this</h2>
+    <ol class="messages">
+      <li v-for="message in messages" :key="message.at">
+        <Avatar :name="message.from.name" aria-hidden="true" />
+        <div>
+          <p class="line">
+            <HoverCard ref="first" :label="message.from.name">
+              <button type="button" class="name">{{ message.from.name }}</button>
+              <template #card="{ close }">
+                <div class="person">
+                  <Avatar :name="message.from.name" :status="message.from.status" size="lg" aria-hidden="true" />
+                  <div>
+                    <strong>{{ message.from.name }}</strong>
+                    <p>{{ message.from.role }}</p>
+                    <p>{{ message.from.now }}</p>
+                  </div>
+                </div>
+                <div class="actions">
+                  <Button size="sm" data-action="openDirect" @click="wrote = message.from.name; close()">Message<template #icon><Icon name="message-square" size="sm" /></template></Button>
+                  <Button size="sm" data-action="call" :disabled="message.from.status === 'offline'" @click="close()">Call<template #icon><Icon name="phone" size="sm" /></template></Button>
+                </div>
+              </template>
+            </HoverCard>
+            <time>{{ message.at }}</time>
+          </p>
+          <p>{{ message.text }}</p>
+        </div>
+      </li>
+    </ol>
+    <p v-if="wrote" role="status">A conversation with {{ wrote }} is open.</p>
+  </section>
+  <section>
+    <h2>A link, and what is behind it</h2>
+    <p class="text">
+      <template v-for="[before, name] in shelf" :key="name">
+        {{ before }}
+        <HoverCard :label="name" @open="load(name)">
+          <a :href="`#${name.toLowerCase().replace(' ', '-')}`">{{ name }}</a>
+          <template #card>
+            <strong>{{ name }}</strong>
+            <Skeleton :loading="!customers[name]">
+              <template #shape><Skeleton :lines="3" /></template>
+              <dl v-if="customers[name]" class="facts">
+                <div><dt>Contact</dt><dd>{{ customers[name].contact }}</dd></div>
+                <div><dt>Still open</dt><dd>{{ customers[name].open ? formatCurrency(customers[name].open / 100, locale, 'EUR') : 'Nothing' }}</dd></div>
+                <div><dt>Last order</dt><dd>{{ formatDate(customers[name].last, locale) }}</dd></div>
+              </dl>
+            </Skeleton>
+          </template>
+        </HoverCard>
+      </template>.
+    </p>
+  </section>
+</template>
+
+<style scoped>
+.first { min-height: 24rem; }
+.messages { display: grid; gap: var(--ui-space-5); max-width: 40rem; margin: 0; padding: 0; list-style: none; }
+.messages li { display: flex; gap: var(--ui-space-3); }
+.messages p, .person p, .text { margin: 0; }
+.line { display: flex; align-items: baseline; gap: var(--ui-space-2); }
+.line time { color: var(--ui-ink-2); font-size: var(--ui-text-xs); }
+.name { padding: 0; background: none; border: 0; color: var(--ui-ink); font: inherit; font-weight: var(--ui-weight-semibold); }
+.person { display: flex; gap: var(--ui-space-3); }
+.person strong { font-size: var(--ui-text-md); }
+.person p { color: var(--ui-ink-2); }
+.actions { display: flex; gap: var(--ui-space-2); margin-block-start: var(--ui-space-4); }
+.text { max-width: var(--ui-measure); }
+.facts { display: grid; gap: var(--ui-space-1); margin: var(--ui-space-2) 0 0; }
+.facts div { display: flex; justify-content: space-between; gap: var(--ui-space-6); }
+.facts dt { color: var(--ui-ink-2); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+  .name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+}
+</style>

@@ -30,6 +30,7 @@ place of a fact.
 
 - Help for a field: the `hint` of [Field](../Field/Field.md).
 - A link, a button or more than one sentence: [Popover](../Popover/Popover.md).
+- Who or what a name is: [HoverCard](../HoverCard/HoverCard.md).
 - Something everyone has to read: [Banner](../Banner/Banner.md), or text on the page.
 
 ## Load
@@ -84,7 +85,8 @@ A name that is cut says the whole of itself, and one that is not says nothing tw
 (100 ms a tooltip survives after the pointer left trigger and panel, for a way out on the
 diagonal) and `tooltipWarm` (300 ms after a tooltip in which the next one shows without waiting, so
 a toolbar is read in one move). The gap between trigger and panel belongs to the panel, so a pointer of any speed
-reaches it. After a pointer press on the trigger, hover shows nothing until the pointer left it.
+reaches it. After a pointer press on the trigger, hover shows nothing until the pointer left it, and a trigger that
+scrolls or comes to light under a pointer at rest asks for nothing.
 While the trigger's own menu or popover is open (`aria-haspopup` with `aria-expanded="true"`, which
 Popover's `expanded` binds) nothing shows, so no tooltip lies over the open panel.
 Focus that comes back after Escape, Enter or the space bar, when a menu or a dialog closed, shows

@@ -7,7 +7,7 @@ import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, useSlots }
 import Kbd from '../Kbd/Kbd.vue'
 import { boxed, follow } from '../place'
 import type { Keys } from '../shortcuts'
-import { claim, focusVisible, givenBack, isWarm, modalOpening, release, tooltipDelay, tooltipGrace } from './tooltip'
+import { away, claim, focusVisible, givenBack, isWarm, modalOpening, release, tooltipDelay, tooltipGrace } from './tooltip'
 
 const props = withDefaults(defineProps<{
   text: string
@@ -43,7 +43,7 @@ function onOver(event: PointerEvent) {
   if (!shown.value && delay === undefined) delay = setTimeout(show, isWarm() ? 0 : tooltipDelay)
 }
 
-// pointerover and pointerout bubble: a move between children of the trigger or onto the panel is no leave.
+// pointerout bubbles: a move between children of the trigger or onto the panel is no leave.
 function onOut(event: PointerEvent) {
   const next = event.relatedTarget as Node | null
   if (next && (trigger?.contains(next) || panel.value?.contains(next))) return
@@ -132,19 +132,16 @@ function hide(now: unknown = false) {
 }
 
 async function goOut(now: boolean): Promise<void> {
-  const element = panel.value
-  if (now) element?.setAttribute('data-still', '')
-  if (element?.matches(':popover-open')) element.hidePopover()
-  const running = element?.getAnimations?.() ?? []
-  if (running.length > 0) await Promise.allSettled(running.map(({ finished }) => finished))
+  await away(panel.value, now)
   // Shown again meanwhile: it turned round where it was.
   if (!shown.value) present.value = false
 }
 
 // Listeners sit on the trigger itself, never on a common ancestor, so they hold in both forms. A
-// click is a press by any means: Enter and Space hide it too.
+// click is a press by any means: Enter and Space hide it too. pointermove, not pointerover: a button
+// that scrolls or comes to light under a pointer at rest asks for nothing.
 function listen(element: Element, add: boolean) {
-  for (const [type, listener] of [['pointerover', onOver], ['pointerout', onOut], ['focusin', onFocusIn], ['focusout', onFocusOut], ['pointerdown', onPress], ['click', hide]] as const) {
+  for (const [type, listener] of [['pointermove', onOver], ['pointerout', onOut], ['focusin', onFocusIn], ['focusout', onFocusOut], ['pointerdown', onPress], ['click', hide]] as const) {
     if (add) element.addEventListener(type, listener as EventListener)
     else element.removeEventListener(type, listener as EventListener)
   }

@@ -1,4 +1,5 @@
-// Tooltip timing and the one-at-a-time rule (D90): module state, shared by every Tooltip.
+// Tooltip timing and the one-at-a-time rule (D90): module state, shared by every Tooltip. HoverCard
+// takes the rules from here, too.
 
 /** Milliseconds a hovering mouse or pen waits before the tooltip shows. */
 export const tooltipDelay = 500
@@ -9,24 +10,38 @@ export const tooltipWarm = 300
 
 /** `now`: without a farewell, because the next one takes its place. */
 type Hide = (now?: boolean) => void
-let hideShown: Hide | undefined
-let hiddenAt = -Infinity
 
-/** Only one tooltip is shown at a time: the one that shows hides the one before. */
-export function claim(hide: Hide): void {
-  if (hideShown !== hide) hideShown?.(true)
-  hideShown = hide
+/** Of its kind only one is shown at a time: the one that shows hides the one before. Tooltip and HoverCard have one of these each. */
+export function oneAtATime() {
+  let hideShown: Hide | undefined
+  let hiddenAt = -Infinity
+  return {
+    claim(hide: Hide): void {
+      if (hideShown !== hide) hideShown?.(true)
+      hideShown = hide
+    },
+    release(hide: Hide): void {
+      if (hideShown !== hide) return
+      hideShown = undefined
+      hiddenAt = performance.now()
+    },
+    /** Another one is shown, or was a moment ago: the next follows at once. */
+    isWarm: (): boolean => hideShown !== undefined || performance.now() - hiddenAt < tooltipWarm,
+    /** As on a fresh page. Between two tests. */
+    forget(): void {
+      hiddenAt = -Infinity
+      givenBack = false
+    },
+  }
 }
 
-export function release(hide: Hide): void {
-  if (hideShown !== hide) return
-  hideShown = undefined
-  hiddenAt = performance.now()
-}
+export const { claim, release, isWarm, forget } = oneAtATime()
 
-/** Another one is shown, or was a moment ago: the next follows at once. */
-export function isWarm(): boolean {
-  return hideShown !== undefined || performance.now() - hiddenAt < tooltipWarm
+/** Hides a panel; the answer comes when it has faded, and the element can go. */
+export async function away(panel: HTMLElement | null, now: boolean): Promise<void> {
+  if (now) panel?.setAttribute('data-still', '')
+  if (panel?.matches(':popover-open')) panel.hidePopover()
+  await Promise.allSettled((panel?.getAnimations?.() ?? []).map(({ finished }) => finished))
 }
 
 /**
@@ -35,12 +50,6 @@ export function isWarm(): boolean {
  */
 export let givenBack = false
 if (typeof document !== 'undefined') document.addEventListener('keydown', (event) => { givenBack = ['Escape', 'Enter', ' '].includes(event.key) }, true)
-
-/** As on a fresh page: no tooltip was read and no key pressed. Between two tests. */
-export function forget(): void {
-  hiddenAt = -Infinity
-  givenBack = false
-}
 
 /**
  * Focus that arrives in an open modal dialog from outside it, or from nowhere, is the dialog
