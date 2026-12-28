@@ -12,7 +12,7 @@ import { useNow } from '../../now'
 import Popover from '../../Popover/Popover.vue'
 import Sheet from '../../Sheet/Sheet.vue'
 import { useMedia } from './media'
-import { anyTime, calendarRange, comparedRange, dayPresets, fromQuery, isAnyTime, labelOf, logPresets, shiftRange, toQuery, type Comparison, type RangePreset, type TimeRange } from './range'
+import { anyTime, calendarRange, clipRange, comparedRange, dayPresets, fromQuery, isAnyTime, labelOf, logPresets, shiftRange, toQuery, type Comparison, type RangePreset, type TimeRange } from './range'
 import RangePanel from './RangePanel.vue'
 
 const props = withDefaults(defineProps<{
@@ -70,6 +70,7 @@ const bound = computed(() => ({
 async function open(): Promise<void> {
   made.value = true
   await nextTick()
+  panel.value?.reset()
   if (phone.value) sheet.value = true
   else popover.value?.toggle()
 }
@@ -103,7 +104,10 @@ defineExpose({ open })
 if (props.syncQuery) {
   const { query, write } = useAddress()
   const key = typeof props.syncQuery === 'string' ? props.syncQuery : 't'
-  const read = (): TimeRange | undefined => fromQuery(query.value[key], today.value, first.value)
+  const read = (): TimeRange | undefined => {
+    const range = fromQuery(query.value[key], today.value, first.value)
+    return range && clipRange(range, props.min, props.max)
+  }
   // The address wins on load when it names a range; one without means the initial v-model.
   const start = props.modelValue
   const initial = read()
@@ -139,7 +143,7 @@ if (props.syncQuery) {
     </Popover>
     <Button v-if="steps" variant="ghost" :label="t('ui.timeAfter')" :disabled="!beside[1]" @click="beside[1] && choose(beside[1], false)"><template #icon><Icon name="chevron-right" class="ui-range-picker__arrow" /></template></Button>
     <Sheet v-if="phone && made" v-model="sheet" :title="name">
-      <RangePanel v-bind="bound" :months="1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
+      <RangePanel ref="panel" v-bind="bound" phone :months="1" @choose="choose" @update:comparison="emit('update:comparison', $event)" />
     </Sheet>
   </div>
 </template>

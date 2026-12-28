@@ -220,3 +220,56 @@ test('a name goes along with the days: after midnight today is another day', asy
   await settle(1)
   expect(view.range.value).toEqual({ from: '2026-12-29', to: '2026-12-29', calendar: 'today' })
 })
+
+test('a report keeps its range while something is typed that cannot be taken, or only one end', async () => {
+  const view = await open({ required: true }, calendarRange('lastMonth', '2026-12-28'))
+  await panel(view)
+  await type(view, 'from', '02/30/2026')
+  expect([view.sent, fields(view), view.root.querySelector<HTMLInputElement>('[name="from"]')!.validity.valid]).toEqual([[], ['02/30/2026', '11/30/2026'], false])
+  await type(view, 'from', '12/10/26')
+  expect([view.sent, fields(view)]).toEqual([[], ['12/10/2026', '']])
+  await type(view, 'to', '12/12')
+  expect([view.sent, fields(view)]).toEqual([['2026-12-10..2026-12-12'], ['12/10/2026', '12/12/2026']])
+  await type(view, 'to', '')
+  expect(view.sent).toHaveLength(1)
+  // Closed like that and opened again, it shows the range that holds.
+  await panel(view)
+  expect(fields(view)).toEqual(['12/10/2026', '12/12/2026'])
+})
+
+test('Escape takes the first end back in the fields, too', async () => {
+  const view = await open({}, calendarRange('thisMonth', '2026-12-28'))
+  await panel(view)
+  day(view, '2026-12-10').click()
+  await settle(1)
+  expect(fields(view)).toEqual(['12/10/2026', ''])
+  day(view, '2026-12-10').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  await settle(1)
+  expect([fields(view), view.sent]).toEqual([['12/01/2026', '12/31/2026'], []])
+})
+
+test('no quick choice and no address leads past the limits', async () => {
+  const props = { min: '2026-12-28', presets: ['yesterday', 'today', 'thisMonth'], syncQuery: 'due' }
+  const view = await open(props, anyTime, '/?due=2026-12-01..2027-01-10')
+  expect(view.sent).toEqual(['2026-12-28..2027-01-10'])
+  await panel(view)
+  const options = [...view.root.querySelectorAll<HTMLElement>('[role="option"]')]
+  expect(options.map((option) => option.textContent!.replace(/\s/g, ' ').trim())).toEqual(['Any time', 'TodayDec 28', 'This monthDec 28 – 31'])
+  options[2]!.click()
+  await settle(1)
+  expect(view.range.value).toEqual({ from: '2026-12-28', to: '2026-12-31' })
+})
+
+test('the last hour goes until now, counts no days, and while another day is typed no choice holds', async () => {
+  const view = await open({ granularity: 'minute' }, relativeRange('-1h'))
+  await panel(view)
+  expect(view.root.querySelector<HTMLInputElement>('[name="to"]')!.placeholder).toBe('now')
+  expect(view.root.querySelector('.ui-calendar__line')!.textContent).toBe('')
+  const held = (): string | undefined => view.root.querySelector('[role="option"][aria-selected="true"]')?.textContent?.trim()
+  expect(held()).toBe('Last hour')
+  const field = view.root.querySelector<HTMLInputElement>('[name="from"]')!
+  field.value = '11/20'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  expect(held()).toBeUndefined()
+})

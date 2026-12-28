@@ -63,6 +63,15 @@ export function calendarRange(key: CalendarKey, at: Day = today(), firstDay: Wee
   return { ...days[key](), calendar: key }
 }
 
+/** What of a range of days lies between two days: without its name when it is shorter, undefined when nothing does. */
+export function clipRange(range: TimeRange, min?: Day | undefined, max?: Day | undefined): TimeRange | undefined {
+  const { from, to } = range
+  if ((!min && !max) || isAnyTime(range) || [from, to].some((side) => side !== '' && !isDay(side))) return range
+  const [first, last] = [min && String(from) < min ? min : String(from), max && (to === '' || String(to) > max) ? max : String(to)]
+  if ((max && first > max) || (min && last !== '' && last < min)) return undefined
+  return first === from && last === to ? range : { from: first, to: last }
+}
+
 export function sameRange(left: TimeRange, right: TimeRange): boolean {
   return toQuery(left) === toQuery(right)
 }
@@ -189,5 +198,7 @@ export function comparedRange(range: TimeRange, comparison: Comparison): TimeRan
   const { from, to } = range
   if (typeof from !== 'string' || typeof to !== 'string' || !isDay(from) || !isDay(to)) return undefined
   const year = { years: -1 }
-  return { from: plus(from, year), to: to === endOf(to, 'month') ? endOf(plus(startOf(to, 'month'), year), 'month') : plus(to, year) }
+  // Whole months end where the month ended then; one day stays one day.
+  const whole = from === startOf(from, 'month') && to === endOf(to, 'month')
+  return { from: plus(from, year), to: whole ? endOf(plus(startOf(to, 'month'), year), 'month') : plus(to, year) }
 }

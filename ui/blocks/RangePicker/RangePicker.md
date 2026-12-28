@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: From one day to another: a quick choice, typed or in a calendar
 intent: [date range, period, time filter, last 7 days, this month, time range, range picker, quick ranges, from to, created between, compare with previous period]
-uses: [address, Button, Calendar, DateField, dates, Field, Icon, listbox, now, Popover, RadioGroup, Sheet, TimeField]
+uses: [address, Button, Calendar, DateField, dates, Field, Icon, listbox, now, Popover, RadioGroup, SegmentedControl, Sheet, TimeField]
 livewire: false
 status: ready
 laws: [choice-overload, hicks-law, jakobs-law, parkinsons-law]
@@ -13,7 +13,8 @@ laws: [choice-overload, hicks-law, jakobs-law, parkinsons-law]
 # RangePicker
 
 A button that says the range ("This month", "Dec 1 – 14, 2026", "Until 06/30/2026"). It opens the quick choices, each with the
-days it means, two fields to type into and the calendar, two months wide where there is room; on a phone a Sheet. A
+days it means, two fields to type into and the calendar, two months wide where there is room; on a phone a Sheet, because all
+of it is higher than the screen. A
 quick choice applies at once, a range in the calendar with its second press, a typed day when somebody leaves the field.
 
 ## When to use it
@@ -52,11 +53,11 @@ Do not load:
 | `modelValue` | `TimeRange` | required | v-model. Start a list with `{ ...anyTime }`, a report with `calendarRange('thisMonth')` |
 | `label` | `string` | none | what the time is of: "Created". It stands in the button and names it |
 | `presets` | `RangePreset[]` | `dayPresets` | names below, `-15m`, or `{ key, label, range }`; eight at most |
-| `granularity` | `day \| minute` | `day` | `minute` adds a time to each side and takes `logPresets` |
-| `required` | `boolean` | `false` | always a range: no "Any time", no cross |
+| `granularity` | `day \| minute` | `day` | `minute` adds a time to each side, says whose clock it is, and takes `logPresets` |
+| `required` | `boolean` | `false` | always a range with both ends: no "Any time", no cross. One end alone changes nothing until the other is there |
 | `steps` | `boolean` | `false` | an arrow on each side: the month before, the seven days before. They stand still while the name changes |
 | `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the range is compared with |
-| `min`, `max` | `Day` | none | the first and the last day. With a `min` from today on, the calendar begins with this month |
+| `min`, `max` | `Day` | none | the first and the last day. A quick choice, or a range from the address, is cut to them, and is not offered when nothing is left; a step with an arrow stays a whole month. With a `min` from today on, the calendar begins with this month |
 | `firstDay` | `1` to `7` | the language's | 1 is Monday; also where "this week" begins |
 | `syncQuery` | `boolean \| string` | `false` | reads and writes `?t=`; a text is another name for it: two pickers in one list |
 
@@ -73,6 +74,7 @@ Do not load:
 | `anyTime`, `isAnyTime(range)` | no range |
 | `calendarRange('thisMonth')`, `relativeRange('-7d')` | a range to start with |
 | `shiftRange(range, -1)`, `comparedRange(range, comparison)` | the one before, the one it is compared with; undefined for an open range |
+| `clipRange(range, min, max)` | what of it lies between two days; undefined when nothing does |
 | `labelOf(range, t, locale)` | its name, for a heading or an export |
 | `toQuery(range)`, `fromQuery(text)` | its text in an address: `thisMonth`, `2026-12-01..2026-12-14`, `..2026-06-30`, `-7d` |
 
@@ -128,5 +130,6 @@ and `to` and take `2026-12-28`. An agent can set the v-model or `?t=2026-12-01..
 - With `syncQuery` the address wins on load. Any time is no `t`, so a list with another start than `anyTime` comes back with
   that start after a reload: make `anyTime` the start of a list, or set `required`.
 - A first day after the last one, or a last day before the first one, begins a new range: the other end is open, and is typed next.
+- What cannot be read as a day stays in its field and says so; the range stays as it was.
 - A date typed without a year belongs to the other end: from 1 March 2026 until "15.4." is April 2026. Without another end the
   beginning is the last one that was, or with a `min` the nearest one. The calendar shows it while somebody types.

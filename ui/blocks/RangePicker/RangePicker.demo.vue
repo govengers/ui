@@ -43,11 +43,11 @@ const invoices = ([
   ['SK-2234', 'Night sailing for two, Marta Oduya', 238.4, -3, 11],
   ['SK-2235', 'Winter storage, Harbour Rowing Club', 1960.75, -1, 29],
 ] as const).map(([number, name, amount, created, due]) => ({ number, name, amount, created: plus(now, { days: created }), due: plus(now, { days: due }) }))
-const open = computed(() => invoices.filter((invoice) => inside(invoice.created, created.value) && inside(invoice.due, due.value)))
+const open = computed(() => invoices.filter((invoice) => inside(invoice.created, created.value) && inside(invoice.due, due.value)).sort((a, b) => a.due.localeCompare(b.due)))
 const season = startOf(now, 'year')
 
-// Opened on load, so that a picture shows what is in it.
-onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && void preview.value?.open(), 300))
+// Opened on load, so that one sees what is in it; not while somebody is typing already.
+onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && document.activeElement === document.body && void preview.value?.open(), 300))
 </script>
 
 <template>

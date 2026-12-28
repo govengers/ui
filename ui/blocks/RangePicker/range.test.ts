@@ -100,6 +100,8 @@ test('the range before, the range after, a year earlier', () => {
   expect([days(comparedRange(named('lastMonth'), 'previous')), days(comparedRange(named('lastMonth'), 'year')), comparedRange(named('lastMonth'), 'none')]).toEqual(['2026-10-01..2026-10-31', '2025-11-01..2025-11-30', undefined])
   // February with and without its 29th.
   expect(days(comparedRange({ from: '2029-02-01', to: '2029-02-28' }, 'year'))).toBe('2028-02-01..2028-02-29')
+  // One day stays one day, also where the February before is longer.
+  expect(days(comparedRange({ from: '2025-02-28', to: '2025-02-28' }, 'year'))).toBe('2024-02-28..2024-02-28')
 })
 
 test('instantOf and sameRange', () => {
