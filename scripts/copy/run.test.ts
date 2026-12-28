@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { parse } from 'vue/compiler-sfc'
 import { checkout } from '../copy'
 import { run } from './run'
 
@@ -39,13 +40,16 @@ describe('copy', () => {
     expect((await copy('start', 'ledger', '--name', 'Strazze')).said).toContain('nothing, all of it was there')
   })
 
-  test('a name with a quote in it is whole in code, in markup and in the contract', async () => {
+  test('a name with signs of its own stays one: an apostrophe, a quote, an ampersand', async () => {
+    const name = 'O\'Brien & "Sons" <1920> `$1`'
     const { copy, read } = project()
-    await copy('start', 'ledger', '--name', `O'Brien & "Sons"`)
-    expect(read('src/router.ts')).toContain("'O\\'Brien & \"Sons\"'")
-    expect(read('src/App.vue')).toContain(`title="O'Brien &amp; &quot;Sons&quot;"`)
-    expect(read('index.html')).toContain(`<title>O'Brien &amp; &quot;Sons&quot;</title>`)
-    expect(JSON.parse(read('package.json')).name).toBe('o-brien-sons')
+    expect((await copy('start', 'ledger', '--name', name)).code).toBe(0)
+    expect(JSON.parse(read('package.json')).name).toBe('o-brien-sons-1920-1')
+    const [, alone, behind] = /document\.title = to\.meta\.title === undefined \? (.+) : (`.+`) \}/.exec(read('src/router.ts'))!
+    expect(new Function('to', `return [${alone}, ${behind}]`)({ meta: { title: 'Orders' } })).toEqual([name, `Orders - ${name}`])
+    const said = JSON.stringify(parse(read('src/App.vue')).descriptor.template!.ast!.children, (key, value) => key === 'loc' ? undefined : value)
+    expect(said).toContain(JSON.stringify(name))
+    expect(read('index.html')).toContain('<title>O\'Brien &amp; &quot;Sons&quot; &lt;1920> `$1`</title>')
   })
 
   test('with a server: the client comes before anything is started, and the texts of the frame come along', async () => {

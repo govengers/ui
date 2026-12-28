@@ -112,12 +112,19 @@ export async function run(given: readonly string[], source: Source, print: (line
 /** What only makes sense together, as `start` writes it; a look has a command of its own. */
 const partOfStart = /^project(-|$)/
 
-/** The placeholders of the templates: the look and what goes with it, the product, the day. A name with a quote in it stays whole in code and in markup. */
+/** The placeholders of the templates: the look and what goes with it, the product, the day. */
 function filling(items: readonly Item[], look: string, name: string): (text: string, path: string) => string {
   const values: Record<string, string> = { ...items.find(item => item.meta.fill)?.meta.fill, LOOK: look, NAME: name || 'New product', SLUG: slug(name), DATE: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), COMMIT: items[0]!.meta.commit }
-  const written = (value: string, path: string): string =>
-    path.endsWith('.ts') ? value.replace(/[\\'`]/g, '\\$&') : /\.(vue|html)$/.test(path) ? value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') : value
-  return (text, path) => text.replace(/%([A-Z]+)%/g, (whole, key: string) => (values[key] === undefined ? whole : written(values[key], path)))
+  return (text, path) => text.replace(/%([A-Z]+)%/g, (whole, key: string) => values[key] === undefined ? whole : written(values[key], path))
+}
+
+/** A name as the file takes it: "O'Brien" ends a string in a script, a quote an attribute in a page. */
+function written(value: string, path: string): string {
+  if (path.endsWith('.json')) return JSON.stringify(value).slice(1, -1)
+  // Quoted once, once in a template literal.
+  if (path.endsWith('.ts')) return value.replace(/[\\'`$]/g, '\\$&')
+  if (/\.(vue|html)$/.test(path)) return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+  return value
 }
 
 /** The product's name as npm takes it: "Kontor & Buch" becomes kontor-buch. */
