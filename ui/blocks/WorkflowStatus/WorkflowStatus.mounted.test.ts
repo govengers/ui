@@ -7,6 +7,7 @@ import { ApiError } from '../../../demo/src/api/runtime'
 import { calls } from '../../../demo/src/fake/api'
 import { mount, settle } from '../../../scripts/test/mount'
 import { unread } from '../../steady'
+import { toasts } from '../../Toast/toast'
 import { provideUndo, type Undo } from '../../undo'
 import WorkflowStatus from './WorkflowStatus.vue'
 import type { WorkflowEntry, WorkflowState, WorkflowTransition } from './workflow'
@@ -386,9 +387,8 @@ test('taken back while the next question is open: the question goes, and no Butt
     open: [move('paid', 'Mark as paid', { confirm: 'It is booked today.' })],
   }
   const current = ref('draft')
-  let undo!: Undo
   const view = mount(defineComponent(() => {
-    undo = provideUndo()
+    provideUndo()
     return () => h(WorkflowStatus as Component, { states, current: current.value, transitions: offered[current.value] })
   }))
   spyOn(view.pair.value.connection, 'call').mockImplementation((async (_target: unknown, _parameters: unknown, body: { status: string }) => { current.value = body.status; return {} }) as never)
@@ -400,12 +400,12 @@ test('taken back while the next question is open: the question goes, and no Butt
   await settle()
   const dialog = view.root.querySelector('dialog')!
   expect(dialog.hasAttribute('open')).toBe(true)
-  const taken = undo.undo()
+  // The toast stands over the question; the keys and the button of the page mean only what was done in it.
+  toasts.find(({ message }) => message === 'SO-1 is submitted')!.action!.run()
   await settle()
   expect([dialog.hasAttribute('open'), button('paid').disabled]).toEqual([false, true])
   current.value = 'draft'
   arrive()
-  await taken
   await settle()
   expect(button('open').disabled).toBe(false)
 })
