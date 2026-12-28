@@ -4,7 +4,7 @@ tier: primitive
 group: Surfaces
 line: Names and their values, to read, to copy and to change in place
 intent: [key value, properties, facts, details list, definition list, inline edit, summary list, description list]
-uses: [Button, CopyButton, Field, Icon, Input, Skeleton, Textarea, ValuePicker, changed, listbox, submit]
+uses: [Button, CopyButton, Field, Icon, Input, Skeleton, Textarea, Toast, ValuePicker, changed, listbox, submit]
 livewire: false
 status: ready
 laws: [law-of-proximity, chunking, law-of-similarity]
@@ -124,7 +124,7 @@ takes the place of the text without a way: the text in it stands where it stood.
 
 ## Texts
 
-`ui.noValue`, `ui.copyNamed`, `ui.changeNamed`, `ui.save`, `ui.cancel`.
+`ui.noValue`, `ui.copyNamed`, `ui.changeNamed`, `ui.save`, `ui.cancel`, `ui.notSaved`, `ui.notSavedText`.
 
 ## Agent
 

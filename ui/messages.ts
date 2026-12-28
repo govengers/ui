@@ -374,6 +374,9 @@ export const messages = {
       changeGone: 'removed:',
       // DescriptionList
       noValue: 'Not set',
+      notSaved: '{field} was not saved',
+      notSavedText: '“{text}”: {why}',
+      draftKept: 'It stays in the field until you come back.',
       copyNamed: 'Copy {name}',
       changeNamed: 'Change {name}',
       // EmptyState
@@ -1575,6 +1578,9 @@ export const messages = {
       changeGone: 'entfernt:',
       // DescriptionList
       noValue: 'Nicht angegeben',
+      notSaved: '{field} wurde nicht gespeichert',
+      notSavedText: '„{text}“: {why}',
+      draftKept: 'Es steht im Feld, bis du wieder hier bist.',
       copyNamed: '{name} kopieren',
       changeNamed: '{name} ändern',
       // EmptyState

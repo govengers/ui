@@ -3,16 +3,17 @@
 import { expect, test } from 'bun:test'
 import { h, reactive, ref } from 'vue'
 import { key, mount, settle } from '../../scripts/test/mount'
+import { toasts } from '../Toast/toast'
 import DescriptionList, { type Description } from './DescriptionList.vue'
 
 function show(items: () => Description[], props: Record<string, unknown> = {}, slots: Record<string, (scope: never) => unknown> = {}) {
-  const { root } = mount(DescriptionList, () => ({ items: items(), ...props }), slots)
+  const { root, unmount } = mount(DescriptionList, () => ({ items: items(), ...props }), slots)
   const value = (nth = 0) => root.querySelectorAll('dd')[nth]!
   const press = async (name: string) => { root.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!.click(); await settle() }
   const field = () => root.querySelector<HTMLInputElement>('input, textarea')
   const type = async (text: string) => { const input = field()!; input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); await settle() }
   const send = async () => { root.querySelector('form')!.requestSubmit(); await settle() }
-  return { root, value, press, field, type, send }
+  return { root, value, press, field, type, send, unmount }
 }
 
 /** A record and a server that saves it. */
@@ -107,6 +108,25 @@ test('refused, it stays open with what was typed and says why; emptied, it is no
   await type(''); await send()
   expect(saved).toHaveLength(1)
   expect(field()).not.toBeNull()
+})
+
+test('the record goes with the field open: what is right is saved, what is not, or is refused afterwards, is said with what was typed', async () => {
+  const said = () => toasts.splice(0).map(({ message, detail }) => `${message} ${detail}`)
+  const leave = async (text: string, refuse?: () => unknown) => {
+    const { items, save, saved } = customer(refuse)
+    const { press, type, unmount } = show(items, { save })
+    await press('Change Limit'); await type(text)
+    unmount()
+    await settle()
+    return saved
+  }
+  expect([await leave('6000'), said()]).toEqual([['limit=6000'], []])
+  expect(await leave('')).toEqual([])
+  expect(said()).toEqual(['Limit was not saved Fill this in.'])
+  expect(await leave('6000 €', () => Object.assign(new Error('no'), { status: 422, code: 'invalid', fields: { limit: 'Whole euros, without a sign.' } }))).toHaveLength(1)
+  expect(said()).toEqual(['Limit was not saved “6000 €”: Whole euros, without a sign.'])
+  expect(await leave('5000')).toEqual([])
+  expect(said()).toEqual([])
 })
 
 test('one of a few is taken from a list, stands there at once and comes back when it was refused', async () => {

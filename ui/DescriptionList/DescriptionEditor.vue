@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The field in place of a value: Enter, the tick and leaving it save, Escape and the X put back what was
-// there. A refusal stands under the field, which stays open with what was typed.
-import { inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+// there. A refusal stands under the field, which stays open with what was typed, and so does what somebody else has
+// made of the value meanwhile.
+import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
@@ -10,16 +11,18 @@ import Input from '../Input/Input.vue'
 import { validityText } from '../submit'
 import Textarea from '../Textarea/Textarea.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
-import { draftsKey, useSaving, type Drafts, type Save } from './saving'
+import { draftsKey, useSaving, type Draft, type Drafts, type Save } from './saving'
 
-const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save; kept?: string | undefined }>()
+const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save; of?: string | undefined; kept?: string | undefined }>()
 const emit = defineEmits<{ close: [focused: boolean] }>()
 defineSlots<{ default?: (props: { value: string; update: (value: string) => void; busy: boolean }) => unknown }>()
 
 const { t } = useI18n()
-const { send, busy, problem, forget } = useSaving(() => props.item, () => props.save)
 const drafts = inject<Drafts>(draftsKey)!
-let before = String(props.edit.value ?? props.item.value ?? '')
+const keep = (left: Draft): void => { if (props.kept !== undefined) drafts.set(props.kept, left) }
+const { send, busy, problem, forget, lose } = useSaving(() => props.item, () => props.save, () => props.of, keep)
+const stands = (): string => String(props.edit.value ?? props.item.value ?? '')
+let before = stands()
 const found = drafts.get(props.kept ?? '')
 const draft = ref(found?.text ?? before)
 const form = ref<HTMLFormElement>()
@@ -30,6 +33,17 @@ const earlier = ref(found?.problem ?? '')
 /** A field that is taken off the page loses the focus too: that is no leaving. */
 let closed = false
 
+/** What somebody else has made of it while this one was typed: only who has read that replaces it. */
+const newer = ref('')
+const replaced = (value: string): string => (draft.value === value ? '' : t('ui.changedMeanwhile', { text: value || t('ui.noValue') }))
+if (found?.over !== undefined && found.over !== before) newer.value = replaced(before)
+watch(stands, (value) => {
+  if (busy.value) return
+  if (draft.value === before) draft.value = value
+  newer.value = replaced(value)
+  before = value
+})
+
 function close(): void {
   closed = true
   drafts.delete(props.kept ?? '')
@@ -39,7 +53,7 @@ async function save(): Promise<void> {
   // Asked here, said by the Field.
   if (busy.value || !form.value!.checkValidity()) return
   if (draft.value === before) return close()
-  earlier.value = ''
+  newer.value = earlier.value = ''
   const now = sent = draft.value
   if (!await send(now)) return
   if (draft.value === now) return close()
@@ -52,8 +66,8 @@ function leave(event: FocusEvent): void {
   // The window lost the focus, not the field.
   if (event.target === document.activeElement || busy.value) return
   if (draft.value === before) close()
-  // Refused, and nothing was changed since: it stays open and says why.
-  else if (draft.value !== sent && form.value!.matches(':valid')) void save()
+  // Refused, and nothing was changed since, or changed by somebody else: it stays open and says so.
+  else if (!newer.value && draft.value !== sent && form.value!.matches(':valid')) void save()
 }
 function update(value: string | number | null): void {
   draft.value = String(value ?? '')
@@ -73,11 +87,18 @@ function press(event: KeyboardEvent): void {
   }
 }
 
-// The record goes and the field with it.
+// The record goes with the field open: by the way back, by a press on the next row. What it holds is kept for its `record`,
+// and nothing is sent any more, for `save` may be about another one by now. A list that is about one thing alone saves it.
 onBeforeUnmount(() => {
-  if (closed || props.kept === undefined || draft.value === before) return
-  // On its way still: whether it will be refused nobody here will know.
-  drafts.set(props.kept, busy.value ? { text: draft.value } : { text: draft.value, sent, problem: problem.value || earlier.value })
+  if (closed || draft.value === before) return
+  const wrong = form.value!.querySelector<HTMLInputElement>(':is(input, textarea):invalid')
+  const why = wrong ? validityText(wrong, t) : newer.value || (draft.value === sent ? problem.value || earlier.value : '')
+  keep({ text: draft.value, over: before, ...(!busy.value && { sent, problem: newer.value ? '' : problem.value || earlier.value }) })
+  // On its way still: what became of it is said when that is known.
+  if (busy.value) return
+  if (props.kept === undefined && !why) void send(draft.value)
+  // Passed by once more, nothing new is to be said.
+  else if (draft.value !== found?.text) lose(draft.value, why || t('ui.draftKept'))
 })
 onMounted(async () => {
   await nextTick()
@@ -96,7 +117,7 @@ onMounted(async () => {
 
 <template>
   <form ref="form" class="ui-description-editor" novalidate @submit.prevent.stop="save" @focusout="leave" @keydown="press">
-    <Field :label="item.label" hide-label :required="edit.required" :error="problem || earlier" class="ui-description-editor__field">
+    <Field :label="item.label" hide-label :required="edit.required" :error="newer || problem || earlier" class="ui-description-editor__field">
       <slot :value="draft" :update="update" :busy="busy">
         <Textarea v-if="edit.multiline" size="sm" :rows="2" :name="item.key" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />
         <Input v-else size="sm" :name="item.key" :type="edit.type" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />
