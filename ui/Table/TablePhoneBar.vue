@@ -6,7 +6,8 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import Icon from '../Icon/Icon.vue'
-import Menu, { type MenuItem } from '../Menu/Menu.vue'
+import type { MenuEntry } from '../Menu/menu'
+import Menu from '../Menu/Menu.vue'
 import { nextSort, type TableColumn, type TableSort } from './table'
 import type { Ticked } from './useSelection'
 
@@ -14,23 +15,27 @@ const props = defineProps<{ columns: readonly TableColumn[]; sort: TableSort | n
 const emit = defineEmits<{ sort: [sort: TableSort]; all: [] }>()
 const { t } = useI18n()
 
-const icon = (sort: TableSort) => (sort.direction === 'asc' ? 'arrow-up' as const : 'arrow-down' as const)
-const choices = computed<MenuItem[]>(() => props.columns.filter((column) => column.sortable).map((column) => {
-  // The one in use shows the order it has; a press turns it round.
-  return { label: column.label, icon: props.sort?.key === column.key ? icon(props.sort) : 'arrow-up-down', run: () => emit('sort', nextSort(column, props.sort)) }
-}))
+const direction = (sort: TableSort): string => t(sort.direction === 'asc' ? 'ui.sortAscending' : 'ui.sortDescending')
+const sortable = computed(() => props.columns.filter((column) => column.sortable))
 const sorted = computed(() => props.columns.find((column) => column.key === props.sort?.key))
+/** The one in use says which way round it is; a press on it turns it. */
+const choices = computed<MenuEntry[]>(() => [{
+  heading: t('ui.sortBy'), single: true,
+  items: sortable.value.map((column) => ({
+    label: column.label, checked: column === sorted.value, detail: column === sorted.value ? direction(props.sort!) : undefined, run: () => emit('sort', nextSort(column, props.sort)),
+  })),
+}])
 /** What is seen, "Total", with what it means. */
-const name = computed(() => (sorted.value ? `${t('ui.sortBy')}: ${sorted.value.label}, ${t(props.sort!.direction === 'asc' ? 'ui.sortAscending' : 'ui.sortDescending')}` : t('ui.sortBy')))
+const name = computed(() => (sorted.value ? `${t('ui.sortBy')}: ${sorted.value.label}, ${direction(props.sort!)}` : t('ui.sortBy')))
 </script>
 
 <template>
   <div class="ui-table-phone-bar">
     <Checkbox v-if="selectable" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="disabled" :label="t('ui.selectAll')" @update:model-value="emit('all')" />
-    <div v-if="choices.length > 0" class="ui-table-phone-bar__sort"><Menu :items="choices" :label="t('ui.sortBy')">
+    <div v-if="sortable.length > 0" class="ui-table-phone-bar__sort"><Menu :items="choices" :label="t('ui.sortBy')">
       <template #trigger="{ toggle, expanded }">
         <Button variant="ghost" v-bind="expanded" :label="name" @click="toggle">
-          <template #icon><Icon :name="sort && sorted ? icon(sort) : 'arrow-up-down'" /></template>{{ sorted?.label ?? t('ui.sortBy') }}
+          <template #icon><Icon :name="!sorted ? 'arrow-up-down' : sort?.direction === 'asc' ? 'arrow-up' : 'arrow-down'" /></template>{{ sorted?.label ?? t('ui.sortBy') }}
         </Button>
       </template>
     </Menu></div>

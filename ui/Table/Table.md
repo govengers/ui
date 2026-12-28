@@ -179,8 +179,10 @@ name; each row is named by its first column (`th scope="row"`), its box is "Sele
   sideways holds the head too, so the head no longer sticks to the page; give such a table a `height`.
 - The head, the head of the group and the foot stick at `--ui-sticky-top` and `--ui-sticky-bottom`,
   which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`.
-- `edit` cells hold an `Input`, a `Select` or a [NumberField](../NumberField/NumberField.md) (`block`,
-  `:buttons="false"`) with an `aria-label` that names the row too ("Quantity of Bearing 6204"). The table saves nothing; the page does, on `change`.
+- A value changed where it stands is a [ValuePicker](../ValuePicker/ValuePicker.md) in the cell, text at
+  rest. A field that always stands there takes `edit` on its column: an `Input`, or a
+  [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Each has a name with
+  the row in it ("Quantity of Bearing 6204"). The table saves nothing; the page does, on `change`.
 - A cut text is shown whole in a tooltip on hover and when its row has the focus. That works for the
   table's own text cells; what a `cell-` slot cuts, it explains itself.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.

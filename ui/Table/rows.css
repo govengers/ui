@@ -49,7 +49,8 @@
 
 /* ---- What opens ---- */
 .ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
-.ui-table__open { position: relative; z-index: 1; justify-content: center; width: var(--ui-space-8); min-height: min(var(--ui-table-row-min), var(--ui-control-h)); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
+.ui-table__open { position: relative; z-index: 1; flex: none; justify-content: center; width: var(--_opener, var(--ui-space-8)); min-height: min(var(--ui-table-row-min), var(--ui-control-h)); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
+@media (pointer: coarse) { .ui-table__open { margin-inline-start: calc(var(--_open) - 2.5rem + var(--_level, 0) * var(--ui-space-5)); } }
 .ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
 [dir="rtl"] .ui-table__chevron { rotate: 180deg; }
 [data-open] > * > * > .ui-table__chevron { rotate: 90deg; }

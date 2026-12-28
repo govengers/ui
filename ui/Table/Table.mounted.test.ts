@@ -49,7 +49,7 @@ test('a head sorts: the column starts as it says, a second press turns it round'
 test('a narrow table has its head in a bar: the box for all agrees with the head\'s, the menu sorts and turns round', async () => {
   const { state, view, all, box } = show({ selectable: true, sort: { key: 'name', direction: 'asc' } })
   const bar = view.root.querySelector<HTMLElement>('.ui-table-phone-bar')!
-  const choice = (label: string) => all<HTMLButtonElement>('.ui-table-phone-bar [role="menuitem"]').find((item) => item.textContent!.trim() === label)!
+  const choice = (label: string) => all<HTMLButtonElement>('.ui-table-phone-bar [role="menuitemradio"]').find((item) => item.querySelector('.ui-menu__text')!.textContent!.trim() === label)!
   const allBox = bar.querySelector<HTMLInputElement>('input')!
   expect(bar.querySelector('.ui-button')!.getAttribute('aria-label')).toBe('Sort by: Name, Ascending')
   choice('Owed').click()

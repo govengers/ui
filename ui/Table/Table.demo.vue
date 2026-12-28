@@ -7,7 +7,7 @@ import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import Menu from '../Menu/Menu.vue'
 import NumberField from '../NumberField/NumberField.vue'
-import Select from '../Select/Select.vue'
+import ValuePicker from '../ValuePicker/ValuePicker.vue'
 import { formatDate, formatNumber } from '../format'
 
 const money = (amount: number): string => formatNumber(amount, 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -110,7 +110,7 @@ const order = ref<Line[]>([
 ])
 const orderColumns: TableColumn[] = [
   { key: 'name', label: 'Article' },
-  { key: 'supplier', label: 'Supplier', edit: true, width: '13rem' },
+  { key: 'supplier', label: 'Supplier', width: '13rem' },
   { key: 'quantity', label: 'Quantity', edit: true, align: 'end', width: '8rem' },
   { key: 'price', label: 'Price, EUR', align: 'end' },
   { key: 'total', label: 'Total, EUR', align: 'end', width: '9rem' },
@@ -245,7 +245,7 @@ function read(): void {
   <section>
     <h2>Changing an order where it stands</h2>
     <Table :columns="orderColumns" :rows="order" row-key="id" caption="Order 2027-018">
-      <template #cell-supplier="{ row }"><Select v-model="row.supplier" :options="suppliers" :aria-label="`Supplier of ${row.name}`" /></template>
+      <template #cell-supplier="{ row }"><ValuePicker v-model="row.supplier" :label="`Supplier of ${row.name}`" :options="suppliers" /></template>
       <template #cell-quantity="{ row }"><NumberField v-model="row.quantity" :min="0" :buttons="false" block :aria-label="`Quantity of ${row.name}`" /></template>
       <template #cell-price="{ row }">{{ money(row.price) }}</template>
       <template #cell-total="{ row }">{{ money(costOf(row)) }}</template>

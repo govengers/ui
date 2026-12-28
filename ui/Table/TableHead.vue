@@ -87,6 +87,8 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
   border-radius: var(--ui-radius-control);
 }
 [data-align="end"] > .ui-table-head__sort { flex-direction: row-reverse; }
+/* A button that is as wide as its cell counts for nothing in the width of the column, so it says what it needs. */
+table:not([data-held]) .ui-table-head__sort { min-width: max-content; }
 .ui-table-head__arrow { flex: none; opacity: 0; }
 [aria-sort] > .ui-table-head__sort { color: var(--ui-on-table-head-active); }
 [aria-sort] > .ui-table-head__sort > .ui-table-head__arrow { opacity: 1; }

@@ -27,7 +27,12 @@
 .ui-table[data-density="compact"] { --ui-table-row-min: 2.25rem; --ui-row-py: var(--ui-space-1); }
 .ui-table[data-density="comfortable"] { --ui-table-row-min: var(--ui-touch-min); --ui-row-py: var(--ui-space-3); }
 /* A finger needs 44px whatever the density says. */
-@media (pointer: coarse) { .ui-table.ui-table { --ui-table-row-min: max(var(--ui-touch-min), 2.75rem); } }
+@media (pointer: coarse) {
+  .ui-table.ui-table { --ui-table-row-min: max(var(--ui-touch-min), 2.75rem); }
+  /* The names begin where the button that opens the row ends. */
+  .ui-table.ui-table[data-opens] { --_open: calc(2.5rem + var(--_shift)); --_opener: var(--ui-touch-min); }
+  .ui-table.ui-table[data-selectable][data-opens] { --_open: 2.5rem; }
+}
 .ui-table[data-frameless] { --ui-table-frame: 0px; --ui-table-radius: 0px; }
 
 /* ---- Toolbar and selection bar: one place for both, so the rows never move ---- */

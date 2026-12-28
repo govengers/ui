@@ -35,11 +35,18 @@
   .ui-table__cell:is([data-phone="detail"], [data-phone="figure"])::before { content: attr(data-label) " "; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ui-table__cell[data-phone="detail"]:is([data-align="end"], [data-edit])::before { position: static; width: auto; height: auto; clip-path: none; font-family: var(--ui-font-sans); }
   .ui-table__cell[data-phone="detail"][data-align="end"] .ui-table__text { display: inline; }
-  /* Fields take the width there is, under the two lines, each with its name over it. */
+  /* A value that can be pressed is as high as a finger needs, and the line stays as high as its text. */
+  .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; margin-block: calc((1lh - var(--ui-touch-min)) / 2); overflow: clip; overflow-clip-margin: var(--ui-space-2); }
+
+  /* Fields stand under the two lines: a text with its name over it, a figure across from its name when it
+     is the only one. */
   .ui-table__row:has(> [data-edit])::before { content: ""; order: 5; flex-basis: 100%; }
-  .ui-table__cell[data-phone="detail"][data-edit] { order: 6; flex: 2 1 8rem; max-width: none; margin-block-start: var(--ui-space-1); overflow: visible; }
-  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
+  .ui-table__cell[data-phone="detail"][data-edit] { order: 6; flex: 2 1 8rem; max-width: none; margin-block-start: var(--ui-space-1); padding: 0; overflow: visible; }
   .ui-table__cell[data-phone="detail"][data-edit]::before { display: block; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-xs); }
+  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"] { display: flex; align-items: center; justify-content: space-between; flex-basis: 100%; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"]::before { flex: 1; margin: 0; font-size: inherit; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-edit][data-align="end"] > :deep(*) { flex: 0 1 8rem; }
 
   :is(.ui-table__row, .ui-table__waiting) > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { position: absolute; inset-block: 0; display: flex; align-items: center; height: auto; padding: 0; border: 0; }
   .ui-table__row > .ui-table__select { inset-inline-start: 0; }
@@ -57,6 +64,7 @@
   .ui-table__foot > tr { min-height: 3rem; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); }
   .ui-table__foot > tr > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { display: none; }
 
+  .ui-table__row[data-open]:has(+ .ui-table__inside) { border-block-end-color: transparent; }
   .ui-table__inside > td { flex: 1; min-width: 0; padding-inline: var(--ui-table-inset); }
   .ui-table__none > td { flex: 1; }
   .ui-table__cell[data-phone="title"] .ui-table__bone.ui-table__bone { width: 55%; }
