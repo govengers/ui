@@ -22,8 +22,10 @@ function heard(event: Event): void {
   if (step.value === undefined || step.value.look || Tour.value) return
   const field = step.value.value !== undefined
   if (field !== (event.type === 'change')) return
-  const target = resolveTarget(step.value.target)
-  if (target && event.target instanceof Node && target.contains(event.target)) setTimeout(() => void props.run.next())
+  const did = step.value
+  const target = resolveTarget(did.target)
+  // A press on a row presses the link in it, too: that is one step, not two.
+  if (target && event.target instanceof Node && target.contains(event.target)) setTimeout(() => void (step.value === did && props.run.next()))
 }
 onMounted(() => {
   document.addEventListener('click', heard, true)
