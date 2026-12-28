@@ -31,7 +31,7 @@ li { position: relative; }
 h3 { margin-block: var(--ui-space-2) 0; font-size: var(--ui-text-lg); }
 h3 a { color: inherit; text-decoration: none; }
 h3 a::after { content: ""; position: absolute; inset: 0; }
-@media (hover: hover) { li:hover h3 a { color: var(--ui-accent); text-decoration: underline; } }
+@media (hover: hover) { li:hover h3 a { color: var(--ui-link); text-decoration: underline; } }
 p { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 dl { display: grid; margin: var(--ui-space-2) 0 0; font-size: var(--ui-text-sm); }
 dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); }

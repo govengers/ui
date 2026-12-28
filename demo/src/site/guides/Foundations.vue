@@ -86,7 +86,7 @@ header p { max-width: var(--ui-measure); margin-block-start: var(--ui-space-2); 
 .aside { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-space-4)); align-self: start; display: grid; gap: var(--ui-space-3); }
 nav { display: grid; }
 nav a { padding-block: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-decoration: none; }
-@media (hover: hover) { nav a:hover { color: var(--ui-accent); text-decoration: underline; } }
+@media (hover: hover) { nav a:hover { color: var(--ui-link); text-decoration: underline; } }
 .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); min-width: 0; }
 section { scroll-margin-block-start: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
 h2 { font-size: var(--ui-text-xl); }

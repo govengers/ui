@@ -96,7 +96,7 @@ function onChange(event: Event): void {
 /* Beside both lines, in their middle. */
 .ui-file-dropzone__sign { grid-row: 1 / span 2; transition: translate var(--ui-duration-move) var(--ui-ease-out); }
 .ui-file-dropzone__words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.35em; }
-.ui-file-dropzone__choose { color: var(--ui-accent); font-weight: var(--ui-weight-medium); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+.ui-file-dropzone__choose { color: var(--ui-link); font-weight: var(--ui-weight-medium); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 .ui-file-dropzone__words:last-child { grid-row: 1 / span 2; }
 .ui-file-dropzone__hint { grid-column: 2; color: var(--ui-muted); font-size: var(--ui-text-xs); line-height: 1.4; }
 
@@ -130,7 +130,7 @@ function onChange(event: Event): void {
 @media (hover: hover) {
   .ui-file-dropzone__zone:hover:not([data-state]) { border-color: var(--ui-accent); }
   .ui-file-dropzone[data-shape="button"] > .ui-file-dropzone__zone:hover:not([data-state]) { border-color: var(--ui-border-strong); background: var(--ui-surface-2); }
-  .ui-file-dropzone__zone:hover:not([data-state]) .ui-file-dropzone__choose { color: var(--ui-accent-hover); }
+  .ui-file-dropzone__zone:hover:not([data-state]) .ui-file-dropzone__choose { color: var(--ui-link-hover); }
   .ui-file-dropzone[data-shape="button"] > .ui-file-dropzone__zone:hover:not([data-state]) .ui-file-dropzone__choose { color: inherit; }
 }
 /* Files are over the window, and then over this. */

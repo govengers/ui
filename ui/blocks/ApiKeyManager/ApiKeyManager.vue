@@ -150,7 +150,7 @@ forgetWhenGone(connection, () => {
 .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: 1 / -1; color: var(--ui-ink-2); overflow-wrap: anywhere; }
 .ui-api-key-manager__when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); }
 .ui-api-key-manager__ends { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }
-.ui-api-key-manager__replace { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-accent); font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+.ui-api-key-manager__replace { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-link); font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 @media (pointer: coarse) {
   .ui-api-key-manager__replace { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
 }

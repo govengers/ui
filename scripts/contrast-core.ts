@@ -60,6 +60,8 @@ export const pairs: Pair[] = [
   ...seen('--ui-text-selection', 1.15, '--ui-surface', '--ui-bg', '--ui-raised'),
 
   ...text('--ui-accent', '--ui-bg', '--ui-surface', '--ui-raised'),
+  ...text('--ui-link', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-surface-2'),
+  ...text('--ui-link-hover', '--ui-bg', '--ui-surface', '--ui-raised'),
   ...text('--ui-on-accent', '--ui-accent', '--ui-accent-hover', '--ui-accent-active'),
   ...text('--ui-on-primary', '--ui-primary', '--ui-primary-hover', '--ui-primary-active'),
   ...text('--ui-on-accent-soft', '--ui-accent-soft'),

@@ -91,7 +91,8 @@ From the page upwards. Text on any of them is an ink token.
 
 | Token | For |
 |-------|-----|
-| `--ui-accent`, `--ui-accent-hover`, `--ui-accent-active` | links and what is on: a tick, a switch, the tab line. Never the ground of a region |
+| `--ui-accent`, `--ui-accent-hover`, `--ui-accent-active` | what is on: a tick, a switch, the tab line. Never the ground of a region |
+| `--ui-link`, `--ui-link-hover` | words one can press: a link, the quiet Button at the end of a row. The accent, unless a look tells what is chosen from what is pressed |
 | `--ui-on-accent` | text and ticks on the accent |
 | `--ui-accent-soft`, `--ui-on-accent-soft` | a tint for what belongs to a choice: a Badge, a drop target |
 | `--ui-focus` | the focus ring |
@@ -202,7 +203,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. `0px` and the ground `--ui-bg` open it to the page |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell (3:1) |
 | `--ui-chrome-edge` | the line under a top bar on the chrome |
-| `--ui-nav-corner` | corners of the page under a top bar and over a phone's tabs: a sheet on the ground of the nav |
+| `--ui-nav-corner` | corners of the page where it meets a top bar, a column or a phone's tabs: a sheet on the ground of the nav |
 
 ## Set by the shell, read by the pieces
 

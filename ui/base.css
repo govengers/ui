@@ -38,7 +38,7 @@ h1, h2, h3, h4, .ui-display { font-family: var(--ui-font-display); font-weight: 
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-a { color: var(--ui-accent); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+a { color: var(--ui-link); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 code, pre, kbd { font-family: var(--ui-font-mono); font-size: 0.9em; }
 img, svg { display: block; max-width: 100%; }
 

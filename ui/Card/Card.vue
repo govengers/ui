@@ -193,7 +193,7 @@ const id = useId()
   .ui-card:has(> .ui-card__link:is(:active, :focus-visible), > .ui-card__header .ui-card__link:is(:active, :focus-visible)) { background: transparent; border-color: var(--ui-accent); outline-offset: var(--ui-space-2); }
   @media (hover: hover) {
     .ui-card:has(> .ui-card__link:hover, > .ui-card__header .ui-card__link:hover) { box-shadow: none; border-color: var(--ui-accent); }
-    .ui-card:hover > .ui-card__header > .ui-card__way { color: var(--ui-accent); }
+    .ui-card:hover > .ui-card__header > .ui-card__way { color: var(--ui-link); }
   }
 }
 </style>

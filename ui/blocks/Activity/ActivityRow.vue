@@ -100,7 +100,7 @@ const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime
 .ui-activity-row[data-running] .ui-activity-row__line { color: var(--ui-ink); }
 .ui-activity-row__object { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
-@media (hover: hover) { a.ui-activity-row__object:hover { color: var(--ui-accent); text-decoration-color: currentColor; } }
+@media (hover: hover) { a.ui-activity-row__object:hover { color: var(--ui-link); text-decoration-color: currentColor; } }
 
 .ui-activity-row__changes { display: grid; margin: 0; padding: 0; list-style: none; }
 .ui-activity-row__changes > li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); }

@@ -211,3 +211,11 @@ describe('the card ui/tokens.md', () => {
     for (const name of classes) expect(card, name).toContain(name)
   })
 })
+
+test('underlined words one can press read --ui-link: in a look the accent may say only what is chosen', () => {
+  const sources = ['ui', 'pages'].flatMap(folder => (readdirSync(join(root, folder), { recursive: true }) as string[]).filter(file => /\.(css|vue)$/.test(file) && !file.startsWith('presets')).map(file => join(folder, file)))
+  const wrong = sources.flatMap(file => [...readFileSync(join(root, file), 'utf8').matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+    .filter(([, , body]) => /[^-]color:\s*var\(--ui-accent/.test(body!) && /text-decoration:\s*underline/.test(body!))
+    .map(([, selector]) => `${file}: ${selector!.trim()}`))
+  expect(wrong).toEqual([])
+})

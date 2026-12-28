@@ -217,7 +217,7 @@ watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id 
 /* What follows a sign begins under the words, not under the sign. */
 .ui-job__line:has(.ui-job__now > svg) > .ui-job__figures, .ui-job__line:has(.ui-job__now > svg) ~ :is(.ui-job__advice, .ui-job__own, .ui-job__more) { margin-inline-start: calc(var(--ui-icon-sm) + var(--ui-space-2)); }
 .ui-job__refusal { margin: 0; color: var(--ui-danger); overflow-wrap: anywhere; }
-.ui-job__more { appearance: none; justify-self: start; padding: 0; border: 0; background: none; color: var(--ui-link, var(--ui-accent)); font: inherit; text-decoration: underline; cursor: pointer; }
+.ui-job__more { appearance: none; justify-self: start; padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-job__wait { grid-column: 1 / -1; display: grid; gap: var(--ui-space-4); align-content: center; min-block-size: 4.5rem; }
 
 /* Why it failed is what one came for: first, and as dark as the name. */

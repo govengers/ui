@@ -57,7 +57,7 @@ const purpose = computed(() => (props.talk.conversation.value?.kind === 'channel
 .under { display: flex; gap: var(--ui-space-3); }
 .line { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .under :deep(a) { color: inherit; text-underline-offset: 0.2em; }
-.news { position: relative; flex: none; padding: 0; border: 0; background: none; color: var(--ui-accent); font: inherit; font-weight: var(--ui-weight-medium); cursor: pointer; }
+.news { position: relative; flex: none; padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: var(--ui-weight-medium); cursor: pointer; }
 @media (hover: hover) { .news:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* The line above cuts for itself, so that a finger finds "8 new" beyond its letters. */
 .head :deep(.ui-pane-head__subtitle) { overflow: visible; }

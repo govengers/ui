@@ -48,7 +48,7 @@ const examples = ['side panel', 'kanban', 'kpi', 'date range']
 header { margin-block-end: var(--ui-space-6); }
 h2 { font-size: var(--ui-text-2xl); }
 header p { margin-block-start: var(--ui-space-2); color: var(--ui-muted); }
-button { padding: 0; border: 0; background: none; color: var(--ui-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+button { padding: 0; border: 0; background: none; color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 .columns { columns: 13rem; column-gap: var(--ui-space-8); }
 .columns section { break-inside: avoid; padding-block-end: var(--ui-space-6); }
 h3 { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-md); font-family: var(--ui-font-sans); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
@@ -60,6 +60,6 @@ details ul { columns: 2; padding-block-end: var(--ui-space-4); }
 ul { margin: 0; padding: 0; list-style: none; }
 h3 a { color: inherit; text-decoration: none; }
 li a { display: inline-flex; align-items: center; min-height: 1.75rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-decoration: none; }
-@media (hover: hover) { :is(h3, li) a:hover { color: var(--ui-accent); text-decoration: underline; } }
+@media (hover: hover) { :is(h3, li) a:hover { color: var(--ui-link); text-decoration: underline; } }
 @media (pointer: coarse) { li a { min-height: var(--ui-touch-min); } }
 </style>

@@ -69,7 +69,7 @@ h3 a { color: inherit; text-decoration: none; }
 h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 h3 a:focus-visible { outline: none; }
 h3 a:focus-visible::after { outline: 2px solid var(--ui-focus); }
-@media (hover: hover) { li:hover h3 a { color: var(--ui-accent); text-decoration: underline; } }
+@media (hover: hover) { li:hover h3 a { color: var(--ui-link); text-decoration: underline; } }
 li p { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .picture { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-space-4)); aspect-ratio: 5 / 4; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
 .live { position: absolute; inset: 0; }

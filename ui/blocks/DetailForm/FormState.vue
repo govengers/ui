@@ -86,7 +86,7 @@ function go(name: string): void {
 .ui-form-state[data-kind="saved"], .ui-form-state[data-kind="nothing"] { color: var(--ui-muted); }
 .ui-form-state[data-kind="saved"] > .ui-form-state__sign { color: var(--ui-success-ink); }
 .ui-form-state__go { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: inherit; font-weight: var(--ui-weight-medium); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; text-align: start; }
-.ui-form-state[data-kind="discarded"] .ui-form-state__go { color: var(--ui-accent); }
+.ui-form-state[data-kind="discarded"] .ui-form-state__go { color: var(--ui-link); }
 /* A finger's height, more of it upwards: under the words stand the Buttons. */
 @media (pointer: coarse) {
   .ui-form-state__go { position: relative; }

@@ -81,7 +81,7 @@
 .ui-item:is([data-current], [data-ticked])::before, .ui-item:is([data-current], [data-ticked]) + .ui-item::before { border-color: transparent; }
 
 /* The word of a quiet Button stands on the trailing edge, not its box. */
-.ui-item__action { --ui-button-ghost-ink: var(--ui-accent); flex: none; display: flex; align-items: center; justify-content: flex-end; }
+.ui-item__action { --ui-button-ghost-ink: var(--ui-link); flex: none; display: flex; align-items: center; justify-content: flex-end; }
 .ui-item__action > :deep(.ui-button[data-variant="ghost"]) { --_edge: calc(var(--ui-control-h) * -0.4); &[data-size="sm"] { --_edge: calc(-1 * var(--ui-space-3)); } &:last-child { margin-inline-end: var(--_edge); } }
 /* After the row in the page, for Tab, and before it to the eye. */
 .ui-item__check { order: -1; align-self: flex-start; min-height: 0; padding-block: var(--ui-row-py); }

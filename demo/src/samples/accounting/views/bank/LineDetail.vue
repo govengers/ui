@@ -97,7 +97,7 @@ defineExpose({ focus: () => (body.value?.querySelector<HTMLElement>('[data-first
 .meta { color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .reason { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .closed { margin: 0; display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.link { all: unset; cursor: pointer; color: var(--ui-accent); text-decoration: underline; }
+.link { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-3); }
 .notes p { margin: 0; }

@@ -170,7 +170,7 @@ async function placeClear(): Promise<void> {
 
 <style scoped>
 .bank { container: view / inline-size; }
-.link { all: unset; cursor: pointer; color: var(--ui-accent); text-decoration: underline; }
+.link { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .proof, .panes { --_aside: 26rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6) var(--ui-space-8); align-items: start; }
 .work { display: grid; gap: var(--ui-space-5); min-width: 0; }

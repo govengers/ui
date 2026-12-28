@@ -33,7 +33,7 @@
 .ui-tree__line { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--ui-space-2); }
 .ui-tree__plain[data-kind="failed"] { border-radius: var(--ui-item-radius); color: var(--ui-ink); cursor: pointer; outline: none; }
 .ui-tree__plain[data-kind="failed"] .ui-icon { flex: none; color: var(--ui-danger); }
-.ui-tree__plain[data-kind="failed"] b { color: var(--ui-accent); font-weight: var(--ui-weight-medium); }
+.ui-tree__plain[data-kind="failed"] b { color: var(--ui-link); font-weight: var(--ui-weight-medium); }
 .ui-tree__plain[data-kind="failed"]:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (hover: hover) { .ui-tree__plain[data-kind="failed"]:hover { background: var(--ui-surface-2); } }
 

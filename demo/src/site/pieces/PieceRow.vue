@@ -32,7 +32,7 @@ li { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .picture { --preview-pad: 0.875rem; height: 9rem; margin-block-end: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
 .none { display: grid; place-items: center; padding: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .why { color: var(--ui-ink-2); text-wrap: pretty; }
-a { color: var(--ui-accent); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+a { color: var(--ui-link); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 a:not(.other)::after { content: ""; position: absolute; inset: 0; border-radius: var(--ui-radius-card); }
 a:not(.other):focus-visible { outline: none; }
 .other { position: relative; z-index: 1; }

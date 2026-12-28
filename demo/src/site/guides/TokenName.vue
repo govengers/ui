@@ -33,6 +33,6 @@ code { overflow-wrap: anywhere; }
 .mark { flex: none; display: grid; width: var(--ui-icon-sm); height: var(--ui-icon-sm); color: var(--ui-accent); }
 .hint { opacity: 0; }
 .token:focus-visible .hint { opacity: 1; }
-@media (hover: hover) { .token:hover { color: var(--ui-accent); } .token:hover .hint { opacity: 1; } }
+@media (hover: hover) { .token:hover { color: var(--ui-link); } .token:hover .hint { opacity: 1; } }
 @media (pointer: coarse) { .token { min-height: var(--ui-touch-min); } }
 </style>

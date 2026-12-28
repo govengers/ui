@@ -170,7 +170,7 @@ defineExpose({ focus: () => control.value?.focus() })
   background: none;
   border: 0;
   border-radius: var(--ui-radius-control);
-  color: var(--ui-accent);
+  color: var(--ui-link);
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
   line-height: var(--_h);
@@ -184,8 +184,8 @@ defineExpose({ focus: () => control.value?.focus() })
   .ui-money-input:has(.ui-money-input__rest) :deep(.ui-control__native) { flex: 1 0 auto; min-width: 3rem; field-sizing: content; }
 }
 .ui-money-input__rest:focus-visible { outline-offset: calc(-3 * var(--ui-border-width)); }
-.ui-money-input__rest:active { color: var(--ui-accent-active); }
+.ui-money-input__rest:active { color: color-mix(in srgb, var(--ui-link-hover) 85%, var(--ui-ink)); }
 @media (hover: hover) {
-  .ui-money-input__rest:hover { color: var(--ui-accent-hover); }
+  .ui-money-input__rest:hover { color: var(--ui-link-hover); }
 }
 </style>

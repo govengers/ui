@@ -102,7 +102,7 @@ aside h2 { margin-block-end: var(--ui-space-1); font-family: var(--ui-font-sans)
 aside ul { margin: 0; padding: 0; list-style: none; }
 aside a { display: block; padding-block: var(--ui-space-1); color: var(--ui-ink-2); text-decoration: none; }
 aside a[aria-current] { color: var(--ui-accent); }
-@media (hover: hover) { aside a:hover { color: var(--ui-accent); text-decoration: underline; } }
+@media (hover: hover) { aside a:hover { color: var(--ui-link); text-decoration: underline; } }
 .text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); min-width: 0; }
 section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); scroll-margin-block-start: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
 .text h2 { font-size: var(--ui-text-xl); }

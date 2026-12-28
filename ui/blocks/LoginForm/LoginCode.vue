@@ -71,7 +71,7 @@ defineExpose({ select: () => input.value?.select() })
 <style scoped>
 .ui-login-code__who { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .ui-login-code__who strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
-.ui-login-code__back { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+.ui-login-code__back { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 @media (pointer: coarse) {
   .ui-login-code__back { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
 }

@@ -71,6 +71,9 @@
   --ui-primary-hover: light-dark(#6f1b4e, #a43d70);
   --ui-primary-active: light-dark(#57143c, #8f3260);
   --ui-on-primary: light-dark(#ffffff, #ffffff);
+  /* And so are the words one can press. */
+  --ui-link: light-dark(#8a2562, #f0a6c6);
+  --ui-link-hover: light-dark(#6f1b4e, #f8cadd);
   --ui-focus: light-dark(#8a2562, #f0a6c6);
 
   /* Cherry, pine, apricot, blueberry: none of them the plum of an action or the leaf of a choice. */

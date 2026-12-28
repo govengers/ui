@@ -60,7 +60,7 @@ table { width: 100%; border-collapse: collapse; }
 :is(th, td):first-child { padding-inline-start: 0; text-align: start; }
 :is(th, td):last-child { padding-inline-end: 0; }
 thead th { color: var(--ui-chart-soft-ink, var(--ui-muted)); font-weight: var(--ui-weight-medium); }
-button { padding: 0; border: 0; background: none; color: var(--ui-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+button { padding: 0; border: 0; background: none; color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 button[aria-pressed="true"] { color: inherit; font-weight: var(--ui-weight-semibold); text-decoration: none; }
 @media (pointer: coarse) { button { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); text-align: start; } }
 /* On paper a closed table is a line that cannot be pressed. */
