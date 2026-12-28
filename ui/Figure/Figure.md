@@ -61,7 +61,7 @@ Do not load:
 | `note` | `string` | none | a sentence where nothing is compared; with a `compare` that has an answer the comparison stands there |
 | `still` | `boolean` | `false` | never shows a difference and keeps no line free for it |
 | `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
-| `loading` | `boolean` | `false` | the name stays, a placeholder stands for the number |
+| `loading` | `boolean` | `false` | the name stays, a placeholder stands for the number. For the first answer: while a known number is read again leave it out, and it stays |
 
 ```vue
 <Figure size="lg" label="Left on the account" :value="left" :format="euro" note="Wages leave on 4 January." />
@@ -88,7 +88,7 @@ Text in reading order: name, number, comparison. After the person's own change a
   container, so give a narrow cell with one `container-type: inline-size`.
 - While a call in `own()` runs (10 s at most), every number that changes on the page counts as the person's, also one that
   somebody else changed in that moment. Wrap the one call that changes it, not a long upload beside it.
-- The line under the number is away while the difference stands there. What the person decides by does not belong into it: the first
-  example has what is left after wages as a second Figure.
+- The line under the number is away while the difference stands there. What the person decides by does not belong into it but is
+  the number itself: the first example leads with what is left after wages, and its line says how that comes about.
 - A figure without a comparison, a period or a note is a number nobody can judge.
 - Two or more that answer to one press are all said, one after the other: `still` on those that only follow.

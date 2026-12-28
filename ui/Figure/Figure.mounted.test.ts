@@ -39,6 +39,15 @@ test('the own change: the number at once, the difference for a moment, said once
     await nextTick()
     await nextTick()
     expect([text('value'), said()]).toEqual(['40.5', ''])
+    // The same number under another name is not what was said either.
+    own(() => { props['value'] = 50 })
+    await nextTick()
+    await nextTick()
+    expect(said()).toBe('Ledger: 50 (+9.5)')
+    props['label'] = 'On the account'
+    await nextTick()
+    await nextTick()
+    expect(said()).toBe('')
   } finally { jest.useRealTimers() }
 })
 

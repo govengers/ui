@@ -51,9 +51,9 @@ const nothing = (difference: number): boolean => differ(Math.abs(difference)) ==
 const { before } = useChanged(() => props.value)
 const change = computed(() => (props.still || known.value === null || before.value === undefined || before.value === null ? undefined : known.value - before.value))
 const changeText = computed(() => (change.value === undefined || !Number.isFinite(change.value) || nothing(change.value) ? undefined : `${change.value > 0 ? '+' : ''}${differ(change.value)}`))
-/** Said when it happened and left alone, for taking the words out again would be nothing to say; gone with the number they are about, also when that comes back. */
+/** Said when it happened and left alone, for taking the words out again would be nothing to say; gone with the number they are about and with its name, also when they come back. */
 const said = ref('')
-watch(() => props.value, () => { said.value = '' })
+watch(() => [props.value, props.label, props.loading], () => { said.value = '' })
 watch(changeText, (now) => { if (now) said.value = `${props.label}: ${text.value}${props.unit ? ` ${props.unit}` : ''} (${now})` })
 
 const difference = computed(() => {
