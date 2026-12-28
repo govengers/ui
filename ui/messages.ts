@@ -1010,6 +1010,7 @@ export const messages = {
       // PageViewer
       pages: 'Pages',
       pageOf: 'Page {page} of {total}',
+      countOf: '{n} of {total}',
       previousPage: 'Previous page',
       nextPage: 'Next page',
       pageTools: 'Tools for the pages',
@@ -2218,6 +2219,7 @@ export const messages = {
       // PageViewer
       pages: 'Seiten',
       pageOf: 'Seite {page} von {total}',
+      countOf: '{n} von {total}',
       previousPage: 'Vorige Seite',
       nextPage: 'Nächste Seite',
       pageTools: 'Werkzeuge für die Seiten',
