@@ -24,6 +24,12 @@ export interface Entry {
   preview: boolean
   /** It takes the width it gets and wants much of it: a table, a chart, a page. */
   wide: boolean
+  /** Its example acts on the whole document (keys, a layer over the page): a picture of it needs one of its own. */
+  alone: boolean
+  /** Something opens out of it and needs room under it: a menu, a list, a dialog. */
+  opens: boolean
+  /** What it is shows only when something opens it: a press on the button of its example, or the pointer on it. */
+  behind?: 'press' | 'hover'
 }
 
 /** A part of the code: HTML with a class of one letter per token. */
@@ -46,6 +52,8 @@ export interface Piece extends Entry {
   instead: { reason: Html; pieces: string[] }[]
   props: PageProp[]
   events: { name: string; payload: string; when: Html }[]
+  /** What the card says about events where it has no table of them. */
+  noEvents?: Html
   slots: { name: string; scope: string; content: Html }[]
   keys: { keys: Html; does: Html }[]
   gotchas: Html[]
@@ -80,7 +88,7 @@ export interface Collection {
   files: string[]
 }
 
-export function collect(root: string): Collection {
+export function collect(root: string, base = '/'): Collection {
   const all = readCards(root)
   const cards = all.filter(({ tier }) => tier !== 'pattern')
   const contracts = new Map(cards.map(card => [addressOf(card.path), readContract(root, card, all)]))
@@ -88,7 +96,7 @@ export function collect(root: string): Collection {
   const paths = new Set(all.map(({ path }) => path))
   const entry = (contract: Contract): Entry => ({
     name: contract.name, path: addressOf(contract.path), group: contract.group, tier: contract.tier, line: contract.line, intent: contract.intent, livewire: contract.livewire,
-    preview: contract.examples.length > 0, wide: wide.has(contract.name),
+    preview: contract.examples.length > 0, wide: wide.has(contract.name), alone: alone(contract), opens: opens(contract), ...behind(contract),
   })
   const of = (path: string): Contract => {
     const contract = contracts.get(path)
@@ -100,13 +108,13 @@ export function collect(root: string): Collection {
     missing: stillMissing(all),
     counts: new Map([...contracts].map(([path, { examples }]) => [path, examples.length])),
     files: [...new Set([...contracts.values()].flatMap(({ files, path }) => [...files, path]))],
-    piece: path => ({ ...entry(of(path)), ...page(root, of(path), [...contracts.values()], all, paths) }),
+    piece: path => ({ ...entry(of(path)), ...page(root, base, of(path), [...contracts.values()], all, paths) }),
     example: (path, index) => runnable(root, of(path), index),
   }
 }
 
 /** Wide without a sign of it in their code. */
-const known = ['AppShell', 'Page', 'PageHeader', 'Board', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
+const known = ['Dialog', 'Sheet', 'AppShell', 'Page', 'PageHeader', 'Board', 'RangePicker', 'Panes', 'Lanes', 'LoadGrid', 'LineItems', 'PageViewer', 'ActionBar']
 
 /**
  * Pages, and what lays itself out by a container query of its own: such an element has no width to
@@ -119,8 +127,20 @@ function wideOnes(root: string, contracts: readonly Contract[]): Set<string> {
   return out
 }
 
-function page(root: string, contract: Contract, contracts: readonly Contract[], all: readonly Card[], known: ReadonlySet<string>): Omit<Piece, keyof Entry> {
-  const { block, inline } = prose(contract.path, known)
+/** What listens to keys or lies over the page as soon as it is there. */
+const alone = ({ name, uses }: Contract): boolean => ['Spotlight', 'AgentCursor', 'Tour', 'Lightbox', 'CommandPalette', 'shortcuts', 'undo'].includes(name) || uses.includes('shortcuts') || uses.includes('Spotlight')
+
+const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays' || ['Popover', 'Menu', 'place', 'modal', 'Combobox', 'Dialog', 'Sheet'].some(each => uses.includes(each) && name !== 'Tooltip')
+
+/** Menus and dialogs are what comes out of their button; a picture of the button alone says nothing. */
+function behind({ name, group, examples }: Contract): Pick<Entry, 'behind'> {
+  if (['Tooltip', 'HoverCard'].includes(name)) return { behind: 'hover' }
+  const pressed = group === 'Overlays' || ['Menu', 'CommandPalette'].includes(name)
+  return pressed && /<(Button|button|Menu)\b/.test(examples[0]?.template ?? '') ? { behind: 'press' } : {}
+}
+
+function page(root: string, base: string, contract: Contract, contracts: readonly Contract[], all: readonly Card[], known: ReadonlySet<string>): Omit<Piece, keyof Entry> {
+  const { block, inline } = prose(contract.path, known, base)
   const shown = new Set(['Load', 'When to use it', 'Use something else when', 'Props', 'Events', 'Slots', 'Gotchas', 'Motion'])
   const path = (name: string): string => addressOf(all.find(card => card.name === name)!.path)
   const byName = new Map(contracts.map(each => [each.name, each]))
@@ -139,8 +159,8 @@ function page(root: string, contract: Contract, contracts: readonly Contract[], 
     ...(motion ? { motion: block(motion) } : {}),
     more: Object.entries(contract.sections)
       .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)))
-      .map(([title, text]) => ({ title: withoutDecisions(title), html: block(text) }))
-      .concat(leftover('Events', contract.events.length > 0 ? '' : contract.sections['Events'], block)),
+      .map(([title, text]) => ({ title: withoutDecisions(title), html: block(text) })),
+    ...(contract.events.length === 0 && says(contract.sections['Events']) ? { noEvents: block(contract.sections['Events']!) } : {}),
     examples: contract.examples.map(shownExample),
     ...(target ? { target } : {}),
     copy: contract.order.map(name => byName.get(name)!).map(({ name, path, files }) => ({ name, path: addressOf(path), files: files.map(file => ({ path: file, bytes: statSync(join(root, file)).size })) })),
@@ -152,15 +172,13 @@ function page(root: string, contract: Contract, contracts: readonly Contract[], 
   }
 }
 
-/** A section with a sentence where a table was looked for ("None: each item runs its own `run`"). */
-function leftover(title: string, text: string | undefined, block: (text: string) => string): { title: string; html: Html }[] {
-  return text && !/^None\.?$/.test(text) ? [{ title, html: block(text) }] : []
-}
+/** A sentence where a table was looked for ("None: each item runs its own `run`"), unless it is only that. */
+const says = (text: string | undefined): boolean => Boolean(text) && !/^None\.?$/.test(text!)
 
-/** "Choosing a value: [Select](...)." without the links, which stand apart: "Choosing a value". */
+/** "Choosing a value: [Select](...)." without the pieces, which stand apart: "Choosing a value". */
 function reasonOf(text: string): string {
   const cut = /^([^[]*?):\s*(?:the\s+)?\[/.exec(text)
-  return cut ? cut[1]! : text
+  return cut ? cut[1]! : text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\.$/, '')
 }
 
 function shownExample(example: Example): PageExample {
@@ -202,7 +220,7 @@ function targetOf(name: string, example: Example): Target | undefined {
   if (!node) return undefined
   const first = '<template>\n'.length
   const attributes = node.props!.map(({ name, arg, value, loc }) => ({
-    name: name === 'bind' || name === 'model' ? arg?.content ?? (name === 'model' ? 'modelValue' : 'v-bind') : name === 'on' ? `@${arg?.content ?? ''}` : name,
+    name: name === 'bind' || name === 'model' ? arg?.content ?? (name === 'model' ? 'model-value' : 'v-bind') : name === 'on' ? `@${arg?.content ?? ''}` : name,
     text: loc.source,
     html: highlight(text, 'vue', loc.start.offset, loc.end.offset),
     ...(value && !['bind', 'model', 'on', 'if', 'for', 'slot'].includes(name) ? { value: value.content } : {}),

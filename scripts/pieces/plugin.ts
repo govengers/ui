@@ -4,7 +4,7 @@
 //   virtual:previews                    the first example of each piece, to load
 //   virtual:piece/<path>                everything on the page of one piece
 //   virtual:example/<path>/<n>.vue      one example as a component
-//   virtual:sources, virtual:source/<file>   the code of every file somebody may copy, coloured
+//   virtual:sources, virtual:source/<file>.code   the code of every file somebody may copy, coloured
 //
 // The types are in demo/src/site/pieces/virtual.d.ts. While the dev server runs, a changed card, demo
 // or piece is read again.
@@ -21,11 +21,13 @@ const load = (id: string): string => `() => import(${JSON.stringify(id)})`
 
 export function pieces(root: string): Plugin {
   let read: Collection | undefined
-  const collection = (): Collection => (read ??= collect(root))
+  let base = '/'
+  const collection = (): Collection => (read ??= collect(root, base))
 
   return {
     name: 'pieces',
     enforce: 'pre',
+    configResolved(config) { base = config.base },
     resolveId(id) {
       // An example stays without the mark of a virtual module: the Vue plugin leaves marked ones alone.
       return !own.test(id) ? undefined : id.startsWith('virtual:example/') || id.startsWith('\0') ? id : `\0${id}`
@@ -42,18 +44,20 @@ export function pieces(root: string): Plugin {
         case 'previews':
           return `export const previews = {${all.entries.filter(({ preview }) => preview).map(({ path }) => `\n  ${JSON.stringify(path)}: ${load(`virtual:example/${path}/0.vue`)}`)}\n}\nexport const pages = {${all.entries.map(({ path }) => `\n  ${JSON.stringify(path)}: ${load(`virtual:piece/${path}`)}`)}\n}`
         case 'sources':
-          return `export const sources = {${all.files.map(file => `\n  ${JSON.stringify(file)}: ${load(`virtual:source/${file}`)}`)}\n}`
+          return `export const sources = {${all.files.map(file => `\n  ${JSON.stringify(file)}: ${load(`virtual:source/${file}.code`)}`)}\n}`
         case 'piece': {
-          const { examples: _, ...piece } = all.piece(rest!)
-          return `export const piece = ${JSON.stringify(piece)}\nexport const examples = [${all.piece(rest!).examples.map((example, index) => `{ ...${JSON.stringify(example)}, load: ${load(`virtual:example/${rest}/${index}.vue`)} }`)}]`
+          const { examples, ...piece } = all.piece(rest!)
+          return `export const piece = ${JSON.stringify(piece)}\nexport const examples = [${examples.map((example, index) => `{ ...${JSON.stringify(example)}, load: ${load(`virtual:example/${rest}/${index}.vue`)} }`)}]`
         }
         case 'example': {
           const [, path, index] = /^(.+)\/(\d+)\.vue$/.exec(rest!)!
           return all.example(path!, Number(index))
         }
         case 'source': {
-          this.addWatchFile(join(root, rest!))
-          return `export const html = ${JSON.stringify(highlight(readFileSync(join(root, rest!), 'utf8').trimEnd(), languageOf(rest!)))}`
+          // The ending keeps Vite from reading the text of a .css or .vue file as one.
+          const file = rest!.replace(/\.code$/, '')
+          this.addWatchFile(join(root, file))
+          return `export const html = ${JSON.stringify(highlight(readFileSync(join(root, file), 'utf8').trimEnd(), languageOf(file)))}`
         }
         default:
           return undefined

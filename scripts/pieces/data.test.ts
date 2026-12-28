@@ -28,8 +28,9 @@ describe('code', () => {
 describe('words', () => {
   const { inline } = prose('ui/Sheet/Sheet.md', new Set(['ui/Dialog/Dialog.md', 'ui/format.md']))
   test('a link between cards is an address of the site, any other file one of the repository', () => {
-    expect(inline('[Dialog](../Dialog/Dialog.md)')).toBe('<a href="/ui/Dialog" data-to>Dialog</a>')
-    expect(inline('[format](../format.md)')).toBe('<a href="/ui/format" data-to>format</a>')
+    expect(inline('[Dialog](../Dialog/Dialog.md)')).toBe('<a href="/ui/Dialog" data-to="/ui/Dialog">Dialog</a>')
+    expect(inline('[format](../format.md)')).toBe('<a href="/ui/format" data-to="/ui/format">format</a>')
+    expect(prose('ui/Sheet/Sheet.md', new Set(['ui/format.md']), '/ui/').inline('[format](../format.md#dates)')).toBe('<a href="/ui/ui/format#dates" data-to="/ui/format#dates">format</a>')
     expect(inline('[tokens](../tokens.css)')).toContain('href="https://github.com/govengers/ui/blob/main/ui/tokens.css"')
     expect(addressOf('ui/blocks/Board/Board.md')).toBe('ui/blocks/Board')
   })

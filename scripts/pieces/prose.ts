@@ -21,8 +21,8 @@ const first = new RegExp(`(?<=\\()${numbers}[:;,]\\s*`, 'g')
 const foreign = new RegExp(`\\b(livewire|auth) ${numbers}`, 'g')
 export const withoutDecisions = (text: string): string => text.replace(alone, '').replace(last, '').replace(first, '').replace(foreign, '$1')
 
-/** Reads the Markdown of one card; `known` are the paths of all cards. */
-export function prose(card: string, known: ReadonlySet<string>): { block: (text: string) => string; inline: (text: string) => string } {
+/** Reads the Markdown of one card; `known` are the paths of all cards, `base` is where the site stands. */
+export function prose(card: string, known: ReadonlySet<string>, base = '/'): { block: (text: string) => string; inline: (text: string) => string } {
   const marked = new Marked({
     renderer: {
       link({ href, tokens }) {
@@ -30,10 +30,13 @@ export function prose(card: string, known: ReadonlySet<string>): { block: (text:
         if (/^[a-z]+:/.test(href)) return `<a href="${escape(href)}" rel="noopener">${text}</a>`
         const [path = '', hash = ''] = href.split('#')
         const target = posix.normalize(posix.join(posix.dirname(card), path))
+        const to = `${addressOf(target)}${hash ? `#${escape(hash)}` : ''}`
         return known.has(target)
-          ? `<a href="/${addressOf(target)}${hash ? `#${escape(hash)}` : ''}" data-to>${text}</a>`
+          ? `<a href="${base}${to}" data-to="/${to}">${text}</a>`
           : `<a href="${repository}/blob/main/${escape(target)}" rel="noopener">${text}</a>`
       },
+      // A short name stays in one piece: a browser breaks `--ui-ink` behind its hyphens.
+      codespan: ({ text }) => `<code${text.length <= 32 ? ' class="w"' : ''}>${escape(text)}</code>`,
       code({ text, lang }) {
         const language = (['vue', 'ts', 'css', 'json', 'md', 'sh'] as Language[]).find(each => each === (lang === 'bash' ? 'sh' : lang === 'html' ? 'vue' : lang)) ?? languageOf('x.ts')
         return `<pre class="code" tabindex="0"><code>${highlight(text, language)}</code></pre>`
