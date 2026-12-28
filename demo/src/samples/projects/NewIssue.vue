@@ -27,26 +27,25 @@ const { me, projects, teamOf } = useDirectory()
 const { createIssue } = useCommands()
 const counts = useLive(live.issueCounts)
 
-const none = '-' // a Select has no empty choice
-const blank = () => ({ title: '', text: '', team: (me.value?.team ?? 'FW') as Team, project: none, assignee: none, estimate: 1 as number | null, cycle: none as string | number, priority: 'medium' as Priority })
+const blank = () => ({ title: '', text: '', team: (me.value?.team ?? 'FW') as Team, project: null as string | null, assignee: null as string | null, estimate: 1 as number | null, cycle: null as number | null, priority: 'medium' as Priority })
 const draft = reactive(blank())
 const another = ref(false)
 const round = ref(0)
 watch(isOpen, (now) => {
   if (!now || draft.title !== '') return
   const { project, assignee, cycle } = props.given ?? {}
-  Object.assign(draft, blank(), { project: project ?? none, assignee: assignee ?? none, cycle: cycle ?? none })
+  Object.assign(draft, blank(), { project: project ?? null, assignee: assignee ?? null, cycle: cycle ?? null })
 })
 /** A person takes only issues of the own team. */
-watch(() => draft.team, (team) => { if (!teamOf(team).some(({ id }) => id === draft.assignee)) draft.assignee = none })
+watch(() => draft.team, (team) => { if (!teamOf(team).some(({ id }) => id === draft.assignee)) draft.assignee = null })
 
 const options = computed(() => {
   const { current, next } = counts.data.value?.cycles ?? { current: null, next: null }
   return {
     teams: teams.map((value) => ({ value, label: t(`projects.teams.${value}`) })),
-    projects: [{ value: none, label: t('projects.fields.noProject') }, ...projects.value.map(({ id, name }) => ({ value: id, label: name }))],
-    people: [{ value: none, label: t('projects.fields.nobody') }, ...teamOf(draft.team).sort((left, right) => Number(right.id === leads[draft.team]) - Number(left.id === leads[draft.team])).map(({ id, name }) => ({ value: id, label: name }))],
-    cycles: [{ value: none as string | number, label: t('projects.fields.noCycle') }, ...[current, next].flatMap((number) => (number === null ? [] : [{ value: number as string | number, label: `${t('projects.fields.cycle')} ${number}` }]))],
+    projects: projects.value.map(({ id, name }) => ({ value: id, label: name })),
+    people: teamOf(draft.team).sort((left, right) => Number(right.id === leads[draft.team]) - Number(left.id === leads[draft.team])).map(({ id, name }) => ({ value: id, label: name })),
+    cycles: [current, next].flatMap((number) => (number === null ? [] : [{ value: number, label: `${t('projects.fields.cycle')} ${number}` }])),
     priorities: priorities.map((value) => ({ value, label: t(marks.priority[value].word) })),
   }
 })
@@ -54,8 +53,8 @@ const options = computed(() => {
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   const { title, text, team, project, assignee, estimate, cycle, priority } = draft
   await createIssue({
-    title: title.trim(), team, priority, project: project === none ? null : project, assignee: assignee === none ? null : assignee, estimate: estimate ?? 1,
-    ...(text.trim() === '' ? {} : { text: text.trim() }), ...(cycle === none ? {} : { cycle: Number(cycle), ...(props.given?.status === undefined ? {} : { status: props.given.status }) }),
+    title: title.trim(), team, priority, project, assignee, estimate: estimate ?? 1,
+    ...(text.trim() === '' ? {} : { text: text.trim() }), ...(cycle === null ? {} : { cycle, ...(props.given?.status === undefined ? {} : { status: props.given.status }) }),
   }, { onFailure: 'throw' })
   Object.assign(draft, { title: '', text: '' })
   round.value += 1 // fresh fields, with the focus in the first one
@@ -71,9 +70,9 @@ watch(isOpen, (now) => { if (now) clear() })
       <Field :label="t('projects.fields.text')" :hint="t('projects.newIssue.textHint')"><Textarea v-model="draft.text" name="text" :rows="3" /></Field>
       <div class="plan">
         <Field :label="t('projects.fields.team')"><Select v-model="draft.team" name="team" :options="options.teams" /></Field>
-        <Field :label="t('projects.fields.project')"><Select v-model="draft.project" name="project" :options="options.projects" /></Field>
-        <Field :label="t('projects.fields.person')"><Select v-model="draft.assignee" name="assignee" :options="options.people" /></Field>
-        <Field :label="t('projects.fields.cycle')"><Select v-model="draft.cycle" name="cycle" :options="options.cycles" /></Field>
+        <Field :label="t('projects.fields.project')"><Select v-model="draft.project" name="project" :options="options.projects" :none="t('projects.fields.noProject')" /></Field>
+        <Field :label="t('projects.fields.person')"><Select v-model="draft.assignee" name="assignee" :options="options.people" :none="t('projects.fields.nobody')" /></Field>
+        <Field :label="t('projects.fields.cycle')"><Select v-model="draft.cycle" name="cycle" :options="options.cycles" :none="t('projects.fields.noCycle')" /></Field>
         <Field :label="t('projects.fields.days')" :error="errors.estimate"><NumberField v-model="draft.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block required /></Field>
         <Field :label="t('projects.fields.priority')"><Select v-model="draft.priority" name="priority" :options="options.priorities" /></Field>
       </div>
