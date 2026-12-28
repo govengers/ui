@@ -186,7 +186,7 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
 
   return {
     scale, width, height, to, closer,
-    beyond: computed(() => width.value > room.value.width + 1 || height.value > room.value.height + 1),
+    beyond: computed(() => room.value.width > 0 && (width.value > room.value.width + 1 || height.value > room.value.height + 1)),
     larger: computed(() => nextStep(scale.value, 1, options.steps)),
     smaller: computed(() => nextStep(scale.value, -1, options.steps)),
     on: { wheel, pointerdown, touchstart, touchmove, touchend, touchcancel: touchend },

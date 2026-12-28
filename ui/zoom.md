@@ -24,6 +24,7 @@ and no transform: text stays sharp and can be marked, and the box scrolls by its
 ## Use something else when
 
 - The pages of a document: [PageViewer](blocks/PageViewer/PageViewer.md) has it already.
+- Pictures large over the page, one after the other: [Lightbox](blocks/Lightbox/Lightbox.md) has it, too.
 - Time on an axis, days that get wider: [Lanes](blocks/Lanes/Lanes.md).
 
 ## Load
