@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // RangePicker: from when until when, for a list or a report. A button that says the range, a panel with
-// quick choices, two fields and a calendar. The value is range.ts; the page adds
-// rangeToConditions(field, range) to its filter.
+// quick choices, two fields and a calendar. In a narrow FilterBar it is a row of its sheet and a chip. The
+// value is range.ts; the page adds rangeToConditions(field, range) to its filter.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAddress } from '../../address'
 import Button from '../../Button/Button.vue'
 import { dayOf, firstWeekday, type Day, type Weekday } from '../../dates'
+import FilterChip from '../../FilterBar/FilterChip.vue'
+import FilterRow from '../../FilterBar/FilterRow.vue'
+import { useFilterBar } from '../../FilterBar/bar'
 import Icon from '../../Icon/Icon.vue'
 import { useNow } from '../../now'
 import Popover from '../../Popover/Popover.vue'
@@ -15,6 +18,7 @@ import { useMedia } from './media'
 import { anyTime, calendarRange, clipRange, comparedRange, dayPresets, fromQuery, isAnyTime, labelOf, logPresets, shiftRange, toQuery, type Comparison, type RangePreset, type TimeRange } from './range'
 import RangePanel from './RangePanel.vue'
 
+defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   modelValue: TimeRange
   /** What the time is of: "Created". It stands in the button; without it the button says the range alone. */
@@ -67,7 +71,15 @@ const bound = computed(() => ({
   minutes: props.granularity === 'minute', required: Boolean(props.required), min: props.min, max: props.max, firstDay: props.firstDay,
 }))
 
+// In a bar that is too narrow for it the range stands among the filters, and is taken away with them.
+const bar = useFilterBar()
+const inSheet = computed(() => bar?.narrow.value === true)
+const row = ref<InstanceType<typeof FilterRow> | null>(null)
+const nothing = (): void => emit('update:modelValue', anyTime)
+bar?.join({ words: () => (inSheet.value && clearable.value ? [`${name.value} ${text.value}`] : []), clear: () => { if (inSheet.value && clearable.value) nothing() } })
+
 async function open(): Promise<void> {
+  if (inSheet.value) return row.value?.open()
   made.value = true
   await nextTick()
   panel.value?.reset()
@@ -77,11 +89,12 @@ async function open(): Promise<void> {
 function choose(range: TimeRange, done: boolean): void {
   if (toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
   if (!done) return
+  if (inSheet.value) return bar!.back()
   popover.value?.close()
   sheet.value = false
 }
 function clear(event: MouseEvent): void {
-  emit('update:modelValue', anyTime)
+  nothing()
   // The cross goes with the range; the keyboard stays where it was.
   ;(event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>('.ui-range-picker__trigger')?.focus()
 }
@@ -121,7 +134,11 @@ if (props.syncQuery) {
 </script>
 
 <template>
-  <div class="ui-range-picker">
+  <template v-if="inSheet">
+    <FilterRow ref="row" :name="name" :value="isAnyTime(modelValue) ? undefined : text" set><RangePanel v-bind="bound" :months="1" class="ui-range-picker__page" @choose="choose" @update:comparison="emit('update:comparison', $event)" /></FilterRow>
+    <Teleport v-if="bar!.chips.value" :to="bar!.chips.value"><FilterChip v-if="clearable" :name="name" :words="text" @open="open" @remove="nothing" /></Teleport>
+  </template>
+  <div v-else class="ui-range-picker" v-bind="$attrs">
     <Button v-if="steps" variant="ghost" :label="t('ui.timeBefore')" :disabled="!beside[0]" @click="beside[0] && choose(beside[0], false)"><template #icon><Icon name="chevron-left" class="ui-range-picker__arrow" /></template></Button>
     <Popover ref="popover" :label="name" @open="panel?.focus()">
       <template #trigger="{ expanded }">

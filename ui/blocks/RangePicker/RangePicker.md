@@ -4,7 +4,7 @@ tier: block
 group: Input
 line: From one day to another: a quick choice, typed or in a calendar
 intent: [date range, period, time filter, last 7 days, this month, time range, range picker, quick ranges, from to, created between, compare with previous period]
-uses: [address, Button, Calendar, DateField, dates, Field, Icon, listbox, now, Popover, RadioGroup, SegmentedControl, Sheet, TimeField]
+uses: [address, Button, Calendar, DateField, dates, Field, FilterBar, Icon, listbox, now, Popover, RadioGroup, SegmentedControl, Sheet, TimeField]
 livewire: false
 status: ready
 laws: [choice-overload, hicks-law, jakobs-law, parkinsons-law]
@@ -123,6 +123,8 @@ and `to` and take `2026-12-28`. An agent can set the v-model or `?t=2026-12-01..
 
 ## Gotchas
 
+- In a [FilterBar](../../FilterBar/FilterBar.md) it needs nothing: where the bar is narrow the range is a row of its sheet and a
+  chip under the search, and "Clear all" takes it away with the filters.
 - "This month" ends with the month, so what is due on the 31st is in it. For what has happened so far take `last30Days`.
 - A day means the day where the browser stands. `rangeToConditions` makes the moments of it, also on the days the clocks
   change; do not add `T00:00:00Z` yourself.

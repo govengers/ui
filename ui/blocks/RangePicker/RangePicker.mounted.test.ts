@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import FilterBar from '../../FilterBar/FilterBar.vue'
 import { setClock } from '../../now'
 import RangePanel from './RangePanel.vue'
 import RangePicker from './RangePicker.vue'
@@ -272,4 +273,32 @@ test('the last hour goes until now, counts no days, and while another day is typ
   field.dispatchEvent(new Event('input', { bubbles: true }))
   await settle(1)
   expect(held()).toBeUndefined()
+})
+
+test('in a narrow bar it is a row of the sheet and a chip, and goes with all the others', async () => {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 360 })
+  try {
+    const range = ref<TimeRange>({ ...anyTime })
+    const view = mount(defineComponent(() => () => h(FilterBar, { searchable: true }, { default: () => h(RangePicker, { 'modelValue': range.value, 'label': 'Date', 'onUpdate:modelValue': (next: TimeRange) => (range.value = next) }) })))
+    await drawn()
+    const press = async (selector: string): Promise<void> => {
+      view.root.querySelector<HTMLElement>(selector)!.click()
+      await drawn()
+    }
+    await press('.ui-filter-bar__more')
+    expect(trigger(view)).toBeNull()
+    expect(view.root.querySelector('.ui-filter-row')!.textContent).toBe('Date')
+    await press('.ui-filter-row')
+    await press('[data-range="thisMonth"]')
+    // The choice was made: back at the list of filters, which says it.
+    expect(view.root.querySelector('.ui-filter-row')!.textContent).toBe('DateThis month')
+    expect(view.root.querySelector('.ui-filter-chip')!.textContent!.trim()).toBe('Date This month')
+    await press('.ui-filter-chip__remove')
+    expect(toQuery(range.value)).toBe('')
+    expect(view.root.querySelector('.ui-filter-chip')).toBeNull()
+    view.unmount()
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientWidth', own)
+  }
 })
