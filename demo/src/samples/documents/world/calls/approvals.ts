@@ -1,0 +1,77 @@
+// Asking, deciding, handing over, reminding, withdrawing. The rules of a route are in
+// rules/approval.ts; here the document follows its route.
+import { nonEmpty, optional, stringList, text } from '../../../../fake/rules'
+import { dayOf } from '../../model/time'
+import type { Decision, DocumentState, Id, Route } from '../../model/types'
+import { currentStep, decide, handOver, stepsOf, waitingFor } from '../../rules/approval'
+import { nameOf, refuse } from '../refuse'
+import type { Context } from '../shown'
+import { aDay, call, note, openRoute, routeToDecide } from './shared'
+
+const stateOf: Partial<Record<Route['state'], DocumentState>> = { open: 'inApproval', sentBack: 'sentBack', done: 'approved' }
+
+function save(context: Context, route: Route): object {
+  context.update('routes', route.id, route)
+  context.update('documents', route.document, { state: stateOf[route.state] ?? 'draft' })
+  return { document: route.document, waiting: waitingFor(route) }
+}
+/** One answer of `by`; also what a colleague does by themselves (world/index.ts). */
+export function answer(context: Context, document: Id | undefined, by: Id, decision: Pick<Decision, 'answer' | 'comment'>): object {
+  const route = routeToDecide(context, document)
+  const waiting = waitingFor(route)
+  if (route.state !== 'open' || !waiting.includes(by)) refuse('notYours', { document: context.get('documents', document).title, person: waiting.map(nameOf).join(', ') })
+  return save(context, decide(route, { by, at: context.now(), ...decision }))
+}
+
+export const approvalCalls = {
+  approveDocument: call({
+    body: { comment: optional(text) },
+    run: (context, { id }: { id: string }, { comment }) => answer(context, id, context.user, { answer: 'approved', ...(comment ? { comment } : {}) }),
+  }),
+  sendBackDocument: call({
+    body: { reason: nonEmpty },
+    run: (context, { id }: { id: string }, { reason }) => answer(context, id, context.user, { answer: 'sentBack', comment: reason.trim() }),
+  }),
+  /** The own step to somebody else, or a colleague's when it lies too long. */
+  handOverStep: call({
+    body: { from: optional(nonEmpty), to: nonEmpty, reason: nonEmpty },
+    run(context, { id }: { id: string }, { from = context.user, to, reason }) {
+      const route = routeToDecide(context, id)
+      if (!waitingFor(route).includes(from) || route.state !== 'open') refuse('notYours', { document: context.get('documents', id).title, person: waitingFor(route).map(nameOf).join(', ') })
+      context.get('people', to)
+      return save(context, handOver(route, from, to, reason.trim(), context.now()))
+    },
+  }),
+  askForApproval: call({
+    body: { people: stringList, due: aDay, message: optional(text), all: optional({ problem: (value) => (typeof value === 'boolean' ? undefined : 'must be true or false') } as { problem(value: unknown): string | undefined; type?: boolean }) },
+    run(context, { id }: { id: string }, { people, due, message = '', all = false }) {
+      const document = context.get('documents', id)
+      if (openRoute(context, id)?.state === 'open') refuse('running', { document: document.title })
+      for (const person of people) context.get('people', person)
+      const before = openRoute(context, id)
+      if (before !== undefined) context.update('routes', before.id, { state: 'withdrawn', finishedAt: context.now() })
+      return save(context, context.insert('routes', {
+        id: context.id(), document: id, version: document.version, askedBy: context.user, at: context.now(), due, message, state: 'open', since: context.now(), finishedAt: null, remindedAt: null,
+        steps: all ? [{ people, rule: 'all', decisions: [] }] : stepsOf(people),
+      }))
+    },
+  }),
+  withdrawApproval: call({
+    run(context, { id }: { id: string }) {
+      const route = routeToDecide(context, id)
+      note(context, id, 'withdrew')
+      return save(context, { ...route, state: 'withdrawn', finishedAt: context.now() })
+    },
+  }),
+  /** Once a day for each step. */
+  remindApprover: call({
+    run(context, { id }: { id: string }) {
+      const route = routeToDecide(context, id)
+      const person = waitingFor(route).map(nameOf).join(', ')
+      if (route.remindedAt !== null && dayOf(route.remindedAt) === dayOf(context.clock.now())) refuse('reminded', { person, at: route.remindedAt })
+      context.update('routes', route.id, { remindedAt: context.now() })
+      note(context, id, 'reminded', { to: person })
+      return { person, step: currentStep(route) + 1 }
+    },
+  }),
+}

@@ -1,0 +1,66 @@
+// Links for people outside, and the searches somebody wants to keep.
+import { anything, flag, nonEmpty, nullable, optional, text } from '../../../../fake/rules'
+import type { SearchWhere } from '../../model/types'
+import { mayOpen } from '../../model/folders'
+import { refuse } from '../refuse'
+import { today, type Context } from '../shown'
+import { aDay, call, ids } from './shared'
+
+const letters = 'abcdefghjkmnpqrstuvwxyz23456789'
+const token = (context: Context): string => Array.from({ length: 14 }, () => letters[Math.floor(context.random() * letters.length)]).join('')
+
+export const sharingCalls = {
+  createShareLink: call({
+    body: { documents: ids, title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
+    run(context, _: Record<never, string>, { documents, title, forWhom, ends, password = null, download = true, note = '' }) {
+      // Without an end only the management may share.
+      if (ends === null) refuse('noEnd', {})
+      if (ends! < today(context)) refuse('endsPast', {})
+      const rows = documents.map((id) => context.get('documents', id))
+      for (const { folder } of rows) if (!mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: context.get('folders', folder!).name })
+      return context.insert('shares', { id: context.id(), token: token(context), title: title ?? rows[0]!.title, documents: rows.map(({ id, version }) => ({ id, version })), forWhom: forWhom.trim(), by: context.user, at: context.now(), ends: ends!, password, download, note, revokedAt: null, visits: [] })
+    },
+  }),
+  extendShareLink: call({
+    body: { ends: aDay },
+    run(context, { id }: { id: string }, { ends }) {
+      const share = context.get('shares', id)
+      if (share.revokedAt !== null) refuse('shareEnded', { title: share.title })
+      if (ends < today(context)) refuse('endsPast', {})
+      return context.update('shares', id, { ends })!
+    },
+  }),
+  /** At once; undo gives the same address back. */
+  revokeShareLink: call({ run: (context, { id }: { id: string }) => context.update('shares', context.get('shares', id).id, { revokedAt: context.now() })! }),
+  /** They see the version of today from now on. */
+  shareCurrentVersion: call({
+    run: (context, { id }: { id: string }) => context.update('shares', id, { documents: context.get('shares', id).documents.map((shared) => ({ ...shared, version: context.get('documents', shared.id).version })) })!,
+  }),
+  /** Somebody outside opens the link (the recipient page). */
+  openShare: call({
+    body: { password: optional(nullable(text)) },
+    run(context, { id }: { id: string }, { password = null }) {
+      const share = context.tables.shares.find((each) => each.token === id) ?? context.get('shares', id)
+      if (share.revokedAt !== null || share.ends < today(context)) refuse('shareEnded', { title: '' })
+      const right = share.password === null || share.password === password
+      if (right) context.update('shares', share.id, { visits: [...share.visits, { at: context.now(), pages: share.documents.length }] })
+      return { open: right }
+    },
+  }),
+}
+export const searchCalls = {
+  saveSearch: call({
+    body: { name: nonEmpty, query: text, where: optional(anything<SearchWhere>()), notify: optional(flag) },
+    run: (context, _: Record<never, string>, { name, query, where = {}, notify = false }) => context.insert('searches', { id: context.id(), name: name.trim(), query, where, notify }),
+  }),
+  updateSearch: call({ body: { name: optional(nonEmpty), notify: optional(flag) }, run: (context, { id }: { id: string }, body) => context.update('searches', context.get('searches', id).id, body as { name?: string })! }),
+  deleteSearch: call({ removes: 'searches', run: (context, { id }: { id: string }) => void context.remove('searches', id) }),
+}
+export const inboxCalls = {
+  markNotificationRead: call({ upserts: 'notifications', run: (context, { id }: { id: string }) => context.update('notifications', id, { readAt: context.now() }) ?? context.get('notifications', id) }),
+  markAllNotificationsRead: call({
+    run(context) {
+      for (const { id } of context.tables.notifications.filter(({ readAt }) => readAt === null)) context.update('notifications', id, { readAt: context.now() })
+    },
+  }),
+}

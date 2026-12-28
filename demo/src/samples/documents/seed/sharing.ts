@@ -16,7 +16,7 @@ export function shares(find: (paper: string) => Id): Share[] {
 export const searches: SavedSearch[] = [
   { id: 'leases-ending', name: 'Leases ending before 2028', query: '', where: { types: ['lease'], endsBefore: '2028-01-01' }, notify: false },
   { id: 'large-waiting', name: 'Invoices over 10,000 waiting', query: '', where: { types: ['invoice'], states: ['inApproval', 'sentBack'], amountFrom: 1_000_000 }, notify: true },
-  { id: 'inspections-due', name: 'Inspections due this year', query: 'next inspection 2027', where: { types: ['inspection'] }, notify: false },
+  { id: 'inspections-due', name: 'Inspections due this year', query: '', where: { types: ['inspection'], inspectionIn: '2027' }, notify: false },
   { id: 'letters-tessmer', name: 'Letters from Tessmer', query: '', where: { types: ['letter'], partner: 'tessmer' }, notify: false },
 ]
 export const notes: Note[] = [

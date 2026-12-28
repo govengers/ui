@@ -1,0 +1,86 @@
+// The rules on the first morning: what is checked, what changed, how long things are kept, what is found.
+import { describe, expect, test } from 'bun:test'
+import { openArchive } from '../testing'
+import { changesBetween, differing } from './compare'
+import { recognise } from './recognise'
+import { keepUntil } from './retention'
+import { passagesOf, wordsOf } from './search'
+
+const archive = openArchive()
+const desk = archive.read('desk').items
+const item = (id: string) => desk.find(({ document }) => document.id === id)!
+
+describe('the desk', () => {
+  test('nine wait: four to approve by date, five to file as they came', () => {
+    expect(desk.map(({ document, task }) => `${document.id} ${task}`)).toEqual(['DOC-1187 approve', 'DOC-0412 approve', 'DOC-0988 approve', 'DOC-1186 approve', 'DOC-1189 file', 'DOC-1190 file', 'DOC-1191 file', 'DOC-1192 file', 'DOC-1193 file'])
+    expect(archive.read('counts').desk).toBe(9)
+    expect(archive.read('desk').next).toMatchObject({ person: { name: 'Marta Wieczorek' }, count: 3 })
+  })
+  test('the overhaul is 288.00 above the offer because of three hours; two other checks passed', () => {
+    const { checks, names } = item('DOC-1187')
+    expect(checks.map(({ id, ok }) => [id, ok])).toEqual([['offer', false], ['account', true], ['order', true]])
+    expect(checks[0]).toMatchObject({ more: 28_800, lines: [{ block: 'line-4', billed: 22, offered: 19, unit: 'h' }] })
+    expect(names[checks[0]!.document!]).toBe('Offer overhaul compressor 2')
+  })
+  test('the forklift lease passes all its checks', () => expect(item('DOC-1186').checks.map(({ id, ok }) => [id, ok])).toEqual([['account', true], ['order', true], ['usual', true]]))
+  test('the five papers of the post are five situations', () => {
+    expect(item('DOC-1189').document.fields.every(({ unsure }) => unsure === undefined)).toBe(true)
+    expect(item('DOC-1190').document.pages).toBe(3)
+    expect(item('DOC-1191').document).toMatchObject({ type: null, fields: [] })
+    expect(item('DOC-1192').document.fields.filter(({ unsure }) => unsure !== undefined).map(({ key, value }) => [key, value])).toEqual([['nextInspection', '2029-01-08']])
+    expect(item('DOC-1193').document.duplicateOf).toBe('DOC-1186')
+  })
+})
+
+describe('comparing versions', () => {
+  test('the landlord changed five clauses', () => {
+    const { from, to, list } = item('DOC-0412').changes!
+    expect([from, to]).toEqual([3, 4])
+    expect(list.map(({ heading, kind, before, after }) => (kind === 'changed' ? `${heading}: ${before} to ${after}` : `${heading}: ${kind}`))).toEqual(['Rent: 18,400.00 to 19,136.00', 'Term: 2030 to 2032', 'Notice: twelve to six', 'Option to extend: removed', 'Roof: added'])
+    expect(19_136 - 18_400).toBe(736)
+  })
+  test('the instruction has a new assembly point and a new number', () => expect(item('DOC-0988').changes!.list.map(({ heading, after }) => `${heading}: ${after.slice(0, 18)}`)).toEqual(['When the alarm sounds: car park at gate 2', 'Technician on duty: +49 4931 80447-99']))
+  test('the same text has no changes, one word is one word', () => {
+    expect(changesBetween('instruction:power', 'instruction:power')).toEqual([])
+    expect(differing('until 31 March 2030.', 'until 31 March 2032.')).toEqual({ before: '2030', after: '2032' })
+  })
+})
+
+describe('how long it is kept', () => {
+  const { groups, due, held, next } = archive.read('retention')
+  test('55 are due, two of them on hold; 99 fall due next year', () => {
+    expect([due, held]).toEqual([55, 2])
+    expect(Object.fromEntries(groups.filter(({ documents }) => documents.length > 0).map(({ id, documents }) => [id, documents.length]))).toEqual({ vouchers: 36, letters: 18, accounts: 1 })
+    expect(next).toEqual({ day: '2027-12-31', count: 99 })
+    expect(Object.fromEntries(groups.flatMap(({ id, next: after }) => (after?.day === '2027-12-31' ? [[id, after.count]] : [])))).toEqual({ vouchers: 48, letters: 14, accounts: 1, logs: 36 })
+  })
+  test('the year of the document counts, for a contract the year it ends; a running one has no end', () => {
+    const base = { endsOn: null, keepLonger: null }
+    expect(keepUntil({ ...base, type: 'invoice', date: '2026-12-03' }, '2027-01-12')).toBe('2034-12-31')
+    expect(keepUntil({ ...base, type: 'contract', date: '2024-12-12', endsOn: '2026-12-31' }, '2027-01-12')).toBe('2032-12-31')
+    expect(keepUntil({ ...base, type: 'lease', date: '2022-03-12', endsOn: '2027-03-31' }, '2027-01-12')).toBeNull()
+    expect(keepUntil({ ...base, type: 'dataSheet', date: '2021-11-25' }, '2027-01-12')).toBeNull()
+  })
+})
+
+describe('the search', () => {
+  const search = (q: string) => archive.read('search', { q })
+  test('looks through all 681, finds a phrase with its page, and needs no accents or capitals', () => {
+    const { searched, hits } = search('"notice period"')
+    expect(searched).toBe(681)
+    expect(hits.length).toBeGreaterThan(6)
+    expect(hits.find(({ document }) => document.id === 'DOC-0412')!.passages[0]).toMatchObject({ page: 1, block: '4.1' })
+    expect(search('KALTETECHNIK overhaul').hits.map(({ document }) => document.title)).toContain('Invoice RE-27-0118')
+  })
+  test('marks stand where the words stand', () => {
+    const [passage] = passagesOf('lease:4', wordsOf('"six months"'))
+    expect(passage!.marks.map(([start, end]) => passage!.text.slice(start, end))).toEqual(['six months'])
+    expect(wordsOf('water "roof drain" café')).toEqual(['roof drain', 'water', 'cafe'])
+  })
+  test('the saved searches count by themselves', () => expect(Object.fromEntries(archive.read('savedSearches').map(({ id, count }) => [id, count]))).toEqual({ 'leases-ending': 2, 'large-waiting': 3, 'inspections-due': 6, 'letters-tessmer': 7 }))
+})
+
+test('a file name tells its type, sender and day, or nothing', () => {
+  expect(recognise('Rechnung_Harkemper_2027-01-09.pdf')).toEqual({ title: 'Rechnung Harkemper 2027-01-09', type: 'invoice', partner: 'harkemper', date: '2027-01-09' })
+  expect(recognise('IMG_4471.jpeg')).toEqual({ title: 'IMG 4471', type: null, partner: null, date: null })
+})

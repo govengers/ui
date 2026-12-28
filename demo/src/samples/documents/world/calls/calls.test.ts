@@ -1,0 +1,180 @@
+// What each call does, elsewhere too; why one is refused; and that taking everything back leads to
+// the very rows of the start.
+import { describe, expect, test } from 'bun:test'
+import { sheetsOf } from '../../papers'
+import { openArchive, type OpenArchive } from '../../testing'
+
+const rows = (archive: OpenArchive) => structuredClone(archive.engine.store.tables)
+const waiting = (archive: OpenArchive): string[] => archive.read('desk').items.map(({ document }) => document.id)
+const count = (archive: OpenArchive, folder: string) => archive.read('folders').find(({ id }) => id === folder)!.count
+const byTitle = (archive: OpenArchive, title: string) => archive.engine.store.tables.documents.find((document) => document.title === title)!.id
+const filing = { type: 'inspection', folder: 'nordhafen', partner: 'eckwardt', date: '2027-01-08', fields: { nextInspection: '2029-01-08' } }
+
+describe('deciding', () => {
+  test('approving gives the invoice to Marta and leaves eight; the last approval ends the route', async () => {
+    const archive = openArchive()
+    expect((await archive.send('approveDocument', 'DOC-1187', {})).refused).toBeUndefined()
+    expect(waiting(archive)).toHaveLength(8)
+    expect(archive.document('DOC-1187')).toMatchObject({ state: 'inApproval', waitingFor: 'Marta Wieczorek' })
+    await archive.send('approveDocument', 'DOC-1186', {})
+    expect(archive.document('DOC-1186')).toMatchObject({ state: 'approved', waitingFor: null })
+  })
+  test('of two in one step the other has agreed already, so the lease goes on to Marta', async () => {
+    const archive = openArchive()
+    await archive.send('approveDocument', 'DOC-0412', {})
+    expect(archive.document('DOC-0412').waitingFor).toBe('Marta Wieczorek')
+  })
+  test('sending back needs a reason and gives it to whoever asked', async () => {
+    const archive = openArchive()
+    expect((await archive.send('sendBackDocument', 'DOC-1187', { reason: ' ' })).refused).toMatchObject({ reason: 'must not be empty' })
+    await archive.send('sendBackDocument', 'DOC-1187', { reason: 'Offer A-26-341 says 19 h.' })
+    expect(archive.document('DOC-1187')).toMatchObject({ state: 'sentBack', waitingFor: 'Jonas Behrends' })
+    expect(archive.read('document', { id: 'DOC-1187' }).history[0]).toMatchObject({ what: 'sentBack', to: 'Offer A-26-341 says 19 h.' })
+  })
+  test('handing over takes it from the desk; nobody decides what is not theirs, or twice', async () => {
+    const archive = openArchive()
+    await archive.send('handOverStep', 'DOC-1186', { to: 'marta', reason: 'I am away from Thursday' })
+    expect(waiting(archive)).not.toContain('DOC-1186')
+    expect((await archive.send('approveDocument', 'DOC-1186', {})).refused).toMatchObject({ reason: 'notYours', person: 'Marta Wieczorek' })
+    expect((await archive.send('approveDocument', byTitle(archive, 'Service January 2027'), {})).refused).toMatchObject({ reason: 'decided' })
+    await archive.send('withdrawApproval', 'DOC-0988')
+    expect((await archive.send('approveDocument', 'DOC-0988', {})).refused).toMatchObject({ reason: 'withdrawn', person: 'Henrik Aldag' })
+  })
+  test('a colleague is reminded once a day, and Marta answers by herself', async () => {
+    const archive = openArchive()
+    const delwick = archive.engine.context.rows('routes').find(({ overdue }) => overdue)!.document
+    expect(await archive.send('remindApprover', delwick)).toMatchObject({ person: 'Henrik Aldag' })
+    expect((await archive.send('remindApprover', delwick)).refused).toMatchObject({ reason: 'reminded' })
+    archive.wait(150_000)
+    expect(archive.document(byTitle(archive, 'Insurance renewal 2027')).state).toBe('approved')
+  })
+})
+
+describe('the post', () => {
+  test('filing puts the inspection into Sites / Nordhafen, which then holds 41', async () => {
+    const archive = openArchive()
+    expect(await archive.send('fileDocument', 'DOC-1192', filing)).toMatchObject({ path: 'Sites / Nordhafen' })
+    expect(count(archive, 'nordhafen')).toBe(41)
+    // Filing confirms what the field says: nothing is unsure any more.
+    expect(archive.document('DOC-1192').fields.every(({ unsure }) => unsure === undefined)).toBe(true)
+    expect((await archive.send('fileDocument', 'DOC-1192', filing)).refused).toMatchObject({ reason: 'alreadyFiled', folder: 'Sites / Nordhafen' })
+  })
+  test('an invoice starts its route with accounting, and a saved search counts one more', async () => {
+    const archive = openArchive()
+    const large = () => archive.read('savedSearches').find(({ id }) => id === 'large-waiting')!.count
+    const before = large()
+    await archive.send('fileDocument', 'DOC-1189', { type: 'invoice', folder: 'invoices-2026', partner: 'cityworks', date: '2026-12-31', amount: 4_185_631, tags: ['Energy'] })
+    expect(archive.document('DOC-1189')).toMatchObject({ state: 'inApproval', waitingFor: 'Jonas Behrends' })
+    expect(archive.engine.context.rows('routes').find(({ document }) => document === 'DOC-1189')!.steps).toHaveLength(3)
+    expect(large()).toBe(before + 1)
+  })
+  test('the closed folder takes nothing', async () => expect((await openArchive().send('fileDocument', 'DOC-1192', { ...filing, folder: 'management' })).refused).toMatchObject({ reason: 'locked', folder: 'Management' }))
+})
+
+describe('order in the library', () => {
+  test('moving changes both counts; a name is used once in a folder', async () => {
+    const archive = openArchive()
+    const [first, second] = archive.engine.store.tables.documents.filter(({ folder }) => folder === 'offers').map(({ id }) => id)
+    await archive.send('moveDocuments', undefined, { documents: [first, second], folder: 'contracts-suppliers' })
+    expect([count(archive, 'offers'), count(archive, 'contracts-suppliers'), count(archive, 'contracts')]).toEqual([1, 8, 19])
+    expect(await archive.send('createFolder', undefined, { name: 'Tenders 2027', parent: 'contracts' })).toMatchObject({ id: 'tenders-2027' })
+    expect((await archive.send('createFolder', undefined, { name: 'offers', parent: 'contracts' })).refused).toMatchObject({ reason: 'folderTaken' })
+    expect((await archive.send('renameFolder', 'tenders-2027', { name: 'Leases' })).refused).toMatchObject({ reason: 'folderTaken' })
+  })
+  test('what has to be kept does not go to the trash, and says until when', async () => {
+    const archive = openArchive()
+    const reason = async (title: string) => (await archive.send('trashDocuments', undefined, { documents: [byTitle(archive, title)] })).refused
+    expect(await reason('Service December 2026')).toMatchObject({ reason: 'kept', until: '2034-12-31' })
+    expect(await reason('Water damage Ostertor, first report, June 2020')).toMatchObject({ reason: 'held' })
+    expect(await reason('Frame contract forklifts')).toMatchObject({ reason: 'contractRuns' })
+    expect(await reason('Invoice RE-27-0118')).toMatchObject({ reason: 'underApproval' })
+    expect(await reason('Battery acid, sulphuric acid 37%')).toBeUndefined()
+    // The scan that came twice.
+    await archive.send('trashDocuments', undefined, { documents: ['DOC-1193'] })
+    expect(waiting(archive)).toHaveLength(8)
+  })
+})
+
+describe('versions', () => {
+  test('nothing is changed while it is decided; a copy of an old version goes on top', async () => {
+    const archive = openArchive()
+    expect((await archive.send('updateDocument', 'DOC-0412', { tags: [] })).refused).toMatchObject({ reason: 'underApproval' })
+    const power = byTitle(archive, 'Power failure')
+    expect(await archive.send('restoreVersion', power, { number: 1 })).toMatchObject({ number: 3 })
+    expect(archive.document(power).version).toBe(3)
+    expect(archive.read('document', { id: power }).versions.map(({ number }) => number)).toEqual([3, 2, 1])
+  })
+})
+
+describe('the end of a document', () => {
+  const due = (archive: OpenArchive) => archive.read('retention').groups.flatMap(({ documents }) => documents)
+  test('53 are destroyed and leave a record of 53 lines; 624 stay filed', async () => {
+    const archive = openArchive()
+    const chosen = due(archive).filter(({ hold }) => hold === null).map(({ id }) => id)
+    expect(chosen).toHaveLength(53)
+    expect((await archive.send('destroyDocuments', undefined, { documents: due(archive).map(({ id }) => id) })).refused).toMatchObject({ reason: 'held' })
+    await archive.send('destroyDocuments', undefined, { documents: chosen })
+    archive.wait(1500)
+    expect(archive.read('destruction').running!.done).toBeGreaterThan(10)
+    archive.wait(3000)
+    const { record } = archive.read('destruction').last!
+    expect(archive.document(record!)).toMatchObject({ id: 'DOC-1194', title: 'Record of destruction 2027-01', folder: 'destruction' })
+    expect(sheetsOf(archive.document(record!).paper!).flatMap((sheet) => (sheet.kind === 'destruction' ? sheet.rows : []))).toHaveLength(53)
+    expect(archive.engine.store.tables.documents.filter(({ folder, trashedAt }) => folder !== null && trashedAt === null)).toHaveLength(624)
+    expect([count(archive, 'invoices-2018'), count(archive, 'letters-2020'), count(archive, 'destruction')]).toEqual([0, 2, 2])
+  })
+  test('stopped half way, the rest stays and can go later', async () => {
+    const archive = openArchive()
+    const chosen = due(archive).filter(({ hold }) => hold === null).map(({ id }) => id)
+    const job = await archive.send('destroyDocuments', undefined, { documents: chosen })
+    archive.wait(1650)
+    await archive.send('stopDestruction', job['id'] as string)
+    archive.wait(5000)
+    const { done } = archive.read('destruction').running!
+    expect(due(archive)).toHaveLength(55 - done)
+    await archive.send('continueDestruction', job['id'] as string)
+    archive.wait(5000)
+    expect(due(archive)).toHaveLength(2)
+  })
+})
+
+describe('sharing', () => {
+  test('a link has an end, shows its visits and says when it is out of date', async () => {
+    const archive = openArchive()
+    expect((await archive.send('createShareLink', undefined, { documents: ['DOC-0412'], forWhom: 'Notary', ends: null })).refused).toMatchObject({ reason: 'noEnd' })
+    const { id, token } = await archive.send('createShareLink', undefined, { documents: ['DOC-0412'], forWhom: 'Notary', ends: '2027-02-11', password: 'quay' }) as { id: string; token: string }
+    expect(await archive.send('openShare', token, { password: 'key' })).toMatchObject({ open: false })
+    expect(await archive.send('openShare', token, { password: 'quay' })).toMatchObject({ open: true })
+    expect(archive.engine.context.shown('shares', id)).toMatchObject({ active: true, opened: 1, outdated: [] })
+    expect(archive.engine.context.shown('shares', 'lease-v3')).toMatchObject({ active: false, outdated: [{ shared: 3, current: 4 }] })
+    await archive.send('revokeShareLink', id)
+    expect((await archive.send('openShare', token, { password: 'quay' })).refused).toMatchObject({ reason: 'shareEnded' })
+  })
+})
+
+test('taking back a whole morning, in the opposite order, leads to the rows of the start', async () => {
+  const archive = openArchive()
+  const start = rows(archive)
+  const offers = archive.engine.store.tables.documents.filter(({ folder }) => folder === 'offers').map(({ id }) => id)
+  const power = byTitle(archive, 'Power failure')
+  const letter = byTitle(archive, 'Water damage Ostertor, first report, June 2020')
+  const steps: [name: string, id: string | undefined, body?: object][] = [
+    ['sendBackDocument', 'DOC-1187', { reason: 'Offer A-26-341 says 19 h.' }], ['approveDocument', 'DOC-0412', {}], ['handOverStep', 'DOC-0988', { to: 'marta', reason: 'Away' }], ['approveDocument', 'DOC-1186', {}],
+    ['fileDocument', 'DOC-1192', filing], ['fileDocument', 'DOC-1189', { type: 'invoice', folder: 'invoices-2026', partner: 'cityworks', date: '2026-12-31', amount: 4_185_631 }], ['trashDocuments', undefined, { documents: ['DOC-1193'] }],
+    ['moveDocuments', undefined, { documents: offers, folder: 'contracts-suppliers' }], ['tagDocuments', undefined, { documents: offers, add: ['Audit 2026'], remove: ['Refrigeration'] }], ['createFolder', undefined, { name: 'Tenders', parent: 'contracts' }], ['renameFolder', 'offers', { name: 'Offers received' }],
+    ['updateDocument', power, { tags: ['Energy'], paperCopy: 'binder 3' }], ['restoreVersion', power, { number: 1 }], ['askForApproval', power, { people: ['leyla', 'marta'], due: '2027-01-20', message: 'As before' }], ['withdrawApproval', power], ['addNote', 'DOC-0412', { version: 4, page: 1, block: '2.1', text: 'Four per cent' }], ['resolveNote', 'note-1'],
+    ['placeHold', undefined, { documents: offers, reason: 'Tender 2027' }], ['releaseHold', undefined, { documents: [letter], reason: 'Claim closed' }], ['extendRetention', undefined, { documents: [letter], until: '2029-12-31', reason: 'Lawsuit' }], ['restoreDocuments', undefined, { documents: ['DOC-1193'] }],
+    ['createShareLink', undefined, { documents: offers, forWhom: 'Notary', ends: '2027-02-11' }], ['extendShareLink', 'logs-ostertor', { ends: '2027-02-01' }], ['revokeShareLink', 'logs-ostertor'], ['shareCurrentVersion', 'lease-v3'], ['openShare', 'accounts-2025', { password: 'Fischmarkt-22' }], ['saveSearch', undefined, { name: 'Compressor 2', query: '"compressor 2"' }], ['updateSearch', 'letters-tessmer', { notify: true }], ['deleteSearch', 'inspections-due'],
+    ['remindApprover', 'DOC-0988'], ['askForAccess', 'management'], ['markNotificationRead', 'notification-1'], ['markAllNotificationsRead', undefined],
+  ]
+  const answers = []
+  for (const [name, id, body] of steps) {
+    const answer = await archive.send(name, id, body)
+    expect([name, answer.refused]).toEqual([name, undefined])
+    answers.push(answer)
+  }
+  expect(rows(archive)).not.toEqual(start)
+  // The undo puts a row back at its old place, and a field back to its old value.
+  for (const answer of answers.reverse()) await archive.undo(answer)
+  expect(rows(archive)).toEqual(start)
+})

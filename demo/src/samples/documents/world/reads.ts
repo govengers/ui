@@ -1,0 +1,147 @@
+// The reads that compute: what a view shows beside a plain list. A view asks for one of them with
+// useLive(live.desk); it runs again after every change.
+import { worldOf } from '../../../fake/world'
+import { below, mayOpen, pathOf } from '../model/folders'
+import type { Day, Folder, Id, Note, Person, Route, SavedSearch, Tables, Version } from '../model/types'
+import { personOf } from '../model/people'
+import { isOpen, waitingFor } from '../rules/approval'
+import { checksOf, type Check } from '../rules/checks'
+import { changesBetween, type Change } from '../rules/compare'
+import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
+import { hasWords, matches, passagesOf, wordsOf, type Passage } from '../rules/search'
+import { historyOf, type HistoryEntry } from './history'
+import { showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
+
+const { read } = worldOf<Tables, Shown>()
+
+export interface DeskItem {
+  document: ShownDocument
+  task: 'approve' | 'file'
+  route: ShownRoute | null
+  checks: Check[]
+  /** Against the version before, for a document the person knows. */
+  changes: { from: number; to: number; list: Change[] } | null
+  /** The titles behind the ids the checks and fields name. */
+  names: Record<Id, string>
+}
+export interface DeskData {
+  items: DeskItem[]
+  /** Who has the most open approvals beside the person: what an empty desk can point at. */
+  next: { person: Person; count: number } | null
+}
+/** To approve first, by date; then the post in the order it came. */
+export function deskRows({ tables, user }: Context): { approve: Route[]; file: Id[] } {
+  const approve = tables.routes.filter((route) => route.state === 'open' && waitingFor(route).includes(user)).sort((one, other) => one.due.localeCompare(other.due))
+  const file = tables.documents.filter(({ state, trashedAt, folder }) => folder === null && trashedAt === null && (state === 'incoming' || state === 'reading')).sort((one, other) => one.arrivedAt.localeCompare(other.arrivedAt))
+  return { approve, file: file.map(({ id }) => id) }
+}
+const paperOf = (tables: Readonly<Tables>, document: Id, number: number): string | null => tables.versions.find((version) => version.document === document && version.number === number)?.paper ?? null
+
+export interface FolderRow extends Folder {
+  /** In the folder and everything below it; null when the person may not open it. */
+  count: number | null
+  own: number
+  locked: boolean
+}
+export interface SearchHit {
+  document: ShownDocument
+  passages: Passage[]
+}
+export interface RetentionGroup {
+  id: string
+  years: number | null
+  documents: ShownDocument[]
+  next: { day: Day; count: number } | null
+}
+export interface DocumentData {
+  document: ShownDocument
+  versions: Version[]
+  /** The newest first. */
+  routes: ShownRoute[]
+  notes: Note[]
+  history: HistoryEntry[]
+  shares: ShownShare[]
+  names: Record<Id, string>
+}
+
+const titles = (context: Context, ids: (Id | undefined)[]): Record<Id, string> => Object.fromEntries(ids.flatMap((id) => {
+  const row = id === undefined ? undefined : context.tables.documents.find((document) => document.id === id)
+  return row === undefined ? [] : [[row.id, row.title]]
+}))
+const linked = (document: ShownDocument): Id[] => [...document.fields.filter(({ value }) => value.startsWith('DOC-')).map(({ value }) => value), ...(document.duplicateOf ? [document.duplicateOf] : [])]
+
+export const reads = {
+  counts: read((context) => {
+    const { approve, file } = deskRows(context)
+    return { desk: approve.length + file.length, trash: context.tables.documents.filter(({ trashedAt }) => trashedAt !== null).length }
+  }),
+  desk: read((context): DeskData => {
+    const { tables, user } = context
+    const { approve, file } = deskRows(context)
+    const [show, route] = [showDocument(context), showRoute(context)]
+    const item = (id: Id, asked: Route | null): DeskItem => {
+      const document = show(context.get('documents', id))
+      const checks = asked === null ? [] : checksOf(document, tables)
+      const [before, now] = [paperOf(tables, id, document.version - 1), document.paper]
+      return { document, checks, task: asked === null ? 'file' : 'approve', route: asked && route(asked), changes: asked && before && now ? { from: document.version - 1, to: document.version, list: changesBetween(before, now) } : null, names: titles(context, [...linked(document), ...checks.map(({ document }) => document)]) }
+    }
+    const open = new Map<Id, number>()
+    for (const each of tables.routes.filter(isOpen)) for (const person of waitingFor(each)) if (person !== user) open.set(person, (open.get(person) ?? 0) + 1)
+    const [next] = [...open].sort(([, one], [, other]) => other - one)
+    return { items: [...approve.map((asked) => item(asked.document, asked)), ...file.map((id) => item(id, null))], next: next === undefined ? null : { person: personOf(next[0]), count: next[1] } }
+  }),
+  folders: read(({ tables, user }): FolderRow[] => {
+    const own = new Map<Id, number>()
+    for (const { folder, trashedAt } of tables.documents) if (folder !== null && trashedAt === null) own.set(folder, (own.get(folder) ?? 0) + 1)
+    return tables.folders.map((folder) => {
+      const locked = !mayOpen(tables.folders, folder.id, user)
+      return { ...folder, locked, own: own.get(folder.id) ?? 0, count: locked ? null : [...below(tables.folders, folder.id)].reduce((sum, id) => sum + (own.get(id) ?? 0), 0) }
+    })
+  }),
+  /** Everything about one document. */
+  document: read((context, { id }: { id: string }): DocumentData => {
+    const document = context.shown('documents', id)
+    return {
+      document, versions: context.tables.versions.filter((version) => version.document === id).sort((one, other) => other.number - one.number),
+      routes: context.rows('routes').filter((route) => route.document === id).sort((one, other) => other.at.localeCompare(one.at)), notes: context.tables.notes.filter((note) => note.document === id),
+      history: historyOf(context, document), shares: context.rows('shares').filter(({ documents }) => documents.some((shared) => shared.id === id)), names: titles(context, linked(document)),
+    }
+  }),
+  changes: read(({ tables }, { id, from, to }: { id: string; from: string; to: string }): Change[] => {
+    const [before, now] = [paperOf(tables, id, Number(from)), paperOf(tables, id, Number(to))]
+    return before === null || now === null ? [] : changesBetween(before, now)
+  }),
+  /** `where` is a SearchWhere as JSON. */
+  search: read((context, { q = '', where = '{}' }: { q?: string; where?: string }) => {
+    const found = searchIn(context, { query: q, where: JSON.parse(where) })
+    return { searched: visible(context).length, passages: found.reduce((sum, { passages }) => sum + passages.length, 0), hits: found }
+  }),
+  savedSearches: read((context) => context.tables.searches.map((search) => ({ ...search, count: searchIn(context, search).length }))),
+  retention: read((context) => {
+    const [day, all] = [today(context), context.rows('documents').filter(({ folder, trashedAt }) => folder !== null && trashedAt === null)]
+    const due = all.filter((document) => isDue(document, day))
+    const groups = retentionClasses.flatMap(({ id, years }): RetentionGroup[] => {
+      const ofClass = all.filter(({ type }) => classOf(type)?.id === id)
+      const documents = ofClass.filter((document) => isDue(document, day)).sort((one, other) => (one.date ?? '').localeCompare(other.date ?? ''))
+      return [{ id, years, documents, next: nextDue(ofClass, day) }]
+    })
+    return { groups, due: due.length, held: due.filter(({ hold }) => hold !== null).length, onHold: all.filter(({ hold }) => hold !== null), next: nextDue(all, day), records: all.filter(({ type }) => type === 'record'), periodEnded: due.map((document) => keepUntil(document, day)!).sort().at(-1) ?? null }
+  }),
+  destruction: read(({ tables }) => ({ running: tables.destructions.find(({ status }) => status !== 'completed') ?? null, last: tables.destructions.filter(({ status }) => status === 'completed').at(-1) ?? null })),
+  /** The names for a folder's path, from the top. */
+  path: read(({ tables }, { id }: { id: string }) => pathOf(tables.folders, id)),
+  unread: read(({ tables }) => ({ unread: tables.notifications.filter(({ readAt }) => readAt === null).length })),
+}
+
+export function searchIn(context: Context, { query, where }: Pick<SavedSearch, 'query' | 'where'>): SearchHit[] {
+  const words = wordsOf(query)
+  const inside = new Map<string, Set<string>>()
+  const isInside = (folder: string, of: string): boolean => {
+    const all = inside.get(of) ?? below(context.tables.folders, of)
+    inside.set(of, all)
+    return all.has(folder)
+  }
+  return visible(context).filter((document) => matches(document, where, isInside) && hasWords(document.title, document.paper, words))
+    .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words) }))
+    .sort((one, other) => other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
+}

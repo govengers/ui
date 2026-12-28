@@ -1,0 +1,118 @@
+// What a read shows of a stored row: the names behind the ids, the folder's path, how long a document
+// is kept, whose turn it is. Computed at every read, never stored.
+import type { Context as ContextOf } from '../../../fake/world'
+import { below, mayOpen, pathText } from '../model/folders'
+import { partnerOf } from '../model/partners'
+import { personOf } from '../model/people'
+import { dayOf } from '../model/time'
+import type { Day, DocumentRow, Id, Moment, Person, Route, Share, Step, Tables } from '../model/types'
+import { sheetsOf } from '../papers'
+import { currentStep, waitingFor } from '../rules/approval'
+import { classOf, isDue, keepUntil, whyKept, type WhyKept } from '../rules/retention'
+
+export interface ShownDocument extends DocumentRow {
+  /** The sender or the other side, in short and in full; the owner's name for our own papers. */
+  from: string
+  fromFull: string
+  ownerName: string
+  /** "Finance / Supplier invoices / 2027"; empty on the desk. */
+  path: string
+  /** What the current version shows: for DocumentPage. null for a file that cannot be drawn. */
+  paper: string | null
+  file: { name: string; type: string; url: string } | null
+  pages: number
+  size: number
+  keepUntil: Day | null
+  retention: string | null
+  due: boolean
+  /** Why it cannot go to the trash, or null. */
+  kept: WhyKept
+  waitingFor: string | null
+}
+export interface ShownStep extends Omit<Step, 'people'> {
+  people: Person[]
+  state: 'done' | 'now' | 'next' | 'sentBack'
+}
+export interface ShownRoute extends Omit<Route, 'steps'> {
+  title: string
+  from: string
+  type: DocumentRow['type']
+  amount: DocumentRow['amount']
+  steps: ShownStep[]
+  /** Whose turn it is; empty when it is over. */
+  waiting: Person[]
+  mine: boolean
+  askedByName: string
+  overdue: boolean
+  stepNumber: number
+}
+export interface ShownShare extends Share {
+  active: boolean
+  lastOpened: Moment | null
+  opened: number
+  /** A document in it has a newer version than the one they see. */
+  outdated: { id: Id; title: string; shared: number; current: number }[]
+}
+export interface Shown {
+  documents: ShownDocument
+  routes: ShownRoute
+  shares: ShownShare
+}
+export type Context = ContextOf<Tables, Shown>
+export const today = (context: Pick<Context, 'clock'>): Day => dayOf(context.clock.now())
+
+export function showDocument({ tables, clock }: Context): (row: DocumentRow) => ShownDocument {
+  const now = dayOf(clock.now())
+  const paths = new Map(tables.folders.map(({ id }) => [id, pathText(tables.folders, id)]))
+  const versions = new Map(tables.versions.map((version) => [version.id, version]))
+  const routes = new Map(tables.routes.filter(({ state }) => state === 'open' || state === 'sentBack').map((route) => [route.document, route]))
+  return (row) => {
+    const version = versions.get(`${row.id}/${row.version}`)
+    const partner = row.partner === null ? undefined : partnerOf(row.partner)
+    const owner = personOf(row.owner).name
+    const route = routes.get(row.id)
+    return {
+      ...row,
+      from: partner?.short ?? (row.state === 'incoming' ? '' : owner), fromFull: partner?.name ?? (row.state === 'incoming' ? '' : owner), ownerName: owner,
+      path: row.folder === null ? '' : paths.get(row.folder) ?? '',
+      paper: version?.paper ?? null, file: version?.file ?? null, pages: version?.paper ? sheetsOf(version.paper).length : 1, size: version?.size ?? 0,
+      keepUntil: keepUntil(row, now), retention: classOf(row.type)?.id ?? null, due: isDue(row, now), kept: whyKept(row, now),
+      waitingFor: route === undefined ? null : waitingFor(route).map((id) => personOf(id).name).join(', '),
+    }
+  }
+}
+
+export function showRoute({ tables, clock, user }: Context): (route: Route) => ShownRoute {
+  const now = dayOf(clock.now())
+  const documents = new Map(tables.documents.map((document) => [document.id, document]))
+  return (route) => {
+    const at = currentStep(route)
+    const waiting = waitingFor(route)
+    const document = documents.get(route.document)
+    return {
+      ...route,
+      title: document?.title ?? '', from: document?.partner ? partnerOf(document.partner).short : personOf(document?.owner ?? '').name, type: document?.type ?? null, amount: document?.amount ?? null,
+      steps: route.steps.map((step, index): ShownStep => ({ ...step, people: step.people.map(personOf), state: index < at ? 'done' : index > at ? 'next' : step.decisions.some(({ answer }) => answer === 'sentBack') ? 'sentBack' : route.state === 'open' ? 'now' : 'next' })),
+      waiting: waiting.map(personOf), mine: route.state === 'open' && waiting.includes(user), askedByName: personOf(route.askedBy).name,
+      overdue: (route.state === 'open' || route.state === 'sentBack') && route.due < now, stepNumber: Math.min(at + 1, route.steps.length),
+    }
+  }
+}
+
+export function showShare({ tables, clock }: Context): (share: Share) => ShownShare {
+  const now = dayOf(clock.now())
+  return (share) => ({
+    ...share, active: share.revokedAt === null && share.ends >= now, lastOpened: share.visits.at(-1)?.at ?? null, opened: share.visits.length,
+    outdated: share.documents.flatMap(({ id, version }) => {
+      const document = tables.documents.find((candidate) => candidate.id === id)
+      return document !== undefined && document.version > version ? [{ id, title: document.title, shared: version, current: document.version }] : []
+    }),
+  })
+}
+
+/** Documents a person can see: not in the trash, in a folder that is open to them, or on the desk. */
+export function visible(context: Context): ShownDocument[] {
+  const { tables, user } = context
+  const closed = new Set(tables.folders.filter(({ restrictedTo, id }) => restrictedTo !== undefined && !mayOpen(tables.folders, id, user)).flatMap(({ id }) => [...below(tables.folders, id)]))
+  return context.rows('documents').filter(({ trashedAt, folder }) => trashedAt === null && (folder === null || !closed.has(folder)))
+}

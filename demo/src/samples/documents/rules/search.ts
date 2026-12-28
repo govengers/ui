@@ -1,6 +1,7 @@
 // The full-text search: words in any order, "words in quotation marks" as one phrase, without regard
 // to case and accents. A document is found when all of it is somewhere in it; the passages are the
 // blocks where it stands.
+import { valueOf } from '../model/fields'
 import { textOf } from '../papers'
 import type { DocumentRow, SearchWhere } from '../model/types'
 
@@ -37,7 +38,7 @@ export function hasWords(title: string, paper: string | null, words: readonly st
 }
 
 export function matches(document: DocumentRow, where: SearchWhere, inside: (folder: string, of: string) => boolean): boolean {
-  const { types, partner, folder, tag, states, amountFrom, from, to, endsBefore } = where
+  const { types, partner, folder, tag, states, amountFrom, from, to, endsBefore, inspectionIn } = where
   return (types === undefined || (document.type !== null && types.includes(document.type)))
     && (partner === undefined || document.partner === partner)
     && (folder === undefined || (document.folder !== null && inside(document.folder, folder)))
@@ -47,4 +48,5 @@ export function matches(document: DocumentRow, where: SearchWhere, inside: (fold
     && (from === undefined || (document.date ?? '') >= from)
     && (to === undefined || (document.date !== null && document.date <= to))
     && (endsBefore === undefined || (document.endsOn !== null && document.endsOn < endsBefore))
+    && (inspectionIn === undefined || valueOf(document.fields, 'nextInspection')?.startsWith(inspectionIn) === true)
 }

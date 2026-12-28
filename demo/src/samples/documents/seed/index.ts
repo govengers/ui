@@ -40,7 +40,7 @@ function lastYearsRecord(): Given {
     { number: `B-17-${String(month * 2 - 1).padStart(3, '0')}`, title: `Service ${monthName(month)} 2017`, date: serviceDay(2017, month), rule: 'Vouchers, 8 years' },
     { number: `B-17-${String(month * 2).padStart(3, '0')}`, title: `Bank statement ${monthName(month)} 2017`, date: lastDay(2017, month), rule: 'Vouchers, 8 years' },
   ])
-  return { title: 'Record of destruction, January 2026', type: 'record', folder: 'destruction', date: '2026-01-15', source: 'created', arrivedAt: at('2026-01-15 10:32'), paper: recordKey({ number: 'V-2026-01', date: '2026-01-15', by: 'Ines Kollmar', reason: 'End of the retention period on 31 December 2025', documents: vouchers }) }
+  return { title: 'Record of destruction 2026-01', type: 'record', folder: 'destruction', date: '2026-01-15', source: 'created', arrivedAt: at('2026-01-15 10:32'), paper: recordKey({ number: 'V-2026-01', date: '2026-01-15', by: 'Ines Kollmar', reason: 'End of the retention period on 31 December 2025', documents: vouchers }) }
 }
 
 export function seed(): Tables {

@@ -181,6 +181,8 @@ export interface SearchWhere {
   to?: Day
   /** Contracts that end before this day. */
   endsBefore?: Day
+  /** Receivers whose next inspection falls into this year. */
+  inspectionIn?: string
 }
 
 /** What somebody did, beyond what the other rows already say (world/history.ts puts both together). */
