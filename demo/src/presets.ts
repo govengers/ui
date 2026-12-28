@@ -27,13 +27,16 @@ export const place = placeOf(location, import.meta.env.BASE_URL)
 
 export const known = (name: string | null | undefined): name is string => !!name && presets.includes(name)
 
-function stored(key: string): string | null {
+/** What the browser kept, or null, also where it keeps nothing (its getter throws then). */
+export function stored(key: string): string | null {
   try { return localStorage.getItem(`demo.${key}`) } catch { return null }
+}
+export function store(key: string, value: string): void {
+  try { localStorage.setItem(`demo.${key}`, value) } catch { /* private mode: it holds for this page */ }
 }
 /** Kept for the next visit. Only what a person chose: a link somebody sent does not overwrite it. */
 function keep(key: string, value: string): void {
-  if (place.kind !== 'site') return
-  try { localStorage.setItem(`demo.${key}`, value) } catch { /* private mode: it holds for this page */ }
+  if (place.kind === 'site') store(key, value)
 }
 
 const everything: Known = { looks: presets, samples, home: applications(samples).map(sample => sample.id) }

@@ -27,6 +27,8 @@ export interface StoryRun {
   /** The person did it themselves. */
   next(): Promise<void>
   stop(): void
+  /** The last step was done elsewhere: in the Tour block, which counts its steps itself. */
+  finish(): void
 }
 
 /** The steps that are told here and now. */
@@ -69,6 +71,10 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     while (mine === turn && !came(until)) await pause(50)
     if (mine === turn) await enter(index + 1)
   }
+  function stop(): void {
+    turn += 1
+    current.value = undefined
+  }
   const next = (): Promise<void> => (current.value === undefined ? Promise.resolve() : enter(current.value.number))
 
   return {
@@ -88,9 +94,10 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
       // The runner hears the click or the change like the person's own and goes on; a step that only looks goes on here.
       if (target === null) await next()
     },
-    stop() {
-      turn += 1
-      current.value = undefined
+    stop,
+    finish() {
+      stop()
+      done.value = true
     },
   }
 }

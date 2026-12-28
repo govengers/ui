@@ -23,6 +23,22 @@ test('each has its own address, name and look', () => {
   }
 })
 
+test('a state that is shown later changes the answers and keeps the connection', async () => {
+  const { context, engine } = await openSample('starter')
+  const { client, connection } = context.pair.value
+  for (const state of ['slow', 'refuse', 'offline', 'normal'] as const) {
+    context.show.value = state
+    engine.show(state)
+    connection.checkIdentity()
+    expect([state, connection.ended, client.ended]).toEqual([state, false, false])
+  }
+})
+
+test('one that began empty keeps nothing for the full one', async () => {
+  const { context } = await openSample('starter', '/', { show: 'empty' })
+  expect(context.pair.value.identity).toEndWith(':empty')
+})
+
 describe.each(samples.map(({ id }) => id))('%s', (id) => {
   // A module of a sample may ask for the clock as it is read, so it is loaded like on the page.
   const load = async (): Promise<Sample> => (await openSample(id)).sample
@@ -49,7 +65,7 @@ describe.each(samples.map(({ id }) => id))('%s', (id) => {
     for (const area of sample.navigation((key) => key)) {
       await go(router.resolve(area.to ?? { name: area.name }).fullPath)
       expect(root.querySelector('main h1')?.textContent?.trim()).toBeTruthy()
-      expect(root.querySelector('[data-page]')).not.toBeNull()
+      expect(root.querySelector('[data-page]:not([data-page="missing"])')).not.toBeNull()
     }
     await go('/no/such/page')
     expect(root.querySelector('[data-page="missing"]')).not.toBeNull()

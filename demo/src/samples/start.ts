@@ -4,7 +4,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch, watchEffect, type
 import type { Router } from 'vue-router'
 import { createClock, installClock } from '../fake/clock'
 import { looks } from '../looks'
-import { brandLooks, density, known, motion, preset, ready, theme } from '../presets'
+import { brandLooks, density, known, motion, preset, ready, store, stored, theme } from '../presets'
 import { clean, differing, dressed, sampleHistory, showings, type Place, type Settings } from './address'
 import { createSampleApp } from './app'
 import { hear, say, type Asked, type Told } from './bridge'
@@ -49,7 +49,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   /** The application from its first moment, in a new document: nothing of the old one can be left over. */
   function restart(path: string, change: Settings, forget: boolean): void {
     leaving = true
-    if (forget) for (const key of Object.keys(localStorage)) if (!key.startsWith('demo.')) localStorage.removeItem(key)
+    if (forget) forgetAll()
     const { show: _show, ...rest } = settings()
     location.replace(dressed(`${home}${path.replace(/^\//, '')}`, { ...rest, ...change }))
   }
@@ -69,14 +69,14 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   const { default: sample } = await entry.load()
 
   const { app, router, i18n, story } = createSampleApp({
-    sample, context, tour, history: sampleHistory(home, settings, share), locale: localStorage.getItem('demo.locale') === 'de' ? 'de' : 'en',
+    sample, context, tour, history: sampleHistory(home, settings, share), locale: stored('locale') === 'de' ? 'de' : 'en',
   })
   watchEffect(() => {
     document.documentElement.lang = i18n.global.locale.value
-    localStorage.setItem('demo.locale', i18n.global.locale.value)
+    store('locale', i18n.global.locale.value)
   })
   // Look, theme and density stand in the address of the application, how much moves is the person's own everywhere.
-  watch(motion, (value) => localStorage.setItem('demo.motion', value))
+  watch(motion, (value) => store('motion', value))
 
   stayInside(router, home, base)
 
@@ -91,7 +91,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   const title = followTitle(router, sample, i18n.global.t)
   app.mount('#app')
   await nextTick()
-  if (show.value === 'offline') setTimeout(() => context.engine?.show('offline'), 1200) // the views load first, then the line is cut
+  if (show.value === 'offline') setTimeout(() => { if (show.value === 'offline') context.engine?.show('offline') }, 1200) // the views load first, then the line is cut
 
   // The reserved keys follow the state, so a reload of this document shows the same.
   watchEffect(() => { void settings(); void keepAddress(router) }, { flush: 'post' })
@@ -121,6 +121,15 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     }
     say(window.parent, told)
   })
+}
+
+/** What the application kept in this browser: widths, columns, a sentence that was not sent. What the site keeps, and whether a person wants keys without Ctrl, stays. */
+export function forgetAll(): void {
+  for (const kept of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      for (const key of Object.keys(window[kept])) if (!key.startsWith('demo.') && key !== 'ui.single-keys') window[kept].removeItem(key)
+    } catch { /* A blocked storage keeps nothing. */ }
+  }
 }
 
 function keepAddress(router: Router): void {

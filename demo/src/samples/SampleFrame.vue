@@ -65,7 +65,7 @@ const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   // The first word of a fresh document: whoever pressed nothing since is in the application, its keys work at once.
   if (waiting.value && document.activeElement === document.body) frame.value?.contentWindow?.focus()
   told.value = message
-  waiting.value = false
+  waiting.value = failed.value = false
   clearTimeout(patience)
   ownTheme.value = message.theme
   if (message.title) document.title = message.title

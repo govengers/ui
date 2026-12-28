@@ -35,17 +35,11 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', heard, true)
   document.removeEventListener('change', heard, true)
 })
-const praise = (): void => void toast({ message: t('sample.storyDone') })
-watch(() => props.run.done.value, (done) => { if (done) praise() })
-/** The Tour came to its end. */
-function finish(): void {
-  props.run.stop()
-  praise()
-}
+watch(() => props.run.done.value, (done) => { if (done) toast({ message: t('sample.storyDone') }) })
 </script>
 
 <template>
-  <component :is="Tour" v-if="Tour && step" :plan="planOf(story)" acts @done="finish" @close="run.stop()" />
+  <component :is="Tour" v-if="Tour && step" :plan="planOf(story)" acts @done="run.finish()" @close="run.stop()" />
   <Spotlight
     v-else
     :target="step?.target ?? null"

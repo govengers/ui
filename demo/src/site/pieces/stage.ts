@@ -5,7 +5,7 @@ import { createWebHistory } from 'vue-router'
 import { messages } from '../../../../ui/messages'
 import { installFeedbackBuffer } from '../../../../ui/blocks/FeedbackCapture/feedback'
 import { plugin as live } from '../../fake/live'
-import { preset, ready } from '../../presets'
+import { preset, ready, stored } from '../../presets'
 import { demoRouter } from './own-router'
 import { stateOf } from './stage-frame'
 import StageDocument from './StageDocument.vue'
@@ -19,7 +19,7 @@ export async function start(): Promise<void> {
   // The address of an example is that of the example; a whole demo may show what it does to its own.
   const router = one ? demoRouter() : demoRouter(createWebHistory(base))
   if (one) void router.replace(`/${piece}`)
-  const locale = localStorage.getItem('demo.locale') === 'de' && !one ? 'de' : 'en'
+  const locale = stored('locale') === 'de' && !one ? 'de' : 'en'
   document.documentElement.lang = locale
   document.title = `${piece.split('/').at(-1)} - govengers/ui`
   const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages })
