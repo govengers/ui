@@ -22,12 +22,12 @@ const call = ref<string | null>(null)
     <h2>The hours of a shift</h2>
     <div class="pair">
       <Field label="Begins"><TimeField v-model="from" name="from" /></Field>
-      <Field label="Ends"><TimeField v-model="to" name="to" /></Field>
+      <Field label="Ends"><TimeField v-model="to" name="to" :after="from" /></Field>
     </div>
     <p class="said">{{ shift }}</p>
   </section>
   <section>
-    <h2>A call back, as people write it</h2>
+    <h2>A call back</h2>
     <div class="one"><Field label="Call back at" hint="Try 930, 9.30, 14 or 9 pm"><TimeField v-model="call" name="callAt" :step="5" /></Field></div>
   </section>
   <section>

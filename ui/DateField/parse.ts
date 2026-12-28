@@ -49,7 +49,7 @@ const words: Record<'en' | 'de', Words> = {
     last: ['eom', 'end of month', 'end of the month', 'month end'],
   },
   de: {
-    days: { heute: 0, h: 0, gestern: -1, g: -1, vorgestern: -2, morgen: 1, m: 1, ubermorgen: 2, uebermorgen: 2 },
+    days: { heute: 0, h: 0, jetzt: 0, gestern: -1, g: -1, vorgestern: -2, morgen: 1, m: 1, ubermorgen: 2, uebermorgen: 2 },
     turn: { nachste: 1, nachsten: 1, nachster: 1, nachstes: 1, naechsten: 1, naechste: 1, kommende: 1, kommenden: 1, letzte: -1, letzten: -1, letzter: -1, letztes: -1, vorige: -1, vorigen: -1 },
     on: ['am', 'diesen'],
     ahead: ['in'],
@@ -85,7 +85,9 @@ export function parseDay(text: string, { locale, region = locale, today = now(),
   const typed = fold(latin(text)).replace(/(\d\.?)(?=\p{L}{3})/gu, '$1 ').replace(/[,\s]+/g, ' ').trim()
   if (typed === '') return undefined
   if (isDay(typed)) return typed
-  return said(typed, locale, today, limits) ?? written(typed, locale, region, today, limits)
+  const day = said(typed, locale, today, limits) ?? written(typed, locale, region, today, limits)
+  // "+9999y" ends where four figures do.
+  return day && isDay(day) ? day : undefined
 }
 
 /** In words, or as a distance from today. */
@@ -140,15 +142,18 @@ function written(typed: string, locale: string, region: string, today: Day, { mi
     return those.sort((a, b) => far(a) - far(b))[0]
   }
   const settle = (year: string | undefined, month: number, day: number): Day | undefined => {
-    if (year?.length === 4) return dayFrom(Number(year), month, day)
-    if (year !== undefined && year.length !== 2) return undefined
-    const here = Number((year === undefined ? around : today).slice(0, 4))
-    const century = here - (here % 100)
+    const among = (years: number[]): Day[] => years.flatMap((each) => dayFrom(each, month, day) ?? [])
+    const here = Number(around.slice(0, 4))
     // Four years around, for the 29th of February.
-    const years = year === undefined ? Array.from({ length: 9 }, (_, index) => here - 4 + index) : [century - 100, century, century + 100].map((start) => start + Number(year)).filter((each) => each <= here + 20)
-    const days = years.flatMap((each) => dayFrom(each, month, day) ?? [])
-    // A year that was written and is about now is meant, also where a limit forbids it: the slip is said, not moved by a century.
-    return (year && days.find((each) => Math.abs(daysBetween(today, each)) < 366)) || nearest(days)
+    if (year === undefined) return nearest(among(Array.from({ length: 9 }, (_, index) => here - 4 + index)))
+    if (year.length === 4) return dayFrom(Number(year), month, day)
+    return year.length === 2 ? inCentury(among([-100, 0, 100].map((by) => Math.floor(Number(today.slice(0, 4)) / 100) * 100 + by + Number(year)))) : undefined
+  }
+  /** Two figures of a year: at most twenty years ahead, and what the limits allow. One that is about now is meant also where
+      they forbid it, and the other end of a span has no say: a slip is said, not moved by a century. */
+  const inCentury = (days: Day[]): Day | undefined => {
+    const known = days.filter((each) => each <= plus(today, { years: 20 })).sort((a, b) => Math.abs(daysBetween(today, a)) - Math.abs(daysBetween(today, b)))
+    return known.find((each) => Math.abs(daysBetween(today, each)) < 2 * 366) ?? known.find(within) ?? known[0]
   }
   const inOrder = (order: string, first: string, second: string, year: string | undefined): Day | undefined => {
     const swapped = order === 'mdy'
@@ -180,7 +185,9 @@ function written(typed: string, locale: string, region: string, today: Day, { mi
   if (/^(\d{4}|\d{6}|\d{8})$/.test(typed)) {
     const [a, b, c] = [typed.slice(0, 2), typed.slice(2, 4), typed.slice(4)]
     if (order === 'ymd' && c !== '') return c.length === 2 ? settle(a, Number(b), Number(c)) : dayFrom(Number(a + b), Number(c.slice(0, 2)), Number(c.slice(2)))
-    return inOrder(order === 'ymd' ? 'mdy' : order, a, b, c || undefined) ?? (c.length === 4 ? dayFrom(Number(a + b), Number(c.slice(0, 2)), Number(c.slice(2))) : undefined)
+    const day = inOrder(order === 'ymd' ? 'mdy' : order, a, b, c || undefined)
+    // 20011231 is not the 20th of January 1231.
+    return (c.length === 4 && !(day && day >= '1800') && dayFrom(Number(a + b), Number(c.slice(0, 2)), Number(c.slice(2)))) || day
   }
   // 28.12., 28/12/26, 2026/12/28, 1-3
   const [, first, separator, second, year] = /^(\d{1,4}) ?([./\- ]) ?(\d{1,2})(?: ?[./\- ] ?(\d{1,4}))?\.?$/.exec(typed) ?? []
@@ -190,16 +197,22 @@ function written(typed: string, locale: string, region: string, today: Day, { mi
   return inOrder(separator === '.' ? 'dmy' : order === 'ymd' ? 'mdy' : order, first, second, year)
 }
 
-/** What people type for a time: "9", "930", "9:30", "9.30", "9 pm", "21 Uhr". The answer is 'HH:mm'. */
-export function parseTime(text: string, locale = 'en'): string | undefined {
-  const typed = fold(latin(text)).replace(/\s+/g, '').replace(/uhr$|h$/, '')
-  const [, hours, minutes = '0', half] = /^(\d{1,2})(?:[:.,h]?(\d{2}))?(a|am|a\.m\.|p|pm|p\.m\.)?$/.exec(typed) ?? []
+/** Whether the clock of a language has two halves, and a time a word for its own. */
+export const twelveHours = (locale: string): boolean => !latin(formatClock('21:15', locale)).includes('21')
+
+/** What people type for a time: "9", "930", "9:30", "9.30", "9 pm", "21 Uhr". The answer is 'HH:mm'. With the time a span begins
+    at, "5" is the one `after` it where nothing says which half of the day is meant. */
+export function parseTime(text: string, locale = 'en', after?: string): string | undefined {
+  // The points of "p.m." say nothing. A space between figures is a colon: "12 5 pm" is not 1:25.
+  const typed = fold(latin(text)).trim().replace(/\.(?!\d)/g, '').replace(/(\d)(?:\s+|\s*uhr\s*)(?=\d)/g, '$1:').replace(/\s+/g, '').replace(/uhr$|h$/, '')
+  const [, hours, minutes = '00', half] = /^(\d{1,2})(?:[:.,h]?(\d{2}))?(a|am|p|pm)?$/.exec(typed) ?? []
   if (hours === undefined) return inWords(typed, locale)
-  if (Number(minutes) > 59) return undefined
   let hour = Number(hours)
-  if (half && (hour < 1 || hour > 12)) return undefined
+  if (Number(minutes) > 59 || hour > 24 || (half && (hour < 1 || hour > 12))) return undefined
   if (half) hour = (hour % 12) + (half.startsWith('p') ? 12 : 0)
-  return hour > 23 ? undefined : `${String(hour).padStart(2, '0')}:${minutes.padStart(2, '0')}`
+  const at = (each: number): string => `${String(each % 24).padStart(2, '0')}:${minutes}`
+  if (after && !half && !hours.startsWith('0') && hour < 12 && at(hour) <= after && at(hour + 12) > after && twelveHours(locale)) hour += 12
+  return at(hour)
 }
 
 /** "오후 9:30", "9:30 م": with the word the language of the page has for that half of the day, or that part of it. */

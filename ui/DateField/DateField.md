@@ -77,7 +77,7 @@ Do not load:
 | `fri`, `next fri`, `last fri` | the next one that comes, the last one that was; never today |
 | `+14`, `-2w`, `+1m` | counted from today, or from the other end of a span (`after`, `before`): the due date of an invoice with `:after="invoice.date"` |
 | `in 3 days`, `vor 2 Wochen` | counted from today |
-| `12/29/26`, `5/4/87` | 29.12.2026 and 04.05.1987: a year about now is meant as written, also where `max` then refuses it |
+| `12/29/26`, `5/4/87` | 29.12.2026 and 04.05.1987: at most twenty years ahead, and in the century `min` and `max` allow. A year less than two away is meant as written, also where `max` then refuses it; the other end of a span has no say in it |
 | `eom`, `Monatsende` | the last day of this month |
 
 ## Events
@@ -111,7 +111,8 @@ None.
 
 ## Agent
 
-Fill the text field by its `name` with `2026-12-28`: it is taken in every language. The button is `Open the calendar`.
+Fill the text field by its `name` with `2026-12-28`: it is taken in every language. The button is `Open the calendar, Due`, with the label of its
+Field.
 
 ## Gotchas
 
@@ -121,7 +122,8 @@ Fill the text field by its `name` with `2026-12-28`: it is taken in every langua
   somebody types, its month as a word. In a field under about 14rem there is no room for it. A screen reader hears it
   when the typing pauses.
 - The first press selects the whole date, the next key replaces it; a second press sets the cursor.
-- When another field moves `min` or `max` past the date, the `Field` says so at once. A record that comes with such a date is not
+- When another field moves `min` or `max` past the date, the `Field` says so at once; when it makes room for a date that was refused, that
+  one becomes the value. A record that comes with such a date is not
   told off before the form is sent.
 - The calendar opens under the field, or over it where a low screen has room for it on neither side: nobody scrolls in a month.
 - A phone shows its number pad only where dates are written with points. Elsewhere the pad has no `/`, so it is the keyboard.

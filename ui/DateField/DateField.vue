@@ -8,6 +8,7 @@ import Button from '../Button/Button.vue'
 import Calendar from '../Calendar/Calendar.vue'
 import type { DayMark } from '../Calendar/calendar'
 import { dayOf, dayShape, formatDay, plus, type Day, type Weekday } from '../dates'
+import { useField } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import { useNow } from '../now'
@@ -79,6 +80,10 @@ const { id, text, read, reading, heard, understood, problem, type, commit, step,
 
 watch(understood, (day) => emit('understood', day ?? null))
 
+/** "Open the calendar, Due": three dates in a form have three of these buttons. */
+const field = useField()
+const about = (words: string): string => [words, field?.label.value || attrs['aria-label']].filter(Boolean).join(', ')
+
 const shape = computed(() => dayShape(region.value))
 const pattern = computed(() => {
   const [d, m, y] = t('ui.dateLetters').split(' ') as [string, string, string]
@@ -133,7 +138,7 @@ defineExpose({
 
 <template>
   <div ref="root" class="ui-date-field" :class="attrs['class']" :style="attrs['style'] as string | undefined">
-    <Popover ref="popover" :label="t('ui.chooseDay')" :match-width="fits" whole @open="month?.focus()">
+    <Popover ref="popover" :label="about(t('ui.chooseDay'))" :match-width="fits" whole @open="month?.focus()">
       <template #trigger="{ expanded }">
         <Input
           ref="control"
@@ -155,7 +160,7 @@ defineExpose({
           @blur="commit"
         >
           <template v-if="(calendar && !readonly) || reading" #suffix>
-            <button v-if="calendar && !readonly" type="button" class="ui-date-field__open" v-bind="expanded" :aria-label="t('ui.openCalendar')" :disabled="disabled" @click="open"><Icon name="calendar" /></button>
+            <button v-if="calendar && !readonly" type="button" class="ui-date-field__open" v-bind="expanded" :aria-label="about(t('ui.openCalendar'))" :disabled="disabled" @click="open"><Icon name="calendar" /></button>
             <!-- The month as a word: who is not sure whether the 3 is the day is not helped by another 3. -->
             <span v-if="reading" class="ui-date-field__reading" aria-hidden="true">{{ formatDay(reading, locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}</span>
           </template>

@@ -73,7 +73,7 @@ describe('parseDay', () => {
 
 test('parseTime', () => {
   const read = (rows: Record<string, string | undefined>) => table(parseTime, rows)
-  read({ '9': '09:00', '09': '09:00', '930': '09:30', '0930': '09:30', '9:30': '09:30', '9.30': '09:30', '9,30': '09:30', '21 Uhr': '21:00', '9h30': '09:30', '9 pm': '21:00', '930p': '21:30', '12 am': '00:00', '12pm': '12:00', '24:00': undefined, '9:75': undefined, '13 pm': undefined, '': undefined, 'nine': undefined })
+  read({ '9': '09:00', '09': '09:00', '930': '09:30', '0930': '09:30', '9:30': '09:30', '9.30': '09:30', '9,30': '09:30', '21 Uhr': '21:00', '9h30': '09:30', '9 pm': '21:00', '930p': '21:30', '12 am': '00:00', '12pm': '12:00', '24:00': '00:00', '9:75': undefined, '13 pm': undefined, '': undefined, 'nine': undefined })
 })
 
 test('a year of two digits that means this year is this year, also where the limit forbids it', () => {
@@ -92,8 +92,40 @@ test('a distance counts from the other end of a span, where there is one', () =>
 })
 
 test('what a field writes it can read again, in other alphabets and with their words for the half of the day', () => {
-  for (const locale of ['en', 'de', 'th-TH', 'ar-EG', 'fa-IR', 'ko-KR', 'ja-JP', 'es-MX', 'zh-TW']) {
+  for (const locale of ['en', 'de', 'th-TH', 'ar-EG', 'fa-IR', 'ko-KR', 'ja-JP', 'es-MX', 'zh-TW', 'sq-AL', 'en-US-u-hc-h24']) {
     expect([locale, parseDay(formatDay('2026-12-28', locale), { locale, today: '2026-12-28' })]).toEqual([locale, '2026-12-28'])
-    for (const time of ['09:30', '21:30', '00:05', '12:00']) expect([locale, parseTime(formatClock(time, locale), locale)]).toEqual([locale, time])
+    for (const time of ['09:30', '21:30', '00:05', '00:45', '12:00']) expect([locale, parseTime(formatClock(time, locale), locale)]).toEqual([locale, time])
   }
+})
+
+test('the other end of a span never moves a year by a century, a limit does', () => {
+  const read = (text: string, more: object = {}) => parseDay(text, { locale: 'en', today: '2026-12-28', ...more })
+  // The first day of a report of November, two years ahead by a slip.
+  expect(read('01/01/28', { before: '2026-11-30' })).toBe('2028-01-01')
+  expect(read('01/01/28', { before: '2026-11-30', max: '2026-12-28' })).toBe('2028-01-01')
+  expect(read('5/4/28', { after: '1950-01-01' })).toBe('2028-05-04')
+  expect(read('5/4/36', { max: '2026-12-28' })).toBe('1936-05-04')
+})
+
+test('eight digits with the year first are that year, not one of the Middle Ages', () => {
+  for (const locale of ['en', 'de']) {
+    const read = (text: string) => parseDay(text, { locale, today: '2026-12-28' })
+    expect([locale, read('20011231'), read('20120101'), read('19991130')]).toEqual([locale, '2001-12-31', '2012-01-01', '1999-11-30'])
+  }
+  expect([parseDay('28122026', { locale: 'de' }), parseDay('12282026', { locale: 'en' }), parseDay('04051987', { locale: 'de' })]).toEqual(['2026-12-28', '2026-12-28', '1987-05-04'])
+})
+
+test('no day beyond the year 9999', () => {
+  expect([parseDay('+9999y', { locale: 'en', today: '2026-12-28' }), parseDay('+9999w', { locale: 'en', today: '2026-12-28' })]).toEqual([undefined, '2218-08-17'])
+})
+
+test('a space between the figures of a time stands for the colon', () => {
+  const read = (rows: Record<string, string | undefined>) => table(parseTime, rows)
+  read({ '12 05 pm': '12:05', '12 5 pm': undefined, '1 2': undefined, '9 30': '09:30', '21 uhr 30': '21:30', '9 p.m.': '21:00', '9.30 p.m.': '21:30' })
+})
+
+test('an hour alone is the one after the beginning, where a clock has twelve', () => {
+  const read = (text: string, after = '08:15', locale = 'en') => parseTime(text, locale, after)
+  expect([read('5'), read('445'), read('9'), read('5 am'), read('05:00'), read('17')]).toEqual(['17:00', '16:45', '09:00', '05:00', '05:00', '17:00'])
+  expect([read('5', '22:00'), read('5', '08:15', 'de')]).toEqual(['05:00', '05:00'])
 })

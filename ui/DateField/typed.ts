@@ -47,9 +47,11 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
   // The browser's own check knows it too: the form is not sent, and useSubmit says the sentence at the field.
   useRefusal(element, () => wrong.value)
   // The same value, and wrong since another field moved its limit: nobody is going to leave this one, so it is
-  // said now. What became right, by that or by a day pressed in the calendar, is taken back.
+  // said now. What became right, by that or by a day pressed in the calendar, is taken back; a text that was
+  // refused and stands there as if it were the value becomes it.
   watch([value, wrong] as const, ([now, reason], [then]) => {
     const input = element()
+    if (reason === undefined && left.value && typed.value !== null && input !== document.activeElement) return commit()
     if (!input || (!input.validity.valid && (now !== then || typed.value !== null))) return
     left.value = reason !== undefined
     field?.judge(input)

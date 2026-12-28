@@ -417,8 +417,9 @@ export const messages = {
       openCalendar: 'Open the calendar',
       chooseDay: 'Choose a day',
       dateLetters: 'd m y',
-      dayUnknown: 'This is no date. Write it like {example}, or "tomorrow".',
-      timeUnknown: 'This is no time. Write it like {example}.',
+      dayUnknown: 'Not a date. Write it like {example}, or "tomorrow".',
+      timeUnknown: 'Not a time. Write it like {example}.',
+      timeSkipped: 'The clocks go forward on that day and skip this time.',
       // due, ApprovalRoute
       due: 'due {when}',
       sentBack: 'Sent back',
@@ -550,6 +551,7 @@ export const messages = {
       compareNone: 'Nothing',
       comparePrevious: 'The time before',
       compareYear: 'A year earlier',
+      compareMissing: '{period} cannot be compared with.',
       comparedWith: 'compared with {range}',
       versus: 'vs. {range}',
       // Checklist
@@ -660,6 +662,7 @@ export const messages = {
       // PeriodPicker
       period: 'Period',
       choosePeriod: 'Choose a period',
+      periodClosed: 'Closed',
       quarterOf: 'Q{n} {year}',
       wholeYear: 'All of {year}',
       previousQuarter: 'Previous quarter',
@@ -798,7 +801,7 @@ export const messages = {
       ruleNext: 'Next dates',
       ruleNextOff: 'Dates it would have if it were on',
       ruleEnd: 'the last one | the last of {n} | the last of {n}',
-      ruleOpen: 'The next dates stand here as soon as nothing is missing above.',
+      ruleOpen: 'The next dates appear here once nothing is missing.',
       ruleNone: 'No more dates.',
       // Stepper
       stepsOf: 'Steps',
@@ -1609,6 +1612,7 @@ export const messages = {
       dateLetters: 'T M J',
       dayUnknown: 'Das ist kein Datum. So schreiben: {example}, oder „morgen“.',
       timeUnknown: 'Das ist keine Uhrzeit. So schreiben: {example}.',
+      timeSkipped: 'An diesem Tag wird die Uhr vorgestellt, diese Zeit gibt es nicht.',
       // due, ApprovalRoute
       due: 'fällig {when}',
       sentBack: 'Zurückgegeben',
@@ -1740,6 +1744,7 @@ export const messages = {
       compareNone: 'Nichts',
       comparePrevious: 'Zeitraum davor',
       compareYear: 'Ein Jahr früher',
+      compareMissing: 'Mit {period} kann nicht verglichen werden.',
       comparedWith: 'verglichen mit {range}',
       versus: 'vs. {range}',
       // Checklist
@@ -1850,6 +1855,7 @@ export const messages = {
       // PeriodPicker
       period: 'Zeitraum',
       choosePeriod: 'Zeitraum wählen',
+      periodClosed: 'Abgeschlossen',
       quarterOf: 'Q{n} {year}',
       wholeYear: 'Ganzes Jahr {year}',
       previousQuarter: 'Voriges Quartal',

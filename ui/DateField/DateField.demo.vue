@@ -13,24 +13,25 @@ const now = today()
 const invoice = reactive<{ date: Day | null; due: Day | null }>({ date: now, due: plus(now, { days: 30 }) })
 const terms = computed(() => {
   const from = invoice.date ?? now
-  return [{ label: 'In 14 days', day: plus(from, { days: 14 }) }, { label: 'In 30 days', day: plus(from, { days: 30 }) }, { label: 'End of next month', day: endOf(plus(startOf(from, 'month'), { months: 1 }), 'month') }]
+  return [{ label: '14 days net', day: plus(from, { days: 14 }) }, { label: '30 days net', day: plus(from, { days: 30 }) }, { label: 'End of next month', day: endOf(plus(startOf(from, 'month'), { months: 1 }), 'month') }]
 })
 const time = computed(() => (invoice.date && invoice.due && invoice.due >= invoice.date ? `${daysBetween(invoice.date, invoice.due)} days to pay` : ''))
 
 /** The books: everything before this month is filed. */
 const open = startOf(now, 'month')
-const closed = (day: Day): string | undefined => (day < open ? `${formatDay(day, locale.value, { month: 'long', year: 'numeric' })} is filed with the tax office.` : undefined)
+const closed = (day: Day): string | undefined => (day < open ? `${formatDay(day, locale.value, { month: 'long', year: 'numeric' })} is filed with the tax office. The first open day is ${formatDay(open, locale.value)}.` : undefined)
 const entry = ref<Day | null>(null)
 const booked = ref('')
 const { form, busy, errors } = useSubmit(async () => {
   await new Promise((resolve) => setTimeout(resolve, 600))
-  booked.value = `Booked on ${formatDay(entry.value!, locale.value)}.`
+  booked.value = `Posted on ${formatDay(entry.value!, locale.value)}.`
 })
 
 const words = ref<Day | null>(null)
 const born = ref<Day | null>('1987-05-04')
 const visit = ref<Day | null>(null)
 const free = (day: Day) => (weekdayOf(day) === 3 ? { label: 'Two technicians free', tone: 'success' as const } : undefined)
+const away = (day: Day): string | undefined => (weekdayOf(day) > 5 ? 'No visits at the weekend' : weekdayOf(day) === 1 ? 'Everybody is away on Mondays' : undefined)
 
 // Opened on load, so that one sees what is in it; not while somebody is typing already.
 const due = ref<InstanceType<typeof DateField> | null>(null)
@@ -52,10 +53,10 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && doc
     </div>
   </section>
   <section>
-    <h2>Booking into a month that is still open</h2>
+    <h2>An entry in the books, after the last closed month</h2>
     <form class="one" v-bind="form">
-      <Field label="Booking date" :error="errors['bookedOn']" :hint="booked" required><DateField v-model="entry" name="bookedOn" :blocked="closed" /></Field>
-      <Button type="submit" variant="primary" data-action="book" :loading="busy">Book it</Button>
+      <Field label="Posting date" :error="errors['bookedOn']" :hint="booked" required><DateField v-model="entry" name="bookedOn" :blocked="closed" /></Field>
+      <Button type="submit" variant="primary" data-action="book" :loading="busy">Post entry</Button>
     </form>
   </section>
   <section>
@@ -67,7 +68,7 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && doc
   <section>
     <h2>A visit, on a day with somebody free</h2>
     <div class="one">
-      <Field label="Visit of the technician"><DateField v-model="visit" name="visit" :min="now" :marks="free" week-numbers :first-day="1" /></Field>
+      <Field label="Visit of the technician"><DateField v-model="visit" name="visit" :min="now" :marks="free" :blocked="away" week-numbers :first-day="1" /></Field>
     </div>
   </section>
   <section>

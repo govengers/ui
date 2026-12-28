@@ -2,6 +2,7 @@
 // says why, and keeps the form from being sent. The clock stands on Monday, 28.12.2026.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import type { Day } from '../dates'
 import Field from '../Field/Field.vue'
@@ -50,7 +51,7 @@ test('what is no date stays, the value is empty, and the sentence belongs to the
   const view = open({ modelValue: '2026-12-28' })
   await settle(1)
   await type(view, '32.12.')
-  expect([view.value.value, input(view).value, problem(view)]).toEqual([null, '32.12.', 'This is no date. Write it like 12/28/2026, or "tomorrow".'])
+  expect([view.value.value, input(view).value, problem(view)]).toEqual([null, '32.12.', 'Not a date. Write it like 12/28/2026, or "tomorrow".'])
   expect([input(view).validity.valid, input(view).getAttribute('aria-invalid'), document.getElementById(input(view).getAttribute('aria-describedby')!)!.textContent]).toEqual([false, 'true', problem(view)!])
   await type(view, '31.12.')
   expect([view.value.value, problem(view), input(view).validity.valid]).toEqual(['2026-12-31', null, true])
@@ -191,7 +192,7 @@ test('the calendar is made when it is asked for, and a day in it wins over the t
   await type(view, 'nothing', false)
   key(input(view), 'ArrowDown', { altKey: true })
   await settle(2)
-  expect(problem(view)).toContain('This is no date')
+  expect(problem(view)).toContain('Not a date')
   // What may not be is not offered.
   expect([...view.root.querySelectorAll('.ui-date-field__choices button')].map((each) => each.textContent!.trim())).toEqual(['In 14 days'])
   view.root.querySelector<HTMLButtonElement>('.ui-calendar [data-day="2026-12-30"]')!.click()
@@ -215,7 +216,7 @@ test('TimeField reads a time and steps to the next full quarter', async () => {
   // An hour keeps the minutes, over midnight, too.
   expect(view.value.value).toBe('00:30')
   await type(view, '25')
-  expect([view.value.value, problem(view)?.replace(/\s/g, ' ')]).toEqual([null, 'This is no time. Write it like 9:30 AM.'])
+  expect([view.value.value, problem(view)?.replace(/\s/g, ' ')]).toEqual([null, 'Not a time. Write it like 9:30 AM.'])
 })
 
 test('a read-only date, and one without a calendar, opens none by the keyboard either', async () => {
@@ -246,7 +247,7 @@ test('an arrow key makes no day and no time out of what cannot be read', async (
     await type(view, text, false)
     key(input(view), 'ArrowDown')
     await settle(1)
-    expect([input(view).value, view.value.value, problem(view)?.slice(0, 10)]).toEqual([text, null, 'This is no'])
+    expect([input(view).value, view.value.value, problem(view)?.slice(0, 5)]).toEqual([text, null, 'Not a'])
   }
 })
 
@@ -312,4 +313,49 @@ test('what a short text means is told to those who do not see it, when the typin
   await Bun.sleep(700)
   await settle(1)
   expect(status()).toBe('Friday, January 1, 2027')
+})
+
+test('what was refused is taken as soon as another field makes room for it', async () => {
+  const min = ref<Day>('2026-12-28')
+  const value = ref<string | null>('2027-01-27')
+  const view = mount(DateField, () => ({ min: min.value, after: min.value, modelValue: value.value, 'onUpdate:modelValue': (next: string | null) => { value.value = next } }))
+  await settle(1)
+  await type(view, '12/20/2026')
+  expect([value.value, input(view).validity.valid]).toEqual([null, false])
+  min.value = '2026-12-15'
+  await settle(2)
+  expect([value.value, input(view).value, input(view).validity.valid]).toEqual(['2026-12-20', '12/20/2026', true])
+})
+
+test('the button and its panel say which date they are about', async () => {
+  const view = mount(defineComponent(() => () => h(Field, { label: 'Due' }, () => h(DateField, { modelValue: '2026-12-28' }))))
+  const button = view.root.querySelector('button')!
+  button.click()
+  await settle(2)
+  expect([button.getAttribute('aria-label'), document.querySelector('[popover]')!.getAttribute('aria-label')]).toEqual(['Open the calendar, Due', 'Choose a day, Due'])
+})
+
+test('a time that cannot be says why, and an arrow goes over it', async () => {
+  const view = open({ modelValue: '01:45', blocked: (time: string) => (time.startsWith('02') ? 'The clocks skip this hour.' : undefined) }, TimeField)
+  await settle(1)
+  await type(view, '2:30')
+  expect([view.value.value, problem(view)]).toEqual([null, 'The clocks skip this hour.'])
+  await type(view, '1:45')
+  key(input(view), 'ArrowUp')
+  await settle(1)
+  expect(view.value.value).toBe('03:00')
+})
+
+test('a step that is no whole number of minutes is a quarter of an hour', async () => {
+  const view = open({ modelValue: '09:00', step: 7.5 }, TimeField)
+  await settle(1)
+  key(input(view), 'ArrowUp')
+  await settle(1)
+  expect(view.value.value).toBe('09:15')
+})
+
+test('an empty time shows the shape of one in every alphabet', async () => {
+  const view = mount(defineComponent(() => { useI18n().locale.value = 'ar-EG'; return () => h(TimeField) }))
+  await settle(1)
+  expect(input(view).placeholder).toBe('--:--')
 })

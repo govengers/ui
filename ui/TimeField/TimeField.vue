@@ -4,7 +4,7 @@
 // browser's own field does not know.
 import { computed, useAttrs, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { parseTime } from '../DateField/parse'
+import { parseTime, twelveHours } from '../DateField/parse'
 import { useTyped } from '../DateField/typed'
 import TypedProblem from '../DateField/TypedProblem.vue'
 import { formatClock } from '../dates'
@@ -22,6 +22,10 @@ const props = withDefaults(defineProps<{
   size?: 'sm' | 'md' | 'lg' | undefined
   /** Minutes an arrow key adds or takes. */
   step?: number | undefined
+  /** The time a span begins that ends here: "5" after 08:15 is 17:00 where a clock has twelve hours. */
+  after?: string | null | undefined
+  /** Why a time cannot be taken: "We open at 9". */
+  blocked?: ((time: string) => string | undefined) | undefined
 }>(), { modelValue: null, size: 'md', step: 15 })
 
 const emit = defineEmits<{ 'update:modelValue': [time: string | null] }>()
@@ -31,9 +35,9 @@ const attrs = useAttrs()
 const control = useTemplateRef<InstanceType<typeof Input>>('control')
 const { id, text, read, reading, heard, problem, type, commit, step, enter, on } = useTyped({
   value: () => props.modelValue || null,
-  parse: (typed) => parseTime(typed, locale.value),
+  parse: (typed) => parseTime(typed, locale.value, props.after ?? undefined),
   write: (time) => formatClock(time, locale.value),
-  refuse: (time) => (time === undefined ? t('ui.timeUnknown', { example: formatClock('09:30', locale.value) }) : undefined),
+  refuse: (time) => (time === undefined ? t('ui.timeUnknown', { example: formatClock('09:30', locale.value) }) : props.blocked?.(time)),
   take: (time) => emit('update:modelValue', time),
   control,
 })
@@ -42,7 +46,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
   if (event.key === 'Escape') return on.escape(event)
   if (event.key === 'Enter') return enter()
-  const full = props.step > 0 ? props.step : 15
+  const full = Number.isInteger(props.step) && props.step > 0 ? props.step : 15
   const by = { ArrowUp: full, ArrowDown: -full, PageUp: 60, PageDown: -60 }[event.key]
   if (by === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || props.readonly || props.disabled) return
   event.preventDefault()
@@ -50,15 +54,17 @@ function onKeydown(event: KeyboardEvent): void {
     if (read.value === undefined) return '09:00'
     const [hours, minutes] = read.value.split(':').map(Number) as [number, number]
     const at = hours * 60 + minutes
-    // An hour keeps the minutes, a step goes to the next full one; round the clock.
+    // An hour keeps the minutes, a step goes to the next full one; round the clock, over what cannot be taken.
     const next = event.key.startsWith('Page') ? at + by : (by > 0 ? Math.floor(at / by) + 1 : Math.ceil(at / -by) - 1) * full
-    const minute = (next + 1440) % 1440
-    return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+    return Array.from({ length: Math.ceil(1440 / Math.abs(by)) }, (_, index) => {
+      const minute = (((next + index * by) % 1440) + 1440) % 1440
+      return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+    }).find((time) => props.blocked?.(time) === undefined)
   })
 }
 
 /** The number pad of a phone has no colon and no "pm": it is for a clock with 24 hours, where 2115 says it all. */
-const digits = computed(() => formatClock('21:15', locale.value).includes('21'))
+const digits = computed(() => !twelveHours(locale.value))
 
 defineExpose({ focus: () => control.value?.focus() })
 </script>
@@ -73,7 +79,7 @@ defineExpose({ focus: () => control.value?.focus() })
       spellcheck="false"
       :model-value="text"
       :name="name"
-      :placeholder="placeholder ?? formatClock('00:00', locale).replace(/[^\d:.]/g, '').replace(/\d/g, '-')"
+      :placeholder="placeholder ?? /\p{Nd}+.\p{Nd}+/u.exec(formatClock('00:00', locale))?.[0].replace(/\p{Nd}/gu, '-')"
       :disabled="disabled"
       :readonly="readonly"
       :size="size"

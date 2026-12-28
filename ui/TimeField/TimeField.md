@@ -45,7 +45,9 @@ Do not load:
 |------|------|---------|-------|
 | `modelValue` | `string \| null` | `null` | v-model, `09:30`, 24 hours. `null` while the field is empty or holds no time |
 | `name` | `string` | none | always set it in a form |
-| `step` | `number` | `15` | minutes an arrow key adds or takes, to the next full step; above 0 |
+| `step` | `number` | `15` | whole minutes an arrow key adds or takes, to the next full step |
+| `after` | `string` | none | the beginning of a span that ends here: `5` after `08:15` is 5 PM where a clock has twelve hours |
+| `blocked` | `(time) => string \| undefined` | none | why a time cannot be taken: `We open at 9.` The arrow keys go over it |
 | `placeholder`, `disabled`, `readonly`, `size` | as `Input` | | |
 
 ## Events
@@ -80,7 +82,8 @@ Fill it by its `name` with `09:30`: it is taken in every language.
 ## Gotchas
 
 - It is a time on the clock, in no time zone. Say in the label whose clock it is when people sit in several.
-- `9` is nine in the morning. For the evening it is `21` or `9 pm`.
+- `9` is nine in the morning; for the evening it is `21` or `9 pm`. In the second field of a span give `after`, or a shift that is
+  to end at 5 ends at five in the morning.
 - The first press selects the whole time, the next key replaces it. A phone shows its number pad where the clock has 24 hours,
   its keyboard where somebody has to write `pm`.
 - What is no time stays in the field and says so after leaving, as in `DateField`. An arrow key does not make one of it.
