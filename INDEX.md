@@ -180,7 +180,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - pages/DetailPage*: One record with its fields, state, related list and Delete (record page)
 - pages/Directory*: People and places by face, picture and letter, with a search and tabs (card grid, gallery)
 - pages/FigureDashboard*: Start page around one leading figure, without boxes (headline figure)
-- pages/ListPage*: All records of one kind, with tabs, filters, bulk actions and a drawer (customers list)
+- pages/ListPage*: All records of one kind: views, search, filters, a preview beside the list (customers list)
 - pages/LoginPage: Sign-in, forgot, change password and signed out, alone or beside the brand (logout, login page)
 - pages/MosaicDashboard*: Start page of unlike tiles, each one sentence and what it speaks of, with the work of the day in the large one (bento grid, overview)
 - pages/SettingsPage*: Settings in parts, each saved for itself (preferences)

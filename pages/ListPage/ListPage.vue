@@ -2,7 +2,7 @@
 // ListPage recipe (D32): every customer with counted views, search, filters, columns, order and pages, a
 // preview beside the list where there is room, ticked rows with what can be done to them, and a new one. The
 // per-entity parts live in customers.list.ts; this file composes the blocks.
-import { computed, nextTick, ref, shallowRef, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveConnection, useLiveList, useLivePair } from '@/api/vue'
@@ -11,7 +11,6 @@ import { calls, downloads, live, type CreateCustomer, type Customer, type Custom
 import Badge from '../../ui/Badge/Badge.vue'
 import Button from '../../ui/Button/Button.vue'
 import { useConfirm } from '../../ui/Dialog/confirm'
-import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../ui/Icon/Icon.vue'
 import Menu from '../../ui/Menu/Menu.vue'
 import Page from '../../ui/Page/Page.vue'
@@ -34,6 +33,7 @@ import { useShortcuts } from '../../ui/shortcuts'
 import { together, useUndo } from '../../ui/undo'
 import { createCustomer, deleteCustomer } from './actions'
 import { columns, defaultSort, detailRoute, facets, facts, figures, rowActions, statusKeys, statusTone, tabs, type Names } from './customers.list'
+import FirstCustomer from './FirstCustomer.vue'
 import { messages } from './messages'
 import NewCustomer from './NewCustomer.vue'
 
@@ -75,6 +75,11 @@ const searched = (conditions: unknown[]) => toFilterDocument(clauses.value, { ba
 const counts = useLive(live['customers.distinct'], () => ({ field: 'status' as const, filter: searched([]) }))
 const countOf = (status: CustomerStatus | undefined): number | undefined =>
   counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
+/** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
+const firstUse = ref(false)
+watch([counts.data, counts.stale], () => {
+  if (!counts.stale.value) firstUse.value = counts.data.value?.length === 0 && clauses.value.length === 0 && search.value === ''
+}, { flush: 'post' })
 const tabItems = computed(() => tabList.value.map(({ value, label, status }) => ({ value, label, count: countOf(status), to: { query: { ...route.query, tab: status, page: undefined, item: undefined } } })))
 
 // ---- the rows on screen, and the one shown beside them ----
@@ -85,10 +90,6 @@ const ids = computed(() => customers.value.map(row => row.id))
 const open = ref<TableKey | null>(null)
 const save = (id: string, key: string, value: string) => connection.value.call(calls.updateCustomer, { id }, { [key]: value })
 const selected = ref<TableKey[]>([])
-
-/** What an empty list says; while another query is on its way that is still what was said before. */
-let said: 'narrowed' | 'view' | 'first' = 'view'
-const emptyOf = (narrowed: boolean, stale: boolean): typeof said => (stale ? said : (said = narrowed ? 'narrowed' : tab.value.status ? 'view' : 'first'))
 
 const exporting = ref(false)
 async function exportCsv(scope: CustomersFilter): Promise<void> {
@@ -178,15 +179,16 @@ function onRows(rows: Customer[]): void {
 
 <template>
   <Page data-page="customers.list">
-    <PageHeader :title="t('customers.list.title')" :actions="headerActions">
-      <template #tabs><Tabs :items="tabItems" :model-value="tab.value" :label="t('customers.list.title')" /></template>
+    <PageHeader :title="t('customers.list.title')" :actions="firstUse ? [] : headerActions">
+      <template v-if="!firstUse" #tabs><Tabs :items="tabItems" :model-value="tab.value" :label="t('customers.list.title')" /></template>
     </PageHeader>
 
-    <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :title="customer => customer.name" :figures="figuresOf" :to="id => detailRoute(String(id))" sync-query>
+    <FirstCustomer v-if="firstUse" @create="creating = true" />
+    <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="customer => customer.name" :figures="figuresOf" :to="id => detailRoute(String(id))" sync-query>
       <template #list="{ beside }">
         <!-- Beside the list a press on a row shows it there. Where there is no room for that, it leads to the customer. -->
         <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="columnChoice.shown.value" row-key="id" :default-sort="defaultSort"
-          :open="beside || open !== null ? open : undefined" :row-to="row => detailRoute(row.id)" :row-actions="rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')"
+          :open="beside || open !== null ? open : undefined" :row-to="row => detailRoute(row.id)" :row-actions="rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
           searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #tools><ColumnsPicker :choice="columnChoice" /></template>
@@ -195,7 +197,7 @@ function onRows(rows: Customer[]): void {
           <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
           <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder') }}</span></template>
           <!-- Nothing to pay is an empty cell: a text without letters, for with no text at all the table would write 0. -->
-          <template #cell-waiting="{ row }"><template v-if="row.waiting > 0"><span :class="row.late ? 'late' : 'open'">{{ t(row.late ? 'customers.list.late' : 'customers.list.waits') }}</span> {{ names.money(row.waiting) }}</template><template v-else>{{ '' }}</template></template>
+          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.money(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.money(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
           <template #bulk="{ selected: keys }">
@@ -204,15 +206,6 @@ function onRows(rows: Customer[]): void {
             </Menu>
             <Button size="sm" :loading="exporting" @click="exportCsv({ where: { field: 'id', op: 'in', value: keys.map(String) } })"><template #icon><Icon name="download" /></template>{{ t('customers.list.export') }}</Button>
             <Button size="sm" variant="danger-quiet" data-action="deleteCustomer" @click="remove(keys.map(key => ({ id: String(key), name: known.get(String(key))?.name })))"><template #icon><Icon name="trash-2" /></template>{{ t('customers.list.actions.delete') }}</Button>
-          </template>
-          <template #empty="{ search: asked, filters, stale, clear }">
-            <EmptyState v-if="emptyOf(asked !== '' || filters.length > 0, stale) === 'narrowed'" :query="asked" :filters="filters">
-              <template #action><Button @click="clear">{{ t(filters.length > 0 ? 'ui.clearFilters' : 'ui.clearSearch') }}</Button></template>
-            </EmptyState>
-            <EmptyState v-else-if="said === 'view'" :title="t('customers.list.emptyView')" />
-            <EmptyState v-else icon="users" :title="t('customers.list.emptyFirst')" :description="t('customers.list.emptyFirstHint')">
-              <template #action><Button variant="primary" data-action="createCustomer" @click="creating = true"><template #icon><Icon name="plus" /></template>{{ t('customers.list.create') }}</Button></template>
-            </EmptyState>
           </template>
         </SearchTable>
       </template>
@@ -226,8 +219,8 @@ function onRows(rows: Customer[]): void {
 
 <style scoped>
 .none { color: var(--ui-muted); }
-/* In two lines no column names the figure, and there is room for what is not as usual only. */
-.open { display: none; color: var(--ui-muted); }
-@container (max-width: 34rem) { .usual { display: none; } .open { display: inline; } }
-.late { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+.waiting { display: inline-flex; gap: 0.5ch; }
+/* In two lines there is room for the status that is not as usual only, and the sum follows its name. */
+@container (max-width: 34rem) { .usual { display: none; } .waiting { flex-direction: row-reverse; } }
+.late { font-family: var(--ui-font-sans); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 </style>

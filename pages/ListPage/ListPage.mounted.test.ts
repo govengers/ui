@@ -69,7 +69,7 @@ async function press(element: Element, init: MouseEventInit = {}): Promise<void>
 }
 
 async function create({ root }: View, name: string): Promise<void> {
-  await press(root.querySelector('.ui-page-header [data-action="createCustomer"]')!)
+  await press(root.querySelector(':is(.ui-page-header, .ui-empty-state) [data-action="createCustomer"]')!)
   const form = root.querySelector('dialog[open] form')!
   for (const [field, value] of [['name', name], ['email', 'first@customer.example']] as const) {
     const input = form.querySelector<HTMLInputElement>(`input[name="${field}"]`)!
@@ -92,6 +92,8 @@ test('no customers: a search says what was not found, the empty list says what i
   await press(buttonNamed(view.root, 'Clear search'))
   observer.disconnect()
   expect([view.here().query['search'], view.empty()]).toEqual([undefined, 'No customers yet'])
+  // One way to begin, and nothing to search or to filter.
+  expect([view.root.querySelectorAll('button:not(dialog *)').length, view.root.querySelector('.ui-tabs, [role="search"], table[role]')]).toEqual([1, null])
   // Never both at once, and no other words on the way.
   expect(new Set(said.filter((text) => text !== undefined))).toEqual(new Set(['Nothing matches “nobody”', 'No customers yet']))
   await create(view, 'First Customer Ltd')
