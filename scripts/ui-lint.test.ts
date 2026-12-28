@@ -158,6 +158,7 @@ describe('ui-lint', () => {
 
   test.each([
     ['UL-003 a font token', '.a { font-family: var(--ui-font-figures); }\n.b { font-family: inherit }', []],
+    ['UL-003 a font token with another behind it', '.a { font-family: var(--ui-font-diff, var(--ui-font-sans)); }\n.b { font-family: var(--ui-font-diff, Georgia); }', ['UL-003@4']],
     ['UL-003 a face by name', '.a { font-family: Inter, var(--ui-font-sans); }\n.b { font-family: var(--x); }', ['UL-003@3', 'UL-003@4']],
     ['UL-016 a literal way in', '@starting-style { .a { opacity: 0; translate: 0 var(--ui-space-2); } }\n.x-enter-from { transform: translateY(-1rem); }\n.x-leave-to { scale: 0.9; }', ['UL-016@3', 'UL-016@4', 'UL-016@5']],
     ['UL-016 a literal keyframe', '.a { animation: rise var(--ui-duration); }\n@keyframes rise {\n  from { transform: translateY(1rem); }\n}', ['UL-016@5']],

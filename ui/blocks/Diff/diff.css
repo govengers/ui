@@ -87,7 +87,7 @@
   padding: var(--ui-space-5) var(--_edge) var(--ui-space-8);
   color: var(--ui-on-paper);
   /* Not set: that of the page. */
-  font-family: var(--ui-font-diff);
+  font-family: var(--ui-font-diff, var(--ui-font-sans));
 }
 .ui-diff[data-paper] .ui-diff__text:not([data-split]) > .ui-diff__rows { max-width: calc(var(--ui-measure) + 2 * var(--_edge)); }
 .ui-diff[data-paper] .ui-diff__waiting { min-height: 60dvh; padding-block-start: var(--ui-space-10); }

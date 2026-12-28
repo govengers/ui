@@ -5,7 +5,7 @@
 // Rules on every <style> block of a .vue file and every component .css file (comments and quoted strings are not read):
 //   UL-001 no hex colour: use a var(--ui-*) token
 //   UL-002 no px length except 0, 1px, 2px hairlines (also negative): use a token (rem, --ui-space-*, --ui-radius-*)
-//   UL-003 no font-family but a var(--ui-font-*) token
+//   UL-003 no font-family but a var(--ui-font-*) token, with another one as its fallback at most
 //   UL-004 no colour function (rgb, hsl, hwb, lab, lch, oklab, oklch, color()): use a token; color-mix() of tokens passes
 //   UL-005 no font-size or font shorthand with a px, rem, pt or vw number: use var(--ui-text-*) (em, %, inherit pass)
 //   UL-006 no vh: use dvh, or svh for a fixed height (a phone's browser bar makes 100vh taller than the screen)
@@ -61,7 +61,7 @@ export function lintSource(file: string, source: string, options: LintOptions): 
       if (/#[0-9a-f]{3,8}\b/i.test(text)) findings.push({ file, line, rule: 'UL-001', message: 'hex colour: use a var(--ui-*) token' })
       const px = [...text.matchAll(/(-?\d*\.?\d+)px\b/g)].map(match => match[1]).filter(value => !['0', '1', '2', '-1', '-2'].includes(value!))
       if (px.length > 0) findings.push({ file, line, rule: 'UL-002', message: `${px.join('px, ')}px: use a token or rem` })
-      if (/font-family\s*:(?!\s*(var\(\s*--ui-font-[\w-]+\s*\)|inherit)\s*(;|\}|$))/.test(text)) findings.push({ file, line, rule: 'UL-003', message: 'font-family: use a var(--ui-font-*) token' })
+      if (/font-family\s*:(?!\s*(var\(\s*--ui-font-[\w-]+\s*(,\s*var\(\s*--ui-font-[\w-]+\s*\)\s*)?\)|inherit)\s*(;|\}|$))/.test(text)) findings.push({ file, line, rule: 'UL-003', message: 'font-family: use a var(--ui-font-*) token' })
       if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(text)) findings.push({ file, line, rule: 'UL-004', message: 'colour literal: use a var(--ui-*) token' })
       if (/\dvh\b/.test(text)) findings.push({ file, line, rule: 'UL-006', message: 'vh: use dvh (svh for a fixed height)' })
       if (/:dir\(/.test(text)) findings.push({ file, line, rule: 'UL-015', message: ':dir(): the build rewrites it to :lang(); match [dir="rtl"] on an ancestor' })
