@@ -180,7 +180,7 @@ test('the lines of a table end at its text or at the edge of a phone, never betw
   for (const preset of readdirSync(join(root, 'ui', 'presets'))) {
     const tokens = new Map([css, readFileSync(join(root, 'ui', 'presets', preset), 'utf8')].flatMap(source => rules(source).flatMap(rule => rule.media === null && rule.selector === ':root' ? rule.declarations : [])))
     const out = tokens.get('--ui-table-out')!
-    expect([preset, out === '0px' || (out === `var(${phone})` && tokens.get('--ui-table-inset') === out)]).toEqual([preset, true])
+    expect([preset, out === '0px' || tokens.get('--ui-table-rule-out') === '0' || (out === `var(${phone})` && tokens.get('--ui-table-inset') === out)]).toEqual([preset, true])
   }
 })
 
