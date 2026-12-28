@@ -14,7 +14,7 @@ function settle(): void {
   else style.setProperty('--ui-toast-dock', `${dock}px`)
 }
 
-export function useLift(foot: Readonly<Ref<HTMLElement | null>>, beside: () => boolean): void {
+export function useLift(foot: Readonly<Ref<HTMLElement | null>>, beside: () => boolean = () => false): void {
   watch([foot, beside], ([element, aside], _, onCleanup) => {
     if (element === null || typeof ResizeObserver === 'undefined') return
     feet.set(element, aside)
