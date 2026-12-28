@@ -2,7 +2,7 @@
 // side, over the very reads the pages use, on a working morning, on a Sunday and on the first of a month.
 
 import { describe, expect, test } from 'bun:test'
-import { addDays, format, parseISO } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { createLivePair, type ListResponse } from '../api/runtime'
 import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getCustomersSum, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersSum, getOrdersWaiting, getRevenueByCustomer, getRevenueYear, getSales, getSettings, live, updateCustomer, type Customer, type Order, type OrdersCondition } from './api'
 import { createClock } from './clock'
@@ -157,6 +157,9 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
       const figures = await client.read(live.customerFigures, { id: customer.id })
       expect(figures).toMatchObject({ revenue: customer.revenue, waiting: customer.waiting, waitingOrders: open.length })
       expect(figures.lateDays > 0).toBe(customer.late)
+      // In days of the calendar, as every list of orders counts them.
+      const longest = open.filter((order) => order.late).map((order) => order.dueAt!).sort()[0]
+      if (longest !== undefined) expect([customer.name, figures.lateDays]).toEqual([customer.name, Math.max(1, differenceInCalendarDays(engine.context.clock.now(), parseISO(longest)))])
       expect(figures.months).toHaveLength(13)
       expect(sum(figures.months, (month) => month.revenue)).toBe(customer.revenue)
       expect(figures.recent + figures.before).toBeLessThanOrEqual(customer.revenue + 0.01)

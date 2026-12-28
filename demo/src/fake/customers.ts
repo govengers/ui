@@ -1,7 +1,7 @@
 // What the server knows about one customer beside the row itself: the figures a record leads with, and
 // the history: what colleagues wrote down and changed. What became of an order is told by the order.
 
-import { format, startOfMonth, subMonths } from 'date-fns'
+import { differenceInCalendarDays, format, startOfMonth, subMonths } from 'date-fns'
 import type { CustomerChange, CustomerEvent, CustomerFigures, CustomerNoteRow, CustomerRow, Order, OrderRow, OrdersMonth, Shown, Tables, User } from './data'
 import type { Context as ContextOf } from './world'
 
@@ -29,7 +29,7 @@ export function figuresOf(context: Context, id: string): CustomerFigures {
   })
   return {
     revenue, waiting, recent: sum(between(90, 0)), before: sum(between(180, 90)),
-    waitingOrders: open.length, lateDays: due.length === 0 ? 0 : Math.max(1, Math.floor((now - Math.min(...due)) / day)), months,
+    waitingOrders: open.length, lateDays: due.length === 0 ? 0 : Math.max(1, differenceInCalendarDays(now, Math.min(...due))), months,
   }
 }
 
