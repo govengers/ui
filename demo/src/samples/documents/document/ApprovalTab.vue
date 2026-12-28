@@ -17,7 +17,7 @@ import HandOverDialog from '../parts/HandOverDialog.vue'
 import OtherDocument from '../parts/OtherDocument.vue'
 import { routeProps } from '../parts/route'
 import { useWords } from '../words'
-import type { DocumentData, ShownRoute } from '../world'
+import type { DocumentData } from '../world'
 
 const props = defineProps<{ data: DocumentData }>()
 const emit = defineEmits<{ ask: []; shown: [] }>()

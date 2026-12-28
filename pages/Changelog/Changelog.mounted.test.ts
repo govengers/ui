@@ -132,7 +132,10 @@ test('the list marks what is on the screen', async () => {
   const observed: Element[] = []
   let see: (entries: Partial<IntersectionObserverEntry>[]) => void = () => undefined
   ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
-    constructor(private readonly callback: typeof see) {}
+    private readonly callback: typeof see
+    constructor(callback: typeof see) {
+      this.callback = callback
+    }
     observe(line: Element): void { if (line.matches('.changelog__line')) { observed.push(line); see = this.callback } }
     disconnect(): void { if (see === this.callback) observed.splice(0) }
   }

@@ -4,7 +4,7 @@
 // through the folders and into a document.
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { textIn, useAddress } from '../../../../../ui/address'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -44,7 +44,6 @@ import { useLibrary } from './useLibrary'
 import { useShelf } from './useShelf'
 
 const { t } = useI18n()
-const route = useRoute()
 const router = useRouter()
 const words = useWords()
 const { query, write } = useAddress()

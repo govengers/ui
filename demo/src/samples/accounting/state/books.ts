@@ -34,8 +34,12 @@ export type Back = () => void
 /** Why a command was refused: a key below `accounting.refused` and what it names. It answers like a server that says no. */
 export class Refused extends Error {
   readonly status = 409
-  constructor(readonly reason: string, readonly named: Record<string, string | number> = {}) {
+  readonly reason: string
+  readonly named: Record<string, string | number>
+  constructor(reason: string, named: Record<string, string | number> = {}) {
     super(reason)
+    this.reason = reason
+    this.named = named
     this.name = 'Refused'
   }
 }

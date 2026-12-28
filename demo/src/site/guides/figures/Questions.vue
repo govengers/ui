@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Which piece" of the guide to figures: every question with its answer drawn. One roastery, six
 // months; every number is counted from the rows here.
-import { computed, defineAsyncComponent } from 'vue'
+import { defineAsyncComponent } from 'vue'
 import { RouterLink } from 'vue-router'
 import { needLive } from '../../live'
 import BarList from '../../../../../ui/BarList/BarList.vue'

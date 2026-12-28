@@ -28,7 +28,10 @@ export function applied(state: State, changes: readonly Change[]): State {
 /** Carries changes and grows them: each step sees the state the ones before it made. */
 export class Draft {
   readonly changes: Change[] = []
-  constructor(public state: State) {}
+  state: State
+  constructor(state: State) {
+    this.state = state
+  }
   add(...changes: Change[]): this {
     this.changes.push(...changes)
     this.state = applied(this.state, changes)

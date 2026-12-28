@@ -1,7 +1,7 @@
 // The books on the morning the visitor sits down: ten months as totals from the previous software, the
 // balances and open items it handed over, and every document since 01.11.2026 as an entry.
 import * as seed from '../seed'
-import { lastDayOf, percentOf, sum } from './money'
+import { lastDayOf, sum } from './money'
 import { billGross, invoiceTotals, postBill, postInvoice, postLine, postReceipt } from './posting'
 import type { Bill, Connection, Customer, Entry, Invoice, Line, Match, Note, Period, Person, Posting, Receipt, Rule } from './types'
 import { vatFigures } from './vat'

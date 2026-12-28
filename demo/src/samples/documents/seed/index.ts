@@ -57,6 +57,6 @@ export function seed(): Tables {
     documents: made.map(({ document }) => ({ ...document, fields: document.fields.map((field) => (field.value.startsWith('paper:') ? { ...field, value: find(field.value.slice(6)) } : field)) })),
     versions: made.flatMap(({ versions }) => versions),
     routes: made.flatMap(({ document, route }) => (route === undefined ? [] : [{ id: `route-${document.id}`, document: document.id, ...route }])),
-    notes: notes.map((note) => ({ ...note })), shares: shares(find), searches: searches.map((search) => ({ ...search })), activity: activity.map((entry) => ({ ...entry })), notifications: notifications(find), destructions: [],
+    notes: notes.map((note) => ({ ...note })), shares: shares(find), searches: searches.map((search) => ({ ...search })), activity: activity.map((entry) => ({ ...entry })), notifications: notifications(), destructions: [],
   }
 }

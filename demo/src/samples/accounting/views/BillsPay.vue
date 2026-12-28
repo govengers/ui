@@ -28,7 +28,7 @@ import NoBills from './bills/NoBills.vue'
 import PayDay from './bills/PayDay.vue'
 import CashAhead from './pay/CashAhead.vue'
 import OrderDialog from './pay/OrderDialog.vue'
-import { counted, usePayments, type Row } from './pay/payments'
+import { counted, usePayments } from './pay/payments'
 
 const { t } = useI18n()
 const { money, date, shortDate, due } = useWords()

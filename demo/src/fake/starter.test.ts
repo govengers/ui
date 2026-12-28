@@ -167,10 +167,9 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
   })
 
   test('a history starts with the day the customer was added and holds what every order went through', async () => {
-    const [everyOrder, iso] = [await orders(), new Date(now).toISOString()]
+    const iso = new Date(now).toISOString()
     for (const customer of await customers()) {
       const { items, total } = await client.read(live.customerHistory, { id: customer.id, limit: '500' })
-      const own = everyOrder.filter((order) => order.customerId === customer.id)
       expect(items).toHaveLength(total)
       expect(items.every(({ at }) => at <= iso)).toBe(true)
       expect(items.map(({ at }) => at)).toEqual(items.map(({ at }) => at).sort().reverse())

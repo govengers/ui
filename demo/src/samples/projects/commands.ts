@@ -23,8 +23,12 @@ export interface Options { onFailure?: 'toast' | 'throw' | undefined }
 
 /** The refusal of a rule (server/refuse.ts) as a sentence; `fields` are left out, for they are no fields of a form. */
 class Refused extends Error {
-  constructor(sentence: string, readonly status: number, readonly code: string) {
+  readonly status: number
+  readonly code: string
+  constructor(sentence: string, status: number, code: string) {
     super(sentence)
+    this.status = status
+    this.code = code
     this.name = 'Refused'
   }
 }

@@ -43,7 +43,6 @@ function people(tag: 'button' | 'a' = 'button'): Mounted {
 }
 const named = (text: string) => [...view!.root.querySelectorAll<HTMLElement>('button, a')].find(element => element.textContent === text)!
 const cards = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
-const body = () => cards()[0]!.firstElementChild!
 const shown = () => cards().map(card => card.getAttribute('aria-label'))
 const pointer = (target: Element, type: 'pointermove' | 'pointerover' | 'pointerout' | 'pointerdown', relatedTarget: Element | null = null, pointerType = 'mouse') =>
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, relatedTarget }))

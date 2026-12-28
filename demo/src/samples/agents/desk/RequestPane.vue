@@ -3,7 +3,6 @@
 // it is asked at all and what was done before; and the decision, always in reach.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useAct, type Refused } from '../act'
@@ -33,10 +32,9 @@ import MailSheet from './MailSheet.vue'
  *  request already, and what is unmounted emits nothing. */
 const props = defineProps<{ row: DeskRow & { request: Request }; heading: 'h1' | 'h2'; onDecided: (request: Request) => void }>()
 const { t } = useI18n()
-const route = useRoute()
 const { act, busy } = useAct()
 const { state } = useStore()
-const { euro, when, due, isUrgent, name } = useWords()
+const { euro, when, name } = useWords()
 
 const bodies = { payments: PaymentsBody, difference: DifferenceBody, account: AccountBody, question: QuestionBody, review: ReviewBody, scan: ScanBody, restart: RestartBody, send: SendBody }
 const request = computed(() => props.row.request)

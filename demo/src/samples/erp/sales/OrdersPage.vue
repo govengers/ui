@@ -87,7 +87,7 @@ function promise(orders: SalesRow[]): void {
   promised.value = orders
   promising.value = true
 }
-const { ship, menu } = useOrders(promise)
+const { menu } = useOrders(promise)
 /** The rows as they are filtered now, for a spreadsheet. */
 async function exportRows(): Promise<void> {
   try {

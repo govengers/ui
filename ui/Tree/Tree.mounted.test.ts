@@ -276,7 +276,10 @@ test('in a very long tree the controls of a row come when it is seen, or when Ta
   const all = globalThis as Record<string, unknown>
   const [seen, before] = [new Map<Element, () => void>(), all['IntersectionObserver']]
   all['IntersectionObserver'] = class {
-    constructor(private report: (entries: { target: Element; isIntersecting: boolean }[]) => void) {}
+    private report: (entries: { target: Element; isIntersecting: boolean }[]) => void
+    constructor(report: (entries: { target: Element; isIntersecting: boolean }[]) => void) {
+      this.report = report
+    }
     observe(target: Element): void { seen.set(target, () => { this.report([{ target, isIntersecting: true }]) }) }
     unobserve(target: Element): void { seen.delete(target) }
   }

@@ -20,7 +20,7 @@ async function open(props: Record<string, unknown> = {}): Promise<Mounted & { da
   await settle(1)
   return { ...view, day, range }
 }
-async function press(view: Mounted, ...keys: string[]): Promise<void> {
+async function press(...keys: string[]): Promise<void> {
   for (const each of keys) {
     const [name, shift] = each.startsWith('Shift+') ? [each.slice(6), true] : [each, false]
     key(document.activeElement!, name, { shiftKey: shift })
@@ -36,7 +36,7 @@ test('one tab stop on today, and the keys walk through days, weeks, months and y
   const seen: (string | undefined)[] = []
   // English: the week begins on Sunday, the 27th.
   for (const each of ['ArrowLeft', 'ArrowDown', 'End', 'Home', 'PageDown', 'Shift+PageUp', 'ArrowUp', 't']) {
-    await press(view, each)
+    await press(each)
     seen.push(focused())
   }
   expect(seen).toEqual(['2026-12-27', '2027-01-03', '2027-01-09', '2027-01-03', '2027-02-03', '2026-02-03', '2026-01-27', '2026-12-28'])
@@ -71,7 +71,7 @@ test('a day that is refused stays, says why and takes no press; the arrows end a
   expect([back.disabled, next.disabled]).toEqual([false, true])
   // With the keys: never past the last day.
   at(view, '2027-01-18')!.focus()
-  await press(view, 'PageDown')
+  await press('PageDown')
   expect(focused()).toBe('2027-01-20')
 })
 
@@ -124,12 +124,12 @@ test('over the title to a day years away, and back to the days with Escape', asy
   await settle(2)
   const keyed = () => (document.activeElement as HTMLElement).dataset['key']
   expect(keyed()).toBe('2026-12')
-  await press(view, 'ArrowRight')
+  await press('ArrowRight')
   expect(keyed()).toBe('2027-01')
   view.root.querySelector<HTMLButtonElement>('.ui-calendar__up')!.click()
   await settle(2)
   expect([...view.root.querySelectorAll('[data-key]')].map((each) => each.textContent)).toEqual(Array.from({ length: 12 }, (_, index) => String(2020 + index)))
-  await press(view, 'PageUp', 'Home')
+  await press('PageUp', 'Home')
   document.querySelector<HTMLButtonElement>('[data-key="2012"]')!.click()
   await settle(2)
   document.querySelector<HTMLButtonElement>('[data-key="2012-05"]')!.click()
@@ -165,7 +165,7 @@ test('the keys take over from a pointer that lies still', async () => {
   at(view, '2026-12-08')!.click()
   at(view, '2026-12-08')!.focus()
   await settle(1)
-  await press(view, 'ArrowRight', 'ArrowRight')
+  await press('ArrowRight', 'ArrowRight')
   expect(view.root.querySelector('.ui-calendar__line')!.textContent).toContain('3 days')
 })
 
@@ -179,7 +179,7 @@ test('after the second end the keys go on from where they are, and the range is 
   await settle(1)
   expect(view.range.value).toEqual({ from: '2026-12-08', to: '2026-12-18' })
   expect(view.root.querySelector('[role="status"]')!.textContent).toContain('11 days')
-  await press(view, 'ArrowRight')
+  await press('ArrowRight')
   expect(focused()).toBe('2026-12-19')
 })
 
@@ -202,12 +202,12 @@ test('while the last day is looked for, the keyboard goes along with the pointer
   at(view, '2027-01-12')!.focus()
   at(view, '2027-01-12')!.click()
   await settle(1)
-  await press(view, 'ArrowDown')
+  await press('ArrowDown')
   at(view, '2027-02-16')!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
   await settle(1)
   // Enter is a press of the day that has the focus.
   expect([line(view), focused()]).toEqual(['Jan 12 – Feb 16, 36 days', '2027-02-16'])
-  await press(view, 'ArrowLeft')
+  await press('ArrowLeft')
   expect([line(view), focused()]).toEqual(['Jan 12 – Feb 15, 35 days', '2027-02-15'])
   // Nobody is on a day: the pointer takes no focus.
   view.root.querySelector<HTMLElement>('.ui-calendar__zoom')!.focus()
@@ -220,7 +220,7 @@ test('leaving the months of the year keeps the month that was looked at', async 
   const view = await open({ modelValue: '2027-01-08' })
   await click(view, '[aria-label="Next month"]')
   await click(view, '.ui-calendar__zoom')
-  await press(view, 'Escape')
+  await press('Escape')
   expect([title(view), focused()?.slice(0, 7)]).toEqual(['February 2027', '2027-02'])
 })
 
@@ -278,7 +278,7 @@ test('the last month there is, for a contract without an end', async () => {
   const next = view.root.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!
   expect([title(view), at(view, '9999-12-31')!.dataset['chosen'], next.disabled, view.root.querySelectorAll('[data-day]').length]).toEqual(['December 9999', 'true', true, 34])
   at(view, '9999-12-31')!.focus()
-  await press(view, 'ArrowDown')
+  await press('ArrowDown')
   expect(focused()).toBe('9999-12-31')
   await click(view, '.ui-calendar__zoom')
   expect(view.root.querySelector<HTMLButtonElement>('[aria-label="Next year"]')!.disabled).toBe(true)

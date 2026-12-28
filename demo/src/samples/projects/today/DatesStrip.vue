@@ -6,11 +6,9 @@ import { useI18n } from 'vue-i18n'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { addDays, dateOf, fridayOf, isWorkday, mondayOf, workdaysBetween, type Day } from '../days'
 import type { ProposalRead } from '../server/dates'
-import { useWords } from '../words'
 
 const props = defineProps<{ proposal: ProposalRead }>()
 const { t, locale } = useI18n()
-const words = useWords()
 
 /** From the week of the earlier start to the first two weeks of what comes next: enough to see the room. */
 const days = computed(() => {

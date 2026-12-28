@@ -31,7 +31,7 @@ const { date, dates } = useWords()
 const { loading, failed, retry } = useReading()
 const wide = useWide('48rem')
 const fleet = useFleet()
-const { view, day, item, range, span, isNow, hasBefore, step, goToday, now } = fleet
+const { view, day, item, range, isNow, hasBefore, step, goToday, now } = fleet
 
 const lanes = computed(() => lanesOf(state.value, range.value.from, range.value.to, now.value.getTime()))
 const facts = useFacts(fleet, loading, wide)

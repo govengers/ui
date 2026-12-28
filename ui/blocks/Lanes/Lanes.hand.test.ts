@@ -575,7 +575,10 @@ describe('a long plan', () => {
     let see!: (entries: { target: Element; isIntersecting: boolean }[]) => void
     const real = globalThis.IntersectionObserver
     globalThis.IntersectionObserver = class {
-      constructor(private readonly tell: typeof see) {}
+      private readonly tell: typeof see
+      constructor(tell: typeof see) {
+        this.tell = tell
+      }
       observe(target: Element): void { if (target.matches('.ui-lanes__row')) see = this.tell }
       disconnect(): void {}
       unobserve(): void {}

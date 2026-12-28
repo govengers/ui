@@ -30,7 +30,7 @@ export const notes: Note[] = [
 export const activity: Activity[] = [
   { id: 'activity-1', document: 'DOC-0412', by: 'ines', at: at('2026-11-18 14:40'), what: 'tagged', to: 'Original on paper' },
 ]
-export const notifications = (find: (paper: string) => Id): Notification[] => [
+export const notifications = (): Notification[] => [
   { id: 'notification-1', by: { name: 'Henrik Aldag', kind: 'person' }, title: 'Henrik Aldag approved the lease Ostertor', body: 'Roof work only with our consent, that is in now.', route: '/desk?doc=DOC-0412', createdAt: at('2027-01-11 08:35'), readAt: null },
   { id: 'notification-2', by: { name: 'Brunnhuber Eiskrem', kind: 'company' }, title: 'Brunnhuber Eiskrem opened the temperature logs of December', body: null, route: '/sharing?item=logs-ostertor', createdAt: at('2027-01-12 08:12'), readAt: null },
   { id: 'notification-3', by: null, title: 'The storage agreement Delwick is overdue since yesterday', body: 'It waits for Henrik Aldag.', route: '/approvals?item=route-DOC-1177', createdAt: at('2027-01-12 07:00'), readAt: at('2027-01-12 09:06') },

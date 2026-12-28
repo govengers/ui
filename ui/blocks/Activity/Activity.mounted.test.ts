@@ -109,7 +109,10 @@ test('what lies below the screen, or in a tab nobody looks at, was not seen', as
   const observers = new Map<Element, (entries: { isIntersecting: boolean }[]) => void>()
   const scope = globalThis as Record<string, unknown>
   scope['IntersectionObserver'] = class {
-    constructor(private readonly tell: (entries: { isIntersecting: boolean }[]) => void) {}
+    private readonly tell: (entries: { isIntersecting: boolean }[]) => void
+    constructor(tell: (entries: { isIntersecting: boolean }[]) => void) {
+      this.tell = tell
+    }
     observe(element: Element) { observers.set(element, this.tell) }
     disconnect() {}
   }

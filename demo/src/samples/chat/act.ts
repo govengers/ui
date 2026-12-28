@@ -9,8 +9,10 @@ import type { Inverse } from './state'
 
 /** The shape `errorText` of ui/submit.ts reads: a server that wrote the sentence itself, or one that broke. */
 export class Said extends Error {
-  constructor(message: string, readonly status: number) {
+  readonly status: number
+  constructor(message: string, status: number) {
     super(message)
+    this.status = status
   }
 }
 

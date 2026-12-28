@@ -19,7 +19,6 @@ import { useWords } from './parts/words'
 import { you } from './rules/runs'
 import { isPending, wordsOf, yourTurn } from './rules/desk'
 import { get } from './rules/tables'
-import { linkTo } from './routes'
 import { resultLink, searchGroups } from './search'
 import { useStore } from './store'
 
@@ -82,7 +81,6 @@ const account = computed<Account>(() => ({ name: name(you(state.value)), detail:
   { label: '-' },
   { label: t('agents.account.startOver'), icon: 'undo-2', run: () => sample.startOver() },
 ] }))
-const desk = linkTo('desk')!
 const commands = computed(() => [
   ...(state.value.agents.length > 0 ? [{ id: 'new', label: t('agents.task.new'), icon: 'plus' as const, keys: 'c' as const, run: () => { asking.value = true } }] : []),
   ...commandsIn(account.value.menu),

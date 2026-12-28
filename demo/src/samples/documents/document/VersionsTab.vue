@@ -3,7 +3,6 @@
 // changed against the one before. An older one can become the current one again: as a copy on top.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import { formatBytes } from '../../../../../ui/format'
 import ItemList, { type ListItem } from '../../../../../ui/ItemList/ItemList.vue'

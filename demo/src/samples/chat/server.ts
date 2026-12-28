@@ -6,8 +6,12 @@ import { useSample } from '../sample'
 
 /** Something that was not done, and why. `reason` names a text below chat.refused. */
 export class Refused extends Error {
-  constructor(readonly reason: string, readonly details: Record<string, string | number> = {}) {
+  readonly reason: string
+  readonly details: Record<string, string | number>
+  constructor(reason: string, details: Record<string, string | number> = {}) {
     super(reason)
+    this.reason = reason
+    this.details = details
     this.name = 'Refused'
   }
 }

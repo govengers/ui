@@ -11,7 +11,7 @@ import type { Board } from '../world/hall'
 import type { Making } from './useMaking'
 
 const props = defineProps<{ board: Board; making: Making; locked: boolean }>()
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 const words = useWords()
 const n = (value: number): string => formatNumber(value, locale.value)
 const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.production.${key}`, facts, count)

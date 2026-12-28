@@ -4,7 +4,7 @@
 // through. A long sheet can be searched; what was found keeps the balance it had.
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -38,7 +38,6 @@ import { reading } from '../state/start'
 
 const { t, locale } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const { money, date, shortDate, monthYear, account } = useWords()
 const { title, inTwo, source, link } = useEntries()
 const marks = usePeriodMarks()

@@ -22,7 +22,7 @@ const props = defineProps<{ row: DeskRow; heading: 'h1' | 'h2' }>()
 const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
-const { euro, lasted, time, when, now, name, number } = useWords()
+const { euro, lasted, when, now, name, number } = useWords()
 
 const run = computed(() => props.row.run)
 const works = computed(() => isWorking(run.value))

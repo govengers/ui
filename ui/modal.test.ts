@@ -305,7 +305,7 @@ describe('the way out without `overlay`', () => {
   function motion(): () => void {
     let end = (): void => undefined
     const finished = new Promise<void>((resolve) => { end = resolve })
-    globals['CSSTransition'] = class { finished = finished; constructor(readonly effect: { target: Element }) {} }
+    globals['CSSTransition'] = class { finished = finished; readonly effect: { target: Element }; constructor(effect: { target: Element }) { this.effect = effect } }
     ;(HTMLElement.prototype as unknown as Record<string, unknown>)['getAnimations'] = function (this: HTMLElement) {
       return [new (globals['CSSTransition'] as new (effect: { target: Element }) => object)({ target: this })]
     }

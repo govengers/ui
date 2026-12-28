@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
-import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import CopyButton from '../../CopyButton/CopyButton.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'

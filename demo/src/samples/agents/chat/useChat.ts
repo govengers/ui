@@ -5,7 +5,7 @@ import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import type { Cite, Doc, DocVersion, Id, Source, Thread } from '../model'
 import { linkTo } from '../routes'
 import { claimOf, isMine, pathOf, type Turn } from '../rules/chat'
-import { find, get } from '../rules/tables'
+import { find } from '../rules/tables'
 import { useStore } from '../store'
 import { useWays, type Ways } from './ways'
 

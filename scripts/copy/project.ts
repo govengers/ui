@@ -27,7 +27,11 @@ export class Project {
   readonly kept: string[] = []
   private readonly sums: Record<string, string>
 
-  constructor(readonly root: string, private readonly options: Options) {
+  readonly root: string
+  private readonly options: Options
+  constructor(root: string, options: Options) {
+    this.root = root
+    this.options = options
     this.sums = JSON.parse(this.read(record) ?? '{}') as Record<string, string>
   }
 
