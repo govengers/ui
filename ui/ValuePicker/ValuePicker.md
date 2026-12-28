@@ -74,7 +74,7 @@ Do not load:
 | `outline` | `boolean` | `false` | a line around it, for a bar; as high as a Button `size="sm"` |
 | `disabled` | `boolean` | `false` | |
 | `readonly` | `boolean` | `false` | the value as text, no button |
-| `align` | `start \| end` | `start` | the edge the panel shares with the value |
+| `align` | `start \| end` | `start` | the edge the panel shares with the value; `end` in a column of figures, where the words then stand on its edge |
 
 ## Slots
 

@@ -20,7 +20,8 @@
   }
   :is(.ui-table__row, .ui-table__waiting):not(:has(> [data-phone="detail"])) { min-height: 3rem; }
   .ui-table__rows > :last-child, tbody:not(.ui-table__rows) > :last-child { border-block-end: 0; }
-  :is(.ui-table__row, .ui-table__waiting, .ui-table__foot > tr):has(> .ui-table__actions) { padding-inline-end: var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))); }
+  /* Rows that have some; what a group can do stands in its head alone. */
+  .ui-table[data-acts] :is(.ui-table__row, .ui-table__waiting, .ui-table__foot > tr) { padding-inline-end: var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))); }
   /* The end of the first line. */
   .ui-table__row::after, .ui-table__waiting::after, .ui-table__foot > tr::after { content: ""; order: 3; flex-basis: 100%; }
 

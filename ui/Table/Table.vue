@@ -161,7 +161,7 @@ watch(() => props.error, (now) => {
 </script>
 
 <template>
-  <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-grouped="groupBy !== undefined || undefined"
+  <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-acts="$slots.actions ? '' : undefined" :data-grouped="groupBy !== undefined || undefined"
     :data-own-box="height !== undefined || undefined" :data-selecting="selecting || undefined" :style="{ '--_height': height, '--_acts': room }" @keydown.esc="onEscape">
     <div v-if="$slots.toolbar" class="ui-table__toolbar"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
     <div ref="top" class="ui-table__top" :data-over="$slots.toolbar ? 'toolbar' : 'head'">

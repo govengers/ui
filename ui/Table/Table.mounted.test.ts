@@ -440,3 +440,9 @@ test('the column of the menus goes with its slot', async () => {
   await nextTick()
   expect(view.root.querySelectorAll('.ui-table__actions, .ui-table__col-actions')).toHaveLength(0)
 })
+
+test('rows keep room for a menu at their end only when they have one, not for what a group can do', () => {
+  const groups = { groupBy: 'city' }
+  expect(show(groups, { 'group-actions': () => h('button', 'New') }).view.root.querySelector('.ui-table')!.hasAttribute('data-acts')).toBe(false)
+  expect(show(groups, { actions: () => h('button', 'More') }).view.root.querySelector('.ui-table')!.hasAttribute('data-acts')).toBe(true)
+})

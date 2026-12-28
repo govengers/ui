@@ -161,6 +161,7 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
       :name="readonly ? undefined : name"
       :disabled="disabled || undefined"
       :data-outline="outline || undefined"
+      :data-align="align === 'end' || undefined"
       :data-empty="chosen.length === 0 || undefined"
       :data-open="open || undefined"
       :aria-label="readonly ? undefined : `${label}: ${words}`"
@@ -209,6 +210,8 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
   text-align: start;
   vertical-align: middle;
 }
+/* In a column of figures the words stand on the edge, and the sign that it opens before them. */
+.ui-value-picker__value[data-align]:not([data-outline]) { flex-direction: row-reverse; padding-inline: var(--ui-space-1) var(--ui-space-2); }
 .ui-value-picker__value { --ui-icon-md: var(--ui-icon-sm); --ui-option-face: 1.375rem; }
 /* A cell has room above and below its text: the row stays as high as one with text alone, and its words
    stand on the line of the others. */
