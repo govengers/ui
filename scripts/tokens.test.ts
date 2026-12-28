@@ -187,6 +187,13 @@ test('the lines of a table end at its text or at the edge of a phone, never betw
   }
 })
 
+test('a Table says itself what draws its lines, so that no piece around it reaches them by the same name', () => {
+  const own = new Map(rules(readFileSync(join(root, 'ui', 'Table', 'Table.css'), 'utf8')).find(rule => rule.selector === '.ui-table')!.declarations)
+  const used = ['rows.css', 'rows.phone.css', 'TableHead.vue'].flatMap(file => [...readFileSync(join(root, 'ui', 'Table', file), 'utf8').matchAll(/border-image: linear-gradient\((.*)\) 1;/g)].flatMap(([, image]) => [...image!.matchAll(/var\((--_[\w-]+)/g)].map(([, name]) => name!)))
+  expect(used.length).toBeGreaterThan(8)
+  expect([...new Set(used)].filter(name => !own.has(name))).toEqual([])
+})
+
 test('the three stylesheets are imported in their order, everywhere', () => {
   for (const [file, up] of [['demo/src/main.ts', '../../ui'], ['templates/project/main.ts', './ui']]) {
     const source = readFileSync(join(root, file!), 'utf8')

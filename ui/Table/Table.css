@@ -20,6 +20,12 @@
   --_bleed: var(--ui-table-out, 0px);
   /* The names of the rows stand under the name of their group, past its chevron. */
   --_nested: calc(var(--ui-space-6) + var(--ui-icon-sm));
+  /* A line that ends with the text (rows.css): its colour, its way, and what it leaves free at its ends. Said
+     here, or the same name in a piece around the table would reach them. */
+  --_rule: var(--ui-table-rule);
+  --_way: 90deg;
+  --_from: 0px;
+  --_to: 0px;
 }
 .ui-table[data-grouped] { --_name: calc(var(--_nested) + var(--_shift)); }
 .ui-table[data-opens] { --_open: calc(2.25rem + var(--_shift)); --_name: var(--ui-space-1); }

@@ -78,7 +78,7 @@ const arrow = (column: TableColumn, sort: TableSort | null) => ((sort?.key === c
 .ui-table-head th[data-column]:not([data-first]) { position: relative; }
 /* Its line ends with the text where those of the rows do (rows.css). */
 @container style(--ui-table-rule-out: 0) {
-  .ui-table-head th:is(:first-child, :last-child) { border-image: linear-gradient(var(--_way, 90deg), transparent var(--_from, 0px), var(--ui-border) 0 calc(100% - var(--_to, 0px)), transparent 0) 1; }
+  .ui-table-head th:is(:first-child, :last-child) { border-image: linear-gradient(var(--_way), transparent var(--_from), var(--ui-border) 0 calc(100% - var(--_to)), transparent 0) 1; }
   .ui-table-head th:first-child { --_from: var(--_bleed); }
   .ui-table-head th:last-child { --_to: var(--_bleed); }
   [dir="rtl"] .ui-table-head { --_way: -90deg; }
