@@ -3,7 +3,8 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../scripts/test/mount'
-import { indexAmong, inOrder, useDrag, useSent, withGap, type DragOptions, type Lift } from './drag'
+import { shortcuts } from './shortcuts'
+import { indexAmong, inOrder, useDrag, useDragKeys, useSent, withGap, type DragOptions, type Lift } from './drag'
 
 let view: Mounted
 let dropped: unknown[] = []
@@ -808,6 +809,21 @@ test('a list with something lifted: a gap and an unseen original by pointer, the
   expect(draw(null)).toBe('abc')
   expect([draw({ ids: ['b'], by: 'pointer' }, 2), draw({ ids: ['b'], by: 'pointer' }, 0), draw({ ids: ['b'], by: 'pointer' })]).toEqual(['a(b)c_', '_a(b)c', 'a(b)c'])
   expect([draw({ ids: ['b'], by: 'keyboard' }, 2), draw({ ids: ['b'], by: 'keyboard' }, 0, []), draw({ ids: ['a', 'c'], by: 'keyboard' }, 1)]).toEqual(['acb', 'b', 'bac'])
+})
+
+test('the keys of moving stand in the list of the keys while something can be moved, with the letters of the piece', async () => {
+  const moves = ref(true)
+  view = mount(defineComponent(() => {
+    useDragKeys(() => 'Board', () => moves.value, () => [{ keys: 'p', label: 'Plan' }])
+    return () => h('div')
+  }))
+  const listed = (): unknown => shortcuts.value.filter(({ group }) => group === 'Board').map((group) => group.shortcuts.map(({ keys }) => keys))
+  expect(listed()).toEqual([['space', ['arrowleft', 'arrowup', 'arrowdown', 'arrowright'], 'escape', 'p']])
+  // Only said: the thing in the focus hears them.
+  expect(key(document.body, ' ').defaultPrevented).toBe(false)
+  moves.value = false
+  await nextTick()
+  expect(listed()).toEqual([['p']])
 })
 
 test('the places have to agree in their type', () => {
