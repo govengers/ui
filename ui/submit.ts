@@ -72,7 +72,7 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
 
   async function run(form: HTMLFormElement | null): Promise<boolean> {
     clear()
-    const controls = form ? controlsOf(form) : []
+    let controls = form ? controlsOf(form) : []
     for (const control of controls) if (!(control.name in errors) && !control.validity.valid) find(control)
     if (Object.keys(errors).length > 0) {
       await toFirst(controls)
@@ -92,6 +92,8 @@ export function useSubmit(send: (signal: AbortSignal) => Promise<unknown>): Subm
       // Nobody is there any more, or the person stopped it: no failure.
       if (gone.signal.aborted || (failure as Error | null)?.name === 'AbortError') return false
       const fields = fieldsOf(failure)
+      // As they are now: one may have been folded away meanwhile, and what is not there says nothing.
+      if (form) controls = controlsOf(form)
       for (const [name, raw] of Object.entries(fields)) {
         const control = controls.find((each) => each.name === name)
         // Put right while the call ran: the field does not hold any more what was refused.

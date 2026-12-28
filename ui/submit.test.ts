@@ -59,6 +59,18 @@ describe('the call', () => {
     await form.send()
     expect(calls.length).toBe(2)
   })
+
+  test('a field that went meanwhile cannot say that it was refused: it stands beside the button', async () => {
+    const { calls, send } = call()
+    const there = ref(true)
+    const form = show(send, () => there.value ? [h('input', { name: 'email', value: 'a@b.example' })] : [])
+    await form.send()
+    there.value = false
+    await settle(1)
+    calls[0]!.fail(refusal({ email: 'This address does not take mail.' }, 'The address does not take mail.'))
+    await settle(1)
+    expect(form.job.error.value).toBe('The address does not take mail.')
+  })
   test('says for a moment that it went through, not after a failure, and not into the next call', async () => {
     const { calls, send } = call()
     const { job } = show(send)
