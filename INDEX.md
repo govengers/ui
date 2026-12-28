@@ -82,7 +82,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Avatar: Picture or initials of a person, with presence (profile picture)
 - ui/Badge: Small label for a status, a count or a tag (chip, pill, status dot)
 - ui/BrandPanel: Ground in the brand's colours with a drawn pattern (hero panel, sign-in artwork)
-- ui/Card: Surface with an optional title, actions and footer (panel, box, tile, link card)
+- ui/Card: One topic on one surface: title, actions, body, footer; as a whole a link when it has one (panel, box, tile, link card)
 - ui/Icon: A Lucide icon by its name, in three sizes with one weight of line (symbol, glyph, pictogram)
 
 ## Records

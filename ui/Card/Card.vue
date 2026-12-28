@@ -1,79 +1,120 @@
 <script setup lang="ts">
-// Card: one surface with an optional header (title and actions), a body and a footer. With `to`
-// the whole card is a RouterLink. `flush` drops the body padding so a Table fills the card.
-import { computed } from 'vue'
+// Card: one topic on one surface, with a title, actions, a body and a footer. With `to` the whole card
+// is a link that is named by its title, and Buttons in it stay Buttons. `flush` lets a Table reach the
+// edges; a Table in a card never has a frame of its own. `<section>`s in the body are its parts, with
+// a rule between them.
+import { useId } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   title?: string | undefined
+  /** Under the title: a count, a period, a state. */
+  description?: string | undefined
+  /** The level of the title among the headings of the page. */
+  level?: 2 | 3 | 4 | undefined
   as?: 'div' | 'article' | 'section' | undefined
+  /** No padding around the body. */
   flush?: boolean | undefined
-  interactive?: boolean | undefined
   to?: RouteLocationRaw | undefined
-}>(), { as: 'div' })
+  /** With `to` and without a title: what the link is called. */
+  label?: string | undefined
+}>(), { as: 'div', level: 2 })
 
-const tag = computed(() => (props.to ? RouterLink : props.as))
+const slots = defineSlots<{
+  default?: () => unknown
+  /** In place of the title. */
+  header?: () => unknown
+  actions?: () => unknown
+  /** A picture from edge to edge, above everything. */
+  media?: () => unknown
+  footer?: () => unknown
+}>()
+const id = useId()
 </script>
 
 <template>
-  <component
-    :is="tag"
-    class="ui-card"
-    :to="to"
-    :data-flush="flush || undefined"
-    :data-interactive="interactive || to ? true : undefined"
-  >
-    <div v-if="title || $slots.header || $slots.actions" class="ui-card__header">
-      <slot name="header"><h2 v-if="title" class="ui-card__title">{{ title }}</h2></slot>
-      <div v-if="$slots.actions" class="ui-card__actions"><slot name="actions" /></div>
+  <component :is="as" class="ui-card" :data-flush="flush || undefined" :data-link="to ? '' : undefined">
+    <div v-if="slots.media" class="ui-card__media"><slot name="media" /></div>
+    <div v-if="title || slots.header || slots.actions" class="ui-card__header">
+      <div class="ui-card__words">
+        <slot name="header">
+          <component :is="`h${level}`" v-if="title" class="ui-card__title"><RouterLink v-if="to" :to="to" class="ui-card__link">{{ title }}</RouterLink><template v-else>{{ title }}</template></component>
+        </slot>
+        <p v-if="description" class="ui-card__description">{{ description }}</p>
+      </div>
+      <div v-if="slots.actions" class="ui-card__actions"><slot name="actions" /></div>
     </div>
-    <div class="ui-card__body"><slot /></div>
-    <div v-if="$slots.footer" class="ui-card__footer"><slot name="footer" /></div>
+    <RouterLink v-if="to && (!title || slots.header)" :to="to" class="ui-card__link" :aria-label="label" :aria-labelledby="label ? undefined : id" />
+    <div v-if="slots.default" :id="id" class="ui-card__body"><slot /></div>
+    <div v-if="slots.footer" class="ui-card__footer"><slot name="footer" /></div>
   </component>
 </template>
 
 <style scoped>
 .ui-card {
+  position: relative;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   background: var(--ui-card-ground);
   border: var(--ui-border-width) solid var(--ui-card-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-card-shadow);
   color: var(--ui-ink);
-  text-decoration: none;
-  overflow: hidden;
+  /* clip, not hidden: a hidden box can still be scrolled by the focus, and holds what should stick to the page. */
+  overflow: clip;
+  /* The frame of a Table in it is the card, and its text stands where the title stands. */
+  --ui-table-frame: 0px;
+  --ui-table-radius: 0px;
+  --ui-table-inset: 0px;
 }
-.ui-card[data-interactive] {
-  cursor: pointer;
-  transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
-}
-/* The card stays put under the pointer: one that moves away from it on hover flickers at its edge (D122). */
-@media (hover: hover) {
-  .ui-card[data-interactive]:hover { box-shadow: var(--ui-shadow-md); border-color: var(--ui-border-strong); }
-}
+.ui-card[data-flush] { --ui-table-inset: var(--ui-card-p); }
 
-.ui-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-3);
-  padding: var(--ui-card-p) var(--ui-card-p) 0;
-}
-.ui-card[data-flush] .ui-card__header { padding-bottom: var(--ui-card-p); }
-.ui-card__title { font-size: var(--ui-text-lg); }
-.ui-card__actions { display: flex; align-items: center; gap: var(--ui-space-2); margin-left: auto; margin-block: calc(-1 * var(--ui-space-2)); }
+/* The title takes what the actions leave, 8.5rem at the least, and breaks inside a word if it has to;
+   with less room the actions go below it. --_narrow is huge under 14rem and nothing above. */
+.ui-card__header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-3); padding: var(--ui-card-p) var(--ui-card-p) 0; font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
+.ui-card__words, .ui-card__actions { --_narrow: calc((14rem - 100%) * 999); --_raise: calc((1lh - var(--ui-control-h-sm)) / 2); }
+.ui-card__words { flex: 1 1 clamp(8.5rem, var(--_narrow), 100%); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.ui-card__title { font-size: inherit; line-height: inherit; }
+.ui-card__description { margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; hyphens: none; }
+/* On the middle of the title's first line, a Badge as well as a Button. Every control in it is a small
+   one; what opens over the page has its usual size. */
+.ui-card__actions { --_usual: var(--ui-control-h); flex: none; max-width: 100%; min-height: var(--ui-control-h-sm); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-block: clamp(var(--_raise), var(--_narrow), 0px); }
+.ui-card__actions > * { --ui-control-h: var(--ui-control-h-sm); }
+.ui-card__actions :deep(:is([popover], dialog)) { --ui-control-h: var(--_usual); }
+/* A ghost Button ends where its words or its icon end, on the edge of the text. */
+.ui-card__actions:has(> :last-child[data-variant="ghost"], > :last-child > [data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--ui-space-2)); }
 
-.ui-card__body { flex: 1; padding: var(--ui-card-p); }
+/* The title belongs to what follows: nearer to it than to the edge. */
+.ui-card__body { flex: 1; min-width: 0; padding: var(--ui-card-p); }
+.ui-card__header + .ui-card__body, .ui-card__header + .ui-card__link + .ui-card__body { padding-block-start: var(--ui-space-3); }
+.ui-card__header:has(.ui-card__description) ~ .ui-card__body { padding-block-start: var(--ui-space-4); }
+.ui-card[data-flush] .ui-card__header { padding-block-end: var(--ui-space-3); }
 .ui-card[data-flush] .ui-card__body { padding: 0; }
+.ui-card__header:last-child { padding-block-end: var(--ui-card-p); }
 
-.ui-card__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ui-space-2);
-  padding: var(--ui-space-3) var(--ui-card-p);
-  border-top: var(--ui-border-width) solid var(--ui-divider);
+.ui-card__body > :slotted(section ~ section) { margin-block-start: var(--ui-card-p); margin-inline: calc(-1 * var(--ui-card-p)); padding: var(--ui-card-p) var(--ui-card-p) 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+
+.ui-card__media { overflow: hidden; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.ui-card__media > :slotted(*) { display: block; width: 100%; }
+
+.ui-card__footer { margin-block-start: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-3) var(--ui-card-p); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-card__footer:has(> :last-child[data-variant="ghost"]) { padding-inline-end: calc(var(--ui-card-p) - var(--ui-space-2)); }
+/* Words before the Buttons stand on the text's edge. */
+.ui-card__footer > :slotted(p:first-child) { flex: 1 1 8rem; }
+
+/* ---- the whole card is a link: the title's link reaches over it, controls lie above that ---- */
+.ui-card__link { color: inherit; text-decoration: none; }
+.ui-card__link::after { content: ""; position: absolute; inset: 0; }
+/* No weight, so a control that places itself keeps its place. */
+:where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 1; }
+.ui-card[data-link] { transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }
+/* It stays put under the pointer: a card that moves away from it flickers at its edge (D122). */
+@media (hover: hover) {
+  .ui-card:has(> .ui-card__link:hover, > .ui-card__header .ui-card__link:hover) { box-shadow: var(--ui-shadow-md); border-color: var(--ui-border-strong); }
 }
+.ui-card:has(> .ui-card__link:active, > .ui-card__header .ui-card__link:active) { transition: none; background: var(--ui-surface-2); }
+/* Inside the edge: where cards touch, the neighbour would lie over a ring around this one. */
+.ui-card__link:focus-visible { outline: none; }
+.ui-card:has(> .ui-card__link:focus-visible, > .ui-card__header .ui-card__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 </style>

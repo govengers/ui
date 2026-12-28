@@ -2,8 +2,8 @@
 name: Card
 tier: primitive
 group: Surfaces
-line: Surface with an optional title, actions and footer
-intent: [panel, box, tile, link card, card, surface, section container]
+line: One topic on one surface: title, actions, body, footer; as a whole a link when it has one
+intent: [panel, box, tile, link card, clickable card, card, surface, section container, pane]
 uses: []
 livewire: false
 status: ready
@@ -12,18 +12,18 @@ laws: [aesthetic-usability-effect, chunking, law-of-common-region, law-of-pragna
 
 # Card
 
-One surface: an optional header with a title and actions, a body, an optional footer. `flush`
-lets a Table fill the body edge to edge; `to` turns the whole card into a router link.
+One topic on one surface: a title with what can be done, a body, a footer. The title gives way, never
+the actions. With `to` the whole card is a link and the Buttons in it still are Buttons.
 
 ## When to use it
 
-- One topic that has to be told apart from its neighbours, or a thing that is one link as a whole
-  (`to`).
-- `flush` lets a Table fill it from edge to edge.
+- One topic that has to be told apart from its neighbours on the same page.
+- A thing that is opened by a press anywhere on it (`to`): a project, a machine, a customer.
+- A Table with its own title and sum: `flush` lets it reach the edges.
 
 ## Use something else when
 
-- Space and a heading are enough: [Page](../Page/Page.md) alone.
+- Space and a heading are enough: [Page](../Page/Page.md) alone. Most pages need fewer cards than they have.
 - One key figure: [StatusTile](../blocks/StatusTile/StatusTile.md).
 - An edit form: [DetailForm](../blocks/DetailForm/DetailForm.md) brings its card with it.
 - Content over the page: [Dialog](../Dialog/Dialog.md) or [Sheet](../Sheet/Sheet.md).
@@ -43,46 +43,77 @@ Do not load:
 | `Card.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `title` | `string` | none | rendered as an `h2` in `--ui-text-lg`; ignored when the `header` slot is given |
-| `as` | `div \| article \| section` | `div` | the root element; `article` for a self-contained item, `section` for a titled part of a page |
-| `flush` | `boolean` | `false` | no body padding; header and footer keep theirs |
-| `interactive` | `boolean` | `false` | stronger border and shadow on hover, and the pointer cursor; implied by `to`; nothing moves (D122) |
-| `to` | `RouteLocationRaw` | none | renders a `RouterLink` root instead of `as` |
+| `title` | `string` | none | as long as it has to be: it breaks into lines and the actions stay at the first one |
+| `description` | `string` | none | under the title, muted: a count, a period, a version |
+| `level` | `2 \| 3 \| 4` | `2` | the level of the title among the headings of the page. The size stays |
+| `as` | `div \| article \| section` | `div` | the root element; `article` for one of many things that stand for themselves |
+| `flush` | `boolean` | `false` | no padding around the body; header and footer keep theirs |
+| `to` | `RouteLocationRaw` | none | the whole card is a link, named by the title |
+| `label` | `string` | none | with `to` and without `title`: what the link is called. Without it the whole body is read out as its name |
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
-| default | the body |
-| `header` | replaces the title (another heading level, a title with a Badge) |
-| `actions` | Buttons right of the title |
-| `footer` | below a divider, right-aligned: usually Buttons |
+| default | the body. `<section>`s next to each other in it get a rule between them |
+| `header` | in place of the title, when it is more than words. Bring your own heading; with `to` give `label` |
+| `actions` | beside the title: one or two Buttons in `sm`, a Menu, or one Badge |
+| `media` | a picture from edge to edge, above everything |
+| `footer` | below a rule. Buttons stand at the end; a `<p>` before them stands at the start |
+
+## Recipes
+
+A Table with its sum. In a card a Table has no frame and no corners, there is nothing to switch off:
+
+```vue
+<Card title="Open invoices" description="3 open, 1 overdue" flush>
+  <template #actions><Button size="sm">New invoice</Button></template>
+  <Table :columns="columns" :rows="invoices" row-key="number" />
+  <template #footer><p>€6,920.95 to come in</p><Button size="sm" variant="ghost" to="/invoices">All invoices</Button></template>
+</Card>
+```
+
+Cards side by side. The look decides whether they stand apart or touch:
+
+```css
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); background: var(--ui-grid-line); }
+```
+
+For panes that touch, the tokens on the grid are `--ui-grid-gap: 1px`, `--ui-grid-line` in the colour of
+the line, `--ui-card-line: transparent`, `--ui-card-shadow: none` and `--ui-radius-card: 0px`.
+
+Loading and empty belong into the body, so the title stays: `<Skeleton shape="row" :count="4" />` from
+[Skeleton](../Skeleton/Skeleton.md), `<EmptyState kind="all-clear" />` from [EmptyState](../EmptyState/EmptyState.md).
+
+## Keys
+
+With `to`: <kbd>Tab</kbd> comes to the title first, then to the actions and the controls in the body,
+<kbd>Enter</kbd> opens. The ring is around the whole card, because the whole card is pressed.
+
+## Motion
+
+None but colour: on hover the border gets stronger and the shadow deeper, on press the ground darker. The
+card stays where it is; one that lifts away from the pointer flickers at its edge.
 
 ## Agent
 
-A card is a region, not a control. Its actions are Buttons in the `actions` or `footer` slot and
-carry `data-action` like everywhere else (D23). A link card is followed by its href.
+Without `to` a card is a region and has no role. Its actions are Buttons and carry `data-action`. With `to`
+there is one link whose name is the title, and Buttons beside it: press the link, not the card.
 
 ## Gotchas
 
-- The title is always an `h2`. Under a card that is itself inside an `h2` section, pass the
-  heading through the `header` slot at the right level.
-- `interactive` without `to` only styles. A click handler on a `div` is not reachable by
-  keyboard, so the same action must also be a real control inside the card (a Button or a link in
-  the title); the card click is a convenience on top.
-- With `to`, the whole card is one link: no Buttons or links inside it (nested interactive
-  content is invalid and unreachable). Put them on a non-link card instead.
-- `overflow: hidden` clips the body to the radius; a popover or menu opened from inside escapes
-  only through the top layer (`popover`, `<dialog>`), which is the native way anyway.
-- `flush` content needs no corners of its own: the same clip rounds it. Something with its own
-  corners closer than `--ui-radius-card` to both edges of a card corner (an image or a panel
-  with a thin inset) takes `max(0px, calc(var(--ui-radius-card) - <inset>))`, the inset counting
-  the card's border width, so the two curves stay concentric (the shape comment in
-  `ui/tokens.css`). Pieces in the padded header, body and footer keep their own radius: their
-  inline inset is `--ui-card-p`, wider than the card's radius in every shipped preset and
-  density.
+- There is no clickable card without a link. When a press opens a dialog, put a Button into `actions`;
+  a click handler on a `div` cannot be reached with the keyboard.
+- With `to`, text in the card cannot be selected: the link lies over it. Links, Buttons, fields and
+  everything with a `tabindex` lie above the link, so they work.
+- Below 14rem of width, or when the actions leave less than 8.5rem, the actions go under the title.
+- Panes that touch show the colour of the line in cells that stay empty. Take a number of columns that
+  the cards fill.
+- What leaves the card is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.
+  A picture with corners of its own closer to the edge than `--ui-radius-card` takes
+  `calc(var(--ui-radius-card) - <distance>)`, so the two curves stay concentric.
+- No card in a card. Parts of one topic are `<section>`s in the body.
