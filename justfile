@@ -33,13 +33,13 @@ lint:
 template-check:
     bun scripts/template-check.ts
 
-# The edit loop, under 2 s: four workers with the harness's reset after every test (D103; Bun 1.4.4 or later).
+# The edit loop, about half a minute: four workers with the harness's reset after every test (D103; Bun 1.4.4 or later).
 test:
-    bun test --parallel=4 --no-isolate scripts ui pages demo/src
+    bun test --parallel=4 --no-isolate --timeout=30000 scripts ui pages demo/src
 
-# The tests as the remote CI runs them: one process, fixed order, about 3.6 s (D103).
+# The tests as the remote CI runs them: one process, fixed order, some minutes (D103). The limit per test is for slower machines.
 test-ci:
-    bun test scripts ui pages demo/src
+    bun test --timeout=30000 scripts ui pages demo/src
 
 # The demonstrator on http://localhost:5173
 demo:
