@@ -19,7 +19,7 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `document/` | one document: pages, details, versions, approval, activity | `documentAt(id, { tab, version, note, find })` in `address.ts`: the way to it, or to a place in it |
 | `compare/` | two versions against each other | the route `compare` with `from` and `to` |
 | `approvals/` | who has what and since when | `AskDialog.vue`: asking for an approval, of one `document` or of one that is chosen in it |
-| `retention/` | what may go, what stays, the proof; `useCommand().runForGood()` for what has no way back |
+| `retention/` | what may go, what stays, the proof | how something is done that has no way back: `DestroyDialog.vue` asks, `useCommand().runForGood()` does it |
 | `sharing/` | links for people outside, and the page they see (`/s/<token>`) | `ShareDialog.vue`: makes a link, for the `documents` it is given or those chosen in it |
 
 ## State and commands
@@ -49,7 +49,7 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/PageThumb.vue` | the first page in small, for rows and previews |
 | `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from |
 | `parts/HandOverDialog.vue` | a step of a route goes to somebody else |
-| `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side |
+| `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side, with `walk` one after the other through a list and `actions` to decide about each |
 | `parts/route.ts` | `routeProps(route)`: a route as the block ApprovalRoute draws it, for `v-bind` |
 | `parts/panes.ts`, `useRoom(box)` | `wide`, `medium` or `narrow`, by the width of the box and never of the window |
 | `parts/useUpload.ts` | choosing and dropping files |
