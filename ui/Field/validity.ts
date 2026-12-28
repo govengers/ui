@@ -15,17 +15,16 @@ export function held(control: Control): string {
   return control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') ? String(control.checked) : control.value
 }
 
+/** What each control held when somebody came to it. */
+const came = new WeakMap<Control, string>()
+
 /**
- * Whether leaving this control is the moment to say that it is wrong. `changed` by a change event. One
- * that somebody only passed through, empty as it was, is left in peace until the form is sent.
+ * Whether leaving this control is the moment to say that it is wrong: a change event says so, or it
+ * holds something else than when somebody came. One that was only passed through stays in peace until
+ * the form is sent.
  */
 export function isDue(control: Control, changed: boolean): boolean {
-  return !control.validity.valid && (changed || (!control.validity.valueMissing && held(control) !== initial(control)))
-}
-
-function initial(control: Control): string {
-  if (control instanceof HTMLSelectElement) return [...control.options].find((option) => option.defaultSelected)?.value ?? ''
-  return control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') ? String(control.defaultChecked) : control.defaultValue
+  return !control.validity.valid && (changed || held(control) !== (came.get(control) ?? held(control)))
 }
 
 /** Why the browser does not take what a control holds, in the application's words. A `pattern` explains itself in the control's `title`. */
@@ -88,6 +87,9 @@ function forget(): void {
   landed()
 }
 if (typeof window !== 'undefined') {
+  window.addEventListener('focusin', ({ target }) => {
+    if (isControl(target)) came.set(target, held(target))
+  }, true)
   window.addEventListener('pointerdown', (event) => void down.add(event.pointerId), true)
   for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (event) => {
     down.delete(event.pointerId)

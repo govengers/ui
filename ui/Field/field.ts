@@ -1,7 +1,7 @@
 // The contract between Field and the control inside it (D44), and the box every control has in common
 // (field.css). Field gives the id, the texts that describe the control and whether it is wrong; the
 // control takes them with useControl(), one line, whether it stands in a Field or alone.
-import { computed, inject, onScopeDispose, onUpdated, useAttrs, watchEffect, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { computed, inject, onMounted, onScopeDispose, onUpdated, useAttrs, watch, watchEffect, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import './field.css'
 
@@ -70,6 +70,14 @@ export function useControl(describedBy: () => (string | undefined)[] = () => [])
     box: computed(() => ({ class: attrs['class'], style: attrs['style'], 'data-invalid': field?.invalid.value || flag('aria-invalid') || undefined })),
     name: computed(() => field?.label.value ?? (attrs['aria-label'] as string | undefined) ?? ''),
   }
+}
+
+/** Keeps the browser's own check up to date with a rule only the control knows: the Field says `reason` like any other. */
+export function useRefusal(element: () => HTMLInputElement | HTMLTextAreaElement | null | undefined, reason: () => string | undefined): void {
+  const tell = (): void => element()?.setCustomValidity(reason() ?? '')
+  onMounted(tell)
+  // At once, not with the next drawing: whoever hears of the keystroke asks the control right away.
+  watch(reason, tell, { flush: 'sync' })
 }
 
 /** Characters as a person counts them: an emoji is one. */
