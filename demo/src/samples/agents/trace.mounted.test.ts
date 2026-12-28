@@ -63,6 +63,14 @@ describe('the trace of a run', () => {
     expect(router.currentRoute.value.name).toBe('runs.trace')
   })
 
+  test('the step that runs is named by what it is doing; stopped, nothing runs any more', async () => {
+    const { root } = await open('/runs/R-2419/trace')
+    const last = (): HTMLElement => all(root, '[data-lane-item]').at(-1)!
+    expect([last().dataset['state'], last().getAttribute('aria-label')]).toEqual(['running', expect.stringContaining('Running the checkout tests')])
+    await press(root.querySelector('[data-action="stopRun"]'))
+    expect(last().dataset['state']).toBe('done')
+  })
+
   test('the same step stands open on the other side', async () => {
     const { root, router } = await open('/runs/R-2418/trace?step=R-2418.5')
     await key('t')

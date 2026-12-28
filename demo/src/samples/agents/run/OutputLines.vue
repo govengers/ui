@@ -24,9 +24,10 @@ const shown = computed(() => (!cut.value ? props.lines : props.tail ? props.line
 
 <style scoped>
 .output { display: grid; justify-items: start; gap: var(--ui-space-1); min-inline-size: 0; }
-/* Its columns stand under each other, so a line does not break: what is longer scrolls. */
+/* Its columns stand under each other, so a line does not break: what is longer scrolls. The name of a test has none and goes on below. */
 ol { justify-self: stretch; margin: 0; padding: 0; list-style: none; overflow-x: auto; font-family: var(--ui-font-mono); font-size: var(--ui-text-xs); line-height: var(--ui-leading); white-space: pre; color: var(--ui-ink-2); outline-offset: 2px; }
-li > .ui-icon { margin-inline-end: var(--ui-space-2); vertical-align: middle; color: var(--ui-success-ink); }
+[data-result] { display: flex; gap: var(--ui-space-2); white-space: normal; overflow-wrap: anywhere; }
+li > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-success-ink); }
 [data-result="failed"], [data-result="failed"] > .ui-icon { color: var(--ui-danger); }
 .output > .ui-button { margin-inline-start: calc(-1 * var(--ui-control-px)); }
 </style>

@@ -17,11 +17,15 @@ export const stepOf = (id: Id): Id => id.replace(/^\w+:/, '')
 
 const weight: Record<Order, (row: { at: Moment; seconds: number; cents: number }) => number> = { time: ({ at }) => at, longest: ({ seconds }) => -seconds, dearest: ({ cents }) => -cents }
 
-export function rowsOf(kinds: readonly TraceRow[], order: Order, now: Moment, words: TraceWords): LaneRow[] {
-  const bar = (step: Step, id: Id): LaneBar => ({ id, label: step.done, text: '', start: step.at, end: step.at + Math.max(0.2, secondsOf(step, now)) * 1000, state: states[step.state], note: step.back })
+/** What has not ended is named by what it is doing. */
+const nameOf = (step: Step): string => (step.state === 'running' ? step.doing : step.done)
+
+/** `goesOn`: the run is at work. In one that was stopped the last step was interrupted, and nothing runs. */
+export function rowsOf(kinds: readonly TraceRow[], order: Order, now: Moment, goesOn: boolean, words: TraceWords): LaneRow[] {
+  const bar = (step: Step, id: Id): LaneBar => ({ id, label: nameOf(step), text: '', start: step.at, end: step.at + Math.max(0.2, secondsOf(step, now)) * 1000, state: step.state === 'running' && !goesOn ? 'done' : states[step.state], note: step.back })
   return [...kinds].sort((left, right) => weight[order](left) - weight[order](right) || left.at - right.at).flatMap((kind): LaneRow[] => {
     const values = { time: words.took(kind.seconds), cost: words.cost(kind.cents) }
-    if (kind.steps.length === 1) return [{ id: kind.id, label: kind.name, values, bars: [bar(kind.steps[0]!, inKind(kind.id))] }]
+    if (kind.steps.length === 1) return [{ id: kind.id, label: nameOf(kind.steps[0]!), values, bars: [bar(kind.steps[0]!, inKind(kind.id))] }]
     const own = kind.steps.map((step, index) => ({ step, nth: index + 1, at: step.at, seconds: secondsOf(step, now), cents: costOf(step) * 100 }))
     return [
       { id: kindOf(kind.id), label: kind.name, note: words.times(kind.steps.length), values, bars: kind.steps.map((step) => bar(step, inKind(step.id))) },

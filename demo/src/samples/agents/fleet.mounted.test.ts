@@ -87,6 +87,9 @@ describe('the Fleet', () => {
     await press(dialog.querySelector('[data-action="pauseFleet"]'))
     expect(facts(root)['Next by itself']).toBe('Nothing, the fleet is paused')
     expect(facts(root)['Tonight']).toBe('Nobody watches')
+    // What was planned says so itself; that all of them rest is said once, over the page.
+    expect(bar(root, 'S-4@2026-11-19T15:10')?.getAttribute('aria-label')).toContain('Skipped, Paused since 09:42')
+    expect(all(root, '.ui-lanes__away').map(text).filter(Boolean)).toEqual(['Paused by Oskar Lind, 10 Nov'])
     // One way back, in the bar over every page.
     expect(all(root, '[data-action="resumeFleet"]')).toHaveLength(1)
   })

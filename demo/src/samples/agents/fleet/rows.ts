@@ -17,18 +17,20 @@ export interface RowWords {
   moved(time: string): string
   clash(other: string): string
   skipped: string
+  /** Why nothing that is planned begins now; undefined while the fleet works. */
+  rests: string | undefined
 }
-export interface Rest { start: Moment; end: Moment; label: string }
+export interface Rest { start: Moment; end: Moment; label?: string }
 
 const barOf = (run: Run, text?: string): LaneBar => ({
   id: run.id, label: run.title, start: run.startedAt, end: isOver(run) ? run.since : undefined, state: laneStates[run.state], note: run.line, ...(text === undefined ? {} : { text }),
   ...(run.state === 'working' && run.progress !== null ? { progress: run.progress.done / run.progress.of } : {}),
 })
 function plannedBar(planned: Planned, state: State, words: RowWords, text?: string): LaneBar {
-  const other = planned.skipped ? undefined : overlapOf(state, planned.schedule, planned.at)
+  const other = planned.skipped || words.rests !== undefined ? undefined : overlapOf(state, planned.schedule, planned.at)
   return {
-    id: plannedId(planned), label: planned.schedule.title, start: planned.at, end: endOfPlanned(planned), state: planned.skipped ? 'skipped' : 'planned', ...(text === undefined ? {} : { text }),
-    ...(planned.skipped ? { note: words.skipped } : planned.at === planned.from ? {} : { note: words.moved(words.when(planned.from)) }),
+    id: plannedId(planned), label: planned.schedule.title, start: planned.at, end: endOfPlanned(planned), state: planned.skipped || words.rests !== undefined ? 'skipped' : 'planned', ...(text === undefined ? {} : { text }),
+    ...(planned.skipped ? { note: words.skipped } : words.rests !== undefined ? { note: words.rests } : planned.at === planned.from ? {} : { note: words.moved(words.when(planned.from)) }),
     ...(other !== undefined && comes(state, other) ? { problem: words.clash(nameOf(state, other.agent)) } : {}),
   }
 }

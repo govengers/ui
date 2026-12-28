@@ -37,6 +37,7 @@ const texts = {
   number: words.number, euro: words.euro, when: words.when,
   moved: (time: string) => t('agents.fleet.planned.moved', { time }), get skipped() { return t('agents.fleet.planned.skipped') },
   clash: (other: string) => t('agents.fleet.planned.with', { other }),
+  get rests() { return paused.value === null ? undefined : t('agents.fleet.pausedAll', { time: words.when(paused.value.at) }) },
 }
 const rows = computed<LaneRow[]>(() => {
   // While it is read every agent has its line already; one that could not be read says so in it.
@@ -45,8 +46,9 @@ const rows = computed<LaneRow[]>(() => {
   return rowsOf(props.lanes, state.value, texts, week.value, ({ agent }) => {
     const rest = agent.paused ?? paused.value
     if (rest === null) return undefined
-    const label = agent.paused === null ? t('agents.fleet.pausedAll', { time: words.when(rest.at) }) : t('agents.fleet.pausedBy', { name: words.name(rest.by), date: words.date(rest.at) })
-    return rest.at < range.value.to ? { start: Math.max(rest.at, range.value.from), end: range.value.to, label } : undefined
+    // That all of them rest is said once, over the page; in the lanes the names of the runs keep their place.
+    const label = agent.paused === null ? {} : { label: t('agents.fleet.pausedBy', { name: words.name(rest.by), date: words.date(rest.at) }) }
+    return rest.at < range.value.to ? { start: Math.max(rest.at, range.value.from), end: range.value.to, ...label } : undefined
   }).map((row) => (row.id === broken ? { ...row, bars: [], values: {}, error: t('agents.fleet.laneFailed') } : row))
 })
 /** What it did and what it has cost this month: not of days to come, and not beside what is open. */

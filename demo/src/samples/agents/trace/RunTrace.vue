@@ -41,7 +41,7 @@ const find = computed({ get: () => textIn(query.value, 'q') ?? '', set: (next) =
 const found = computed(() => (find.value.trim() === '' ? undefined : matching(steps.value, find.value)))
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
-const rows = computed(() => rowsOf(kinds.value, order.value, end.value, { took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
+const rows = computed(() => rowsOf(kinds.value, order.value, end.value, works.value, { took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
 const wide = useWide('48rem')
 /** Beside an open step there is still a time line, however narrow; on a phone the piece says what it shows, until somebody asks for the other. */
 const asked = ref<'lanes' | 'table'>()
@@ -97,10 +97,10 @@ useShortcuts(() => t('agents.run.trace'), () => [
         <SegmentedControl v-model="order" size="sm" name="order" :label="t('agents.trace.order')" :options="orders.map((value) => ({ value, label: t(`agents.trace.orders.${value}`) }))" />
         <Input v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
         <span v-if="found" class="found" role="status">{{ t('agents.trace.found', { n: found.size }, found.size) }}</span>
-        <Button v-if="failures > 0" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
+        <Button v-if="failures > 0 && !loading" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
       </div>
       <Lanes
-        v-model:folded="folded" v-model:view="view" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? rows.map((row) => ({ ...row, bars: [], values: {} })) : rows" :from="run.startedAt" :to="end"
+        v-model:folded="folded" v-model:view="view" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? [] : rows" :from="run.startedAt" :to="end"
         :columns="columns" :selected="selected" v-bind="marked ? { marked } : {}" :loading="loading"
         @open="(item) => choose(stepOf(item.id))" @open-row="(row) => openRow(row.id)"
       />
