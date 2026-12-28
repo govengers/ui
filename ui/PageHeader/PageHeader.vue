@@ -253,7 +253,7 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__tabs { min-width: 0; margin-block-start: var(--ui-space-3); }
 
 /* Beside a button there is half a phone for a sentence: it goes on under the button, which is as high as the title's line. */
-@container (max-width: 30rem) { .ui-page-header__subtitle { width: 100cqi; } }
+@container (max-width: 30rem) { .ui-page-header__subtitle { width: 100cqi; } .ui-page-header__twin > :last-child:not(.ui-page-header__title) { display: none; } }
 @container (max-width: 25rem) {
   .ui-page-header__title { font-size: var(--ui-title-narrow); }
   .ui-page-header__subtitle { font-size: min(var(--ui-text-lg), var(--ui-subtitle-text)); }
