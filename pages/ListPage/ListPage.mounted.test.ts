@@ -261,6 +261,10 @@ test('a view is one press, keeps the filters and begins at the first page; its n
   await settle(8)
   expect(view.rows().length).toBe(Number(tab.textContent!.replace(/\D/g, '')))
   expect(heads()).not.toContain('Status')
+  // Nor does the picker say that it stands there.
+  await press(buttonNamed(view.root, 'Columns'))
+  const offered = [...document.querySelectorAll('[data-column]')].map((row) => row.getAttribute('data-column'))
+  expect([offered.includes('city'), offered.includes('status')]).toEqual([true, false])
 })
 
 test('the foot is the sum of every customer the view and the filters leave, not of the rows on this page', async () => {

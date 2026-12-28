@@ -60,17 +60,16 @@ const names: Names = {
 }
 const figuresOf = figures(t, names)
 const factsOf = facts(t, names)
-const columnChoice = useColumns(() => columns(t), { storageKey: 'customers.list.columns' })
+const tabList = computed(() => tabs(t))
+const tab = computed(() => tabList.value.find(item => item.value === route.query['tab']) ?? tabList.value[0]!)
+// In a view of one status the column would say its name in every row.
+const columnChoice = useColumns(() => columns(t).filter(({ key }) => key !== 'status' || !tab.value.status), { storageKey: 'customers.list.columns' })
 const facetList = computed(() => facets(t, names))
 
 // The filter: the view is the base, the filters go on top, SearchTable adds the search.
 const clauses = ref<FacetClause[]>([])
 const search = ref('')
-const tabList = computed(() => tabs(t))
-const tab = computed(() => tabList.value.find(item => item.value === route.query['tab']) ?? tabList.value[0]!)
 const where = (conditions: unknown[]): FilterDocument => (conditions.length > 0 ? { where: { and: conditions } } : {})
-/** In a view of one status the column would say its name in every row. */
-const shown = computed(() => columnChoice.shown.value.filter(({ key }) => key !== 'status' || !tab.value.status))
 const view = computed(() => (tab.value.status ? [{ field: 'status', op: 'eq', value: tab.value.status }] : []))
 const base = computed(() => where(view.value))
 const filter = computed(() => toFilterDocument(clauses.value, { base: base.value, facets: facetList.value }) as CustomersFilter)
@@ -209,7 +208,7 @@ function onRows(rows: Customer[]): void {
       <template #list="{ beside }">
         <!-- Beside the list a press on a row shows it there, one step from all that its menu has: the names get the room of the
              menus. Where there is no room for that, a press leads to the customer. -->
-        <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="shown" :order-by="columnChoice.all.value" row-key="id" :default-sort="defaultSort"
+        <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="columnChoice.shown.value" :order-by="columnChoice.all.value" row-key="id" :default-sort="defaultSort"
           :open="beside || open !== null ? open : undefined" :row-to="row => detailRoute(row.id)" :row-actions="beside && open !== null ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
           searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
@@ -251,8 +250,6 @@ function onRows(rows: Customer[]): void {
 @container (max-width: 34rem) {
   .usual { display: none; }
   .waiting { flex-direction: row-reverse; }
-  /* At the end of its line, so that the amounts are read down. */
-  :deep([data-phone="detail"][data-align="end"]) { margin-inline-start: auto; }
 }
 .late { font-family: var(--ui-font-sans); font-size: var(--ui-table-text); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 @container (max-width: 34rem) { .late { font-size: inherit; } }

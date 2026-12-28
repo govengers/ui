@@ -114,7 +114,8 @@ The button is named "Columns"; every row carries `data-column="<key>"`, its box 
 ## Gotchas
 
 - Kept is what a person decided, not the list: a column that comes later is there for everybody the way its page wants
-  it, and one that is gone drops out.
+  it, and one that is gone is left out. So a page may offer fewer in one of its views (no status in a view of one status):
+  leave it out of what `useColumns` is given, not out of `shown`, or the box says that it stands there.
 - A box says what stands in the table now. Where that is too narrow for a column (`from`, `hideOnPhone`) its box is empty and
   "Chosen, no room now" stands beside it; a tick brings it there all the same, because `shown` takes `from` and `hideOnPhone` off it. Unticked, it is again as the page wants it: a try on
   the phone hides nothing on the desk.

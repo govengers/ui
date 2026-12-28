@@ -52,10 +52,13 @@ export function toggled(state: ColumnState, key: string, on: boolean): ColumnSta
   return { ...state, on: on ? [...without(state.on), key] : without(state.on), off: on ? without(state.off) : [...without(state.off), key] }
 }
 
-/** The column at another place, counted among all but itself. */
+/** The column at another place, counted among all but itself. One the page does not offer now keeps its own, behind the one before it. */
 export function moved(columns: readonly ColumnOption[], state: ColumnState, key: string, to: number): ColumnState {
   const keys = arranged(columns, state).map((column) => column.key).filter((other) => other !== key)
   keys.splice(to, 0, key)
+  state.order.forEach((other, at) => {
+    if (!keys.includes(other)) keys.splice(at === 0 ? 0 : keys.indexOf(state.order[at - 1]!) + 1, 0, other)
+  })
   return { ...state, order: keys }
 }
 
@@ -113,12 +116,14 @@ export function useColumns<Column extends ColumnOption>(columns: MaybeRefOrGette
   const steps = ({ hideOnPhone, from }: ColumnOption): boolean => Boolean(hideOnPhone) || from !== undefined
   /** Back where it began by hand is as good as Reset. */
   const changed = computed(() => keysOf(arranged(given.value, state.value)) !== keysOf(arranged(given.value, untouched)) || given.value.some((column) => isOn(column, state.value) !== isOn(column, untouched) || (steps(column) && state.value.on.includes(column.key))))
+  /** Something was decided about a column that the page does not offer now. */
+  const elsewhere = computed(() => [...state.value.on, ...state.value.off].some((key) => !given.value.some((column) => column.key === key)))
   if (storageKey !== undefined) {
     // A storage that is blocked or full keeps the choice until the page is left.
     try { state.value = parse(storage()?.getItem(storageKey)) ?? untouched } catch { /* as above */ }
     watch(state, (now) => {
       try {
-        if (changed.value) storage()?.setItem(storageKey, JSON.stringify(now))
+        if (changed.value || elsewhere.value) storage()?.setItem(storageKey, JSON.stringify(now))
         else storage()?.removeItem(storageKey)
       } catch { /* as above */ }
     })

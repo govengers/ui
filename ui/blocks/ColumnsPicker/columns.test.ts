@@ -35,6 +35,27 @@ describe('the order', () => {
   })
 })
 
+describe('a column the page does not offer in one of its views', () => {
+  afterEach(() => localStorage.clear())
+  test('keeps its place and what was decided about it, whatever is done with the others', async () => {
+    const offered = ref(columns)
+    const choice = effectScope(true).run(() => useColumns(offered, { storageKey: 'cols' }))!
+    choice.move('status', 1)
+    choice.set('status', false)
+    offered.value = columns.filter(({ key }) => key !== 'status')
+    expect(keys(choice.all.value)).toEqual(['name', 'email', 'owner'])
+    choice.move('owner', 1)
+    choice.move('owner', 2)
+    choice.set('owner', true)
+    choice.set('owner', false)
+    expect(choice.changed.value).toBe(false)
+    await nextTick()
+    offered.value = columns
+    expect([keys(choice.all.value), choice.isOn('status')]).toEqual([['name', 'status', 'email', 'owner'], false])
+    expect(JSON.parse(localStorage.getItem('cols')!).off).toContain('status')
+  })
+})
+
 describe('useColumns', () => {
   afterEach(() => localStorage.clear())
   const open = (storageKey?: string) => effectScope(true).run(() => useColumns(ref(columns), storageKey === undefined ? {} : { storageKey }))!
