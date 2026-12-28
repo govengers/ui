@@ -59,7 +59,6 @@ details.ui-feedback-details__line { padding-block: 0; }
 summary { display: flex; align-items: start; gap: var(--ui-space-1); padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); border-radius: var(--ui-radius-sm); cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary > :deep(svg) { flex: none; margin-block-start: calc((1lh - 1em) / 2); color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
-[dir="rtl"] summary > :deep(svg) { scale: -1 1; }
 summary > span { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 details[open] > summary > :deep(svg) { rotate: 90deg; }
