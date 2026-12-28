@@ -12,7 +12,7 @@ import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type Opti
 import OptionFace from '../OptionList/OptionFace.vue'
 import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
-import { usePhone } from '../OptionList/phone'
+import { useSheet } from '../OptionList/phone'
 import { ariaKeys, useShortcuts, type Keys } from '../shortcuts'
 import Tooltip from '../Tooltip/Tooltip.vue'
 
@@ -62,7 +62,6 @@ const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 const text = ref<HTMLElement | null>(null)
 const view = ref<InstanceType<typeof OptionList> | null>(null)
-const phone = usePhone()
 
 const several = computed(() => Array.isArray(props.modelValue))
 const values = computed<OptionValue[]>(() => {
@@ -97,6 +96,9 @@ const cut = useCut(text)
 /** What the closed value does not show: all of it, or the key that opens it. */
 const tip = computed(() => (cut.value || chosen.value.length > shown.value.length ? words.value : props.shortcut && !props.readonly ? props.label : ''))
 const long = computed(() => props.search !== undefined || props.create !== undefined || (props.options?.length ?? 0) > fewOptions)
+const sheet = useSheet(open, () => long.value)
+/** Nothing in it but the rows; else it is a panel with a field in it. */
+const bare = computed(() => !long.value && !slots['footer'])
 
 let giveBack = (): void => undefined
 function show(): void {
@@ -153,7 +155,7 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
       :data-empty="chosen.length === 0 || undefined"
       :data-open="open || undefined"
       :aria-label="readonly ? undefined : `${label}: ${words}`"
-      :aria-haspopup="readonly ? undefined : long ? 'dialog' : 'listbox'"
+      :aria-haspopup="readonly ? undefined : bare ? 'listbox' : 'dialog'"
       :aria-expanded="readonly ? undefined : open"
       :aria-keyshortcuts="shortcut && !readonly ? ariaKeys(shortcut) : undefined"
       @click="open ? close() : readonly || show()"
@@ -167,7 +169,7 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
       <Icon v-if="!readonly" name="chevron-down" size="sm" class="ui-value-picker__chevron" />
       <Tooltip v-if="tip" :text="tip" kind="label" :keys="readonly ? undefined : shortcut" />
     </component>
-    <OptionPanel class="ui-value-picker__panel" :open="open" :anchor="() => trigger" :title="label" :sheet="phone && long" :align="align" role="dialog" :done="several" @opened="view?.focus()" @close="(reason) => close(reason === 'outside')" @gone="list.gone">
+    <OptionPanel class="ui-value-picker__panel" :open="open" :anchor="() => trigger" :title="label" :sheet="sheet" :align="align" :role="bare ? undefined : 'dialog'" :done="several" @opened="view?.focus()" @close="(reason) => close(reason === 'outside')" @gone="list.gone">
       <OptionList ref="view" :list="list" :label="label" :several="several" :partly="partly" :keys="long ? 'search' : 'list'" :shortcut="shortcut">
         <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
         <template v-if="$slots.footer" #footer><slot name="footer" /></template>
@@ -199,9 +201,10 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
   vertical-align: middle;
 }
 .ui-value-picker__value { --ui-icon-md: var(--ui-icon-sm); --ui-option-face: 1.375rem; }
-/* A cell has room above and below its text: the row stays as high as one with text alone. */
+/* A cell has room above and below its text: the row stays as high as one with text alone, and its words
+   stand on the line of the others. */
 @media (pointer: fine) {
-  td > .ui-value-picker > .ui-value-picker__value { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); }
+  td > .ui-value-picker > .ui-value-picker__value { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); vertical-align: top; }
 }
 /* The size of a menu; the sheet on a phone keeps the size of the page. */
 .ui-value-picker__panel[popover] { --ui-icon-md: var(--ui-icon-sm); font-size: var(--ui-text-sm); }

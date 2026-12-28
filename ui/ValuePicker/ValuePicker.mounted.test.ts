@@ -50,6 +50,15 @@ function setup(initial: Record<string, unknown>, slots: Record<string, () => unk
 }
 
 describe('one value', () => {
+  test('says what it opens: the rows alone, or a panel with a field in it', async () => {
+    const few = setup({ modelValue: 'running' })
+    await few.open()
+    expect([few.button().getAttribute('aria-haspopup'), few.root.querySelector('[role="dialog"]')]).toEqual(['listbox', null])
+    const many = setup({ modelValue: null, options: labels, label: 'Labels' })
+    await many.open()
+    expect([many.button().getAttribute('aria-haspopup'), many.root.querySelector('[role="dialog"]')?.getAttribute('aria-label')]).toEqual(['dialog', 'Labels'])
+  })
+
   test('is named with what it is, and the list with the same word', async () => {
     const { button, open, root } = setup({ modelValue: 'running' })
     expect(button().getAttribute('aria-label')).toBe('Status: In progress')

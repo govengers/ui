@@ -71,7 +71,7 @@ Do not load:
 | `partly` | `(string \| number)[]` | none | for several records at once: the values only some of them have. Also `v-model:partly` |
 | `shortcut` | `Keys` | none | opens it from anywhere on the page, and is listed in the [ShortcutSheet](../ShortcutSheet/ShortcutSheet.md) |
 | `name` | `string` | none | the agent's handle (D23) |
-| `outline` | `boolean` | `false` | a line around it, for a bar or a row of filters |
+| `outline` | `boolean` | `false` | a line around it, for a bar; as high as a Button `size="sm"` |
 | `disabled` | `boolean` | `false` | |
 | `readonly` | `boolean` | `false` | the value as text, no button |
 | `align` | `start \| end` | `start` | the edge the panel shares with the value |

@@ -39,7 +39,7 @@ const orders = ref<Order[]>([
   { id: 'WO-2324', title: 'Light in the shaft flickers above the fourth floor', status: 'open', person: null, labels: [], due: null },
   { id: 'WO-2309', title: 'Oil at the cylinder, Hafenstraße 41', status: 'parts', person: 'fio', labels: ['Hydraulics', 'Contract', 'Drive'], due: '2027-01-08' },
 ])
-const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels' }]
+const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels', hideOnPhone: true }]
 
 // Three orders at once: two are on contract, all three have a person.
 const common = ref<string[]>(['Inspection'])
@@ -55,6 +55,9 @@ const hoursOf = (value: string | number) => weeks.find((each) => each.value === 
 const due = ref<string | null>('2027-01-08')
 const days: ListOption[] = [{ value: '2027-01-05', label: 'Tomorrow', hint: 'Tue 5 Jan' }, { value: '2027-01-08', label: 'Friday', hint: 'Fri 8 Jan' }, { value: '2027-01-15', label: 'End of next week', hint: 'Fri 15 Jan' }]
 const dueText = computed(() => due.value && formatDate(due.value, 'en-GB'))
+
+const narrow = ref('dor')
+const crew = ref(['ada', 'bo', 'cem', 'fio'])
 
 const picker = ref<{ open: () => void } | null>(null)
 onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?.open() })
@@ -73,7 +76,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     </Card>
   </section>
   <section>
-    <h2>In the cells of a table</h2>
+    <h2>The orders of the day</h2>
     <Table :columns="columns" :rows="orders" row-key="id" caption="Work orders">
       <template #cell-status="{ row }"><ValuePicker v-model="row.status" :label="`Status of ${row.id}`" :options="statuses" /></template>
       <template #cell-person="{ row }"><ValuePicker v-model="row.person" :label="`Person for ${row.id}`" :options="people" none="Nobody yet" /></template>
@@ -81,7 +84,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     </Table>
   </section>
   <section>
-    <h2>Three orders at once: a dash is on some of them</h2>
+    <h2>The labels of three orders at once</h2>
     <div class="bar">
       <span>3 selected</span>
       <ValuePicker v-model="common" v-model:partly="some" label="Labels" :options="labels" placeholder="Labels" outline>
@@ -91,7 +94,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     <p class="quiet">On all: {{ common.join(', ') || 'none' }}. On some: {{ some.join(', ') || 'none' }}.</p>
   </section>
   <section>
-    <h2>What a choice would do, before it is made</h2>
+    <h2>Which week has room for it</h2>
     <div class="line">
       <span>Planned for</span>
       <ValuePicker v-model="week" label="Week" :options="weeks" outline>
@@ -102,7 +105,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     </div>
   </section>
   <section>
-    <h2>A few days to pick, and any other</h2>
+    <h2>Due tomorrow, on Friday, or any other day</h2>
     <div class="line">
       <span>Due</span>
       <ValuePicker v-model="due" label="Due" :options="days" :selected="due ? { value: due, label: dueText! } : null" none="No date" outline>
@@ -112,14 +115,19 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     </div>
   </section>
   <section>
-    <h2>To read only, not available, a long value in a narrow place</h2>
-    <dl class="facts narrow">
-      <div><dt>Status</dt><dd><ValuePicker model-value="done" label="Status" :options="statuses" readonly /></dd></div>
-      <div><dt>Person</dt><dd><ValuePicker model-value="ada" label="Person" :options="people" disabled /></dd></div>
-      <div><dt>Person</dt><dd><ValuePicker model-value="dor" label="Person" :options="people" /></dd></div>
-      <div><dt>Crew</dt><dd><ValuePicker :model-value="['ada', 'bo', 'cem', 'fio']" label="Crew" :options="people" /></dd></div>
-      <div><dt>Status</dt><dd><ValuePicker model-value="on-hold" label="Status" :options="statuses" /></dd></div>
-    </dl>
+    <h2>An order that is closed, and one in a narrow column</h2>
+    <div class="pair">
+      <dl class="facts narrow">
+        <div><dt>Status</dt><dd><ValuePicker model-value="done" label="Status" :options="statuses" readonly /></dd></div>
+        <div><dt>Person</dt><dd><ValuePicker model-value="ada" label="Person" :options="people" readonly /></dd></div>
+        <div><dt>Labels</dt><dd><ValuePicker :model-value="['Hydraulics']" label="Labels" :options="labels" disabled /></dd></div>
+      </dl>
+      <dl class="facts narrow">
+        <div><dt>Status</dt><dd><ValuePicker model-value="on-hold" label="Status" :options="statuses" /></dd></div>
+        <div><dt>Person</dt><dd><ValuePicker v-model="narrow" label="Person" :options="people" /></dd></div>
+        <div><dt>Crew</dt><dd><ValuePicker v-model="crew" label="Crew" :options="people" /></dd></div>
+      </dl>
+    </div>
   </section>
 </template>
 
@@ -129,7 +137,8 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
 .facts > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; }
 .facts dt { color: var(--ui-muted); }
 .facts dd { display: flex; min-width: 0; margin: 0; }
-.narrow { max-width: 15rem; }
+.narrow { flex: 0 1 15rem; }
+.pair { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-8); }
 .bar, .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .week { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-3); padding-block: var(--ui-space-1); }
 .load { flex: 0 0 100%; }
