@@ -74,8 +74,8 @@ const sales = [
   { group: 'Fittings', sums: [2635, 2710, 3340, 4175, 4820, 4390, 3985, 3610, 3155, 2840, 2475, 2930] },
   { group: 'Paint', sums: [890, 1465, 4730, 6920, 5385, 3150, 2240, 1795, 1320, 980, 745, 610] },
 ]
-// On a phone the group stays, and the months go by under the thumb.
-const columns: TableColumn[] = [{ key: 'group', label: 'Group', sortable: true }, ...months.map(month => ({ key: month, label: month, align: 'end' as const, sortable: 'desc' as const })), { key: 'year', label: '2026', align: 'end', sortable: 'desc' }]
+// The year first, so that a phone shows it too; the group stays there, and the months go by under the thumb.
+const columns: TableColumn[] = [{ key: 'group', label: 'Group', sortable: true }, { key: 'year', label: '2026', align: 'end', sortable: 'desc' }, ...months.map(month => ({ key: month, label: month, align: 'end' as const, sortable: 'desc' as const }))]
 const sort = ref<TableSort | null>({ key: 'Dec', direction: 'desc' })
 const sum = (sums: readonly number[]): number => sums.reduce((all, each) => all + each, 0)
 const ordered = computed(() => {
