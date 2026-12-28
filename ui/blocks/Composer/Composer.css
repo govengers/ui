@@ -40,6 +40,8 @@
 .ui-composer__grow::after { content: attr(data-text) " "; visibility: hidden; overflow: hidden; }
 /* The ring is the box's. */
 .ui-composer__field { display: block; width: 100%; margin: 0; border: 0; outline: none; background: none; color: var(--ui-field-ink); resize: none; overflow: hidden auto; overscroll-behavior: contain; }
+/* The empty field has one line: a long name in it is cut, there is no half of a second line. */
+.ui-composer__field::placeholder { overflow: hidden; white-space: nowrap; }
 
 .ui-composer__tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: 0 var(--ui-space-1) var(--ui-space-1); }
 .ui-composer__send { grid-area: send; display: flex; align-items: center; gap: var(--ui-space-1); padding: 0 var(--ui-space-1) var(--ui-space-1); }
