@@ -419,6 +419,8 @@ const board: BoardContext<Item> = {
 .ui-board__cut { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The lower edge of the board, or of the screen where the board goes on below it. */
 .ui-board__late, .ui-board__lost { position: sticky; inset-block-end: var(--ui-space-3); z-index: 1; }
+/* The tint of a Banner lets through what is behind it, here the cards. */
+.ui-board__late { border-radius: var(--ui-radius-control); background: var(--ui-bg); }
 /* It takes no room: it lies over the lower edge. */
 .ui-board__lost { display: flex; align-items: flex-end; justify-content: center; height: 0; margin-block-start: calc(-1 * var(--ui-space-3)); pointer-events: none; }
 .ui-board__lost > p {
