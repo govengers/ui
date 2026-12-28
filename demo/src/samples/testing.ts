@@ -30,7 +30,7 @@ export async function openSample<Tables = any, Shown = any>(id: string, path = '
   const restore = installClock(clock)
   const context = {
     entry, clock, theme: ref('light'), density: ref(entry.density ?? 'comfortable'), show: ref(show),
-    look: computed(() => looks.find(({ preset }) => preset === (look ?? entry.look))!), startOver: () => undefined,
+    look: computed(() => looks.find(({ preset }) => preset === (look ?? entry.look))!), shortcutsOpen: ref(false), startOver: () => undefined,
   } as unknown as SampleContext<Tables, Shown>
   provideSample(context)
   const { default: sample } = await entry.load()

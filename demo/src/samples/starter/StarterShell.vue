@@ -14,6 +14,7 @@ import { searchGroup } from '../../../../ui/blocks/CommandPalette/palette'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { formatCurrency } from '../../../../ui/format'
+import { useUndo } from '../../../../ui/undo'
 import { useSample, type SampleNavItem } from '../sample'
 import SampleShell from '../SampleShell.vue'
 import { companyName, signOut } from './session'
@@ -21,7 +22,8 @@ import { companyName, signOut } from './session'
 defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
-const { theme } = useSample()
+const { theme, shortcutsOpen } = useSample()
+const { clear: forgetChanges } = useUndo()
 
 const settings = useLive(live.settings)
 watch(() => settings.data.value?.companyName, (name) => { if (name) companyName.value = name })
@@ -43,8 +45,9 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', deta
   { label: t('starter.account.profile'), icon: 'user', to: { name: 'settings', query: { tab: 'profile' } } },
   { label: t(dark.value ? 'starter.account.light' : 'starter.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: { en: 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
+  { label: t('starter.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
   { label: '-' },
-  { label: t('starter.account.signOut'), icon: 'log-out', run: () => { signOut(); void router.push({ name: 'auth.login' }) } },
+  { label: t('starter.account.signOut'), icon: 'log-out', run: () => { signOut(); forgetChanges(); void router.push({ name: 'auth.login' }) } },
 ] }))
 </script>
 

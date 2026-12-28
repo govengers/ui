@@ -7,13 +7,15 @@ import { place, presets } from './presets'
 import { sampleOf, samples } from './samples'
 import { moved } from './samples/address'
 
-// Three kinds of documents from one entry: the site with a page per piece, a sample application, and
-// the bar around a sample, which shows the application in a frame. Each loads only its own code.
+// Four kinds of documents from one entry: the site with a page per piece, one demo alone (?bare=1), a
+// sample application, and the bar around a sample, which shows the application in a frame. Each loads
+// only its own code.
 const base = import.meta.env.BASE_URL
 const entry = sampleOf(place.id)
 const newPlace = moved(place, samples, [...presets, ...looks.map(look => look.preset)])
 
 if (newPlace !== undefined) location.replace(`${base}${newPlace}`)
+else if (place.kind === 'site' && place.settings.bare === '1') void import('./site/pieces/stage').then(({ start }) => start())
 else if (place.kind === 'site') void import('./site/start').then(({ start }) => start())
 // No sample of this name: the list of all of them.
 else if (entry === undefined) location.replace(base)

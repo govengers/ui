@@ -146,7 +146,7 @@ if (import.meta.main) {
     try {
       for (const card of cards) {
         const path = route(card)
-        await page.goto(`${base}${path}`, { waitUntil: 'networkidle' })
+        await page.goto(`${base}${path}?bare=1`, { waitUntil: 'networkidle' })
         await page.locator('article.demo').waitFor()
         if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) throw new Error('the context does not match (pointer: coarse); the probe would measure the fine-pointer sizes')
         for (const density of densities) {

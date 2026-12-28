@@ -23,6 +23,7 @@ interface Node { type: number; tag?: string; props?: Attribute[]; children?: Nod
 interface Attribute { type: number; name: string; value?: { content: string }; exp?: { loc: { source: string } }; arg?: { isStatic: boolean; loc: { source: string } } }
 const element = 1
 const interpolation = 5
+const attribute = 6
 const directive = 7
 
 /** A whole component from an example, ready to paste. */
@@ -48,12 +49,15 @@ export function readExamples(text: string, file: string): Example[] {
     const markup = inner.length > 0 ? text.slice(inner[0]!.loc.start.offset, inner.at(-1)!.loc.end.offset) : ''
     // The first line starts behind its own indentation: give it back before taking all of it away.
     const lead = /[ \t]*$/.exec(text.slice(0, inner[0]?.loc.start.offset ?? 0))![0]
-    const classes = new Set(inner.flatMap(classesInMarkup))
+    // A class of the section (a row, a gap) belongs to the example as well: it moves to a box around it.
+    const box = section.props!.find(({ type, name }) => type === attribute && name === 'class')?.value?.content
+    const body = dedent(lead + markup)
+    const classes = new Set([...(box ?? '').split(/\s+/), ...inner.flatMap(classesInMarkup)])
     const script = needed(statements, new Set(inner.flatMap(namesInMarkup)))
     return {
       // A count in a heading is no part of its name.
       title: (heading?.children ?? []).map(child => child.loc.source).join('').replace(/\s*\(?\{\{.*?\}\}\)?/g, '').trim(),
-      template: dedent(lead + markup),
+      template: box ? `<div class="${box}">\n${indent(body, '  ')}\n</div>` : body,
       script,
       style: rules.filter(rule => [...rule.slice(0, rule.lastIndexOf('{')).matchAll(/\.([A-Za-z_][\w-]*)/g)].some(([, name]) => classes.has(name!))).join('\n'),
       demoOnly: script.includes(" from '@/fake/"),

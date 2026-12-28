@@ -26,7 +26,7 @@ import { listAddress, useOrderActions } from './orders'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
-const { confirm, pay, ship, cancel } = useOrderActions()
+const { confirm, pay, ship, cancel } = useOrderActions('throw')
 
 const order = useLive(live['orders.item'], () => ({ id: props.id }))
 const notFound = computed(() => order.error.value instanceof ApiError && order.error.value.code === 'not_found')
