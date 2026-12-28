@@ -2,6 +2,14 @@
 // the browser prints, a copy of them stands alone in the document: no height, no pane and no frame of
 // the application reaches it, whatever they are.
 import { nextTick, onBeforeUnmount, onMounted } from 'vue'
+import { topModal } from '../../modal'
+
+/** All that would be printed. One is: that of the dialog on top, else the last that came. A document in a Lightbox is not the one behind it. */
+const wanting: { pages: () => HTMLElement | null; when: () => boolean }[] = []
+const owner = (): (typeof wanting)[number] | undefined => {
+  const all = wanting.filter(({ when }) => when()).reverse()
+  return all.find(({ pages }) => topModal.value?.contains(pages())) ?? all[0]
+}
 
 /** A copy of an element with what stands on its canvases, which `cloneNode` leaves empty, and with pictures that do not wait until they are seen. */
 export function copyOf(from: HTMLElement): HTMLElement {
@@ -13,15 +21,18 @@ export function copyOf(from: HTMLElement): HTMLElement {
 }
 
 /** `pages`: what is printed; `when`: whether it is; `all`: asks for every page, also those nobody has come to yet. */
-export function usePrinting(pages: () => HTMLElement | null, when: () => boolean, all: () => void): { print: (drawn?: () => Promise<unknown>) => Promise<void> } {
+export function usePrinting(pages: () => HTMLElement | null, when: () => boolean, all: () => void): { print: (drawn?: () => Promise<unknown>) => Promise<void>; drop: () => void } {
   let copy: HTMLElement | undefined
+  const self = { pages, when }
+  /** Counts what `print` was asked for: it waits, and by the time it could begin another document may stand here. */
+  let turn = 0
   /** The browser's own command: between two listeners Vue has drawn what the first one asked for. */
   function ask(): void {
-    if (when()) all()
+    if (owner() === self) all()
   }
   function begin(): void {
     const from = pages()
-    if (from === null || copy !== undefined || !when()) return
+    if (from === null || copy !== undefined || owner() !== self) return
     copy = document.createElement('div')
     copy.className = 'ui-pages-print'
     copy.append(copyOf(from))
@@ -32,10 +43,12 @@ export function usePrinting(pages: () => HTMLElement | null, when: () => boolean
     copy = undefined
   }
   const listeners = [['beforeprint', ask], ['beforeprint', begin], ['afterprint', end]] as const
-  onMounted(() => { for (const [name, listener] of listeners) window.addEventListener(name, listener) })
-  onBeforeUnmount(() => { for (const [name, listener] of listeners) window.removeEventListener(name, listener); end() })
+  onMounted(() => { wanting.push(self); for (const [name, listener] of listeners) window.addEventListener(name, listener) })
+  onBeforeUnmount(() => { for (const [name, listener] of listeners) window.removeEventListener(name, listener); wanting.splice(wanting.indexOf(self), 1); turn += 1; end() })
   return {
+    drop: () => { turn += 1 },
     async print(drawn) {
+      const mine = ++turn
       all()
       await nextTick()
       await drawn?.()
@@ -43,7 +56,7 @@ export function usePrinting(pages: () => HTMLElement | null, when: () => boolean
       for (const picture of pictures) picture.loading = 'eager'
       // One that cannot be loaded is missing on paper, too, and holds up nothing.
       await Promise.allSettled(pictures.map((picture) => picture.decode?.()))
-      window.print()
+      if (mine === turn) window.print()
     },
   }
 }

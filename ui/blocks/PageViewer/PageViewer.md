@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: The pages of a document: size, thumbnails, words, notes, marks tied to fields
 intent: [document viewer, pdf viewer, invoice preview, page preview, annotate document, highlight field, scan, receipt beside form, document capture, page thumbnails, search in document, print preview, comment pin]
-uses: [Button, EmptyState, FileTile, focus, format, Icon, Input, Menu, Popover, shortcuts, Skeleton, Tooltip, zoom]
+uses: [Button, EmptyState, FileTile, focus, format, Icon, Input, Menu, modal, Popover, shortcuts, Skeleton, Tooltip, zoom]
 livewire: false
 status: ready
 laws: [law-of-proximity, doherty-threshold, jakobs-law, working-memory]
@@ -96,8 +96,10 @@ them), `label` in place of its number.
 
 A mark (`PageMark`): `id`, `label`, and where it is. With `page` and `box` a rectangle in shares of the page, 0 to 1 from
 the left upper corner, as text recognition answers. With `page` and `at` a pin: a note, with `sign` in it (its number
-without one) and `done` once it is settled. With neither, it is the element with `data-mark="<id>"` on a page the slot
-draws. `quiet` marks nothing until it is lit.
+without one) and `done` once it is settled; it stands on its point with one corner, so what it is about stays free. With
+neither, it is the element with `data-mark="<id>"` on a page the slot draws. Where the slot draws a page only when it is
+`near`, give its `page`, too: that one is drawn as soon as its field has the focus, without it all of them. `quiet` marks
+nothing until it is lit.
 
 ### PagePaper
 
@@ -176,7 +178,8 @@ note itself while the pointer or the focus is on them or after a tap.
 - With `main` printing means the document: its pages, each on a sheet, without the application, its bar, its thumbnails
   and the marks, canvases with what stands on them. Behind a Button call `print()` of the component: it asks for all pages
   and waits for their pictures. Pages that are drawn after their slot, by a PDF library, are waited for with
-  `print(() => allDrawn)`; the browser's own command cannot wait and prints what is there. Without `main` the page around
+  `print(() => allDrawn)`; the browser's own command cannot wait and prints what is there. When another document has come
+  meanwhile, nothing is printed. Of several with `main` one is: that in the dialog on top. Without `main` the page around
   it is printed, and has to let go of its fixed height: `@media print { block-size: auto; overflow: visible }`. A `file`
   prints better by itself.
 - The paper reads from left to right and stays white, whatever the application around it does, forced colours too. A

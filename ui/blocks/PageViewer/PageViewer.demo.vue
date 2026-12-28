@@ -18,10 +18,10 @@ import { money, net, offer, total, vat } from '@/papers/offer'
 
 // The clerk checks what was read from an offer: each field knows its place on the page.
 const link = useMarkLink()
-const read = reactive({ number: offer.number as string, date: offer.date as string, until: offer.until as string, net: money(net), vat: money(vat), total: money(total), terms: '14 days', start: offer.start as string })
+const read = reactive({ number: offer.number as string, date: offer.date as string, until: offer.until as string, net: money(net), vat: money(vat), total: money(total), deposit: 'A third', terms: '14 days', start: offer.start as string })
 const fields = [
   { id: 'number', label: 'Offer' }, { id: 'date', label: 'Date' }, { id: 'until', label: 'Valid until' }, { id: 'net', label: 'Net, EUR' },
-  { id: 'vat', label: 'Value added tax, EUR' }, { id: 'total', label: 'Total, EUR' }, { id: 'start', label: 'Begins on' }, { id: 'terms', label: 'Pay within' },
+  { id: 'vat', label: 'Value added tax, EUR' }, { id: 'total', label: 'Total, EUR' }, { id: 'start', label: 'Begins on' }, { id: 'deposit', label: 'Due once the scaffold is up' }, { id: 'terms', label: 'Balance due within' },
 ] as const
 const places: PageMark[] = fields.map(({ id, label }) => ({ id, label }))
 
@@ -67,6 +67,16 @@ async function put(at: { page: number; x: number; y: number }): Promise<void> {
   words.value = ''
   await nextTick()
   document.querySelector<HTMLElement>('[name=note]')?.focus()
+}
+/** Enter saves, for a note is one sentence; not the one that takes a word an input method offers. */
+function enter(event: KeyboardEvent): void {
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  void write()
+}
+function discard(): void {
+  words.value = ''
+  void write()
 }
 async function write(): Promise<void> {
   const [label, id] = [words.value.trim(), fresh.value]
@@ -115,8 +125,8 @@ async function write(): Promise<void> {
         <ol class="facts">
           <li v-for="(note, index) in notes" :key="note.id" v-bind="noteLink.of(note.id)">
             <form v-if="note.id === fresh" class="write" @submit.prevent="write">
-              <Textarea v-model="words" name="note" :rows="2" :aria-label="`Note ${index + 1}`" @keydown.enter.exact.prevent="write" @keydown.escape="words = ''; write()" />
-              <Button size="sm" type="submit">Save</Button>
+              <Textarea v-model="words" name="note" :rows="2" :aria-label="`Note ${index + 1}`" @keydown.enter.exact="enter" />
+              <div class="write__do"><Button size="sm" type="submit">Save</Button><Button size="sm" variant="ghost" @click="discard">Discard</Button></div>
             </form>
             <button v-else type="button" @click="noteLink.show(note.id)"><span>Note {{ index + 1 }}{{ note.done ? ', settled' : '' }}</span>{{ note.label }}</button>
           </li>
@@ -155,12 +165,13 @@ async function write(): Promise<void> {
 <style scoped>
 .demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); }
 h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
-.check { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; block-size: 44rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
+.check { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; block-size: 46rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .check__fields { display: grid; align-content: start; gap: var(--ui-space-3); padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); overflow: auto; background: var(--ui-surface); }
 .facts { display: grid; align-content: start; gap: var(--ui-space-2); margin: 0; padding: var(--ui-space-4); border-inline-start: 1px solid var(--ui-border); list-style: none; background: var(--ui-surface); }
 .facts > li > button { appearance: none; display: grid; gap: var(--ui-space-1); inline-size: 100%; padding: var(--ui-space-1); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; font-size: var(--ui-text-sm); text-align: start; cursor: pointer; }
 .facts > li > button > span { color: var(--ui-muted); }
 .paper { block-size: 40rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.write__do { display: flex; gap: var(--ui-space-2); }
 .write { display: grid; justify-items: start; gap: var(--ui-space-2); }
 .switch { margin-block-end: var(--ui-space-3); }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-4); }

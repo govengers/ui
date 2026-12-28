@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Tooltip from '../../Tooltip/Tooltip.vue'
-import { moveOf, type Box, type PageMark, type PlacedMark } from './pages'
+import { cornerOf, moveOf, type Box, type PageMark, type PlacedMark } from './pages'
 
 const props = defineProps<{
   marks: readonly PlacedMark[]
@@ -37,7 +37,7 @@ watch(litBox, (now, before) => {
     <span v-for="({ box, now }, index) in hits" :key="index" class="ui-marks__hit" :data-now="now || undefined" :style="at(box)" />
     <span v-if="litBox" ref="ring" class="ui-marks__ring" :style="at(litBox)" />
     <button
-      v-for="{ mark, sign } in pins" :key="mark.id" type="button" class="ui-marks__pin" :data-mark-box="mark.id" :data-lit="mark.id === lit || undefined" :data-done="mark.done || undefined"
+      v-for="{ mark, sign } in pins" :key="mark.id" type="button" class="ui-marks__pin" :data-mark-box="mark.id" :data-lit="mark.id === lit || undefined" :data-done="mark.done || undefined" :data-corner="cornerOf(mark.at!)"
       :aria-label="t('ui.pageNote', { n: sign, label: mark.label })" :style="{ left: percent(mark.at!.x), top: percent(mark.at!.y) }"
       @pointerenter="emit('light', mark.id)" @pointerleave="emit('light', undefined)" @focus="emit('light', mark.id)" @blur="emit('light', undefined)" @click.stop="emit('press', mark.id)"
     ><span>{{ sign }}</span><Tooltip :text="mark.label" kind="label" press="show" /></button>
@@ -55,8 +55,15 @@ watch(litBox, (now, before) => {
 .ui-marks__hit[data-now] { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 @keyframes ui-marks-in { from { opacity: 0; } }
 
-.ui-marks__pin { appearance: none; display: grid; padding: 0; border: 0; background: none; font: inherit; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; translate: -50% -50%; pointer-events: auto; cursor: pointer; animation: ui-marks-pin var(--ui-duration) var(--ui-ease-spring) backwards; }
-.ui-marks__pin > span:first-child { display: grid; place-items: center; min-inline-size: 1.5rem; block-size: 1.5rem; padding-inline: var(--ui-space-1); border: 2px solid var(--ui-paper); border-radius: var(--ui-radius-pill); background: var(--ui-accent); color: var(--ui-on-accent); box-shadow: var(--ui-shadow-sm); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; }
+/* A pin stands on its point with one corner: the words it is about stay free. */
+.ui-marks__pin { appearance: none; display: grid; padding: 0; border: 0; background: none; font: inherit; align-items: end; justify-items: left; inline-size: 1.75rem; block-size: 1.75rem; translate: 0 -100%; pointer-events: auto; cursor: pointer; animation: ui-marks-pin var(--ui-duration) var(--ui-ease-spring) backwards; }
+.ui-marks__pin > span:first-child { display: grid; place-items: center; min-inline-size: 1.5rem; block-size: 1.5rem; padding-inline: var(--ui-space-1); border: 2px solid var(--ui-paper); border-radius: 0.875rem 0.875rem 0.875rem 0.125rem; background: var(--ui-accent); color: var(--ui-on-accent); box-shadow: var(--ui-shadow-sm); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; }
+.ui-marks__pin[data-corner$="right"] { justify-items: right; translate: -100% -100%; }
+.ui-marks__pin[data-corner^="top"] { align-items: start; translate: 0 0; }
+.ui-marks__pin[data-corner="top-right"] { translate: -100% 0; }
+.ui-marks__pin[data-corner="bottom-right"] > span:first-child { border-radius: 0.875rem 0.875rem 0.125rem; }
+.ui-marks__pin[data-corner="top-left"] > span:first-child { border-radius: 0.125rem 0.875rem 0.875rem; }
+.ui-marks__pin[data-corner="top-right"] > span:first-child { border-radius: 0.875rem 0.125rem 0.875rem 0.875rem; }
 .ui-marks__pin[data-done] > span:first-child { background: var(--ui-paper); color: var(--ui-on-paper); border-color: var(--ui-paper-line); box-shadow: none; }
 .ui-marks__pin[data-lit] > span:first-child { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .ui-marks__pin:focus-visible { outline: none; }

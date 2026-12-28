@@ -73,7 +73,7 @@ const { t } = useI18n()
 const slots = useSlots()
 const root = ref<HTMLElement | null>(null)
 const box = ref<HTMLElement | null>(null)
-const { print } = usePrinting(() => box.value, () => props.main && (list.value.length > 0 || state.value === 'text'), () => { ready.value = new Set(list.value.map((_, index) => index + 1)) })
+const { print, drop } = usePrinting(() => box.value, () => props.main && (list.value.length > 0 || state.value === 'text'), () => { ready.value = new Set(list.value.map((_, index) => index + 1)) })
 const bar = ref<InstanceType<typeof PageBar> | null>(null)
 const sheets = ref<{ root: HTMLElement | null }[]>([])
 const reading = ref<{ root: HTMLElement | null } | null>(null)
@@ -101,7 +101,18 @@ function glide(top: number, left: number): void {
   clearTimeout(heading)
   heading = setTimeout(() => { heading = undefined }, 700)
   // Further than a page or two a scroll is a blur: it is simply there.
+  // It ends with the scroll, or with the first touch of somebody who goes somewhere else meanwhile; the time is for browsers that tell neither.
   view.scrollTo?.({ ...to, behavior: still() || Math.abs(to.top - view.scrollTop) > view.clientHeight * 2.5 ? 'instant' : 'smooth' })
+}
+/** From here on a scroll is somebody's own. */
+function arrived(): void {
+  clearTimeout(heading)
+  heading = undefined
+}
+/** Somebody takes the pages in hand: neither the way they were on nor a place that is still to be drawn matters any more. */
+function takeOver(): void {
+  arrived()
+  awaited = undefined
 }
 function go(number: number): void {
   const wanted = Math.min(list.value.length, Math.max(1, number))
@@ -129,6 +140,8 @@ let grown: Scale | undefined
 watch(() => props.doc, async (_, before) => {
   // The first one comes to words that are looked for already, from a link.
   if (before === undefined) return
+  drop()
+  takeOver()
   if (grown !== undefined && zoomed.value === grown) zoomed.value = 'auto'
   grown = undefined
   current.value = page.value = 1
@@ -191,10 +204,23 @@ async function near(element: Element | null | undefined): Promise<void> {
   const [now, outer, move] = [element.getBoundingClientRect(), sheet.getBoundingClientRect(), moveOf(sheet)]
   if (move) sheet.animate?.([{ scale: was / scale }, { scale: 1 }].map((frame) => ({ ...frame, transformOrigin: `${now.left + now.width / 2 - outer.left}px ${now.top + now.height / 2 - outer.top}px` })), move)
 }
-watch(() => link.value.wish.value, async (wish) => {
-  if (!wish) return
+/** A place on a page that is not drawn yet, for the slot waits until it is near: it is gone to as soon as it is there. */
+let awaited: string | undefined
+async function seek(id: string): Promise<void> {
   await nextTick()
-  await near([...box.value?.querySelectorAll<HTMLElement>('[data-mark-box]') ?? []].find(({ dataset }) => dataset['markBox'] === wish.id))
+  const there = [...box.value?.querySelectorAll<HTMLElement>('[data-mark-box]') ?? []].find(({ dataset }) => dataset['markBox'] === id)
+  if (there) {
+    awaited = undefined
+    return near(there)
+  }
+  const mark = props.marks?.find((one) => one.id === id && !one.box && !one.at)
+  if (!mark || awaited === id) return
+  awaited = id
+  ready.value = new Set(mark.page ? [...ready.value, mark.page] : list.value.map((_, index) => index + 1))
+}
+watch(() => link.value.wish.value, (wish) => {
+  awaited = undefined
+  if (wish) void seek(wish.id)
 })
 function press(id: string): void {
   link.value.follow(id)
@@ -243,6 +269,7 @@ watch([() => props.found?.join('\n'), state, () => props.doc], () => void mark()
 /** A page of another size breaks its lines at other words. All pages say so at once. */
 let moving = false
 function moved(): void {
+  if (awaited !== undefined) void seek(awaited)
   if (moving || (words.value === '' && !props.found?.length)) return
   moving = true
   void nextTick(() => {
@@ -316,7 +343,7 @@ defineExpose({ go, zoomTo: zoom.to, print })
         <template #default="{ page: info, number }"><slot name="page" :page="info" :number="number" :thumb="true" :near="true" /></template>
       </PageThumbs>
 
-      <div ref="box" class="ui-pages__box" :data-many="list.length > 6 || undefined" tabindex="0" role="region" :aria-label="state === 'text' ? t('ui.asText') : t('ui.pages')" v-on="state === 'pages' ? zoom.on : {}" @scroll.passive="scrolled">
+      <div ref="box" class="ui-pages__box" :data-many="list.length > 6 || undefined" tabindex="0" role="region" :aria-label="state === 'text' ? t('ui.asText') : t('ui.pages')" v-on="state === 'pages' ? zoom.on : {}" @scroll.passive="scrolled" @scrollend.passive="arrived" @wheel.passive="takeOver" @touchstart.passive="takeOver" @pointerdown="takeOver" @keydown="takeOver">
         <template v-if="state === 'pages'">
           <PageSheet
             v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"

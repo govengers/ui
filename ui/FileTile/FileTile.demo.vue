@@ -30,7 +30,7 @@ function show(next: string): void {
 const way = ref([
   { name: 'street-side-after.jpg', size: 2_610_176, src: afterPhoto.src, state: 'sending', progress: 0.62 },
   { name: 'Measurements all windows, second floor and attic, 2026-11-03.xlsx', size: 48_128, state: 'sending' },
-  { name: 'Offer 2214 box windows.pdf', size: 37_662, state: 'waiting' },
+  { name: offerFile.name, size: offerFile.size, state: 'waiting' },
   { name: 'Delivery note 8817.pdf', size: 96_256, state: 'checking' },
   { name: 'sill-second-floor-left.jpg', size: 3_187_712, src: sillPhoto.src, state: 'done' },
   { name: 'walk-through.mov', size: 214_958_080, error: 'Larger than 25 MB.' },

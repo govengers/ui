@@ -25,7 +25,7 @@ export interface PageMark {
   id: string
   /** What stands there: "Amount". */
   label: string
-  /** From 1. Only with `box` or `at`. */
+  /** From 1. With `box` and `at`, and for one on a page that the slot draws only when it is `near`: then this page is drawn to find it, else all of them. */
   page?: number | undefined
   /** Where it is, on a picture. Without it: the element with `data-mark="<id>"` on a page that is drawn. */
   box?: Box | undefined
@@ -55,6 +55,9 @@ export function markAt<T extends { box: Box }>(marks: readonly T[], x: number, y
     .filter(({ box }) => x >= box.x - slack && x <= box.x + box.width + slack && y >= box.y - slack && y <= box.y + box.height + slack)
     .sort((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)[0]
 }
+
+/** The corner of a pin that stands on its point. The pin lies above and beside what it is about, and at the edges of the page it turns back into it. */
+export const cornerOf = ({ x, y }: { x: number; y: number }): 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' => `${y < 0.05 ? 'top' : 'bottom'}-${x > 0.88 ? 'right' : 'left'}`
 
 /** The time and the way of a move, from the tokens where the element stands; undefined for somebody who wants nothing to move. */
 export function moveOf(element: Element): KeyframeAnimationOptions | undefined {

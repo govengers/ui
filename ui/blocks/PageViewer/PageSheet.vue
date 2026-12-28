@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import MarkLayer from './MarkLayer.vue'
-import { boxIn, markAt, type Box, type PageMark, type PlacedMark } from './pages'
+import { boxIn, cornerOf, markAt, type Box, type PageMark, type PlacedMark } from './pages'
 
 const props = defineProps<{
   number: number
@@ -95,9 +95,11 @@ function leave(): void {
   emit('light', undefined)
 }
 function click(event: MouseEvent): void {
+  // A link on the page is a link, and Retry on one that did not load is no place for a note.
+  if ((event.target as Element).closest('a[href], button, input, select, textarea, label')) return
   if (props.placing) return emit('put', shares(event))
-  // Marking a text ends with a click, too, and a link on the page is a link.
-  if (String(document.getSelection() ?? '') !== '' || (event.target as Element).closest('a[href], button, input, select, textarea, label')) return
+  // Marking a text ends with a click, too.
+  if (String(document.getSelection() ?? '') !== '') return
   const { x, y } = shares(event)
   const hit = markAt(placed.value, x, y)
   if (hit) emit('press', hit.mark.id)
@@ -125,7 +127,7 @@ defineExpose({ root })
   <div ref="root" class="ui-page-sheet" :data-over="over !== undefined || undefined" :data-placing="placing || undefined" @pointermove="move" @pointerleave="leave" @click="click">
     <slot />
     <MarkLayer :marks="placed" :pins="pins" :hits="hits" :lit="lit" :searched="searched" @light="(id) => emit('light', id)" @press="(id) => emit('press', id)" />
-    <button v-if="placing && aim" ref="target" type="button" class="ui-page-sheet__target" :aria-label="t('ui.pageTarget', { page: number })" :style="{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }" @keydown="key" @click.stop.prevent="emit('put', aim)">
+    <button v-if="placing && aim" ref="target" type="button" class="ui-page-sheet__target" :data-corner="cornerOf(aim)" :aria-label="t('ui.pageTarget', { page: number })" :style="{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }" @keydown="key" @click.stop.prevent="emit('put', aim)">
       <Icon name="plus" size="sm" />
     </button>
   </div>
@@ -135,7 +137,10 @@ defineExpose({ root })
 .ui-page-sheet { position: relative; }
 .ui-page-sheet[data-over] { cursor: pointer; }
 .ui-page-sheet[data-placing] { cursor: crosshair; user-select: none; }
-/* It hangs on the pointer, so the press goes through it to the page. A press that has no pointer, of a screen reader or a voice, is its own and means where it stands. */
-.ui-page-sheet__target { appearance: none; position: absolute; padding: 0; display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; translate: -50% -50%; pointer-events: none; border: 2px solid var(--ui-paper); border-radius: var(--ui-radius-pill); background: var(--ui-accent); color: var(--ui-on-accent); color-scheme: light; box-shadow: var(--ui-shadow-md); }
+/* It stands on its point as the pin will, and hangs on the pointer, so the press goes through it to the page. A press that has no pointer, of a screen reader or a voice, is its own and means where it stands. */
+.ui-page-sheet__target { appearance: none; position: absolute; padding: 0; display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; translate: 0 -100%; pointer-events: none; border: 2px solid var(--ui-paper); border-radius: 1rem 1rem 1rem 0.125rem; background: var(--ui-accent); color: var(--ui-on-accent); color-scheme: light; box-shadow: var(--ui-shadow-md); }
+.ui-page-sheet__target[data-corner="bottom-right"] { translate: -100% -100%; border-radius: 1rem 1rem 0.125rem; }
+.ui-page-sheet__target[data-corner="top-left"] { translate: 0 0; border-radius: 0.125rem 1rem 1rem; }
+.ui-page-sheet__target[data-corner="top-right"] { translate: -100% 0; border-radius: 1rem 0.125rem 1rem 1rem; }
 .ui-page-sheet__target:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 </style>

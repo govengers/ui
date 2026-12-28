@@ -3,6 +3,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Component, type Ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { useModal } from '../../modal'
 import PageViewer from './PageViewer.vue'
 import { useMarkLink, type MarkLink, type PageMark } from './pages'
 import { copyOf } from './printing'
@@ -355,5 +356,97 @@ test('print() asks for every page first, and for those that are drawn later', as
     expect(seen).toEqual(['drawn', 'Page 1Page 2Page 3'])
   } finally {
     window.print = print
+  }
+})
+
+test('print() for a paper that was left meanwhile prints nothing: another one may stand there', async () => {
+  const { print } = window
+  let printed = 0
+  let viewer: { print: (drawn?: () => Promise<unknown>) => Promise<void> } | undefined
+  const doc = ref('a')
+  view = mount(PageViewer as Component, () => ({ ref: (value: unknown) => { viewer = value as typeof viewer }, title: 'Lease', pages: 1, doc: doc.value, main: true }), { page: drawn as never })
+  await settle()
+  window.print = () => { printed += 1 }
+  try {
+    let finish!: () => void
+    const wait = viewer!.print(() => new Promise<void>((resolve) => { finish = resolve }))
+    await settle()
+    doc.value = 'b'
+    await settle()
+    finish()
+    await wait
+    expect(printed).toBe(0)
+    await viewer!.print()
+    expect(printed).toBe(1)
+  } finally {
+    window.print = print
+  }
+})
+
+test('with a paper in a dialog over another one, that in the dialog is printed, and only that', async () => {
+  const says = (text: string) => ({ page: () => h('p', text) })
+  view = mount(defineComponent(() => {
+    const dialog = ref<HTMLDialogElement | null>(null)
+    const on = ref(false)
+    const modal = useModal(dialog, on)
+    return () => h('div', [
+      h(PageViewer as Component, { title: 'Behind', pages: 1, main: true }, says('behind')),
+      h('button', { class: 'open', onClick: () => { on.value = true } }),
+      h('dialog', { ref: dialog, ...modal.bind.value }, [h(PageViewer as Component, { title: 'Above', pages: 1, main: true }, says('above'))]),
+      h(PageViewer as Component, { title: 'Last', pages: 1, main: true }, says('last')),
+    ])
+  }))
+  await settle()
+  const printed = (): (string | null)[] => {
+    window.dispatchEvent(new window.Event('beforeprint'))
+    const pages = [...document.querySelectorAll('body > .ui-pages-print')].map(({ textContent }) => textContent)
+    window.dispatchEvent(new window.Event('afterprint'))
+    return pages
+  }
+  expect(printed()).toEqual(['last'])
+  find('.open').click()
+  await settle()
+  expect(printed()).toEqual(['above'])
+})
+
+test('Retry on a page that did not load asks for it again and is no place for a note', async () => {
+  const put: unknown[] = []
+  view = viewer({ pages: [{ src: '/scan.png' }], placing: true, onPlace: (at: unknown) => put.push(at) }, {})
+  await settle()
+  find('.ui-page-sheet .ui-paper__picture').dispatchEvent(new Event('error'))
+  await settle()
+  ;[...view.root.querySelectorAll<HTMLElement>('.ui-paper__failed button')].at(-1)!.click()
+  await settle()
+  expect(put).toEqual([])
+  expect(find('.ui-page-sheet .ui-paper__picture')).not.toBeNull()
+})
+
+test('a field whose place is on a page nobody has come to: the page is drawn, and the place found', async () => {
+  let link!: MarkLink
+  const asked = new Set<number>()
+  const box = Element.prototype.getBoundingClientRect
+  Element.prototype.getBoundingClientRect = () => rect(0, 0, 100, 100)
+  try {
+    view = mount(defineComponent(() => {
+      link = useMarkLink()
+      const marks: PageMark[] = [{ id: 'terms', label: 'Terms', page: 9 }, { id: 'warranty', label: 'Warranty' }]
+      return () => h(PageViewer as Component, { title: 'Contract', pages: 10, marks, link }, { page: ({ number, near, thumb }: { number: number; near: boolean; thumb: boolean }) => {
+        if (thumb || !near) return h('i')
+        asked.add(number)
+        return h('p', [number === 9 ? h('span', { 'data-mark': 'terms' }, [h('b', 'thirty days')]) : number === 10 ? h('span', { 'data-mark': 'warranty' }, [h('b', 'five years')]) : 'words'])
+      } })
+    }))
+    await settle()
+    expect([...asked]).toEqual([1])
+    link.show('terms')
+    await settle()
+    expect([...asked]).toEqual([1, 9])
+    expect(find('.ui-page-sheet:nth-child(9) [data-mark-box=terms]').dataset['lit']).toBeDefined()
+    link.show('warranty')
+    await settle()
+    expect(asked.size).toBe(10)
+    expect(find('[data-mark-box=warranty]')).not.toBeNull()
+  } finally {
+    Element.prototype.getBoundingClientRect = box
   }
 })
