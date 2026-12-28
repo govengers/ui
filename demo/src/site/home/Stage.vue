@@ -58,7 +58,7 @@ const address = computed(() => appAddress(app.value.id, told.value?.app === app.
 </template>
 
 <style scoped>
-.stage { position: relative; display: grid; grid-template: "tabs tabs" auto "try try" auto "window looks" minmax(32rem, 1fr) / minmax(0, 1fr) 10.25rem; gap: var(--ui-space-3) var(--ui-space-5); }
+.stage { position: relative; display: grid; grid-template: "tabs tabs" auto "try try" auto "window looks" minmax(32rem, 1fr) / minmax(0, 1fr) 10.25rem; gap: var(--ui-space-2) var(--ui-space-5); }
 .tabs { grid-area: tabs; min-width: 0; }
 .name { font-weight: var(--ui-weight-semibold); }
 .try { grid-area: try; max-width: 60rem; color: var(--ui-ink-2); text-wrap: pretty; }
@@ -72,7 +72,7 @@ const address = computed(() => appAddress(app.value.id, told.value?.app === app.
 .past:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 64rem) { .stage { grid-template: "tabs" auto "try" auto "window" min(48rem, calc(100dvh - 8rem)) "looks" auto / minmax(0, 1fr); } }
 @media (max-width: 48rem) {
-  .stage { grid-template: "tabs" auto "try" auto "looks" auto "window" min(37.5rem, calc(100dvh - 8rem)) "about" auto / minmax(0, 1fr); }
+  .stage { row-gap: var(--ui-space-3); grid-template: "tabs" auto "try" auto "looks" auto "window" min(37.5rem, calc(100dvh - 8rem)) "about" auto / minmax(0, 1fr); }
   .about { grid-area: about; justify-self: stretch; justify-content: space-between; }
   .try { font-size: var(--ui-text-sm); }
 }
