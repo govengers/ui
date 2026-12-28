@@ -46,19 +46,19 @@ const dev = import.meta.env.DEV
 /* The line keeps its weight for the eye, not its pixels: at 16px a line of 1.75 fills the gaps of a
    cog, a line that shrinks with the icon is a hair. It goes half of the way: from 1.75 at 24px to
    1.6 at 20px and 1.46 at 16px, times what a look sets. non-scaling-stroke draws it in screen units.
-   A parent whose text is small gives its icons the small size: --ui-icon-md: var(--ui-icon-sm, 1rem). */
+   A parent whose text is small gives its icons the small size: --ui-icon-md: var(--ui-icon-sm). */
 .ui-icon {
-  --_size: var(--ui-icon-md, 1.25rem);
+  --_size: var(--ui-icon-md);
   display: inline-block;
   flex: none;
   width: var(--_size);
   height: var(--_size);
   /* Beside text without flex: the middle of the icon on the middle of a capital letter. */
   vertical-align: calc((1cap - var(--_size)) / 2);
-  stroke-width: calc(var(--ui-icon-stroke, 1.75) * (0.03125rem + var(--_size) / 48));
+  stroke-width: calc(var(--ui-icon-stroke) * (0.03125rem + var(--_size) / 48));
 }
-.ui-icon[data-size="sm"] { --_size: var(--ui-icon-sm, 1rem); }
-.ui-icon[data-size="lg"] { --_size: var(--ui-icon-lg, 1.5rem); }
+.ui-icon[data-size="sm"] { --_size: var(--ui-icon-sm); }
+.ui-icon[data-size="lg"] { --_size: var(--ui-icon-lg); }
 .ui-icon[data-missing] { color: var(--ui-danger); }
 .ui-icon :deep(*) { vector-effect: non-scaling-stroke; }
 /* A dot is a circle of radius 1: filled, so a thin line leaves no hole in it. */

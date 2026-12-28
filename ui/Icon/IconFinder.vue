@@ -56,6 +56,7 @@ async function copy(name: Name): Promise<void> {
   copied.value = { name, worked }
   timer = setTimeout(() => { copied.value = undefined }, worked ? 1600 : 6000)
 }
+const done = (name: Name): boolean => copied.value?.worked === true && copied.value.name === name
 function point(name: Name | undefined): void {
   if (name !== undefined && copied.value !== undefined && name !== copied.value.name) copied.value = undefined
   pointed.value = name
@@ -121,11 +122,11 @@ function clear(): void {
         <span class="finder__title" aria-hidden="true">{{ group.title }}</span>
         <div class="finder__icons">
           <button
-            v-for="item in group.items" :key="item.name" type="button" class="finder__icon" :data-icon="item.name" :data-copied="(copied?.worked && copied.name === item.name) || undefined"
+            v-for="item in group.items" :key="item.name" type="button" class="finder__icon" :data-icon="item.name" :data-copied="done(item.name) || undefined"
             :aria-label="named ? undefined : `${item.name}, ${item.use}`" :tabindex="item.name === tabStop ? 0 : -1"
             @click="copy(item.name)" @focus="stop = item.name; point(item.name)" @pointerenter="$event.pointerType === 'mouse' && point(item.name)"
           >
-            <span class="finder__swap"><Icon :name="item.name" /><Icon name="check" /></span>
+            <span class="ui-swap"><Transition name="ui-swap"><Icon :key="done(item.name) ? 'check' : item.name" :name="done(item.name) ? 'check' : item.name" /></Transition></span>
             <span v-if="named">{{ item.name }}</span>
           </button>
         </div>
@@ -139,9 +140,9 @@ function clear(): void {
 </template>
 
 <style scoped>
-.finder { --_cell: 2.25rem; --_inset: calc((var(--_cell) - var(--ui-icon-md, 1.25rem)) / 2); container-type: inline-size; background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.finder { --_cell: 2.25rem; --_inset: calc((var(--_cell) - var(--ui-icon-md)) / 2); container-type: inline-size; background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
 /* The search and the name stay in sight while the wall scrolls under them. */
-.finder__head { position: sticky; top: var(--ui-sticky-top, 0px); z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-5); padding: var(--ui-space-4) var(--ui-space-5); background: var(--ui-surface); border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0; }
+.finder__head { position: sticky; top: var(--ui-sticky-top); z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-5); padding: var(--ui-space-4) var(--ui-space-5); background: var(--ui-surface); border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0; }
 .finder__search { flex: 0 1 20rem; }
 .finder__line { flex: 1 1 14rem; display: flex; align-items: center; gap: var(--ui-space-3); min-height: 2.75rem; min-width: 0; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .finder__sizes { flex: none; display: flex; align-items: center; gap: var(--ui-space-3); color: var(--ui-ink); }
@@ -158,11 +159,8 @@ function clear(): void {
 @media (hover: hover) { .finder__icon:hover { background: var(--ui-surface-2); } }
 .finder__icon:active { background: var(--ui-surface-3); transition: none; }
 
-/* The icon and the tick share one box: the tick takes the place for as long as the name is said. */
-.finder__swap { display: inline-grid; }
-.finder__swap > * { grid-area: 1 / 1; transition: opacity var(--ui-duration-fast) var(--ui-ease), scale var(--ui-duration-fast) var(--ui-ease); }
-.finder__icon:not([data-copied]) .finder__swap > :last-child, .finder__icon[data-copied] .finder__swap > :first-child { opacity: 0; scale: 0.8; }
-.finder__icon[data-copied] .finder__swap { color: var(--ui-success); }
+.finder__icon[data-copied] .ui-swap > :first-child { opacity: 0; scale: 0.8; }
+.finder__icon[data-copied] .ui-swap { color: var(--ui-success); }
 
 .finder__none { display: grid; justify-items: start; gap: var(--ui-space-4); padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-6); }
 

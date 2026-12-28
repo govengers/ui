@@ -94,7 +94,7 @@ function onClick(event: MouseEvent) {
 }
 .ui-agent-message__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-agent-message__error { display: flex; gap: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-danger); overflow-wrap: anywhere; }
-.ui-agent-message__error > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-md, 1.25rem)) / 2); }
+.ui-agent-message__error > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); }
 .ui-agent-message__retry { align-self: flex-start; }
 .ui-agent-message__goal { font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-agent-message__plan { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }

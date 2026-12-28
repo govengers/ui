@@ -86,7 +86,7 @@ Former names still draw and pass the type check, so a copied piece keeps working
 
 It stands still. With `busy` it turns once in 0.8 s until `busy` is gone; under reduced motion it stands still, so a
 word stands beside it ("Saving"). To change one icon for another in the same box, key it and
-wrap it in `<Transition name="ui-swap">` inside an element with the class `ui-swap`.
+wrap it in `<Transition name="ui-swap">` inside an element with the class `ui-swap` (`ui/motion.css`).
 
 ## Agent
 
@@ -98,7 +98,7 @@ Never the target of `data-action`; the control around it is.
   `console.error` names the icons close to it; in production its place stays empty.
 - The line comes from `--ui-icon-stroke` and is 1.75 px at 24, 1.6 at 20 and 1.46 at 16 px, so that all sizes look equally
   dark. Do not set `stroke-width` or a size by hand. A parent with small text gives its icons the small size with
-  `--ui-icon-md: var(--ui-icon-sm, 1rem)`, as `Button` does.
+  `--ui-icon-md: var(--ui-icon-sm)`, as `Button` does.
 - For a chosen star or heart set `fill: currentColor` on the Icon in the page's or piece's own style.
 - `receipt-text` is the receipt without a currency: Lucide's own `receipt` shows a dollar sign, so that name draws this one.
 - Arrows are drawn as named: a "back" in a right-to-left page is `arrow-right`.

@@ -59,7 +59,7 @@ watch(failures, (now, before) => {
 .ui-agent-steps__failed { color: var(--ui-danger); }
 .ui-agent-steps__list { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: var(--ui-space-2) 0; padding: 0; padding-inline-start: var(--ui-space-3); border-inline-start: var(--ui-border-width) solid var(--ui-divider); list-style: none; }
 .ui-agent-steps__step { position: relative; display: flex; gap: var(--ui-space-2); color: var(--ui-ink-2); }
-.ui-agent-steps__step > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-md, 1.25rem)) / 2); color: var(--ui-muted); }
+.ui-agent-steps__step > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
 .ui-agent-steps__step[data-state="failed"] > .ui-icon { color: var(--ui-danger); }
 .ui-agent-steps__label { min-width: 0; }
 .ui-agent-steps__detail { display: block; color: var(--ui-muted); }

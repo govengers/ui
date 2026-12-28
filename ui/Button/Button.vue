@@ -103,7 +103,7 @@ function guard(event: MouseEvent): void {
 .ui-button[data-size="lg"] { min-height: var(--ui-control-h-lg); min-width: var(--ui-control-h-lg); padding: 0 var(--ui-space-4); font-size: var(--ui-text-md); }
 .ui-button[data-block] { display: flex; width: 100%; }
 /* An icon beside the words is as high as they are; alone it has the middle size, in a small Button the small one. */
-.ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm, 1rem); }
+.ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm); }
 
 .ui-button[data-variant="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); }
 .ui-button[data-variant="secondary"] { background: var(--ui-surface); color: var(--ui-ink); border-color: var(--ui-border-strong); }
