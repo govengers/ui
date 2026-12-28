@@ -59,6 +59,7 @@ const areas = computed<NavItem[]>(() => [{ label: 'Orders', icon: 'list', to: { 
 const nav: NavItem[] = [{ label: 'Orders', icon: 'list', to: { query: { area: 'orders' } } }, { label: 'Customers', icon: 'users', to: { query: {} } }]
 const stored = ref({ name: 'Lindqvist Boats', city: 'Bremen' })
 const draft = ref({ ...stored.value })
+const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(stored.value))
 const { form, busy, done } = useSubmit(async () => {
   // What is typed while it is on its way was not sent.
   const sent = { ...draft.value }
@@ -76,7 +77,7 @@ const sales = [
 ]
 // The year first, so that a phone shows it too; the group stays there, and the months go by under the thumb.
 const columns: TableColumn[] = [{ key: 'group', label: 'Group', sortable: true }, { key: 'year', label: '2026', align: 'end', sortable: 'desc' }, ...months.map(month => ({ key: month, label: month, align: 'end' as const, sortable: 'desc' as const }))]
-const sort = ref<TableSort | null>({ key: 'Dec', direction: 'desc' })
+const sort = ref<TableSort | null>({ key: 'year', direction: 'desc' })
 const sum = (sums: readonly number[]): number => sums.reduce((all, each) => all + each, 0)
 const ordered = computed(() => {
   const { key, direction } = sort.value ?? { key: 'year', direction: 'desc' }
@@ -100,9 +101,9 @@ const reports: NavItem[] = [...nav.map(entry => ({ ...entry, to: { query: { area
         <AppShell title="Harlow Supplies" :nav="areas" layout="top">
           <Page width="fill" data-page="messages.inbox">
             <Panes v-model="pane" :list="{ label: 'Messages', size: 19 }" :main="{ label: 'Conversation', of: chosen, min: 24 }">
-              <template #list>
+              <template #list="{ room }">
                 <PaneHead title="Messages" :level="1" />
-                <ItemList v-model="chosen" label="Messages" :items="inbox" @open="pane = 'main'">
+                <ItemList v-model="chosen" label="Messages" :items="inbox" :follow="room !== 'narrow'" @open="pane = 'main'">
                   <template #lead="{ item }"><Avatar :name="item.title" size="sm" aria-hidden="true" /></template>
                 </ItemList>
               </template>
@@ -133,7 +134,7 @@ const reports: NavItem[] = [...nav.map(entry => ({ ...entry, to: { query: { area
               <form class="fields" v-bind="form">
                 <Field label="Name"><Input v-model="draft.name" name="name" required /></Field>
                 <Field label="City"><Input v-model="draft.city" name="city" /></Field>
-                <div class="save"><Button variant="primary" type="submit" data-action="updateCustomer" :loading="busy">Save</Button><span role="status">{{ done ? t('ui.barSaved') : '' }}</span></div>
+                <div class="save"><Button variant="primary" type="submit" data-action="updateCustomer" :loading="busy">Save</Button><span role="status">{{ !done ? '' : changed ? t('ui.unsavedChanges') : t('ui.barSaved') }}</span></div>
               </form>
             </Card>
           </Page>
@@ -163,9 +164,10 @@ const reports: NavItem[] = [...nav.map(entry => ({ ...entry, to: { query: { area
 .screen { height: 100%; overflow: auto; }
 .fields { display: grid; gap: var(--ui-space-4); }
 .save { display: flex; align-items: center; gap: var(--ui-space-3); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.thread { display: grid; gap: var(--ui-space-5); }
+.thread { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
 .line { display: flex; gap: var(--ui-space-3); max-width: 38rem; }
-.line p { margin: 0; text-wrap: pretty; }
+.line > :last-child { min-width: 0; }
+.line p { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .line .who { display: flex; align-items: baseline; gap: var(--ui-space-2); font-size: var(--ui-text-sm); }
 .who span { color: var(--ui-muted); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }
 </style>

@@ -46,14 +46,10 @@ onMounted(() => setTimeout(() => { seen = true }))
 
 /* The page itself does not scroll: what stands last takes the height that is left, and what sticks
    inside a pane sticks to the pane. A dialog, a popover or something hidden after it does not stand in the page. As high
-   as what it stands in: a column gives it the room that is left, a box its height. */
-.ui-page[data-width="fill"] { --_page-top: 0px; --ui-sticky-bottom: 0px; flex: 1; height: 100%; min-height: 0; }
-.ui-page[data-width="fill"] > :nth-last-child(1 of :not(dialog, [popover], [hidden])) { flex: 1; min-height: 0; }
-/* A phone on its side, a page at 300 percent: under its head nothing would be left for it. There the page scrolls after all. */
-@media (max-height: 36rem) {
-  .ui-page[data-width="fill"] { overflow-y: auto; }
-  .ui-page[data-width="fill"] > :nth-last-child(1 of :not(dialog, [popover], [hidden])) { min-height: min(14rem, 100%); }
-}
+   as what it stands in: a column gives it the room that is left, a box its height. On a phone on its side, or at 300
+   percent, nothing would be left under its head: there the last one keeps 14rem and the page scrolls after all. */
+.ui-page[data-width="fill"] { --_page-top: 0px; --ui-sticky-bottom: 0px; flex: 1; height: 100%; min-height: 0; overflow: hidden auto; }
+.ui-page[data-width="fill"] > :nth-last-child(1 of :not(dialog, [popover], [hidden])) { flex: 1; min-height: min(14rem, 100%); }
 
 /* What sticks in the page stops under PageHeader's bar. */
 .ui-page > * { --ui-sticky-top: var(--_page-top); }

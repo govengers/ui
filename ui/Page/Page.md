@@ -90,8 +90,8 @@ lists (D24).
   main slot (or under the router view).
 - `fill` needs the height of its parent: in `AppShell` it has it, elsewhere give the box around it a height. For a list
   beside what is open of it take [Panes](../Panes/Panes.md): it stacks them on a phone, with the way back. A pane of your
-  own scrolls with `overflow: auto`; panes that reach the edges set `--ui-page-p: 0px` on the `Page`. In a window lower than
-  36rem the page scrolls, and what stands last in it keeps 14rem.
+  own scrolls with `overflow: auto`; panes that reach the edges set `--ui-page-p: 0px` on the `Page`. What stands last
+  keeps 14rem: in a place too low for that and the head, a phone on its side, the page scrolls after all.
 - Two addresses with the same page component (another record) keep the page: give the `RouterView` a key
   when that change should look like one.
 - In a bare shell a `content` page stands in the middle, as there is no navigation to line up with.
