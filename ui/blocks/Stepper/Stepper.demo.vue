@@ -71,18 +71,33 @@ const parts = computed((): StepItem[] => [
   { key: 'file', title: 'File' },
 ])
 
-// ---- seven steps ----
-const titles = ['Company', 'Bank account', 'Tax settings', 'People and rights', 'Bills and reminders', 'Import', 'Check']
-const seven: StepItem[] = titles.map((title) => ({ key: title, title }))
+// ---- the first set-up of an application: seven steps, half of it done yesterday ----
+interface Ask { name: string; label: string; hint?: string }
+const asks: { title: string; text?: string; fields: Ask[] }[] = [
+  { title: 'Company', fields: [{ name: 'company', label: 'Name' }, { name: 'city', label: 'City' }] },
+  { title: 'Bank account', fields: [{ name: 'account', label: 'IBAN' }] },
+  { title: 'Tax settings', text: 'They stand on every invoice.', fields: [{ name: 'number', label: 'VAT number', hint: 'Two letters, then the number' }, { name: 'office', label: 'Tax office' }] },
+  { title: 'People and rights', text: 'They get a mail with a link.', fields: [{ name: 'first', label: 'Who else works with it' }] },
+  { title: 'Bills and reminders', fields: [{ name: 'days', label: 'Payable within', hint: 'In days' }, { name: 'reminder', label: 'First reminder after' }] },
+  { title: 'Import', fields: [{ name: 'from', label: 'Take over from' }] },
+  { title: 'Check', fields: [] },
+]
+const typed = (): Record<string, string> => ({ company: 'Lindqvist Boats', city: 'Karlskrona', account: 'SE45 5000 0000 0583 9825 7466', number: '', office: '', first: '', days: '30', reminder: '14', from: '' })
+const page = reactive(typed())
+const drawer = reactive(typed())
+const seven = (values: Record<string, string>): StepItem[] => asks.map(({ title, text, fields }) => ({
+  key: title, title, text, review: title === 'Check', ...(fields.length > 0 ? { summary: fields.map(({ name, label }) => ({ label, value: values[name] })) } : {}),
+}))
 const wide = ref('Tax settings')
 const narrow = ref('Tax settings')
+const fieldsOf = (key: string): Ask[] => asks.find(({ title }) => title === key)?.fields ?? []
 </script>
 
 <template>
   <section>
     <h2>A new supplier</h2>
     <p v-if="created" ref="done" class="done" tabindex="-1">{{ supplier.name }} is a supplier now. <Button size="sm" @click="again">Another one</Button></p>
-    <Stepper v-else v-model="at" label="New supplier" :steps="steps" @finish="finish">
+    <Stepper v-else v-model="at" label="New supplier" :steps="steps" @finish="finish" @skip="Object.assign(supplier, { iban: '', holder: '' })">
       <template #default="{ step, errors }">
         <template v-if="step.key === 'company'">
           <Field label="Name" required :error="errors['name']"><Input v-model="supplier.name" name="name" autocomplete="off" /></Field>
@@ -103,7 +118,7 @@ const narrow = ref('Tax settings')
   <section>
     <h2>An export that cannot be changed once it runs</h2>
     <p v-if="over" class="done">The file is in your downloads.</p>
-    <Stepper v-else v-model="part" label="Export" :steps="parts" @finish="over = true">
+    <Stepper v-else v-model="part" label="Export" :steps="parts" drafts @finish="over = true">
       <template #default="{ step, errors }">
         <Field v-if="step.key === 'what'" label="Name of the file" required :error="errors['file']"><Input v-model="what" name="file" autocomplete="off" /></Field>
         <Checkbox v-else-if="step.key === 'rows'" v-model="paid" name="paid" label="Also the paid ones" description="1,204 rows instead of 38" />
@@ -115,8 +130,14 @@ const narrow = ref('Tax settings')
   <section>
     <h2>Seven steps, on a page and in a drawer</h2>
     <div class="both">
-      <Stepper v-model="wide" label="First set-up" :steps="seven"><template #default="{ step }"><Field :label="step.title"><Input :name="`wide-${step.key}`" /></Field></template></Stepper>
-      <div class="drawer"><Stepper v-model="narrow" label="First set-up" :steps="seven"><template #default="{ step }"><Field :label="step.title"><Input :name="`narrow-${step.key}`" /></Field></template></Stepper></div>
+      <Stepper v-model="wide" label="First set-up" :steps="seven(page)" drafts>
+        <template #default="{ step }"><Field v-for="{ name, label, hint } in fieldsOf(step.key)" :key="name" :label="label" :hint="hint"><Input v-model="page[name]" :name="name" autocomplete="off" /></Field></template>
+      </Stepper>
+      <div class="drawer">
+        <Stepper v-model="narrow" label="First set-up" :steps="seven(drawer)" drafts>
+          <template #default="{ step }"><Field v-for="{ name, label, hint } in fieldsOf(step.key)" :key="name" :label="label" :hint="hint"><Input v-model="drawer[name]" :name="name" autocomplete="off" /></Field></template>
+        </Stepper>
+      </div>
     </div>
   </section>
 </template>
@@ -124,6 +145,6 @@ const narrow = ref('Tax settings')
 <style scoped>
 .done:focus { outline: none; }
 .done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
-.both { display: grid; gap: var(--ui-space-8); }
+.both { display: grid; gap: var(--ui-space-10); }
 .drawer { max-width: 26rem; }
 </style>

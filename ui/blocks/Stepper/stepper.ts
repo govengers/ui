@@ -27,6 +27,13 @@ export interface StepItem {
   review?: boolean | undefined
 }
 
+/** Room for a name in two lines at most, for a form, and for the steps beside it; in rem. */
+const [name, gap, form, side] = [7.5, 0.5, 48, 60]
+/** Where the steps stand: over the fields, and at their side when the names do not fit there and the page is wide enough. */
+export function stands(steps: number, room: number): 'over' | 'side' {
+  return room >= side && steps * name + (steps - 1) * gap > form ? 'side' : 'over'
+}
+
 /** A step one may go to: reached before and not closed behind one. */
 export function canOpen(step: StepItem, position: number, index: number, furthest: number): boolean {
   return position !== index && position <= furthest && !step.locked

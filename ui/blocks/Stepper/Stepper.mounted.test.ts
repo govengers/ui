@@ -2,7 +2,8 @@
 // stands in, and going back loses nothing. The fields here are native and bound to nothing, so what
 // they hold is what the frame kept.
 import { expect, test } from 'bun:test'
-import { h, ref, type Component } from 'vue'
+import { defineComponent, h, ref, type Component } from 'vue'
+import { useRouter, type Router } from 'vue-router'
 import { ApiError } from '../../../demo/src/api/runtime'
 import { mount, settle } from '../../../scripts/test/mount'
 import Field from '../../Field/Field.vue'
@@ -14,7 +15,7 @@ const read = () => new Promise((resolve) => setTimeout(resolve, unread + 100))
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const three: StepItem[] = [
   { key: 'name', title: 'Name', summary: [{ label: 'Name', value: 'Nordhavn Rope' }] },
-  { key: 'bank', title: 'Bank account', optional: true, summary: [{ label: 'IBAN' }] },
+  { key: 'bank', title: 'Bank account', text: 'Nothing can be paid without it.', optional: true, summary: [{ label: 'IBAN' }] },
   { key: 'review', title: 'Review', review: true, continueLabel: 'Create supplier', action: 'createSupplier' },
 ]
 
@@ -111,7 +112,7 @@ test('a field that is refused at the end opens the step it stands in, and from t
   await type('name', 'Nordhavn Ropes')
   expect(alert()).toBe('')
   await read()
-  await press('Back to Review') // the next one that is wrong comes first
+  await press('Continue') // the next one that is wrong comes first
   expect(at.value).toBe('bank')
   expect(alert()).toContain('Not a bank account.')
   await type('bank', 'DK51')
@@ -124,7 +125,7 @@ test('a field that is refused at the end opens the step it stands in, and from t
   expect(events).toEqual(['finish'])
 })
 
-test('Skip passes over what is empty and says so; the review leaves it out and leads back to the rest', async () => {
+test('Skip passes over what is empty; the review says so and what that means, and leads back to each part', async () => {
   const { at, root, events, type, press, states, button } = await setup()
   await type('name', 'Nordhavn Rope')
   await press('Continue')
@@ -132,13 +133,56 @@ test('Skip passes over what is empty and says so; the review leaves it out and l
   await press('Skip')
   expect(events).toEqual(['skip bank'])
   expect(states()).toEqual(['done', 'skipped', 'current'])
-  expect([...root.querySelectorAll('.ui-step-review h3')].map(text)).toEqual(['Name'])
+  expect([...root.querySelectorAll('.ui-step-review section')].map(text)).toEqual(['NameChange NameNameNordhavn Rope', 'Bank accountFill in Bank accountSkipped. Nothing can be paid without it.'])
   expect(button('Create supplier')?.dataset['action']).toBe('createSupplier')
   await press('Change Name')
   expect(at.value).toBe('name')
   await read()
   await press('Back to Review')
   expect(at.value).toBe('review')
+  // Opened once more and still not wanted: it is no dead end.
+  await read()
+  await press('Fill in Bank account')
+  expect(at.value).toBe('bank')
+  await read()
+  await press('Skip')
+  expect([at.value, states()[1]]).toEqual(['review', 'skipped'])
+})
+
+test('leaving the page asks once something was typed, and no longer when it is finished or kept as a draft', async () => {
+  const steps: StepItem[] = [{ key: 'name', title: 'Name' }]
+  const asked = async (drafts: boolean) => {
+    let router: Router | undefined
+    const at = ref('name')
+    const Page = defineComponent({ setup: () => { router = useRouter(); return () => h(Stepper as Component, { steps, 'modelValue': at.value, drafts, 'onUpdate:modelValue': (key: string) => { at.value = key } }, { default: () => h('input', { name: 'name' }) }) } })
+    const { root } = mount(Page)
+    await router!.isReady()
+    await settle()
+    const type = async (): Promise<void> => {
+      root.querySelector('input')!.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+    }
+    const go = async (path: string): Promise<string> => {
+      void router!.push(path)
+      await settle()
+      return root.querySelector('dialog[open]') ? 'asks' : router!.currentRoute.value.path
+    }
+    return { root, router: router!, type, go }
+  }
+  const { root, router, type, go } = await asked(false)
+  expect(await go('/a')).toBe('/a')
+  await type()
+  expect(await go('/b')).toBe('asks')
+  ;[...root.querySelectorAll('dialog button')].find((each) => text(each) === 'Keep editing')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await settle()
+  expect(router.currentRoute.value.path).toBe('/a')
+  root.querySelector<HTMLElement>('button[type="submit"]')!.click()
+  await settle()
+  expect(await go('/c')).toBe('/c')
+
+  const kept = await asked(true)
+  await kept.type()
+  expect(await kept.go('/d')).toBe('/d')
 })
 
 test('behind a locked step there is no way back', async () => {

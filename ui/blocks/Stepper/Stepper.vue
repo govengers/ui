@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Stepper: a form in parts (D33). The page owns which step one is on (v-model) and what is typed; the
 // frame checks a step before it is left, runs what the step has to run, and finds the step a refused
-// field stands in. Every step that was reached stays in the page, so going back loses nothing.
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+// field stands in. Every step that was reached stays in the page, so going back loses nothing, and
+// leaving the page asks first. Many steps stand at the side of the fields where there is room.
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../ActionBar/ActionBar.vue'
 import Button from '../../Button/Button.vue'
@@ -12,8 +13,10 @@ import Steps from '../../Steps/Steps.vue'
 import type { Step } from '../../Steps/steps'
 import { useSteady } from '../../steady'
 import { useSubmit } from '../../submit'
+import { useLeaveGuard } from '../LiveForm/leaveGuard'
+import LeaveSteps from './LeaveSteps.vue'
 import StepReview from './StepReview.vue'
-import { canOpen, type StepItem } from './stepper'
+import { canOpen, stands, type StepItem } from './stepper'
 
 const props = defineProps<{
   steps: readonly StepItem[]
@@ -21,6 +24,8 @@ const props = defineProps<{
   modelValue: string
   /** What the steps lead to: "New supplier". */
   label?: string | undefined
+  /** The page keeps what is typed, as a draft: then leaving asks nothing. */
+  drafts?: boolean | undefined
 }>()
 const emit = defineEmits<{
   'update:modelValue': [key: string]
@@ -70,9 +75,15 @@ function sortOut(failure: unknown, here: string): string | undefined {
 /** It is about what the field held: another value, and it is gone. */
 function forgive(event: Event): void {
   const control = event.target as Control
+  typed.value = true
   const wrong = elsewhere.get(control.name)
   if (wrong && held(control) !== wrong.held) elsewhere.delete(control.name)
 }
+
+// ---- leaving the page ----
+const typed = ref(false)
+const leave = ref<InstanceType<typeof LeaveSteps> | null>(null)
+useLeaveGuard(computed(() => typed.value && !props.drafts), computed(() => leave.value?.ask))
 
 // ---- leaving a step ----
 /** A later step that was pressed in the list; Continue has none. */
@@ -99,7 +110,11 @@ const { form, submit, busy, error, errors, clear } = useSubmit(async () => {
 /** To the next step that has to be corrected, back to where one came from, or on. */
 function goOn(target?: string): void {
   const next = target ?? props.steps.find(({ key }) => wrongIn(key))?.key ?? from.value ?? props.steps[index.value + 1]?.key
-  if (next === undefined) return emit('finish')
+  if (next === undefined) {
+    // It is on its way: what follows, another page as a rule, asks nothing.
+    typed.value = false
+    return emit('finish')
+  }
   emit('update:modelValue', next)
 }
 function goBack(key: string | undefined, toReturn = false): void {
@@ -155,42 +170,71 @@ const errorsIn = (key: string): Record<string, string> => ({
 })
 const before = computed(() => (from.value === undefined ? props.steps[index.value - 1] : undefined))
 const goesOn = computed(() => {
+  // Another one is wrong, too: that one comes first.
+  if (props.steps.some(({ key }) => key !== props.modelValue && wrongIn(key))) return t('ui.continue')
   const origin = props.steps.find(({ key }) => key === from.value)
   if (origin) return t('ui.backTo', { step: origin.title })
   return current.value?.continueLabel ?? t(last.value ? 'ui.finish' : 'ui.continue')
 })
 const steady = useSteady(() => props.modelValue)
+
+// ---- over the fields or at their side: by the room of the page, not of the form, which is narrower ----
+const room = ref(0)
+const aside = computed(() => stands(props.steps.length, room.value) === 'side')
+let sizes: ResizeObserver | undefined
+onMounted(() => {
+  const page = root.value?.parentElement
+  if (!page) return
+  const measure = (): void => {
+    const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(page)
+    const inner = page.clientWidth - (parseFloat(paddingInlineStart) || 0) - (parseFloat(paddingInlineEnd) || 0)
+    room.value = inner / parseFloat(getComputedStyle(document.documentElement).fontSize)
+  }
+  // At once, so that the steps never stand over the fields for one frame.
+  measure()
+  if (typeof ResizeObserver === 'undefined') return
+  sizes = new ResizeObserver(measure)
+  sizes.observe(page)
+})
+onBeforeUnmount(() => sizes?.disconnect())
 </script>
 
 <template>
-  <form ref="root" class="ui-stepper" v-bind="form" @input="forgive" @change="forgive">
-    <Steps :steps="marks" :label="label ?? t('ui.stepsOf')" @go="open" />
+  <form ref="root" class="ui-stepper" :data-aside="aside || undefined" v-bind="form" @input="forgive" @change="forgive">
+    <Steps class="ui-stepper__steps" :steps="marks" :list="aside" :label="label ?? t('ui.stepsOf')" @go="open" />
 
-    <div class="ui-stepper__way">
-      <!-- Only the one in sight takes part in the form; the others keep what was typed. -->
-      <fieldset
-        v-for="(step, position) in reached" :key="step.key" class="ui-stepper__panel" :class="{ 'ui-turn': step.key === modelValue }" :data-step="step.key" :data-turn="step.key === modelValue ? turn : undefined"
-        :aria-label="step.title" tabindex="-1" :disabled="step.key !== modelValue" :hidden="step.key !== modelValue"
-      >
-        <p v-if="step.text" class="ui-stepper__text">{{ step.text }}</p>
-        <StepReview v-if="step.review" :steps="steps.slice(0, position).filter(({ key, summary }) => summary && !skipped.has(key))" @change="(key) => goBack(key, true)" />
-        <slot :step="step" :index="position" :errors="errorsIn(step.key)" />
-      </fieldset>
+    <div class="ui-stepper__body">
+      <div class="ui-stepper__way">
+        <!-- Only the one in sight takes part in the form; the others keep what was typed. -->
+        <fieldset
+          v-for="(step, position) in reached" :key="step.key" class="ui-stepper__panel" :class="{ 'ui-turn': step.key === modelValue }" :data-step="step.key" :data-turn="step.key === modelValue ? turn : undefined"
+          :aria-label="step.title" tabindex="-1" :disabled="step.key !== modelValue" :hidden="step.key !== modelValue"
+        >
+          <p v-if="step.text" class="ui-stepper__text">{{ step.text }}</p>
+          <StepReview v-if="step.review" :steps="steps.slice(0, position).filter(({ summary }) => summary)" :skipped="skipped" @change="(key) => goBack(key, true)" />
+          <slot :step="step" :index="position" :errors="errorsIn(step.key)" />
+        </fieldset>
+      </div>
+
+      <p v-if="error" class="ui-stepper__error" role="alert"><Icon name="circle-alert" size="sm" />{{ error }}</p>
+      <ActionBar class="ui-stepper__bar" v-bind="steady">
+        <template v-if="$slots.lead" #lead><slot name="lead" /></template>
+        <Button v-if="before && !before.locked" variant="ghost" :disabled="busy" @click="goBack(before.key)">{{ t('ui.back') }}</Button>
+        <Button v-if="current?.optional" variant="ghost" :disabled="busy" @click="skip">{{ t('ui.skip') }}</Button>
+        <Button type="submit" variant="primary" :loading="busy" :data-action="current?.action ?? (last ? undefined : 'continue')" @click="wanted = undefined">{{ goesOn }}</Button>
+      </ActionBar>
     </div>
-
-    <p v-if="error" class="ui-stepper__error" role="alert"><Icon name="circle-alert" size="sm" />{{ error }}</p>
-    <ActionBar class="ui-stepper__bar" v-bind="steady">
-      <template v-if="$slots.lead" #lead><slot name="lead" /></template>
-      <Button v-if="before && !before.locked" variant="ghost" :disabled="busy" @click="goBack(before.key)">{{ t('ui.back') }}</Button>
-      <Button v-if="current?.optional && from === undefined" variant="ghost" :disabled="busy" @click="skip">{{ t('ui.skip') }}</Button>
-      <Button type="submit" variant="primary" :loading="busy" :data-action="current?.action ?? (last ? undefined : 'continue')" @click="wanted = undefined">{{ goesOn }}</Button>
-    </ActionBar>
+    <LeaveSteps ref="leave" />
   </form>
 </template>
 
 <style scoped>
-.ui-stepper { display: grid; gap: var(--ui-space-6); min-width: 0; max-width: var(--ui-content-max); scroll-margin-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); }
-.ui-stepper > * { min-width: 0; }
+.ui-stepper, .ui-stepper__body { display: grid; align-content: start; gap: var(--ui-space-6); min-width: 0; }
+.ui-stepper { max-width: var(--ui-content-max); scroll-margin-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); }
+.ui-stepper > *, .ui-stepper__body > * { min-width: 0; }
+/* The names have no room over the fields, and there is room beside them: they stay in sight there. */
+.ui-stepper[data-aside] { grid-template-columns: 14rem minmax(0, var(--ui-content-max)); column-gap: var(--ui-space-10); max-width: none; }
+.ui-stepper[data-aside] > .ui-stepper__steps { position: sticky; inset-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); align-self: start; }
 /* The way of a step that comes in is clipped here, so that a phone page does not widen; what a field draws around itself has room. */
 .ui-stepper__way { overflow-x: clip; overflow-clip-margin: var(--ui-space-2); }
 .ui-stepper__panel { display: grid; gap: var(--ui-space-5); min-width: 0; margin: 0; padding: 0; border: 0; }

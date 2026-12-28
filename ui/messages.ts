@@ -741,6 +741,10 @@ export const messages = {
       stepsOf: 'Steps',
       skip: 'Skip',
       backTo: 'Back to {step}',
+      fillIn: 'Fill in',
+      leaveSteps: 'Leave before it is finished?',
+      leaveStepsText: 'What you have filled in is lost.',
+      leave: 'Leave',
       change: 'Change',
       // LiveForm, DetailForm
       yes: 'Yes',
@@ -1788,6 +1792,10 @@ export const messages = {
       stepsOf: 'Schritte',
       skip: 'Überspringen',
       backTo: 'Zurück zu {step}',
+      fillIn: 'Ausfüllen',
+      leaveSteps: 'Verlassen, bevor es fertig ist?',
+      leaveStepsText: 'Was ausgefüllt ist, geht verloren.',
+      leave: 'Verlassen',
       change: 'Ändern',
       // LiveForm, DetailForm
       yes: 'Ja',
