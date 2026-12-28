@@ -54,6 +54,13 @@ const { stops, index, stop, sight, going, waits, passable, needed, holds, straye
 const asked = computed(() => needed.value && !holds.value && !does.value && sight.value === 'there' && stop.value?.until === 'value')
 /** Passing over it would lead to nothing that can be shown: a form that was not opened, a row that was not made. */
 const sole = computed(() => sight.value === 'there' && ['press', 'done'].includes(stop.value?.until ?? '') && !does.value && !passable.value)
+/** The target went with the press that did the last step: there is nothing to look for any more, the card goes with it. */
+const went = ref(false)
+const parting = computed(() => went.value && going.value && !waits.value && index.value === stops.value.length - 1)
+function see(there: boolean): void {
+  went.value = !there
+  found(there)
+}
 const answers = computed(() => stop.value !== undefined && sight.value !== 'looking' && (stop.value.until !== 'there' || sight.value === 'gone') && !waits.value && !asked.value && !sole.value)
 const count = computed(() => countOf(stops.value, index.value ?? 0))
 
@@ -109,9 +116,9 @@ watch([index, over, sight, nextLabel], async () => {
 
 <template>
   <Spotlight
-    ref="spotlight" :open="over || stop !== undefined" :target="strayed ? null : stop?.target ?? null" :text="words" :missing-text="missing"
+    ref="spotlight" :open="over || (stop !== undefined && !parting)" :target="strayed ? null : stop?.target ?? null" :text="words" :missing-text="missing"
     :step="stop && stop.until !== 'there' && count.total > 1 ? count.step : undefined" :total="count.total" :wide="stop?.until === 'done'" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
-    :can-next="answers" :can-back="back !== undefined && !waits" @next="next" @back="goBack" @close="close" @acted="acted" @found="found"
+    :can-next="answers" :can-back="back !== undefined && !waits" @next="next" @back="goBack" @close="close" @acted="acted" @found="see"
   >
     <template #actions>
       <template v-if="over">

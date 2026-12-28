@@ -51,6 +51,21 @@ test('a press on the target goes on, and so does a value in the field; the last 
   end()
 })
 
+test('the last press opens another page: the card goes with its target, and does not look for a next step', async () => {
+  const { heard, by, end } = stage('<button id="a" type="button">A</button>', [press('a')])
+  await wait(40)
+  const own = by('a')
+  const answer = answers(own)
+  own.click()
+  own.id = 'gone'
+  await wait(640)
+  expect([words(), heard]).toEqual([undefined, ['step 0']])
+  answer()
+  await wait(100)
+  expect(heard).toEqual(['step 0', 'done'])
+  end()
+})
+
 test('a message that is sent leaves its field empty: the tour goes past its button, whoever pressed what', async () => {
   for (const by of ['Enter', 'the button']) {
     const { heard, by: one, end } = stage('<form><textarea id="m"></textarea><button id="s">Send</button></form><p id="r">Sent</p>', [type('m', 'x'), press('s'), look('r')])
