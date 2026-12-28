@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import gallery from '@/samples/chat/pictures/gallery-2-morning.webp'
+import gallery from '@/samples/chat/photographs/gallery-2-morning.webp'
 import Button from '../Button/Button.vue'
 import Chart from '../Chart/Chart.vue'
 import Field from '../Field/Field.vue'
