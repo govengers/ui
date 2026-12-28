@@ -46,9 +46,9 @@ const actions = computed(() => (current.value === undefined ? { cancel: false, r
 const bar = computed(() => current.value?.status === 'queued' || current.value?.status === 'running')
 
 // A status the block does not know (a newer govengers/jobs) shows as it is, neutral.
-const badges: Partial<Record<string, { variant: 'neutral' | 'accent' | 'success' | 'danger'; label: string }>> = {
+const badges: Partial<Record<string, { variant: 'neutral' | 'info' | 'success' | 'danger'; label: string }>> = {
   queued: { variant: 'neutral', label: 'ui.queued' },
-  running: { variant: 'accent', label: 'ui.running' },
+  running: { variant: 'info', label: 'ui.running' },
   succeeded: { variant: 'success', label: 'ui.succeeded' },
   failed: { variant: 'danger', label: 'ui.failed' },
   cancelled: { variant: 'neutral', label: 'ui.cancelled' },
@@ -144,7 +144,7 @@ watch(current, (job) => {
     <template v-else>
       <div class="ui-job-progress__head" aria-live="polite">
         <span class="ui-job-progress__title">{{ title ?? current.kind }}</span>
-        <Badge :variant="badge.variant" dot>{{ badge.text }}</Badge>
+        <Badge :variant="badge.variant">{{ badge.text }}</Badge>
       </div>
       <div v-if="bar" class="ui-job-progress__bar">
         <progress class="ui-job-progress__progress" max="100" :value="barValue(current)" :aria-label="title ?? current.kind" />

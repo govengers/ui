@@ -78,7 +78,7 @@ if (props.syncQuery) {
         <Button data-action="filter" v-bind="expanded" @click="onButton(toggleOpen)">
           <template #icon><Icon name="funnel" /></template>
           {{ t('ui.filters') }}
-          <Badge v-if="chips.length" variant="accent" size="sm" pill>{{ chips.length }}</Badge>
+          <template v-if="chips.length" #trailing><Badge variant="accent" size="sm" :count="chips.length" /></template>
         </Button>
         <span v-for="chip in chips" :key="chip.facet.key" class="ui-facet-filter__chip" :data-facet="chip.facet.key" :title="chip.all">
           <span class="ui-facet-filter__name">{{ chip.facet.label }}</span>

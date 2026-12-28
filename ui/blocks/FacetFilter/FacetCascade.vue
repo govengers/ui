@@ -101,7 +101,7 @@ defineExpose({ enter })
         @click="choose(item.key)"
       >
         <span class="ui-facet-cascade__label">{{ item.label }}</span>
-        <Badge v-if="ticked(item.key)" variant="accent" size="sm" pill>{{ ticked(item.key) }}</Badge>
+        <Badge v-if="ticked(item.key)" variant="accent" size="sm" :count="ticked(item.key)" />
         <Icon name="chevron-right" size="sm" />
       </button>
     </div>
