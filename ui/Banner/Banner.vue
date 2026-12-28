@@ -118,7 +118,7 @@ function dismiss(): void {
   color: var(--ui-ink);
 }
 /* It can stick over the page, which must not show through. */
-.ui-banner[data-wide] .ui-banner__box { padding-inline: var(--ui-page-p); border-width: 0 0 var(--ui-border-width); border-radius: 0; background: linear-gradient(var(--_ground), var(--_ground)) var(--ui-bg); }
+.ui-banner[data-wide] .ui-banner__box { padding-inline: var(--ui-page-p); border-width: 0 0 var(--ui-border-width); border-radius: 0; background: linear-gradient(var(--_ground), var(--_ground)), linear-gradient(var(--ui-banner-ground), var(--ui-banner-ground)) var(--ui-bg); }
 
 /* The words are ink, the ground and the sign say how bad it is. Sign and X stand on the first line, the
    Button in the middle of the words. */
