@@ -190,7 +190,7 @@ const steps = computed(() => (props.values ? [] : scale.value))
         v-if="known" :figure="resting ? resting.value : alone" :when="resting ? resting.label : categories[shown]?.label" :large="size === 'figure'" :lines="listed" :room="room"
         :choose="choosable" :chosen="chosen" @choose="key => (chosen = chosen === key ? undefined : key)" @point="key => (pointed = key)"
       />
-      <Skeleton v-else-if="loading" width="9rem" />
+      <template v-else-if="loading && !error"><Skeleton class="ui-chart__awaited" :width="size === 'figure' ? 'min(16rem, 60%)' : '9rem'" /><Skeleton v-if="size === 'figure'" width="min(22rem, 90%)" /></template>
     </div>
 
     <div v-if="known" class="ui-chart__frame" :data-marks="moments.length > 0 || undefined">
