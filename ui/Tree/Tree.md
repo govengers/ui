@@ -37,6 +37,7 @@ keys, and what is in a node may come only when it is opened. With columns it is 
 | `Tree.vue`, `tree.ts` | to use it: skim; to change it: read | keys, names, moves, what comes late; the rows |
 | `TreeRow.vue`, `TreeRow.css`, `line.css`, `Tree.css` | to change the look | one node, the hairlines, the columns |
 | `TreeName.vue` | to change how a name is typed | the field in the row |
+| `sight.ts` | copy it too | in a very long tree the controls of a row come when it is seen |
 | [drag](../drag.md) | things from beside it go into it | `at` belongs into its options |
 
 Do not load:
@@ -54,7 +55,7 @@ Do not load:
 | `nodes` | `TreeNode[]` | required | |
 | `v-model` | string or null | - | the id of the chosen one. Set from outside, it is opened up to and brought into sight |
 | `v-model:expanded` | string[] | `[]` | ids of the open ones |
-| `columns` | `{ key, label, align }[]` | `[]` | beside the names. Under 30rem the last one stays at the end, the others go under the name |
+| `columns` | `{ key, label, align }[]` | `[]` | beside the names. The ones that hold others are read as sums and stand out. Under 30rem the last one stays at the end, the others go under the name |
 | `press` | `choose` or `toggle` | `choose` | what a press does on one that holds others. `toggle` where only what is in it can be chosen |
 | `follow` | boolean | `true` | `false`: arrows move the focus alone, Enter chooses |
 | `load` | `(id) => Promise` | - | gets what is in a `late` one; its `children` are there when it is answered |
@@ -132,5 +133,7 @@ with their id. The field has `name="name"`.
 - `load` must bring `children`, an empty list too. Without them it counts as failed.
 - Several can be dragged from beside it, but one node at a time: a tree has no ticks.
 - A closed node that holds the chosen one is tinted, so nobody has to search for where they are.
-- A thousand open rows take 6 ms for an arrow key and 80 ms to open one; with a Menu in every row 12 and 300.
-- A name goes on over two lines rather than being cut. Give it 16rem at least.
+- A thousand rows open in 160 ms and take 5 ms for an arrow key, with a Menu in every row 9. From 200 rows on what
+  stands in `end` comes when the row is seen.
+- A name goes on over more lines rather than being cut. Under 16rem, as with large text on a phone, the signs go,
+  count and sum stand under the name, and only the row one is at has its controls.

@@ -70,6 +70,7 @@ const reading = reactive(new Map<string, 'wait' | 'failed'>())
 const renaming = ref<string>()
 const adding = ref<string | null>()
 const rows = computed(() => rowsOf(props.nodes, { open: new Set(expanded.value), reading, adding: adding.value }))
+const many = computed(() => rows.value.length > 200)
 /** The ones the keys go to. */
 const stops = computed(() => rows.value.filter((row): row is NodeRow<Node> | (PlainRow & { kind: 'failed' }) => row.kind === 'node' || row.kind === 'failed'))
 const nodeRow = (id: string | null | undefined): NodeRow<Node> | undefined => rows.value.find((row): row is NodeRow<Node> => row.kind === 'node' && row.key === id)
@@ -364,7 +365,7 @@ defineExpose({ rename, add, show, at, move: drag.move, focus: (id = stop.value) 
         <span class="ui-tree__heads" role="none"><span v-for="column in columns" :key="column.key" role="columnheader" :data-align="column.align">{{ column.label }}</span></span>
       </div>
       <template v-for="row in rows" :key="row.key" v-memo="asked(row)">
-        <TreeRow v-if="row.kind === 'node'" v-bind="move && !row.node.locked && renaming !== row.key ? drag.item(row.key, { keys: true }) : {}" :row="row" :columns="columns" :current="marked === row.key" :holds="holder === row.key" :stop="stop === row.key" :target="lands === row.key" :naming="renaming === row.key"
+        <TreeRow v-if="row.kind === 'node'" v-bind="move && !row.node.locked && renaming !== row.key ? drag.item(row.key, { keys: true }) : {}" :row="row" :columns="columns" :current="marked === row.key" :holds="holder === row.key" :stop="stop === row.key" :target="lands === row.key" :naming="renaming === row.key" :many="many"
           @click="press(row, $event)" @dblclick="row.opens && chooses(row) && toggle(row)" @toggle="toggle(row)">
           <template v-if="$slots.lead" #lead="scope"><slot name="lead" v-bind="scope" /></template>
           <template #name><TreeName :value="row.node.label" :label="t('ui.treeRename', { name: row.node.label })" :check="check && ((name: string) => check!(name, row.key, row.parent))" :save="(name: string) => props.rename!(row.key, name)" @over="over(row.key, $event)" /></template>

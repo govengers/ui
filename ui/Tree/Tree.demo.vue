@@ -129,7 +129,7 @@ const rooms: TreeNode[] = [{ id: 'ground', label: 'Ground floor', children: [{ i
     <h2>Folders, with papers to put into them</h2>
     <div class="desk">
       <div class="left">
-        <header><h3>Folders</h3><Button size="sm" variant="ghost" label="New folder" @click="tree?.add(null)"><template #icon><Icon name="plus" /></template></Button></header>
+        <header><h3>Folders</h3><Button variant="ghost" label="New folder" @click="tree?.add(null)"><template #icon><Icon name="plus" /></template></Button></header>
         <Tree ref="tree" v-model="chosen" v-model:expanded="opened" label="Folders" :nodes="folders" :target="target" :load="load" :rename="rename" :create="create" :check="check" :move="move">
           <template #end="{ node }"><Menu :items="menu(node)" :label="`Actions for ${node.label}`" /></template>
         </Tree>
@@ -172,7 +172,7 @@ const rooms: TreeNode[] = [{ id: 'ground', label: 'Ground floor', children: [{ i
 .right > h3 { display: flex; align-items: center; height: 3rem; }
 .right ul { list-style: none; margin: 0; padding: 0; font-size: var(--ui-text-sm); }
 .right li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-height: var(--ui-touch-min); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); cursor: grab; user-select: none; -webkit-user-select: none; }
-.right li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.right li > span { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
 .right li > .ui-icon, .right small { color: var(--ui-muted); }
 .right small { font-size: inherit; }
 .box { --ui-page-p: var(--ui-space-4); max-width: 44rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: clip; }

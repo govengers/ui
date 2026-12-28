@@ -209,3 +209,33 @@ test('nothing, not yet, and why not', async () => {
   root.querySelector<HTMLElement>('[role="alert"] button')!.click()
   expect([root.querySelector('[role="alert"]')!.textContent!.includes('The folders could not be read.'), asked]).toEqual([true, 1])
 })
+
+test('with columns the ones that hold others are sums, and the ones at the top lead', async () => {
+  const { row } = await tree({ columns: [{ key: 'sum', label: 'Sum', align: 'end' }] })
+  expect(['books', 'moss', 'lights'].map((id) => row(id).dataset['sum'])).toEqual(['top', '', undefined])
+  const { row: plain } = await tree()
+  expect(plain('books').dataset['sum']).toBeUndefined()
+})
+
+test('in a very long tree the controls of a row come when it is seen, or when Tab goes there', async () => {
+  const all = globalThis as Record<string, unknown>
+  const [seen, before] = [new Map<Element, () => void>(), all['IntersectionObserver']]
+  all['IntersectionObserver'] = class {
+    constructor(private report: (entries: { target: Element; isIntersecting: boolean }[]) => void) {}
+    observe(target: Element): void { seen.set(target, () => { this.report([{ target, isIntersecting: true }]) }) }
+    unobserve(target: Element): void { seen.delete(target) }
+  }
+  try {
+    const nodes = Array.from({ length: 201 }, (_, n) => ({ id: `n${n}`, label: `Node ${n}` }))
+    const now = reactive({ nodes })
+    const { root } = mount(defineComponent(() => () => h(Tree as unknown as Component, { label: 'Long', nodes: now.nodes }, { end: ({ node }: { node: TreeNode }) => h('button', `Actions for ${node.label}`) })))
+    await settle()
+    const buttons = () => [...root.querySelectorAll('button')].map((each) => each.textContent)
+    expect([buttons(), seen.size]).toEqual([['Actions for Node 0'], 201])
+    seen.get(root.querySelector('[data-row="n7"]')!)!(); await settle()
+    expect(buttons()).toEqual(['Actions for Node 0', 'Actions for Node 7'])
+    expect([...root.querySelectorAll('button')].map((each) => each.tabIndex)).toEqual([0, -1])
+    now.nodes = nodes.slice(0, 3); await settle()
+    expect(seen.size).toBeLessThan(4)
+  } finally { all['IntersectionObserver'] = before }
+})

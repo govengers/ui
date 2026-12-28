@@ -1,11 +1,12 @@
 <script setup lang="ts" generic="Node extends TreeNode">
 // One node of a Tree: how deep it is, what opens it, its name, its count, its columns, its own controls.
-import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
 import { useChanged } from '../changed'
 import { park } from '../rows'
+import { onSight } from './sight'
 import type { NodeRow, TreeColumn, TreeNode } from './tree'
 
 const props = defineProps<{
@@ -20,6 +21,8 @@ const props = defineProps<{
   target: boolean
   /** Its name is being typed. */
   naming: boolean
+  /** It is one of very many: its own controls come when it is seen. */
+  many: boolean
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 const slots = defineSlots<{
@@ -39,13 +42,19 @@ const { changed } = useChanged(count)
 const icon = computed(() => (props.row.node.icon === 'folder' && props.row.open ? 'folder-open' : props.row.node.icon))
 
 const end = useTemplateRef<HTMLElement>('end')
-onMounted(() => park(end.value, props.stop))
+const met = ref(!props.many)
+let blink: (() => void) | undefined
+onMounted(() => {
+  park(end.value, props.stop)
+  if (!met.value && end.value) blink = onSight(end.value.parentElement!, () => { met.value = true })
+})
+onBeforeUnmount(() => blink?.())
 onUpdated(() => park(end.value, props.stop))
 </script>
 
 <template>
   <div class="ui-tree-row" :role="grid ? 'row' : 'treeitem'" :data-row="row.key" :tabindex="stop ? 0 : -1" :aria-label="grid ? undefined : count === undefined ? row.node.label : `${row.node.label}, ${count}`" :aria-level="row.level" :aria-posinset="row.place" :aria-setsize="row.of" :aria-expanded="row.opens ? row.open : undefined" :aria-selected="current" :aria-description="row.node.locked"
-    :data-current="current || undefined" :data-holds="holds || undefined" :data-target="target || undefined" :data-naming="naming || undefined" :style="{ '--_level': row.level - 1 }">
+    :data-current="current || undefined" :data-holds="holds || undefined" :data-target="target || undefined" :data-naming="naming || undefined" :data-sum="grid && row.node.children ? (row.level === 1 ? 'top' : '') : undefined" :style="{ '--_level': row.level - 1 }">
     <span class="ui-tree-row__main" :role="grid ? 'gridcell' : undefined">
       <span class="ui-tree-row__guides" aria-hidden="true"><i v-for="n in row.level - 1" :key="n" :style="{ '--_n': n - 1 }" /></span>
       <!-- For the pointer; the keys and assistive technology have aria-expanded of the row. -->
@@ -61,7 +70,7 @@ onUpdated(() => park(end.value, props.stop))
       <span v-if="under.length > 0" class="ui-tree-row__cells" role="none"><span v-for="column in under" :key="column.key" class="ui-tree-row__cell" role="gridcell" :data-align="column.align"><slot name="cell" :node="row.node" :column="column">{{ row.node.cells?.[column.key] }}</slot></span></span>
       <span class="ui-tree-row__cell" role="gridcell" data-last :data-align="last!.align"><slot name="cell" :node="row.node" :column="last!">{{ row.node.cells?.[last!.key] }}</slot></span>
     </template>
-    <span v-if="slots.end" ref="end" class="ui-tree-row__end" :role="grid ? 'gridcell' : undefined" @click.stop @dblclick.stop><slot name="end" :node="row.node" /></span>
+    <span v-if="slots.end" ref="end" class="ui-tree-row__end" :role="grid ? 'gridcell' : undefined" @click.stop @dblclick.stop><slot v-if="met || stop" name="end" :node="row.node" /></span>
   </div>
 </template>
 
