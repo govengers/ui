@@ -2,33 +2,16 @@
 // away and brought back, a folder made and named, and one that stays closed.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../model/types'
-import type { Shown } from '../world'
+import { all, button, key, openView, press, said as toast, text, type Open } from '../acting'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/library', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('documents', path, options)
-const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const all = (selector: string, root: ParentNode = document): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+const open = (path = '/library', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const rows = (): string[] => all('.ui-table__row .words').map(text)
 const row = (name: string): HTMLElement => all('.ui-table__row').find((each) => text(each.querySelector('.words')) === name)!
 const folder = (id: string): HTMLElement => document.querySelector<HTMLElement>(`[data-row="${id}"]`)!
 const count = (id: string): string => text(folder(id).querySelector('.ui-tree-row__count'))
 const beside = (): string => text(document.querySelector('[data-pane="side"] h2'))
 const title = (): string => text(document.querySelector('h1'))
-const toast = (): string => text(all('.ui-toast').at(-1))
-const button = (name: string, root: ParentNode = document): HTMLButtonElement => all('button', root).find((each) => text(each) === name || each.getAttribute('aria-label') === name) as HTMLButtonElement
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  // Vue drops an event of the millisecond its listener was attached in.
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(8)
-}
-async function key(name: string, more: KeyboardEventInit = {}): Promise<void> {
-  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more }))
-  await settle(8)
-}
+/** Into whatever has the focus. */
 async function write(value: string): Promise<void> {
   const field = document.activeElement as HTMLInputElement
   field.value = value

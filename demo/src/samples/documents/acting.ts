@@ -8,6 +8,7 @@ import type { Shown } from './world'
 export type Open = OpenSample<Tables, Shown>
 export const openView = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('documents', path, options)
 export const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+export const all = (selector: string, root: ParentNode = document): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
 /** By what it says, or by its name. */
 export const button = (name: string, root: ParentNode = document): HTMLElement => [...root.querySelectorAll<HTMLElement>('button, a')].find((each) => text(each) === name || each.getAttribute('aria-label') === name)!
 /** Vue drops an event of the millisecond its listener was attached in. */

@@ -74,18 +74,18 @@ defineExpose({ focus: () => list.value?.focus() })
 
 <template>
   <div class="results" :data-stale="search.busy.value || undefined">
-  <ItemList ref="list" v-model="current" :label="t('documents.search.results')" :groups="documents ? undefined : groups" :items="documents" :of="`${search.words.value} ${search.order.value}`" :level="3" :loading="search.busy.value" :loading-rows="8"
-    :error="search.read.error.value && t('documents.search.failed', { reason: errorText(search.read.error.value, t) })" @retry="search.read.retry()" @open="(item) => open(item as Row)">
-    <template #groupEnd="{ group }">
-      <span v-if="hitOf(group).document.date" class="day">{{ words.day(hitOf(group).document.date!) }}</span>
-      <span class="about">{{ about(hitOf(group)) }}</span>
-      <span v-if="state(hitOf(group))" class="state" :data-tone="state(hitOf(group))!.tone">{{ state(hitOf(group))!.text }}</span>
-    </template>
-    <template v-if="!documents" #title="{ item }">
-      <span class="passage" :data-plain="(item as Row).runs.length < 2 || undefined"><template v-if="(item as Row).runs.length === 0">{{ item.title }}</template><template v-for="(run, index) in (item as Row).runs" :key="index"><mark v-if="run.match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
-    </template>
-  </ItemList>
-  <div v-if="search.left.value > 0" class="rest"><Button size="sm" :loading="search.busy.value" @click="search.more()">{{ t('documents.search.moreDocuments', { n: Math.min(20, search.left.value) }, Math.min(20, search.left.value)) }}</Button></div>
+    <ItemList ref="list" v-model="current" :label="t('documents.search.results')" :groups="documents ? undefined : groups" :items="documents" :of="`${search.words.value} ${search.order.value}`" :level="3" :loading="search.busy.value" :loading-rows="8"
+      :error="search.read.error.value && t('documents.search.failed', { reason: errorText(search.read.error.value, t) })" @retry="search.read.retry()" @open="(item) => open(item as Row)">
+      <template #groupEnd="{ group }">
+        <span v-if="hitOf(group).document.date" class="day">{{ words.day(hitOf(group).document.date!) }}</span>
+        <span class="about">{{ about(hitOf(group)) }}</span>
+        <span v-if="state(hitOf(group))" class="state" :data-tone="state(hitOf(group))!.tone">{{ state(hitOf(group))!.text }}</span>
+      </template>
+      <template v-if="!documents" #title="{ item }">
+        <span class="passage" :data-plain="(item as Row).runs.length < 2 || undefined"><template v-if="(item as Row).runs.length === 0">{{ item.title }}</template><template v-for="(run, index) in (item as Row).runs" :key="index"><mark v-if="run.match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
+      </template>
+    </ItemList>
+    <div v-if="search.left.value > 0" class="rest"><Button size="sm" :loading="search.busy.value" @click="search.more()">{{ t('documents.search.moreDocuments', { n: Math.min(20, search.left.value) }, Math.min(20, search.left.value)) }}</Button></div>
   </div>
 </template>
 

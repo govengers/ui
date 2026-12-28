@@ -16,7 +16,9 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/` | what several views share | below |
 | `messages/` | one file for each view, English and German side by side | `messages/index.ts` lists them |
 | `desk/` | the first view, and the pattern for the others | |
-| `document/` | one document: pages, details, versions, approval, activity | `documentAt(id, { tab, version, note, find })` in `address.ts`: the way to it, or to a place in it |
+| `library/` | the folders, what lies in one as a list or as pages, and one document in small; carried by hand, by M or by a menu | `folderPlace(id)` in `address.ts`; `standing(document, t)` in `facts.ts`: how it stands, where that is not the normal case |
+| `search/` | every word on every page, and the searches somebody keeps | `searchPlace({ query, where })` in `address.ts`: a search is an address; `placeOf(passage, query)` in `excerpt.ts`: where the document opens |
+| `document/` | one document: pages, details, versions, approval, activity | `documentAt(id, { tab, version, note, find, page })` in `address.ts`: the way to it, or to a place in it |
 | `compare/` | two versions against each other | the route `compare` with `from` and `to` |
 | `approvals/` | who has what and since when | `AskDialog.vue`: asking for an approval, of one `document` or of one that is chosen in it |
 | `retention/` | what may go, what stays, the proof | how something is done that has no way back: `DestroyDialog.vue` asks, `useCommand().runForGood()` does it |
@@ -48,6 +50,7 @@ runs by. `index.ts` puts it together; this page says where a new view finds what
 | `parts/place.ts` | `providePlace(useMarkLink())` in the view that shows the pages, `usePlace()` in what stands beside them: `point(block)`, `show(block)` |
 | `parts/PageThumb.vue` | the first page in small, for rows and previews |
 | `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from |
+| `parts/PickFor.vue` | a list to choose from beside whatever asked for it: a folder for five documents, tags; `show(element, what holds now)` |
 | `parts/HandOverDialog.vue` | a step of a route goes to somebody else |
 | `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side, with `walk` one after the other through a list and `actions` to decide about each |
 | `parts/route.ts` | `routeProps(route)`: a route as the block ApprovalRoute draws it, for `v-bind` |

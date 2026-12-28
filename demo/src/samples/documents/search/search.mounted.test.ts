@@ -3,38 +3,20 @@
 // when nothing is there.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { openSample, type OpenSample } from '../../testing'
-import type { Tables } from '../model/types'
+import { all, button, key, openView, press, said as toast, text, type Open } from '../acting'
 import { lastSearches } from '../seed/sharing'
 import { openArchive } from '../testing'
-import type { Shown } from '../world'
 import { excerptOf } from './excerpt'
 import { last } from './last'
 
-type Open = OpenSample<Tables, Shown>
-const open = (path = '/search', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('documents', path, options)
-const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const all = (selector: string, root: ParentNode = document): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+const open = (path = '/search', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const field = (): HTMLInputElement => document.querySelector<HTMLInputElement>('[data-page="search"] input[type="search"]')!
 const titles = (): string[] => all('[data-pane="list"] h3').map(text)
 const passages = (): string[] => all('[data-pane="list"] .passage').map(text)
 const status = (): string => text(document.querySelector('[data-page="search"] [role="status"]'))
 const beside = (): string => text(document.querySelector('[data-pane="main"] h2'))
-const toast = (): string => text(all('.ui-toast').at(-1))
 const saved = (): string[] => all('.start section:first-child .ui-item__title').map(text)
-const button = (name: string): HTMLButtonElement => all('button, [role="menuitem"]').find((each) => text(each) === name || each.getAttribute('aria-label') === name) as HTMLButtonElement
 const item = (name: string): HTMLElement => all('.ui-item__press').find((each) => text(each).includes(name))!
-async function press(element: HTMLElement | null | undefined): Promise<void> {
-  expect(element).toBeTruthy()
-  // Vue drops an event of the millisecond its listener was attached in.
-  await new Promise((resolve) => setTimeout(resolve, 2))
-  element!.click()
-  await settle(8)
-}
-async function key(name: string, more: KeyboardEventInit = {}): Promise<void> {
-  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more }))
-  await settle(8)
-}
 async function type(value: string, into = field()): Promise<void> {
   into.focus()
   into.value = value
