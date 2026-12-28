@@ -32,6 +32,8 @@ export interface NavGroup {
   icon?: IconName | undefined
   /** Folded until the person opens it. */
   folded?: boolean | undefined
+  /** What it is remembered by, where its label changes with the language. */
+  id?: string | undefined
 }
 
 export type NavEntry = NavItem | NavGroup

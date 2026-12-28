@@ -49,7 +49,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `entries` | `readonly NavEntry[]` | required | entries (`{ label, to, icon?, count?, mark?, unread?, match?, id? }`) and groups (`{ label, items, icon?, folded? }`), in the order they stand |
+| `entries` | `readonly NavEntry[]` | required | entries (`{ label, to, icon?, count?, mark?, unread?, match?, id? }`) and groups (`{ label, items, icon?, folded?, id? }`), in the order they stand |
 | `label` | `string` | - | its name; the list is a navigation landmark then. Leave it out inside a `nav` that has one |
 | `size` | `'md' \| 'sm'` | `'md'` | `sm` for long lists; 44 px on touch either way |
 | `shape` | `'list' \| 'rail' \| 'tiles'` | `'list'` | the last two put the name under the icon, as AppShell does on tablets and in `tiles` |
@@ -102,12 +102,16 @@ record belongs to. A group's heading is a button with `aria-expanded`.
 
 It reads the page's tokens. A ground of its own (AppShell's column) sets `--ui-nav-list-ink`, `-strong`,
 `-muted`, `-hover`, `-on-hover`, `-current`, `-on-current`, `-count`, `-on-count`, `-line`, `-shadow` and
-`-focus` around it. Radius, inset and gap are `--ui-nav-radius`, `--ui-nav-inset` and `--ui-nav-list-gap`.
+`-focus` around it, and `-ground`, the colour of the ground itself, for the ring round a number on the rail.
+Radius, inset and gap are `--ui-nav-radius`, `--ui-nav-inset` and `--ui-nav-list-gap`; `--ui-nav-list-mark-w`
+is the width of the mark where it is not that of the entry.
 
 ## Gotchas
 
 - Without `unread` on any entry all of them stand in full ink. As soon as one entry carries it, `true` or
   `false`, the others step back: give it to every entry of a list that has it.
-- Two entries of one list with the same label need an `id`.
+- Two entries of one list with the same label need an `id`; so does a group with `remember` whose label is
+  translated, or it opens again with the other language.
 - `count` is what waits for the person, not how many there are.
 - On the rail a group whose entries have no icons is one entry that opens beside it: give the group an `icon`.
+- Under an icon a sign and a number hang at its two corners. A sign without a `tone` is easily missed there.

@@ -67,6 +67,14 @@ test('what is folded is remembered under the key, and starts folded when the gro
   expect(head(await list('/files', { entries: [{ ...entries[2], folded: true }] })).getAttribute('aria-expanded')).toBe('false')
 })
 
+test('with an `id` a group stays folded when its label changes with the language', async () => {
+  const group = (label: string): NavEntry[] => [{ id: 'channels', label, items: [{ label: 'general', to: '/c/general' }] }]
+  head(await list('/files', { remember: 'chat.groups', entries: group('Channels') })).click()
+  await settle()
+  view!.unmount()
+  expect(head(await list('/files', { remember: 'chat.groups', entries: group('Kanäle') })).getAttribute('aria-expanded')).toBe('false')
+})
+
 test('arrow keys walk over headings and entries, not over folded ones, and stop at the ends', async () => {
   const root = await list()
   head(root).click()
@@ -127,4 +135,12 @@ test('a label makes it a landmark; `current` overrules the address, null marks n
   expect(root.querySelector('[aria-current]')?.textContent).toContain('general')
   view!.unmount()
   expect((await list('/files', { current: null })).querySelector('[aria-current]')).toBeNull()
+})
+
+test('under an icon a sign hangs on it as the number does, and both are there together', async () => {
+  const root = await list('/files', { shape: 'rail', entries: [{ label: 'Trucks', icon: 'truck', to: '/trucks', count: 2, mark: { icon: 'triangle-exclamation-point', label: 'One is late' } }] })
+  const corners = [...entry(root, 'Trucks').querySelectorAll('.ui-nav-entry__corner')]
+  expect(corners.map(corner => corner.textContent)).toEqual(['One is late', '2'])
+  // The Tooltip around the sign has no box of its own: a place given to it would place nothing.
+  expect(corners.every(corner => !corner.matches('.ui-tooltip'))).toBe(true)
 })

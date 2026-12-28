@@ -14,27 +14,27 @@ const chat = (id: string, label: string, more: Partial<NavItem> = {}): NavItem =
 const history: NavEntry[] = [
   { label: 'Pinned', items: [chat('dock', 'Dock plan for week 1'), chat('returns', 'Rules for damaged returns')] },
   { label: 'Today', items: [
-    chat('count', 'Stock count hall 3, differences over 5 units', { unread: true, count: 2 }),
-    chat('late', 'Why were three trucks late?', { mark: { icon: 'loader-circle', label: 'Still working' } }),
-    chat('labels', 'Reprint the labels of order 20418', { mark: { icon: 'circle-exclamation-point', label: 'Failed: no printer answered', tone: 'danger' } }),
+    chat('count', 'Stock count hall 3, differences over 5 units'),
+    chat('late', 'Why were three trucks late?', { mark: { icon: 'clock', label: 'Still working' } }),
+    chat('labels', 'Reprint the labels of order 20418', { unread: true, mark: { icon: 'circle-exclamation-point', label: 'Failed: no printer answered', tone: 'danger' } }),
   ] },
   { label: 'Last week', folded: true, items: [
     chat('shift', 'Shift plan over the holidays'), chat('oil', 'Oil change of the two forklifts', { unread: true, count: 1 }),
     chat('tour', 'Shortest tour through hall 1'), chat('pallets', 'Pallet deposit owed to us', { count: 4 }),
   ] },
 ]
-const answers: Record<string, string> = {
-  dock: 'Doors 1 to 4 take the inbound trucks until noon, 5 to 8 the parcels.',
-  returns: 'Take a photo before you open the box. Over 200 EUR the customer is asked first.',
-  count: 'Two places differ by more than 5 units: 3-14-B has 12 fewer than booked, 3-20-A has 8 more.',
-  late: 'Reading the gate times of yesterday.',
-  labels: 'No printer answered. The labels wait and go out as soon as one is on.',
-  shift: 'Eight people from 28.12. to 30.12., four on 31.12.',
-  oil: 'Both are due in January. Shall I book Thursday, 07.01.?',
-  tour: 'Aisles 2, 5, 4, 7: 410 m instead of 560 m.',
-  pallets: 'Four carriers owe 126 pallets together.',
+const talks: Record<string, string[]> = {
+  dock: ['Which doors take the trucks next week?', 'Doors 1 to 4 take the inbound trucks until noon, 5 to 8 the parcels. On Wednesday door 3 is closed for the service.'],
+  returns: ['What do I do with a box that arrives crushed?', 'Take a photo before you open it, then count. Over 200 euros the customer is asked first, below that you decide.'],
+  count: ['Which places in hall 3 differ by more than five units?', 'Two of 64. 3-14-B has 12 mooring lines fewer than booked, 3-20-A has 8 fenders more.', 'Who counted them?', 'Lotte, both at 16:40. The shelves stand side by side, so eight of the twelve may have been put one place too far. Shall I ask for a second count of the two?'],
+  late: ['Why were three trucks late this morning?', 'Reading the gate times of the last two days.'],
+  labels: ['Print the labels of order 20418 again.', 'No printer answered. The eight labels wait and go out as soon as one is on.'],
+  shift: ['Who works between Christmas and New Year?', 'Eight people until Wednesday, four on Thursday. On Friday the halls are closed.'],
+  oil: ['When is the next service due?', 'Both forklifts in January. The workshop has room on the 7th: shall I book it?'],
+  tour: ['In which order do I pick order 20431?', 'Aisles 2, 5, 4, 7. That is 410 m instead of 560 m.'],
+  pallets: ['Who owes us pallets?', 'Four carriers, 126 pallets together. The oldest are from October.'],
 }
-/** The one that is open: as the address says, at first the one with something new. */
+/** The one that is open: as the address says, at first the stock count. */
 const open = computed(() => itemsOf(history).find(item => item.id === (route.query['chat'] ?? 'count'))!)
 
 const sections: NavEntry[] = [
@@ -49,23 +49,25 @@ const colleagues: NavEntry[] = [
   { label: 'Bo Lindqvist', to: { query: { with: 'bo' } }, unread: true, count: 2 },
   { label: 'Aylin Demir', to: { query: { with: 'aylin' } }, unread: false },
   { label: 'Tomasz Wrona', to: { query: { with: 'tomasz' } }, unread: false },
+  { label: 'Lotte Vermeer', to: { query: { with: 'lotte' } }, unread: false },
 ]
 
-const projects = ref<NavEntry[]>([
-  { label: 'Projects', items: [{ label: 'New hall in Bremen', to: { query: { project: 'bremen' } } }, { label: 'Scanner replacement', to: { query: { project: 'scanners' } } }] },
+const names = ['Labels in two languages', 'Night shift trial', 'Second packing table']
+const projects = ref(['New hall in Bremen', 'Scanner replacement'])
+const folders = computed<NavEntry[]>(() => [
+  { label: 'Projects', items: projects.value.map(label => ({ label, to: { query: { project: label } } })) },
+  { label: 'Archive', folded: true, items: [{ label: 'Move to hall 3', to: { query: { project: 'move' } } }, { label: 'Pick by light', to: { query: { project: 'light' } } }] },
 ])
-function add(): void {
-  const [group] = projects.value
-  if (group && 'items' in group) projects.value = [{ ...group, items: [...group.items, { label: `Untitled ${group.items.length - 1}`, to: { query: { project: `new-${group.items.length}` } } }] }]
-}
+const add = (): void => { projects.value = [...projects.value, names[projects.value.length - 2] ?? `Project ${projects.value.length + 1}`] }
 
 const areas: NavEntry[] = [
-  { label: 'Overview', icon: 'house', to: { query: { area: 'overview' } } },
   { label: 'Orders', icon: 'list', to: { query: { area: 'orders' } }, count: 12 },
-  { label: 'Customers', icon: 'users', to: { query: { area: 'customers' } } },
+  { label: 'Trucks', icon: 'truck', to: { query: { area: 'trucks' } }, count: 2, mark: { icon: 'triangle-exclamation-point', label: 'One is late', tone: 'warning' } },
+  { label: 'Scanners', icon: 'scan-barcode', to: { query: { area: 'scanners' } }, mark: { icon: 'circle-exclamation-point', label: 'One does not answer', tone: 'danger' } },
   { label: 'Reports', icon: 'folder', items: [{ label: 'Turnover', to: { query: { area: 'turnover' } } }, { label: 'Delays', to: { query: { area: 'delays' } } }] },
 ]
-const area = computed(() => route.query['area'] ? undefined : itemsOf(areas)[1])
+/** Before anything is chosen, the one that would be. */
+const first = (entries: readonly NavEntry[], key: string, at = 0) => route.query[key] ? undefined : itemsOf(entries)[at]
 </script>
 
 <template>
@@ -74,21 +76,21 @@ const area = computed(() => route.query['area'] ? undefined : itemsOf(areas)[1])
     <div class="app">
       <div class="side"><NavList :entries="history" label="Conversations" size="sm" :current="open" /></div>
       <div class="main">
-        <strong>{{ open.label }}</strong>
-        <p>{{ answers[open.id!] }}</p>
+        <h3>{{ open.label }}</h3>
+        <p v-for="(line, at) in talks[open.id!]" :key="line" :class="at % 2 ? 'answer' : 'ask'">{{ line }}</p>
       </div>
     </div>
   </section>
 
   <section>
     <h2>The sections of the settings</h2>
-    <div class="column"><NavList :entries="sections" label="Settings" :current="route.query['section'] ? undefined : itemsOf(sections)[1]" /></div>
+    <div class="column"><NavList :entries="sections" label="Settings" :current="first(sections, 'section', 1)" /></div>
   </section>
 
   <section>
     <h2>Colleagues with a picture instead of an icon</h2>
     <div class="column">
-      <NavList :entries="colleagues" label="Messages">
+      <NavList :entries="colleagues" label="Messages" :current="first(colleagues, 'with', 1)">
         <template #lead="{ item }"><Avatar :name="item.label" size="sm" aria-hidden="true" /></template>
       </NavList>
     </div>
@@ -97,8 +99,8 @@ const area = computed(() => route.query['area'] ? undefined : itemsOf(areas)[1])
   <section>
     <h2>A group with a button that adds to it</h2>
     <div class="column">
-      <NavList :entries="projects" label="Projects">
-        <template #groupEnd><Button variant="ghost" size="sm" label="New project" @click="add"><template #icon><Icon name="plus" size="sm" /></template></Button></template>
+      <NavList :entries="folders" label="Projects" :current="first(folders, 'project')">
+        <template #groupEnd="{ group }"><Button v-if="group.label === 'Projects'" variant="ghost" size="sm" label="New project" @click="add"><template #icon><Icon name="plus" size="sm" /></template></Button></template>
       </NavList>
     </div>
   </section>
@@ -106,8 +108,8 @@ const area = computed(() => route.query['area'] ? undefined : itemsOf(areas)[1])
   <section>
     <h2>Names under the icons, for a rail and for hands with gloves</h2>
     <div class="shapes">
-      <div class="rail"><NavList :entries="areas" label="Areas" shape="rail" :current="area" /></div>
-      <div class="tiles"><NavList :entries="areas" label="Areas, large" shape="tiles" :current="area" /></div>
+      <div class="rail"><NavList :entries="areas" label="Areas" shape="rail" :current="first(areas, 'area')" /></div>
+      <div class="tiles"><NavList :entries="areas" label="Areas, large" shape="tiles" :current="first(areas, 'area')" /></div>
     </div>
   </section>
 </template>
@@ -115,14 +117,17 @@ const area = computed(() => route.query['area'] ? undefined : itemsOf(areas)[1])
 <style scoped>
 .app { display: grid; grid-template-columns: 17rem minmax(0, 1fr); height: 28rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: hidden; }
 .side { padding: var(--ui-space-3); background: var(--ui-bg); border-inline-end: var(--ui-border-width) solid var(--ui-divider); overflow: auto; }
-.main { padding: var(--ui-space-6); }
-.main p { max-width: 60ch; margin: var(--ui-space-2) 0 0; color: var(--ui-ink-2); }
-.column { width: min(100%, 17rem); }
+.main { display: grid; align-content: start; gap: var(--ui-space-4); padding: var(--ui-space-5) var(--ui-space-6); overflow: auto; }
+.main h3 { font-size: var(--ui-text-lg); }
+.main p { max-width: 56ch; margin: 0; text-wrap: pretty; }
+.ask { justify-self: end; padding: var(--ui-space-2) var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
+.answer { color: var(--ui-ink-2); }
+.column { width: min(100%, 17rem); margin-inline-start: calc(var(--ui-nav-inset) * -1); }
 .shapes { display: flex; gap: var(--ui-space-8); }
 .rail { width: 5.5rem; }
 .tiles { width: 7rem; }
 @media (max-width: 40rem) {
   .app { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .main { display: none; }
+  .side { border-inline-end: 0; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 }
 </style>

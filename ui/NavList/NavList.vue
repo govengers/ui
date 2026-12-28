@@ -51,7 +51,7 @@ const parts = computed(() => {
   const out: Part[] = []
   for (const entry of props.entries) {
     const last = out.at(-1)
-    if (isGroup(entry)) out.push({ key: `group ${entry.label}`, group: entry, items: entry.items, flyout: props.shape !== 'list' && entry.items.some(item => !item.icon) })
+    if (isGroup(entry)) out.push({ key: `group ${keyOf(entry)}`, group: entry, items: entry.items, flyout: props.shape !== 'list' && entry.items.some(item => !item.icon) })
     else if (last && !last.group) last.items = [...last.items, entry]
     else out.push({ key: `loose ${out.length}`, items: [entry] })
   }
@@ -61,7 +61,7 @@ const entryShape = computed(() => ({ list: 'row', rail: 'stack', tiles: 'tile' }
 
 // ---- folding ----
 const folded = reactive(new Map<string, boolean>(Object.entries(read())))
-const isFolded = (group: NavGroup): boolean => props.shape === 'list' && (folded.get(group.label) ?? group.folded ?? false)
+const isFolded = (group: NavGroup): boolean => props.shape === 'list' && (folded.get(keyOf(group)) ?? group.folded ?? false)
 /** Folded away, but never the page one is on, nor something new. */
 const away = (part: Part, item: NavItem): boolean => !!part.group && isFolded(part.group) && !stateOf(item) && !item.unread
 /** What waits in the entries that are folded away. */
@@ -71,7 +71,7 @@ const moving = ref<string>()
 async function fold(part: Part, event: Event): Promise<void> {
   const list = (event.currentTarget as HTMLElement).closest('.ui-nav-list__group')
   moving.value = part.key
-  folded.set(part.group!.label, !isFolded(part.group!))
+  folded.set(keyOf(part.group!), !isFolded(part.group!))
   write()
   await nextTick()
   await Promise.allSettled((list?.getAnimations?.({ subtree: true }) ?? []).map(motion => motion.finished))

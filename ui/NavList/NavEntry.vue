@@ -45,8 +45,8 @@ const cut = useCut(name)
     <span ref="name" class="ui-nav-entry__label" :data-text="label">{{ label }}</span>
     <Tooltip v-if="cut && shape === 'row'" :text="label" kind="label" placement="end" />
     <slot name="trail">
-      <Tooltip v-if="mark" :text="mark.label" kind="label"><span class="ui-nav-entry__sign" :data-tone="mark.tone"><Icon :name="mark.icon" size="sm" /><span class="ui-visually-hidden">{{ mark.label }}</span></span></Tooltip>
-      <span v-if="count" class="ui-nav-entry__count">{{ countText(count, shape === 'row' ? 999 : 99) }}</span>
+      <Tooltip v-if="mark" :text="mark.label" kind="label"><span class="ui-nav-entry__sign ui-nav-entry__corner" :data-tone="mark.tone"><Icon :name="mark.icon" size="sm" /><span class="ui-visually-hidden">{{ mark.label }}</span></span></Tooltip>
+      <span v-if="count" class="ui-nav-entry__count ui-nav-entry__corner">{{ countText(count, shape === 'row' ? 999 : 99) }}</span>
     </slot>
     <slot name="end" />
   </component>
@@ -91,11 +91,15 @@ const cut = useCut(name)
 .ui-nav-entry[data-current] > .ui-nav-entry__label { font-weight: var(--ui-nav-weight); }
 .ui-nav-entry[data-unread="true"] > .ui-nav-entry__label { font-weight: var(--ui-weight-semibold); }
 
-/* Under the words of every entry it passes: the list is one stacking context. */
+/* Under the words of every entry it passes: the list is one stacking context. Its size is a length and
+   not left to the edges, or it would jump on the way; from the left, as travel.ts measures. */
 .ui-nav-entry__mark {
   position: absolute;
   z-index: -1;
-  inset: 0;
+  inset-block-start: 0;
+  left: calc((100% - var(--ui-nav-list-mark-w, 100%)) / 2);
+  width: var(--ui-nav-list-mark-w, 100%);
+  height: 100%;
   border-radius: inherit;
   background: var(--ui-nav-list-current, var(--ui-selected));
   box-shadow: var(--ui-nav-list-shadow, none);
@@ -106,7 +110,7 @@ const cut = useCut(name)
 @keyframes ui-nav-travel {
   from {
     translate: calc(var(--ui-moves) * var(--_x)) calc(var(--ui-moves) * var(--_y));
-    width: calc(100% + var(--ui-moves) * var(--_w));
+    width: calc(var(--ui-nav-list-mark-w, 100%) + var(--ui-moves) * var(--_w));
     height: calc(100% + var(--ui-moves) * var(--_h));
   }
 }
@@ -121,7 +125,7 @@ const cut = useCut(name)
 .ui-nav-entry__sign { flex: none; display: inline-flex; color: var(--ui-nav-list-muted, var(--ui-muted)); }
 .ui-nav-entry__sign[data-tone="warning"] { color: var(--ui-nav-list-sign, var(--ui-warning-ink)); }
 .ui-nav-entry__sign[data-tone="danger"] { color: var(--ui-nav-list-sign, var(--ui-danger)); }
-.ui-nav-entry[data-current] > .ui-nav-entry__sign { color: inherit; }
+.ui-nav-entry[data-current] .ui-nav-entry__sign { color: inherit; }
 .ui-nav-entry__count {
   flex: none;
   min-width: 1.25rem;
@@ -158,14 +162,13 @@ const cut = useCut(name)
   hyphens: auto;
 }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__label::after { display: none; }
-.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > :is(.ui-nav-entry__count, .ui-nav-entry__sign) {
-  position: absolute;
-  inset-block-start: 0.125rem;
-  inset-inline-start: calc(50% + 0.4375rem);
-}
-/* The number stands on the corner of the icon; a line of the ground keeps the two apart. */
-.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { min-width: 1.125rem; padding: 0 0.25rem; line-height: 1.125rem; box-shadow: 0 0 0 2px var(--ui-nav-list-ground, var(--ui-surface)); }
+/* The number hangs at the corner of the icon and leaves its shape alone; a line of the ground keeps the
+   two apart. A sign beside a number takes the other corner. */
+.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) .ui-nav-entry__corner { --_from: calc(50% + var(--ui-icon-md) / 2 - 0.0625rem); position: absolute; inset-block-start: 0.125rem; inset-inline-start: var(--_from); }
+.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) :has(+ .ui-nav-entry__count) > .ui-nav-entry__corner { inset-inline: auto var(--_from); }
+.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { min-width: 1.125rem; padding: 0 0.25rem; line-height: 1.125rem; box-shadow: 0 0 0 2px var(--ui-nav-list-ground, var(--ui-bg)); }
 .ui-nav-entry[data-current]:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { box-shadow: 0 0 0 2px var(--ui-nav-list-current, var(--ui-selected)); }
 .ui-nav-entry[data-shape="tile"] { --ui-icon-md: 1.75rem; gap: var(--ui-space-2); min-height: 5.5rem; font-size: var(--ui-text-sm); }
-.ui-nav-entry[data-shape="tile"] > .ui-nav-entry__count { inset-block-start: var(--ui-space-1); inset-inline-start: calc(50% + 0.625rem); font-size: var(--ui-text-sm); min-width: 1.375rem; line-height: 1.375rem; }
+.ui-nav-entry[data-shape="tile"] .ui-nav-entry__corner { inset-block-start: var(--ui-space-1); }
+.ui-nav-entry[data-shape="tile"] > .ui-nav-entry__count { font-size: var(--ui-text-sm); min-width: 1.375rem; line-height: 1.375rem; }
 </style>

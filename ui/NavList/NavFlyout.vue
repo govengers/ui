@@ -32,7 +32,8 @@ function onClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <Popover v-model="open" :label="label" :align="align" autofocus>
+  <!-- Under a bar it opens below, on the rail beside it, so that the entries under it stay in sight. -->
+  <Popover v-model="open" :label="label" :align="align" :placement="shape === 'row' ? 'auto' : 'end'" autofocus>
     <template #trigger="{ toggle, expanded }">
       <NavEntry :label="label" :icon="icon" :count="count || undefined" :current="current ? 'true' : undefined" :shape="shape" v-bind="expanded" @click="toggle">
         <template v-if="shape === 'row'" #end><Icon name="chevron-down" size="sm" /></template>
