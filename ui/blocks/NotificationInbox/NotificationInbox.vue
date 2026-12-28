@@ -181,7 +181,7 @@ const listed = computed(() => ({
       <p v-if="sheet" class="ui-visually-hidden" role="status">{{ news }}</p>
       <template v-if="to || sections.length > 0" #actions>
         <Banner v-if="trouble" variant="danger" class="ui-inbox__trouble">{{ trouble }}<template v-if="old !== undefined" #action><Button size="sm" :loading="trying" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
-        <Button v-if="to" variant="ghost" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
+        <Button v-if="to" variant="ghost" class="ui-inbox__way" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
         <span v-if="sections.length > 0" v-bind="steady"><Button :variant="allVariant" :disabled="nothing" :data-action="allAction" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
       </template>
     </Sheet>
@@ -241,6 +241,8 @@ const listed = computed(() => ({
 .ui-inbox__title { font-size: var(--ui-text-md); }
 .ui-inbox__head[data-sheet] > .ui-inbox__title { font-size: var(--ui-text-lg); }
 .ui-inbox__all { margin-inline-start: auto; }
+/* The way on where one begins to read, what changes something at the end; the word stands on the edge of the title. */
+.ui-inbox :deep(.ui-dialog__actions) > .ui-inbox__way { flex: none; margin-inline: calc(-1 * var(--ui-control-h) * 0.4 - var(--ui-border-width)) auto; }
 /* The ground of a pressed row reaches beyond the words, which keep the edge of the title. */
 .ui-inbox__sheet { margin-inline: calc(-1 * var(--ui-space-2)); }
 </style>
