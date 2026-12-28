@@ -66,6 +66,7 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 
 /* In one line: the sum of a period over the sums of its rows, and what is not planned as one row more. */
 [data-roomy] .ui-load__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); }
+[data-roomy] .ui-load__total { justify-content: flex-end; }
 [data-roomy] .ui-load__group > th { padding-block-start: var(--ui-space-3); }
 [data-roomy] .ui-load__tray { display: grid; grid-template-columns: calc(var(--_name) - var(--ui-space-2)) minmax(0, 1fr); align-items: start; column-gap: var(--ui-space-2); }
 [data-roomy] .ui-load__tray > p { flex-wrap: wrap; margin-block: var(--ui-space-1) 0; line-height: 1.25rem; }
@@ -80,8 +81,9 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 [data-narrow] thead .ui-load__name { display: none; }
 [data-narrow] thead th { display: block; border-inline-start: 0; }
 [data-narrow] .ui-load__head { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-1); }
-[data-narrow] .ui-load__when { margin-inline-end: auto; }
-[data-narrow] .ui-load__total { flex: none; flex-wrap: nowrap; }
+/* Both give way when it is tight: the date goes under the name, what is over under the sum. */
+[data-narrow] .ui-load__when { min-inline-size: min-content; margin-inline-end: auto; }
+[data-narrow] .ui-load__total { justify-content: flex-end; min-inline-size: min-content; }
 [data-narrow] .ui-load__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ui-space-3); padding: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 [data-narrow] tbody:last-child > .ui-load__row:last-child { border-block-end: 0; }
 /* The cell has no box of its own here: the row says that it goes there. */
