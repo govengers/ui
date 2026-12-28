@@ -54,7 +54,7 @@ Do not load:
 | `unit` | `string` | none | small behind the number, "pcs" |
 | `size` | `sm \| md \| lg` | `md` | `lg` takes the whole width and is there once per page |
 | `align` | `start \| end` | `start` | `end` under a column of amounts |
-| `compare` | `{ value: number; label: string }` | none | what it was; the label goes on after "more than": "in October", "a week ago" |
+| `compare` | `{ value: number; label: string }` | none | what it was; the label goes on after "more than": "in October", "a week ago". A plain whole number counts things, "2 fewer than"; one with a `format` or a `unit` is an amount, "2 less than" |
 | `relative` | `boolean` | `false` | the comparison in percent |
 | `better` | `more \| less` | none | which way is good: colours the comparison. Left out it is neither |
 | `formatDifference` | `(value: number) => string` | `format` | for a difference that is written another way: "1.3 points" between two percentages. Without a plus: the piece adds it |

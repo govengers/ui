@@ -479,6 +479,7 @@ export const messages = {
       restTake: 'Take the rest, {amount}',
       moreThan: '{n} more than {label}',
       lessThan: '{n} less than {label}',
+      fewerThan: '{n} fewer than {label}',
       sameAs: 'The same as {label}',
       // Dialog, Sheet
       discardAsk: 'Discard what you typed?',
@@ -1758,6 +1759,7 @@ export const messages = {
       restTake: 'Den Rest übernehmen, {amount}',
       moreThan: '{n} mehr als {label}',
       lessThan: '{n} weniger als {label}',
+      fewerThan: '{n} weniger als {label}',
       sameAs: 'So viel wie {label}',
       // Dialog, Sheet
       discardAsk: 'Eingaben verwerfen?',

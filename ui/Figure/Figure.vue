@@ -65,6 +65,8 @@ const difference = computed(() => {
 })
 /** More is never "0% more". */
 const percentOf = (share: number): string => (share < 0.0005 ? `<${formatPercent(0.001, locale.value, 1)}` : formatPercent(share, locale.value, 1))
+/** A whole number written as it is counts things, "2 fewer"; an amount, a share or a measure is "2 less". */
+const counted = (way: number): boolean => Number.isInteger(way) && !props.relative && !props.unit && !props.format && !props.formatDifference
 /** A percentage of nothing does not exist: then the amount says it. */
 const compared = computed(() => {
   const way = difference.value
@@ -72,7 +74,7 @@ const compared = computed(() => {
   const { value, label } = props.compare!
   if (way === 0) return t('ui.sameAs', { label })
   const n = props.relative && value !== 0 ? percentOf(Math.abs(way / value)) : differ(Math.abs(way))
-  return t(way > 0 ? 'ui.moreThan' : 'ui.lessThan', { n, label })
+  return t(way > 0 ? 'ui.moreThan' : counted(way) ? 'ui.fewerThan' : 'ui.lessThan', { n, label })
 })
 const judged = computed(() => (!props.better || !difference.value ? undefined : (difference.value > 0) === (props.better === 'more') ? 'good' : 'bad'))
 </script>

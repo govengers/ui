@@ -80,6 +80,13 @@ test('compared in words, judged only when told which way is good', () => {
   expect(show({ value: 5, compare: { value: 0, label: 'in October' }, relative: true }).text('compared')).toBe('5 more than in October')
 })
 
+test('things are fewer, an amount is less', () => {
+  const compare = { value: 5, label: 'in October' }
+  const said = (given: Record<string, unknown>) => show({ value: 3, compare, ...given }).text('compared')
+  expect([said({}), said({ unit: 'kg' }), said({ format: (value: number) => `€${value}` }), said({ value: 2.5 }), said({ relative: true })])
+    .toEqual(['2 fewer than in October', '2 less than in October', '€2 less than in October', '2.5 less than in October', '40% less than in October'])
+})
+
 test('the note keeps its room while the difference stands in its place', async () => {
   const { props, root, text } = show({ value: 100, note: 'Wages and rent leave on 4 January.' })
   own(() => { props['value'] = 90 })
