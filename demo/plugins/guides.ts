@@ -2,10 +2,12 @@
 // their sizes, the tokens from the card ui/tokens.md, and the patterns. Types: demo/src/site/guides/virtual.d.ts.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import type { Plugin } from 'vite'
 import { readCards } from '../../scripts/cards'
 import { frontMatter, list, plain, sections, table } from '../../scripts/markdown'
 import { addressOf, prose } from '../../scripts/pieces/prose'
 import type { Guide, GuidePage, LookFiles, TokenGroup } from '../src/site/guides/virtual'
+import { madeOf } from './made'
 
 const read = (root: string, path: string): string => readFileSync(join(root, path), 'utf8')
 const file = (root: string, path: string) => ({ path, bytes: statSync(join(root, path)).size })
@@ -82,7 +84,7 @@ export function guidePage(root: string, slug: string): GuidePage {
 }
 
 /** The Vite plugin; the tests get the same modules from scripts/test/setup.ts. */
-export function guidesPlugin(root: string) {
+export function guidesPlugin(root: string): Plugin {
   const sources: Record<string, () => string> = {
     'virtual:look-files': () => `export const lookFiles = ${JSON.stringify(lookFiles(root))}`,
     'virtual:token-groups': () => `export const tokenGroups = ${JSON.stringify(tokenGroups(root))}`,
@@ -92,16 +94,11 @@ export function guidesPlugin(root: string) {
   return {
     name: 'guides',
     resolveId: (source: string) => (source in sources || pattern.test(source) ? `\0${source}` : undefined),
-    load(this: { addWatchFile(path: string): void }, id: string) {
+    // Cards name the pieces of a pattern; the sizes of a look are those of its files.
+    ...madeOf(root, /^((ui|pages|patterns)\/.*\.md|ui\/(tokens|base|motion)\.css|ui\/(presets|fonts)\/.*)$/, id => {
       const slug = pattern.exec(id)?.[1]
-      if (slug) {
-        this.addWatchFile(join(root, 'patterns', `${slug}.md`))
-        return `export const page = ${JSON.stringify(guidePage(root, slug))}`
-      }
-      const make = id.startsWith('\0') ? sources[id.slice(1)] : undefined
-      if (!make) return undefined
-      this.addWatchFile(join(root, 'ui', 'tokens.md'))
-      return make()
-    },
+      if (slug) return `export const page = ${JSON.stringify(guidePage(root, slug))}`
+      return id.startsWith('\0') ? sources[id.slice(1)]?.() : undefined
+    }),
   }
 }

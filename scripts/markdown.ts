@@ -33,23 +33,32 @@ export function sections(body: string): Map<string, string> {
   return new Map([...out].map(([title, lines]) => [title, lines.join('\n').trim()]))
 }
 
+/** Where the first table of a text begins and ends; one in a code fence is an example, not a table. */
+function firstTable(lines: readonly string[]): [start: number, end: number] | undefined {
+  let fenced = false
+  const start = lines.findIndex(line => {
+    if (/^\s*```/.test(line)) fenced = !fenced
+    return !fenced && line.startsWith('|')
+  })
+  if (start < 0) return undefined
+  const end = lines.findIndex((line, index) => index > start && !line.startsWith('|'))
+  return [start, end < 0 ? lines.length : end]
+}
+
 /** The rows of the first table in a text, each keyed by the table's own column heads. */
 export function table(text: string | undefined): Record<string, string>[] {
   const lines = (text ?? '').split('\n')
-  const start = lines.findIndex(line => line.startsWith('|'))
-  if (start < 0) return []
-  const end = lines.findIndex((line, index) => index > start && !line.startsWith('|'))
-  const [head, , ...rows] = lines.slice(start, end < 0 ? undefined : end).map(cells)
+  const place = firstTable(lines)
+  if (!place) return []
+  const [head, , ...rows] = lines.slice(...place).map(cells)
   return rows.map(row => Object.fromEntries((head ?? []).map((title, index) => [title, row[index] ?? ''])))
 }
 
 /** What stands before and behind the first table of a text: what its rows leave open. */
 export function around(text: string | undefined): { before: string; after: string } {
   const lines = (text ?? '').split('\n')
-  const start = lines.findIndex(line => line.startsWith('|'))
-  if (start < 0) return { before: (text ?? '').trim(), after: '' }
-  const end = lines.findIndex((line, index) => index > start && !line.startsWith('|'))
-  return { before: lines.slice(0, start).join('\n').trim(), after: end < 0 ? '' : lines.slice(end).join('\n').trim() }
+  const [start, end] = firstTable(lines) ?? [lines.length, lines.length]
+  return { before: lines.slice(0, start).join('\n').trim(), after: lines.slice(end).join('\n').trim() }
 }
 
 /** Splits at pipes that are not escaped, and takes the escape away. */

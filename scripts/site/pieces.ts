@@ -94,6 +94,3 @@ export function pasteable({ examples }: Contract): Example | undefined {
 
 /** The code of that example, for `just template-check`: it compiles in a fresh project. The usual call is an excerpt. */
 export const exampleCode = (card: Contract): string | undefined => /```vue\n([\s\S]*?)```/.exec(exampleOf(card).at(-1) ?? '')?.[1]
-
-/** The texts of the cards themselves, for a search over what the site says. */
-export const cardText = (collection: Collection, card: Contract): string => read(collection, card.path)

@@ -89,7 +89,8 @@ function namesInMarkup(node: Node, around: ReadonlySet<string> = new Set()): str
   const slot = node.props!.find(({ type, name }) => type === directive && name === 'slot')?.exp
   const within = new Set([...around, ...[loop?.value, loop?.key, loop?.index, slot].flatMap(own => (own?.ast ? declared((own.ast as { params?: unknown }).params) : own ? [own.content] : []))])
   return [
-    ...(/[A-Z]/.test(node.tag!) ? [node.tag!] : []),
+    // `<save-button>` is SaveButton, as Vue reads it.
+    ...(node.tag!.includes('-') ? [pascal(node.tag!)] : /[A-Z]/.test(node.tag!) ? [node.tag!] : []),
     ...free(namesIn(loop?.source), around),
     ...free(node.props!.filter(({ type }) => type === directive).flatMap(({ name, exp, arg }) => {
       const short = !exp && name === 'bind' && arg?.isStatic ? [camel(arg.content)] : []
@@ -138,6 +139,7 @@ function readRules(css: string): string[] {
   return out
 }
 
+const pascal = (tag: string): string => camel(`-${tag}`)
 const camel = (name: string): string => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
 
 interface Statement {

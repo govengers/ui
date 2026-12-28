@@ -3,10 +3,12 @@
 // demo/src/site/catalog.d.ts.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Plugin } from 'vite'
 import { groups, readCards, type Card } from '../../scripts/cards'
 import { readTokens, resolve } from '../../scripts/contrast'
 import { notHere, stillMissing } from '../../scripts/not-here'
 import type { Elsewhere, LookColours, Piece } from '../src/site/catalog-types'
+import { madeOf } from './made'
 
 /** The address of a card on the site: the folder of a piece, the file of a module or a pattern. */
 const addressOf = (card: Card): string => `/${card.path.replace(/\.md$/, '').replace(/([^/]+)\/\1$/, '$1')}`
@@ -67,17 +69,11 @@ export function catalogSource(root: string): string {
 }
 
 /** The Vite plugin; the tests get the same module from scripts/test/setup.ts. */
-export function catalog(root: string) {
+export function catalog(root: string): Plugin {
   const id = '\0virtual:catalog'
   return {
     name: 'catalog',
     resolveId: (source: string) => (source === 'virtual:catalog' ? id : undefined),
-    load(this: { addWatchFile(path: string): void }, source: string) {
-      if (source !== id) return undefined
-      for (const card of readCards(root)) this.addWatchFile(join(root, card.path))
-      for (const id of sampleIds(root)) for (const file of sampleFiles(root, id)) this.addWatchFile(file)
-      for (const file of readdirSync(join(root, 'ui', 'presets'))) this.addWatchFile(join(root, 'ui', 'presets', file))
-      return catalogSource(root)
-    },
+    ...madeOf(root, /^((ui|pages|patterns)\/.*\.md|ui\/(tokens|presets\/[\w-]+)\.css|demo\/src\/samples\/[\w-]+\/.*\.(vue|ts))$/, asked => (asked === id ? catalogSource(root) : undefined)),
   }
 }
