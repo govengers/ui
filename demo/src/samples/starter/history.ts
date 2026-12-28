@@ -17,7 +17,7 @@ Every order shows where it stands, and what has to happen next.
 ### Features
 - An order has a page of its own with its articles, taxes and address. [Open the orders](/orders)
 - Mark many orders as paid at once.
-- **Shipping:** Orders that are paid stand together under "To ship". [Look at them](/orders?tab=paid)
+- **Shipping:** Orders that are paid stand together under “To ship”. [Look at them](/orders?tab=paid)
 
 ### Changes
 - Cancelling asks for the reason, and the customer reads it.
@@ -48,7 +48,7 @@ Every order shows where it stands, and what has to happen next.
 - **Accounting:** Every customer shows what they owe and since when.
 
 ### Fixes
-- The search finds "Müller" when somebody types "muller".
+- The search finds “Müller” when somebody types “muller”.
 `,
     '/changelog/2.0.md': `# 2.0 - One place for everything
 
@@ -58,7 +58,7 @@ Customers and orders in one application instead of two tables and a folder.
 
 ### Features
 - The overview shows the month against the one before. [Open it](/)
-- What one person changes is on everybody's screen at once.
+- What one person changes is on everybody’s screen at once.
 
 ### Changes
 - **Accounting:** Amounts are net everywhere; the tax stands on the order.
