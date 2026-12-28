@@ -37,7 +37,7 @@ const late = computed(() => props.order.daysLate > 0)
           <span class="what">
             <span>{{ t(`erp.op.${step.op}`) }}</span>
             <span v-if="step.state === 'running' || step.state === 'paused'" class="more">{{ t('erp.production.at.of', { made: step.made, quantity: order.quantity }) }}</span>
-            <span v-for="wait in step.waitsFor" :key="wait.item" class="more" :data-late="late || undefined"><RecordLink :id="wait.item">{{ itemOf(wait.item).name }}</RecordLink>, {{ words.day(wait.until) }}</span>
+            <span v-for="wait in step.waitsFor" :key="wait.item" class="more" :data-late="late || undefined"><RecordLink :id="wait.item" missing>{{ itemOf(wait.item).name }}</RecordLink>, {{ words.day(wait.until) }}</span>
           </span>
           <span class="hours">{{ t('erp.production.hours', { n: n(step.hours) }) }}</span>
           <Button v-if="canMove(step)" size="sm" variant="ghost" class="day" :label="t('erp.production.moveTo')" @click="making.asked.value = { order, op: step.op }">{{ words.day(step.planned) }}</Button>

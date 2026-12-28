@@ -47,7 +47,7 @@ export const production = {
     },
   },
   de: {
-    title: 'Fertigung', view: 'Ansicht', board: 'Tafel', list: 'Liste',
+    title: 'Fertigung', view: 'Ansicht', board: 'Plantafel', list: 'Liste',
     summary: '{n} Auftrag läuft oder ist geplant. | {n} Aufträge laufen oder sind geplant.', waiting: '{n} wartet auf ein Teil. | {n} warten auf Teile.', noneWaiting: 'Alle Teile sind da.',
     fits: 'Jeder Arbeitsplatz hat einen machbaren Tag.', over: '{op} hat am {day} {over} Stunde zu viel | {op} hat am {day} {over} Stunden zu viel', lower: '{op} am {day} {over}',
     centre: 'Arbeitsplatz', aDay: '{n} h am Tag', dispatch: 'Versand', dispatchNote: 'wie zugesagt',
@@ -66,7 +66,7 @@ export const production = {
     },
     day: { strip: 'Tag', none: 'Nichts geplant', leaving: 'Geht aus dem Haus', nothing: 'An diesem Tag geht nichts raus', tooMuch: 'zu viel Arbeit', done: 'fertig' },
     look: { operations: 'Arbeitsgänge', promised: 'zugesagt {day}', stock: 'Für das Lager, kein Kunde wartet.', gone: 'Einen Fertigungsauftrag {order} gibt es nicht' },
-    columns: { order: 'Auftrag', makes: 'Fertigt', customer: 'Für', state: 'Stand', step: 'Arbeitsplatz', starts: 'Beginn', ships: 'Versand', product: 'Produkt', stock: 'Lager' },
+    columns: { order: 'Auftrag', makes: 'Fertigt', customer: 'Für', state: 'Status', step: 'Arbeitsplatz', starts: 'Beginn', ships: 'Versand', product: 'Produkt', stock: 'Lager' },
     search: 'Auftrag, Produkt oder Kunde', listEmpty: 'Keine Fertigungsaufträge', noun: 'Auftrag | Aufträge',
     keySearch: 'In der Liste suchen',
 
@@ -81,7 +81,7 @@ export const production = {
       whyPause: 'Warum es steht', pauses: { break: 'Pause', tool: 'Werkzeug', material: 'Material', fault: 'Störung' },
       needs: 'Für diesen Arbeitsgang holen', needsNone: 'Nichts aus dem Lager. Die Teile kommen von: {op}.', part: 'Teil', needed: 'Menge', place: 'Platz', placesMore: '{quantity} von {place}', missingUntil: '{quantity} fehlen, da am {day}', comesInTime: '{quantity} kommen am {day}', missingOpen: '{quantity} fehlen, nicht bestellt',
       short: '{missing} von {quantity} {name} fehlen, erwartet am {day}.', shortOpen: '{missing} von {quantity} {name} fehlen und sind nicht bestellt.', enough: 'Die Teile reichen für 1 Stück. | Die Teile reichen für {n} Stück.', enoughNone: 'Vorher kann es nicht losgehen.', see: 'Zum Fehlteil',
-      cuts: 'Schnittliste', cut: { rail: 'Obergurt', cross: 'Quertraverse', foot: 'Fuß', tie: 'Verbinder', leg: 'Bein' }, cutPieces: 'Stück', cutLength: 'Länge', cutPart: 'Teil', cutTotal: 'Rohr gesamt', mm: '{n} mm',
+      cuts: 'Schnittliste', cut: { rail: 'Obergurt', cross: 'Traverse', foot: 'Fuß', tie: 'Verbinder', leg: 'Bein' }, cutPieces: 'Stück', cutLength: 'Länge', cutPart: 'Teil', cutTotal: 'Rohr gesamt', mm: '{n} mm',
       then: 'Danach an: {op}', thenNone: 'Hier ist sonst nichts geplant.',
       drawing: 'Zeichnung {drawing}', revision: 'Revision {revision}', drawingFront: 'Vorn', drawingSide: 'Seite', tube: 'Rohr 60 × 60 × 3', drawingAlt: 'Gestell von {name}: {width} mal {depth} mm, {height} hoch', frame: 'Gestell', heightRange: '{from} bis {to}',
       finished: '{quantity} {name} fertig', finishedFor: '{order} kann jetzt raus.', finishedWaits: '{order} wartet noch auf seine anderen Positionen.', finishedStock: 'Sie sind auf dem Weg nach Dockside.', toOrder: '{order} öffnen',

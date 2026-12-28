@@ -14,6 +14,7 @@ import { backTo } from '../../../../../ui/way'
 import { salesMarks } from '../marks'
 import RecordHistory from '../RecordHistory.vue'
 import RecordText from '../RecordText.vue'
+import { shortageRoute } from '../records'
 import { live } from '../world'
 import type { SalesRow } from '../world/rows'
 import { decisive } from './chain'
@@ -62,7 +63,7 @@ const actions = computed(() => menu.value(props.order))
             <div class="answer" :data-tone="answer.tone">
               <h2 class="ui-display">{{ answer.lead }}</h2>
               <p><RecordText :text="[answer.agreed, ...answer.cause].filter(Boolean).join(' ')" /></p>
-              <Button v-if="part" size="sm" :to="{ name: 'shortages', query: { part: part.item } }">{{ t('erp.why.help') }}</Button>
+              <Button v-if="part" size="sm" :to="shortageRoute(part.item)">{{ t('erp.why.help') }}</Button>
             </div>
           </template>
           <WhyThisDate v-if="made" :order="order" :lines="chain.data.value" :error="chain.error.value !== undefined && chain.data.value === undefined" @retry="chain.retry" />

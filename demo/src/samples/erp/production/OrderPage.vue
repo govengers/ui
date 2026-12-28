@@ -72,9 +72,8 @@ watch(() => row.value?.op, async (now, before) => {
 
 const facts = computed(() => {
   const { order = null, customerName = null, promised = null, ships = '', daysLate = 0 } = row.value ?? {}
-  const to = order === null ? undefined : recordRoute(order, (name) => router.hasRoute(name))
   return [
-    { label: t('erp.production.at.facts.customer'), value: row.value && (order === null ? t('erp.production.columns.stock') : t('erp.production.at.forOrder', { order, customer: customerName })), ...(to === undefined ? {} : { to }) },
+    { label: t('erp.production.at.facts.customer'), value: row.value && (order === null ? t('erp.production.columns.stock') : t('erp.production.at.forOrder', { order, customer: customerName })), ...(order === null ? {} : { to: recordRoute(order) }) },
     ...(row.value && order === null ? [] : [{ label: t('erp.production.at.facts.promised'), value: promised === null ? undefined : words.value.weekday(promised) }]),
     { label: t('erp.production.at.facts.ships'), value: ships === '' ? undefined : [words.value.weekday(ships), ...(daysLate > 0 ? [t('erp.daysLate', { n: daysLate }, daysLate)] : [])].join(', ') },
   ]
@@ -98,7 +97,7 @@ const failed = computed(() => read.error.value !== undefined)
 
 <template>
   <Page width="page" data-page="production.detail">
-    <PageHeader :title="id" :subtitle="row && t('erp.production.makes', { quantity: row.quantity, name: row.name })" :back="backTo('production', '/production', id)" :back-label="t('erp.production.at.back')" :facts="making === null || failed && !making ? [] : facts" :actions="actions" :loading="making === undefined && !failed">
+    <PageHeader :title="row ? `${id}, ${t('erp.production.makes', { quantity: row.quantity, name: row.name })}` : id" :back="backTo('production', '/production', id)" :back-label="t('erp.production.at.back')" :facts="making === null || failed && !making ? [] : facts" :actions="actions" :loading="making === undefined && !failed">
       <template #nav><RecordNav of="production" :id="id" :target="live.production" :to="(other: string) => ({ name: 'production.detail', params: { id: other } })" /></template>
       <template v-if="mark" #status><Badge :variant="mark.tone"><template #icon><Icon :name="mark.icon" size="sm" /></template>{{ t(mark.word) }}</Badge></template>
     </PageHeader>
@@ -116,7 +115,7 @@ const failed = computed(() => read.error.value !== undefined)
           <Card v-if="!making"><Skeleton shape="figure" /><Skeleton shape="rect" height="var(--ui-space-16)" /></Card>
           <Card v-else-if="!step">
             <EmptyState kind="all-clear" :title="t('erp.production.at.finished', { quantity: making.row.quantity, name: making.row.name })" :description="making.saleReady === null ? t('erp.production.at.finishedStock') : t(making.saleReady ? 'erp.production.at.finishedFor' : 'erp.production.at.finishedWaits', { order: making.row.order })">
-              <template v-if="making.row.order" #action><Button :to="recordRoute(making.row.order, (name) => router.hasRoute(name))!">{{ t('erp.production.at.toOrder', { order: making.row.order }) }}</Button></template>
+              <template v-if="making.row.order" #action><Button :to="recordRoute(making.row.order)">{{ t('erp.production.at.toOrder', { order: making.row.order }) }}</Button></template>
             </EmptyState>
           </Card>
           <AtWork v-else-if="step.op === making.row.op" ref="work" :key="`${id} ${step.op}`" :making="making" :step="step" />

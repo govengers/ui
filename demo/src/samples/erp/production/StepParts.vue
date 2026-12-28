@@ -7,6 +7,7 @@ import Card from '../../../../../ui/Card/Card.vue'
 import { formatNumber } from '../../../../../ui/format'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import RecordLink from '../RecordLink.vue'
+import RecordText from '../RecordText.vue'
 import { sum } from '../rules/plan'
 import { useWords } from '../words'
 import type { Making, MakingStep } from '../world/hall'
@@ -38,8 +39,8 @@ const before = computed(() => props.making.steps[props.making.steps.findIndex((s
       <template #cell-quantity="{ row }">{{ words.quantity(row.quantity, row.unit) }}</template>
       <template #cell-place="{ row }">
         <span class="places">
-          <span v-if="row.places.length === 1 && row.missing === 0">{{ row.places[0]!.id }}</span>
-          <span v-for="place in row.places.length === 1 && row.missing === 0 ? [] : row.places" :key="place.id">{{ t('erp.production.at.placesMore', { quantity: words.quantity(place.quantity, row.unit), place: place.id }) }}</span>
+          <RecordLink v-if="row.places.length === 1 && row.missing === 0" :id="row.places[0]!.id" />
+          <span v-for="place in row.places.length === 1 && row.missing === 0 ? [] : row.places" :key="place.id"><RecordText :text="t('erp.production.at.placesMore', { quantity: words.quantity(place.quantity, row.unit), place: place.id })" /></span>
           <span v-if="row.missing > 0" :class="{ missing: row.late || !row.ordered }">{{ words.say(!row.ordered ? 'erp.production.at.missingOpen' : row.late ? 'erp.production.at.missingUntil' : 'erp.production.at.comesInTime', { quantity: row.missing, unit: row.unit, day: row.until! }) }}</span>
         </span>
       </template>

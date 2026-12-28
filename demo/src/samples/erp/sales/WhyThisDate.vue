@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Lanes from '../../../../../ui/blocks/Lanes/Lanes.vue'
-import type { LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
+import type { LaneItem, LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
 import { dayOf, plus, today } from '../../../../../ui/dates'
 import RecordLink from '../RecordLink.vue'
 import { useMedia } from '../../../../../ui/media'
@@ -31,6 +31,8 @@ const end = computed(() => (props.order.ships === null ? undefined : plus(dayOf(
 const zoom = ref(0.5)
 /** What a row is about, if it has a page: the production order of a bench, a part. */
 const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.test(id) ? /^MO-\d+$/.exec(note ?? '')?.[0] : /^line-\d+ (\S+)$/.exec(id)?.[1])
+/** The purchase order that a mark is a delivery of. */
+const deliveryIn = ({ label }: LaneItem): string | undefined => /^PO-\d+/.exec(label)?.[0]
 </script>
 
 <template>
@@ -38,8 +40,9 @@ const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.te
   <Lanes v-else v-model:zoom="zoom" v-model:folded="folded" class="why" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
     :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')">
     <template #label="{ row }">
-      <span class="name" :title="row.label"><RecordLink v-if="recordOf(row)" :id="recordOf(row)!">{{ row.label }}</RecordLink><template v-else>{{ row.label }}</template></span>
+      <span class="name" :title="row.label"><RecordLink v-if="recordOf(row)" :id="recordOf(row)!" :missing="row.parent !== undefined">{{ row.label }}</RecordLink><template v-else>{{ row.label }}</template></span>
     </template>
+    <template #note="{ item }"><RecordLink v-if="deliveryIn(item)" :id="deliveryIn(item)!">{{ t('erp.receive.openOrder', { order: deliveryIn(item) }) }}</RecordLink></template>
   </Lanes>
 </template>
 

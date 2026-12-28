@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
+import RecordLink from '../RecordLink.vue'
 import RecordLinks from '../RecordLinks.vue'
 import { useWords } from '../words'
 import type { ShownChainLine } from '../world/orderReads'
@@ -25,7 +26,7 @@ const columns = computed((): TableColumn[] => [
 
 <template>
   <Table :columns="columns" :rows="rows" row-key="key" :caption="t('erp.why.lines')">
-    <template #cell-name="{ row }">{{ row.name }}<template v-if="row.promised">, {{ words.day(row.promised) }}</template></template>
+    <template #cell-name="{ row }">{{ row.name }}<template v-if="row.promised">, {{ words.day(row.promised) }}</template> <small><RecordLink :id="row.item" /></small></template>
     <template #cell-quantity="{ row }">{{ words.quantity(row.quantity, 'pcs') }}</template>
     <template #cell-from="{ row }"><RecordLinks v-if="row.from.length > 0" :ids="row.from" /><template v-else-if="chain">{{ t('erp.why.from_none') }}</template></template>
     <template #cell-price="{ row }">{{ words.money(row.price) }}</template>
@@ -33,3 +34,7 @@ const columns = computed((): TableColumn[] => [
     <template #total-sum>{{ words.money(order.total) }}</template>
   </Table>
 </template>
+
+<style scoped>
+small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+</style>

@@ -19,10 +19,9 @@ import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
 import { provideOutbox } from '../outbox'
-import { recordRoute } from '../records'
 import type { NoticeRow } from '../world/rows'
 import { calls, live } from '../world'
-import { useSearchGroups } from './search'
+import { resultRoute, useSearchGroups } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
@@ -41,11 +40,6 @@ const counts = computed(() => ({ shortages: overview.data.value?.holdUps, 'recei
 
 const searching = ref(false)
 const groups = useSearchGroups()
-const go = ({ id }: { id: string }): void => {
-  const to = recordRoute(id, (route) => router.hasRoute(route))
-  if (to !== undefined) void router.push(to)
-}
-
 const signs = { delivery: 'truck', approval: 'receipt-text', inspection: 'list-checks', production: 'factory' } as const
 const signsOf = ({ byName, kind, due }: NoticeRow): NotificationSigns => ({ by: byName === null ? undefined : { name: byName }, icon: signs[kind], due })
 
@@ -87,7 +81,7 @@ const account = computed<Account>(() => ({
     <template #banners><ConnectionBanner :still="t('erp.still')" /></template>
     <slot />
   </SampleShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav, letters)" :placeholder="t('erp.search.placeholder')" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav, letters)" :placeholder="t('erp.search.placeholder')" @select="(result) => router.push(resultRoute(result))" />
 </template>
 
 <style scoped>

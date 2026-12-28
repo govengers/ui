@@ -38,7 +38,6 @@ const summary = computed(() => `${amount(props.line.count.quantity ?? 0)}${props
 function choices(put: Put, state: 'free' | 'inspection' = 'free'): ListOption[] {
   return placesFor(props.bins, props.line.item, props.taken.filter((bin) => bin !== put.bin), state).map(({ id, room, empty }) => ({ value: id, label: id, hint: t(empty ? 'erp.receive.roomEmpty' : 'erp.receive.room', { quantity: amount(room) }) }))
 }
-const roomIn = (put: Put, state: 'free' | 'inspection' = 'free'): string => choices(put, state).find((option) => option.value === put.bin)?.hint ?? ''
 function choose(index: number, bin: string | number | null): void {
   if (bin === null) return
   props.line.count.chosen = [...puts.value.slice(0, index).map((put) => put.bin), String(bin)]
@@ -65,7 +64,6 @@ const bad = computed({
 
       <div class="places">
         <Field v-for="(put, index) in puts" :key="index" :label="puts.length === 1 ? t('erp.receive.putInto') : t('erp.receive.putSome', { quantity: amount(put.quantity) })">
-          <template #aside><span class="aside">{{ roomIn(put) }}</span></template>
           <Combobox :model-value="put.bin" size="lg" :name="`place-${line.item}${index > 0 ? `-${index + 1}` : ''}`" :options="choices(put)" required @update:model-value="choose(index, $event)" />
         </Field>
       </div>

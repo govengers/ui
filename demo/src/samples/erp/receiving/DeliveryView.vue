@@ -8,6 +8,7 @@ import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import HangList from '../HangList.vue'
 import RecordLink from '../RecordLink.vue'
+import RecordText from '../RecordText.vue'
 import { useOutbox } from '../outbox'
 import type { Held } from '../rules/stock'
 import { useWords } from '../words'
@@ -66,7 +67,7 @@ defineExpose({ focus: () => { form.value?.focus(); return form.value !== null } 
     <template #subtitle><RecordLink :id="delivery.id" />, {{ where }}</template>
   </PaneHead>
   <div ref="body" class="delivery">
-    <p v-if="hurry && state !== 'booked'" class="hurry" :data-late="hurry.late || undefined">{{ hurry.text }}</p>
+    <p v-if="hurry && state !== 'booked'" class="hurry" :data-late="hurry.late || undefined"><RecordText :text="hurry.text" /></p>
     <CountForm v-if="state === 'count'" ref="form" :key="delivery.id" :delivery="delivery" :bins="bins" :find="find"><template v-if="delivery.hangs.length > 0"><h3>{{ t('erp.hangs.title') }}</h3><HangList :hangs="delivery.hangs" /></template></CountForm>
     <ExpectedDelivery v-else-if="state === 'expected'" :key="delivery.id" :delivery="delivery" :taken="taken"><template v-if="delivery.hangs.length > 0"><h3>{{ t('erp.hangs.title') }}</h3><HangList :hangs="delivery.hangs" /></template></ExpectedDelivery>
     <BookedDelivery v-else :key="`${delivery.id} booked`" :delivery="delivery" :more="delivery.stage !== 'done'" @count="again = true" />

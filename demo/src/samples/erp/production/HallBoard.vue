@@ -49,8 +49,7 @@ function onOpen({ id }: LaneItem): void {
     open.value = orderOf(id)
     return
   }
-  const to = recordRoute(orderOf(id), (route) => router.hasRoute(route))
-  if (to !== undefined) void router.push(to)
+  void router.push(recordRoute(orderOf(id)))
 }
 function actions({ id }: LaneItem): MenuItem[] {
   const order = orders.value.get(orderOf(id))

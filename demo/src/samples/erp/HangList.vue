@@ -10,7 +10,8 @@ import type { ShownHang } from './world/incoming'
 const props = withDefaults(defineProps<{ hangs: readonly ShownHang[]; /** The rest is said as a number. */ limit?: number }>(), { limit: 4 })
 const { t } = useI18n()
 const words = useWords()
-const shown = computed(() => props.hangs.slice(0, props.limit))
+/** One more takes no more room than the line that says so. */
+const shown = computed(() => (props.hangs.length <= props.limit + 1 ? props.hangs : props.hangs.slice(0, props.limit)))
 const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { parts: words.value.list(parts.map((part) => (props.hangs.some((hang) => hang.parts.length > 1) ? `${words.value.quantity(part.quantity, part.unit)} ${part.name}` : words.value.quantity(part.quantity, part.unit)))), op: words.value.fact('op', op), day: words.value.day(day) })
 </script>
 
@@ -22,7 +23,7 @@ const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { 
       <span v-if="hang.until" class="until" :data-late="(hang.sale?.daysLate ?? 0) > 0 || undefined">{{ t('erp.hangs.until', { day: words.day(hang.until) }) }}</span>
       <span v-if="hang.sale" class="sale"><RecordLink v-if="hang.sale.id !== hang.order" :id="hang.sale.id" /> {{ hang.sale.customer }}</span>
     </li>
-    <li v-if="hangs.length > limit" class="rest">{{ t('erp.hangs.more', { n: hangs.length - limit }, hangs.length - limit) }}</li>
+    <li v-if="hangs.length > shown.length" class="rest">{{ t('erp.hangs.more', { n: hangs.length - shown.length }) }}</li>
   </ul>
 </template>
 

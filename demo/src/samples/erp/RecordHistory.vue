@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useLiveList } from '@/api/vue'
 import Activity from '../../../../ui/blocks/Activity/Activity.vue'
 import type { ActivityEntry } from '../../../../ui/blocks/Activity/activity'
+import { recordNumber, recordRoute } from './records'
 import { useWords } from './words'
 import { live, type FilterOf } from './world'
 
@@ -15,7 +16,14 @@ const words = useWords()
 const own = (): FilterOf<'history'> => ({ where: { and: [{ field: 'records', op: 'has', value: props.id }] } })
 const history = useLiveList(live.history, { filter: own(), sort: ['-at'], limit: 100 })
 watch(() => props.id, () => { history.filter.value = own() })
-const entries = computed(() => history.items.value.map((entry): ActivityEntry => ({ id: entry.id, at: entry.at, what: words.value.say(`erp.history.${entry.kind}`, entry.data, typeof entry.data['scrap'] === 'number' ? entry.data['scrap'] : undefined), result: entry.byName })))
+/** The other record a sentence names leads to it: "MO-2207 planned" in the history of its sales order. */
+function linked(said: string): Pick<ActivityEntry, 'what' | 'object'> {
+  const other = said.match(new RegExp(recordNumber, 'g'))?.find((number) => number !== props.id)
+  return other === undefined ? { what: said } : { what: said.replace(other, '{object}'), object: { label: other, to: recordRoute(other) } }
+}
+const entries = computed(() => history.items.value.map((entry): ActivityEntry => ({
+  id: entry.id, at: entry.at, result: entry.byName, ...linked(words.value.say(`erp.history.${entry.kind}`, entry.data, typeof entry.data['scrap'] === 'number' ? entry.data['scrap'] : undefined)),
+})))
 </script>
 
 <template>

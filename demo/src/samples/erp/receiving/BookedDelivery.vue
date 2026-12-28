@@ -8,6 +8,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useWords } from '../words'
 import type { Delivery } from '../world/incoming'
 import RecordLink from '../RecordLink.vue'
+import RecordText from '../RecordText.vue'
 
 const props = defineProps<{
   delivery: Delivery
@@ -27,14 +28,14 @@ const goes = computed(() => props.delivery.hangs.filter((hang) => hang.until ===
   <p class="done" role="status" tabindex="-1"><Icon name="circle-check" size="lg" />{{ t('erp.receive.doneAt', { time: words.time(delivery.booked.at(-1)!.at) }) }}</p>
   <ul class="goes">
     <li v-for="hang in goes" :key="hang.order">
-      <strong>{{ t('erp.receive.canStart', { op: words.fact('op', hang.op), order: hang.order, day: words.day(hang.day) }) }}</strong>
-      <template v-if="hang.sale && hang.sale.daysLate === 0">{{ ' ' + t('erp.receive.shipsOnTime', { order: hang.sale.id, customer: hang.sale.customer, day: words.day(hang.sale.ships) }) }}</template>
+      <strong><RecordText :text="t('erp.receive.canStart', { op: words.fact('op', hang.op), order: hang.order, day: words.day(hang.day) })" /></strong>
+      <template v-if="hang.sale && hang.sale.daysLate === 0">{{ ' ' }}<RecordText :text="t('erp.receive.shipsOnTime', { order: hang.sale.id, customer: hang.sale.customer, day: words.day(hang.sale.ships) })" /></template>
     </li>
   </ul>
   <ul class="booked">
     <li v-for="(put, index) in delivery.booked" :key="index">
       <strong>{{ words.quantity(put.quantity, put.unit) }}</strong> <span>{{ put.name }} <RecordLink :id="put.item" /></span>
-      <span class="bin" :data-damaged="put.damaged || undefined">{{ put.damaged ? t('erp.receive.damagedIn', { bin: put.bin }) : put.bin }}</span>
+      <span class="bin" :data-damaged="put.damaged || undefined"><RecordText :text="put.damaged ? t('erp.receive.damagedIn', { bin: put.bin }) : put.bin" /></span>
     </li>
   </ul>
   <p v-if="rest.length > 0" class="rest"><span>{{ t('erp.receive.restComes', { quantity: words.list(rest.map((line) => `${words.quantity(line.open, line.unit)} ${line.name}`)), day: words.day(delivery.due ?? '') }) }}</span><Button size="sm" @click="emit('count')">{{ t('erp.receive.restHere') }}</Button></p>
@@ -51,7 +52,7 @@ p { margin: 0; }
 .booked li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-3); padding-block: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .booked li:last-child { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .booked strong { min-width: 5rem; font-variant-numeric: tabular-nums lining-nums; }
-.booked :deep(.record) { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.booked span:not(.bin) > :deep(.record) { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .bin { margin-inline-start: auto; font-weight: var(--ui-weight-medium); }
 .bin[data-damaged] { color: var(--ui-warning-ink); }
 .rest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); margin-block-start: var(--ui-space-4); }

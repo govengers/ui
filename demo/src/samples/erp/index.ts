@@ -37,9 +37,8 @@ const routes: RouteRecordRaw[] = [
   },
   { path: '/stock', name: 'stock', component: () => import('./stock/StockPage.vue'), meta: { title: 'erp.nav.stock' } },
 ]
-const names = new Set(routes.flatMap((route) => [route, ...(route.children ?? [])]).map((route) => route.name))
 
-/** The areas in their order; phones show the first four as tabs. An area comes with its route. */
+/** The areas in their order; phones show the first four as tabs. */
 const areas: { name: string; label: string; icon: IconName }[] = [
   { name: 'shortages', label: 'erp.nav.shortages', icon: 'clipboard-list' },
   { name: 'sales.list', label: 'erp.nav.sales', icon: 'receipt-text' },
@@ -51,7 +50,7 @@ const areas: { name: string; label: string; icon: IconName }[] = [
 
 const sample: Sample = {
   company: 'Stillage',
-  navigation: (t) => areas.filter((area) => names.has(area.name)).map((area) => ({ ...area, label: t(area.label) })),
+  navigation: (t) => areas.map((area) => ({ ...area, label: t(area.label) })),
   routes, messages, world: erp, shell: ErpShell, story,
 }
 export default sample

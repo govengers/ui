@@ -2,7 +2,7 @@
 // everything that comes and goes with what is left after it.
 import { itemOf } from '../data/catalogue'
 import type { Tables } from '../data/model'
-import { supplierOf } from '../rules/buying'
+import { proposalFor, supplierOf } from '../rules/buying'
 import { coverage, days, round, sum } from '../rules/plan'
 import { notFound } from '../../../fake/query'
 import { visitCalendar } from './rows'
@@ -26,6 +26,8 @@ export interface Movement {
 export interface StockCard {
   item: string; name: string; unit: string; safety: number; perBin: number
   supplier: string | null; lead: number | null
+  /** Purchasing has it on its list of what to order. */
+  proposed: boolean
   hall: number; days: string[]; balance: number[]; moves: Movement[]
 }
 export function stockCard({ tables }: Context, { item: id }: { item: string }): StockCard {
@@ -45,7 +47,7 @@ export function stockCard({ tables }: Context, { item: id }: { item: string }): 
     .sort((left, right) => left.day - right.day || Number(left.quantity < 0) - Number(right.quantity < 0))
   let left = hall
   return {
-    item: id, name: item.name, unit: item.unit, safety: item.safety, perBin: item.perBin, supplier: item.supplier === undefined ? null : supplierOf(item.supplier).name, lead: item.lead ?? null, hall, days: days.map(dateOf), balance,
+    item: id, name: item.name, unit: item.unit, safety: item.safety, perBin: item.perBin, supplier: item.supplier === undefined ? null : supplierOf(item.supplier).name, lead: item.lead ?? null, proposed: proposalFor(tables, id) !== undefined, hall, days: days.map(dateOf), balance,
     moves: all.map((move) => ({ id: move.id, day: dateOf(move.day), quantity: move.quantity, left: left = round(left + move.quantity), who: who(move.id) })),
   }
 }

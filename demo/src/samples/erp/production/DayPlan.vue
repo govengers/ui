@@ -3,7 +3,6 @@
 // to do then and what leaves the house. The dot at a day says that there is too much work on it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import Card from '../../../../../ui/Card/Card.vue'
 import { formatDay } from '../../../../../ui/dates'
 import { formatNumber } from '../../../../../ui/format'
@@ -25,7 +24,6 @@ import type { Making } from './useMaking'
 
 const props = defineProps<{ hall: Hall; making: Making }>()
 const { t, locale } = useI18n()
-const router = useRouter()
 
 /** What stands in a row: an order at a work centre, or a customer order that leaves. */
 interface Row extends ListItem { late: boolean; order?: ProductionRow; op?: Op }
@@ -53,10 +51,9 @@ const groups = computed((): ItemGroup<Row>[] => (props.hall.loading.value ? [] :
   })),
   {
     id: 'dispatch', label: t('erp.production.day.leaving'), count: false, empty: t('erp.production.day.nothing'),
-    items: (board.value?.promises ?? []).filter((each) => onDay(each.day) === day.value).map((each): Row => {
-      const to = recordRoute(each.id, (route) => router.hasRoute(route))
-      return { id: each.id, title: t('erp.production.leaves', { order: each.id, customer: each.customer }), text: each.ready ? t('erp.sales.ready') : props.hall.ships.value({ ships: each.ships, daysLate: each.late }), late: each.late > 0, ...(to === undefined ? {} : { to }) }
-    }),
+    items: (board.value?.promises ?? []).filter((each) => onDay(each.day) === day.value).map((each): Row => ({
+      id: each.id, title: t('erp.production.leaves', { order: each.id, customer: each.customer }), text: each.ready ? t('erp.sales.ready') : props.hall.ships.value({ ships: each.ships, daysLate: each.late }), late: each.late > 0, to: recordRoute(each.id),
+    })),
   },
 ]))
 const hoursOf = (op: string): number => sum(groups.value.find((group) => group.id === op)?.items ?? [], ({ order }) => order?.steps.find((step) => step.op === op)?.hours ?? 0)

@@ -4,7 +4,7 @@
 // stays beside it. The address says which one is open.
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -22,7 +22,6 @@ import DeliveryView from './DeliveryView.vue'
 
 const { t } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const store = useCounts()
 const read = useLive(live.deliveries)
 const bins = useLiveList(live.bins, { limit: 200 })
@@ -42,7 +41,7 @@ const { current, marked, narrow, pane, go } = useBeside({ asked: () => asked.val
 const delivery = computed(() => all.value.find((each) => each.id === current.value))
 
 /** A number that is not on its way may still be an order: with its own page. */
-const order = computed(() => (current.value?.startsWith('PO-') ? recordRoute(current.value, (name) => router.hasRoute(name)) : undefined))
+const order = computed(() => (current.value?.startsWith('PO-') ? recordRoute(current.value) : undefined))
 
 /** A number that was scanned while another delivery is open. */
 function find(number: string): boolean {

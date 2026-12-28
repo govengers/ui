@@ -8,6 +8,7 @@ import Button from '../../../../../ui/Button/Button.vue'
 import RecordHistory from '../RecordHistory.vue'
 import RecordLinks from '../RecordLinks.vue'
 import RecordText from '../RecordText.vue'
+import { shortageRoute } from '../records'
 import { useWords } from '../words'
 import { live } from '../world'
 import type { SalesRow } from '../world/rows'
@@ -26,7 +27,7 @@ const part = computed(() => decisive(chain.data.value ?? [])?.part)
 <template>
   <div class="look">
     <p class="answer" :data-tone="answer.tone"><strong>{{ answer.lead }}</strong> <RecordText :text="[answer.agreed, ...answer.cause].filter(Boolean).join(' ')" /></p>
-    <Button v-if="part" class="help" size="sm" :to="{ name: 'shortages', query: { part: part.item } }">{{ t('erp.why.help') }}</Button>
+    <Button v-if="part" class="help" size="sm" :to="shortageRoute(part.item)">{{ t('erp.why.help') }}</Button>
 
     <ul class="lines">
       <li v-for="line in order.lines" :key="`${line.item} ${line.promised}`">

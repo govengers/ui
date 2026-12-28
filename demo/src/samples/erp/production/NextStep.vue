@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import { formatNumber } from '../../../../../ui/format'
+import RecordText from '../RecordText.vue'
 import { formOf, useWords } from '../words'
 import type { Board } from '../world/hall'
 import type { Making } from './useMaking'
@@ -41,7 +42,7 @@ async function run(): Promise<void> {
 
 <template>
   <ActionBar v-if="step" class="next">
-    <template #lead><p><strong v-if="step.strong">{{ step.strong }}</strong>{{ step.strong && ' ' }}{{ step.text }}</p></template>
+    <template #lead><p><strong v-if="step.strong">{{ step.strong }}</strong>{{ step.strong && ' ' }}<RecordText :text="step.text" /></p></template>
     <Button variant="primary" :data-action="step.action" :disabled="locked" :loading="busy" @click="run">{{ step.label }}</Button>
   </ActionBar>
 </template>

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import { formatNumber } from '../../../../../ui/format'
+import { shortageRoute } from '../records'
 import { useWords } from '../words'
 import type { MakingStep } from '../world/hall'
 
@@ -24,6 +25,6 @@ const said = computed(() => {
 <template>
   <Banner v-if="worst" variant="warning" live="off">
     {{ said }} {{ step.enough > step.made ? t('erp.production.at.enough', { n: formatNumber(step.enough, locale) }, step.enough) : t('erp.production.at.enoughNone') }}
-    <template #action><Button size="sm" :to="{ name: 'shortages', query: { part: worst.item } }">{{ t('erp.production.at.see') }}</Button></template>
+    <template #action><Button size="sm" :to="shortageRoute(worst.item)">{{ t('erp.production.at.see') }}</Button></template>
   </Banner>
 </template>

@@ -11,9 +11,11 @@ import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import RecordHistory from '../RecordHistory.vue'
 import RecordLink from '../RecordLink.vue'
 import BalanceChart from '../shortages/BalanceChart.vue'
+import { shortageRoute } from '../records'
 import { useWords } from '../words'
 import { live, type FilterOf } from '../world'
 import type { ItemRow } from '../world/rows'
+import { isMadeToOrder } from './outlook'
 
 const props = defineProps<{ item: ItemRow }>()
 const { t } = useI18n()
@@ -26,6 +28,7 @@ const lead = computed(() => {
   const { lastsUntil, lowFrom, outlook } = props.item
   if (outlook[0] === 'short') return { text: t('erp.stock.sayNone'), short: true }
   if (lastsUntil !== null) return { text: words.value.say('erp.stock.sayShort', { day: lastsUntil }), short: true }
+  if (isMadeToOrder(props.item)) return { text: t('erp.stock.sayMade'), short: false }
   return { text: lowFrom === null ? t('erp.stock.sayEnough') : words.value.say('erp.stock.sayLow', { day: lowFrom }), short: false }
 })
 const amount = (value: number): string => words.value.quantity(value, props.item.unit)
@@ -49,7 +52,8 @@ const facts = computed((): Description[] => {
   <div class="card">
     <section class="lead">
       <p><strong :data-short="lead.short || undefined">{{ lead.text }}</strong> {{ t('erp.stock.reservedOf', { stock: amount(item.inStock), reserved: amount(item.reserved), order: amount(item.onOrder) }) }}</p>
-      <Button v-if="lead.short && !item.made" size="sm" :to="{ name: 'shortages', query: { part: item.id } }">{{ t('erp.why.help') }}</Button>
+      <Button v-if="lead.short && !item.made" size="sm" :to="shortageRoute(item.id)">{{ t('erp.why.help') }}</Button>
+      <Button v-else-if="shown?.proposed" size="sm" to="/purchasing">{{ t('erp.act.openProposal') }}</Button>
     </section>
 
     <section v-if="item.places.length > 0">
