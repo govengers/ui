@@ -57,7 +57,7 @@ the message under the keys. What it is made of:
 | `PickFile.vue`, `CallNote.vue` | which file to show; what a talk leaves in the conversation |
 | `FirstWords.vue`, `OffHours.vue` | in a conversation with one person: before the first message, and while they do not work |
 | `Excerpt.vue`, `PersonDetails.vue` | what stands beside a result: a piece of a conversation to read, a person |
-| `recipients.ts`, `narrow.ts` | where something can be posted; the filters by person, place and time |
+| `recipients.ts`, `narrow.ts`, `SearchWithin.vue` | where something can be posted; the filters by person, place and time; the way into the search with one conversation as its filter |
 | `MessageActions.vue` | react, reply, later, set as outcome, pin, copy link, edit, mark unread, delete |
 | `PersonName.vue` | a name with the person behind it |
 | `LaterMenu.vue` | when something comes back |

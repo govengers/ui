@@ -9,6 +9,7 @@ import { filesIn, pinnedIn, standingIn } from '../../derive/about'
 import { isMine, memberCount } from '../../derive/places'
 import AddPeople from '../../parts/AddPeople.vue'
 import FilesLarge from '../../parts/FilesLarge.vue'
+import SearchWithin from '../../parts/SearchWithin.vue'
 import { state } from '../../state'
 import type { Channel, Id } from '../../types'
 import AboutPart from './AboutPart.vue'
@@ -38,7 +39,7 @@ defineExpose({
 </script>
 
 <template>
-  <PaneHead :title="t('chat.about.title')" />
+  <PaneHead :title="t('chat.about.title')"><template #actions><SearchWithin :conversation="channel.id" /></template></PaneHead>
   <div class="about">
     <AboutPart v-if="standing.length > 0" :title="t('chat.about.standing')"><StandingRows :channel="channel.id" :rows="standing" /></AboutPart>
     <AboutPart v-if="pins.length > 0" :title="t('chat.about.pinned')"><PinnedRows :messages="pins" /></AboutPart>

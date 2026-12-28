@@ -6,7 +6,7 @@ import { roomsOf } from './derive/channels'
 import { isMine, mine } from './derive/places'
 import { holds } from './derive/text'
 import { state } from './state'
-import type { Channel, Place } from './types'
+import type { Channel, Id, Place } from './types'
 import type { Words } from './words'
 
 export type Found = 'conversations' | 'people' | 'files' | 'messages' | 'all'
@@ -14,8 +14,11 @@ export type Found = 'conversations' | 'people' | 'files' | 'messages' | 'all'
 /** Open channels one is not in: read before one joins. */
 const others = (): Channel[] => roomsOf(state).filter(({ joined, channel }) => !joined && channel.archivedAt === undefined).map(({ channel }) => channel)
 
-/** The groups in the order they stand. `t` is vue-i18n's. */
-export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words): PaletteGroup[] {
+/** The query of the search view: these words, in one conversation or everywhere. */
+const queryOf = (q: string, place?: Id): string => new URLSearchParams({ q, ...(place === undefined ? {} : { in: place }) }).toString()
+
+/** The groups in the order they stand. `t` is vue-i18n's, `here` the conversation on the screen. */
+export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words, here?: Id): PaletteGroup[] {
   const group = (key: Found, find: (text: string) => PaletteResult[]): PaletteGroup => ({ key, label: t(`chat.search.${key}`), search: async (_, text) => find(text).slice(0, key === 'messages' ? 6 : 4) })
   return [
     group('conversations', (text) => [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id))).map((each) => ({ id: each.id, label: labelOf(state, each.id), hint: each.kind !== 'channel' ? undefined : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) }))),
@@ -26,8 +29,14 @@ export function findGroups(t: (key: string, named?: Record<string, unknown>) => 
       return { id: file.id, label: file.name, hint: [words.who(file.from), words.when(file.at), valid].filter(Boolean).join(', ') }
     })),
     group('messages', (text) => searchMessages(state, text).map((message) => ({ id: message.id, label: passageOf(message, text), hint: `${words.short(message.from)}, ${words.where(message.in)}, ${words.when(message.at)}` }))),
-    // Always the last entry: the same words in the view that has filters and what was said around.
-    { key: 'all', label: t('chat.results.title'), search: async (_, text) => [{ id: text.trim(), label: t('chat.results.all', { text: text.trim() }) }] },
+    // Always the last entries: the same words in the view that has filters and what was said around, first in the conversation one reads.
+    {
+      key: 'all', label: t('chat.results.title'),
+      search: async (_, typed) => {
+        const text = typed.trim()
+        return [...(here === undefined ? [] : [{ id: queryOf(text, here), label: t('chat.results.here', { text, name: words.where(here) }) }]), { id: queryOf(text), label: t('chat.results.all', { text }) }]
+      },
+    },
   ]
 }
 

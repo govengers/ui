@@ -40,6 +40,7 @@ useNotices()
 const { t } = useI18n()
 const { look, show } = useSample()
 const router = useRouter()
+const route = useRoute()
 const words = useWords()
 const waiting = useWaiting()
 const account = useAccount()
@@ -60,19 +61,19 @@ const areas = computed<NavEntry[]>(() => {
   ]
 })
 
+/** The conversation on the screen: the search offers to look in it, and a huddle would begin there. */
+const here = computed(() => { const id = route.params['id']; return typeof id === 'string' && isMine(state, id) ? id : undefined })
+
 const searching = ref(false)
-const groups = computed(() => findGroups(t, words))
+const groups = computed(() => findGroups(t, words, here.value))
 function go({ group, id }: { group: string; id: string }): void {
-  if (group === 'all') return void router.push({ name: 'search', query: { q: id } })
+  if (group === 'all') return void router.push({ name: 'search', query: Object.fromEntries(new URLSearchParams(id)) })
   const found = placeFound(group as Found, id)
   const place = found?.place ?? { conversation: openDirect({ people: [id] }).id }
   void router.push(addressOf(place, found?.message))
 }
 // ---- the talk that runs ----
 const talking = useTalking()
-const route = useRoute()
-/** The conversation on the screen: where a huddle would begin. */
-const here = computed(() => { const id = route.params['id']; return typeof id === 'string' && isMine(state, id) ? id : undefined })
 /** There is a bar to show. */
 const rings = computed(() => talking.talk.value !== undefined || talking.ended.value !== undefined)
 const foot = useTemplateRef<HTMLElement>('foot')

@@ -30,7 +30,7 @@ const hidden = computed(() => people.value.length - shown.value.length)
     </li>
   </ul>
   <p v-if="all && channel.others > 0">{{ t('chat.about.others', channel.others) }}</p>
-  <Button v-if="hidden > 0 || all" size="sm" class="more"variant="ghost" :aria-expanded="all" @click="all = !all">{{ all ? t('chat.about.fewer') : t('chat.about.morePeople', { n: hidden + channel.others }) }}</Button>
+  <Button v-if="hidden > 0 || all" size="sm" class="more" variant="ghost" :aria-expanded="all" @click="all = !all">{{ all ? t('chat.about.fewer') : t('chat.about.morePeople', { n: hidden + channel.others }) }}</Button>
 </template>
 
 <style scoped>

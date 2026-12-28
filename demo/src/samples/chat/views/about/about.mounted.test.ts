@@ -41,6 +41,20 @@ describe('beside a channel', () => {
     expect(said(part('Where it stands')!.querySelector('li'))).toContain('Order the pane for showcase 7, express')
   })
 
+  test('one searches in this channel alone, from its head and from the search over everything', async () => {
+    const { root, router, pane } = await open()
+    expect(pane().querySelector('header a[aria-label="Search in #harbour-museum"]')!.getAttribute('href')).toContain('/search?in=harbour-museum')
+    key(document.body, 'k', { ctrlKey: true })
+    await settle(8)
+    const field = root.ownerDocument.querySelector<HTMLInputElement>('dialog[open] input')!
+    field.value = 'crate'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    const entry = () => [...root.ownerDocument.querySelectorAll('[role=option]')].find((option) => said(option).startsWith('Search #harbour-museum for'))
+    for (let tries = 0; tries < 100 && !entry(); tries++) await new Promise((resolve) => setTimeout(resolve, 10))
+    await press(entry())
+    expect(router.currentRoute.value.query).toMatchObject({ q: 'crate', in: 'harbour-museum' })
+  })
+
   test('the files are those that count now: none that a newer version took the place of', async () => {
     const { part } = await open('/c/drawings')
     expect(said(part('Files'))).toContain('HM-204_floor-plan_rev-D.pdf')

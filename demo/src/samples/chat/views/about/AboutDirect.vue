@@ -10,6 +10,7 @@ import { personOf } from '../../derive/places'
 import FilesLarge from '../../parts/FilesLarge.vue'
 import PersonDetails from '../../parts/PersonDetails.vue'
 import PersonName from '../../parts/PersonName.vue'
+import SearchWithin from '../../parts/SearchWithin.vue'
 import { state } from '../../state'
 import type { Direct, Id } from '../../types'
 import { useWords } from '../../words'
@@ -26,7 +27,7 @@ const large = ref<Id>()
 </script>
 
 <template>
-  <PaneHead :title="one ? t('chat.person.about', { name: words.short(one.id) }) : t('chat.about.people')" />
+  <PaneHead :title="one ? t('chat.person.about', { name: words.short(one.id) }) : t('chat.about.people')"><template #actions><SearchWithin :conversation="conversation.id" /></template></PaneHead>
   <div class="about">
     <PersonDetails v-if="one" :person="one" here />
     <ul v-else>
