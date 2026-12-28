@@ -28,10 +28,10 @@
 .ui-table__select .ui-table__check { align-items: center; justify-content: center; width: var(--ui-touch-min); min-height: max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor)); margin-inline: var(--_shift) 0; padding-block: 0; }
 .ui-table__select:has(> .ui-table__check) { cursor: pointer; }
 .ui-table__opener { width: var(--_open); padding: 0; }
-.ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; --_usual: var(--ui-control-h); --_low: min(var(--ui-control-h), var(--ui-table-row-min)); }
+.ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; --_usual: var(--ui-control-h); --_low: min(var(--ui-control-h), max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor))); }
 /* One with a ground or a line stands on the edge of the figures; one without is a word or a sign, and its room lies outside of it. */
 .ui-table__actions:has(> :is([data-variant="primary"], [data-variant="secondary"])) { padding-inline-end: var(--ui-table-inset); }
-/* Its Button is no higher than the row: a dense look keeps its rows. What it opens has the usual size. */
+/* Its Button is no higher than the row without its line: a dense look keeps its rows, also when the menus go and come. What it opens has the usual size. */
 .ui-table__actions > * { --ui-control-h: var(--_low); }
 .ui-table__actions :deep(:is([popover], dialog)) { --ui-control-h: var(--_usual); }
 
