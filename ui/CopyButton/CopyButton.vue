@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{
   label?: string | undefined
   iconOnly?: boolean | undefined
   size?: 'sm' | 'md' | undefined
-  variant?: 'ghost' | 'secondary' | undefined
+  variant?: 'ghost' | 'secondary' | 'primary' | undefined
 }>(), { size: 'sm', variant: 'ghost' })
 
 const emit = defineEmits<{ copied: []; failed: [] }>()
@@ -95,6 +95,6 @@ onBeforeUnmount(forget)
 .ui-copy-button__words { display: inline-grid; vertical-align: top; }
 .ui-copy-button__words > span { grid-area: 1 / 1; }
 .ui-copy-button__words:has(.ui-copy-button__failed) > :not(.ui-copy-button__failed) { opacity: 0; }
-/* On what stands in the Button, so that it holds while the pointer is still on it. */
-.ui-copy-button[data-state="failed"] > :deep(.ui-button > *) { color: var(--ui-on-danger-soft); }
+/* On what stands in the Button, so that it holds while the pointer is still on it. On the accent the words say it. */
+.ui-copy-button[data-state="failed"] > :deep(.ui-button:not([data-variant="primary"]) > *) { color: var(--ui-on-danger-soft); }
 </style>

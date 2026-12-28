@@ -50,7 +50,7 @@ Do not load:
 | `label` | `string` | `ui.copy` | the accessible name in every state, and the text at rest; name the thing ("Copy invoice number") wherever a page has more than one |
 | `iconOnly` | `boolean` | `false` | the icon alone, with `label` as its tooltip |
 | `size` | `sm \| md` | `sm` | Button's |
-| `variant` | `ghost \| secondary` | `ghost` | Button's; `ghost` beside a value, `secondary` beside a field or among other Buttons |
+| `variant` | `ghost \| secondary \| primary` | `ghost` | Button's; `ghost` beside a value, `secondary` beside a field or among other Buttons, `primary` where copying is what the view is for: a secret shown once |
 
 `class` and `style` land on the root, every other attribute on the button.
 
