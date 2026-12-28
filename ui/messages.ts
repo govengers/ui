@@ -430,6 +430,7 @@ export const messages = {
       fieldOver: '{n} character too many. | {n} characters too many.',
       fieldLeft: '{n} character left | {n} characters left',
       fieldAmount: 'Write an amount, like {example}.',
+      capsLock: 'Caps Lock is on.',
       increase: 'Increase {field}',
       decrease: 'Decrease {field}',
       numberRounded: 'Rounded to {value}.',
@@ -844,7 +845,6 @@ export const messages = {
       // LoginForm (the older ones stand with session)
       loginForgot: 'Forgot password?',
       loginLast: 'Last used',
-      capsLock: 'Caps Lock is on.',
       loginCode: 'Enter your code',
       loginAs: 'Signing in as',
       loginNotYou: 'Not you?',
@@ -1345,6 +1345,7 @@ export const messages = {
       fieldOver: '{n} Zeichen zu viel.',
       fieldLeft: 'Noch {n} Zeichen',
       fieldAmount: 'Gib einen Betrag ein, etwa {example}.',
+      capsLock: 'Die Feststelltaste ist an.',
       increase: '{field} erhöhen',
       decrease: '{field} verringern',
       numberRounded: 'Auf {value} gerundet.',
@@ -1759,7 +1760,6 @@ export const messages = {
       // LoginForm (the older ones stand with session)
       loginForgot: 'Passwort vergessen?',
       loginLast: 'Zuletzt genutzt',
-      capsLock: 'Die Feststelltaste ist an.',
       loginCode: 'Code eingeben',
       loginAs: 'Anmeldung als',
       loginNotYou: 'Nicht du?',

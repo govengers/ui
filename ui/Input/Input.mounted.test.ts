@@ -54,6 +54,20 @@ describe('a password', () => {
     await settle(1)
     expect(input.type).toBe('password')
   })
+  test('says that Caps Lock is on, until the field is left', async () => {
+    const { root, input } = show({ type: 'password' }, {}, 'Password')
+    const note = (): string | undefined => root.querySelector('.ui-field__note')?.textContent
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', bubbles: true, modifierCapsLock: true }))
+    await settle(1)
+    expect(note()).toBe('Caps Lock is on.')
+    input.dispatchEvent(new FocusEvent('blur'))
+    await settle(1)
+    expect(note()).toBeUndefined()
+    const plain = show({}, {}, 'Name')
+    plain.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', bubbles: true, modifierCapsLock: true }))
+    await settle(1)
+    expect(plain.root.querySelector('.ui-field__note')).toBeNull()
+  })
   test('of a disabled field stays hidden', () => {
     expect(show({ type: 'password', disabled: true }).button()!.disabled).toBe(true)
   })

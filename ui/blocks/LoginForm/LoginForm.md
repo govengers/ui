@@ -113,7 +113,7 @@ async function login(credentials: LoginCredentials) {
 ## Texts
 
 `ui.signIn`, `ui.signInWith`, `ui.loginLast`, `ui.orSignInWith`, `ui.usePassword`, `ui.identifier`,
-`ui.password`, `ui.loginForgot`, `ui.capsLock`; second step `ui.loginCode`, `ui.loginAs`,
+`ui.password`, `ui.loginForgot`; second step `ui.loginCode`, `ui.loginAs`,
 `ui.loginNotYou`, `ui.verificationCode(Hint)`, `ui.codeDigits`, `ui.backupCode(Hint)`,
 `ui.useBackupCode`, `ui.useAuthenticator`; refusals `ui.wrongCredentials`, `ui.wrongCode`,
 `ui.loginExpired`, `ui.loginLocked`, `ui.loginRefused`, `ui.totpSetupRequired`.

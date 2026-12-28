@@ -14,7 +14,6 @@ import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import Card from '../../Card/Card.vue'
 import Field from '../../Field/Field.vue'
-import { afterPress } from '../../Field/validity'
 import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
 import { useSubmit } from '../../submit'
@@ -112,13 +111,6 @@ watch([busy, error, () => ({ ...errors })], () => {
   if (!said.identifier && (said.password || said.code)) setTimeout(() => (passwordInput.value ?? codeStep.value)?.select())
 })
 
-const capsLock = ref(false)
-/** Every key and press knows it; what a password manager sends is neither. */
-function lookAtCaps(event: KeyboardEvent | PointerEvent): void {
-  capsLock.value = event.getModifierState?.('CapsLock') ?? false
-}
-const forgetCaps = (): void => void (capsLock.value = false)
-
 // ---- The way out to a provider takes a moment: the pressed one says so, the others wait ----
 const leaving = ref<string>()
 const last = ref(lastProvider())
@@ -187,14 +179,13 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
           <Field :label="t('ui.identifier')" :error="said.identifier">
             <Input ref="identifierInput" v-model="identifier" name="identifier" required autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" />
           </Field>
-          <Field :label="t('ui.password')" :hint="capsLock ? t('ui.capsLock') : undefined" :error="said.password">
-            <Input ref="passwordInput" v-model="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="go" @keydown="lookAtCaps" @keyup="lookAtCaps" @pointerdown="lookAtCaps" @blur="afterPress(forgetCaps)" />
+          <Field :label="t('ui.password')" :error="said.password">
+            <Input ref="passwordInput" v-model="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="go" />
             <template v-if="forgot" #aside>
               <a v-if="typeof forgot === 'string'" :href="forgot">{{ t('ui.loginForgot') }}</a>
               <RouterLink v-else :to="forgot">{{ t('ui.loginForgot') }}</RouterLink>
             </template>
           </Field>
-          <p class="ui-visually-hidden" role="status">{{ capsLock ? t('ui.capsLock') : '' }}</p>
         </template>
         <LoginCode v-else ref="codeStep" v-model="code" v-model:backup="backup" :identifier="identifier" :error="said.code" @back="back" @complete="formElement?.requestSubmit()" />
         <Button type="submit" variant="primary" block data-action="login" :loading="busy" :done="done && through">{{ t('ui.signIn') }}</Button>

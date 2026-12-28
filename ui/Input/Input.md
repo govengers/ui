@@ -2,8 +2,8 @@
 name: Input
 tier: primitive
 group: Input
-line: One line of text, an email, a password, a date or a search, as high as the Button beside it
-intent: [text field, search box, email, date input, text input, password, time input, clear button, character limit]
+line: One line of text, an email, a password or a search, as high as the Button beside it
+intent: [text field, search box, email, text input, password, phone number, url, clear button, character limit, caps lock]
 uses: [Icon, Field]
 livewire: false
 status: ready
@@ -17,7 +17,7 @@ a button that clears it. Put it inside a `Field` for label, hint, error and coun
 
 ## When to use it
 
-- One line of free text, a date or a time, with the browser's own keyboard and picker.
+- One line of free text, an address, a password, a search.
 - Codes and postal codes are `type="text"` with `inputmode="numeric"`: leading zeros stay.
 
 ## Use something else when
@@ -55,7 +55,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `string \| null` | `''` | a date is `2026-11-02`, as `<input type="date">` has it |
-| `type` | `text \| email \| password \| search \| url \| tel \| date \| time \| datetime-local` | `text` | native types only |
+| `type` | `text \| email \| password \| search \| url \| tel \| date \| time \| datetime-local` | `text` | native types only. The last three open the browser's own picker, which looks like no look: a [DateField](../DateField/DateField.md) or [TimeField](../TimeField/TimeField.md) is the way for a form |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
 | `size` | `sm \| md \| lg` | `md` | the height of the Button of the same size |
 | `align` | `start \| end` | `start` | `end` for figures that stand under each other |
@@ -107,9 +107,10 @@ The X and the loading mark fade in and out. Everything else is there at once: it
 - Attributes you pass (`aria-label`, `data-action`, `autofocus`, `id`) land on the `<input>`; `class`
   and `style` on the box. In a Field the id is the Field's.
 - `maxlength` cuts silently: only for codes of a fixed length. For anything somebody writes, `limit`.
-- Dates are strings; convert with `date-fns` `parseISO` at the edge, never in the component.
+- The X deletes like a person does: Ctrl or Cmd Z brings the text back.
 - The X is not a stop for the Tab key: Escape clears a search in Chrome and Safari, and everybody can
   select and delete.
+- While Caps Lock is on, a password in a Field says so.
 - A password that is shown is hidden again when the form is sent, so the browser offers to remember it.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the `size`
   or density: phone browsers zoom the page when a focused field's text is smaller.

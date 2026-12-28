@@ -6,6 +6,7 @@ import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import { fieldId, useControl, useLimit } from '../Field/field'
+import { afterPress } from '../Field/validity'
 
 defineOptions({ inheritAttrs: false })
 
@@ -44,7 +45,7 @@ onMounted(() => {
   const affixes = [...input.value!.parentElement!.querySelectorAll(':scope > .ui-input__affix[id]')]
   beside.value = affixes.filter((affix) => !affix.querySelector('button, a, select') && affix.textContent?.trim()).map((affix) => affix.id)
 })
-const { native, box, name: called } = useControl(() => beside.value)
+const { field, native, box, name: called } = useControl(() => beside.value)
 const checkLimit = useLimit(input, () => props.limit)
 
 const revealed = ref(false)
@@ -56,9 +57,21 @@ function onInput(): void {
   checkLimit()
   emit('update:modelValue', input.value!.value)
 }
+/** Deleted the way a person does it, so that undo brings the text back; the browser says it with an input event. */
 function clear(): void {
-  emit('update:modelValue', '')
-  input.value?.focus()
+  const control = input.value!
+  control.focus()
+  control.select()
+  document.execCommand?.('delete')
+  if (control.value !== '') emit('update:modelValue', '')
+}
+
+/** A password nobody can read is refused, and nobody sees why. Every key and press knows it; what a password manager sends is neither. */
+function lookAtCaps(event: KeyboardEvent | PointerEvent): void {
+  if (props.type === 'password' && field) field.note.value = event.getModifierState?.('CapsLock') ? t('ui.capsLock') : ''
+}
+function forgetCaps(): void {
+  if (props.type === 'password' && field) afterPress(() => (field.note.value = ''))
 }
 
 // Sent as a password, not as text: browsers offer to remember only the first, and keep the second in lists.
@@ -102,6 +115,10 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
       :max="max"
       :step="step"
       @input="onInput"
+      @keydown="lookAtCaps"
+      @keyup="lookAtCaps"
+      @pointerdown="lookAtCaps"
+      @blur="forgetCaps"
     >
     <Transition name="ui-input-part">
       <span v-if="loading" class="ui-input__affix ui-input__busy"><Icon name="loader-circle" busy :label="t('ui.loading')" /></span>
@@ -124,7 +141,9 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
 .ui-input:has(> .ui-control__native:disabled) { cursor: not-allowed; }
 .ui-input[data-align="end"] .ui-control__native { text-align: end; }
 
-.ui-input__affix { display: inline-flex; align-items: center; padding-inline: var(--ui-control-px); color: var(--ui-muted); white-space: nowrap; user-select: none; }
+.ui-input__affix { display: inline-flex; align-items: center; padding-inline: var(--ui-control-px); color: var(--ui-muted); white-space: nowrap; user-select: none; unicode-bidi: plaintext; }
+/* The marks step back with the value. */
+.ui-input:has(> .ui-control__native:disabled) :is(.ui-input__affix > svg, .ui-input__picker) { color: var(--ui-disabled-ink); }
 .ui-input__affix + .ui-control__native { padding-inline-start: 0; }
 .ui-input__affix:has(+ .ui-control__native) { padding-inline-end: var(--ui-space-1); }
 .ui-input__affix:has(> svg):has(+ .ui-control__native) { padding-inline-end: var(--ui-space-2); }
@@ -169,6 +188,8 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
   .ui-input:has(> .ui-input__picker) { direction: ltr; }
   .ui-input:has(> .ui-input__picker) .ui-control__native { padding-inline-end: 0; }
   .ui-input__picker { display: block; position: absolute; inset-inline-end: calc((var(--ui-control-h) - var(--ui-icon-md)) / 2 - var(--ui-border-width)); color: var(--ui-muted); pointer-events: none; }
+  /* Nothing to choose where nothing can be changed. */
+  .ui-control__native[readonly] ~ .ui-input__picker, .ui-control__native[readonly]::-webkit-calendar-picker-indicator { display: none; }
   .ui-control__native::-webkit-datetime-edit { margin-inline-start: -1px; }
   .ui-control__native::-webkit-calendar-picker-indicator { width: var(--ui-control-h); height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 }

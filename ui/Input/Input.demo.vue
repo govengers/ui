@@ -4,7 +4,7 @@ import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
 import Input from './Input.vue'
 
-const contact = reactive({ name: 'Liv Aaberg', email: 'liv.aaberg@fjordtakst.example', phone: '+47 55 01 42 18', site: 'fjordtakst.example', since: '2026-03-16' })
+const contact = reactive({ name: 'Liv Aaberg', email: 'liv.aaberg@fjordtakst.example', phone: '+47 55 01 42 18', site: 'fjordtakst.example', postcode: '5003' })
 
 const suppliers = [
   { name: 'Fjordtakst Trelast', city: 'Bergen' }, { name: 'Hollerbach Schrauben', city: 'Siegen' }, { name: 'Maison Tournier', city: 'Lyon' },
@@ -28,11 +28,11 @@ const quick = reactive({ sm: '', md: '', lg: '' })
   <section>
     <h2>A contact at a supplier</h2>
     <div class="grid">
-      <Field label="Name"><Input v-model="contact.name" name="name" autocomplete="name" /></Field>
-      <Field label="Email"><Input v-model="contact.email" type="email" name="email" autocomplete="email" /></Field>
-      <Field label="Phone"><Input v-model="contact.phone" type="tel" name="phone" autocomplete="tel" /></Field>
+      <Field label="Name"><Input v-model="contact.name" name="name" /></Field>
+      <Field label="Email"><Input v-model="contact.email" type="email" name="email" /></Field>
+      <Field label="Phone"><Input v-model="contact.phone" type="tel" name="phone" /></Field>
       <Field label="Website"><Input v-model="contact.site" name="site" inputmode="url"><template #prefix>https://</template></Input></Field>
-      <Field label="Supplier since"><Input v-model="contact.since" type="date" name="since" /></Field>
+      <Field label="Postcode"><Input v-model="contact.postcode" name="postcode" inputmode="numeric" /></Field>
       <Field label="Supplier number" hint="Given by the system."><Input model-value="S-20418" name="number" readonly /></Field>
     </div>
   </section>
@@ -67,7 +67,7 @@ const quick = reactive({ sm: '', md: '', lg: '' })
     <div class="grid">
       <Field label="IBAN" error="This account number belongs to no bank."><Input model-value="DE12 5001 0517 0648 4898 91" name="iban" /></Field>
       <Field label="Account holder" hint="As the bank knows it."><Input model-value="Fjordtakst Trelast AS" name="holder" readonly /></Field>
-      <Field label="Discount" hint="Agreed for the whole group."><Input model-value="4.5" name="discount" align="end" disabled><template #suffix>%</template></Input></Field>
+      <Field label="Customer number" hint="Comes with the first invoice."><Input model-value="K-10877" name="customer" disabled /></Field>
       <Field label="Current password"><Input model-value="nicht-das-alte" type="password" name="currentPassword" disabled /></Field>
     </div>
   </section>

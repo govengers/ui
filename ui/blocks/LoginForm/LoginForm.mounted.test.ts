@@ -109,7 +109,7 @@ test('Caps Lock is said in the password field', async () => {
   show(async () => undefined)
   field('password').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'A', modifierCapsLock: true } as KeyboardEventInit))
   await settle(1)
-  expect(view!.root.querySelector('.ui-field__hint')?.textContent).toBe('Caps Lock is on.')
+  expect(view!.root.querySelector('.ui-field__note')?.textContent).toBe('Caps Lock is on.')
 })
 
 test('sso: the first provider leads, the pressed one is busy, the password comes with the focus', async () => {
