@@ -118,6 +118,8 @@
   /* ---- semantic: cards. Panes that touch set the gap to 1px and let the line colour show in it ---- */
   --ui-card-ground: var(--ui-surface);
   --ui-card-line: var(--ui-border);
+  /* 0 where cards have no line: what is ruled from edge to edge in them reaches the edge. */
+  --ui-card-line-w: var(--ui-border-width);
   /* The line of a card that is a link as a whole. */
   --ui-card-link-line: var(--ui-card-line);
   /* Around one of several that can be chosen: the card of a RadioGroup, a reaction. */

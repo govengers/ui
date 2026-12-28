@@ -132,6 +132,7 @@
   --ui-control-h-lg: 3.5rem;
 
   --ui-card-line: transparent;
+  --ui-card-line-w: 0px;
   --ui-card-link-line: var(--ui-border-strong);
   --ui-card-p: min(var(--ui-space-6), 5vw);
 

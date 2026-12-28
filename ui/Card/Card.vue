@@ -65,8 +65,9 @@ const id = useId()
   --_inset: calc(var(--ui-card-p) * var(--_box));
   --_lead: calc(var(--ui-card-lead) + (var(--ui-card-p) - var(--ui-card-lead)) * var(--_box));
   background: color-mix(in srgb, var(--ui-card-ground) calc(var(--_box) * 100%), transparent);
-  border: calc(var(--ui-border-width) * var(--_box)) solid var(--ui-card-line);
-  border-block-start: var(--ui-border-width) solid color-mix(in srgb, var(--ui-card-line) calc(var(--_box) * 100%), var(--ui-card-rule));
+  --_line: var(--ui-card-line-w);
+  border: calc(var(--_line) * var(--_box)) solid var(--ui-card-line);
+  border-block-start: calc(var(--_line) * var(--_box) + var(--ui-border-width) * (1 - var(--_box))) solid color-mix(in srgb, var(--ui-card-line) calc(var(--_box) * 100%), var(--ui-card-rule));
   border-radius: calc(var(--ui-radius-card) * var(--_box));
   box-shadow: var(--ui-card-shadow);
   color: var(--ui-ink);
@@ -78,7 +79,7 @@ const id = useId()
   --ui-table-out: var(--ui-table-bleed);
 }
 .ui-card[data-flush] { --ui-table-inset: var(--_inset); --ui-table-out: 0px; }
-.ui-card[data-link] { --_box: 1; border-color: var(--ui-card-link-line); }
+.ui-card[data-link] { --_box: 1; --_line: var(--ui-border-width); border-color: var(--ui-card-link-line); }
 /* The line under the tabs of a page is the rule of the first section after it. */
 :global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * > .ui-card:first-child) { --ui-card-rule: transparent; }
 /* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and

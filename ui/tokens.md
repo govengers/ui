@@ -168,7 +168,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 
 | Token | For |
 |-------|-----|
-| `--ui-card-ground`, `--ui-card-line`, `--ui-card-shadow`, `--ui-card-p` | a card |
+| `--ui-card-ground`, `--ui-card-line`, `--ui-card-line-w`, `--ui-card-shadow`, `--ui-card-p` | a card: ground, line and its width, shadow, what its text keeps from the edge |
 | `--ui-card-box`, `--ui-card-rule`, `--ui-card-lead`, `--ui-card-link` | 1 is a box, 0 a section of the page under a rule in this colour, with this much room under it; one that can be pressed stays a `box` or is a `section` too |
 | `--ui-card-link-line`, `--ui-choice-line` | the line of a card one can press or lift; of an option card or a reaction |
 | `--ui-field-box` | 1 is a box; 0 leaves the line under a field, which then shows its state |
