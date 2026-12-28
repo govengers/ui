@@ -208,7 +208,8 @@
   border-inline-end: var(--ui-nav-edge) solid var(--ui-nav-line);
 }
 .ui-app-shell[data-layout="sidebar"][data-size="wide"] {
-  .ui-app-shell__top { position: static; flex: none; }
+  /* Under the column beside it, whose knob reaches up into it. */
+  .ui-app-shell__top { position: static; z-index: auto; flex: none; }
   .ui-app-shell__top::after { display: none; }
   .ui-app-shell__line { flex-wrap: wrap; gap: 0 var(--ui-space-2); min-height: var(--ui-topbar-h); padding-block: var(--ui-space-2); padding-inline-end: var(--_edge); }
   /* A name and two icons have one line in 16rem: it is as large as the text, and the icons stand close. */
