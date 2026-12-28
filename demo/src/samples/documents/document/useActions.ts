@@ -57,9 +57,9 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
       ...decide,
       ...(ownDraft ? [ask] : []),
       ...(onDesk ? [{ label: text('actions.file'), primary: true, to: { name: 'desk', query: { doc: id } } }] : []),
-      // Whoever decides reads this one; another version is for whoever wrote it.
+      // Whoever decides reads this one; another version is for whoever wrote it. On a phone the title has the room beside the menu.
       { label: text('actions.newVersion'), icon: 'upload', action: 'uploadVersion', folded: known.task !== null, run: dialog('newVersion') },
-      ...(onDesk ? [] : [{ label: text('actions.share'), icon: 'link' as const, action: 'createShareLink', run: dialog('share') }]),
+      ...(onDesk ? [] : [{ label: text('actions.share'), icon: 'link' as const, action: 'createShareLink', folded: known.task !== null && apart(), run: dialog('share') }]),
       version()?.file ? { label: text('actions.download'), icon: 'download', folded: true, run: download } : { label: text('actions.print'), icon: 'printer', folded: true, run: () => window.print() },
       ...(known.task === null ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', run: dialog('handOver') }]),
       ...(ownDraft || onDesk || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),

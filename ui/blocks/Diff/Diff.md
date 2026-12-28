@@ -55,7 +55,7 @@ edge, under the thumb, and a narrow place shows one text. `DiffFields` does the 
 | `pageKeys` | `boolean` | `false` | the keys work on the whole page |
 | `tools` | `boolean` | `true` | the way from change to change and the choice between two sides and one text; off where several files stand under each other: the page then has one choice for all of them and binds `layout` |
 | `commentable` | `boolean` | `false` | every row offers a comment, on hover or by Tab; under a finger, which has no hover, only the rows that changed, or a button would stand beside every line |
-| `paper` | `boolean` | `false` | printed pages: each version on a white sheet, in both themes, as [PageViewer](../PageViewer/PageViewer.md) shows them. `--ui-font-diff` on the Diff is the typeface they are printed in |
+| `paper` | `boolean` | `false` | printed pages: each version on a white sheet, in both themes, as [PageViewer](../PageViewer/PageViewer.md) shows them, the labels in sight over them. They lie on the ground of the page, not in a Card. `--ui-font-diff` on the Diff is the typeface they are printed in |
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |

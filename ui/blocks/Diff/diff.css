@@ -74,6 +74,12 @@
 .ui-diff[data-paper] .ui-diff__text[data-narrow] { --_edge: var(--ui-space-4); }
 .ui-diff[data-paper] .ui-diff__labels { border: 0; column-gap: var(--_gutter); }
 .ui-diff[data-paper] .ui-diff__labels:not([data-split]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
+/* Which page is which stays over them while they go past: on the ground they lie on, that of the page. */
+@media not print {
+  .ui-diff[data-paper] .ui-diff__labels[data-split] { position: sticky; inset-block-start: max(0px, var(--ui-sticky-top)); z-index: 1; min-height: calc(var(--ui-control-h) + 2 * var(--ui-space-2)); margin-block-start: calc(-1 * var(--ui-space-2)); padding-block-start: var(--ui-space-2); background: var(--ui-bg); }
+  /* It is in sight where it stands: the focus moves nothing. */
+  .ui-diff[data-paper] .ui-diff__labels[data-split] :deep(button) { scroll-margin-block-start: calc(-1 * (var(--ui-pagebar, 0px) + var(--ui-space-3))); }
+}
 .ui-diff[data-paper] .ui-diff__rows {
   --ui-ink: var(--ui-on-paper);
   --ui-muted: color-mix(in srgb, var(--ui-on-paper) 70%, var(--ui-paper));
