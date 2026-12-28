@@ -20,9 +20,9 @@ export interface Change<T> {
   /** What it says when it was refused: "6 receipts could not be archived". Without it: Not done: “6 receipts archived”. The reason stands below. */
   failed?: string | undefined
   /** Does it; also again after it was taken back, so it must not lead anywhere or close anything. */
-  do: (forgotten: AbortSignal) => T
-  /** Takes it back, with what `do` answered: the ids it created, the rows as they were. `forgotten` is aborted by `clear()`: one of several calls asks it before the next. */
-  undo: (result: Awaited<T>, forgotten: AbortSignal) => unknown
+  do: () => T
+  /** Takes it back, with what `do` answered: the ids it created, the rows as they were. */
+  undo: (result: Awaited<T>) => unknown
   /** True once it can no longer be taken back, because what it changed has moved on: the confirmed order was paid. Then its offer goes, and the keys pass over it. */
   over?: (() => boolean) | undefined
   /** When `do` fails: `toast` (default) says what was not done and why, and offers another try; `throw` hands it to the caller, as inside `useSubmit`. */
@@ -147,7 +147,7 @@ export function provideUndo(): Undo {
       async forward() {
         let partly: Partly | undefined
         try {
-          result = await attempt(() => wanted.do(signal))
+          result = await attempt(wanted.do, signal)
         } catch (failure) {
           if (!(failure instanceof Partly)) throw failure
           partly = failure
@@ -158,7 +158,7 @@ export function provideUndo(): Undo {
         return partly
       },
       async back() {
-        await attempt(() => wanted.undo(result, signal))
+        await attempt(() => wanted.undo(result), signal)
         // Nothing of what followed from it is so any more: "2 orders are late now".
         step.text = wanted.text
       },
@@ -291,9 +291,15 @@ function drop<One>(steps: One[], step: One): void {
   if (at >= 0) steps.splice(at, 1)
 }
 
+/** Aborted when the history is cleared that asked for what is called at this moment: `together` asks it before each of its calls. */
+let forgotten: AbortSignal | undefined
+
 /** Runs it in the press itself, so that a change on the page shows at once; a throw becomes a rejection. */
-async function attempt<T>(run: () => T): Promise<Awaited<T>> {
-  return await own(run)
+async function attempt<T>(run: () => T, signal: AbortSignal): Promise<Awaited<T>> {
+  return await own(() => {
+    forgotten = signal
+    try { return run() } finally { forgotten = undefined }
+  })
 }
 
 /** Only a part of `together` went through: there, some that went through could not be taken back after a refusal; back, some were refused. `left` are those that stand. */
@@ -315,17 +321,18 @@ class Partly extends Error {
  * toast says how many stand, and its Undo takes those back. The way back goes in the opposite order. One that
  * is refused there does not hold up the others; without an answer it stops, and the next try goes on there.
  */
-export function together<Item, T>(items: readonly Item[], act: (item: Item) => T, takeBack: (item: Item, result: Awaited<T>) => unknown): { do: (forgotten?: AbortSignal) => Promise<Done<Item, T>[]>; undo: (done: Done<Item, T>[], forgotten?: AbortSignal) => Promise<void> } {
+export function together<Item, T>(items: readonly Item[], act: (item: Item) => T, takeBack: (item: Item, result: Awaited<T>) => unknown): { do: () => Promise<Done<Item, T>[]>; undo: (done: Done<Item, T>[]) => Promise<void> } {
   // Those of now: the list they come from, often what is ticked, holds others when it is done again.
   const these = [...items]
   /** So many stood after the last `do`. */
   let stood = these.length
   return {
-    undo: async (done, forgotten) => {
+    undo: async (done) => {
+      const over = forgotten
       const failures: unknown[] = []
       for (const one of [...done].reverse()) {
         // Somebody else may be signed in by now: nothing goes back in their name.
-        if (forgotten?.aborted) break
+        if (over?.aborted) break
         try {
           await takeBack(one.item, one.result)
           drop(done, one)
@@ -337,7 +344,8 @@ export function together<Item, T>(items: readonly Item[], act: (item: Item) => T
       // Of all that were to go back, also those of an earlier try.
       if (failures.length > 0) throw done.length < stood ? new Partly(failures[0], done, stood) : failures[0]
     },
-    do: async (forgotten) => {
+    do: async () => {
+      const over = forgotten
       const answers = await Promise.allSettled(these.map(async (item) => ({ item, result: await act(item) })))
       const done = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []))
       const refused = answers.find((answer) => answer.status === 'rejected')
@@ -346,7 +354,7 @@ export function together<Item, T>(items: readonly Item[], act: (item: Item) => T
       // Every one of them, also after one that does not go back.
       const left: Done<Item, T>[] = []
       for (const one of [...done].reverse()) {
-        if (forgotten?.aborted) left.unshift(one)
+        if (over?.aborted) left.unshift(one)
         else try { await takeBack(one.item, one.result) } catch { left.unshift(one) }
       }
       stood = left.length
