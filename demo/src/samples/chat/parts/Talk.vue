@@ -13,7 +13,7 @@ import { deliver, editMessage, deleteMessage } from '../commands/write'
 import { personOf } from '../derive/places'
 import type { Loading } from '../server'
 import { addressOf } from '../places'
-import { useCovers } from '../room'
+import { tight, useCovers, useWidth } from '../room'
 import { state } from '../state'
 import { useTalk } from '../talk'
 import { useTalking } from '../talking'
@@ -69,6 +69,7 @@ const person = computed(() => { const at = talk.conversation.value; return at?.k
 const { opened: talks } = useTalking()
 const page = useTemplateRef<HTMLElement>('page')
 const covers = useCovers(() => page.value)
+const width = useWidth(() => page.value)
 const { news, passed } = useNews({ talk, page, loading: () => props.loading.state.value, newFrom: () => props.newFrom })
 const older = computed(() => (talk.fetching.value ? 'loading' : talk.hidden.value > 0 ? 'more' : undefined))
 
@@ -143,7 +144,7 @@ defineExpose({
 
 <template>
   <section ref="page" class="talk" :aria-label="words.titleOf(place)">
-    <TalkHead :talk="talk" :place="place" :level="level" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
+    <TalkHead :talk="talk" :place="place" :level="level" :brief="width > 0 && width < tight" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <MessageList
       ref="list" :key="talk.id.value" class="messages" :messages="loading.state.value === 'ready' ? talk.messages.value : []" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
       :new-from="newFrom" :opening="place.thread" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked"

@@ -110,6 +110,8 @@ defineExpose({
 
 <style scoped>
 .also { margin-block-start: var(--ui-space-2); }
+/* On a phone it comes with the tools of the field: until somebody writes the room belongs to the messages. */
+@media (pointer: coarse) { :deep(.ui-composer__box[data-resting]) ~ .also:not(:focus-within, :has(:checked)) { display: none; } }
 /* Beside the signs of the other tools its word finds room only in a wide field. */
 .ask { color: var(--ui-muted); }
 :deep(.ui-composer__box) { container: composer / inline-size; }

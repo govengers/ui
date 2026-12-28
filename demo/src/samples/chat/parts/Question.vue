@@ -26,7 +26,7 @@ const values = computed<DecisionValue[]>(() => {
   return [
     ...(amount === undefined ? [] : [{ label: t('chat.decision.amount'), value: words.money(amount), lead: true }]),
     ...facts,
-    ...(left === undefined || project === undefined ? [] : [{ label: t('chat.decision.left'), value: words.money(left), was: status === 'approved' ? undefined : words.money(contingencyLeft(state, project)) }]),
+    ...(left === undefined || project === undefined ? [] : [{ label: t('chat.decision.left'), value: words.money(left), was: status === 'open' ? words.money(contingencyLeft(state, project)) : undefined }]),
   ]
 })
 const answer = computed(() => (decision.value.status === 'open' ? undefined : {

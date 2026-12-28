@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { toRaw } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
 import { waiting, waitingCount } from '../derive/catchup'
-import { canWithdraw, contingencyLeft } from '../derive/decisions'
+import { canWithdraw, contingencyLeft, leftAfter } from '../derive/decisions'
 import { messagesAt, newsOf } from '../derive/places'
 import { Refused } from '../server'
 import { startTheDay } from '../day'
@@ -306,6 +306,7 @@ describe('the colleagues', () => {
     await say(plan, 'Sorry, 1,150.')
     expect(last(plan).text).toStartWith('1,150 it is.')
     await decideRequest({ id: 'r8', status: 'declined' })
+    expect(leftAfter(state, state.messages['r8']!.decision!)).toBe(258_500) // What is not ordered costs nothing.
     here!.pass(7)
     expect(last(pane).text).toStartWith('Understood. I ask for standard')
     expect(state.messages[await say(pane, 'All right.')]!.reactions).toEqual([{ mark: 'agree', by: ['petra'] }])

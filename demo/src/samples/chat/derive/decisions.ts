@@ -11,10 +11,10 @@ export function contingencyLeft(state: State, project: Id): number {
   return contingency - spent - approved.reduce((sum, { decision }) => sum + (decision.amount ?? 0), 0)
 }
 
-/** What is left once this decision is approved; the same figure before and after. */
+/** What is left once this decision is approved; the same figure before and after. One that was declined costs nothing. */
 export function leftAfter(state: State, decision: Decision): number | undefined {
   if (decision.project === undefined || decision.amount === undefined) return undefined
-  return contingencyLeft(state, decision.project) - (decision.status === 'approved' ? 0 : decision.amount)
+  return contingencyLeft(state, decision.project) - (decision.status === 'open' ? decision.amount : 0)
 }
 
 /** An answer can be taken back until the person who asked has written again. */

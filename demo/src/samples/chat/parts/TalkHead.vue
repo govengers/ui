@@ -14,7 +14,7 @@ import type { Person, Place } from '../types'
 import { useWords } from '../words'
 import ThreadTitle from './ThreadTitle.vue'
 
-const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined }>()
+const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined; /** No room for what a channel is for, which stands beside it. */ brief?: boolean }>()
 const emit = defineEmits<{ news: [] }>()
 defineSlots<{ default?: () => unknown }>()
 const { t } = useI18n()
@@ -32,7 +32,7 @@ const person = computed<Person | undefined>(() => {
 /** Who they are, what they say of themselves, and their clock when it is not yours; what a channel is for. */
 const about = computed(() => {
   const at = props.talk.conversation.value
-  if (at?.kind === 'channel') return at.purpose || t('chat.talk.channel', { n: props.talk.count.value })
+  if (at?.kind === 'channel') return (props.brief ? '' : at.purpose) || t('chat.talk.channel', { n: props.talk.count.value })
   const who = person.value
   if (who === undefined) return t('chat.talk.channel', { n: props.talk.count.value })
   const time = who.hoursAhead === 0 ? undefined : t('chat.person.localTime', { time: words.clock(later(momentOf(minute.value), who.hoursAhead * 60)), name: words.short(who.id) })
