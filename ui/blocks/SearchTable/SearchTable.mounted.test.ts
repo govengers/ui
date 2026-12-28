@@ -530,6 +530,17 @@ test('all that match are offered only when it is known how many that are', async
   expect(offer()).toBeUndefined()
 })
 
+test('all that match keep their number while another page is on its way', async () => {
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 5, selectable: true, selectMatching: true, allMatching: true }), { toolbar: () => 'x' })
+  await settle()
+  const words = () => table!.root.querySelector('.ui-selection-bar__words')?.textContent
+  expect(words()).toBe('All 90 selected')
+  table.engine.show('slow')
+  table.root.querySelector<HTMLElement>('[aria-label="Next"]')!.click()
+  await settle(1)
+  expect(words()).toBe('All 90 selected')
+})
+
 test('a ticked row somebody deletes is no longer ticked; one that a filter hides stays so', async () => {
   const selected = ref<string[]>([])
   const { clauses } = await openWith('/customers', { 'selectable': true, 'onUpdate:selected': (keys: string[]) => (selected.value = keys) })
