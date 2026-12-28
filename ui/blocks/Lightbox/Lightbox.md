@@ -2,7 +2,7 @@
 name: Lightbox
 tier: block
 group: Files
-line: A picture, a page or a file large over the page, with the way to the next one; it grows out of its tile
+line: A picture, a page or a file large over the page, and the way to the next
 intent: [lightbox, image viewer, photo viewer, gallery, image gallery, picture preview, quick look, file preview, attachments viewer, enlarge image]
 uses: [Button, FileTile, focus, format, Icon, modal, shortcuts, swipe, zoom]
 livewire: false

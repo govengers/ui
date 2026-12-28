@@ -2,7 +2,7 @@
 name: JobProgress
 tier: block
 group: Messages
-line: Work in the background: how far, how long still, why it failed, its result; a tray for the top bar
+line: Work in the background: how far, how long still, its result; a tray for the top bar
 intent: [progress bar, long running task, export progress, job progress, background job, import status, async result, cancel job, retry job, time remaining, job tray, activity indicator]
 uses: [Badge, Banner, Button, Icon, Popover, ProgressBar, Skeleton, Toast, focus, format, now, submit]
 livewire: true

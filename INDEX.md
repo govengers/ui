@@ -90,7 +90,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Banner: Notice that stands as long as its cause does, with what to do and one Button (alert)
 - ui/blocks/ConnectionBanner*: Says what keeps the page from its server (network, server, session, version) and what still works (offline)
 - ui/blocks/FeedbackCapture*: Report a problem in one sentence; errors, browser and a picture go along (bug report)
-- ui/blocks/JobProgress*: Work in the background: how far, how long still, why it failed, its result; a tray for the top bar (cancel job)
+- ui/blocks/JobProgress*: Work in the background: how far, how long still, its result; a tray for the top bar (cancel job)
 - ui/blocks/NotificationInbox*: A bell that counts what waits for you, and a panel with the news of the last days behind it (unread)
 - ui/blocks/UpdateHint*: A quiet Button in the top bar when a newer version waits, and what a reload would lose (app update)
 - ui/blocks/WhatsNew: After an update, once: what is new and the way there, in the corner of the page (what's new)
@@ -123,9 +123,9 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Files
 - ui/FileTile: One file as a row or a tile: picture or type, name, size, and what happens to it on its way (attachment)
-- ui/blocks/FileUpload*: Drop, paste, choose or photograph files; each shows its progress and can be stopped or tried again (dropzone)
-- ui/blocks/Lightbox: A picture, a page or a file large over the page, with the way to the next one; it grows out of its tile (gallery)
-- ui/blocks/PageViewer: The pages of a document to read and to check: size, thumbnails, words, notes, marks tied to fields (pdf viewer)
+- ui/blocks/FileUpload*: Drop, paste, choose or photograph files; progress, Cancel and Retry for each (dropzone)
+- ui/blocks/Lightbox: A picture, a page or a file large over the page, and the way to the next (gallery)
+- ui/blocks/PageViewer: The pages of a document: size, thumbnails, words, notes, marks tied to fields (pdf viewer)
 
 ## Agents
 - ui/agent: Names the actions of a page, finds a target on screen and acts on it (app map)
@@ -168,7 +168,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/theme.ts: Light, dark or the system's theme, remembered per user (dark mode)
 - ui/tokens.css: What each design token is for, what a look must set, and the shared movements and letters (colour)
 - ui/undo.ts: A history of what people did, taken back from a toast or with Ctrl or Cmd and Z, a bulk change in one step (redo)
-- ui/zoom.ts: How large a picture, a page or a plan stands in a box that scrolls: fit, steps, pinch, wheel, pull (zoom in)
+- ui/zoom.ts: How large a picture or a page stands in a box: fit, steps, pinch, wheel, pull (zoom in)
 
 ## Pages
 - pages/Changelog: Release notes page with every version and what changed in it

@@ -2,7 +2,7 @@
 name: zoom
 tier: primitive
 group: Modules
-line: How large a picture, a page or a plan stands in a box that scrolls: fit, steps, pinch, wheel, pull
+line: How large a picture or a page stands in a box: fit, steps, pinch, wheel, pull
 intent: [zoom, zoom in, zoom out, pinch to zoom, fit to width, pan, drag to pan, magnify, double tap, image zoom, floor plan]
 uses: []
 livewire: false

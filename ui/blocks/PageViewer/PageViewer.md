@@ -2,7 +2,7 @@
 name: PageViewer
 tier: block
 group: Files
-line: The pages of a document to read and to check: size, thumbnails, words, notes, marks tied to fields
+line: The pages of a document: size, thumbnails, words, notes, marks tied to fields
 intent: [document viewer, pdf viewer, invoice preview, page preview, annotate document, highlight field, scan, receipt beside form, document capture, page thumbnails, search in document, print preview, comment pin]
 uses: [Button, EmptyState, FileTile, focus, format, Icon, Input, Menu, Popover, shortcuts, Skeleton, zoom]
 livewire: false
