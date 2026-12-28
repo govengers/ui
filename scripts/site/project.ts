@@ -7,6 +7,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { importsOf } from '../contract'
 import { isPiece, read, type Collection } from './collection'
+import { piecesBase } from './pieces-base'
 import { foundationName, item, type Item } from './registry'
 
 const template = (from: string, target: string): { path: string; target: string } => ({ path: `templates/${from}`, target })
@@ -39,6 +40,10 @@ export function projectItems(collection: Collection): Item[] {
       meta: { append: ['AGENTS.md', 'justfile', '.gitignore'] },
     }),
     docsItem(collection),
+    item(collection, {
+      name: 'pieces-base', description: 'The base styles for an app that has styles of its own: only inside the pieces, the page around them stays as it is', categories: ['project'], page: 'patterns/adding-to-an-app-that-exists.md',
+      uses: [foundationName], files: [{ path: 'ui/base.css', target: 'src/ui/pieces-base.css', content: piecesBase(read(collection, 'ui/base.css')) }], meta: { order: [foundationName, 'pieces-base'] },
+    }),
     item(collection, {
       name: 'mock-server', description: 'A server that runs in the browser: lists, filters, calls and uploads over your own rows', categories: ['project'], page: 'patterns/working-without-a-backend.md',
       files: [

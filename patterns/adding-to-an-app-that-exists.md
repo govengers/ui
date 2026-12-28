@@ -15,11 +15,11 @@ eight looks is another task: `node copy.mjs start <look>`, which lays its files 
 
 ```sh
 node copy.mjs look neutral                 # or the look nearest to the app: looks.md
-node copy.mjs FileUpload                   # what the page needs
+node copy.mjs pieces-base FileUpload       # the base styles for the pieces alone, and what the page needs
 node copy.mjs mock-server                  # only for pieces with live data, and only without a server
 ```
 
-Each prints the packages to install. Four places in the app then have to know about it.
+Each prints the packages to install. Three places in the app then have to know about it.
 
 ## The alias
 
@@ -32,13 +32,13 @@ resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },  
 
 ## The entry file
 
-`src/main.ts` loads the styles of the pieces first, the app's own after them, then the texts the pieces say.
+`src/main.ts` loads the styles of the pieces beside the app's own, then the texts the pieces say.
 
 ```ts
 import { createApp } from 'vue'
 import { createI18n } from 'vue-i18n'
 import './ui/tokens.css'
-import './ui/base.css'
+import './ui/pieces-base.css'
 import './ui/motion.css'
 import './ui/fonts/neutral.css'
 import './ui/presets/neutral.css'
@@ -58,26 +58,18 @@ Only for a piece that shows it ("Data: live" on its page): `.use(livePlugin(pair
 `import { livePlugin } from './api/vue'` and `import { pair } from './api/pair'`. The rows stand in `src/mock/data.ts`; its
 `files` table, `uploadFile` and `deleteFile` are what a `FileUpload` asks for.
 
-## The app's own stylesheet
+## The two styles side by side
 
-`base.css` gives the page the look's background, letters and figures. Because `style.css`
-comes after it, the app wins wherever it says something itself; what it left to the browser now comes from the look. So
-the app says these where it does not yet:
-
-```css
-body { background: var(--app-background); color: var(--app-text); font-family: var(--app-font); font-size: 1rem; }
-```
-
-It also takes the margins from headings and paragraphs and makes `img` and `svg` blocks. A page that relied on the browser there
-gets it back for its own part, `.intro p { margin-block: 1em }`, never for all elements: the pieces count on it. Take a picture of
-the page before and after.
+`pieces-base.css` takes the place of `base.css`: the same rules for letters, headings, links and focus, but only inside elements
+whose class begins with `ui-`. The app's own page stays as it was; inside a piece its rules for bare elements (`h2`, `p`, `code`)
+lose. Do not import both files.
 
 Where a piece should look like the app and not like the look, change the tokens, in a file of your own after the preset:
 `--ui-accent` and `--ui-on-accent`, `--ui-font-sans`, `--ui-radius-control`, `--ui-surface`, `--ui-ink`
 ([all of them](../ui/tokens.md)). Never the piece.
 
-Both themes: the pieces follow the system and `data-theme="light"` or `"dark"` on `<html>`. An app with one theme sets
-that attribute once in its `index.html`.
+Both themes: the pieces follow the system, or `data-theme="light"` or `"dark"` on `<html>`. An app with one theme sets that
+attribute once in its `index.html`.
 
 ## The page around the piece
 

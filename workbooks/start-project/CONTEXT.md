@@ -16,7 +16,7 @@ file fetched from https://govengers.github.io/ui/copy.mjs. Below it is `copy`.
 | `patterns/choosing-a-look.md`, or https://govengers.github.io/ui/looks.md | stage 01, when the human named no look | which look for whom |
 | `templates/README.md`, or https://govengers.github.io/ui/agents.md | stage 02 | what the command writes, in both shapes |
 | `workbooks/design-direction/` | after stage 02, only when a direction is wanted | from a brief to a look of its own |
-| `patterns/adding-to-an-app-that-exists.md` | stage 02, in an app with its own frame | the four places to change |
+| `patterns/adding-to-an-app-that-exists.md` | stage 02, in an app with its own frame | the three places to change |
 | `workbooks/_shared/learn/CONTEXT.md` | last stage | what to write down |
 
 ## Do not load

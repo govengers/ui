@@ -101,6 +101,18 @@ describe('copy', () => {
     expect((await copy('DetailPage', '--as', 'invoice,invoices')).said).toContain('nothing, all of it was there')
   })
 
+  test('the base styles for an app of its own reach no element outside the pieces', async () => {
+    const { copy, read } = project({ 'package.json': '{}' })
+    const { said } = await copy('pieces-base', 'Badge')
+    expect(said.match(/adding-to-an-app-that-exists/g)).toHaveLength(1)
+    const css = read('src/ui/pieces-base.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const outside = css.slice(0, css.indexOf('@scope')) + css.slice(css.indexOf('\n}\n', css.indexOf('@scope')) + 3)
+    expect(css).toContain('h1, h2, h3, h4, p { margin: 0; }')
+    // What stands outside of the scope names a class of ours, the root with a token, or a keyframe.
+    const selectors = [...outside.matchAll(/([^{}]+)\{/g)].flatMap(([, selector]) => selector!.trim().split(',\n')).filter(selector => !/^(@|from|to|$)/.test(selector))
+    expect(selectors.filter(selector => !/ui-|^:root/.test(selector))).toEqual([])
+  })
+
   test('a name that is none, a flag that is none, a dry run', async () => {
     const { copy, has } = project({ 'package.json': '{}' })
     expect(await copy('Dropzone')).toEqual({ code: 1, said: expect.stringContaining('FileUpload') })

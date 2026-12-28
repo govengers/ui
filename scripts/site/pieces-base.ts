@@ -1,0 +1,40 @@
+// base.css for an app that has styles of its own: the same rules, but only inside the pieces, so that
+// the page around them stays as it was. Made from base.css, which stays the one place they are written.
+
+import { home } from '../../demo/src/site/files/prompts'
+
+const piece = ':is([class^="ui-"], [class*=" ui-"])'
+/** What html and body say about the page itself and not about the text in it. */
+const pageOnly = /^(-webkit-text-size-adjust|text-size-adjust|scroll-padding-block|margin|background)$/
+
+export function piecesBase(base: string): string {
+  const block = (selector: string): string => new RegExp(`^${selector} \\{\\n([\\s\\S]*?)^\\}\\n`, 'm').exec(base)?.[1] ?? missing(`${selector} { ... }`)
+  const from = at(base, 'h1, h2, h3, h4, p {')
+  const until = at(base, '[hidden] { display: none !important; }\n') + '[hidden] { display: none !important; }\n'.length
+  const text = [...declarations(block('html')), ...declarations(block('body'))].filter(([name, value]) => !pageOnly.test(name) && value !== '100%')
+  return `/*
+ * base.css for an app that has styles of its own: the same rules, but only inside the pieces. The page
+ * around them stays as it is. Imported in place of base.css, before or after the app's own styles:
+ * inside a piece the nearer rule wins (${home}patterns/adding-to-an-app-that-exists).
+ */
+
+@scope ([class^="ui-"], [class*=" ui-"]) {
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(*) { scrollbar-width: thin; }
+
+  /* What a page has from html and body, on the outermost element of each piece. An Icon takes over the
+     size and the colour of the text it stands in. No specificity: what a piece says itself wins. */
+  :where(:scope:not(.ui-icon, [class^="ui-"] *, [class*=" ui-"] *)) {
+    font-style: normal;
+    letter-spacing: normal;
+    text-align: start;
+${text.map(([name, value]) => `    ${name}: ${value};`).join('\n')}
+  }
+
+${base.slice(from, until).replace(/^(?=.)/gm, '  ')}}
+${base.slice(until).replaceAll(/(:root(?:\[[^\]]+\]|:not\([^)]+\))) \*(?=[,: ])/g, `$1 ${piece}`).replaceAll(/ scroll-behavior: auto !important;/g, '')}`
+}
+
+const declarations = (block: string): [string, string][] => [...block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name!, value!])
+const at = (base: string, words: string): number => { const index = base.indexOf(words); return index < 0 ? missing(words) : index }
+function missing(words: string): never { throw new Error(`site: ui/base.css no longer has "${words}"; scripts/site/pieces-base.ts builds on it`) }

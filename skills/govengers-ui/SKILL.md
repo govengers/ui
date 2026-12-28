@@ -46,8 +46,8 @@ The frame (`src/App.vue`) has the areas in `nav`, the most used first, and the p
 
 ## Add a piece
 
-To an app with its own styles that wants only this one: `patterns/adding-to-an-app-that-exists.md` first, it has the four
-places to change.
+To an app with its own styles that wants only this one: `patterns/adding-to-an-app-that-exists.md` first, it has the three
+places to change and leaves the page around it as it is.
 
 1. Find it: `node copy.mjs list <word>` or `llms.txt`. Read its page; check "Use something else when".
 2. `node copy.mjs <Name...>`. What it needs comes along; no need to read those pages unless you call them.

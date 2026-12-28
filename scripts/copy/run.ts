@@ -174,7 +174,7 @@ function nextSteps({ source, project, items, wanted, start, look, added, as, are
   }
   if (added.packages.length > 0) steps.push(`${tool} ${added.packages.join(' ')}`)
   const bare = !main.includes('ui/tokens.css')
-  if (bare) steps.push(`src/main.ts does not load the styles yet. Only these pieces in an app with its own look: ${source.home}patterns/adding-to-an-app-that-exists.md has the lines. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
+  if (bare) steps.push(`src/main.ts does not load the styles yet. Only these pieces in an app with styles of its own: ${source.home}patterns/adding-to-an-app-that-exists.md has the lines, pieces-base the styles that leave the app alone. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
   if (wanted[0] === 'look') return steps
   if (look && wanted[0] === `look-${look}` && !bare) {
     steps.push(`src/main.ts: import './ui/fonts/${look}.css' and, after it, './ui/presets/${look}.css' in place of the look that is there; AppShell takes layout="${items.at(-1)!.meta.fill?.['LAYOUT'] ?? 'bar'}"`)
@@ -182,7 +182,7 @@ function nextSteps({ source, project, items, wanted, start, look, added, as, are
   }
   for (const item of items.filter(each => wanted.includes(each.name))) {
     const file = item.files.map(each => each.target.replace('~/src/', '@/')).find(path => path.endsWith(`/${item.name}.vue`))
-    steps.push(`Read ${source.home}${item.meta.page}${file && item.meta.tier !== 'page' ? `, then: import ${item.name} from '${file}'` : ''}`)
+    if (!steps.some(step => step.includes(item.meta.page))) steps.push(`Read ${source.home}${item.meta.page}${file && item.meta.tier !== 'page' ? `, then: import ${item.name} from '${file}'` : ''}`)
     if (item.meta.tier === 'page') steps.push(`${item.name} ${area ? `stands in src/pages/${area}/, renamed; its columns, fields and texts are still those of a customer` : 'is written for customers'}: "When copying" on its page says what to change. Add its route to src/router.ts and its area to the navigation in src/App.vue`)
     const names = needed(item)
     if (item.meta.livewire && names.length > 0) steps.push(`${item.name} takes from @/api/api: ${names.map(as).join(', ')}. ${project.has('src/mock/data.ts') ? 'Add what is missing to src/mock/data.ts' : 'src/api/api.ts has to have them'}`)
