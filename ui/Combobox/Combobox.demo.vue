@@ -56,7 +56,7 @@ async function addReason(text: string): Promise<ListOption> {
 const stops: ListOption[] = [
   { value: 'n', label: 'North, Tuesday' }, { value: 'e', label: 'East, Wednesday' }, { value: 's', label: 'South, Friday', disabled: true, note: 'Full until 15 January.' }, { value: 'w', label: 'West, Thursday' },
 ]
-const tour = ref<string | null>('old-07')
+const tour = ref<string | null>('T-07')
 let tries = 0
 async function searchTours(): Promise<OptionResult> {
   await wait(300)
@@ -78,35 +78,35 @@ onMounted(() => {
     <Field label="Customer" hint="The delivery address comes from the customer."><Combobox v-model="customer" name="customerId" :options="customers" placeholder="Name or town" /></Field>
   </section>
   <section class="narrow">
-    <h2>Looked up on the server</h2>
-    <Field label="Article"><Combobox v-model="article" name="article" :search="searchGoods" placeholder="Number or name" /></Field>
+    <h2>Looked up on the server, while the typing goes on</h2>
+    <Field label="Article" hint="Number or name, then Tab."><Combobox v-model="article" name="article" :search="searchGoods" /></Field>
   </section>
   <section class="narrow">
-    <h2>A person</h2>
+    <h2>Who takes care of it</h2>
     <Field label="Taken care of by"><Combobox v-model="owner" name="ownerId" :options="people" placeholder="Nobody yet" /></Field>
   </section>
   <section class="narrow">
-    <h2>What is not in the list yet is made here</h2>
+    <h2>A reason nobody had before</h2>
     <Field label="Reason for the return"><Combobox v-model="reason" name="reason" :options="reasons" :create="addReason" placeholder="Choose or type a new one" /></Field>
   </section>
   <section class="narrow">
-    <h2>The list does not come the first time</h2>
+    <h2>The tours do not load the first time</h2>
     <Field label="Delivery tour"><Combobox v-model="nobody" name="tour" :search="searchTours" placeholder="Choose a tour" /></Field>
   </section>
   <section class="narrow">
-    <h2>A value the list does not hold is shown as it is</h2>
-    <Field label="Delivery tour"><Combobox v-model="tour" name="oldTour" :options="stops" /></Field>
+    <h2>A tour that no longer runs</h2>
+    <Field label="Delivery tour" hint="Imported from the old system."><Combobox v-model="tour" name="oldTour" :options="stops" /></Field>
   </section>
   <section>
-    <h2>Missing, not available, to read only</h2>
+    <h2>An order nobody is charged for, and one that is packed</h2>
     <div class="row">
-      <Field label="Customer" error="Choose who the order is for." required><Combobox v-model="nobody" name="billTo" :options="customers" placeholder="Name or town" /></Field>
-      <Field label="Customer"><Combobox :model-value="10233" name="locked" :options="customers" disabled /></Field>
+      <Field label="Invoice to" error="Choose who pays the order." required><Combobox v-model="nobody" name="billTo" :options="customers" placeholder="Name or town" /></Field>
       <Field label="Customer"><Combobox :model-value="10233" name="posted" :options="customers" readonly /></Field>
+      <Field label="Invoice to" hint="Only accounting can change it now."><Combobox :model-value="10233" name="locked" :options="customers" disabled /></Field>
     </div>
   </section>
   <section>
-    <h2>Three sizes</h2>
+    <h2>In three heights, as the Buttons beside them</h2>
     <div class="row">
       <Combobox v-model="owner" size="sm" name="small" aria-label="Owner, small" :options="people" />
       <Combobox v-model="owner" name="middle" aria-label="Owner" :options="people" />
@@ -114,7 +114,7 @@ onMounted(() => {
     </div>
   </section>
   <section>
-    <h2>In a dialog the first Escape closes the list, the next one the dialog</h2>
+    <h2>Moving an order, in a dialog</h2>
     <Button @click="assigning = true">Move the order to another customer</Button>
     <Dialog v-model="assigning" size="sm" title="Move order 2612-0148">
       <Field label="New customer"><Combobox v-model="nobody" name="moveTo" :options="customers" placeholder="Name or town" /></Field>

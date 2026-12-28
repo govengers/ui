@@ -6,12 +6,13 @@ import { computed, ref, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
-import { fold, type ListOption } from '../listbox'
+import type { ListOption } from '../listbox'
+import { useLeftText } from '../OptionList/left'
 import { fewOptions, useOptions, type OptionCreate, type OptionSearch } from '../OptionList/options'
 import OptionFace from '../OptionList/OptionFace.vue'
 import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
-import { usePhone } from '../OptionList/phone'
+import { useSheet } from '../OptionList/phone'
 
 defineOptions({ inheritAttrs: false })
 
@@ -49,7 +50,6 @@ const passed = computed(() => {
 const root = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 const view = ref<InstanceType<typeof OptionList> | null>(null)
-const phone = usePhone()
 
 const value = computed(() => (props.modelValue === '' ? null : props.modelValue ?? null))
 const list = useOptions(props, {
@@ -59,7 +59,10 @@ const list = useOptions(props, {
     if (option.value !== value.value) set(option)
   },
 })
-const { open, text, activeId } = list
+const { open, text, left, activeId } = list
+/** On a phone a long list would cover the field it belongs to. */
+const sheet = useSheet(open, () => props.search !== undefined || (props.options?.length ?? 0) > fewOptions)
+const { onItsWay, hush } = useLeftText(input, list)
 function set(option: ListOption | null): void {
   emit('update:modelValue', (option?.value ?? null) as Value | null)
   if (option) emit('select', option)
@@ -68,10 +71,10 @@ function set(option: ListOption | null): void {
 const title = computed(() => called.value || props.placeholder || t('ui.results'))
 const chosen = computed(() => (value.value === null ? null : list.find(value.value)))
 const readonly = computed(() => attrs['readonly'] !== undefined && attrs['readonly'] !== false)
-const clears = computed(() => value.value !== null && !native.value['required'] && !props.disabled && !readonly.value)
+const clears = computed(() => (left.value !== null || (value.value !== null && !native.value['required'])) && !props.disabled && !readonly.value)
 const listed = computed(() => open.value && !sheet.value && (list.rows.value.length > 0 || list.offered.value !== null))
-/** On a phone a long list would cover the field it belongs to. */
-const sheet = computed(() => phone.value && (props.search !== undefined || (props.options?.length ?? 0) > fewOptions))
+/** What stands in the field: what is being typed, what was typed and left, or the label of the value. */
+const shown = computed(() => (sheet.value ? null : text.value) ?? left.value?.text ?? chosen.value?.label ?? '')
 
 function show(): void {
   const element = input.value
@@ -79,47 +82,53 @@ function show(): void {
   if (open.value || !element || element.matches(':disabled') || element.readOnly) return
   // A click by a script or on the chevron does not focus, and only leaving the field closes the list.
   element.focus()
-  // The next key replaces the label, as after Tab; a dragged selection stays.
-  if (element.selectionStart === element.selectionEnd) element.select()
   list.show()
+  // The next key replaces what stands there, as after Tab; a dragged selection stays.
+  if (element.selectionStart === element.selectionEnd) element.select()
 }
+/** The label is marked, by Tab or by a choice: the press leaves it so. The browser would drop the mark after the click, and typing add to the name. */
+function press(event: MouseEvent): void {
+  const element = input.value!
+  if (event.button === 0 && !open.value && document.activeElement === element && element.value !== '' && element.selectionStart === 0 && element.selectionEnd === element.value.length) event.preventDefault()
+}
+/** Takes back what was typed, else the value. */
 function clear(): void {
+  const typed = left.value !== null
   list.close()
-  set(null)
+  if (!typed) set(null)
   input.value?.focus()
 }
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing || event.keyCode === 229) return
-  if (event.key === 'Tab' && open.value && list.state.value === 'ready' && list.active.value >= 0 && text.value?.trim()) list.take(list.active.value)
-  else if (!open.value && (input.value!.readOnly || props.disabled)) return
+  if (event.key === 'Tab') {
+    if (!open.value || !text.value?.trim()) return
+    if (list.state.value === 'loading') list.leave('first')
+    else if (list.state.value === 'ready' && list.active.value >= 0) list.take(list.active.value)
+  } else if (!open.value && (input.value!.readOnly || props.disabled)) return
   else list.keydown(event)
 }
 
-/** Leaving takes a text that names one option, drops the value for an emptied field and restores the label for the rest. */
+/** An emptied field has no value any more; the rest is the list's. */
 function leave(): void {
-  if (list.creating.value) return
-  const typed = text.value === null ? null : fold(text.value.trim())
-  const named = typed ? list.complete.value.filter((option) => fold(option.label) === typed && !option.disabled) : []
-  list.close()
-  if (typed === '' && value.value !== null) set(null)
-  else if (named.length === 1 && named[0]!.value !== value.value) {
-    list.remember(named[0]!)
-    set(named[0]!)
-  }
+  const emptied = open.value && text.value !== null && text.value.trim() === ''
+  list.leave()
+  if (emptied && value.value !== null) set(null)
 }
 function onBlur(): void {
   // The window lost the focus, not the field; or the sheet took it.
   if (document.activeElement !== input.value && !(open.value && sheet.value)) leave()
 }
 watch(() => props.disabled, (off) => off && list.close())
+// The page set another value: what was typed for the old one is gone.
+watch(value, () => left.value && list.close())
 
 defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div ref="root" class="ui-combobox ui-control" v-bind="box" :data-size="size" :data-open="open || undefined">
-    <OptionFace v-if="chosen && (text === null || sheet)" :option="chosen" class="ui-combobox__face" @mousedown.prevent @click="show" />
+  <div ref="root" class="ui-combobox ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-waiting="onItsWay !== undefined || undefined" @change="hush" @focusout="hush">
+    <OptionFace v-if="chosen && shown === chosen.label" :option="chosen" class="ui-combobox__face" @mousedown.prevent @click="show" />
     <input
       ref="input"
       autocomplete="off"
@@ -130,7 +139,7 @@ defineExpose({ focus: () => input.value?.focus() })
       role="combobox"
       :inputmode="sheet ? 'none' : undefined"
       :name="name"
-      :value="(sheet ? null : text) ?? chosen?.label ?? ''"
+      :value="shown"
       :placeholder="placeholder"
       :disabled="disabled"
       aria-autocomplete="list"
@@ -139,6 +148,7 @@ defineExpose({ focus: () => input.value?.focus() })
       :aria-controls="listed ? `${list.id}-list` : undefined"
       :aria-activedescendant="listed ? activeId : undefined"
       @input="list.type(($event.target as HTMLInputElement).value)"
+      @mousedown="press"
       @click="show"
       @keydown="onKeydown"
       @blur="onBlur"
@@ -151,7 +161,7 @@ defineExpose({ focus: () => input.value?.focus() })
     <!-- For the pointer only: the field itself opens with the arrow keys. -->
     <button v-if="!readonly" type="button" class="ui-combobox__button ui-combobox__chevron" tabindex="-1" aria-hidden="true" :disabled="disabled" @mousedown.prevent @click="open ? list.close() : show()">
       <Icon name="chevron-down" />
-      <span v-if="open && !sheet && list.state.value === 'loading'" class="ui-combobox__wait"><Icon name="loader-circle" busy /></span>
+      <span v-if="!sheet && (onItsWay !== undefined || (open && list.state.value === 'loading'))" class="ui-combobox__wait"><Icon name="loader-circle" busy /></span>
     </button>
     <OptionPanel :open="open" :anchor="() => root" :title="title" :sheet="sheet" match-width @opened="sheet && view?.focus()" @close="(reason) => reason === 'sheet' ? list.close() : leave()" @gone="list.gone">
       <OptionList ref="view" :list="list" :label="title" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder">
@@ -166,6 +176,8 @@ defineExpose({ focus: () => input.value?.focus() })
 <style scoped>
 .ui-combobox { display: flex; align-items: center; }
 .ui-combobox[data-size="sm"] { --ui-icon-md: var(--ui-icon-sm); }
+/* On its way is not wrong. */
+.ui-combobox[data-waiting]:not([data-invalid]):has(> :user-invalid) { border-color: var(--ui-border-strong); }
 .ui-combobox__face { margin-inline: var(--ui-control-px) calc(-1 * var(--ui-space-1)); cursor: text; }
 .ui-control__native:has(~ .ui-combobox__button) { padding-inline-end: var(--ui-space-1); }
 

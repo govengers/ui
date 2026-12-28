@@ -7,7 +7,8 @@ import Dialog from '../Dialog/Dialog.vue'
 import Field from '../Field/Field.vue'
 import Combobox from './Combobox.vue'
 import type { ListOption } from '../listbox'
-import { rowLimit, searchDelay, type OptionResult } from '../OptionList/options'
+import { rowLimit, type OptionResult } from '../OptionList/options'
+import { searchDelay } from '../OptionList/search'
 
 const cities: ListOption[] = [
   { value: 1, label: 'Bern', disabled: true },
@@ -210,17 +211,60 @@ describe('Combobox with a list', () => {
     expect([emitted, expanded()]).toEqual([[4], false])
   })
 
-  test('leaving restores the label, takes a text that names one option, or drops an emptied value', async () => {
-    const { input, type, leave, emitted, expanded } = setup({ modelValue: 3 })
-    await type('Berl')
-    await leave()
-    expect([input.value, emitted, expanded()]).toEqual(['Berlin', [], false])
+  test('leaving takes a text that names one option, and drops an emptied value', async () => {
+    const { input, type, leave, emitted } = setup({ modelValue: 3 })
     await type('KOLN')
     await leave()
     expect([input.value, emitted]).toEqual(['Köln', [2]])
     await type('')
     await leave()
     expect([input.value, emitted]).toEqual(['', [2, null]])
+  })
+
+  test('any other text stays, and the field says that it is not its value; Escape takes it back', async () => {
+    const { input, press, type, leave, emitted, expanded } = setup({ modelValue: 3 })
+    await type('Berl')
+    await leave()
+    expect([input.value, emitted, expanded(), input.validationMessage]).toEqual(['Berl', [], false, 'Nothing is chosen for “Berl”. Choose from the list, or empty the field.'])
+    input.focus()
+    expect((await press('Escape')).defaultPrevented).toBe(true)
+    expect([input.value, input.validity.valid]).toEqual(['Berlin', true])
+    expect((await press('Escape')).defaultPrevented).toBe(false)
+  })
+
+  test('the X takes back what was typed, and only then the value', async () => {
+    const { root, input, click, type, leave, emitted } = setup({ modelValue: 3 })
+    await type('Hotl')
+    await leave()
+    await click(root.querySelector('.ui-combobox__button')!)
+    expect([input.value, emitted, input.validity.valid]).toEqual(['Berlin', [], true])
+    await click(root.querySelector('.ui-combobox__button')!)
+    expect([input.value, emitted]).toEqual(['', [null]])
+  })
+
+  test('opened again it goes on with what was typed; another value from the page drops it', async () => {
+    const { input, props, press, type, leave, labels } = setup({ modelValue: 2 })
+    await type('Berl')
+    await leave()
+    input.focus()
+    await press('ArrowDown')
+    expect(labels()).toEqual(['Berlin', 'West Berlin'])
+    await leave()
+    props['modelValue'] = 4
+    await flush()
+    expect([input.value, input.validity.valid]).toEqual(['West Berlin', true])
+  })
+
+  test('a Field says it in its line, and takes it back', async () => {
+    const { root, input, type, leave } = setup({}, (field) => h(Field, { label: 'City' }, () => field))
+    await type('Hotl')
+    await leave()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(root.querySelector('.ui-field__error')?.textContent).toBe('Nothing is chosen for “Hotl”. Choose from the list, or empty the field.')
+    await type('koln')
+    await leave()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect([input.value, root.querySelector('.ui-field__error')]).toEqual(['Köln', null])
   })
 
   test('a label two options carry is not chosen by its text, nor is a disabled option', async () => {
@@ -431,18 +475,45 @@ describe('Combobox that creates', () => {
     expect(emitted).toEqual([7])
   })
 
-  test('it is created once, also when Enter is pressed again, and leaving waits for it', async () => {
-    let asked = 0
-    let answer: (option: ListOption) => void = () => undefined
-    const { type, press, leave, emitted, expanded } = setup({ create: () => new Promise<ListOption>((resolve) => { asked++; answer = resolve }) })
+  /** A creation the test answers. */
+  function making() {
+    const asked: { answer: (option: ListOption) => void; refuse: (reason: unknown) => void }[] = []
+    return { asked, create: () => new Promise<ListOption>((answer, refuse) => { asked.push({ answer, refuse }) }) }
+  }
+
+  test('it is created once, also when Enter is pressed again; left meanwhile the list is gone, and it is taken when it is there', async () => {
+    const { asked, create } = making()
+    const { input, type, press, leave, emitted, expanded } = setup({ create })
     await type('Zittau')
     await press('Enter')
     await press('Enter')
     await leave()
-    expect([asked, expanded()]).toEqual([1, true])
-    answer({ value: 7, label: 'Zittau' })
+    expect([asked.length, expanded(), input.value]).toEqual([1, false, 'Zittau'])
+    asked[0]!.answer({ value: 7, label: 'Zittau' })
     await flush()
-    expect([emitted, expanded()]).toEqual([[7], false])
+    expect([emitted, input.value, input.validity.valid]).toEqual([[7], 'Zittau', true])
+  })
+
+  test('refused after the field was left, the text stays and the field says why', async () => {
+    const { asked, create } = making()
+    const { input, type, press, leave, emitted } = setup({ create })
+    await type('Zittau')
+    await press('Enter')
+    await leave()
+    asked[0]!.refuse(Object.assign(new Error('Zittau is closed.'), { status: 422 }))
+    await flush()
+    expect([emitted, input.value, input.validationMessage]).toEqual([[], 'Zittau', 'Zittau is closed.'])
+  })
+
+  test('Escape while it is made: it is not chosen', async () => {
+    const { asked, create } = making()
+    const { input, type, press, emitted } = setup({ modelValue: 2, create })
+    await type('Zittau')
+    await press('Enter')
+    await press('Escape')
+    asked[0]!.answer({ value: 7, label: 'Zittau' })
+    await flush()
+    expect([emitted, input.value]).toEqual([[], 'Köln'])
   })
 })
 
@@ -462,7 +533,7 @@ describe('Combobox with a search', () => {
     expect(asked.map((entry) => entry.text)).toEqual(['', 'be'])
   })
 
-  test('only the newest answer counts; old rows stay inactive until it comes, and Enter picks nothing', async () => {
+  test('only the newest answer counts; old rows stay inactive until it comes, and Enter takes none of them', async () => {
     jest.useFakeTimers()
     const { asked, search } = server()
     const { type, press, labels, active, emitted, status } = setup({ options: undefined, search })
@@ -477,8 +548,6 @@ describe('Combobox with a search', () => {
     expect([labels(), active(), status()]).toEqual([['Old'], null, ''])
     await press('ArrowDown')
     expect(active()).toBeNull()
-    expect((await press('Enter')).defaultPrevented).toBe(true)
-    await press('Tab')
     expect(emitted).toEqual([])
     asked[2]!.answer({ options: [{ value: 8, label: 'Abel' }], total: 1 })
     await flush()
@@ -503,7 +572,79 @@ describe('Combobox with a search', () => {
     expect([labels(), status()]).toEqual([['Abel'], '1 result'])
     await type('Abel')
     await leave()
-    expect([emitted, input.value]).toEqual([[], ''])
+    expect([emitted, input.value]).toEqual([[], 'Abel'])
+  })
+
+  test('Enter before the answer asks at once and takes the first of it when it comes', async () => {
+    jest.useFakeTimers()
+    const { asked, search } = server()
+    const { input, type, press, emitted, expanded } = setup({ options: undefined, search })
+    await type('ab')
+    expect((await press('Enter')).defaultPrevented).toBe(true)
+    await press('Enter')
+    expect(asked.map(({ text }) => text)).toEqual(['ab'])
+    asked[0]!.answer({ options: [{ value: 7, label: 'Abbey', disabled: true }, { value: 8, label: 'Abel' }] })
+    await flush()
+    expect([emitted, input.value, expanded()]).toEqual([[8], 'Abel', false])
+  })
+
+  test('another letter after that Enter takes nothing', async () => {
+    jest.useFakeTimers()
+    const { asked, search } = server()
+    const { type, press, emitted, active } = setup({ options: undefined, search })
+    await type('ab')
+    await press('Enter')
+    await type('abe')
+    jest.advanceTimersByTime(searchDelay)
+    asked[1]!.answer({ options: [{ value: 8, label: 'Abel' }] })
+    await flush()
+    expect([emitted, active()]).toEqual([[], '8'])
+  })
+
+  test('Tab before the answer goes on; the list is gone, a form is not sent before the value is there', async () => {
+    jest.useFakeTimers()
+    const { asked, search } = server()
+    const { root, input, type, press, leave, emitted } = setup({ options: undefined, search }, (field) => h(Field, { label: 'City' }, () => field))
+    await type('ab')
+    expect((await press('Tab')).defaultPrevented).toBe(false)
+    await leave()
+    expect([input.value, root.querySelector('.ui-option-panel:popover-open')]).toEqual(['ab', null])
+    expect(input.validationMessage).toBe('“ab” is still on its way. Try again in a moment.')
+    // The browser tells of the typed text when it is left; the Field hears of it with the answer.
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await flush()
+    expect(root.querySelector('.ui-field__error')).toBeNull()
+    asked[0]!.answer({ options: [{ value: 8, label: 'Abel' }, { value: 9, label: 'Abbey' }], total: 12 })
+    await flush()
+    expect([emitted, input.value, input.validity.valid]).toEqual([[8], 'Abel', true])
+  })
+
+  test('left with a press before the answer, only an option of that name is taken', async () => {
+    jest.useFakeTimers()
+    const { asked, search } = server()
+    const { input, type, leave, emitted } = setup({ options: undefined, search })
+    await type('abel')
+    await leave()
+    asked[0]!.answer({ options: [{ value: 8, label: 'Abel' }] })
+    await flush()
+    expect([emitted, input.value]).toEqual([[8], 'Abel'])
+    await type('ab')
+    await leave()
+    asked[1]!.answer({ options: [{ value: 9, label: 'Abbey' }] })
+    await flush()
+    expect([emitted, input.value]).toEqual([[8], 'ab'])
+  })
+
+  test('left, and then the server did not answer: the text stays, and the field says why', async () => {
+    jest.useFakeTimers()
+    const { asked, search } = server()
+    const { input, type, press, leave } = setup({ options: undefined, search })
+    await type('ab')
+    await press('Tab')
+    await leave()
+    asked[0]!.fail()
+    await flush()
+    expect([input.value, input.validationMessage]).toEqual(['ab', 'Something went wrong. Try again in a moment.'])
   })
 
   test('opened again it starts without the old rows; unmounting aborts the search', async () => {

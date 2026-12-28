@@ -113,15 +113,25 @@ export async function fill(element: HTMLElement, value: string): Promise<Refusal
   if (control.matches('[type="checkbox"], [role="switch"], [role="checkbox"]')) return tick(control, value)
   const before = short(textOf(control))
   spell(control, value)
-  if (control.getAttribute('role') === 'combobox') await choose(control as Texted, value)
+  const chooses = control.getAttribute('role') === 'combobox'
+  if (chooses) await choose(control as Texted, value)
   control.dispatchEvent(new Event('change', { bubbles: true }))
   // Left as a person leaves it: some fields put back what they do not know only then.
   control.blur()
   await settled()
   const after = short(textOf(control))
-  if (value !== '' && (after === '' || (after === before && !same(after, value)))) return { why: control.getAttribute('role') === 'combobox' ? 'option' : 'unchanged', name, value }
+  if (chooses && value !== '') {
+    // It keeps a text it does not know and says so: Escape takes that back, as a person would.
+    if ((control as Texted).validity?.customError) control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    else if (hasToken(control, value) || (after !== '' && (after !== before || same(after, value)))) return undefined
+    return { why: 'option', name, value }
+  }
+  if (value !== '' && (after === '' || (after === before && !same(after, value)))) return { why: 'unchanged', name, value }
   return undefined
 }
+
+/** A TokenField: what it took stands beside the text, which is empty again. */
+const hasToken = (control: HTMLElement, value: string): boolean => [...control.parentElement?.querySelectorAll<HTMLElement>('li[data-value]') ?? []].some(token => token.dataset['value'] === value || same(token.textContent ?? '', value))
 
 const textOf = (control: HTMLElement): string => (control.isContentEditable ? control.textContent ?? '' : (control as Texted).value)
 

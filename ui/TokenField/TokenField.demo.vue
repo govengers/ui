@@ -5,6 +5,8 @@ import { matchOptions, type ListOption } from '../listbox'
 import type { OptionResult } from '../OptionList/options'
 import TokenField from './TokenField.vue'
 
+const wait = (time: number) => new Promise((done) => setTimeout(done, time))
+
 // The office of a housing cooperative sends out the minutes of its meeting.
 const members: ListOption[] = ([
   ['ada', 'Adaeze Obi', 'Chair'], ['bo', 'Bo Li', 'Treasurer'], ['cem', 'Cem Aydın', 'House 4'], ['dor', 'Dorothea Lindqvist-Haas', 'House 7'], ['eli', 'Eliška Dvořáková', 'Caretaker'],
@@ -14,7 +16,9 @@ const recipients = ref(['ada', 'eli', 'dor'])
 
 const tags = ref<ListOption[]>(['Budget', 'Contract', 'Heating', 'House rules', 'Insurance', 'Minutes', 'Offer', 'Roof', 'Yard'].map((label) => ({ value: label.toLowerCase(), label })))
 const filed = ref(['minutes', 'roof'])
-function addTag(text: string): ListOption {
+/** The server takes 900 ms for a new one. */
+async function addTag(text: string): Promise<ListOption> {
+  await wait(900)
   const made = { value: text.toLowerCase(), label: text }
   if (!tags.value.some(({ value }) => value === made.value)) tags.value.push(made)
   return made
@@ -23,7 +27,6 @@ function addTag(text: string): ListOption {
 const words = ref(['gutter', 'east side'])
 const asWord = (text: string): ListOption => ({ value: text, label: text })
 
-const wait = (time: number) => new Promise((done) => setTimeout(done, time))
 /** Stands in for the server: 500 ms, the first four of the matches. */
 async function searchMembers(text: string, signal: AbortSignal): Promise<OptionResult> {
   await wait(500)
@@ -51,32 +54,32 @@ onMounted(() => {
     <Field label="Send to"><TokenField v-model="recipients" name="recipients" :options="members" placeholder="Name or house" /></Field>
   </section>
   <section class="narrow">
-    <h2>Tags, and new ones</h2>
+    <h2>New tags, one after the other</h2>
     <Field label="Tags" hint="Enter or a comma adds what you typed."><TokenField v-model="filed" name="tags" :options="tags" :create="addTag" placeholder="Add a tag" /></Field>
   </section>
   <section class="narrow">
-    <h2>Free words, without a list</h2>
+    <h2>Words without a list</h2>
     <Field label="Also found by"><TokenField v-model="words" name="keywords" :create="asWord" placeholder="Words people search for" /></Field>
   </section>
   <section class="narrow">
-    <h2>Looked up on the server; a pasted list becomes tokens</h2>
-    <Field label="Signed by"><TokenField v-model="auditors" name="signers" :search="searchMembers" :selected="known" placeholder="Search members" /></Field>
+    <h2>Who signed, pasted from a mail</h2>
+    <Field label="Signed by" hint="Paste names with commas or on lines of their own."><TokenField v-model="auditors" name="signers" :search="searchMembers" :selected="known" placeholder="Search members" /></Field>
   </section>
   <section class="narrow">
-    <h2>Three documents at once: dashed is on some of them</h2>
-    <Field label="Tags of 3 documents"><TokenField v-model="onAll" v-model:partly="onSome" name="bulkTags" :options="tags" /></Field>
+    <h2>The tags of three documents at once</h2>
+    <Field label="Tags" hint="Dashed: on some of the 3 documents. A press gives it to all."><TokenField v-model="onAll" v-model:partly="onSome" name="bulkTags" :options="tags" /></Field>
   </section>
   <section>
-    <h2>Missing, not available, to read only, longer than its place</h2>
+    <h2>Minutes that have nobody, and some that are sent</h2>
     <div class="row">
       <Field label="Send to" error="Choose at least one person." required><TokenField v-model="nobody" name="missing" :options="members" placeholder="Name or house" /></Field>
-      <Field label="Send to"><TokenField :model-value="['bo', 'hen']" name="locked" :options="members" disabled /></Field>
-      <Field label="Send to"><TokenField :model-value="['bo', 'hen']" name="sent" :options="members" readonly /></Field>
-      <Field label="Tags"><TokenField :model-value="['minutes', 'old-tag', 'Notice of the annual general meeting on 14 March']" name="long" :options="tags" /></Field>
+      <Field label="Sent to"><TokenField :model-value="['bo', 'hen']" name="sent" :options="members" readonly /></Field>
+      <Field label="Copy to" hint="Only the chair can change it now."><TokenField :model-value="['ada', 'gre']" name="locked" :options="members" disabled /></Field>
+      <Field label="Filed under"><TokenField :model-value="['minutes', 'yard', 'Notice of the annual general meeting on 14 March']" name="long" :options="tags" /></Field>
     </div>
   </section>
   <section>
-    <h2>Two sizes</h2>
+    <h2>In two heights</h2>
     <div class="row">
       <TokenField v-model="filed" size="sm" name="small" aria-label="Tags, small" :options="tags" />
       <TokenField v-model="filed" name="middle" aria-label="Tags" :options="tags" />

@@ -68,21 +68,21 @@ function toggle() {
 
 <template>
   <section>
-    <h2>Ticked from a long list, or one of a few</h2>
+    <h2>What a scene takes from the store, and how far it is</h2>
     <div class="row">
       <div class="frame" @keydown.esc.stop><OptionList :list="things" label="From the store" keys="search" several :partly="partly" placeholder="Search the store" /></div>
       <div class="frame" @keydown.esc.stop><OptionList :list="stages" label="State of the scene" keys="list" /></div>
     </div>
   </section>
   <section>
-    <h2>In a panel that grows from its button</h2>
+    <h2>Where a platform stands</h2>
     <span ref="button" class="from" @keydown.esc="open && shut()">
       <Button aria-haspopup="dialog" :aria-expanded="open" @click="toggle">{{ places.find(place).label }}</Button>
       <OptionPanel :open="open" :anchor="() => button" title="Where it stands" role="dialog" @close="shut" @opened="inside?.focus()" @gone="places.gone"><OptionList ref="inside" :list="places" label="Where it stands" keys="list" /></OptionPanel>
     </span>
   </section>
   <section>
-    <h2>On its way, did not come, nothing found, not there yet</h2>
+    <h2>A store that is slow, does not answer, or has no piano</h2>
     <div class="row">
       <div class="frame"><OptionList :list="waiting" label="On its way" /></div>
       <div class="frame"><OptionList :list="failing" label="Did not come" /></div>

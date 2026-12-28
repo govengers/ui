@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: The open list behind Combobox, TokenField and ValuePicker, to build another picker on
 intent: [custom picker, option list, listbox popup, multi select list, searchable list, create option, results panel]
-uses: [Avatar, Button, Icon, Kbd, listbox, place, Sheet, shortcuts, Skeleton, submit]
+uses: [Avatar, Button, Field, Icon, Kbd, listbox, place, Sheet, shortcuts, Skeleton, submit]
 livewire: false
 status: ready
 laws: [hicks-law, doherty-threshold, postels-law]
@@ -36,7 +36,8 @@ draws it, `OptionPanel` opens it beside a field or, on a phone, as a sheet from 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `options.ts` | to use it: its types; to change it: read | the rows, the search, the keys |
+| `options.ts` | to use it: its types; to change it: read | the rows, the keys, what becomes of a text that is left |
+| `search.ts`, `left.ts`, `phone.ts` | to use them: skim | asking the server; what a field says about a text it was left with; when a list is a sheet |
 | `OptionList.vue`, `OptionPanel.vue` | to use them: skim; to change them: read | what is drawn and where |
 | the card of `listbox` | always | `ListOption`, what a row can hold |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -66,6 +67,7 @@ Do not load:
 | `values()` | what is chosen now |
 | `take(option)` | a row was taken: change the value, close or stay open |
 | `several` | the chosen ones of a long list stand on top when it opens |
+| `chosenFirst()` | with `several`: `false` keeps them in their place, for a field that shows them itself |
 
 ```ts
 const list = useOptions(props, {
@@ -73,6 +75,10 @@ const list = useOptions(props, {
   take: (option) => { emit('update:modelValue', option.value); list.close() },
 })
 ```
+
+For a list that hangs on a text field: call `list.leave()` when the field is left. A text that names one
+option takes it, `leave('first')` the first one it finds, now or when the server has answered (`waiting`).
+Any other text is `left`, and `useLeftText(input, list)` makes the field say so.
 
 ## OptionList
 
@@ -95,7 +101,7 @@ It exposes `focus()`, `select()` and `status`, the sentence for a `role="status"
 | `open` | `boolean` | required | |
 | `anchor` | `() => HTMLElement \| null` | required | the field it grows from |
 | `title` | `string` | required | of the sheet; the name of the panel |
-| `sheet` | `boolean` | `false` | from the bottom instead; `usePhone()` of `phone.ts` answers where |
+| `sheet` | `boolean` | `false` | from the bottom instead; `useSheet(open, long)` of `phone.ts` answers when |
 | `matchWidth` | `boolean` | `false` | as wide as the field. Without it, and under a field narrower than 16rem: as wide as the longest row, up to 24rem |
 | `align` | `start \| end` | `start` | |
 | `role` | `dialog` | none | when the focus moves into it |
@@ -128,7 +134,7 @@ Of `OptionList`; `OptionPanel` takes the list itself.
 | Key | What |
 |-----|------|
 | up, down | move, around the ends, past disabled rows |
-| Enter | takes the active row; asks again after a failure |
+| Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure |
 | Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump |
 | Escape | closes the list and nothing around it |
 
@@ -144,6 +150,8 @@ Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-
 ## Gotchas
 
 - `useOptions` reads its source again and again: hand it the props of the piece, not a copy.
+- A list that goes on ends inside a row, whatever headings and second lines stand above it: `cut()` in
+  `OptionList.vue` measures it once it is shown and with every new set of rows.
 - 50 rows are drawn at most, with "The first 50 of 120" under them. Typing narrows, nothing pages.
 - A value that is in no list is shown as itself. For its label pass `selected`, or `remember()` it.
 - Rows are ordered when the list opens and stay there while it is open, also those just ticked.

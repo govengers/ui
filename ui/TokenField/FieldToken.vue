@@ -1,30 +1,37 @@
 <script setup lang="ts">
 // FieldToken: one chosen value in a TokenField, with its X. Some records have it and others not: it is
-// dashed, and a press on its words gives it to all.
+// dashed, and a press on its words gives it to all. One that is on its way turns until it is there.
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useCut } from '../fit'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
 import OptionFace from '../OptionList/OptionFace.vue'
 
 defineProps<{
   option: ListOption
-  partly: boolean
+  partly?: boolean | undefined
   /** Without its X. */
-  locked: boolean
+  locked?: boolean | undefined
   /** It was typed again: here it is. */
-  again: boolean
+  again?: boolean | undefined
+  /** The server makes it or looks it up: no value yet. */
+  coming?: boolean | undefined
 }>()
 const emit = defineEmits<{ remove: []; all: []; move: [event: KeyboardEvent] }>()
 
 const { t } = useI18n()
+const words = ref<HTMLElement | null>(null)
+const cut = useCut(words)
 </script>
 
 <template>
-  <li class="ui-field-token" :class="{ 'ui-changed': again }" :data-partly="partly || undefined" :data-value="option.value">
+  <li class="ui-field-token" :class="{ 'ui-changed': again }" :data-partly="partly || undefined" :data-coming="coming || undefined" :data-value="coming ? undefined : option.value">
     <OptionFace :option="option" />
     <button v-if="partly && !locked" type="button" class="ui-field-token__all" tabindex="-1" :title="t('ui.tokenAll')" :aria-label="`${option.label}, ${t('ui.tokenAll')}`" @mousedown.prevent @click="emit('all')">{{ option.label }}</button>
-    <span v-else class="ui-field-token__words" :title="option.label">{{ option.label }}</span>
-    <button v-if="!locked" type="button" class="ui-field-token__remove" tabindex="-1" :aria-label="t('ui.removeFile', { name: option.label })" @mousedown.prevent @click="emit('remove')" @keydown="emit('move', $event)">
+    <span v-else ref="words" class="ui-field-token__words" :title="cut ? option.label : undefined">{{ option.label }}</span>
+    <span v-if="coming" class="ui-field-token__wait"><Icon name="loader-circle" size="sm" busy /></span>
+    <button v-else-if="!locked" type="button" class="ui-field-token__remove" tabindex="-1" :aria-label="t('ui.removeFile', { name: option.label })" @mousedown.prevent @click="emit('remove')" @keydown="emit('move', $event)">
       <Icon name="x" size="sm" />
     </button>
   </li>
@@ -37,7 +44,8 @@ const { t } = useI18n()
   align-items: center;
   gap: var(--ui-space-1);
   min-width: 0;
-  max-width: 100%;
+  /* Room for the caret behind a long one, or the text gets an empty line of its own. */
+  max-width: calc(100% - var(--_caret) - var(--ui-space-1));
   height: var(--_token);
   padding-inline-start: var(--ui-space-2);
   background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
@@ -51,12 +59,13 @@ const { t } = useI18n()
 }
 .ui-field-token:has(> .ui-option-face) { padding-inline-start: var(--ui-space-1); }
 .ui-field-token[data-partly] { background: none; border: var(--ui-border-width) dashed var(--ui-border-strong); color: var(--ui-muted); }
+.ui-field-token[data-coming] { color: var(--ui-muted); }
 .ui-field-token__words, .ui-field-token__all { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-field-token__all { padding: 0; background: none; border: 0; color: inherit; font: inherit; }
 /* Without its X the words end as they begin. */
-.ui-field-token > :last-child:not(button) { padding-inline-end: var(--ui-space-2); }
+.ui-field-token > .ui-field-token__words:last-child { padding-inline-end: var(--ui-space-2); }
 
-.ui-field-token__remove {
+.ui-field-token__remove, .ui-field-token__wait {
   display: inline-flex;
   flex: none;
   align-items: center;

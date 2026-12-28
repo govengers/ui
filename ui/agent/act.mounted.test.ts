@@ -10,6 +10,7 @@ import RadioGroup from '../RadioGroup/RadioGroup.vue'
 import Select from '../Select/Select.vue'
 import Switch from '../Switch/Switch.vue'
 import Textarea from '../Textarea/Textarea.vue'
+import TokenField from '../TokenField/TokenField.vue'
 import { blocked, controlOf, fill, nameOf, press, spelled } from './act'
 import { resolveTarget } from './types'
 
@@ -64,6 +65,17 @@ test('what a control does not know it refuses, and keeps what it had', async () 
   expect(await fill(at('channel'), 'Pigeon')).toEqual({ why: 'option', name: 'Channel', value: 'Pigeon' })
   expect(await fill(at('country'), 'Atlantis')).toEqual({ why: 'option', name: 'Country', value: 'Atlantis' })
   expect(model).toMatchObject({ terms: '14-days', channel: 'letter', country: null })
+  // Nothing of it stays behind for the person to clear away.
+  expect((at('country') as HTMLInputElement).value).toBe('')
+}, 8000)
+
+test('a field for several takes one more with each value, and refuses what it does not know', async () => {
+  const model = reactive({ to: [] as unknown[] })
+  mount(defineComponent(() => () => h(Field, { label: 'Send to' }, () => h(TokenField, { name: 'to', modelValue: model.to as string[], options: options('Bo Li', 'Ina Berg', 'Ina Bergmann'), 'onUpdate:modelValue': (value: unknown[]) => { model.to = value } }))))
+  const at = () => resolveTarget({ field: 'to' })!
+  expect([await fill(at(), 'Bo Li'), await fill(at(), 'Ina Berg')]).toEqual([undefined, undefined])
+  expect(await fill(at(), 'Nobody')).toEqual({ why: 'option', name: 'Send to', value: 'Nobody' })
+  expect(model.to).toEqual(['bo-li', 'ina-berg'])
 }, 8000)
 
 test('letters are spelled in texts only; a date, a list and a tick take their value at once', () => {

@@ -4,7 +4,7 @@ tier: primitive
 group: Input
 line: Several values in one field as tokens, from a list, the server, or made while typing
 intent: [tags input, multi select, multi combobox, token field, recipients, tag picker, chips, assign several people, keywords]
-uses: [Field, Icon, listbox, OptionList]
+uses: [Field, fit, Icon, listbox, OptionList]
 livewire: false
 status: ready
 laws: [postels-law, jakobs-law, millers-law]
@@ -14,7 +14,8 @@ laws: [postels-law, jakobs-law, millers-law]
 
 Several values in one field, each a token with its X: the tags of a document, the people a message goes to,
 the words something is found by. They come from a list, from the server, or are new; they stand in the order
-they were taken. What a pasted list holds becomes tokens at once.
+they were taken. Nobody waits for the server: a new word and every word of a pasted list is a token at
+once, turns until the answer is there, and the text is free for the next one.
 
 ## When to use it
 
@@ -46,6 +47,7 @@ they were taken. What a pasted list holds becomes tokens at once.
 |------|------|-----|
 | this card | always | the contract |
 | `TokenField.vue`, `FieldToken.vue` | to use it: skim; to change it: read | the text, the keys, pasting; one token |
+| `coming.ts` | only to change it | the tokens that are on their way |
 | the card of `listbox` | always | `ListOption`, what a row and a token can hold |
 | the card of `OptionList` | to change the open list | the rows, the search and the panel |
 | the card of `Field` | when its props show up here | label, hint and error |
@@ -98,9 +100,9 @@ on the box.
 
 | Key | In the text | On a token |
 |-----|-------------|------------|
-| Enter | takes the active row; with nothing left to take it closes the list, and then sends the form | takes the token away |
+| Enter | takes the active row, or the first one when the answer is there; with nothing left to take it closes the list, and then sends the form | takes the token away |
 | comma, semicolon | take the active row | |
-| Tab | takes the active row after typing, and moves on | moves on |
+| Tab | after typing takes what Enter would take, and moves on | moves on |
 | Backspace | in an empty text it marks the last token | takes the token away and marks the one before |
 | Delete | the text's | takes the token away and marks the next |
 | left | at the start of the text it marks the last token | the token before |
@@ -111,8 +113,8 @@ on the box.
 
 ## Leaving
 
-A text that names one option takes it. Any other stays, and the field says that it is not in the value
-yet: a form with it is not sent. Escape drops it.
+A text that names one option takes it. Any other stays, and the field says that nothing is chosen for it:
+a form with it is not sent. Escape drops it. The same while a token is still on its way.
 
 ## Motion
 
@@ -126,14 +128,17 @@ Fill the field `name` and press Enter, or click `[role=option][data-value="ada"]
 
 ## Gotchas
 
-- A `create` that asks the server answers a promise: the row turns, a second Enter does nothing, and the
-  token comes with the answer.
+- A `create` that asks the server answers a promise. The value is emitted with the answer; until then the
+  token has no X. What it refuses goes back into the text, before what is typed there, and the list or the
+  field says why.
+- The chosen ones keep their place in the list, ticked: they stand as tokens right above it. In the sheet
+  of a phone, which covers them, they come first.
 - The new option must be found later: add it to `options`, or pass it in `selected`. Until the page is
   loaded again the field remembers its label by itself.
 - `required` is met by one token, not by typed text.
 - The `<input>` holds only what is being typed: a native form post does not send the values, read `v-model`.
 - Pasted text is split at commas, semicolons, tabs and line ends. With `search` each word is looked up by
-  its own call; what nobody knows stays in the text.
+  its own call, and all become values together; what nobody knows goes back into the text.
 - `Lindqvist, Dorothea`: a comma takes the active row only when no option has the text with the comma in it.
 - Up to 7 options drop down on a phone, a longer list or a search is a sheet.
 - The component is generic: a template ref is `useTemplateRef<{ focus: () => void }>('field')`.

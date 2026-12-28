@@ -106,15 +106,21 @@ list does not open.
 | Key | List closed | List open |
 |-----|-------------|-----------|
 | up, down | opens it | move, wrap, skip disabled options; nothing while it loads |
-| Enter | submits the form | chooses the active option; nothing while it loads; searches again after a failure |
-| Tab | moves on | after typing, chooses the active option; moves on |
-| Escape | not handled, a dialog closes | closes the list and restores the label |
+| Enter | submits the form | chooses the active option; before the answer, the first one when it is there; searches again after a failure |
+| Tab | moves on | after typing, chooses the active option, or the first one when the answer is there; moves on |
+| Escape | takes back what was typed and left; else not handled, a dialog closes | closes the list and restores the label |
 | Home, End, left, right | the caret | the caret |
 
 Typing makes the first match active. Opening with a click focuses the field and selects the label, so typing replaces it
-and does not add to it; the next click sets the caret. Leaving the field (a click elsewhere, Tab) closes the list:
-an emptied field emits `null`, a text that equals exactly one label chooses it, any other text,
-or one the search has not answered yet, goes back to the label of the value.
+and does not add to it; the next click sets the caret.
+
+What a key does never depends on how fast the server is. Enter and Tab before the answer hold for the
+answer: the text stays, the chevron turns, the value comes with it. Another letter or Escape calls it off.
+
+Leaving the field (a click elsewhere, Tab) closes the list: an emptied field emits `null`, a text that
+equals exactly one label chooses it. Any other text stays, and the field says that nothing is chosen for
+it, or why the server did not answer: a form with it is not sent, and the value is what it was. Escape or
+the X takes the text back.
 
 On a phone, where a list of more than 7 options or a search is a sheet, the focus is in the sheet: the
 same keys work in its search field, and closing it gives the focus back.
@@ -151,6 +157,10 @@ for a target, so an answer from the server may take that long:
 - The value cannot be cleared while the field is `required`: no X. An emptied required field still
   emits `null`, and the browser refuses the submit.
 - X and Retry are not tab stops: emptying the field and Enter do the same from the keyboard.
+- What the field says about a text stands in the [Field](../Field/Field.md) around it. Without one there is
+  only the red line, so give a Combobox in a filter bar a Field with `hide-label`.
+- A `create` that asks the server may be left, too: the value comes with the answer. Escape calls it off;
+  the new option is there then, and not chosen.
 - The list is a manual popover inside the piece, so it lies over a `Dialog` it stands in and is
   not cut by a scrolling parent. The panel is as wide as the field; under one narrower
   than 16rem as wide as its longest row, up to 24rem.

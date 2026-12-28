@@ -2,15 +2,18 @@
 // TokenField: several values out of a list, or new ones, as tokens in one field: tags, recipients,
 // the people who have to agree, in the order they were taken. The list is OptionList's, the keys in the
 // text are Combobox's; this file is what comes with several: the tokens, taking one away, a pasted list.
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch, watchEffect } from 'vue'
+// What the server still has to make or look up is a token already (coming.ts).
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import { fold, type ListOption } from '../listbox'
-import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionValue } from '../OptionList/options'
+import { useLeftText } from '../OptionList/left'
+import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionSource, type OptionValue } from '../OptionList/options'
 import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
-import { usePhone } from '../OptionList/phone'
+import { useSheet } from '../OptionList/phone'
+import { useComing } from './coming'
 import FieldToken from './FieldToken.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -42,21 +45,29 @@ const { native, box, name: called } = useControl(() => [props.modelValue.length 
 const root = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 const view = ref<InstanceType<typeof OptionList> | null>(null)
-const phone = usePhone()
 
 const readonly = computed(() => native.value['readonly'] !== undefined && native.value['readonly'] !== false)
 const locked = computed(() => props.disabled || readonly.value)
 const listing = computed(() => props.search !== undefined || props.options !== undefined)
-const sheet = computed(() => phone.value && (props.search !== undefined || (props.options?.length ?? 0) > fewOptions))
 const title = computed(() => called.value || props.placeholder || t('ui.results'))
 
-const list = useOptions(props, { several: true, values: () => props.modelValue, take })
-const { open, text } = list
+// The chosen ones stand right above the list; a sheet covers them.
+const source: OptionSource = {
+  get options() { return props.options },
+  get search() { return props.search },
+  get selected() { return props.selected },
+  get create() { return props.create && make },
+}
+const list = useOptions(source, { several: true, chosenFirst: () => sheet.value, values: () => props.modelValue, take })
+const { open, text, left, waiting } = list
+const sheet = useSheet(open, () => props.search !== undefined || (props.options?.length ?? 0) > fewOptions)
+const { coming, bring } = useComing((found) => {
+  found.forEach(list.remember)
+  add(found)
+}, back)
+const { onItsWay, hush } = useLeftText(input, list, () => coming.value[0]?.label)
+const listed = computed(() => open.value && !sheet.value && (list.rows.value.length > 0 || list.offered.value !== null))
 const tokens = computed(() => props.modelValue.map((value) => ({ ...list.find(value), partly: false })).concat((props.partly ?? []).map((value) => ({ ...list.find(value), partly: true }))))
-
-/** What was typed and left without taking anything. It stays, and the field says so: it is not in the value. */
-const left = ref('')
-watchEffect(() => input.value?.setCustomValidity(left.value ? t(props.create ? 'ui.tokenLeftNew' : 'ui.tokenLeft', { text: left.value }) : ''), { flush: 'post' })
 
 /** For assistive technology: what a press did to the tokens. */
 const said = ref('')
@@ -74,9 +85,27 @@ function add(options: ListOption[]): void {
   change([...props.modelValue, ...news.map(({ value }) => value)])
   said.value = t('ui.tokenAdded', { name: news.map(({ label }) => label).join(', ') })
 }
+/** A new one: at once when the page knows it, else a token that turns, so that the next word can be typed. */
+const unmade = ' unmade'
+function make(word: string): ListOption | Promise<ListOption> {
+  const same = coming.value.some(({ label }) => fold(label) === fold(word))
+  const made = same ? undefined : props.create!(word)
+  if (made && !(made instanceof Promise)) return made
+  if (made) void bring([word], () => made)
+  return { value: unmade, label: word }
+}
+/** Nobody knows them, or they could not be made: back into the text, before what is typed there now. */
+function back(words: string[], why: unknown): void {
+  const rest = [...words, (text.value ?? left.value?.text ?? '').trim()].filter(Boolean).join(', ')
+  if (open.value || document.activeElement === input.value) {
+    list.type(rest)
+    list.refused.value = why
+  } else left.value = { text: rest, why }
+}
 function take(option: ListOption): void {
   const typed = Boolean(text.value?.trim())
-  if (!list.isChosen(option.value)) add([option])
+  if (option.value === unmade) said.value = ''
+  else if (!list.isChosen(option.value)) add([option])
   // Typed again: it is there already, and it shows where.
   else if (typed) {
     clearTimeout(blink)
@@ -84,8 +113,9 @@ function take(option: ListOption): void {
     void nextTick(() => (blinking.value = option.value))
     blink = setTimeout(() => (blinking.value = null), 1000)
   } else remove(option)
-  // With the next render, so that what was taken is known and stands on top.
-  if (typed) void nextTick(() => open.value && list.type(''))
+  if (!open.value) list.close()
+  // With the next render, so that what was taken is known.
+  else if (typed) void nextTick(() => open.value && list.type(''))
 }
 function remove({ value, label, partly }: ListOption & { partly?: boolean }): void {
   if (partly) emit('update:partly', props.partly!.filter((other) => other !== value))
@@ -108,11 +138,10 @@ function show(): void {
   const element = input.value
   if (open.value || !element || element.matches(':disabled') || element.readOnly) return
   element.focus()
-  if (left.value) list.type(left.value)
-  else if (listing.value) list.show()
+  if (left.value || waiting.value || listing.value) list.show()
 }
 function onInput(event: Event): void {
-  left.value = said.value = ''
+  said.value = ''
   list.type((event.target as HTMLInputElement).value)
 }
 
@@ -132,6 +161,7 @@ function onKeydown(event: KeyboardEvent): void {
     last.focus()
   } else if (event.key === 'Tab') {
     if (ready) list.take(list.active.value)
+    else if (list.state.value === 'loading') list.leave('first')
   } else if ((event.key === ',' || event.key === ';') && ready && !list.rows.value.some(({ label }) => fold(label).includes(fold(`${element.value}${event.key}`)))) {
     event.preventDefault()
     list.take(list.active.value)
@@ -152,43 +182,29 @@ function onTokenKey(event: KeyboardEvent, at: number): void {
   event.preventDefault()
 }
 
-/** One of a pasted list: an option of that name, a new one, or nothing. */
+/** One word of a pasted list: an option of that name, a new one, or nothing. */
 async function named(word: string): Promise<ListOption | undefined> {
   const same = (options: readonly ListOption[]): ListOption | undefined => options.find(({ label, disabled }) => !disabled && fold(label) === fold(word))
   const found = same(props.search ? (await props.search(word, new AbortController().signal)).options : props.options ?? [])
   if (found || !props.create) return found
   return props.create(word)
 }
-async function onPaste(event: ClipboardEvent): Promise<void> {
+function onPaste(event: ClipboardEvent): void {
   const words = [...new Set((event.clipboardData?.getData('text') ?? '').split(/[,;\t\r\n]+/).map((word) => word.trim()).filter(Boolean))]
   if (words.length < 2 || locked.value) return
   event.preventDefault()
-  const answers = await Promise.allSettled(words.map(named))
-  const found: ListOption[] = []
-  const missed: string[] = []
-  answers.forEach((answer, at) => (answer.status === 'fulfilled' && answer.value ? found.push(answer.value) : missed.push(words[at]!)))
-  found.forEach(list.remember)
-  add(found)
-  // What nobody knows stays in the text, to be put right.
-  if (missed.length > 0) list.type(missed.join(', '))
+  void bring(words, named)
 }
 
-/** The person is done here: a text that names one option takes it, any other stays and is said to be left over. */
 function leave(): void {
-  if (list.creating.value) return
-  const typed = text.value?.trim() ?? ''
-  const named = typed ? list.complete.value.filter(({ label, disabled }) => !disabled && fold(label) === fold(typed)) : []
-  list.close()
   said.value = ''
-  if (named.length === 1) {
-    list.remember(named[0]!)
-    add(named)
-  } else if (typed) left.value = typed
+  list.leave()
 }
 function onFocusOut(event: FocusEvent): void {
   const next = event.relatedTarget as Node | null
   if ((next && root.value?.contains(next)) || document.activeElement === input.value || (open.value && sheet.value)) return
   leave()
+  hush(event)
 }
 watch(() => props.disabled, (off) => off && list.close())
 
@@ -203,9 +219,10 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div ref="root" class="ui-token-field ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-listing="listing || undefined" @mousedown="press" @focusout="onFocusOut">
-    <TransitionGroup v-if="tokens.length > 0" tag="ul" name="ui-token" class="ui-token-field__tokens" role="list" :aria-label="t('ui.chosenOf', { name: title })">
+  <div ref="root" class="ui-token-field ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-listing="listing || undefined" :data-waiting="onItsWay !== undefined || undefined" @mousedown="press" @change="hush" @focusout="onFocusOut">
+    <TransitionGroup v-if="tokens.length + coming.length > 0" tag="ul" name="ui-token" class="ui-token-field__tokens" role="list" :aria-label="t('ui.chosenOf', { name: title })">
       <FieldToken v-for="(token, at) in tokens" :key="token.value" :option="token" :partly="token.partly" :locked="locked" :again="blinking === token.value" @remove="removeAt(at)" @all="add([token])" @move="(event) => onTokenKey(event, at)" />
+      <FieldToken v-for="{ key, label } in coming" :key="key" :option="{ value: key, label }" coming />
     </TransitionGroup>
     <input
       ref="input"
@@ -218,20 +235,23 @@ defineExpose({ focus: () => input.value?.focus() })
       :inputmode="sheet ? 'none' : undefined"
       :name="name"
       :required="(Boolean(native['required']) && modelValue.length === 0) || undefined"
-      :value="(sheet ? null : text) ?? left"
-      :placeholder="tokens.length > 0 ? undefined : placeholder"
+      :value="(sheet ? null : text) ?? left?.text ?? ''"
+      :placeholder="tokens.length + coming.length > 0 ? undefined : placeholder"
       :disabled="disabled"
       aria-autocomplete="list"
       :aria-haspopup="sheet ? 'dialog' : undefined"
-      :aria-expanded="open"
-      :aria-controls="open && !sheet ? `${list.id}-list` : undefined"
-      :aria-activedescendant="open && !sheet ? list.activeId.value : undefined"
+      :aria-expanded="sheet ? open : listed"
+      :aria-controls="listed ? `${list.id}-list` : undefined"
+      :aria-activedescendant="listed ? list.activeId.value : undefined"
       @input="onInput"
       @click="show"
       @keydown="onKeydown"
       @paste="onPaste"
     >
-    <button v-if="listing && !readonly" type="button" class="ui-token-field__chevron" tabindex="-1" aria-hidden="true" :disabled="disabled" @mousedown.prevent @click="open ? list.close() : show()"><Icon name="chevron-down" /></button>
+    <button v-if="listing && !readonly" type="button" class="ui-token-field__chevron" tabindex="-1" aria-hidden="true" :disabled="disabled" @mousedown.prevent @click="open ? list.close() : show()">
+      <Icon name="chevron-down" />
+      <span v-if="waiting" class="ui-token-field__wait"><Icon name="loader-circle" busy /></span>
+    </button>
     <OptionPanel :open="open" :anchor="() => root" :title="title" :sheet="sheet" match-width done @opened="sheet && view?.focus()" @close="(reason) => reason === 'sheet' ? list.close() : leave()" @gone="list.gone">
       <OptionList ref="view" :list="list" :label="title" several :partly="partly" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder">
         <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
@@ -248,6 +268,8 @@ defineExpose({ focus: () => input.value?.focus() })
   --_box: var(--ui-control-h);
   /* What is left of the box inside its line and a small gap. */
   --_token: calc(var(--_box) - 2 * var(--ui-space-1) - 2 * var(--ui-border-width));
+  /* What the text needs while nothing is typed. */
+  --_caret: var(--ui-space-3);
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -258,13 +280,15 @@ defineExpose({ focus: () => input.value?.focus() })
 }
 .ui-token-field[data-size="sm"] { --_box: var(--ui-control-h-sm); --ui-icon-md: var(--ui-icon-sm); }
 .ui-token-field[data-listing] { padding-inline-end: var(--_box); }
+/* On its way is not wrong. */
+.ui-token-field[data-waiting]:not([data-invalid]):has(> :user-invalid) { border-color: var(--ui-border-strong); }
 /* The tokens and the text flow as one line. */
 .ui-token-field__tokens { display: contents; list-style: none; }
 
 .ui-token-field:has(> input:disabled) :deep(.ui-field-token) { color: var(--ui-muted); }
 
-/* As wide as what is typed: it goes to the next line when it has to, not before. */
-.ui-token-field__input { flex: 1 1 auto; width: 2rem; min-width: 2rem; field-sizing: content; align-self: auto; height: var(--_box); margin: calc((var(--_token) - var(--_box)) / 2) 0; padding: 0 var(--ui-space-1); }
+/* As wide as what is typed: it goes to the next line when it has to, not before. Without field-sizing it needs room for a word. */
+.ui-token-field__input { flex: 1 1 auto; width: 4rem; min-width: var(--_caret); field-sizing: content; align-self: auto; height: var(--_box); margin: calc((var(--_token) - var(--_box)) / 2) 0; padding: 0 var(--ui-space-1); }
 @supports (field-sizing: content) { .ui-token-field__input { width: auto; } }
 .ui-token-field__input:is(:disabled, [readonly]) { min-width: 0; flex-basis: 0; }
 .ui-token-field__input:first-child { padding-inline-start: calc(var(--ui-control-px) - var(--ui-space-1)); }
@@ -272,7 +296,12 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-token-field__chevron { position: absolute; inset-block-start: calc(-1 * var(--ui-border-width)); inset-inline-end: calc(-1 * var(--ui-border-width)); display: inline-grid; place-items: center; width: var(--_box); height: var(--_box); padding: 0; background: none; border: 0; color: var(--ui-muted); }
 .ui-token-field__chevron:disabled { color: var(--ui-disabled-ink); cursor: not-allowed; }
 @media (hover: hover) { .ui-token-field__chevron:hover:not(:disabled) { color: var(--ui-ink); } }
-.ui-token-field__chevron > svg { transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-token-field__chevron > svg { transition: rotate var(--ui-duration-fast) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease); }
+/* A fast answer shows no spinner. */
+.ui-token-field__chevron > * { grid-area: 1 / 1; }
+.ui-token-field__chevron:has(> .ui-token-field__wait) > svg { opacity: 0; transition-delay: var(--ui-loading-delay); }
+.ui-token-field__wait { display: inline-flex; animation: ui-token-field-wait 0s var(--ui-loading-delay) backwards; }
+@keyframes ui-token-field-wait { from { visibility: hidden; } }
 .ui-token-field[data-open] .ui-token-field__chevron > svg { rotate: calc(var(--ui-moves) * 180deg); }
 
 /* A new one grows where it stands, the others close up behind one that went. */

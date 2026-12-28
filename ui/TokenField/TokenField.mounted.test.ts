@@ -42,7 +42,10 @@ function setup(initial: Record<string, unknown> = {}) {
       await flush()
     },
     leave: async () => { root.querySelector<HTMLElement>('#after')!.focus(); await flush() },
-    tokens: () => [...root.querySelectorAll('.ui-field-token')].map((token) => token.textContent?.trim()),
+    tokens: () => [...root.querySelectorAll('.ui-field-token:not(.ui-token-leave-active)')].map((token) => token.textContent?.trim()),
+    /** The tokens that are no value yet. */
+    coming: () => [...root.querySelectorAll('.ui-field-token[data-coming]:not(.ui-token-leave-active)')].map((token) => token.textContent?.trim()),
+    rows: () => [...root.querySelectorAll('[role="option"]')].map((row) => row.getAttribute('data-value')),
     marked: () => document.activeElement?.getAttribute('aria-label'),
     remove: async (name: string) => { root.querySelector<HTMLElement>(`button[aria-label="Remove ${name}"]`)!.click(); await flush() },
   }
@@ -97,6 +100,99 @@ describe('taking', () => {
     await press('Enter')
     expect(emitted).toEqual([['gutter']])
     expect(tokens()).toEqual(['Gutter'])
+  })
+})
+
+describe('faster than the server', () => {
+  /** Makes or finds what the test answers. */
+  function server() {
+    const asked: { text: string; answer: (option: ListOption | undefined) => void; refuse: (reason: unknown) => void }[] = []
+    const ask = (text: string) => new Promise<ListOption | undefined>((answer, refuse) => { asked.push({ text, answer, refuse }) })
+    return { asked, create: ask, search: async (text: string) => ({ options: [await ask(text)].filter((option) => option !== undefined) }) }
+  }
+
+  test('a new word is a token at once, and what is typed meanwhile is not touched', async () => {
+    const { asked, create } = server()
+    const { type, press, input, tokens, coming, emitted } = setup({ options: undefined, create })
+    await type('Stool')
+    await press('Enter')
+    expect([tokens(), coming(), input.value, emitted]).toEqual([['Stool'], ['Stool'], '', []])
+    await type('Lam')
+    asked[0]!.answer({ value: 7, label: 'Stool' })
+    await flush()
+    expect([tokens(), coming(), input.value, emitted]).toEqual([['Stool'], [], 'Lam', [[7]]])
+  })
+
+  test('typed twice it is made once', async () => {
+    const { asked, create } = server()
+    const { type, press, coming } = setup({ options: undefined, create })
+    for (const word of ['Stool', 'stool']) {
+      await type(word)
+      await press('Enter')
+    }
+    expect([asked.length, coming()]).toEqual([1, ['Stool']])
+  })
+
+  test('refused, it goes back into the text, before what is typed there, and the list says why', async () => {
+    const { asked, create } = server()
+    const { root, type, press, input, tokens } = setup({ options: undefined, create })
+    await type('Stool')
+    await press('Enter')
+    await type('Lamp')
+    asked[0]!.refuse(Object.assign(new Error('Stool is not allowed.'), { status: 422 }))
+    await flush()
+    expect([tokens(), input.value, root.querySelector('.ui-option-list__failed')?.textContent]).toEqual([[], 'Stool, Lamp', 'Stool is not allowed.'])
+  })
+
+  test('left meanwhile, a form is not sent before it is there, and a refusal is said in the field', async () => {
+    const { asked, create } = server()
+    const { root, type, press, leave, input } = setup({ options: undefined, create })
+    await type('Stool')
+    await press('Enter')
+    await leave()
+    expect(root.querySelector('.ui-field__error')).toBeNull()
+    expect(input.validationMessage).toBe('“Stool” is still on its way. Try again in a moment.')
+    asked[0]!.refuse(Object.assign(new Error('Stool is not allowed.'), { status: 422 }))
+    await flush()
+    await flush()
+    expect([input.value, root.querySelector('.ui-field__error')?.textContent]).toEqual(['Stool', 'Stool is not allowed.'])
+  })
+
+  test('Enter and Tab before the answer take the first of it', async () => {
+    const { asked, search } = server()
+    const { type, press, emitted, input } = setup({ options: undefined, search })
+    await type('gre')
+    await press('Enter')
+    asked.at(-1)!.answer({ value: 'gre', label: 'Greta Ruiz-Ortega' })
+    await flush()
+    await type('bo')
+    expect((await press('Tab')).defaultPrevented).toBe(false)
+    asked.at(-1)!.answer({ value: 'bo', label: 'Bo Li' })
+    await flush()
+    expect([emitted.at(-1), input.value, input.validity.valid]).toEqual([['gre', 'bo'], '', true])
+  })
+
+  test('a pasted list stands there while it is looked up', async () => {
+    const { asked, search } = server()
+    const { paste, tokens, coming, input } = setup({ options: undefined, search })
+    await paste('Bo Li, Nobody')
+    expect(coming()).toEqual(['Bo Li', 'Nobody'])
+    asked.find(({ text }) => text === 'Bo Li')!.answer({ value: 'bo', label: 'Bo Li' })
+    asked.find(({ text }) => text === 'Nobody')!.answer(undefined)
+    await flush()
+    expect([tokens(), input.value]).toEqual([['Bo Li'], 'Nobody'])
+  })
+})
+
+describe('the list', () => {
+  const towns = ['Bern', 'Bonn', 'Celle', 'Emden', 'Fulda', 'Gera', 'Hagen', 'Jena', 'Kiel'].map((label) => ({ value: label.toLowerCase(), label }))
+
+  test('keeps its order: the chosen ones stand above it already. The arrow starts at one that can be added', async () => {
+    const { root, input, press, rows } = setup({ options: towns, modelValue: ['kiel', 'bern'] })
+    input.focus()
+    await press('ArrowDown')
+    expect(rows()).toEqual(towns.map(({ value }) => value))
+    expect(root.querySelector('[data-active]')?.getAttribute('data-value')).toBe('bonn')
   })
 })
 
@@ -178,7 +274,7 @@ describe('leaving', () => {
     expect(tokens()).toEqual([])
     expect(input.value).toBe('gret')
     expect(input.validity.customError).toBe(true)
-    expect(input.validationMessage).toContain('gret')
+    expect(input.validationMessage).toBe('Nothing is chosen for “gret”. Choose from the list, or empty the field.')
     await type('')
     expect(input.validity.customError).toBe(false)
     expect(root.querySelector('input[aria-invalid="true"]')).toBeNull()

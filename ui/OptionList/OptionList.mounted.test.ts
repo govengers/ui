@@ -1,11 +1,13 @@
 // OptionList mounted (D69): what useOptions keeps true while a list is open, and what the rows say to
 // somebody who does not see them. Combobox, TokenField and ValuePicker test their own fields.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
 import { key, mount, unmountAll } from '../../scripts/test/mount'
 import type { ListOption } from '../listbox'
-import { fewOptions, rowLimit, searchDelay, useOptions, type OptionListState, type OptionResult, type OptionSource, type OptionValue } from './options'
+import { fewOptions, rowLimit, useOptions, type OptionListState, type OptionResult, type OptionSource, type OptionValue } from './options'
+import { searchDelay } from './search'
 import OptionList from './OptionList.vue'
+import { useSheet } from './phone'
 
 afterEach(unmountAll)
 
@@ -41,6 +43,33 @@ function setup(source: OptionSource, { chosen = [], several = false, ...props }:
     box: () => root.querySelector<HTMLElement>('[role="listbox"]')!,
   }
 }
+
+describe('on a phone', () => {
+  test('a long list is a sheet, and stays one when the phone is turned while it is open', async () => {
+    const before = globalThis.matchMedia
+    let told = (): void => undefined
+    const query = { matches: true, addEventListener: (_: string, listener: () => void) => { told = listener }, removeEventListener: () => undefined }
+    globalThis.matchMedia = (() => query) as never
+    const turn = (phone: boolean) => { query.matches = phone; told() }
+    try {
+      const open = ref(false)
+      const long = ref(true)
+      let sheet!: Readonly<Ref<boolean>>
+      mount(defineComponent(() => { sheet = useSheet(open, () => long.value); return () => null }))
+      expect(sheet.value).toBe(true)
+      open.value = true
+      turn(false)
+      expect(sheet.value).toBe(true)
+      open.value = false
+      expect(sheet.value).toBe(false)
+      turn(true)
+      long.value = false
+      expect(sheet.value).toBe(false)
+    } finally {
+      globalThis.matchMedia = before
+    }
+  })
+})
 
 describe('the rows', () => {
   test('stand by group, those without one first, and count in the order they are drawn', async () => {

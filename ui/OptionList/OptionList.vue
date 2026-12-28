@@ -3,7 +3,7 @@
 // person's typed words marked, and what stands there instead of rows: a placeholder while they load,
 // why they did not come, nothing found, and the row that makes a new one. What happens in it is in
 // options.ts; where it opens is OptionPanel.vue.
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -69,6 +69,29 @@ function focus(): void {
 function select(): void {
   if (field.value && document.activeElement === field.value) field.value.select()
 }
+
+/**
+ * A list that goes on ends inside a row, also where headings and rows of two lines stand
+ * above it: a whole row at the edge looks like the last one, and fading like one that cannot be taken.
+ */
+function cut(): void {
+  const { value: element } = box
+  if (!element) return
+  element.style.maxHeight = ''
+  const { clientHeight, scrollHeight, offsetTop } = element
+  if (scrollHeight <= clientHeight || getComputedStyle(element).maxHeight === 'none') return
+  const ends = [...element.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => row.offsetTop - offsetTop + 0.7 * row.offsetHeight)
+  element.style.maxHeight = `${ends.filter((end) => end <= clientHeight).at(-1)}px`
+}
+watch(list.sections, cut, { flush: 'post' })
+/** It is drawn before its panel is shown, and has no height until then. */
+const shown = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+  if (!box.value?.clientHeight) return
+  shown!.disconnect()
+  cut()
+})
+onMounted(() => shown?.observe(root.value!))
+onBeforeUnmount(() => shown?.disconnect())
 
 function hover(index: number): void {
   if (list.state.value === 'ready' && list.isEnabled(index) && list.active.value !== index) list.activate(index, false)

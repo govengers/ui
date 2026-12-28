@@ -480,8 +480,9 @@ export const messages = {
       tokenAdded: '{name} added',
       tokenRemoved: '{name} removed',
       tokenAll: 'on some, press for all',
-      tokenLeft: '“{text}” is not in the list. Choose one of it, or empty the field.',
-      tokenLeftNew: '“{text}” is not added yet. Press Enter to add it, or empty the field.',
+      typedLeft: 'Nothing is chosen for “{text}”. Choose from the list, or empty the field.',
+      typedNew: '“{text}” is not added yet. Press Enter to add it, or empty the field.',
+      typedComing: '“{text}” is still on its way. Try again in a moment.',
       // AgentCursor, Spotlight: how a plan goes on, and why it could not
       planLooking: 'Looking for the next step',
       planStopped: 'Stopped at step {n} of {total}',
@@ -1457,8 +1458,9 @@ export const messages = {
       tokenAdded: '{name} hinzugefügt',
       tokenRemoved: '{name} entfernt',
       tokenAll: 'bei einigen, drücken für alle',
-      tokenLeft: '„{text}“ steht nicht in der Liste. Wähle etwas daraus oder leere das Feld.',
-      tokenLeftNew: '„{text}“ ist noch nicht hinzugefügt. Drücke Enter oder leere das Feld.',
+      typedLeft: 'Zu „{text}“ ist nichts gewählt. Wähle etwas aus der Liste oder leere das Feld.',
+      typedNew: '„{text}“ ist noch nicht hinzugefügt. Drücke Enter oder leere das Feld.',
+      typedComing: '„{text}“ ist noch unterwegs. Versuche es gleich noch einmal.',
       // AgentCursor, Spotlight: wie ein Plan weitergeht, und warum nicht
       planLooking: 'Sucht den nächsten Schritt',
       planStopped: 'Angehalten bei Schritt {n} von {total}',
