@@ -55,7 +55,7 @@ Do not load:
 | `as` | `div \| article \| section` | `div` | the root element; `article` for one of many things that stand for themselves |
 | `flush` | `boolean` | `false` | no padding around the body; header and footer keep theirs |
 | `to` | `RouteLocationRaw` | none | the whole card is a link, named by the title. A chevron says so: at the end of the line, or behind the title where `actions` stand there |
-| `label` | `string` | none | with `to` and without `title`: what the link is called. Without it the whole body is read out as its name, and a card of a picture alone has none |
+| `label` | `string` | none | with `to` and without `title`: what the link is called. Without it the whole body is read out as its name, and of a picture alone its `alt` |
 
 ## Slots
 
@@ -115,7 +115,8 @@ Loading and empty belong into the body, so the title stays. Around the content t
 ## Keys
 
 With `to`: <kbd>Tab</kbd> comes to the title first, then to the actions and the controls in the body,
-<kbd>Enter</kbd> opens. The ring is on the whole card, inside its edge, because the whole card is pressed.
+<kbd>Enter</kbd> opens. The ring is on the whole card, inside its edge, because the whole card is pressed; around a card that is a section without
+a box it stands `--ui-space-2` outside, so give it that room where something clips.
 
 ## Motion
 
@@ -133,6 +134,8 @@ there is one link whose name is the title, and Buttons beside it: press the link
   a click handler on a `div` cannot be reached with the keyboard.
 - With `to`, text in the card cannot be selected: the link lies over it. Links, Buttons, fields and
   everything with a `tabindex` lie above the link, so they work. A card to edit something in is still better without `to`.
+- With `to`, nothing around a Button in the body may have a `transform`, `isolation` or a `z-index` of its own: the Button would be
+  shut in with it under the link, and a press on it would open the card.
 - Below 14rem of width, or when the actions leave the title less than 10.5rem and 55 %, they go under it.
 - What leaves a card with `flush` or `media` is cut at its corners. Menus, popovers and dialogs are in the top layer and are not.
   A picture with corners of its own closer to the edge than `--ui-radius-card` takes

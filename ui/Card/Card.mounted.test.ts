@@ -66,6 +66,8 @@ test('without a title the link has the label, else the words of the body', () =>
   expect(named.links[0]!.getAttribute('aria-label')).toBe('Crane way')
   const { root, links } = show({ to: '/projects/7' })
   expect(root.querySelector(`#${links[0]!.getAttribute('aria-labelledby')}`)?.textContent).toBe('Steel is up.')
+  const picture = mount(() => h(Card, { to: '/plans/3' }, { media: () => h('img', { alt: 'Hall 3, ground floor' }) })).root
+  expect(picture.querySelector(`#${picture.querySelector('a')!.getAttribute('aria-labelledby')} img`)?.getAttribute('alt')).toBe('Hall 3, ground floor')
   const own = show({ title: 'Not shown', to: '/projects/7', label: 'Crane way' }, { header: () => h('h3', 'Crane way'), actions: () => h('button', 'Edit') })
   // The Tab key comes to the card before it comes to what can be done with it, as with a title.
   expect(own.links[0]!.compareDocumentPosition(own.root.querySelector('button')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

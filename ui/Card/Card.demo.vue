@@ -77,9 +77,12 @@ const pane = computed(() => panes.find(({ id }) => id === route.query['open']))
 <template>
   <section>
     <h2>Open invoices, down to the sum</h2>
-    <Card title="Open invoices" :description="onlyLate ? '1 overdue since Dec 14' : '3 open, 1 overdue since Dec 14'" flush>
+    <Card title="Open invoices" :description="onlyLate ? '1 overdue' : '3 open, 1 overdue'" flush>
       <template #actions><Button size="sm" :aria-pressed="onlyLate" @click="onlyLate = !onlyLate">Only overdue</Button></template>
-      <Table :columns="columns" :rows="listed" row-key="number" caption="Open invoices"><template #total-total>{{ sum }}</template></Table>
+      <Table :columns="columns" :rows="listed" row-key="number" caption="Open invoices">
+        <template #cell-due="{ row }"><strong v-if="row.late" class="late">{{ row.due }}, overdue</strong><template v-else>{{ row.due }}</template></template>
+        <template #total-total>{{ sum }}</template>
+      </Table>
       <template #footer><p>€5,034.10 came in last week</p></template>
     </Card>
   </section>
@@ -119,10 +122,10 @@ const pane = computed(() => panes.find(({ id }) => id === route.query['open']))
     <div class="grid" data-few>
       <Card v-for="firm in firms" :key="firm.name" lang="de" :title="firm.name">
         <template #actions>
-          <Badge v-if="firm.held" variant="warning">On hold</Badge>
-          <Button v-if="firm.more" size="sm" @click="firm.held = !firm.held">{{ firm.held ? 'Release' : 'Put on hold' }}</Button>
+          <Badge v-if="firm.held" lang="en" variant="warning">On hold</Badge>
+          <Button v-if="firm.more" lang="en" size="sm" @click="firm.held = !firm.held">{{ firm.held ? 'Release' : 'Put on hold' }}</Button>
         </template>
-        <p class="text">{{ firm.text }}</p>
+        <p lang="en" class="text">{{ firm.text }}</p>
       </Card>
     </div>
   </section>
@@ -160,6 +163,7 @@ const pane = computed(() => panes.find(({ id }) => id === route.query['open']))
 <style scoped>
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: var(--ui-grid-gap); }
 .grid[data-few] { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
+.late { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 .narrow { max-width: 30rem; }
 .project { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: var(--ui-space-4); }
 .project p, .text, .narrow p { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }

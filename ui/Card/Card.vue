@@ -41,7 +41,7 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
 <template>
   <component :is="as" class="ui-card" :data-flush="flush || undefined" :data-link="to ? '' : undefined">
     <RouterLink v-if="to && (!title || slots.header)" :to="to" class="ui-card__link" :aria-current="current" :aria-label="label" :aria-labelledby="label ? undefined : id" />
-    <div v-if="slots.media" class="ui-card__media"><slot name="media" /></div>
+    <div v-if="slots.media" :id="slots.default ? undefined : id" class="ui-card__media"><slot name="media" /></div>
     <div v-if="title || slots.header || slots.actions" class="ui-card__header">
       <div class="ui-card__words">
         <slot name="header">
@@ -143,7 +143,8 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
 .ui-card__actions:has(> :last-child[data-variant="ghost"], > :last-child > [data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--_out)); }
 
 /* The title belongs to what follows: nearer to it than to the edge. */
-.ui-card__body { flex: 1; min-width: 0; padding: var(--_lead) var(--_inset) var(--ui-card-p); }
+/* A number without a space goes on in the next line. break-word: it leaves the columns of a table as wide as their words. */
+.ui-card__body { flex: 1; min-width: 0; padding: var(--_lead) var(--_inset) var(--ui-card-p); overflow-wrap: break-word; }
 .ui-card__main { display: contents; }
 .ui-card__header ~ .ui-card__main > .ui-card__body { padding-block-start: var(--ui-space-3); }
 .ui-card__header:has(.ui-card__description) ~ .ui-card__main > .ui-card__body { padding-block-start: var(--ui-space-4); }
