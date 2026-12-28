@@ -20,7 +20,7 @@ export function nameIn(word: string): Name | undefined {
 /** Replaces the names below `root` by elements of `make`; code and links stay as they are. */
 export function markNames(root: HTMLElement, make: (name: Name, word: string) => HTMLElement): void {
   const texts: Text[] = []
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const walker = document.createTreeWalker(root, window.NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) if (!walker.currentNode.parentElement?.closest('a, code, pre, mark')) texts.push(walker.currentNode as Text)
   for (const node of texts) {
     const parts: (string | HTMLElement)[] = []

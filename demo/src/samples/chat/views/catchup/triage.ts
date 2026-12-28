@@ -1,14 +1,14 @@
 // Working through what waits: which list is on the screen, which conversation is open, and what Done,
 // Later and Mark unread do to both. CatchUp.vue draws it; the address holds the tab and what is open.
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useNow } from '../../../../../../ui/now'
-import { useSample } from '../../../sample'
 import { useAct } from '../../act'
-import { finishItem, markRead, markUnread, readPlace, reopenItem, showFresh, snoozeItem } from '../../commands/triage'
+import { finishItem, markRead, markUnread, reopenItem, showFresh, snoozeItem } from '../../commands/triage'
 import { finished, following, keepOrder, others, placeOfItem, putAside, waiting, type Entry, type Following } from '../../derive/catchup'
-import { placeId, unreadAt } from '../../derive/places'
+import { placeId } from '../../derive/places'
+import { useReading } from '../../reading'
 import { state } from '../../state'
 import { places } from '../../store'
 import { momentOf } from '../../time'
@@ -20,7 +20,6 @@ export type Tab = 'waiting' | 'later' | 'done'
 /** `alone`: one region at a time (a phone); then nothing is open until somebody opens it. */
 export function useTriage(alone: () => boolean) {
   const { t } = useI18n()
-  const { clock } = useSample()
   const route = useRoute()
   const router = useRouter()
   const { act } = useAct()
@@ -67,24 +66,9 @@ export function useTriage(alone: () => boolean) {
     const message = state.messages[id]
     return message && { conversation: message.in, thread: id }
   }
-  /** The first message that was new when it was opened: the line above it stays while one reads. */
-  const newFrom = ref<Id>()
-  /** Marked unread by hand: it stays so while it is on the screen. */
-  let left: Id | undefined
-  let stopReading: () => void = () => undefined
-  onScopeDispose(() => stopReading())
+  const { newFrom, leaveUnread } = useReading(() => place.value)
   watch(open, (id) => {
-    const at = place.value
-    left = undefined
     reading.value = tab.value === 'waiting' && entry.value === undefined ? [...following(state, now(), places.value), ...others(state, now(), places.value)].find((each) => each.id === id) : undefined
-    newFrom.value = at && unreadAt(state, at)[0]?.id
-  }, { immediate: true })
-  // Read after a second on the screen: passing by is not reading. What comes in meanwhile is read, too.
-  watch(() => [open.value, place.value === undefined ? 0 : unreadAt(state, place.value).length] as const, ([id, unread]) => {
-    stopReading()
-    const at = place.value
-    if (at === undefined || unread === 0 || left === id) return
-    stopReading = clock.after(1000, () => { if (open.value === id) readPlace(at) })
   }, { immediate: true })
 
   const choose = (id: Id | undefined): void => go({ open: id }, alone() && id !== undefined)
@@ -98,13 +82,20 @@ export function useTriage(alone: () => boolean) {
     if (await act(text, command)) go({ open: next })
   }
 
+  // On a phone the next conversation is already there: what is said about the last one stays one line.
+  function asideText(id: Id, until: Moment | undefined): string {
+    if (until === undefined) return alone() ? t('chat.item.later') : t('chat.item.putAsideOpen', { title: titleOf(id) })
+    const when = words.at(until)
+    return alone() ? t('chat.reason.kept', { when }) : t('chat.item.putAside', { title: titleOf(id), when })
+  }
+
   return {
     tab, fresh, forYou, later, done, entries, followed, rest, open, entry, place, newFrom,
     choose,
     chooseTab: (next: Tab): void => go({ tab: next }),
     showFresh,
-    finish: (id: Id): Promise<void> => leave(id, t('chat.item.finished', { title: titleOf(id) }), () => finishItem({ id })),
-    snooze: (id: Id, until: Moment | undefined): Promise<void> => leave(id, until === undefined ? t('chat.item.putAsideOpen', { title: titleOf(id) }) : t('chat.item.putAside', { title: titleOf(id), when: words.at(until) }), () => snoozeItem({ id, until })),
+    finish: (id: Id): Promise<void> => leave(id, alone() ? t('chat.item.done') : t('chat.item.finished', { title: titleOf(id) }), () => finishItem({ id })),
+    snooze: (id: Id, until: Moment | undefined): Promise<void> => leave(id, asideText(id, until), () => snoozeItem({ id, until })),
     reopen: (id: Id): Promise<void> => leave(id, t('chat.item.reopened', { title: titleOf(id) }), () => reopenItem({ id })),
     markRead: (which: readonly Following[]): Promise<boolean> => act(t('chat.item.markedRead', which.length), () => markRead({ places: which.map((each) => each.place) })),
     /** From this message on, or from the first of today: the line moves there. */
@@ -112,8 +103,8 @@ export function useTriage(alone: () => boolean) {
       const at = placeAt(id)
       const from = message ?? newFrom.value ?? (at && places.value.get(placeId(at))?.at(-1)?.id)
       if (at === undefined || from === undefined) return
-      left = id
-      if (await act(t('chat.item.markedUnread', { title: titleOf(id) }), () => markUnread({ place: at, message: from }))) newFrom.value = from
+      leaveUnread(from)
+      await act(t('chat.item.markedUnread', { title: titleOf(id) }), () => markUnread({ place: at, message: from }))
     },
   }
 

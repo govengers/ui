@@ -1,5 +1,4 @@
-// Rows as words, in the visitor's language: when something was, where it stands, why it waits. The
-// office writes 24 hours and the day before the month, in English too.
+// Rows as words, in the visitor's language: when something was, where it stands, why it waits.
 import { useI18n } from 'vue-i18n'
 import { formatDateTime, formatNumber } from '../../../../ui/format'
 import { labelOf } from './derive/search'
@@ -8,13 +7,12 @@ import { personOf, threadTitle } from './derive/places'
 import type { Entry, Reason } from './derive/catchup'
 import { state } from './state'
 import { dateOf, daysBefore, momentOf } from './time'
-import type { Conversation, Id, Moment, Place } from './types'
+import type { Conversation, FileItem, Id, Moment, Place } from './types'
 
 export function useWords() {
   const { t, locale } = useI18n()
-  const intl = (): string => (locale.value === 'en' ? 'en-GB' : locale.value)
   const now = (): Moment => momentOf(Date.now())
-  const format = (moment: Moment, options: Intl.DateTimeFormatOptions): string => formatDateTime(dateOf(moment), intl(), options)
+  const format = (moment: Moment, options: Intl.DateTimeFormatOptions): string => formatDateTime(dateOf(moment), locale.value, options)
 
   /** "07:31" */
   const clock = (moment: Moment): string => format(moment, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -35,7 +33,10 @@ export function useWords() {
   /** A deadline or a time close by: "10:00", "Wed 20 Jan 12:00". */
   const by = (moment: Moment): string => (daysBefore(moment, now()) === 0 ? clock(moment) : `${day(moment)} ${clock(moment)}`)
   /** "1,840.00 EUR", as the firm writes it. */
-  const money = (cents: number): string => `${formatNumber(cents / 100, intl(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00A0EUR`
+  const money = (cents: number): string => `${formatNumber(cents / 100, locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00A0EUR`
+
+  /** "2.4 MB" */
+  const size = (file: FileItem): string => `${formatNumber(file.tenths / 10, locale.value, { minimumFractionDigits: 1 })}\u00A0MB`
 
   const where = (conversation: Id): string => labelOf(state, conversation)
   const who = (id: Id): string => (id === state.me ? t('chat.person.you') : personOf(state, id).name)
@@ -66,6 +67,15 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, when, at, by, money, where, who, short, titleOf, readers, why, aboutOf }
+  return { now, clock, day, when, at, by, money, size, where, who, short, titleOf, readers, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
+
+/** The office writes 24 hours and the day before the month, in English too: every piece formats with this locale. */
+export const languages = { en: 'en-GB', de: 'de' } as const
+/** The frame calls it once. */
+export function writeAsTheOffice(): void {
+  const { locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
+  setLocaleMessage(languages.en, getLocaleMessage('en'))
+  if (locale.value === 'en') locale.value = languages.en
+}

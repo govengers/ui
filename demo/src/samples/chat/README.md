@@ -17,11 +17,36 @@ one file your change is about.
 | Time a call takes, no connection, refusals (`?show=`) | `server.ts`: `answered()`, `mayChange()`, `useLoading()` |
 | Interface words, both languages | `messages.ts`; rows as sentences: `words.ts` |
 | State to icon | `marks.ts` |
-| Photographs and drawings behind a file | `pictures.ts` |
+| Photographs and drawings (`drawings/`) behind a file | `pictures.ts` |
 | Addresses | `places.ts`: `addressOf(place, message)` |
 | Frame, list of conversations, search over everything | `ChatShell.vue`, `ConversationList.vue`, `find.ts` |
-| One conversation on the screen | `talk.ts`, `parts/Talk.vue` |
-| Views | `views/` |
+| What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
+| Whether list and conversation fit beside each other | `room.ts`: `alone`, `tight` |
+| Views | `views/`: `CatchUp.vue` with `catchup/` (what is open: `triage.ts`), `Conversation.vue` (channel, direct, thread beside it), `Chats.vue` (phone) |
+
+## The shared parts
+
+A view with a conversation in it draws one element, `parts/Talk.vue`, and hangs what differs in its slots:
+
+```vue
+<Talk ref="talk" :place="{ conversation: 'harbour-museum', thread: 'm7' }" :loading="useLoading()" :new-from="newFrom">
+  <template #lead><!-- the way back on a phone --></template>
+  <template #actions><!-- what can be done with this conversation --></template>
+</Talk>
+```
+
+It exposes `write()` (into the field), `submit()` and `toNew()`. What it is made of:
+
+| Part | What |
+|------|------|
+| `TalkHead.vue` | title, place, people, "8 new" as long as the line is above the screen |
+| `MessageText.vue`, `names.ts` | text with links, `@Ines` and `#drawings` made into what they name |
+| `MessageExtras.vue` | below a message: files, the question, reactions, replies, what the thread led to |
+| `MessageFiles.vue`, `Question.vue`, `reactions.ts` | the three of them that decide something themselves |
+| `MessageActions.vue` | react, reply, later, edit, mark unread, delete |
+| `PersonName.vue` | a name with the person behind it |
+| `LaterMenu.vue` | when something comes back |
+| `attached.ts`, `signs.ts` | files on their way in the field; what `@` and `#` offer |
 
 ## Rules
 
@@ -38,4 +63,5 @@ one file your change is about.
 ## Check
 
 `bun test demo/src/samples/chat`: the numbers of the morning, every command with its way back, the answers of
-the colleagues. `testing.ts` has a clock that only the test moves.
+the colleagues; `views/*.mounted.test.ts` use the views as a person does. `testing.ts` has a clock that only the
+test moves.

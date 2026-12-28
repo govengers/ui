@@ -1,13 +1,16 @@
 // What a file shows: four photographs, and the drawings, which are drawn (drawings/). The others have no preview.
-import { defineAsyncComponent, type Component } from 'vue'
+import { defineAsyncComponent, shallowReactive, type Component } from 'vue'
 import crate from './photographs/crate-2-corner.webp'
 import gallery from './photographs/gallery-2-morning.webp'
 import crackEdge from './photographs/pane-7-crack-edge.webp'
 import crackLeft from './photographs/pane-7-crack-left.webp'
 import type { Id } from './types'
 
-/** Every photograph is 1200 by 900 pixels. */
-export const photographs: Readonly<Record<Id, string>> = { f4: crate, f5: crackLeft, f6: crackEdge, f7: gallery }
+/** Every photograph is 1200 by 900 pixels; what the visitor adds joins them for this visit. */
+const photographs = shallowReactive<Record<Id, string>>({ f4: crate, f5: crackLeft, f6: crackEdge, f7: gallery })
+/** The address of a file's picture, when it is one. */
+export const pictureOf = (file: Id): string | undefined => photographs[file]
+export const keepPicture = (file: Id, address: string): void => { photographs[file] = address }
 
 const FloorPlan = defineAsyncComponent(() => import('./drawings/FloorPlan.vue'))
 const BaseJoint = defineAsyncComponent(() => import('./drawings/BaseJoint.vue'))

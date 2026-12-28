@@ -1,0 +1,56 @@
+<script setup lang="ts">
+// What can be done with one message: a mark, an answer in a thread, keep it for later, and the rest
+// behind the dots. Only what works for this message is offered.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
+import ReactionPicker from '../../../../../ui/ReactionBar/ReactionPicker.vue'
+import { useAct } from '../act'
+import { setOutcome } from '../commands/decide'
+import { snoozeItem } from '../commands/triage'
+import { deleteMessage } from '../commands/write'
+import { firstSentence } from '../derive/text'
+import { addressOf } from '../places'
+import { state } from '../state'
+import type { Id, Message, Moment } from '../types'
+import { useWords } from '../words'
+import LaterMenu from './LaterMenu.vue'
+import { chosenMarks, useReact } from './reactions'
+
+const props = defineProps<{ message: Message; /** In a thread: its replies cannot be answered in a thread of their own. */ thread?: Id | undefined }>()
+const emit = defineEmits<{ edit: []; unread: [] }>()
+
+const { t } = useI18n()
+const router = useRouter()
+const { act } = useAct()
+const words = useWords()
+const react = useReact()
+
+const own = computed(() => props.message.from === state.me)
+const isOutcome = computed(() => props.thread !== undefined && state.threads[props.thread]?.outcome?.message === props.message.id)
+const more = computed<MenuItem[]>(() => [
+  ...(props.thread !== undefined && props.thread !== props.message.id
+    ? [isOutcome.value
+        ? { label: t('chat.outcome.remove'), action: 'setOutcome', run: () => void act(t('chat.outcome.removed'), () => setOutcome({ thread: props.thread!, message: null })) }
+        : { label: t('chat.outcome.set'), action: 'setOutcome', run: () => void act(t('chat.outcome.wasSet', { text: firstSentence(props.message.text) }), () => setOutcome({ thread: props.thread!, message: props.message.id })) }]
+    : []),
+  { label: t('chat.item.unreadFrom'), action: 'markUnread', run: () => emit('unread') },
+  ...(own.value ? [{ label: t('chat.talk.edit'), icon: 'pencil' as const, run: () => emit('edit') }, { label: '-' }, { label: t('chat.talk.remove'), icon: 'trash' as const, danger: true, action: 'deleteMessage', run: () => void act(t('chat.talk.removed'), () => deleteMessage({ id: props.message.id })) }] : []),
+])
+const later = (until: Moment | undefined): void => void act(
+  until === undefined ? t('chat.item.putAsideOpen', { title: words.who(props.message.from) }) : t('chat.item.putAside', { title: words.who(props.message.from), when: words.at(until) }),
+  () => snoozeItem({ message: props.message.id, until }),
+)
+</script>
+
+<template>
+  <ReactionPicker :chosen="chosenMarks(message)" action="toggleReaction" @pick="react(message.id, $event)" />
+  <Button v-if="thread === undefined" size="sm" variant="ghost" :label="t('chat.talk.answer')" @click="router.push(addressOf({ conversation: message.in, thread: message.id }))"><template #icon><Icon name="reply" /></template></Button>
+  <LaterMenu size="sm" short @choose="later" />
+  <Menu :items="more" :label="t('chat.talk.more')">
+    <template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" :label="t('chat.talk.more')" v-bind="expanded" @click="toggle"><template #icon><Icon name="ellipsis" /></template></Button></template>
+  </Menu>
+</template>

@@ -1,0 +1,50 @@
+<script setup lang="ts">
+// A question put to one person, with what the answer costs. It waits for the server, because it is
+// money, and can be taken back until whoever asked has acted on it.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import DecisionCard from '../../../../../ui/blocks/DecisionCard/DecisionCard.vue'
+import type { Decision as Answer, DecisionValue } from '../../../../../ui/blocks/DecisionCard/decision'
+import { useAct } from '../act'
+import { decideRequest, withdrawDecision } from '../commands/decide'
+import { canWithdraw, contingencyLeft, leftAfter } from '../derive/decisions'
+import { personOf } from '../derive/places'
+import { state } from '../state'
+import type { Message } from '../types'
+import { useWords } from '../words'
+
+const props = defineProps<{ message: Message }>()
+const { t } = useI18n()
+const { ask } = useAct()
+const words = useWords()
+
+const decision = computed(() => props.message.decision!)
+const mine = computed(() => decision.value.of === state.me)
+const values = computed<DecisionValue[]>(() => {
+  const { amount, project, status, values: facts } = decision.value
+  const left = leftAfter(state, decision.value)
+  return [
+    ...(amount === undefined ? [] : [{ label: t('chat.decision.amount'), value: words.money(amount), lead: true }]),
+    ...facts,
+    ...(left === undefined || project === undefined ? [] : [{ label: t('chat.decision.left'), value: words.money(left), was: status === 'approved' ? undefined : words.money(contingencyLeft(state, project)) }]),
+  ]
+})
+const answer = computed(() => (decision.value.status === 'open' ? undefined : {
+  by: mine.value ? t('chat.person.youBy') : personOf(state, decision.value.of).name, at: decision.value.decidedAt, reason: decision.value.note,
+}))
+const id = (): string => props.message.id
+const decide = ({ approved, reason }: Answer): Promise<unknown> => ask(() => decideRequest({ id: id(), status: approved ? 'approved' : 'declined', note: reason }))
+const takeBack = (): Promise<unknown> => ask(() => withdrawDecision({ id: id() }))
+</script>
+
+<template>
+  <DecisionCard
+    class="question" :title="decision.title" :values="values" :due="decision.until" :status="decision.status" :answer="answer"
+    :approve-label="decision.amount === undefined ? t('chat.decision.approve') : t('chat.decision.approveAmount', { amount: words.money(decision.amount) })" :decline-label="t('chat.decision.decline')"
+    :decide="mine ? decide : undefined" :waits-for="mine ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest"
+  />
+</template>
+
+<style scoped>
+.question { max-width: 34rem; margin-block: var(--ui-space-2); }
+</style>

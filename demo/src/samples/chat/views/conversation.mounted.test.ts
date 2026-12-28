@@ -1,0 +1,59 @@
+// A channel and its threads: the address says what is open, a thread stands beside its channel, what a
+// thread led to stands under its first message, and who may not write is told so.
+import { describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { openSample } from '../../testing'
+import { state } from '../state'
+
+const open = (path: string, options: Parameters<typeof openSample>[2] = {}) => openSample('chat', path, options)
+const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const talks = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('section.talk')]
+/** The question about the pane, asked in a thread of the museum's channel. */
+const question = () => Object.values(state.messages).find(({ decision }) => decision?.of === state.me)!
+
+describe('a channel', () => {
+  test('is the page, with its name and what is new; its entry in the list is the current one', async () => {
+    const { root } = await open('/c/harbour-museum')
+    expect(root.querySelector('[data-page="chat.channel"]')).toBeTruthy()
+    expect(said(root.querySelector('main h1'))).toContain('harbour-museum')
+    expect(document.title).toStartWith('#harbour-museum')
+    expect(talks(root)).toHaveLength(1)
+    expect(root.querySelector('a[aria-current="page"][href$="/c/harbour-museum"]')).toBeTruthy()
+  })
+
+  test('opens a thread beside it, and Escape closes it again', async () => {
+    const { root, router } = await open('/c/harbour-museum')
+    const thread = question().thread!
+    await router.push(`/c/harbour-museum/t/${thread}`)
+    await settle(12)
+    expect(root.querySelector('[data-page="chat.thread"]')).toBeTruthy()
+    expect(talks(root)).toHaveLength(2)
+    expect(said(talks(root)[1]!.querySelector('h2'))).toBe('Showcase 7: side panel cracked in transit')
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(talks(root)).toHaveLength(1)
+    expect(router.currentRoute.value.path).toBe('/c/harbour-museum')
+  })
+
+  test.each([
+    ['tender-archive-2026', 'This channel is archived.'],
+    ['all-hands', 'Elin Strand posts here.'],
+  ])('%s has no field to write in and says why', async (id, why) => {
+    const { root } = await open(`/c/${id}`)
+    expect(root.querySelector('section.talk textarea')).toBeNull()
+    expect(said(talks(root)[0])).toContain(why)
+  })
+})
+
+describe('an address', () => {
+  test('of a conversation nobody has says so and leads back to what waits', async () => {
+    const { root } = await open('/c/not-there')
+    expect(said(root.querySelector('main'))).toContain('There is no such conversation')
+    expect(root.querySelector('main a[href$="/catch-up"]')).toBeTruthy()
+  })
+  test('of a direct conversation has the name of the person', async () => {
+    const { root } = await open('/d/seun')
+    expect(root.querySelector('[data-page="chat.direct"]')).toBeTruthy()
+    expect(said(root.querySelector('main h1'))).toBe('Seun Adeyi')
+  })
+})

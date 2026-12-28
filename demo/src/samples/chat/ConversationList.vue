@@ -43,7 +43,7 @@ function faceOf(id: Id | undefined): Person | undefined {
 <template>
   <NavList :entries="groups" :label="t('chat.nav.conversations')" size="sm" remember="chat.list">
     <template #lead="{ item }">
-      <Avatar v-if="faceOf(item.id)" :name="faceOf(item.id)!.name" :status="faceOf(item.id)!.presence" size="sm" />
+      <Avatar v-if="faceOf(item.id)" :name="faceOf(item.id)!.name" :status="faceOf(item.id)!.presence" size="xs" />
       <Icon v-else :name="item.icon!" size="sm" />
     </template>
   </NavList>

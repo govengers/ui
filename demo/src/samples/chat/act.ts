@@ -1,6 +1,8 @@
 // From a press to a command: it is done, said in a toast with Undo, and can be taken back with the
 // keys. What is refused is said as a sentence instead.
 import { useI18n } from 'vue-i18n'
+import { errorText } from '../../../../ui/submit'
+import { toast } from '../../../../ui/Toast/toast'
 import { useUndo } from '../../../../ui/undo'
 import { Refused } from './server'
 import type { Inverse } from './state'
@@ -28,5 +30,8 @@ export function useAct() {
   /** Runs a command that can be undone. True when it went through. */
   const act = (text: string, command: () => Inverse | Promise<Inverse>): Promise<boolean> => change({ text, do: (): Promise<Inverse> => ask(command), undo: (inverse: Inverse) => inverse() })
 
-  return { ask, act }
+  /** For what is taken back by pressing it again: nothing is said unless it was refused. */
+  const quietly = (command: () => unknown): Promise<void> => ask(command).then(() => undefined, (failure: unknown) => void toast({ message: errorText(failure, t), variant: 'danger' }))
+
+  return { ask, act, quietly }
 }

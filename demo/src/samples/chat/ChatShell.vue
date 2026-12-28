@@ -17,14 +17,16 @@ import { openDirect } from './commands/channels'
 import ConversationList from './ConversationList.vue'
 import { findGroups, placeFound, type Found } from './find'
 import { addressOf } from './places'
+import { alone } from './room'
 import { state } from './state'
 import { useWaiting } from './store'
 import { useAccount } from './account'
 import WorkspaceMenu from './WorkspaceMenu.vue'
-import { useWords } from './words'
+import { useWords, writeAsTheOffice } from './words'
 
 const props = defineProps<{ title: string; nav: SampleNavItem[] }>()
 begin()
+writeAsTheOffice()
 
 const { t } = useI18n()
 const { look, show } = useSample()
@@ -40,7 +42,7 @@ const phone = ref(narrow.matches)
 const follow = (): void => { phone.value = narrow.matches }
 narrow.addEventListener('change', follow)
 onBeforeUnmount(() => narrow.removeEventListener('change', follow))
-const pushed = computed(() => route.meta['pushed'] === true || route.query['open'] !== undefined)
+const pushed = computed(() => alone.value && (route.meta['pushed'] === true || route.query['open'] !== undefined))
 
 const areas = computed<NavEntry[]>(() => [
   ...props.nav.map(({ name, label, icon, to }) => ({ label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value } : {}) })),

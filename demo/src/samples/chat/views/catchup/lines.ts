@@ -21,6 +21,7 @@ export function useLines() {
     switch (reason.kind) {
       case 'decide': case 'asks': return { ...line, wants: words.why(reason), about: words.titleOf(place) }
       case 'named': return { ...line, wants: spoken(message), about: words.titleOf(place) }
+      case 'answered': return { ...line, wants: t('chat.person.says', { name: t('chat.person.you'), text: sentencesOf(reason.text).join(' ') }), about: words.why(reason) }
       case 'decided': return { ...line, wants: message.decision?.title ?? spoken(message), about: words.why(reason) }
       default: return { ...line, wants: spoken(message), about: words.why(reason) }
     }

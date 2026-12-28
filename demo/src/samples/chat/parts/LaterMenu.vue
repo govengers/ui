@@ -9,7 +9,6 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import { useNow } from '../../../../../ui/now'
-import { ariaKeys } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
 import { laterTimes } from '../derive/later'
 import { dayAt, momentOf } from '../time'
@@ -17,7 +16,7 @@ import type { Moment } from '../types'
 import { useWords } from '../words'
 
 /** `short`: only the icon, where there is no room for the word. */
-defineProps<{ short?: boolean }>()
+defineProps<{ short?: boolean; size?: 'sm' | 'md' }>()
 const emit = defineEmits<{ choose: [until: Moment | undefined] }>()
 
 const { t } = useI18n()
@@ -52,8 +51,8 @@ const { form, errors } = useSubmit(async () => {
 <template>
   <Menu ref="menu" :items="items" :label="t('chat.item.later')">
     <template #trigger="{ toggle, expanded }">
-      <Button v-bind="expanded" :variant="short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.later') : undefined" :aria-keyshortcuts="ariaKeys('h')" @click="toggle">
-        <template #icon><Icon name="clock" /></template><template v-if="!short">{{ t('chat.item.later') }}</template>
+      <Button v-bind="expanded" :size="size" :variant="short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.later') : undefined" @click="toggle">
+        <template #icon><Icon name="clock" /></template><template v-if="!short" #default>{{ t('chat.item.later') }}</template>
       </Button>
     </template>
   </Menu>
